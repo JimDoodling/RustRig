@@ -68,7 +68,16 @@ static func item_name(id: String) -> String:
 ## raw (bulk) items fill the rig's ore capacity and weigh 15 kg a unit; processed items weigh 4 kg
 static func is_bulk(id: String) -> bool:
 	ensure()
+	if is_fluid(id):
+		return false
 	return raw.has(id) or (items.has(id) and items[id].kind == "raw")
+
+## fluids (water, crude oil, diesel, brine...) live in fluid tanks, 1 item = 1 litre
+static func is_fluid(id: String) -> bool:
+	ensure()
+	if raw.has(id) and raw[id].extraction == "pump":
+		return true
+	return items.has(id) and items[id].kind == "fluid"
 
 ## resource table for the terrain generator: one rule per catalog "found" entry on Earth (biome, depth range,
 ## abundance). "*" means every biome; deep_crust means every biome below its (deep) range.

@@ -72,7 +72,7 @@ func outpost_for(k: int) -> Dictionary:
 	var mult: float = (1.2 + Wrecks.h1(k, 620) * 1.4) if hidden else (0.55 if k == 0 else 0.55 + Wrecks.h1(k, 620) * 0.65 + k * 0.04)
 	var hp: float = round((120.0 + k * 35.0) * mult)
 	return {"k": k, "x": x, "gy": hs.gy if hidden else sim.surface_height(x), "hidden": hidden, "leash": 34.0 if hidden else LEASH,
-		"alert_r": 14.0 if hidden else ALERT, "hp": hp, "max": hp, "dead": false, "prod_t": 3.0, "rprod_t": 5.0,
+		"alert_r": 14.0 if hidden else (30.0 if k == 0 else ALERT), "hp": hp, "max": hp, "dead": false, "prod_t": 3.0, "rprod_t": 5.0,
 		"cool": 1.0, "aim": -1.6, "garrison": [], "cap": clampi(int(round((2.0 + k / 1.5) * mult)), 1, 8),
 		"rcap": 0 if hidden else clampi(int(round((1.0 + k / 2.0) * mult * 0.8)), 0, 4), "warned": false, "alerted": false, "mult": mult}
 

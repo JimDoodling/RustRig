@@ -86,7 +86,7 @@ void IronSim::build_vehicle(Array parts, Vector2 pos, float angle) {
 		r.lx = (float)p.get("cx", r.x * PG); r.ly = (float)p.get("cy", r.y * PG);
 		r.hw = (float)p.get("hw", .25); r.hh = (float)p.get("hh", .25); r.uw = (float)p.get("uw", r.hw); r.uh = (float)p.get("uh", r.hh);
 		r.sensor = (bool)p.get("sensor", false); r.pull = (float)p.get("pull", 60000.0); r.reel = (float)p.get("reel", 3.2);
-		r.stroke = (float)p.get("stroke", 1.6); r.pforce = (float)p.get("pforce", 70000.0);
+		r.stroke = (float)p.get("stroke", 1.6); r.pforce = (float)p.get("pforce", 70000.0); r.fric = (float)p.get("fric", .6);
 		parts_.push_back(r); torque_ += r.torque;
 	}
 	b2BodyDef bd = b2DefaultBodyDef(); bd.type = b2_dynamicBody; bd.position = {pos.x, pos.y}; bd.rotation = b2MakeRot(angle);
@@ -102,7 +102,7 @@ void IronSim::build_vehicle(Array parts, Vector2 pos, float angle) {
 			b2Hull h = b2ComputeHull(pts, 3); poly = b2MakePolygon(&h, 0); area = 2 * p.hw * p.hh;
 		} else if (p.shape == "half") { poly = b2MakeOffsetBox(p.hw, p.hh / 2, {c.x, c.y - p.hh / 2}, b2Rot_identity); area = 2 * p.hw * p.hh; }
 		else poly = b2MakeOffsetBox(p.hw, p.hh, c, b2Rot_identity);
-		sd.density = p.mass / area; sd.userData = (void *)(intptr_t)(i + 1);
+		sd.density = p.mass / area; sd.userData = (void *)(intptr_t)(i + 1); sd.material.friction = p.fric;
 		sd.isSensor = p.sensor || p.type == "ladder"; // ladders and backdrop panels carry mass but nothing collides with them
 		parts_[i].shape_id = b2CreatePolygonShape(chassis_, &sd, &poly); parts_[i].area = area;
 		if (p.winch) {
@@ -343,7 +343,7 @@ void IronSim::recover_upright() {
 	float low = 0; for (auto &r : parts_) low = std::min(low, r.ly - (r.wheel_r > 0 ? r.wheel_r : r.hh));
 	float y = std::max(p.y, terrain_.surface_h(p.x)) - low + .4f;
 	Array a; for (auto &r : parts_) { Dictionary d; d["t"] = r.type; d["x"] = r.x; d["y"] = r.y; d["rot"] = r.rot; d["mass"] = r.mass; d["hp"] = r.hp; d["wheel_r"] = r.wheel_r; d["grip"] = r.grip; d["torque"] = r.torque; d["thrust"] = r.thrust; d["lift"] = r.lift; d["hover"] = r.hover; d["piston"] = r.piston; d["winch"] = r.winch; d["shape"] = r.shape;
-		d["cx"] = r.lx; d["cy"] = r.ly; d["hw"] = r.hw; d["hh"] = r.hh; d["uw"] = r.uw; d["uh"] = r.uh; d["sensor"] = r.sensor; d["pull"] = r.pull; d["reel"] = r.reel; d["stroke"] = r.stroke; d["pforce"] = r.pforce; a.push_back(d); }
+		d["cx"] = r.lx; d["cy"] = r.ly; d["hw"] = r.hw; d["hh"] = r.hh; d["uw"] = r.uw; d["uh"] = r.uh; d["sensor"] = r.sensor; d["pull"] = r.pull; d["reel"] = r.reel; d["stroke"] = r.stroke; d["pforce"] = r.pforce; d["fric"] = r.fric; a.push_back(d); }
 	b2Body_SetLinearVelocity(chassis_, {0, 0}); b2Body_SetAngularVelocity(chassis_, 0);
 	for (auto &w : winches_) w.attached = false;
 	build_vehicle(a, Vector2(p.x, y), 0);

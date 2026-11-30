@@ -17,6 +17,7 @@ var thrusting := false
 var rotor_on := false
 var winch_sel := 0
 var camp: Array = []
+var sim_src: Array = []
 var build_target := "rig"
 var t := 0.0
 
@@ -96,9 +97,27 @@ func _draw() -> void:
 		else:
 			draw_rect(r, c)
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	# tracks: a belt around each chain of road wheels
+	var belts := {}
+	for w in state.wheels:
+		var src: int = sim_src[w.part] if w.part < sim_src.size() else -1
+		if src >= 0 and src < parts.size() and Parts.def(parts[src].t).role == "track":
+			if not belts.has(src):
+				belts[src] = []
+			belts[src].append(w)
+	for src in belts:
+		var ws: Array = belts[src]
+		var a: Dictionary = ws[0]
+		var b: Dictionary = ws[ws.size() - 1]
+		var up: Vector2 = Vector2(0, 1).rotated(state.angle)
+		draw_line(a.pos + up * a.r * 1.08, b.pos + up * b.r * 1.08, Color("181615"), 0.12)
+		draw_line(a.pos - up * a.r * 1.08, b.pos - up * b.r * 1.08, Color("181615"), 0.12)
 	# wheels
 	for w in state.wheels:
 		_draw_wheel(w.pos, w.angle, w.r)
+	for src in belts:
+		for w in belts[src]:
+			draw_arc(w.pos, w.r * 1.08, 0, TAU, 20, Color("2e2a27"), 0.08)
 	if not player.is_empty():
 		_draw_player(player)
 	if not drone.is_empty():
@@ -197,6 +216,13 @@ func _draw_part_rect(p: Dictionary, r: Rect2, alpha: float) -> void:
 			var hub := Vector2(x + w * .5, y + h + .1)
 			var spread: float = w * .5 * absf(cos(t * (30.0 if rotor_on else 0.0)))
 			draw_line(hub - Vector2(spread, 0), hub + Vector2(spread, 0), Color("2a2d30"), .07)
+		"pump":
+			draw_rect(Rect2(x + w * .35, y, w * .3, h * .8), Color("2a2d30"))
+			var ph: float = sin(t * 3.0) * .15 if p.get("pumping", "") != "" else 0.0
+			draw_line(Vector2(x + .1, y + h * .8 + ph), Vector2(x + w - .1, y + h * .8 - ph), Color("8a6a3a"), .1)
+		"fluid_tank":
+			draw_rect(Rect2(x + .08, y + .08, w - .16, h - .16), Color("2a3a4a"))
+			draw_rect(Rect2(x + .1, y + .1, .06, h - .2), Color(.4, .7, 1, .6))
 		"hover":
 			draw_rect(Rect2(x + .05, y, w - .1, .1), Color(.4, .9, 1, .5 + .3 * sin(t * 6.0)))
 	draw_rect(body, INK, false, 0.035)

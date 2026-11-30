@@ -9,7 +9,7 @@ const FUEL_PER_COAL := 12.0
 const SMELT_TIME := 4.0
 
 ## inventories hold catalog item ids (see Catalog); a missing key means zero
-var cargo := {"scrap_metal": 30, "scrap_plate": 8, "coal": 20, "bolts": 8, "iron_gear": 4, "iron_rod": 4, "ammo_mg": 2,
+var cargo := {"scrap_metal": 30, "scrap_plate": 8, "coal": 20, "bolts": 8, "iron_gear": 4, "iron_rod": 4, "ammo_mg": 6,
 	"iron_plate": 0, "iron_ore": 0, "copper_ore": 0, "gold_ore": 0}
 var pack := {"dirt": 0, "charges": 3}
 ## workshop gear: tool and rig upgrades that are not catalog parts, priced in catalog items and gated by research
@@ -24,6 +24,7 @@ var stock: Array = []  # intact salvaged parts: {"t": type, "stars": 1..3}
 var smelt_t := 0.0
 var smelting := false
 var stats := {}
+var fluid_cap := 0          # litres of fluid tank at the rig and the linked camp (set by Production)
 
 static func ore_count(d: Dictionary) -> int:
 	var n := 0
@@ -51,7 +52,7 @@ func update_stats(parts: Array) -> void:
 				s.cap += int(d.stats.get("slots", 0)) * 10 + int(float(d.stats.get("capacity_m3", 0.0)) * 100.0)
 			"fuel_tank":
 				s.cap += int(float(d.stats.get("capacity", 0.0)) * 0.25)
-			"wheel":
+			"wheel", "track":
 				s.wheel_load += d.get("max_load", 0.0)
 	stats = s
 
@@ -62,7 +63,7 @@ func room() -> int:
 func cargo_mass() -> float:
 	var m := 0.0
 	for k in cargo:
-		m += cargo[k] * (15.0 if Catalog.is_bulk(k) else 4.0)
+		m += cargo[k] * (15.0 if Catalog.is_bulk(k) else (1.0 if Catalog.is_fluid(k) else 4.0))
 	return m
 
 ## add items to cargo, ore limited by capacity; returns what did not fit
@@ -70,7 +71,16 @@ func add_cargo(items: Dictionary) -> Dictionary:
 	var left := {}
 	for k in items:
 		var n: int = items[k]
-		if Catalog.is_bulk(k):
+		if Catalog.is_fluid(k):
+			var have := 0
+			for f in cargo:
+				if Catalog.is_fluid(f):
+					have += int(cargo[f])
+			var fitf: int = clampi(fluid_cap - have, 0, n)
+			cargo[k] = cargo.get(k, 0) + fitf
+			if n - fitf > 0:
+				left[k] = n - fitf
+		elif Catalog.is_bulk(k):
 			var fit: int = mini(n, room())
 			cargo[k] = cargo.get(k, 0) + fit
 			if n - fit > 0:

@@ -18,7 +18,7 @@ constexpr uint64_t CAT_TERRAIN = 1, CAT_VEHICLE = 2, CAT_PLAYER = 4, CAT_DRONE =
 struct PartRec {
 	int x, y, rot; float mass, hp, wheel_r, grip, torque, thrust, lift; bool hover, piston, winch;
 	godot::String type, shape;
-	float lx = 0, ly = 0, hw = .25f, hh = .25f, uw = .25f, uh = .25f; bool sensor = false; float pull = 60000, reel = 3.2f, stroke = 1.6f, pforce = 70000;
+	float lx = 0, ly = 0, hw = .25f, hh = .25f, uw = .25f, uh = .25f; bool sensor = false; float pull = 60000, reel = 3.2f, stroke = 1.6f, pforce = 70000, fric = .6f;
 	b2ShapeId shape_id = b2_nullShapeId; float area = .25f;
 };
 struct WheelRec { b2BodyId body; b2JointId joint; int part; float r; float cool = 0; };

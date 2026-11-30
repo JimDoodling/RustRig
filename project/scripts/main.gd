@@ -34,6 +34,7 @@ var build_target := "rig"     # rig | ground
 var prod_open := false
 var prod_sel := 0
 var research_open := false
+var sim_src: Array = []       # sim part index -> index into parts (tracks expand into several road wheels)
 var wrecks: Wrecks
 var combat: Combat
 var player_hp := 100.0
@@ -129,7 +130,7 @@ func _ready() -> void:
 		p["hp_left"] = Parts.def(p.t).hp
 	econ.update_stats(parts)
 	research.note_items(econ.cargo)
-	sim.build_vehicle(Parts.to_sim(parts), Vector2(0, sim.surface_height(0) + spawn_clearance()), 0.0)
+	sim.build_vehicle(_sim_parts(), Vector2(0, sim.surface_height(0) + spawn_clearance()), 0.0)
 
 func _process(delta: float) -> void:
 	if paused:
@@ -199,6 +200,7 @@ func _process(delta: float) -> void:
 	vehicle_view.drone_rbeam = drone.rbeam
 	vehicle_view.parts = parts
 	vehicle_view.camp = camp.parts
+	vehicle_view.sim_src = sim_src
 	vehicle_view.build_target = build_target
 	vehicle_view.thrusting = thrust
 	vehicle_view.rotor_on = rotor_on
@@ -546,7 +548,7 @@ func rig_part_at(w: Vector2) -> int:
 		return -1
 	for wh in st.wheels:
 		if wh.pos.distance_to(w) < wh.r:
-			return wh.part
+			return src_of(wh.part)
 	var local: Vector2 = (w - st.pos).rotated(-st.angle)
 	var i := _part_at(int(round(local.x / PG)), int(round(local.y / PG)))
 	if i >= 0 and Parts.is_wheel(parts[i].t):
@@ -781,7 +783,7 @@ func load_game() -> bool:
 	parts = data.parts
 	mode = "drive"
 	econ.update_stats(parts)
-	sim.build_vehicle(Parts.to_sim(parts), data.pos, data.angle)
+	sim.build_vehicle(_sim_parts(), data.pos, data.angle)
 	hud.toast("Game loaded")
 	return true
 
@@ -1132,7 +1134,7 @@ func _part_world(st: Dictionary, i: int) -> Vector2:
 	var q: Dictionary = parts[i]
 	if Parts.is_wheel(q.t):
 		for wh in st.wheels:
-			if wh.part == i:
+			if src_of(wh.part) == i:
 				return wh.pos
 	return st.pos + Parts.center(q).rotated(st.angle)
 
@@ -1183,7 +1185,7 @@ func _apply_impacts() -> void:
 		if ev.kind == "winch_lost":
 			hud.toast("Winch anchor gave way")
 			continue
-		var i: int = ev.part
+		var i: int = src_of(ev.part)
 		if i < 0 or i >= parts.size():
 			continue
 		var p: Dictionary = parts[i]
@@ -1297,6 +1299,8 @@ func build_list() -> Array:
 			continue
 		if build_target == "ground" and d.role in ["wheel", "cockpit"]:
 			continue
+		if build_target == "rig" and d.role == "pump":
+			continue
 		if research.part_unlocked(t) or econ.stock_index(t) >= 0:
 			out.append(t)
 	out.sort_custom(func(a, b): return [Parts.def(a).tier, Parts.def(a).sub, Parts.def(a).w * Parts.def(a).h] < [Parts.def(b).tier, Parts.def(b).sub, Parts.def(b).w * Parts.def(b).h])
@@ -1331,7 +1335,11 @@ func _ghost_info(st: Dictionary) -> Dictionary:
 		var test: Array = parts.duplicate()
 		test.append(probe)
 		if not Parts.connected_ok(test):
-			why = "must connect to the rig (wheels hang under a part), no overlaps"
+			var bf: String = Parts.blocked_face(test)
+			if bf != "":
+				why = bf + " needs the cell in front of its exhaust or tool tip clear"
+			else:
+				why = "must join the rig on a side that takes a joint (R rotates; wheels hang under a part), no overlaps"
 		elif d.role == "drill" and parts.any(func(p): return not Parts.is_wheel(p.t) and p.x < probe.x):
 			why = "drills swing out behind the rig, so they must be the rearmost part"
 	if why == "" and econ.stock_index(t) < 0:
@@ -1341,10 +1349,18 @@ func _ghost_info(st: Dictionary) -> Dictionary:
 func _part_at(gx: int, gy: int) -> int:
 	return Parts.part_at(parts, Vector2i(gx, gy))
 
+func _sim_parts() -> Array:
+	var l: Array = Parts.to_sim(parts)
+	sim_src = l.map(func(e): return e.src)
+	return l
+
+func src_of(sim_index: int) -> int:
+	return sim_src[sim_index] if sim_index >= 0 and sim_index < sim_src.size() else -1
+
 func _rebuild() -> void:
 	var st: Dictionary = sim.vehicle_state()
 	econ.update_stats(parts)
-	sim.build_vehicle(Parts.to_sim(parts), st.pos, st.angle)
+	sim.build_vehicle(_sim_parts(), st.pos, st.angle)
 
 func _place_part() -> void:
 	var g: Dictionary = _ghost_info(sim.vehicle_state())
@@ -1477,7 +1493,7 @@ func _autotest_controls() -> float:
 	if f == 760:
 		sim.remove_player()
 		mode = "drive"
-		sim.build_vehicle(Parts.to_sim(parts), st.pos + Vector2(0, 9), 0.0)
+		sim.build_vehicle(_sim_parts(), st.pos + Vector2(0, 9), 0.0)
 		test_log["parts_before_drop"] = parts.size()
 	if f == 1000:
 		var hp_lost := 0.0
@@ -1523,8 +1539,7 @@ func _autotest_controls() -> float:
 		build_cat = Parts.CATEGORIES.find("tool")
 		test_log["tool_parts"] = build_list().size()
 		econ.cargo.fiber_rope = 4
-		parts.append({"t": "winch_s_scrap", "x": 3, "y": 2, "rot": 0, "hp_left": Parts.def("winch_s_scrap").hp})
-		test_log["rig_valid_winch"] = Parts.connected_ok(parts)
+		test_log["rig_valid_winch"] = _test_attach("winch_s_scrap")
 		_rebuild()
 	if f == 1960:
 		var target := Vector2(st.pos.x + 10, sim.surface_height(st.pos.x + 10) - 0.3)
@@ -1536,12 +1551,7 @@ func _autotest_controls() -> float:
 		if st.winches.size() > 0:
 			sim.winch_release(st.winches[0].part)
 		# drill at the very back
-		var minx := 0
-		for p in parts:
-			if not Parts.is_wheel(p.t):
-				minx = mini(minx, p.x)
-		parts.append({"t": "drill_s_scrap", "x": minx - 2, "y": 0, "rot": 0, "hp_left": Parts.def("drill_s_scrap").hp})
-		test_log["rig_valid_drill"] = Parts.connected_ok(parts)
+		test_log["rig_valid_drill"] = _test_attach("drill_s_scrap", true)
 		_rebuild()
 		_toggle_drill()
 	if f == 2600:
@@ -1578,7 +1588,7 @@ func _autotest_controls() -> float:
 				break
 		var deep0: float = sim.debug_deepest_reveal(int(floor(st.com.x / CHUNK_W)))
 		research.done["ore_scanning"] = true
-		parts.append({"t": "gpr_s", "x": 1, "y": 2, "rot": 0, "hp_left": 5.0})
+		test_log["gpr_mounted"] = _test_attach("gpr_s")
 		_rebuild()
 		gpr_t = 0.0
 		test_log["deep_before_gpr"] = snappedf(deep0, 0.1)
@@ -1618,9 +1628,60 @@ func _autotest_controls() -> float:
 		test_log["research_after_load"] = research.done.size()
 	if f == 3780:
 		test_log["rig_ok_after_load"] = st.pos.y > sim.surface_height(st.pos.x) - 1.0
+		# tracks: swap the salvage wheels for two steel tracks and drive
+		for n in ["tracks_1", "pipes_fluids", "assembly_1", "steel_construction", "steelmaking"]:
+			research.done[n] = true
+		parts = parts.filter(func(p): return not Parts.is_wheel(p.t))
+		parts.append({"t": "track_4x2_steel", "x": -4, "y": -2, "rot": 0, "hp_left": Parts.def("track_4x2_steel").hp})
+		parts.append({"t": "track_4x2_steel", "x": 0, "y": -2, "rot": 0, "hp_left": Parts.def("track_4x2_steel").hp})
+		test_log["track_rig_valid"] = Parts.connected_ok(parts)
+		sim.recover_upright()
+		_rebuild()
+		sim.recover_upright()
+		test_log["track_wheels"] = sim.vehicle_state().wheels.size()
+		test_log["track_x0"] = st.pos.x
+		test_log["drive_tracks"] = true
+		# a water pump and a tank at the camp
+		econ.cargo.steel_pipe = 20
+		econ.cargo.steel_plate = 40
+		econ.cargo.electric_motor = 4
+		econ.cargo.iron_gear = 20
+		econ.cargo.copper_wire = 40
+		test_log["assembler"] = _test_place_ground("assembler_mk1", camp.origin.x + 3.0)
+		test_log["tank"] = _test_place_ground("fluid_tank_s_steel", camp.origin.x + 4.0)
+		test_log["pump"] = _test_place_ground("water_pump", camp.origin.x + 7.0)
+		# the repair welder patches a damaged part, using steel plate
+		test_log["welder_valid"] = _test_attach("repair_welder_steel")
+		_rebuild()
+		parts[0].hp_left = Parts.def(parts[0].t).hp * 0.3
+		test_log["steel0"] = econ.cargo.steel_plate
+	if f == 4200:
+		test_log["track_dx"] = snappedf(st.pos.x - test_log.track_x0, 0.01)
+		test_log["drive_tracks"] = false
+		test_log["water"] = econ.cargo.get("water", 0)
+		test_log["fluid_cap"] = econ.fluid_cap
+		test_log["patched_frac"] = snappedf(parts[0].hp_left / Parts.def(parts[0].t).hp, 0.01)
+		test_log["steel_used"] = test_log.steel0 - econ.cargo.steel_plate
 		print("AUTOTEST ", JSON.stringify(test_log))
 		_finish_autotest.call_deferred()
-	return 1.0 if f < 600 else 0.0
+	return 1.0 if f < 600 or test_log.get("drive_tracks", false) else 0.0
+
+## test helper: mount a part on the rig at the first spot (and rotation) the attach rules accept;
+## rearmost=true keeps to the back of the rig (drills)
+func _test_attach(t: String, rearmost: bool = false) -> bool:
+	for rot in [0, 2, 1, 3]:
+		for y in [1, 2, 3, 4, 5, 0, -1, -2, -3]:
+			for x in range(-8, 9):
+				var p := {"t": t, "x": x, "y": y, "rot": rot, "hp_left": Parts.def(t).hp}
+				if rearmost and parts.any(func(q): return not Parts.is_wheel(q.t) and q.x < x):
+					continue
+				var test: Array = parts.duplicate()
+				test.append(p)
+				if Parts.connected_ok(test):
+					parts.append(p)
+					_rebuild()
+					return true
+	return false
 
 ## test helper: build a camp part on the ground near x (searching for a clear, supported spot)
 func _test_place_ground(t: String, x: float) -> String:

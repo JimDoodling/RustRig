@@ -59,7 +59,11 @@ GODOT=/path/to/Godot_v4.4.1-stable_linux.x86_64 ./run_tests.sh
 
 **World:** Earth's resources come from `materials.json`: one generation rule per "found" entry, with its biome, its depth range (scaled) and its abundance. The catalog's hardness decides which tool can dig what; hand tools dig up to hardness 2. Biomes map onto the terrain zones: plains are grassland or jungle, rolling hills are forest or tundra, rock garden is mountains or volcanic, badlands are desert or salt flats. Wreck fields overlay all of them. Rock yields `stone`. Trees in forest and jungle give wood and latex sap.
 
-**Parts:** every catalog subfamily maps to a behaviour (`Parts.ROLE`). These include structure, cockpit, wheel, engine, battery, fuel tank, machine, lab, storage, winch, piston, drill, radar, ground radar, weapon and drone dock. Parts occupy their real footprint (for example a 2x2 smelter or a 3x3 wheel), and mass and HP come from the catalog. Subfamilies without a behaviour yet stay out of the build menu: hinges, rotators, ropes, chains, springs, tracks, conveyors, inserters, pipes, logic and water.
+**Attachment:** neighbouring parts join only where both facing sides (the catalog's N/E/S/W types, rotated with the part) take a joint. Exhausts and drill tips need the cell in front of them clear. Wheels and tracks hang under a part (axle).
+
+**Fluids:** pumps (camp only) draw water anywhere, crude oil in desert and brine on salt flats, at the catalog rate x0.1, into fluid tanks (1 item = 1 litre).
+
+**Parts:** every catalog subfamily maps to a behaviour (`Parts.ROLE`). These include structure, cockpit, wheel, engine, battery, fuel tank, machine, lab, storage, winch, piston, drill, radar, ground radar, weapon and drone dock. Parts occupy their real footprint (for example a 2x2 smelter or a 3x3 wheel), and mass and HP come from the catalog. Tracks run on a chain of road wheels, sprockets drive, propellers push, skis slide and the repair welder patches parts using its catalog item. Subfamilies without a behaviour yet stay out of the build menu: hinges, rotators, ropes, chains, springs, conveyors, inserters, pipes, logic, cranes, grabbers, magnets, excavator booms, wings and watercraft. `tests/progcheck.gd` walks the era 1-2 tree and checks that every unlocked part and recipe can be made.
 
 **Building is crafting:** a part costs its recipe inputs and needs the recipe's machine class within reach (hand, workbench, assembler). Build mode (B) pages through catalog categories (TAB). G switches between building on the rig and on the ground. Ground parts form the **camp**: static structures that share the rig's cargo while the rig is within 25 m.
 
@@ -100,7 +104,7 @@ GODOT=/path/to/Godot_v4.4.1-stable_linux.x86_64 ./run_tests.sh
 **Still in the prototype only, next to port:**
 
 - the winch's arc aim,
-- catalog behaviours still missing: joints (hinge, rotator, rope, chain, spring), tracks, conveyors and inserters, fluids and pipes, logic, watercraft, the attach-point rules (N/S/E/W), and the later-era fuel chain (diesel generators need refining).
+- catalog behaviours still missing: joints (hinge, rotator, rope, chain, spring), conveyors and inserters, pipes, logic, cranes, grabbers, magnets, excavators, wings and watercraft.
 
 The prototype (`rig-prototype/index.html`) remains the tuning reference.
 

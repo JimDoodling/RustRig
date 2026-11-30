@@ -8,6 +8,9 @@ extends RefCounted
 
 const CAMP_RANGE := 25.0
 const IDLE_BURN := 0.3     # engines idle at 30% fuel burn when only machines need them
+const PUMP_SCALE := 0.1    # catalog pump rate_per_s (litres) -> items per second
+## which biomes hold each pumped fluid on Earth (from materials.json; water is everywhere 10-100 m down)
+const PUMP_BIOMES := {"crude_oil": ["desert"], "lithium_brine": ["salt_flats"], "water": []}
 
 var main
 var site_power := {"rig": {"supply": 0.0, "demand": 0.0, "ratio": 0.0, "stored": 0.0, "cap": 0.0}, "camp": {"supply": 0.0, "demand": 0.0, "ratio": 0.0, "stored": 0.0, "cap": 0.0}}
@@ -70,6 +73,11 @@ func can_make(t: String) -> String:
 func tick(dt: float, throttling: bool) -> Array:
 	var msgs := []
 	camp_linked = not main.camp.parts.is_empty() and main.camp.origin.distance_to(main.sim.vehicle_state().get("com", Vector2.INF)) < CAMP_RANGE
+	var fc := 0
+	for p in main.parts + (main.camp.parts if camp_linked else []):
+		if Parts.def(p.t).role == "fluid_tank":
+			fc += int(Parts.def(p.t).stats.get("capacity_l", 0))
+	main.econ.fluid_cap = fc
 	for site in ["rig", "camp"]:
 		_tick_site(site, dt, throttling and site == "rig", msgs)
 	return msgs
@@ -109,7 +117,7 @@ func _tick_site(site: String, dt: float, throttling: bool, msgs: Array) -> void:
 		var d := Parts.def(p.t)
 		if d.power_kw >= 0.0:
 			continue
-		if (d.role == "machine" and p.get("recipe", "") != "" and p.get("blocked", "") == "") or d.role == "lab" or (d.role == "drill" and p.get("active", false)):
+		if (d.role == "machine" and p.get("recipe", "") != "" and p.get("blocked", "") == "") or d.role == "lab" or d.role == "pump" or d.role == "repair" or (d.role == "drill" and p.get("active", false)):
 			demand += -d.power_kw
 	# supply from engines and generators that have fuel; batteries cover the gap
 	var supply := 0.0
@@ -148,6 +156,21 @@ func _tick_site(site: String, dt: float, throttling: bool, msgs: Array) -> void:
 	# machines
 	for p in parts:
 		var d := Parts.def(p.t)
+		if d.role == "repair" and site == "rig":
+			_repair_tick(p, d, dt * ratio, msgs)
+			continue
+		if d.role == "pump" and site == "camp":
+			var fluid := pump_fluid(p)
+			p["pumping"] = fluid
+			if fluid != "":
+				p["acc"] = p.get("acc", 0.0) + float(d.stats.get("rate_per_s", 1.0)) * PUMP_SCALE * dt * ratio
+				if p.acc >= 1.0:
+					var n := int(p.acc)
+					p.acc -= n
+					var left: Dictionary = main.econ.add_cargo({fluid: n})
+					main.note_items({fluid: n - left.get(fluid, 0)})
+					p["full"] = not left.is_empty()
+			continue
 		if d.role == "lab":
 			var fin: String = main.research.add(float(d.stats.get("rp_per_min", 1.0)) / 60.0 * dt * ratio)
 			if fin != "":
@@ -176,3 +199,43 @@ func _tick_site(site: String, dt: float, throttling: bool, msgs: Array) -> void:
 			main.note_items(r.outputs)
 			if not left.is_empty():
 				msgs.append("Cargo full: %s output lost" % d.name)
+
+## the first fluid this pump can reach where it stands ("" if none)
+func pump_fluid(p: Dictionary) -> String:
+	var biome: String = main.sim.biome_at(main.camp_center(p).x)
+	for f in Parts.def(p.t).stats.get("extracts", []):
+		if not PUMP_BIOMES.has(f):
+			continue
+		var bs: Array = PUMP_BIOMES[f]
+		if bs.is_empty() or biome in bs:
+			return f
+	return ""
+
+## a repair welder patches the most damaged rig part, using one of its catalog item per 10 catalog HP restored
+func _repair_tick(p: Dictionary, d: Dictionary, dt: float, msgs: Array) -> void:
+	var worst := -1
+	var worst_f := 1.0
+	for i in main.parts.size():
+		var q: Dictionary = main.parts[i]
+		var full: float = Parts.def(q.t).hp
+		var f: float = q.get("hp_left", full) / full
+		if f < worst_f - 0.001 and Parts.def(q.t).role != "cockpit":
+			worst_f = f
+			worst = i
+	if worst < 0:
+		return
+	var item: String = d.repair_item
+	if main.econ.cargo.get(item, 0) <= 0:
+		if not p.get("short", false):
+			p["short"] = true
+			msgs.append("Repair welder needs %s" % Catalog.item_name(item))
+		return
+	p["short"] = false
+	var q: Dictionary = main.parts[worst]
+	var heal: float = minf(d.repair_hp_s * dt, Parts.def(q.t).hp - q.hp_left)
+	q.hp_left += heal
+	p["acc"] = p.get("acc", 0.0) + heal
+	var per_item: float = 10.0 * Parts.HP_SCALE
+	while p.acc >= per_item and main.econ.cargo.get(item, 0) > 0:
+		p.acc -= per_item
+		main.econ.cargo[item] -= 1

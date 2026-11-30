@@ -26,7 +26,8 @@ const ROLE := {
 	"engine": "engine", "electric_engine": "emotor", "generator": "generator", "battery": "battery", "fuel_tank": "fuel_tank", "solar": "solar",
 	"machine": "machine", "research": "lab", "storage": "storage", "hopper": "storage",
 	"winch": "winch", "piston": "piston", "hydraulic_cylinder": "piston", "drill": "drill", "digging_beam": "drill", "tunnel_boring_head": "drill",
-	"mining_laser": "drill", "radar": "radar", "ore_scanner": "gpr", "dock": "dronebay",
+	"mining_laser": "drill", "extractor": "pump", "fluid_tank": "fluid_tank", "radar": "radar", "ore_scanner": "gpr", "dock": "dronebay",
+	"track": "track", "track_sprocket": "wheel", "propeller": "thruster", "ski": "struct", "repair": "repair",
 	"jet": "thruster", "ducted_fan": "thruster", "rocket": "thruster", "rotor": "rotor", "hover_pad": "hover",
 	"gun": "weapon", "autocannon": "weapon", "cannon": "weapon", "missile": "weapon", "artillery": "weapon", "laser": "weapon",
 	"flamer": "weapon", "flak": "weapon", "railgun": "weapon",
@@ -63,14 +64,23 @@ static func def(t: String) -> Dictionary:
 	match c.subfamily:
 		"wedge", "slope_1_2", "slope_1_3", "ramp": d["shape"] = "wedge"
 		"panel": d["sensor"] = true
-	if c.subfamily == "half" or c.subfamily == "plate" or (c.subfamily == "armor" and float(st.get("fill", 1.0)) <= 0.5):
+	if c.subfamily == "ski":
+		d["fric"] = 0.05
+	if c.subfamily == "half" or c.subfamily == "plate" or c.subfamily == "ski" or (c.subfamily == "armor" and float(st.get("fill", 1.0)) <= 0.5):
 		d["shape"] = "half"
 	match role:
 		"cockpit":
 			d["hp"] = 999.0
+		"track":
+			# a track runs on a chain of road wheels under its footprint
+			d["hp"] = float(c.hp) * HP_SCALE * WHEEL_HP_MULT * 0.5
+			d["wheel_r"] = minf(int(c.footprint.h) * PG * 0.5, 0.5) * 0.95
+			d["track_n"] = maxi(2, int(round(float(st.get("length_m", 2.0)) / 0.7)) + 1)
+			d["grip"] = float(st.get("grip_dirt", 1.0)) * GRIP_SCALE * 1.15
+			d["max_load"] = float(st.get("max_load_kg", 6000.0))
 		"wheel":
 			d["hp"] = float(c.hp) * HP_SCALE * WHEEL_HP_MULT  # wheels soak up ground impacts all day
-			d["wheel_r"] = float(st.get("radius_m", 0.3))
+			d["wheel_r"] = float(st.get("radius_m", int(c.footprint.h) * PG * 0.45))
 			d["grip"] = float(st.get("grip_dirt", 0.8)) * GRIP_SCALE
 			d["max_load"] = float(st.get("max_load_kg", st.get("load_kg", 500.0)))
 			if st.has("torque_nm"):
@@ -92,7 +102,10 @@ static func def(t: String) -> Dictionary:
 			d["stroke"] = clampf(float(st.get("stroke_m", 0.5)) * 2.0, 0.4, 3.0)
 			d["pforce"] = float(st.get("force_kn", 8.0)) * 1000.0 * PISTON_SCALE
 		"thruster":
-			d["thrust"] = float(st.get("thrust_kn", 4.0)) * 1000.0
+			d["thrust"] = float(st.get("thrust_kn", st.get("static_thrust_kn", 4.0))) * 1000.0
+		"repair":
+			d["repair_hp_s"] = float(st.get("repair_hp_s", 10.0)) * HP_SCALE
+			d["repair_item"] = String(st.get("consumes", "steel_plate"))
 		"rotor":
 			d["lift"] = float(st.get("lift_kn", 7.0)) * 1000.0
 		"hover":
@@ -143,8 +156,9 @@ static func weapon_stats(sub: String, st: Dictionary) -> Dictionary:
 static func has_role(t: String) -> bool:
 	return def(t).role != ""
 
+## wheels and tracks hang under the rig rather than joining it at a side
 static func is_wheel(t: String) -> bool:
-	return def(t).role == "wheel"
+	return def(t).role == "wheel" or def(t).role == "track"
 
 ## footprint as placed (quarter turns swap width and height)
 static func dims(p: Dictionary) -> Vector2i:
@@ -175,18 +189,34 @@ static func starter() -> Array:
 	]
 
 ## expands a part list into the physics description the sim core expects
+## each entry carries "src" (index into parts); a track expands into several road-wheel entries
 static func to_sim(parts: Array) -> Array:
 	var out := []
-	for p in parts:
+	for i in parts.size():
+		var p: Dictionary = parts[i]
 		var d := def(p.t)
 		var s := dims(p)
 		var c := center(p)
-		out.append({"t": p.t, "x": p.x, "y": p.y, "rot": p.get("rot", 0), "mass": d.mass, "hp": d.hp,
-			"wheel_r": d.get("wheel_r", 0.0), "grip": d.get("grip", 1.6), "torque": d.get("torque", 0.0) if d.role != "wheel" else 0.0,
+		var e := {"t": p.t, "x": p.x, "y": p.y, "rot": p.get("rot", 0), "mass": d.mass, "hp": d.hp, "src": i,
+			"wheel_r": d.get("wheel_r", 0.0), "grip": d.get("grip", 1.6), "torque": d.get("torque", 0.0),
 			"shape": d.get("shape", "box"), "thrust": d.get("thrust", 0.0), "lift": d.get("lift", 0.0), "hover": d.get("hover", false),
-			"piston": d.get("piston", false), "winch": d.get("winch", false), "sensor": d.get("sensor", false),
+			"piston": d.get("piston", false), "winch": d.get("winch", false), "sensor": d.get("sensor", false), "fric": d.get("fric", 0.6),
 			"cx": c.x, "cy": c.y, "hw": s.x * PG / 2.0, "hh": s.y * PG / 2.0, "uw": d.w * PG / 2.0, "uh": d.h * PG / 2.0,
-			"pull": d.get("pull", 60000.0), "reel": d.get("reel", 3.2), "stroke": d.get("stroke", 1.6), "pforce": d.get("pforce", 70000.0)})
+			"pull": d.get("pull", 60000.0), "reel": d.get("reel", 3.2), "stroke": d.get("stroke", 1.6), "pforce": d.get("pforce", 70000.0)}
+		if d.role == "track":
+			var n: int = d.track_n
+			var r: float = d.wheel_r
+			var left: float = p.x * PG - 0.25 + r
+			var right: float = (p.x + s.x) * PG - 0.25 - r
+			var y: float = p.y * PG - 0.25 + r
+			for k in n:
+				var w: Dictionary = e.duplicate()
+				w.cx = lerpf(left, right, float(k) / float(n - 1))
+				w.cy = y
+				w.mass = d.mass / n
+				out.append(w)
+			continue
+		out.append(e)
 	return out
 
 static func _solid_cells(parts: Array) -> Dictionary:
@@ -206,24 +236,92 @@ static func _wheel_supported(p: Dictionary, solid: Dictionary) -> bool:
 			return true
 	return false
 
+## catalog attach sides: which side types take a structural joint, and which must stay open
+const NO_JOINT := ["", "exhaust_clear", "tool_tip", "armor_face", "ground"]
+const KEEP_CLEAR := ["exhaust_clear", "tool_tip"]
+const DIRS := {"N": Vector2i(0, 1), "E": Vector2i(1, 0), "S": Vector2i(0, -1), "W": Vector2i(-1, 0)}
+const CW := ["N", "E", "S", "W"]
+
+## the catalog side type facing world direction `dir` ("N"/"E"/"S"/"W"), allowing for quarter turns (clockwise)
+static func side_type(p: Dictionary, dir: String) -> String:
+	var c: Dictionary = Catalog.parts.get(p.t, {})
+	var at: Dictionary = c.get("attach", {})
+	if at.is_empty():
+		return "struct"
+	var r: int = int(p.get("rot", 0)) % 4
+	var side: String = CW[(CW.find(dir) - r + 4) % 4]
+	return at.get(side, "")
+
+static func _opposite(dir: String) -> String:
+	return CW[(CW.find(dir) + 2) % 4]
+
+## which side of part p the cell c sits on, if it is just outside p's footprint (else "")
+static func _edge_dir(p: Dictionary, c: Vector2i) -> String:
+	var s := dims(p)
+	if c.x >= p.x and c.x < p.x + s.x:
+		if c.y == p.y + s.y:
+			return "N"
+		if c.y == p.y - 1:
+			return "S"
+	if c.y >= p.y and c.y < p.y + s.y:
+		if c.x == p.x + s.x:
+			return "E"
+		if c.x == p.x - 1:
+			return "W"
+	return ""
+
 static func _reachable(parts: Array) -> Dictionary:
-	var solid := _solid_cells(parts)
-	var start = null
-	for p in parts:
-		if def(p.t).role == "cockpit":
-			start = Vector2i(p.x, p.y)
-	if start == null:
+	Catalog.ensure()
+	var owner := {}
+	for i in parts.size():
+		if is_wheel(parts[i].t):
+			continue
+		for c in cells(parts[i]):
+			owner[c] = i
+	var start := -1
+	for i in parts.size():
+		if def(parts[i].t).role == "cockpit":
+			start = i
+	if start < 0:
 		return {}
-	var seen := {start: true}
+	# flood over parts: two parts are joined across a shared edge when both facing sides take a joint
+	var seen_part := {start: true}
 	var stack := [start]
 	while not stack.is_empty():
-		var c: Vector2i = stack.pop_back()
-		for dd in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var n: Vector2i = c + dd
-			if solid.has(n) and not seen.has(n):
-				seen[n] = true
-				stack.append(n)
+		var i: int = stack.pop_back()
+		var p: Dictionary = parts[i]
+		for c in cells(p):
+			for dname in DIRS:
+				var n: Vector2i = c + DIRS[dname]
+				if not owner.has(n) or owner[n] == i or seen_part.has(owner[n]):
+					continue
+				var q: Dictionary = parts[owner[n]]
+				if side_type(p, dname) in NO_JOINT or side_type(q, _opposite(dname)) in NO_JOINT:
+					continue
+				seen_part[owner[n]] = true
+				stack.append(owner[n])
+	var seen := {}
+	for i in seen_part:
+		for c in cells(parts[i]):
+			seen[c] = true
 	return seen
+
+## exhausts and drill tips need the cell in front of them empty; returns the offending part name or ""
+static func blocked_face(parts: Array) -> String:
+	var owner := {}
+	for i in parts.size():
+		for c in cells(parts[i]):
+			owner[c] = i
+	for i in parts.size():
+		var p: Dictionary = parts[i]
+		for dname in DIRS:
+			if not side_type(p, dname) in KEEP_CLEAR:
+				continue
+			for c in cells(p):
+				var n: Vector2i = c + DIRS[dname]
+				if owner.has(n) and owner[n] != i and _edge_dir(p, n) == dname:
+					return def(p.t).name
+	return ""
 
 ## parts that stay attached after damage: everything connected to the cockpit plus wheels hanging under it
 static func prune(parts: Array) -> Array:
@@ -252,6 +350,8 @@ static func connected_ok(parts: Array) -> bool:
 		return false
 	var solid := _solid_cells(parts)
 	if seen.size() != solid.size():
+		return false
+	if blocked_face(parts) != "":
 		return false
 	for p in parts:
 		if is_wheel(p.t) and not _wheel_supported(p, solid):

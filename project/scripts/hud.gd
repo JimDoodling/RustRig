@@ -59,6 +59,12 @@ func refresh(main, st: Dictionary) -> void:
 		lines_right.append("SALVAGED PARTS")
 		for it in main.econ.stock:
 			lines_right.append("%s %s" % [Parts.def(it.t).name, "*".repeat(it.stars)])
+	var fl := 0
+	for k in main.econ.cargo:
+		if Catalog.is_fluid(k):
+			fl += main.econ.cargo[k]
+	if main.econ.fluid_cap > 0 or fl > 0:
+		lines_left.append("Fluids %d / %d L" % [fl, main.econ.fluid_cap])
 	if not main.camp.parts.is_empty():
 		var cp: Dictionary = main.production.site_power.camp
 		lines_left.append("Camp   %d parts · %s · %d/%d kW" % [main.camp.parts.size(), "linked" if main.production.camp_linked else "out of range", int(cp.supply), int(cp.demand)])
