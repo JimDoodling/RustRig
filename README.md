@@ -39,7 +39,7 @@ Open `project/` in Godot 4.4 (or run `godot4 --path project`).
 - On foot: E leaves or boards the rig (within 3.5 m). A/D walk, W or Space jumps, hold Space in the air for the jetpack. Left mouse digs, right mouse places dirt.
 - Build mode: B. Pick a part with 1–0 or the mouse wheel, R rotates, left mouse places, right mouse removes. The rig is held on jack stands while building and lifted clear of the ground before it is set down.
 
-Headless test: drives, digs, walks and jetpacks, drops the rig 9 m for crash damage, then exercises pistons, winch, drone, repair, smelting, dump/salvage, combat, bands, ridges, hidden caverns, ground radar, workshop, allies, command mode, charges, drill arm, ladder, crusher, solar and a save/load round trip. Add `--trace` after `--autotest` for per-frame diagnostics.
+Headless tests (`run_tests.sh` runs all three): the gameplay autotest, `tests/progcheck.gd` (era 1-2 progression) and `--playtest` (the opening through real key and mouse input). The autotest: drives, digs, walks and jetpacks, drops the rig 9 m for crash damage, then exercises pistons, winch, drone, repair, smelting, dump/salvage, combat, bands, ridges, hidden caverns, ground radar, workshop, allies, command mode, charges, drill arm, ladder, crusher, solar and a save/load round trip. Add `--trace` after `--autotest` for per-frame diagnostics.
 
 ```bash
 GODOT=/path/to/Godot_v4.4.1-stable_linux.x86_64 ./run_tests.sh

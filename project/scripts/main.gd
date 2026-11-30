@@ -157,6 +157,8 @@ func _process(delta: float) -> void:
 			sim.set_player_input(0, false, false)
 	if autotest:
 		throttle = _autotest_controls()
+	if "--playtest" in OS.get_cmdline_user_args():
+		_playtest_step()
 	if throttle != 0.0 and not rig_can_drive():
 		throttle = 0.0
 		if frame_count % 120 == 0:
@@ -1283,7 +1285,11 @@ func _build_chunk(cx: int) -> void:
 	lines.mesh = lm
 	lines.modulate = Color("1a110b")
 
+var mouse_override = null   # set by the input playthrough test
+
 func mouse_world() -> Vector2:
+	if mouse_override != null:
+		return mouse_override
 	var p: Vector2 = world_root.get_global_mouse_position()
 	return world_root.to_local(p)
 
@@ -1665,6 +1671,105 @@ func _autotest_controls() -> float:
 		print("AUTOTEST ", JSON.stringify(test_log))
 		_finish_autotest.call_deferred()
 	return 1.0 if f < 600 or test_log.get("drive_tracks", false) else 0.0
+
+# ---------------- scripted input playthrough (godot --headless -- --playtest) ----------------
+## drives the opening through the real input handlers: keys and mouse clicks, not direct calls
+var play_log := {}
+var play_step := 0
+
+func _key_event(k: Key, shift: bool = false) -> void:
+	var e := InputEventKey.new()
+	e.keycode = k
+	e.pressed = true
+	e.shift_pressed = shift
+	_unhandled_input(e)
+
+func _click(button: MouseButton) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = button
+	e.pressed = true
+	_unhandled_input(e)
+
+## aim the mouse so the ghost of part t lands on a valid ground spot near the rig
+func _aim_ground(t: String) -> bool:
+	var st: Dictionary = sim.vehicle_state()
+	for dx in range(4, 40):
+		for side in [-1, 1]:
+			var wx: float = st.com.x + dx * 0.5 * side
+			var gy: int = int(floor(sim.ground_below(wx, sim.surface_height(wx) + 4.0, 20.0) / PG)) + 1
+			for up in range(0, 3):
+				var p := {"t": t, "x": int(floor(wx / PG)), "y": gy + up, "rot": 0}
+				if _ground_fit(p) == "":
+					var sz: Vector2i = Parts.dims(p)
+					mouse_override = Vector2((p.x + (sz.x - 1) * 0.5 + 0.5) * PG, (p.y + (sz.y - 1) * 0.5 + 0.5) * PG)
+					return true
+	return false
+
+func _pick_in_build(t: String) -> void:
+	build_cat = 0
+	var cat: String = Parts.def(t).family
+	while Parts.CATEGORIES[build_cat] != cat:
+		_key_event(KEY_TAB)
+	var i: int = build_list().find(t)
+	build_sel = 0
+	for k in i:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_WHEEL_DOWN
+		e.pressed = true
+		_unhandled_input(e)
+
+func _playtest_step() -> void:
+	if frame_count < 30:
+		return
+	match play_step:
+		0:
+			_key_event(KEY_B)
+			play_log["build_mode"] = mode
+			_key_event(KEY_G)
+			play_log["target"] = build_target
+			_pick_in_build("workbench_mk1")
+			play_log["picked"] = build_part()
+			play_log["aimed"] = _aim_ground("workbench_mk1")
+			_click(MOUSE_BUTTON_LEFT)
+			play_log["camp_after_bench"] = camp.parts.size()
+			_pick_in_build("research_lab_mk1")
+			_aim_ground("research_lab_mk1")
+			_click(MOUSE_BUTTON_LEFT)
+			play_log["camp_after_lab"] = camp.parts.size()
+			play_log["cargo_scrap_metal"] = econ.cargo.scrap_metal
+			mouse_override = null
+			_key_event(KEY_B)
+			play_log["back_to"] = mode
+		1:
+			_key_event(KEY_K)
+			play_log["prod_open"] = prod_open
+			_key_event(KEY_1)
+			_key_event(KEY_BRACKETRIGHT)
+			var ms := all_machines()
+			play_log["bench_recipe"] = ms[0][1].get("recipe", "") if ms.size() > 0 else "no machine"
+			_key_event(KEY_K)
+			_key_event(KEY_U)
+			play_log["research_open"] = research_open
+			_key_event(KEY_1)
+			play_log["researching"] = research.current
+			_key_event(KEY_U)
+		2:
+			_key_event(KEY_F5)
+			_key_event(KEY_F9)
+			play_log["camp_after_load"] = camp.parts.size()
+			play_log["recipe_after_load"] = all_machines()[0][1].get("recipe", "") if all_machines().size() > 0 else ""
+			play_log["research_after_load"] = research.current
+		3:
+			_key_event(KEY_E)
+			play_log["on_foot"] = mode
+			_key_event(KEY_E)
+			play_log["boarded"] = mode
+			_key_event(KEY_H)
+			play_log["help"] = help_open
+			_key_event(KEY_H)
+			print("PLAYTEST ", JSON.stringify(play_log))
+			get_tree().quit()
+	play_step += 1
 
 ## test helper: mount a part on the rig at the first spot (and rotation) the attach rules accept;
 ## rearmost=true keeps to the back of the rig (drills)

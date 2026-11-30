@@ -6,3 +6,5 @@ cd "$(dirname "$0")/project"
 "$GODOT" --headless --path . -- --autotest 2>&1 | grep AUTOTEST
 # era 1-2 progression walk: every unlocked part and recipe must be makeable
 "$GODOT" --headless --path . -s tests/progcheck.gd 2>&1 | grep PROG
+# the opening played through the real input handlers (keys and clicks)
+"$GODOT" --headless --path . -- --playtest 2>&1 | grep PLAYTEST
