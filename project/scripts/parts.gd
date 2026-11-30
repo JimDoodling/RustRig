@@ -13,8 +13,13 @@ const DEFS := {
 	"wheel":    {"name": "Wheel",     "mass": 45.0,  "hp": 40.0, "cost": {"iron": 8, "copper": 3}, "color": Color("181615"), "wheel_r": 0.45, "grip": 1.6},
 	"bigwheel": {"name": "Big wheel", "mass": 120.0, "hp": 48.0, "cost": {"iron": 15, "copper": 5},"color": Color("181615"), "wheel_r": 0.75, "grip": 1.6},
 	"treadwheel":{"name": "Tread wheel","mass": 75.0,"hp": 40.0, "cost": {"iron": 10, "copper": 5},"color": Color("181615"), "wheel_r": 0.55, "grip": 2.4},
+	"thruster": {"name": "Thruster",  "mass": 70.0,  "hp": 8.0,  "cost": {"iron": 10, "copper": 6}, "color": Color("4a4f55"), "thrust": 16000.0, "rotates": true},
+	"rotor":    {"name": "Rotor",     "mass": 90.0,  "hp": 6.0,  "cost": {"iron": 12, "copper": 10},"color": Color("5a6168"), "lift": 11000.0},
+	"hover":    {"name": "Hover pad", "mass": 80.0,  "hp": 7.0,  "cost": {"iron": 10, "copper": 8, "crystal": 1}, "color": Color("3d5a66"), "hover": true},
+	"piston":   {"name": "Piston",    "mass": 70.0,  "hp": 10.0, "cost": {"iron": 10, "copper": 2}, "color": Color("6b6f73"), "piston": true, "rotates": true},
+	"winch":    {"name": "Winch",     "mass": 65.0,  "hp": 10.0, "cost": {"iron": 8, "copper": 4},  "color": Color("8a6a3a"), "winch": true},
 }
-const BUILD_LIST := ["frame", "plate", "wedge", "armor", "wheel", "bigwheel", "treadwheel", "engine", "cargo"]
+const BUILD_LIST := ["frame", "plate", "wedge", "armor", "wheel", "bigwheel", "treadwheel", "engine", "cargo", "winch", "piston", "thruster", "rotor", "hover"]
 
 static func starter() -> Array:
 	var p := []
@@ -33,7 +38,35 @@ static func to_sim(parts: Array) -> Array:
 	for p in parts:
 		var d: Dictionary = DEFS[p.t]
 		out.append({"t": p.t, "x": p.x, "y": p.y, "rot": p.get("rot", 0), "mass": d.mass, "hp": d.hp,
-			"wheel_r": d.get("wheel_r", 0.0), "grip": d.get("grip", 1.6), "torque": d.get("torque", 0.0), "shape": d.get("shape", "box")})
+			"wheel_r": d.get("wheel_r", 0.0), "grip": d.get("grip", 1.6), "torque": d.get("torque", 0.0), "shape": d.get("shape", "box"),
+			"thrust": d.get("thrust", 0.0), "lift": d.get("lift", 0.0), "hover": d.get("hover", false), "piston": d.get("piston", false), "winch": d.get("winch", false)})
+	return out
+
+## parts that stay attached after damage: the cockpit's connected group plus wheels hanging under it
+static func prune(parts: Array) -> Array:
+	var solid := {}
+	var cockpit = null
+	for p in parts:
+		if not DEFS[p.t].has("wheel_r"):
+			solid[Vector2i(p.x, p.y)] = true
+			if p.t == "cockpit":
+				cockpit = Vector2i(p.x, p.y)
+	if cockpit == null:
+		return []
+	var seen := {cockpit: true}
+	var stack := [cockpit]
+	while not stack.is_empty():
+		var c: Vector2i = stack.pop_back()
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + d
+			if solid.has(n) and not seen.has(n):
+				seen[n] = true
+				stack.append(n)
+	var out := []
+	for p in parts:
+		var key := Vector2i(p.x, p.y + 1) if DEFS[p.t].has("wheel_r") else Vector2i(p.x, p.y)
+		if seen.has(key):
+			out.append(p)
 	return out
 
 ## every non-wheel part must connect to the cockpit; every wheel needs a part directly above it

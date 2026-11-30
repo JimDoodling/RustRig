@@ -8,6 +8,14 @@ var state: Dictionary = {}
 var parts: Array = []
 var build_mode := false
 var ghost: Dictionary = {}
+var player: Dictionary = {}
+var thrusting := false
+var rotor_on := false
+var winch_sel := 0
+var t := 0.0
+
+func _process(delta: float) -> void:
+	t += delta
 
 func _draw() -> void:
 	if state.is_empty():
@@ -18,6 +26,26 @@ func _draw() -> void:
 	for w in state.wheels:
 		draw_line(w.mount, w.pos, Color("2a2d30"), 0.12)
 		draw_line(w.mount, w.pos, Color("e2b030"), 0.05)
+	# pistons: barrel from the mount to the pad
+	for pz in state.get("pistons", []):
+		draw_line(pz.base, pz.pad, Color("2a2d30"), 0.16)
+		draw_line(pz.base, pz.pad, Color("b9c0c4"), 0.07)
+		draw_set_transform(pz.pad, pz.angle, Vector2.ONE)
+		var r := Rect2(-.12, -.3, .24, .6) if not pz.vertical else Rect2(-.3, -.12, .6, .24)
+		draw_rect(r, Color("6b6f73"))
+		draw_rect(r, INK, false, 0.035)
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	# winch cables
+	var wi := 0
+	for w in state.get("winches", []):
+		if w.attached:
+			var c := Color("e2b030") if w.pull > 0.05 else Color("8a8070")
+			draw_line(w.origin, w.anchor, INK, 0.07)
+			draw_line(w.origin, w.anchor, c, 0.035)
+			draw_circle(w.anchor, 0.12, Color("c8a040"))
+		if wi == winch_sel and state.get("winches", []).size() > 1:
+			draw_arc(w.origin, 0.4, 0, TAU, 20, Color(0.37, 0.94, 0.88, 0.7), 0.04)
+		wi += 1
 	# chassis parts
 	draw_set_transform(pos, ang, Vector2.ONE)
 	if build_mode:
@@ -40,6 +68,8 @@ func _draw() -> void:
 	# wheels
 	for w in state.wheels:
 		_draw_wheel(w.pos, w.angle, w.r)
+	if not player.is_empty():
+		_draw_player(player)
 	# centre of mass marker in build mode
 	if build_mode:
 		var com: Vector2 = state.com
@@ -51,6 +81,8 @@ func _draw() -> void:
 func _draw_part(p: Dictionary, alpha: float) -> void:
 	var d: Dictionary = Parts.DEFS[p.t]
 	var c: Color = d.color
+	var health: float = clampf(p.get("hp_left", d.hp) / d.hp, 0.0, 1.0)
+	c = c.lerp(Color("5a1e14"), (1.0 - health) * 0.7)
 	c.a = alpha
 	var x: float = p.x * PG - .25
 	var y: float = p.y * PG - .25
@@ -81,6 +113,26 @@ func _draw_part(p: Dictionary, alpha: float) -> void:
 				draw_line(Vector2(x + k * .08, y + .04), Vector2(x + k * .08, y + .46), Color(0, 0, 0, 0.35), 0.02)
 		"armor":
 			draw_rect(Rect2(x, y + .44, .5, .06), Color(1, 1, 1, 0.12))
+		"winch":
+			draw_circle(Vector2(x + .25, y + .25), .17, Color("3a2e1e"))
+			draw_arc(Vector2(x + .25, y + .25), .12, 0, TAU, 16, Color("c8a040"), .04)
+		"piston":
+			draw_rect(Rect2(x + .15, y + .1, .2, .3), Color("2a2d30"))
+		"thruster":
+			var dir := Vector2.from_angle(-p.get("rot", 0) * PI / 2)
+			var cc := Vector2(x + .25, y + .25)
+			draw_line(cc, cc - dir * .3, Color("2a2d30"), .3)
+			if thrusting:
+				var fl := .5 + .25 * sin(t * 40.0)
+				draw_line(cc - dir * .35, cc - dir * (.35 + fl), Color(1, .7, .2, .9), .22)
+				draw_line(cc - dir * .35, cc - dir * (.35 + fl * .6), Color(1, 1, .8, .9), .1)
+		"rotor":
+			var hub := Vector2(x + .25, y + .55)
+			draw_line(Vector2(x + .25, y + .4), hub, INK, .06)
+			var spread: float = 1.1 * absf(cos(t * (30.0 if rotor_on else 0.0)))
+			draw_line(hub - Vector2(spread, 0), hub + Vector2(spread, 0), Color("2a2d30"), .07)
+		"hover":
+			draw_rect(Rect2(x + .05, y, .4, .1), Color(.4, .9, 1, .5 + .3 * sin(t * 6.0)))
 	draw_rect(Rect2(x, y, .5, h), INK, false, 0.035)
 
 func _draw_wheel(c: Vector2, a: float, r: float) -> void:
@@ -94,3 +146,16 @@ func _draw_wheel(c: Vector2, a: float, r: float) -> void:
 		draw_line(c + Vector2.from_angle(an) * r * .12, c + Vector2.from_angle(an) * r * .48, Color("33383a"), r * .08)
 	draw_circle(c, r * .14, Color("c8a040"))
 	draw_arc(c, r, 0, TAU, 32, INK, 0.035)
+
+func _draw_player(ps: Dictionary) -> void:
+	var p: Vector2 = ps.pos
+	var c := Color("d88a2e")
+	draw_rect(Rect2(p.x - .2, p.y - .78, .14, .5), Color("3a3634"))
+	draw_rect(Rect2(p.x + .06, p.y - .78, .14, .5), Color("3a3634"))
+	draw_rect(Rect2(p.x - .24, p.y - .3, .48, .62), c)
+	draw_rect(Rect2(p.x - .38, p.y - .2, .16, .45), Color("5a5f63"))
+	draw_circle(Vector2(p.x, p.y + .52), .2, Color("d0c4a8"))
+	draw_rect(Rect2(p.x - .02, p.y + .44, .2, .12), Color("1c2a30"))
+	if ps.vel.y > 0.5 and not ps.grounded:
+		draw_line(Vector2(p.x - .3, p.y - .25), Vector2(p.x - .3, p.y - .7), Color(1, .7, .2, .85), .12)
+	draw_rect(Rect2(p.x - .24, p.y - .78, .48, 1.32), INK, false, 0.03)

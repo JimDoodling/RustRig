@@ -1,4 +1,4 @@
-// IRONROAD sim core exposed to Godot: owns the Box2D v3 world, terrain and the player vehicle.
+// IRONROAD sim core exposed to Godot: owns the Box2D v3 world, terrain, the player vehicle and the on-foot driver.
 #pragma once
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/variant/array.hpp>
@@ -10,8 +10,16 @@
 
 namespace iron {
 
-struct PartRec { int x, y, rot; float mass, hp; float wheel_r, grip, torque; godot::String type, shape; };
+// collision categories
+constexpr uint64_t CAT_TERRAIN = 1, CAT_VEHICLE = 2, CAT_PLAYER = 4;
+
+struct PartRec {
+	int x, y, rot; float mass, hp, wheel_r, grip, torque, thrust, lift; bool hover, piston, winch;
+	godot::String type, shape;
+};
 struct WheelRec { b2BodyId body; b2JointId joint; int part; float r; float cool = 0; };
+struct PistonRec { b2BodyId body; b2JointId joint; int part; int channel; bool out = false; };
+struct WinchRec { int part; bool attached = false; b2Vec2 anchor{0, 0}; float len = 0, pull = 0; };
 
 class IronSim : public godot::Node {
 	GDCLASS(IronSim, godot::Node)
@@ -31,24 +39,43 @@ public:
 	void place_dirt(godot::Vector2 at, float radius);
 	void reveal(godot::Vector2 at, float radius);
 	bool is_solid(godot::Vector2 at);
+	float debug_deepest_reveal(int cx) { return terrain_.deepest_reveal(cx); }
 	// vehicle
 	void build_vehicle(godot::Array parts, godot::Vector2 position, float angle);
 	void set_controls(float throttle, bool brake, float tilt);
+	void set_actuators(bool thrust, bool rotor);
+	void set_piston(int channel, bool out);
+	void winch_attach(int part, godot::Vector2 anchor);
+	void winch_release(int part);
 	void set_jacked(bool on);
+	void recover_upright();
 	godot::Dictionary vehicle_state();
 	godot::Array take_impacts();
+	// driver on foot
+	void spawn_player(godot::Vector2 at);
+	void remove_player();
+	void set_player_input(float move, bool jump, bool jet);
+	godot::Dictionary player_state();
 private:
 	void destroy_vehicle();
 	void tune_springs();
+	void vehicle_substep(float dt);
+	void player_substep(float dt);
+	bool ray_down(b2Vec2 from, float len, uint64_t mask, float &frac);
 	b2WorldId world_ = b2_nullWorldId;
 	Terrain terrain_;
 	b2BodyId chassis_ = b2_nullBodyId;
 	bool has_vehicle_ = false, jacked_ = false;
 	std::vector<PartRec> parts_;
 	std::vector<WheelRec> wheels_;
-	float torque_ = 0, throttle_ = 0, tilt_ = 0; bool brake_ = false;
+	std::vector<PistonRec> pistons_;
+	std::vector<WinchRec> winches_;
+	float torque_ = 0, throttle_ = 0, tilt_ = 0; bool brake_ = false, thrust_on_ = false, rotor_on_ = false;
 	godot::Array impacts_;
 	double accum_ = 0;
+	// driver
+	b2BodyId player_ = b2_nullBodyId; bool has_player_ = false;
+	float p_move_ = 0, p_jet_fuel_ = 1.4f, p_jump_cool_ = 0; bool p_jump_ = false, p_jet_ = false, p_grounded_ = false;
 };
 
 } // namespace iron

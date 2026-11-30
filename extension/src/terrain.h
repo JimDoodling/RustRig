@@ -50,6 +50,7 @@ public:
 	void place(float x, float y, float r, int m);
 	void reveal(float x, float y, float r);
 	bool cell_visible(int gx, int gy);
+	float deepest_reveal(int cx); // debug: max depth below surface of any revealed cell in a chunk
 
 	// visual mesh for one chunk: triangles (vertex + color per vertex) and outline segments
 	void build_mesh(int cx, std::vector<float> &tri_xy, std::vector<uint32_t> &tri_rgba, std::vector<float> &line_xy);

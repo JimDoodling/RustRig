@@ -1,3 +1,4 @@
+#include <cstdio>
 #include "terrain.h"
 #include <algorithm>
 
@@ -251,6 +252,7 @@ void Terrain::place(float x, float y, float r, int m) {
 }
 
 void Terrain::reveal(float x, float y, float r) {
+	if (!std::isfinite(x) || !std::isfinite(y) || !(r > 0) || r > 64) { fprintf(stderr, "REVEALBAD %f %f %f\n", x, y, r); return; }
 	int gx0, gy0, gx1, gy1; cell_of(x - r, y + r, gx0, gy0); cell_of(x + r, y - r, gx1, gy1);
 	for (int gx = gx0; gx <= gx1; gx++) {
 		int cx = floordiv(gx, CW); Chunk &c = chunk(cx); bool any = false;
@@ -261,6 +263,12 @@ void Terrain::reveal(float x, float y, float r) {
 		}
 		if (any) { c.visual_dirty = true; if (gx - cx * CW == 0) { auto it = chunks_.find(cx - 1); if (it != chunks_.end()) it->second.visual_dirty = true; } }
 	}
+}
+
+float Terrain::deepest_reveal(int cx) {
+	Chunk &c = chunk(cx); float d = 0;
+	for (int j = 0; j < ROWS; j++) for (int i = 0; i < CW; i++) if (c.rev[j * CW + i]) { int gx = cx * CW + i; d = std::max(d, surface_h(cx_of(gx)) - cy_of(j)); }
+	return d;
 }
 
 bool Terrain::cell_visible(int gx, int gy) {
