@@ -1,0 +1,4349 @@
+{
+ "schema_version": 1,
+ "eras": {
+  "1": "Scrapper",
+  "2": "Prospector",
+  "3": "Industrial",
+  "4": "Expedition",
+  "5": "Orbital",
+  "6": "Exotic"
+ },
+ "nodes": [
+  {
+   "id": "scrapper_basics",
+   "name": "Scrapper Basics",
+   "era": 1,
+   "era_name": "Scrapper",
+   "prerequisites": [],
+   "world_unlock": null,
+   "description": "Hand salvage, workbench, open seat, research bench.",
+   "cost": {
+    "research_points": 0,
+    "samples": {}
+   },
+   "depth": 0,
+   "unlocks_parts": [
+    "workbench_mk1",
+    "research_lab_mk1"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": [
+    "salvage_scrap_plate"
+   ]
+  },
+  {
+   "id": "scrap_construction",
+   "name": "Scrap Construction",
+   "era": 1,
+   "era_name": "Scrapper",
+   "prerequisites": [
+    "scrapper_basics"
+   ],
+   "world_unlock": null,
+   "description": "Welded scrap shapes.",
+   "cost": {
+    "research_points": 10,
+    "samples": {}
+   },
+   "depth": 1,
+   "unlocks_parts": [
+    "block_1x1_scrap",
+    "block_2x1_scrap",
+    "block_2x2_scrap",
+    "block_4x1_scrap",
+    "plate_1x1_scrap",
+    "plate_2x1_scrap",
+    "plate_4x1_scrap",
+    "half_1x1_scrap",
+    "half_2x1_scrap",
+    "wedge_1x1_scrap",
+    "wedge_2x2_scrap",
+    "slope_1_2_2x1_scrap",
+    "slope_1_2_4x2_scrap",
+    "slope_1_3_3x1_scrap",
+    "slope_1_3_6x2_scrap",
+    "quarter_round_1x1_scrap",
+    "quarter_round_2x2_scrap",
+    "inverted_corner_1x1_scrap",
+    "inverted_corner_2x2_scrap",
+    "hex_2x2_scrap",
+    "panel_2x2_scrap",
+    "panel_4x4_scrap",
+    "ramp_s_scrap",
+    "ramp_l_scrap"
+   ],
+   "gates_parts_count": 24,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "basic_crushing",
+   "name": "Basic Crushing",
+   "era": 1,
+   "era_name": "Scrapper",
+   "prerequisites": [
+    "scrapper_basics"
+   ],
+   "world_unlock": null,
+   "description": "Jaw crusher; gravel and sand.",
+   "cost": {
+    "research_points": 10,
+    "samples": {}
+   },
+   "depth": 1,
+   "unlocks_parts": [
+    "crusher_mk1"
+   ],
+   "gates_parts_count": 1,
+   "unlocks_recipes": [
+    "crush_stone",
+    "crush_gravel",
+    "crush_iron_ore",
+    "crush_copper_ore"
+   ]
+  },
+  {
+   "id": "basic_smelting",
+   "name": "Basic Smelting",
+   "era": 1,
+   "era_name": "Scrapper",
+   "prerequisites": [
+    "basic_crushing"
+   ],
+   "world_unlock": null,
+   "description": "Bloomery: iron and copper ingots, coke, charcoal.",
+   "cost": {
+    "research_points": 10,
+    "samples": {
+     "iron_ore": 10,
+     "copper_ore": 10
+    }
+   },
+   "depth": 2,
+   "unlocks_parts": [
+    "smelter_mk1",
+    "press_mk1"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": [
+    "smelt_iron",
+    "smelt_copper",
+    "coke_coal",
+    "charcoal_wood",
+    "press_iron_plate",
+    "press_iron_rod"
+   ]
+  },
+  {
+   "id": "simple_mechanics",
+   "name": "Simple Mechanics",
+   "era": 1,
+   "era_name": "Scrapper",
+   "prerequisites": [
+    "scrap_construction",
+    "basic_smelting"
+   ],
+   "world_unlock": null,
+   "description": "Gears, bolts, hinges, rotators.",
+   "cost": {
+    "research_points": 15,
+    "samples": {}
+   },
+   "depth": 3,
+   "unlocks_parts": [
+    "hinge_s_scrap",
+    "rotator_s_scrap",
+    "hinge_m_scrap",
+    "rotator_m_scrap",
+    "hinge_l_scrap",
+    "rotator_l_scrap",
+    "spring_soft_scrap",
+    "spring_medium_scrap",
+    "spring_stiff_scrap",
+    "tow_hitch_s_scrap",
+    "tow_hitch_l_scrap"
+   ],
+   "gates_parts_count": 21,
+   "unlocks_recipes": [
+    "iron_gear",
+    "bolts"
+   ]
+  },
+  {
+   "id": "basic_electrics",
+   "name": "Basic Electrics",
+   "era": 1,
+   "era_name": "Scrapper",
+   "prerequisites": [
+    "basic_smelting"
+   ],
+   "world_unlock": null,
+   "description": "Copper wire, salvaged cells.",
+   "cost": {
+    "research_points": 15,
+    "samples": {}
+   },
+   "depth": 3,
+   "unlocks_parts": [
+    "battery_s_salvaged",
+    "battery_m_salvaged",
+    "battery_l_salvaged",
+    "battery_xl_salvaged"
+   ],
+   "gates_parts_count": 4,
+   "unlocks_recipes": [
+    "salvage_cell",
+    "press_copper_wire"
+   ]
+  },
+  {
+   "id": "salvage_wheels",
+   "name": "Salvage Wheels",
+   "era": 1,
+   "era_name": "Scrapper",
+   "prerequisites": [
+    "simple_mechanics"
+   ],
+   "world_unlock": null,
+   "description": "Junkyard wheels and leaf springs.",
+   "cost": {
+    "research_points": 15,
+    "samples": {}
+   },
+   "depth": 4,
+   "unlocks_parts": [
+    "strut_s_scrap",
+    "strut_m_scrap",
+    "strut_l_scrap",
+    "wheel_salvage_r25",
+    "wheel_salvage_r50",
+    "wheel_salvage_r75",
+    "wheel_salvage_r100"
+   ],
+   "gates_parts_count": 7,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "steam_power",
+   "name": "Steam Power",
+   "era": 1,
+   "era_name": "Scrapper",
+   "prerequisites": [
+    "simple_mechanics"
+   ],
+   "world_unlock": null,
+   "description": "Coal-fired steam engines.",
+   "cost": {
+    "research_points": 15,
+    "samples": {}
+   },
+   "depth": 4,
+   "unlocks_parts": [
+    "steam_engine_s",
+    "steam_engine_l",
+    "fuel_tank_s_scrap",
+    "fuel_tank_m_scrap",
+    "fuel_tank_l_scrap"
+   ],
+   "gates_parts_count": 5,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "ropes_chains",
+   "name": "Ropes and Chains",
+   "era": 1,
+   "era_name": "Scrapper",
+   "prerequisites": [
+    "simple_mechanics"
+   ],
+   "world_unlock": null,
+   "description": "Fibre rope, iron chain, hand winch.",
+   "cost": {
+    "research_points": 15,
+    "samples": {}
+   },
+   "depth": 4,
+   "unlocks_parts": [
+    "rope_fiber_5m",
+    "rope_fiber_10m",
+    "rope_fiber_25m",
+    "chain_scrap_5m",
+    "chain_scrap_10m",
+    "winch_s_scrap",
+    "winch_m_scrap",
+    "winch_l_scrap"
+   ],
+   "gates_parts_count": 8,
+   "unlocks_recipes": [
+    "fiber_rope"
+   ]
+  },
+  {
+   "id": "scrap_armor",
+   "name": "Scrap Armour",
+   "era": 1,
+   "era_name": "Scrapper",
+   "prerequisites": [
+    "scrap_construction"
+   ],
+   "world_unlock": null,
+   "description": "Layered scrap plating.",
+   "cost": {
+    "research_points": 10,
+    "samples": {}
+   },
+   "depth": 2,
+   "unlocks_parts": [
+    "armor_plate_1x1_scrap",
+    "armor_plate_2x1_scrap",
+    "armor_block_1x1_scrap",
+    "armor_slope_2x1_scrap",
+    "armor_wedge_2x2_scrap"
+   ],
+   "gates_parts_count": 5,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "basic_controls",
+   "name": "Basic Controls",
+   "era": 1,
+   "era_name": "Scrapper",
+   "prerequisites": [
+    "simple_mechanics",
+    "basic_electrics"
+   ],
+   "world_unlock": null,
+   "description": "Key-binding levers, seats.",
+   "cost": {
+    "research_points": 15,
+    "samples": {}
+   },
+   "depth": 4,
+   "unlocks_parts": [
+    "decoupler_mechanical_s",
+    "decoupler_mechanical_l",
+    "key_input",
+    "axis_input",
+    "button_panel",
+    "crew_open_seat"
+   ],
+   "gates_parts_count": 6,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "scrap_weapons",
+   "name": "Scrap Weapons",
+   "era": 1,
+   "era_name": "Scrapper",
+   "prerequisites": [
+    "scrap_armor",
+    "basic_smelting"
+   ],
+   "world_unlock": null,
+   "description": "Gunpowder, light machine gun.",
+   "cost": {
+    "research_points": 15,
+    "samples": {
+     "saltpeter": 10,
+     "sulfur": 10
+    }
+   },
+   "depth": 3,
+   "unlocks_parts": [
+    "mg_light"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": [
+    "gunpowder",
+    "ammo_mg"
+   ]
+  },
+  {
+   "id": "basic_storage",
+   "name": "Basic Storage",
+   "era": 1,
+   "era_name": "Scrapper",
+   "prerequisites": [
+    "scrap_construction"
+   ],
+   "world_unlock": null,
+   "description": "Hoppers and crates.",
+   "cost": {
+    "research_points": 10,
+    "samples": {}
+   },
+   "depth": 2,
+   "unlocks_parts": [
+    "hopper_s_scrap",
+    "hopper_m_scrap",
+    "hopper_l_scrap",
+    "hopper_s_steel",
+    "hopper_m_steel",
+    "hopper_l_steel",
+    "crate_s_scrap",
+    "crate_m_scrap",
+    "crate_l_scrap",
+    "crate_s_steel",
+    "crate_m_steel",
+    "crate_l_steel",
+    "crate_s_alloy",
+    "crate_m_alloy",
+    "crate_l_alloy",
+    "crate_s_composite",
+    "crate_m_composite",
+    "crate_l_composite"
+   ],
+   "gates_parts_count": 18,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "conveyors_1",
+   "name": "Conveyors I",
+   "era": 1,
+   "era_name": "Scrapper",
+   "prerequisites": [
+    "basic_storage",
+    "simple_mechanics"
+   ],
+   "world_unlock": null,
+   "description": "Belt conveyors.",
+   "cost": {
+    "research_points": 15,
+    "samples": {}
+   },
+   "depth": 4,
+   "unlocks_parts": [
+    "conveyor_straight_scrap",
+    "conveyor_corner_scrap",
+    "conveyor_incline_scrap",
+    "conveyor_splitter_scrap",
+    "conveyor_lift_scrap",
+    "inserter_scrap"
+   ],
+   "gates_parts_count": 6,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "hand_drills",
+   "name": "Hand Drills",
+   "era": 1,
+   "era_name": "Scrapper",
+   "prerequisites": [
+    "simple_mechanics"
+   ],
+   "world_unlock": null,
+   "description": "Scrap auger, dozer blade.",
+   "cost": {
+    "research_points": 15,
+    "samples": {}
+   },
+   "depth": 4,
+   "unlocks_parts": [
+    "drill_s_scrap",
+    "drill_m_scrap",
+    "drill_l_scrap",
+    "dozer_blade_s_scrap",
+    "dozer_blade_m_scrap",
+    "dozer_blade_l_scrap",
+    "dozer_blade_s_steel",
+    "dozer_blade_m_steel",
+    "dozer_blade_l_steel",
+    "dozer_blade_s_alloy",
+    "dozer_blade_m_alloy",
+    "dozer_blade_l_alloy"
+   ],
+   "gates_parts_count": 12,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "glass_making",
+   "name": "Glass Making",
+   "era": 1,
+   "era_name": "Scrapper",
+   "prerequisites": [
+    "basic_smelting"
+   ],
+   "world_unlock": null,
+   "description": "Glass and tempered glass.",
+   "cost": {
+    "research_points": 15,
+    "samples": {
+     "sand": 20
+    }
+   },
+   "depth": 3,
+   "unlocks_parts": [
+    "glass_1x1_glass",
+    "glass_2x1_glass",
+    "glass_2x2_glass",
+    "glass_1x1_tempered",
+    "glass_2x1_tempered",
+    "glass_2x2_tempered"
+   ],
+   "gates_parts_count": 8,
+   "unlocks_recipes": [
+    "smelt_glass",
+    "temper_glass"
+   ]
+  },
+  {
+   "id": "ceramics",
+   "name": "Ceramics",
+   "era": 1,
+   "era_name": "Scrapper",
+   "prerequisites": [
+    "basic_smelting"
+   ],
+   "world_unlock": null,
+   "description": "Fired ceramic tiles.",
+   "cost": {
+    "research_points": 15,
+    "samples": {
+     "clay": 20
+    }
+   },
+   "depth": 3,
+   "unlocks_parts": [],
+   "gates_parts_count": 1,
+   "unlocks_recipes": [
+    "fire_ceramic"
+   ]
+  },
+  {
+   "id": "natural_rubber",
+   "name": "Natural Rubber",
+   "era": 1,
+   "era_name": "Scrapper",
+   "prerequisites": [
+    "basic_smelting"
+   ],
+   "world_unlock": null,
+   "description": "Vulcanised rubber.",
+   "cost": {
+    "research_points": 15,
+    "samples": {
+     "latex_sap": 10
+    }
+   },
+   "depth": 3,
+   "unlocks_parts": [],
+   "gates_parts_count": 24,
+   "unlocks_recipes": [
+    "vulcanize_latex"
+   ]
+  },
+  {
+   "id": "watercraft_1",
+   "name": "Watercraft I",
+   "era": 1,
+   "era_name": "Scrapper",
+   "prerequisites": [
+    "scrap_construction"
+   ],
+   "world_unlock": null,
+   "description": "Floats and paddle wheels.",
+   "cost": {
+    "research_points": 10,
+    "samples": {}
+   },
+   "depth": 2,
+   "unlocks_parts": [
+    "buoyancy_s_scrap",
+    "buoyancy_m_scrap",
+    "buoyancy_l_scrap",
+    "buoyancy_s_steel",
+    "buoyancy_m_steel",
+    "buoyancy_l_steel",
+    "paddle_wheel_s_scrap",
+    "paddle_wheel_l_scrap",
+    "paddle_wheel_s_steel",
+    "paddle_wheel_l_steel"
+   ],
+   "gates_parts_count": 10,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "steelmaking",
+   "name": "Steelmaking",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "basic_smelting",
+    "simple_mechanics"
+   ],
+   "world_unlock": null,
+   "description": "Steel ingot, plate, beam, rod, wire, pipe.",
+   "cost": {
+    "research_points": 90,
+    "samples": {
+     "iron_ore": 30,
+     "coal": 30
+    }
+   },
+   "depth": 4,
+   "unlocks_parts": [
+    "chain_steel_5m",
+    "chain_steel_10m",
+    "smelter_mk2"
+   ],
+   "gates_parts_count": 3,
+   "unlocks_recipes": [
+    "smelt_steel",
+    "press_steel_plate",
+    "press_steel_beam",
+    "press_steel_rod",
+    "press_steel_wire",
+    "press_steel_pipe",
+    "steel_gear",
+    "bearing",
+    "spring_coil",
+    "chain_link",
+    "steel_cable"
+   ]
+  },
+  {
+   "id": "steel_construction",
+   "name": "Steel Construction",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "steelmaking",
+    "scrap_construction",
+    "assembly_1"
+   ],
+   "world_unlock": null,
+   "description": "Steel structural grade.",
+   "cost": {
+    "research_points": 105,
+    "samples": {}
+   },
+   "depth": 6,
+   "unlocks_parts": [
+    "block_1x1_steel",
+    "block_2x1_steel",
+    "block_2x2_steel",
+    "block_4x1_steel",
+    "plate_1x1_steel",
+    "plate_2x1_steel",
+    "plate_4x1_steel",
+    "half_1x1_steel",
+    "half_2x1_steel",
+    "wedge_1x1_steel",
+    "wedge_2x2_steel",
+    "slope_1_2_2x1_steel",
+    "slope_1_2_4x2_steel",
+    "slope_1_3_3x1_steel",
+    "slope_1_3_6x2_steel",
+    "quarter_round_1x1_steel",
+    "quarter_round_2x2_steel",
+    "inverted_corner_1x1_steel",
+    "inverted_corner_2x2_steel",
+    "hex_2x2_steel",
+    "panel_2x2_steel",
+    "panel_4x4_steel",
+    "hinge_s_steel",
+    "rotator_s_steel",
+    "hinge_m_steel",
+    "rotator_m_steel",
+    "hinge_l_steel",
+    "rotator_l_steel",
+    "tow_hitch_s_steel",
+    "tow_hitch_l_steel",
+    "ramp_s_steel",
+    "ramp_l_steel"
+   ],
+   "gates_parts_count": 128,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "trusses_girders",
+   "name": "Trusses and Girders",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "steel_construction"
+   ],
+   "world_unlock": null,
+   "description": "Light trusses and girders.",
+   "cost": {
+    "research_points": 110,
+    "samples": {}
+   },
+   "depth": 7,
+   "unlocks_parts": [
+    "truss_2x1_steel",
+    "truss_4x1_steel",
+    "truss_8x1_steel",
+    "truss_2x1_alloy",
+    "truss_4x1_alloy",
+    "truss_8x1_alloy",
+    "truss_2x1_composite",
+    "truss_4x1_composite",
+    "truss_8x1_composite",
+    "truss_2x1_exotic",
+    "truss_4x1_exotic",
+    "truss_8x1_exotic",
+    "girder_4x1_steel",
+    "girder_8x1_steel",
+    "girder_4x1_alloy",
+    "girder_8x1_alloy",
+    "girder_4x1_composite",
+    "girder_8x1_composite",
+    "girder_4x1_exotic",
+    "girder_8x1_exotic"
+   ],
+   "gates_parts_count": 20,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "rha_armor",
+   "name": "Rolled Armour",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "steelmaking",
+    "scrap_armor"
+   ],
+   "world_unlock": null,
+   "description": "Rolled homogeneous armour.",
+   "cost": {
+    "research_points": 95,
+    "samples": {}
+   },
+   "depth": 5,
+   "unlocks_parts": [
+    "armor_plate_1x1_steel",
+    "armor_plate_2x1_steel",
+    "armor_block_1x1_steel",
+    "armor_slope_2x1_steel",
+    "armor_wedge_2x2_steel"
+   ],
+   "gates_parts_count": 8,
+   "unlocks_recipes": [
+    "roll_rha"
+   ]
+  },
+  {
+   "id": "assembly_1",
+   "name": "Assembly I",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "steelmaking",
+    "basic_electrics"
+   ],
+   "world_unlock": null,
+   "description": "First assembler.",
+   "cost": {
+    "research_points": 95,
+    "samples": {}
+   },
+   "depth": 5,
+   "unlocks_parts": [
+    "assembler_mk1",
+    "repair_welder_steel",
+    "repair_welder_alloy",
+    "repair_welder_composite"
+   ],
+   "gates_parts_count": 11,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "electric_motors",
+   "name": "Electric Motors",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "assembly_1"
+   ],
+   "world_unlock": null,
+   "description": "Electric motors, hub motors, magnets.",
+   "cost": {
+    "research_points": 105,
+    "samples": {}
+   },
+   "depth": 6,
+   "unlocks_parts": [
+    "hub_motor_s_steel",
+    "hub_motor_m_steel",
+    "hub_motor_l_steel",
+    "hub_motor_xl_steel",
+    "e_motor_s_steel",
+    "e_motor_m_steel",
+    "e_motor_l_steel",
+    "e_motor_xl_steel",
+    "magnet_s_steel",
+    "magnet_m_steel",
+    "magnet_l_steel",
+    "magnet_s_alloy",
+    "magnet_m_alloy",
+    "magnet_l_alloy",
+    "magnet_s_composite",
+    "magnet_m_composite",
+    "magnet_l_composite"
+   ],
+   "gates_parts_count": 23,
+   "unlocks_recipes": [
+    "electric_motor"
+   ]
+  },
+  {
+   "id": "basic_circuits",
+   "name": "Basic Circuits",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "assembly_1"
+   ],
+   "world_unlock": null,
+   "description": "Basic circuit boards.",
+   "cost": {
+    "research_points": 105,
+    "samples": {}
+   },
+   "depth": 6,
+   "unlocks_parts": [
+    "research_lab_mk2",
+    "display_s",
+    "display_l"
+   ],
+   "gates_parts_count": 26,
+   "unlocks_recipes": [
+    "circuit_basic"
+   ]
+  },
+  {
+   "id": "pipes_fluids",
+   "name": "Pipes and Fluids",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "steelmaking",
+    "electric_motors"
+   ],
+   "world_unlock": null,
+   "description": "Pipes, pumps, tanks, water pump.",
+   "cost": {
+    "research_points": 110,
+    "samples": {}
+   },
+   "depth": 7,
+   "unlocks_parts": [
+    "pipe_straight_steel",
+    "pipe_corner_steel",
+    "pipe_junction_steel",
+    "pipe_valve_steel",
+    "pipe_pump_steel",
+    "fluid_tank_s_steel",
+    "fluid_tank_m_steel",
+    "fluid_tank_l_steel",
+    "pipe_straight_alloy",
+    "pipe_corner_alloy",
+    "pipe_junction_alloy",
+    "pipe_valve_alloy",
+    "pipe_pump_alloy",
+    "fluid_tank_s_alloy",
+    "fluid_tank_m_alloy",
+    "fluid_tank_l_alloy",
+    "water_pump"
+   ],
+   "gates_parts_count": 18,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "sulfuric_chemistry",
+   "name": "Sulfuric Chemistry",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "pipes_fluids"
+   ],
+   "world_unlock": null,
+   "description": "Chem plant, sulfuric acid.",
+   "cost": {
+    "research_points": 120,
+    "samples": {}
+   },
+   "depth": 8,
+   "unlocks_parts": [
+    "chem_plant_mk1"
+   ],
+   "gates_parts_count": 1,
+   "unlocks_recipes": [
+    "sulfuric_acid",
+    "crush_phosphate"
+   ]
+  },
+  {
+   "id": "batteries_1",
+   "name": "Batteries I",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "basic_circuits",
+    "sulfuric_chemistry"
+   ],
+   "world_unlock": null,
+   "description": "Acid cells.",
+   "cost": {
+    "research_points": 125,
+    "samples": {}
+   },
+   "depth": 9,
+   "unlocks_parts": [
+    "battery_s_acid",
+    "battery_m_acid",
+    "battery_l_acid",
+    "battery_xl_acid"
+   ],
+   "gates_parts_count": 4,
+   "unlocks_recipes": [
+    "acid_cell"
+   ]
+  },
+  {
+   "id": "oil_refining",
+   "name": "Oil Refining",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "pipes_fluids",
+    "sulfuric_chemistry"
+   ],
+   "world_unlock": null,
+   "description": "Pumpjack, refinery, diesel, petrochem gas.",
+   "cost": {
+    "research_points": 125,
+    "samples": {
+     "sulfuric_acid": 20
+    }
+   },
+   "depth": 9,
+   "unlocks_parts": [
+    "refinery_mk1",
+    "pumpjack"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": [
+    "refine_crude",
+    "lubricant"
+   ]
+  },
+  {
+   "id": "polymers",
+   "name": "Polymers",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "oil_refining",
+    "glass_making"
+   ],
+   "world_unlock": null,
+   "description": "Polymer resin, sheet, synthetic rubber, laminated glass.",
+   "cost": {
+    "research_points": 130,
+    "samples": {
+     "crude_oil": 50
+    }
+   },
+   "depth": 10,
+   "unlocks_parts": [
+    "glass_1x1_laminated",
+    "glass_2x1_laminated",
+    "glass_2x2_laminated"
+   ],
+   "gates_parts_count": 6,
+   "unlocks_recipes": [
+    "polymer_resin",
+    "polymer_sheet",
+    "synthetic_rubber",
+    "laminated_glass"
+   ]
+  },
+  {
+   "id": "diesel_engines",
+   "name": "Diesel Engines",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "oil_refining",
+    "electric_motors"
+   ],
+   "world_unlock": null,
+   "description": "Diesel engines and fuel tanks.",
+   "cost": {
+    "research_points": 130,
+    "samples": {}
+   },
+   "depth": 10,
+   "unlocks_parts": [
+    "diesel_engine_s_steel",
+    "diesel_engine_m_steel",
+    "diesel_engine_l_steel",
+    "diesel_engine_xl_steel",
+    "diesel_engine_s_alloy",
+    "diesel_engine_m_alloy",
+    "diesel_engine_l_alloy",
+    "diesel_engine_xl_alloy",
+    "fuel_tank_s_steel",
+    "fuel_tank_m_steel",
+    "fuel_tank_l_steel",
+    "fuel_tank_s_alloy",
+    "fuel_tank_m_alloy",
+    "fuel_tank_l_alloy"
+   ],
+   "gates_parts_count": 14,
+   "unlocks_recipes": [
+    "engine_block"
+   ]
+  },
+  {
+   "id": "generators",
+   "name": "Generators",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "diesel_engines"
+   ],
+   "world_unlock": null,
+   "description": "Gensets and alternators.",
+   "cost": {
+    "research_points": 140,
+    "samples": {}
+   },
+   "depth": 11,
+   "unlocks_parts": [
+    "diesel_genset_s",
+    "diesel_genset_m",
+    "diesel_genset_l",
+    "alternator_s",
+    "alternator_m"
+   ],
+   "gates_parts_count": 5,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "suspension",
+   "name": "Suspension",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "steel_construction"
+   ],
+   "world_unlock": null,
+   "description": "Struts and springs.",
+   "cost": {
+    "research_points": 110,
+    "samples": {}
+   },
+   "depth": 7,
+   "unlocks_parts": [
+    "strut_s_steel",
+    "strut_m_steel",
+    "strut_l_steel",
+    "spring_soft_steel",
+    "spring_medium_steel",
+    "spring_stiff_steel"
+   ],
+   "gates_parts_count": 6,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "mech_pistons",
+   "name": "Mechanical Pistons",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "electric_motors",
+    "steel_construction"
+   ],
+   "world_unlock": null,
+   "description": "Screw-driven electric pistons.",
+   "cost": {
+    "research_points": 110,
+    "samples": {}
+   },
+   "depth": 7,
+   "unlocks_parts": [
+    "piston_s1_steel",
+    "piston_s2_steel",
+    "piston_s4_steel",
+    "piston_s8_steel"
+   ],
+   "gates_parts_count": 4,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "hydraulics",
+   "name": "Hydraulics",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "mech_pistons",
+    "oil_refining",
+    "natural_rubber"
+   ],
+   "world_unlock": null,
+   "description": "Hydraulic cylinders and pumps.",
+   "cost": {
+    "research_points": 130,
+    "samples": {}
+   },
+   "depth": 10,
+   "unlocks_parts": [
+    "hydraulic_s2_steel",
+    "hydraulic_s4_steel",
+    "hydraulic_s8_steel",
+    "hydraulic_s16_steel"
+   ],
+   "gates_parts_count": 9,
+   "unlocks_recipes": [
+    "hydraulic_cylinder",
+    "hydraulic_pump"
+   ]
+  },
+  {
+   "id": "tracks_1",
+   "name": "Tracks I",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "suspension",
+    "electric_motors"
+   ],
+   "world_unlock": null,
+   "description": "Track assemblies and sprockets.",
+   "cost": {
+    "research_points": 120,
+    "samples": {}
+   },
+   "depth": 8,
+   "unlocks_parts": [
+    "track_4x2_steel",
+    "track_8x2_steel",
+    "track_12x3_steel",
+    "track_16x4_steel",
+    "sprocket_s_steel",
+    "sprocket_m_steel",
+    "sprocket_l_steel",
+    "bogie_s_steel",
+    "bogie_m_steel",
+    "bogie_l_steel"
+   ],
+   "gates_parts_count": 37,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "offroad_wheels",
+   "name": "Off-road Wheels",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "salvage_wheels",
+    "natural_rubber",
+    "steelmaking"
+   ],
+   "world_unlock": null,
+   "description": "Road and off-road tyres.",
+   "cost": {
+    "research_points": 95,
+    "samples": {}
+   },
+   "depth": 5,
+   "unlocks_parts": [
+    "wheel_road_r25",
+    "wheel_road_r50",
+    "wheel_road_r75",
+    "wheel_road_r100",
+    "wheel_road_r150",
+    "wheel_road_r200",
+    "wheel_road_r300",
+    "wheel_offroad_r25",
+    "wheel_offroad_r50",
+    "wheel_offroad_r75",
+    "wheel_offroad_r100",
+    "wheel_offroad_r150",
+    "wheel_offroad_r200",
+    "wheel_offroad_r300"
+   ],
+   "gates_parts_count": 14,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "ice_mobility",
+   "name": "Ice Mobility",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "offroad_wheels"
+   ],
+   "world_unlock": null,
+   "description": "Spiked tyres and skis.",
+   "cost": {
+    "research_points": 105,
+    "samples": {}
+   },
+   "depth": 6,
+   "unlocks_parts": [
+    "wheel_spiked_r25",
+    "wheel_spiked_r50",
+    "wheel_spiked_r75",
+    "wheel_spiked_r100",
+    "wheel_spiked_r150",
+    "wheel_spiked_r200",
+    "wheel_spiked_r300",
+    "ski_s_steel",
+    "ski_l_steel",
+    "ski_s_alloy",
+    "ski_l_alloy",
+    "ski_s_composite",
+    "ski_l_composite"
+   ],
+   "gates_parts_count": 13,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "ore_scanning",
+   "name": "Ore Scanning",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "basic_circuits",
+    "glass_making"
+   ],
+   "world_unlock": null,
+   "description": "Sensor modules, ground-penetrating radar.",
+   "cost": {
+    "research_points": 110,
+    "samples": {}
+   },
+   "depth": 7,
+   "unlocks_parts": [
+    "gpr_s",
+    "seismic_sensor",
+    "altimeter",
+    "speed_sensor",
+    "tilt_sensor",
+    "proximity_s",
+    "proximity_l",
+    "fluid_level_sensor",
+    "item_counter"
+   ],
+   "gates_parts_count": 13,
+   "unlocks_recipes": [
+    "sensor_module"
+   ]
+  },
+  {
+   "id": "radar_1",
+   "name": "Radar I",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "basic_circuits"
+   ],
+   "world_unlock": null,
+   "description": "Short-range radar, radio.",
+   "cost": {
+    "research_points": 110,
+    "samples": {}
+   },
+   "depth": 7,
+   "unlocks_parts": [
+    "radar_s",
+    "radio_s",
+    "radio_l"
+   ],
+   "gates_parts_count": 6,
+   "unlocks_recipes": [
+    "radio_module"
+   ]
+  },
+  {
+   "id": "logic_gates",
+   "name": "Logic Gates",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "basic_circuits",
+    "basic_controls"
+   ],
+   "world_unlock": null,
+   "description": "Boolean logic and comparators.",
+   "cost": {
+    "research_points": 110,
+    "samples": {}
+   },
+   "depth": 7,
+   "unlocks_parts": [
+    "gate_and",
+    "gate_or",
+    "gate_not",
+    "gate_xor",
+    "gate_nand",
+    "gate_nor",
+    "comparator",
+    "math_unit"
+   ],
+   "gates_parts_count": 8,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "timers_counters",
+   "name": "Timers and Counters",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "logic_gates"
+   ],
+   "world_unlock": null,
+   "description": "Timers, counters, latches.",
+   "cost": {
+    "research_points": 120,
+    "samples": {}
+   },
+   "depth": 8,
+   "unlocks_parts": [
+    "timer",
+    "counter",
+    "sr_latch",
+    "delay"
+   ],
+   "gates_parts_count": 4,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "winches_cranes",
+   "name": "Winches and Cranes",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "ropes_chains",
+    "electric_motors"
+   ],
+   "world_unlock": null,
+   "description": "Powered winches, cranes, claws.",
+   "cost": {
+    "research_points": 110,
+    "samples": {}
+   },
+   "depth": 7,
+   "unlocks_parts": [
+    "rope_steel_5m",
+    "rope_steel_10m",
+    "rope_steel_25m",
+    "winch_s_steel",
+    "winch_m_steel",
+    "winch_l_steel",
+    "winch_s_alloy",
+    "winch_m_alloy",
+    "winch_l_alloy",
+    "winch_s_composite",
+    "winch_m_composite",
+    "winch_l_composite",
+    "crane_boom_4_steel",
+    "crane_boom_8_steel",
+    "crane_boom_12_steel",
+    "crane_boom_4_alloy",
+    "crane_boom_8_alloy",
+    "crane_boom_12_alloy",
+    "crane_boom_4_composite",
+    "crane_boom_8_composite",
+    "crane_boom_12_composite",
+    "crane_hook_s",
+    "crane_hook_l",
+    "claw_s_steel",
+    "claw_m_steel",
+    "claw_l_steel",
+    "claw_s_alloy",
+    "claw_m_alloy",
+    "claw_l_alloy",
+    "claw_s_composite",
+    "claw_m_composite",
+    "claw_l_composite"
+   ],
+   "gates_parts_count": 33,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "excavation",
+   "name": "Excavation",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "hand_drills",
+    "steel_construction",
+    "electric_motors"
+   ],
+   "world_unlock": null,
+   "description": "Steel drills, buckets, booms, trenchers.",
+   "cost": {
+    "research_points": 110,
+    "samples": {}
+   },
+   "depth": 7,
+   "unlocks_parts": [
+    "drill_s_steel",
+    "drill_m_steel",
+    "drill_l_steel",
+    "boom_4_steel",
+    "boom_8_steel",
+    "bucket_s_steel",
+    "bucket_m_steel",
+    "bucket_l_steel",
+    "trencher_beam_4_steel",
+    "trencher_beam_8_steel",
+    "boom_4_alloy",
+    "boom_8_alloy",
+    "bucket_s_alloy",
+    "bucket_m_alloy",
+    "bucket_l_alloy",
+    "trencher_beam_4_alloy",
+    "trencher_beam_8_alloy",
+    "boom_4_composite",
+    "boom_8_composite",
+    "bucket_s_composite",
+    "bucket_m_composite",
+    "bucket_l_composite",
+    "trencher_beam_4_composite",
+    "trencher_beam_8_composite"
+   ],
+   "gates_parts_count": 24,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "conveyors_2",
+   "name": "Conveyors II",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "conveyors_1",
+    "electric_motors"
+   ],
+   "world_unlock": null,
+   "description": "Fast belts and inserters.",
+   "cost": {
+    "research_points": 110,
+    "samples": {}
+   },
+   "depth": 7,
+   "unlocks_parts": [
+    "conveyor_straight_steel",
+    "conveyor_corner_steel",
+    "conveyor_incline_steel",
+    "conveyor_splitter_steel",
+    "conveyor_lift_steel",
+    "inserter_steel"
+   ],
+   "gates_parts_count": 7,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "explosives",
+   "name": "Explosives",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "sulfuric_chemistry",
+    "scrap_weapons"
+   ],
+   "world_unlock": null,
+   "description": "High explosive.",
+   "cost": {
+    "research_points": 125,
+    "samples": {}
+   },
+   "depth": 9,
+   "unlocks_parts": [],
+   "gates_parts_count": 2,
+   "unlocks_recipes": [
+    "explosive"
+   ]
+  },
+  {
+   "id": "cannons_1",
+   "name": "Cannons I",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "explosives",
+    "steelmaking"
+   ],
+   "world_unlock": null,
+   "description": "20 mm autocannon, 75 mm gun, mortar, heavy MG.",
+   "cost": {
+    "research_points": 130,
+    "samples": {}
+   },
+   "depth": 10,
+   "unlocks_parts": [
+    "mg_heavy",
+    "autocannon_20mm",
+    "cannon_75mm",
+    "mortar"
+   ],
+   "gates_parts_count": 5,
+   "unlocks_recipes": [
+    "shell_ac",
+    "shell_cannon"
+   ]
+  },
+  {
+   "id": "mine_warfare",
+   "name": "Mine Warfare",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "explosives",
+    "basic_circuits"
+   ],
+   "world_unlock": null,
+   "description": "Mines and smoke.",
+   "cost": {
+    "research_points": 130,
+    "samples": {
+     "phosphate": 10
+    }
+   },
+   "depth": 10,
+   "unlocks_parts": [
+    "mine_layer",
+    "smoke_launcher"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": [
+    "land_mine",
+    "smoke_canister"
+   ]
+  },
+  {
+   "id": "crew_cabs",
+   "name": "Crew Cabs",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "steel_construction",
+    "basic_controls",
+    "glass_making"
+   ],
+   "world_unlock": null,
+   "description": "Cabs, bunks, gunner seats.",
+   "cost": {
+    "research_points": 110,
+    "samples": {}
+   },
+   "depth": 7,
+   "unlocks_parts": [
+    "crew_driver_seat",
+    "crew_gunner_seat",
+    "crew_cab_s",
+    "crew_cab_l",
+    "crew_armored_cockpit_rha",
+    "crew_armored_cockpit_ceramic",
+    "crew_bunk",
+    "crew_crew_quarters",
+    "crew_galley",
+    "crew_med_bay"
+   ],
+   "gates_parts_count": 10,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "early_aviation",
+   "name": "Early Aviation",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "diesel_engines"
+   ],
+   "world_unlock": null,
+   "description": "Propellers and wings.",
+   "cost": {
+    "research_points": 140,
+    "samples": {}
+   },
+   "depth": 11,
+   "unlocks_parts": [
+    "propeller_1m_scrap",
+    "propeller_2m_scrap",
+    "propeller_3m_scrap",
+    "propeller_1m_steel",
+    "propeller_2m_steel",
+    "propeller_3m_steel",
+    "propeller_1m_alloy",
+    "propeller_2m_alloy",
+    "propeller_3m_alloy",
+    "propeller_1m_composite",
+    "propeller_2m_composite",
+    "propeller_3m_composite",
+    "wing_straight_4_steel",
+    "wing_straight_8_steel",
+    "wing_tapered_6_steel",
+    "wing_flap_2_steel",
+    "wing_straight_4_alloy",
+    "wing_straight_8_alloy",
+    "wing_tapered_6_alloy",
+    "wing_flap_2_alloy",
+    "wing_straight_4_composite",
+    "wing_straight_8_composite",
+    "wing_tapered_6_composite",
+    "wing_flap_2_composite",
+    "crew_aero_cockpit"
+   ],
+   "gates_parts_count": 25,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "rail_transport",
+   "name": "Rail Transport",
+   "era": 2,
+   "era_name": "Prospector",
+   "prerequisites": [
+    "steel_construction",
+    "offroad_wheels"
+   ],
+   "world_unlock": null,
+   "description": "Flanged wheels, couplers.",
+   "cost": {
+    "research_points": 110,
+    "samples": {}
+   },
+   "depth": 7,
+   "unlocks_parts": [
+    "tow_hitch_s_alloy",
+    "tow_hitch_l_alloy",
+    "rail_coupler_steel",
+    "rail_coupler_alloy",
+    "wheel_rail_r25",
+    "wheel_rail_r50",
+    "wheel_rail_r75",
+    "wheel_rail_r100"
+   ],
+   "gates_parts_count": 8,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "electrolysis",
+   "name": "Electrolysis",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "generators",
+    "sulfuric_chemistry",
+    "polymers",
+    "basic_circuits"
+   ],
+   "world_unlock": null,
+   "description": "Chlorine, caustic soda, hydrogen, oxygen, oxidiser.",
+   "cost": {
+    "research_points": 490,
+    "samples": {
+     "rock_salt": 20
+    }
+   },
+   "depth": 12,
+   "unlocks_parts": [
+    "electrolyzer_mk1"
+   ],
+   "gates_parts_count": 1,
+   "unlocks_recipes": [
+    "electrolyze_brine",
+    "electrolyze_water",
+    "chlorate_oxidizer"
+   ]
+  },
+  {
+   "id": "arc_furnaces",
+   "name": "Arc Furnaces",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "generators",
+    "excavation",
+    "ceramics",
+    "basic_circuits"
+   ],
+   "world_unlock": null,
+   "description": "Arc furnace, silicon.",
+   "cost": {
+    "research_points": 490,
+    "samples": {
+     "quartz": 20
+    }
+   },
+   "depth": 12,
+   "unlocks_parts": [
+    "arc_furnace_mk1"
+   ],
+   "gates_parts_count": 1,
+   "unlocks_recipes": [
+    "crush_quartz",
+    "silicon"
+   ]
+  },
+  {
+   "id": "aluminium",
+   "name": "Aluminium",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "electrolysis",
+    "excavation"
+   ],
+   "world_unlock": null,
+   "description": "Bayer process and Hall-Heroult cells.",
+   "cost": {
+    "research_points": 510,
+    "samples": {
+     "bauxite": 30
+    }
+   },
+   "depth": 13,
+   "unlocks_parts": [],
+   "gates_parts_count": 0,
+   "unlocks_recipes": [
+    "crush_bauxite",
+    "alumina",
+    "aluminium_ingot",
+    "press_aluminium_plate"
+   ]
+  },
+  {
+   "id": "titanium_process",
+   "name": "Titanium Process",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "electrolysis",
+    "arc_furnaces"
+   ],
+   "world_unlock": null,
+   "description": "Kroll-style titanium.",
+   "cost": {
+    "research_points": 510,
+    "samples": {
+     "titanium_ore": 20
+    }
+   },
+   "depth": 13,
+   "unlocks_parts": [],
+   "gates_parts_count": 0,
+   "unlocks_recipes": [
+    "crush_titanium_ore",
+    "titanium_tetrachloride",
+    "titanium_ingot",
+    "press_titanium_plate"
+   ]
+  },
+  {
+   "id": "nickel_superalloys",
+   "name": "Nickel Superalloys",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "arc_furnaces",
+    "titanium_process"
+   ],
+   "world_unlock": null,
+   "description": "Turbine blades.",
+   "cost": {
+    "research_points": 535,
+    "samples": {
+     "nickel_ore": 20
+    }
+   },
+   "depth": 14,
+   "unlocks_parts": [],
+   "gates_parts_count": 0,
+   "unlocks_recipes": [
+    "crush_nickel_ore",
+    "smelt_nickel",
+    "turbine_blade"
+   ]
+  },
+  {
+   "id": "alloy_construction",
+   "name": "Alloy Construction",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "aluminium",
+    "titanium_process"
+   ],
+   "world_unlock": null,
+   "description": "Al-Ti alloy grade.",
+   "cost": {
+    "research_points": 535,
+    "samples": {}
+   },
+   "depth": 14,
+   "unlocks_parts": [
+    "block_1x1_alloy",
+    "block_2x1_alloy",
+    "block_2x2_alloy",
+    "block_4x1_alloy",
+    "plate_1x1_alloy",
+    "plate_2x1_alloy",
+    "plate_4x1_alloy",
+    "half_1x1_alloy",
+    "half_2x1_alloy",
+    "wedge_1x1_alloy",
+    "wedge_2x2_alloy",
+    "slope_1_2_2x1_alloy",
+    "slope_1_2_4x2_alloy",
+    "slope_1_3_3x1_alloy",
+    "slope_1_3_6x2_alloy",
+    "quarter_round_1x1_alloy",
+    "quarter_round_2x2_alloy",
+    "inverted_corner_1x1_alloy",
+    "inverted_corner_2x2_alloy",
+    "hex_2x2_alloy",
+    "panel_2x2_alloy",
+    "panel_4x4_alloy",
+    "hinge_s_alloy",
+    "rotator_s_alloy",
+    "hinge_m_alloy",
+    "rotator_m_alloy",
+    "hinge_l_alloy",
+    "rotator_l_alloy",
+    "strut_s_alloy",
+    "strut_m_alloy",
+    "strut_l_alloy",
+    "track_4x2_alloy",
+    "track_8x2_alloy",
+    "track_12x3_alloy",
+    "track_16x4_alloy",
+    "sprocket_s_alloy",
+    "sprocket_m_alloy",
+    "sprocket_l_alloy",
+    "bogie_s_alloy",
+    "bogie_m_alloy",
+    "bogie_l_alloy",
+    "hopper_s_alloy",
+    "hopper_m_alloy",
+    "hopper_l_alloy",
+    "drill_s_alloy",
+    "drill_m_alloy",
+    "drill_l_alloy",
+    "ramp_s_alloy",
+    "ramp_l_alloy"
+   ],
+   "gates_parts_count": 173,
+   "unlocks_recipes": [
+    "alloy_plate",
+    "alloy_beam"
+   ]
+  },
+  {
+   "id": "ceramic_armor",
+   "name": "Ceramic Armour",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "rha_armor",
+    "ceramics",
+    "alloy_construction"
+   ],
+   "world_unlock": null,
+   "description": "Ceramic-faced armour.",
+   "cost": {
+    "research_points": 560,
+    "samples": {}
+   },
+   "depth": 15,
+   "unlocks_parts": [
+    "armor_plate_1x1_alloy",
+    "armor_plate_2x1_alloy",
+    "armor_block_1x1_alloy",
+    "armor_slope_2x1_alloy",
+    "armor_wedge_2x2_alloy"
+   ],
+   "gates_parts_count": 6,
+   "unlocks_recipes": [
+    "ceramic_armor_plate"
+   ]
+  },
+  {
+   "id": "industrial_machines",
+   "name": "Industrial Machines",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "electric_motors",
+    "alloy_construction"
+   ],
+   "world_unlock": null,
+   "description": "Mk2 machines, express belts.",
+   "cost": {
+    "research_points": 560,
+    "samples": {}
+   },
+   "depth": 15,
+   "unlocks_parts": [
+    "piston_s1_alloy",
+    "piston_s2_alloy",
+    "piston_s4_alloy",
+    "piston_s8_alloy",
+    "hub_motor_s_alloy",
+    "hub_motor_m_alloy",
+    "hub_motor_l_alloy",
+    "hub_motor_xl_alloy",
+    "e_motor_s_alloy",
+    "e_motor_m_alloy",
+    "e_motor_l_alloy",
+    "e_motor_xl_alloy",
+    "crusher_mk2",
+    "crusher_mk3",
+    "smelter_mk3",
+    "press_mk2",
+    "assembler_mk2",
+    "chem_plant_mk2",
+    "refinery_mk2",
+    "arc_furnace_mk2",
+    "electrolyzer_mk2",
+    "conveyor_straight_alloy",
+    "conveyor_corner_alloy",
+    "conveyor_incline_alloy",
+    "conveyor_splitter_alloy",
+    "conveyor_lift_alloy",
+    "inserter_alloy",
+    "crew_workshop"
+   ],
+   "gates_parts_count": 28,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "gold_refining",
+   "name": "Gold Refining",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "excavation"
+   ],
+   "world_unlock": null,
+   "description": "Gold wire.",
+   "cost": {
+    "research_points": 390,
+    "samples": {
+     "gold_ore": 10
+    }
+   },
+   "depth": 8,
+   "unlocks_parts": [],
+   "gates_parts_count": 0,
+   "unlocks_recipes": [
+    "crush_gold_ore",
+    "smelt_gold",
+    "press_gold_wire"
+   ]
+  },
+  {
+   "id": "advanced_circuits",
+   "name": "Advanced Circuits",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "basic_circuits",
+    "polymers",
+    "gold_refining"
+   ],
+   "world_unlock": null,
+   "description": "Multilayer boards.",
+   "cost": {
+    "research_points": 465,
+    "samples": {}
+   },
+   "depth": 11,
+   "unlocks_parts": [],
+   "gates_parts_count": 46,
+   "unlocks_recipes": [
+    "circuit_advanced"
+   ]
+  },
+  {
+   "id": "capacitors",
+   "name": "Capacitors",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "advanced_circuits",
+    "aluminium"
+   ],
+   "world_unlock": null,
+   "description": "Supercapacitors.",
+   "cost": {
+    "research_points": 535,
+    "samples": {}
+   },
+   "depth": 14,
+   "unlocks_parts": [
+    "capacitor_bank_s_alloy",
+    "capacitor_bank_l_alloy",
+    "capacitor_bank_s_composite",
+    "capacitor_bank_l_composite",
+    "capacitor_bank_s_exotic",
+    "capacitor_bank_l_exotic"
+   ],
+   "gates_parts_count": 6,
+   "unlocks_recipes": [
+    "supercapacitor"
+   ]
+  },
+  {
+   "id": "precision_fab",
+   "name": "Precision Fabrication",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "advanced_circuits",
+    "arc_furnaces",
+    "glass_making",
+    "alloy_construction"
+   ],
+   "world_unlock": null,
+   "description": "Fab, wafers, lenses.",
+   "cost": {
+    "research_points": 560,
+    "samples": {}
+   },
+   "depth": 15,
+   "unlocks_parts": [
+    "fab_mk1"
+   ],
+   "gates_parts_count": 1,
+   "unlocks_recipes": [
+    "silicon_wafer",
+    "optic_lens"
+   ]
+  },
+  {
+   "id": "microprocessors",
+   "name": "Microprocessors",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "precision_fab"
+   ],
+   "world_unlock": null,
+   "description": "Processors.",
+   "cost": {
+    "research_points": 585,
+    "samples": {}
+   },
+   "depth": 16,
+   "unlocks_parts": [
+    "fab_mk2",
+    "research_lab_mk3"
+   ],
+   "gates_parts_count": 4,
+   "unlocks_recipes": [
+    "processor"
+   ]
+  },
+  {
+   "id": "optics_sensors",
+   "name": "Optics and Sensors",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "precision_fab",
+    "glass_making"
+   ],
+   "world_unlock": null,
+   "description": "Cameras, lidar.",
+   "cost": {
+    "research_points": 585,
+    "samples": {}
+   },
+   "depth": 16,
+   "unlocks_parts": [
+    "lidar_s",
+    "lidar_l",
+    "camera",
+    "thermal_camera"
+   ],
+   "gates_parts_count": 4,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "pid_control",
+   "name": "PID Control",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "timers_counters",
+    "advanced_circuits"
+   ],
+   "world_unlock": null,
+   "description": "PID controllers.",
+   "cost": {
+    "research_points": 490,
+    "samples": {}
+   },
+   "depth": 12,
+   "unlocks_parts": [
+    "pid_controller"
+   ],
+   "gates_parts_count": 1,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "programmable_logic",
+   "name": "Programmable Logic",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "pid_control",
+    "microprocessors"
+   ],
+   "world_unlock": null,
+   "description": "Programmable controllers.",
+   "cost": {
+    "research_points": 610,
+    "samples": {}
+   },
+   "depth": 17,
+   "unlocks_parts": [
+    "controller_mk1"
+   ],
+   "gates_parts_count": 1,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "radar_2",
+   "name": "Radar II",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "radar_1",
+    "advanced_circuits"
+   ],
+   "world_unlock": null,
+   "description": "Medium radar.",
+   "cost": {
+    "research_points": 490,
+    "samples": {}
+   },
+   "depth": 12,
+   "unlocks_parts": [
+    "radar_m",
+    "gpr_l"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "gyroscopes",
+   "name": "Gyroscopes",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "electric_motors",
+    "advanced_circuits"
+   ],
+   "world_unlock": null,
+   "description": "Gyro stabilisers, servos.",
+   "cost": {
+    "research_points": 490,
+    "samples": {}
+   },
+   "depth": 12,
+   "unlocks_parts": [
+    "gyro_s",
+    "gyro_m",
+    "gyro_l",
+    "accelerometer"
+   ],
+   "gates_parts_count": 12,
+   "unlocks_recipes": [
+    "servo"
+   ]
+  },
+  {
+   "id": "walkers_1",
+   "name": "Walkers I",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "mech_pistons",
+    "gyroscopes"
+   ],
+   "world_unlock": null,
+   "description": "Steel legs and walker joints.",
+   "cost": {
+    "research_points": 510,
+    "samples": {}
+   },
+   "depth": 13,
+   "unlocks_parts": [
+    "leg_segment_2_steel",
+    "leg_segment_4_steel",
+    "leg_segment_6_steel",
+    "walker_joint_s_steel",
+    "walker_joint_m_steel",
+    "walker_joint_l_steel",
+    "foot_pad",
+    "foot_snowshoe"
+   ],
+   "gates_parts_count": 8,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "walkers_2",
+   "name": "Walkers II",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "walkers_1",
+    "hydraulics",
+    "alloy_construction"
+   ],
+   "world_unlock": null,
+   "description": "Alloy legs.",
+   "cost": {
+    "research_points": 560,
+    "samples": {}
+   },
+   "depth": 15,
+   "unlocks_parts": [
+    "leg_segment_2_alloy",
+    "leg_segment_4_alloy",
+    "leg_segment_6_alloy",
+    "walker_joint_s_alloy",
+    "walker_joint_m_alloy",
+    "walker_joint_l_alloy",
+    "foot_claw",
+    "foot_spiked"
+   ],
+   "gates_parts_count": 8,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "heavy_hydraulics",
+   "name": "Heavy Hydraulics",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "hydraulics",
+    "alloy_construction"
+   ],
+   "world_unlock": null,
+   "description": "Long-stroke alloy cylinders.",
+   "cost": {
+    "research_points": 560,
+    "samples": {}
+   },
+   "depth": 15,
+   "unlocks_parts": [
+    "hydraulic_s2_alloy",
+    "hydraulic_s4_alloy",
+    "hydraulic_s8_alloy",
+    "hydraulic_s16_alloy"
+   ],
+   "gates_parts_count": 8,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "gas_turbines",
+   "name": "Gas Turbines",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "nickel_superalloys",
+    "diesel_engines"
+   ],
+   "world_unlock": null,
+   "description": "Turboshafts and turbine gensets.",
+   "cost": {
+    "research_points": 560,
+    "samples": {}
+   },
+   "depth": 15,
+   "unlocks_parts": [
+    "gas_turbine_s_alloy",
+    "gas_turbine_m_alloy",
+    "gas_turbine_l_alloy",
+    "gas_turbine_s_composite",
+    "gas_turbine_m_composite",
+    "gas_turbine_l_composite",
+    "turbine_genset_m",
+    "turbine_genset_l"
+   ],
+   "gates_parts_count": 8,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "jet_engines",
+   "name": "Jet Engines",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "gas_turbines",
+    "early_aviation"
+   ],
+   "world_unlock": null,
+   "description": "Turbojets and turbofans.",
+   "cost": {
+    "research_points": 585,
+    "samples": {}
+   },
+   "depth": 16,
+   "unlocks_parts": [
+    "turbojet_s_alloy",
+    "turbojet_m_alloy",
+    "turbojet_l_alloy",
+    "turbofan_m_alloy",
+    "turbofan_l_alloy",
+    "turbojet_s_composite",
+    "turbojet_m_composite",
+    "turbojet_l_composite",
+    "turbofan_m_composite",
+    "turbofan_l_composite",
+    "turbojet_s_exotic",
+    "turbojet_m_exotic",
+    "turbojet_l_exotic",
+    "turbofan_m_exotic",
+    "turbofan_l_exotic",
+    "afterburner_jet_alloy",
+    "afterburner_jet_composite",
+    "ramjet_composite",
+    "ramjet_exotic"
+   ],
+   "gates_parts_count": 19,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "rotorcraft",
+   "name": "Rotorcraft",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "gas_turbines",
+    "early_aviation"
+   ],
+   "world_unlock": null,
+   "description": "Helicopter rotors.",
+   "cost": {
+    "research_points": 585,
+    "samples": {}
+   },
+   "depth": 16,
+   "unlocks_parts": [
+    "rotor_4m_steel",
+    "rotor_8m_steel",
+    "rotor_12m_steel",
+    "rotor_4m_alloy",
+    "rotor_8m_alloy",
+    "rotor_12m_alloy",
+    "rotor_4m_composite",
+    "rotor_8m_composite",
+    "rotor_12m_composite"
+   ],
+   "gates_parts_count": 9,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "ducted_fans",
+   "name": "Ducted Fans",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "rotorcraft",
+    "alloy_construction"
+   ],
+   "world_unlock": null,
+   "description": "Ducted lift fans.",
+   "cost": {
+    "research_points": 610,
+    "samples": {}
+   },
+   "depth": 17,
+   "unlocks_parts": [
+    "ducted_fan_s_alloy",
+    "ducted_fan_m_alloy",
+    "ducted_fan_l_alloy",
+    "ducted_fan_s_composite",
+    "ducted_fan_m_composite",
+    "ducted_fan_l_composite",
+    "ducted_fan_s_exotic",
+    "ducted_fan_m_exotic",
+    "ducted_fan_l_exotic"
+   ],
+   "gates_parts_count": 9,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "hovercraft",
+   "name": "Hovercraft",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "ducted_fans",
+    "polymers"
+   ],
+   "world_unlock": null,
+   "description": "Air-cushion skirts.",
+   "cost": {
+    "research_points": 630,
+    "samples": {}
+   },
+   "depth": 18,
+   "unlocks_parts": [
+    "hover_air_cushion_s_alloy",
+    "hover_air_cushion_m_alloy",
+    "hover_air_cushion_l_alloy",
+    "hover_air_cushion_s_composite",
+    "hover_air_cushion_m_composite",
+    "hover_air_cushion_l_composite"
+   ],
+   "gates_parts_count": 7,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "amphibious",
+   "name": "Amphibious",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "polymers",
+    "suspension",
+    "watercraft_1"
+   ],
+   "world_unlock": null,
+   "description": "Screws, rudders, balloon tyres.",
+   "cost": {
+    "research_points": 465,
+    "samples": {}
+   },
+   "depth": 11,
+   "unlocks_parts": [
+    "wheel_balloon_r25",
+    "wheel_balloon_r50",
+    "wheel_balloon_r75",
+    "wheel_balloon_r100",
+    "wheel_balloon_r150",
+    "wheel_balloon_r200",
+    "wheel_balloon_r300",
+    "buoyancy_s_alloy",
+    "buoyancy_m_alloy",
+    "buoyancy_l_alloy",
+    "buoyancy_s_composite",
+    "buoyancy_m_composite",
+    "buoyancy_l_composite",
+    "screw_s_steel",
+    "screw_m_steel",
+    "screw_l_steel",
+    "rudder_steel",
+    "screw_s_alloy",
+    "screw_m_alloy",
+    "screw_l_alloy",
+    "rudder_alloy",
+    "screw_s_composite",
+    "screw_m_composite",
+    "screw_l_composite"
+   ],
+   "gates_parts_count": 25,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "bucket_wheels",
+   "name": "Bucket Wheels",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "excavation",
+    "conveyors_2"
+   ],
+   "world_unlock": null,
+   "description": "Bucket-wheel excavators.",
+   "cost": {
+    "research_points": 390,
+    "samples": {}
+   },
+   "depth": 8,
+   "unlocks_parts": [
+    "bucket_wheel_m_alloy",
+    "bucket_wheel_l_alloy",
+    "bucket_wheel_xl_alloy",
+    "bucket_wheel_m_composite",
+    "bucket_wheel_l_composite",
+    "bucket_wheel_xl_composite"
+   ],
+   "gates_parts_count": 6,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "tunnel_boring_1",
+   "name": "Tunnel Boring I",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "bucket_wheels",
+    "heavy_hydraulics"
+   ],
+   "world_unlock": null,
+   "description": "Tunnel boring heads, drill tracks.",
+   "cost": {
+    "research_points": 585,
+    "samples": {}
+   },
+   "depth": 16,
+   "unlocks_parts": [
+    "drill_track_8x2_alloy",
+    "drill_track_12x3_alloy",
+    "tbm_head_2m_alloy",
+    "tbm_head_4m_alloy",
+    "tbm_head_6m_alloy"
+   ],
+   "gates_parts_count": 5,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "lithium_batteries",
+   "name": "Lithium Batteries",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "batteries_1",
+    "electrolysis",
+    "polymers"
+   ],
+   "world_unlock": null,
+   "description": "LFP cells, brine pump.",
+   "cost": {
+    "research_points": 510,
+    "samples": {
+     "acid_cell": 10
+    }
+   },
+   "depth": 13,
+   "unlocks_parts": [
+    "battery_s_lithium",
+    "battery_m_lithium",
+    "battery_l_lithium",
+    "battery_xl_lithium",
+    "brine_pump"
+   ],
+   "gates_parts_count": 5,
+   "unlocks_recipes": [
+    "lithium_carbonate",
+    "phosphoric_acid",
+    "lfp_cathode",
+    "battery_cell"
+   ]
+  },
+  {
+   "id": "solar_power",
+   "name": "Solar Power",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "precision_fab"
+   ],
+   "world_unlock": null,
+   "description": "Solar panels.",
+   "cost": {
+    "research_points": 585,
+    "samples": {}
+   },
+   "depth": 16,
+   "unlocks_parts": [
+    "solar_s_alloy",
+    "solar_m_alloy",
+    "solar_l_alloy",
+    "solar_s_composite",
+    "solar_m_composite",
+    "solar_l_composite",
+    "solar_s_exotic",
+    "solar_m_exotic",
+    "solar_l_exotic",
+    "solar_array_m",
+    "solar_array_l"
+   ],
+   "gates_parts_count": 12,
+   "unlocks_recipes": [
+    "solar_cell"
+   ]
+  },
+  {
+   "id": "drones_1",
+   "name": "Drones I",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "lithium_batteries",
+    "programmable_logic"
+   ],
+   "world_unlock": null,
+   "description": "Drone frames, basic modules.",
+   "cost": {
+    "research_points": 630,
+    "samples": {}
+   },
+   "depth": 18,
+   "unlocks_parts": [
+    "drone_frame_quad_s",
+    "drone_frame_quad_m",
+    "drone_frame_crawler_s",
+    "drone_frame_crawler_m",
+    "drone_frame_aquatic",
+    "drone_mod_repair_arm",
+    "drone_mod_mining_drill",
+    "drone_mod_combat_mg",
+    "drone_mod_rocket_pod",
+    "drone_mod_cargo_s",
+    "drone_mod_scanner",
+    "drone_mod_tow_cable",
+    "drone_mod_fire_suppressor",
+    "drone_brain_mk1",
+    "drone_battery_s"
+   ],
+   "gates_parts_count": 15,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "drone_hangars",
+   "name": "Drone Hangars",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "drones_1"
+   ],
+   "world_unlock": null,
+   "description": "Docks and recharge pads.",
+   "cost": {
+    "research_points": 655,
+    "samples": {}
+   },
+   "depth": 19,
+   "unlocks_parts": [
+    "drone_dock_s",
+    "drone_dock_m",
+    "drone_dock_l",
+    "drone_recharge_pad"
+   ],
+   "gates_parts_count": 4,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "cannons_2",
+   "name": "Cannons II",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "cannons_1",
+    "rha_armor",
+    "alloy_construction"
+   ],
+   "world_unlock": null,
+   "description": "105/155 mm, 30/40 mm.",
+   "cost": {
+    "research_points": 560,
+    "samples": {}
+   },
+   "depth": 15,
+   "unlocks_parts": [
+    "autocannon_30mm",
+    "autocannon_40mm",
+    "cannon_105mm",
+    "cannon_155mm"
+   ],
+   "gates_parts_count": 4,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "rocketry_solid",
+   "name": "Solid Rocketry",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "electrolysis",
+    "polymers",
+    "aluminium"
+   ],
+   "world_unlock": null,
+   "description": "Solid propellant and boosters.",
+   "cost": {
+    "research_points": 535,
+    "samples": {}
+   },
+   "depth": 14,
+   "unlocks_parts": [
+    "decoupler_explosive_s",
+    "decoupler_explosive_l",
+    "srb_s_alloy",
+    "srb_m_alloy",
+    "srb_l_alloy",
+    "srb_s_composite",
+    "srb_m_composite",
+    "srb_l_composite"
+   ],
+   "gates_parts_count": 9,
+   "unlocks_recipes": [
+    "solid_propellant"
+   ]
+  },
+  {
+   "id": "missiles_1",
+   "name": "Missiles",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "rocketry_solid",
+    "explosives",
+    "advanced_circuits"
+   ],
+   "world_unlock": null,
+   "description": "Rocket and missile pods.",
+   "cost": {
+    "research_points": 560,
+    "samples": {}
+   },
+   "depth": 15,
+   "unlocks_parts": [
+    "missile_pod_4",
+    "missile_pod_8",
+    "missile_pod_16",
+    "sam_launcher"
+   ],
+   "gates_parts_count": 5,
+   "unlocks_recipes": [
+    "rocket_small",
+    "missile_guided"
+   ]
+  },
+  {
+   "id": "flak",
+   "name": "Flak",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "cannons_2",
+    "radar_2"
+   ],
+   "world_unlock": null,
+   "description": "Proximity-fuzed flak.",
+   "cost": {
+    "research_points": 585,
+    "samples": {}
+   },
+   "depth": 16,
+   "unlocks_parts": [
+    "flak_40mm",
+    "flak_88mm"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": [
+    "flak_shell"
+   ]
+  },
+  {
+   "id": "flamers",
+   "name": "Flamers",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "oil_refining",
+    "scrap_weapons",
+    "polymers"
+   ],
+   "world_unlock": null,
+   "description": "Napalm flamers.",
+   "cost": {
+    "research_points": 465,
+    "samples": {}
+   },
+   "depth": 11,
+   "unlocks_parts": [
+    "flamer_s",
+    "flamer_l"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": [
+    "napalm"
+   ]
+  },
+  {
+   "id": "deployable_bridges",
+   "name": "Deployable Bridges",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "trusses_girders",
+    "hydraulics"
+   ],
+   "world_unlock": null,
+   "description": "Folding bridge segments.",
+   "cost": {
+    "research_points": 465,
+    "samples": {}
+   },
+   "depth": 11,
+   "unlocks_parts": [
+    "bridge_4_steel",
+    "bridge_8_steel",
+    "bridge_16_steel",
+    "bridge_4_alloy",
+    "bridge_8_alloy",
+    "bridge_16_alloy",
+    "bridge_4_composite",
+    "bridge_8_composite",
+    "bridge_16_composite"
+   ],
+   "gates_parts_count": 9,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "outriggers",
+   "name": "Outriggers",
+   "era": 3,
+   "era_name": "Industrial",
+   "prerequisites": [
+    "hydraulics"
+   ],
+   "world_unlock": null,
+   "description": "Outriggers and ground anchors.",
+   "cost": {
+    "research_points": 465,
+    "samples": {}
+   },
+   "depth": 11,
+   "unlocks_parts": [
+    "anchor_s_steel",
+    "anchor_l_steel",
+    "anchor_s_alloy",
+    "anchor_l_alloy",
+    "outrigger_s_steel",
+    "outrigger_l_steel",
+    "outrigger_s_alloy",
+    "outrigger_l_alloy",
+    "outrigger_s_composite",
+    "outrigger_l_composite"
+   ],
+   "gates_parts_count": 10,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "composites",
+   "name": "Composites",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "polymers",
+    "microprocessors"
+   ],
+   "world_unlock": null,
+   "description": "Carbon fibre and composite panels.",
+   "cost": {
+    "research_points": 1825,
+    "samples": {}
+   },
+   "depth": 17,
+   "unlocks_parts": [
+    "rope_aramid_5m",
+    "rope_aramid_10m",
+    "rope_aramid_25m"
+   ],
+   "gates_parts_count": 5,
+   "unlocks_recipes": [
+    "carbon_fiber",
+    "composite_panel",
+    "aramid_rope"
+   ]
+  },
+  {
+   "id": "composite_construction",
+   "name": "Composite Construction",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "composites",
+    "alloy_construction"
+   ],
+   "world_unlock": null,
+   "description": "Composite grade.",
+   "cost": {
+    "research_points": 1895,
+    "samples": {}
+   },
+   "depth": 18,
+   "unlocks_parts": [
+    "block_1x1_composite",
+    "block_2x1_composite",
+    "block_2x2_composite",
+    "block_4x1_composite",
+    "plate_1x1_composite",
+    "plate_2x1_composite",
+    "plate_4x1_composite",
+    "half_1x1_composite",
+    "half_2x1_composite",
+    "wedge_1x1_composite",
+    "wedge_2x2_composite",
+    "slope_1_2_2x1_composite",
+    "slope_1_2_4x2_composite",
+    "slope_1_3_3x1_composite",
+    "slope_1_3_6x2_composite",
+    "quarter_round_1x1_composite",
+    "quarter_round_2x2_composite",
+    "inverted_corner_1x1_composite",
+    "inverted_corner_2x2_composite",
+    "hex_2x2_composite",
+    "panel_2x2_composite",
+    "panel_4x4_composite",
+    "hinge_s_composite",
+    "rotator_s_composite",
+    "hinge_m_composite",
+    "rotator_m_composite",
+    "hinge_l_composite",
+    "rotator_l_composite",
+    "hydraulic_s2_composite",
+    "hydraulic_s4_composite",
+    "hydraulic_s8_composite",
+    "hydraulic_s16_composite",
+    "strut_s_composite",
+    "strut_m_composite",
+    "strut_l_composite",
+    "wheel_airless_r25",
+    "wheel_airless_r50",
+    "wheel_airless_r75",
+    "wheel_airless_r100",
+    "wheel_airless_r150",
+    "wheel_airless_r200",
+    "wheel_airless_r300",
+    "hub_motor_s_composite",
+    "hub_motor_m_composite",
+    "hub_motor_l_composite",
+    "hub_motor_xl_composite",
+    "track_4x2_composite",
+    "track_8x2_composite",
+    "track_12x3_composite",
+    "track_16x4_composite",
+    "sprocket_s_composite",
+    "sprocket_m_composite",
+    "sprocket_l_composite",
+    "bogie_s_composite",
+    "bogie_m_composite",
+    "bogie_l_composite",
+    "e_motor_s_composite",
+    "e_motor_m_composite",
+    "e_motor_l_composite",
+    "e_motor_xl_composite",
+    "assembler_mk3"
+   ],
+   "gates_parts_count": 163,
+   "unlocks_recipes": [
+    "composite_beam"
+   ]
+  },
+  {
+   "id": "composite_armor",
+   "name": "Composite Armour",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "composite_construction",
+    "ceramic_armor"
+   ],
+   "world_unlock": null,
+   "description": "Layered composite armour.",
+   "cost": {
+    "research_points": 1970,
+    "samples": {}
+   },
+   "depth": 19,
+   "unlocks_parts": [
+    "armor_plate_1x1_composite",
+    "armor_plate_2x1_composite",
+    "armor_block_1x1_composite",
+    "armor_slope_2x1_composite",
+    "armor_wedge_2x2_composite"
+   ],
+   "gates_parts_count": 5,
+   "unlocks_recipes": [
+    "composite_armor_plate"
+   ]
+  },
+  {
+   "id": "hard_rock_mining",
+   "name": "Hard-rock Mining",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "composite_construction",
+    "tunnel_boring_1"
+   ],
+   "world_unlock": null,
+   "description": "Composite drills for hardness 5.",
+   "cost": {
+    "research_points": 1970,
+    "samples": {}
+   },
+   "depth": 19,
+   "unlocks_parts": [
+    "drill_track_8x2_composite",
+    "drill_track_12x3_composite",
+    "drill_s_composite",
+    "drill_m_composite",
+    "drill_l_composite"
+   ],
+   "gates_parts_count": 5,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "tungsten",
+   "name": "Tungsten",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "hard_rock_mining",
+    "arc_furnaces"
+   ],
+   "world_unlock": null,
+   "description": "Tungsten ingots.",
+   "cost": {
+    "research_points": 2040,
+    "samples": {
+     "tungsten_ore": 10
+    }
+   },
+   "depth": 20,
+   "unlocks_parts": [],
+   "gates_parts_count": 10,
+   "unlocks_recipes": [
+    "crush_tungsten_ore",
+    "tungsten_powder",
+    "tungsten_ingot"
+   ]
+  },
+  {
+   "id": "crystal_cutting",
+   "name": "Crystal Cutting",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "hard_rock_mining",
+    "precision_fab"
+   ],
+   "world_unlock": null,
+   "description": "Cut crystal, focusing lenses.",
+   "cost": {
+    "research_points": 2040,
+    "samples": {
+     "crystal": 5
+    }
+   },
+   "depth": 20,
+   "unlocks_parts": [
+    "glass_1x1_crystal",
+    "glass_2x1_crystal",
+    "glass_2x2_crystal",
+    "crew_observation_dome"
+   ],
+   "gates_parts_count": 6,
+   "unlocks_recipes": [
+    "cut_crystal",
+    "focusing_lens",
+    "crystal_glass"
+   ]
+  },
+  {
+   "id": "cryogenics",
+   "name": "Cryogenics",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "electrolysis",
+    "industrial_machines",
+    "advanced_circuits"
+   ],
+   "world_unlock": null,
+   "description": "Cryo plant, liquid O2/H2.",
+   "cost": {
+    "research_points": 1750,
+    "samples": {}
+   },
+   "depth": 16,
+   "unlocks_parts": [
+    "cryo_tank_s",
+    "cryo_tank_m",
+    "cryo_tank_l",
+    "cryo_plant_mk1",
+    "cryo_plant_mk2"
+   ],
+   "gates_parts_count": 5,
+   "unlocks_recipes": [
+    "liquefy_oxygen",
+    "liquefy_hydrogen"
+   ]
+  },
+  {
+   "id": "centrifuges",
+   "name": "Centrifuges",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "industrial_machines",
+    "advanced_circuits"
+   ],
+   "world_unlock": null,
+   "description": "Isotope centrifuge.",
+   "cost": {
+    "research_points": 1750,
+    "samples": {}
+   },
+   "depth": 16,
+   "unlocks_parts": [
+    "centrifuge_mk1"
+   ],
+   "gates_parts_count": 1,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "uranium_processing",
+   "name": "Uranium Processing",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "centrifuges",
+    "sulfuric_chemistry"
+   ],
+   "world_unlock": null,
+   "description": "Yellowcake and enrichment.",
+   "cost": {
+    "research_points": 1825,
+    "samples": {
+     "uranium_ore": 10
+    }
+   },
+   "depth": 17,
+   "unlocks_parts": [],
+   "gates_parts_count": 0,
+   "unlocks_recipes": [
+    "crush_uranium_ore",
+    "yellowcake",
+    "enrich_uranium"
+   ]
+  },
+  {
+   "id": "rtg_power",
+   "name": "RTG Power",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "uranium_processing",
+    "titanium_process",
+    "precision_fab"
+   ],
+   "world_unlock": null,
+   "description": "Radioisotope generators.",
+   "cost": {
+    "research_points": 1895,
+    "samples": {}
+   },
+   "depth": 18,
+   "unlocks_parts": [
+    "rtg_s",
+    "rtg_l"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": [
+    "isotope_heat_source"
+   ]
+  },
+  {
+   "id": "fission_power",
+   "name": "Fission Power",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "uranium_processing",
+    "precision_fab"
+   ],
+   "world_unlock": null,
+   "description": "Compact reactors.",
+   "cost": {
+    "research_points": 1895,
+    "samples": {}
+   },
+   "depth": 18,
+   "unlocks_parts": [
+    "fission_reactor_m",
+    "fission_reactor_l"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": [
+    "fuel_rod"
+   ]
+  },
+  {
+   "id": "du_munitions",
+   "name": "Depleted-Uranium Munitions",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "uranium_processing",
+    "cannons_2",
+    "composite_armor"
+   ],
+   "world_unlock": null,
+   "description": "DU sabots and armour.",
+   "cost": {
+    "research_points": 2040,
+    "samples": {}
+   },
+   "depth": 20,
+   "unlocks_parts": [
+    "armor_plate_1x1_du",
+    "armor_plate_2x1_du",
+    "armor_block_1x1_du",
+    "armor_slope_2x1_du",
+    "armor_wedge_2x2_du"
+   ],
+   "gates_parts_count": 5,
+   "unlocks_recipes": [
+    "du_armor_plate",
+    "apfsds_du"
+   ]
+  },
+  {
+   "id": "life_support",
+   "name": "Life Support",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "cryogenics",
+    "advanced_circuits"
+   ],
+   "world_unlock": null,
+   "description": "Life support units.",
+   "cost": {
+    "research_points": 1825,
+    "samples": {}
+   },
+   "depth": 17,
+   "unlocks_parts": [
+    "crew_life_support_s"
+   ],
+   "gates_parts_count": 1,
+   "unlocks_recipes": [
+    "life_support_unit"
+   ]
+  },
+  {
+   "id": "pressurized_cabins",
+   "name": "Pressurised Cabins",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "life_support",
+    "crew_cabs",
+    "alloy_construction"
+   ],
+   "world_unlock": null,
+   "description": "Pressurised cockpits, airlocks, habs.",
+   "cost": {
+    "research_points": 1895,
+    "samples": {}
+   },
+   "depth": 18,
+   "unlocks_parts": [
+    "crew_pressurized_cockpit",
+    "crew_hab_s",
+    "crew_airlock",
+    "crew_escape_pod"
+   ],
+   "gates_parts_count": 5,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "heat_shields",
+   "name": "Heat Shields",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "composites",
+    "ceramics"
+   ],
+   "world_unlock": null,
+   "description": "Ablative tiles.",
+   "cost": {
+    "research_points": 1895,
+    "samples": {}
+   },
+   "depth": 18,
+   "unlocks_parts": [],
+   "gates_parts_count": 0,
+   "unlocks_recipes": [
+    "heat_shield_tile"
+   ]
+  },
+  {
+   "id": "rocketry_liquid",
+   "name": "Liquid Rocketry",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "rocketry_solid",
+    "cryogenics",
+    "tungsten",
+    "nickel_superalloys"
+   ],
+   "world_unlock": null,
+   "description": "Liquid engines, turbopumps, RCS.",
+   "cost": {
+    "research_points": 2110,
+    "samples": {}
+   },
+   "depth": 21,
+   "unlocks_parts": [
+    "rocket_kerolox_s",
+    "rocket_kerolox_m",
+    "rocket_kerolox_l",
+    "rocket_hydrolox_m",
+    "rocket_hydrolox_l",
+    "rcs_block"
+   ],
+   "gates_parts_count": 8,
+   "unlocks_recipes": [
+    "rp1",
+    "rocket_nozzle",
+    "turbopump"
+   ]
+  },
+  {
+   "id": "launch_vehicles",
+   "name": "Launch Vehicles",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "rocketry_liquid",
+    "heat_shields",
+    "pressurized_cabins"
+   ],
+   "world_unlock": "orbit",
+   "description": "Reach orbit; command modules.",
+   "cost": {
+    "research_points": 2185,
+    "samples": {}
+   },
+   "depth": 22,
+   "unlocks_parts": [
+    "rocket_vacuum_m",
+    "crew_command_module"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "docking_systems",
+   "name": "Docking Systems",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "launch_vehicles"
+   ],
+   "world_unlock": null,
+   "description": "Docking clamps.",
+   "cost": {
+    "research_points": 2255,
+    "samples": {}
+   },
+   "depth": 23,
+   "unlocks_parts": [
+    "docking_clamp_s_alloy",
+    "docking_clamp_l_alloy"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "landers",
+   "name": "Landers",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "launch_vehicles"
+   ],
+   "world_unlock": null,
+   "description": "Lander capsule and legs.",
+   "cost": {
+    "research_points": 2255,
+    "samples": {}
+   },
+   "depth": 23,
+   "unlocks_parts": [
+    "lander_leg_s",
+    "lander_leg_l",
+    "crew_lander_capsule"
+   ],
+   "gates_parts_count": 3,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "moon_access",
+   "name": "Moon Access",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "landers",
+    "life_support"
+   ],
+   "world_unlock": "moon",
+   "description": "Moon travel.",
+   "cost": {
+    "research_points": 2330,
+    "samples": {}
+   },
+   "depth": 24,
+   "unlocks_parts": [],
+   "gates_parts_count": 0,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "regolith_processing",
+   "name": "Regolith Processing",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "moon_access"
+   ],
+   "world_unlock": null,
+   "description": "Magnetic separation, ice melting, mesh wheels.",
+   "cost": {
+    "research_points": 2400,
+    "samples": {
+     "regolith": 50
+    }
+   },
+   "depth": 25,
+   "unlocks_parts": [
+    "wheel_mesh_r50",
+    "wheel_mesh_r75",
+    "wheel_mesh_r100",
+    "wheel_mesh_r150",
+    "wheel_mesh_r200"
+   ],
+   "gates_parts_count": 5,
+   "unlocks_recipes": [
+    "regolith_separation",
+    "melt_lunar_ice"
+   ]
+  },
+  {
+   "id": "mining_lasers",
+   "name": "Mining Lasers",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "crystal_cutting",
+    "capacitors"
+   ],
+   "world_unlock": null,
+   "description": "Mining lasers (hardness 6).",
+   "cost": {
+    "research_points": 2110,
+    "samples": {}
+   },
+   "depth": 21,
+   "unlocks_parts": [
+    "mining_laser_s_composite",
+    "mining_laser_m_composite",
+    "mining_laser_l_composite",
+    "mining_laser_s_exotic",
+    "mining_laser_m_exotic",
+    "mining_laser_l_exotic"
+   ],
+   "gates_parts_count": 7,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "tunnel_boring_2",
+   "name": "Tunnel Boring II",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "tunnel_boring_1",
+    "hard_rock_mining"
+   ],
+   "world_unlock": null,
+   "description": "Composite TBM heads.",
+   "cost": {
+    "research_points": 2040,
+    "samples": {}
+   },
+   "depth": 20,
+   "unlocks_parts": [
+    "tbm_head_2m_composite",
+    "tbm_head_4m_composite",
+    "tbm_head_6m_composite"
+   ],
+   "gates_parts_count": 3,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "radar_3",
+   "name": "Radar III",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "radar_2",
+    "microprocessors"
+   ],
+   "world_unlock": null,
+   "description": "Long-range radar.",
+   "cost": {
+    "research_points": 1825,
+    "samples": {}
+   },
+   "depth": 17,
+   "unlocks_parts": [
+    "radar_l"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "drones_2",
+   "name": "Drones II",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "drones_1",
+    "composites"
+   ],
+   "world_unlock": null,
+   "description": "Large drones.",
+   "cost": {
+    "research_points": 1970,
+    "samples": {}
+   },
+   "depth": 19,
+   "unlocks_parts": [
+    "drone_frame_quad_l",
+    "drone_frame_heavy_lift",
+    "drone_frame_hover",
+    "drone_frame_walker",
+    "drone_mod_heavy_drill",
+    "drone_mod_mining_laser",
+    "drone_mod_cargo_l",
+    "drone_mod_welder",
+    "drone_mod_solar_wing",
+    "drone_battery_l"
+   ],
+   "gates_parts_count": 10,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "drone_ai",
+   "name": "Drone AI",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "drones_2",
+    "programmable_logic"
+   ],
+   "world_unlock": null,
+   "description": "Mk2 drone brain.",
+   "cost": {
+    "research_points": 2040,
+    "samples": {}
+   },
+   "depth": 20,
+   "unlocks_parts": [
+    "controller_mk2",
+    "drone_brain_mk2"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "lasers_1",
+   "name": "Lasers I",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "crystal_cutting",
+    "capacitors"
+   ],
+   "world_unlock": null,
+   "description": "Combat lasers.",
+   "cost": {
+    "research_points": 2110,
+    "samples": {}
+   },
+   "depth": 21,
+   "unlocks_parts": [
+    "laser_s",
+    "laser_m"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "walkers_3",
+   "name": "Walkers III",
+   "era": 4,
+   "era_name": "Expedition",
+   "prerequisites": [
+    "walkers_2",
+    "composite_construction"
+   ],
+   "world_unlock": null,
+   "description": "Composite legs.",
+   "cost": {
+    "research_points": 1970,
+    "samples": {}
+   },
+   "depth": 19,
+   "unlocks_parts": [
+    "piston_s1_composite",
+    "piston_s2_composite",
+    "piston_s4_composite",
+    "piston_s8_composite",
+    "leg_segment_2_composite",
+    "leg_segment_4_composite",
+    "leg_segment_6_composite",
+    "walker_joint_s_composite",
+    "walker_joint_m_composite",
+    "walker_joint_l_composite",
+    "foot_magnetic"
+   ],
+   "gates_parts_count": 12,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "helium3_extraction",
+   "name": "Helium-3 Extraction",
+   "era": 5,
+   "era_name": "Orbital",
+   "prerequisites": [
+    "regolith_processing",
+    "cryogenics"
+   ],
+   "world_unlock": null,
+   "description": "He-3 cryo separation.",
+   "cost": {
+    "research_points": 7415,
+    "samples": {
+     "helium3_regolith": 100
+    }
+   },
+   "depth": 26,
+   "unlocks_parts": [],
+   "gates_parts_count": 0,
+   "unlocks_recipes": [
+    "helium3"
+   ]
+  },
+  {
+   "id": "mars_access",
+   "name": "Mars Access",
+   "era": 5,
+   "era_name": "Orbital",
+   "prerequisites": [
+    "moon_access",
+    "rocketry_liquid",
+    "fission_power"
+   ],
+   "world_unlock": "mars",
+   "description": "Mars transfer.",
+   "cost": {
+    "research_points": 7200,
+    "samples": {
+     "lunar_ice": 40,
+     "regolith": 100
+    }
+   },
+   "depth": 25,
+   "unlocks_parts": [],
+   "gates_parts_count": 0,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "mars_isru",
+   "name": "Mars ISRU",
+   "era": 5,
+   "era_name": "Orbital",
+   "prerequisites": [
+    "mars_access"
+   ],
+   "world_unlock": null,
+   "description": "Perchlorate oxidiser, Sabatier methane, methalox.",
+   "cost": {
+    "research_points": 7415,
+    "samples": {
+     "perchlorate_salt": 25,
+     "water_ice": 25
+    }
+   },
+   "depth": 26,
+   "unlocks_parts": [
+    "rocket_methalox_m",
+    "rocket_methalox_l",
+    "atmo_compressor"
+   ],
+   "gates_parts_count": 3,
+   "unlocks_recipes": [
+    "perchlorate_oxidizer",
+    "sabatier_methane",
+    "liquefy_methane",
+    "melt_water_ice"
+   ]
+  },
+  {
+   "id": "superconductors",
+   "name": "Superconductors",
+   "era": 5,
+   "era_name": "Orbital",
+   "prerequisites": [
+    "crystal_cutting",
+    "cryogenics"
+   ],
+   "world_unlock": null,
+   "description": "Superconductor wire, magnet coils.",
+   "cost": {
+    "research_points": 6335,
+    "samples": {}
+   },
+   "depth": 21,
+   "unlocks_parts": [],
+   "gates_parts_count": 0,
+   "unlocks_recipes": [
+    "superconductor_wire",
+    "magnet_coil"
+   ]
+  },
+  {
+   "id": "railguns",
+   "name": "Railguns",
+   "era": 5,
+   "era_name": "Orbital",
+   "prerequisites": [
+    "superconductors",
+    "capacitors",
+    "tungsten"
+   ],
+   "world_unlock": null,
+   "description": "Railguns.",
+   "cost": {
+    "research_points": 6550,
+    "samples": {}
+   },
+   "depth": 22,
+   "unlocks_parts": [
+    "railgun_m",
+    "railgun_l"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": [
+    "railgun_slug"
+   ]
+  },
+  {
+   "id": "fusion_power",
+   "name": "Fusion Power",
+   "era": 5,
+   "era_name": "Orbital",
+   "prerequisites": [
+    "helium3_extraction",
+    "superconductors",
+    "centrifuges"
+   ],
+   "world_unlock": null,
+   "description": "He-3/D fusion.",
+   "cost": {
+    "research_points": 7630,
+    "samples": {}
+   },
+   "depth": 27,
+   "unlocks_parts": [
+    "fusion_reactor_s",
+    "fusion_reactor_l"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": [
+    "deuterium",
+    "fusion_pellet",
+    "fusion_core"
+   ]
+  },
+  {
+   "id": "solid_state_batteries",
+   "name": "Solid-state Batteries",
+   "era": 5,
+   "era_name": "Orbital",
+   "prerequisites": [
+    "lithium_batteries",
+    "composites",
+    "titanium_process"
+   ],
+   "world_unlock": null,
+   "description": "Solid-state cells.",
+   "cost": {
+    "research_points": 5690,
+    "samples": {
+     "lithium_carbonate": 20
+    }
+   },
+   "depth": 18,
+   "unlocks_parts": [
+    "battery_s_solid_state",
+    "battery_m_solid_state",
+    "battery_l_solid_state",
+    "battery_xl_solid_state"
+   ],
+   "gates_parts_count": 5,
+   "unlocks_recipes": [
+    "solid_state_cell"
+   ]
+  },
+  {
+   "id": "quantum_computing",
+   "name": "Quantum Computing",
+   "era": 5,
+   "era_name": "Orbital",
+   "prerequisites": [
+    "superconductors",
+    "microprocessors"
+   ],
+   "world_unlock": null,
+   "description": "Quantum cores.",
+   "cost": {
+    "research_points": 6550,
+    "samples": {}
+   },
+   "depth": 22,
+   "unlocks_parts": [
+    "controller_mk3"
+   ],
+   "gates_parts_count": 1,
+   "unlocks_recipes": [
+    "quantum_core"
+   ]
+  },
+  {
+   "id": "ion_thrusters",
+   "name": "Ion Thrusters",
+   "era": 5,
+   "era_name": "Orbital",
+   "prerequisites": [
+    "superconductors",
+    "launch_vehicles"
+   ],
+   "world_unlock": null,
+   "description": "Ion engines.",
+   "cost": {
+    "research_points": 6770,
+    "samples": {}
+   },
+   "depth": 23,
+   "unlocks_parts": [
+    "ion_thruster_s",
+    "ion_thruster_l"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "maglev_hover",
+   "name": "Maglev Hover",
+   "era": 5,
+   "era_name": "Orbital",
+   "prerequisites": [
+    "superconductors",
+    "hovercraft"
+   ],
+   "world_unlock": null,
+   "description": "Maglev pads.",
+   "cost": {
+    "research_points": 6550,
+    "samples": {}
+   },
+   "depth": 22,
+   "unlocks_parts": [
+    "hover_maglev_s_composite",
+    "hover_maglev_m_composite",
+    "hover_maglev_l_composite"
+   ],
+   "gates_parts_count": 3,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "shields_1",
+   "name": "Shields I",
+   "era": 5,
+   "era_name": "Orbital",
+   "prerequisites": [
+    "superconductors",
+    "capacitors"
+   ],
+   "world_unlock": null,
+   "description": "Energy shields.",
+   "cost": {
+    "research_points": 6550,
+    "samples": {}
+   },
+   "depth": 22,
+   "unlocks_parts": [
+    "shield_s",
+    "shield_m"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "radar_4",
+   "name": "Radar IV",
+   "era": 5,
+   "era_name": "Orbital",
+   "prerequisites": [
+    "radar_3",
+    "quantum_computing"
+   ],
+   "world_unlock": null,
+   "description": "Over-the-horizon radar.",
+   "cost": {
+    "research_points": 6770,
+    "samples": {}
+   },
+   "depth": 23,
+   "unlocks_parts": [
+    "radar_oth"
+   ],
+   "gates_parts_count": 1,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "lasers_2",
+   "name": "Lasers II",
+   "era": 5,
+   "era_name": "Orbital",
+   "prerequisites": [
+    "lasers_1",
+    "superconductors"
+   ],
+   "world_unlock": null,
+   "description": "Heavy lasers, point defence.",
+   "cost": {
+    "research_points": 6550,
+    "samples": {}
+   },
+   "depth": 22,
+   "unlocks_parts": [
+    "laser_l",
+    "point_defense"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "drone_swarms",
+   "name": "Drone Swarms",
+   "era": 5,
+   "era_name": "Orbital",
+   "prerequisites": [
+    "drone_ai",
+    "quantum_computing"
+   ],
+   "world_unlock": null,
+   "description": "Mk3 brains, relays.",
+   "cost": {
+    "research_points": 6770,
+    "samples": {}
+   },
+   "depth": 23,
+   "unlocks_parts": [
+    "drone_brain_mk3",
+    "drone_relay"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "orbital_logistics",
+   "name": "Orbital Logistics",
+   "era": 5,
+   "era_name": "Orbital",
+   "prerequisites": [
+    "docking_systems",
+    "ion_thrusters"
+   ],
+   "world_unlock": null,
+   "description": "Large docking clamps.",
+   "cost": {
+    "research_points": 6985,
+    "samples": {}
+   },
+   "depth": 24,
+   "unlocks_parts": [
+    "docking_clamp_s_composite",
+    "docking_clamp_l_composite"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "deep_habitats",
+   "name": "Deep Habitats",
+   "era": 5,
+   "era_name": "Orbital",
+   "prerequisites": [
+    "pressurized_cabins",
+    "fission_power"
+   ],
+   "world_unlock": null,
+   "description": "Large habs, life support L.",
+   "cost": {
+    "research_points": 5905,
+    "samples": {}
+   },
+   "depth": 19,
+   "unlocks_parts": [
+    "crew_hab_l",
+    "crew_life_support_l"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "exotic_access",
+   "name": "Exotic World Access",
+   "era": 6,
+   "era_name": "Exotic",
+   "prerequisites": [
+    "mars_access",
+    "fusion_power"
+   ],
+   "world_unlock": "vesper",
+   "description": "Travel to Vesper.",
+   "cost": {
+    "research_points": 21800,
+    "samples": {
+     "perchlorate_salt": 50,
+     "helium3": 10
+    }
+   },
+   "depth": 28,
+   "unlocks_parts": [],
+   "gates_parts_count": 0,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "exotic_containment",
+   "name": "Exotic Containment",
+   "era": 6,
+   "era_name": "Exotic",
+   "prerequisites": [
+    "exotic_access",
+    "mining_lasers",
+    "quantum_computing"
+   ],
+   "world_unlock": null,
+   "description": "Exotic forge, stabilised exotic.",
+   "cost": {
+    "research_points": 22400,
+    "samples": {
+     "exotic_matter": 5
+    }
+   },
+   "depth": 29,
+   "unlocks_parts": [
+    "exotic_forge_mk1"
+   ],
+   "gates_parts_count": 1,
+   "unlocks_recipes": [
+    "stabilized_exotic"
+   ]
+  },
+  {
+   "id": "exotic_alloys",
+   "name": "Exotic Alloys",
+   "era": 6,
+   "era_name": "Exotic",
+   "prerequisites": [
+    "exotic_containment",
+    "tungsten"
+   ],
+   "world_unlock": null,
+   "description": "Exotic alloy ingots.",
+   "cost": {
+    "research_points": 23000,
+    "samples": {}
+   },
+   "depth": 30,
+   "unlocks_parts": [],
+   "gates_parts_count": 0,
+   "unlocks_recipes": [
+    "exotic_alloy_ingot",
+    "exotic_alloy_plate",
+    "exotic_alloy_beam"
+   ]
+  },
+  {
+   "id": "exotic_construction",
+   "name": "Exotic Construction",
+   "era": 6,
+   "era_name": "Exotic",
+   "prerequisites": [
+    "exotic_alloys",
+    "quantum_computing",
+    "composite_armor"
+   ],
+   "world_unlock": null,
+   "description": "Exotic structural grade.",
+   "cost": {
+    "research_points": 23600,
+    "samples": {}
+   },
+   "depth": 31,
+   "unlocks_parts": [
+    "block_1x1_exotic",
+    "block_2x1_exotic",
+    "block_2x2_exotic",
+    "block_4x1_exotic",
+    "plate_1x1_exotic",
+    "plate_2x1_exotic",
+    "plate_4x1_exotic",
+    "half_1x1_exotic",
+    "half_2x1_exotic",
+    "wedge_1x1_exotic",
+    "wedge_2x2_exotic",
+    "slope_1_2_2x1_exotic",
+    "slope_1_2_4x2_exotic",
+    "slope_1_3_3x1_exotic",
+    "slope_1_3_6x2_exotic",
+    "quarter_round_1x1_exotic",
+    "quarter_round_2x2_exotic",
+    "inverted_corner_1x1_exotic",
+    "inverted_corner_2x2_exotic",
+    "hex_2x2_exotic",
+    "panel_2x2_exotic",
+    "panel_4x4_exotic",
+    "armor_plate_1x1_exotic",
+    "armor_plate_2x1_exotic",
+    "armor_block_1x1_exotic",
+    "armor_slope_2x1_exotic",
+    "armor_wedge_2x2_exotic",
+    "glass_1x1_exotic",
+    "glass_2x1_exotic",
+    "glass_2x2_exotic",
+    "hinge_s_exotic",
+    "rotator_s_exotic",
+    "hinge_m_exotic",
+    "rotator_m_exotic",
+    "hinge_l_exotic",
+    "rotator_l_exotic",
+    "piston_s1_exotic",
+    "piston_s2_exotic",
+    "piston_s4_exotic",
+    "piston_s8_exotic",
+    "hydraulic_s2_exotic",
+    "hydraulic_s4_exotic",
+    "hydraulic_s8_exotic",
+    "hydraulic_s16_exotic",
+    "docking_clamp_s_exotic",
+    "docking_clamp_l_exotic",
+    "hub_motor_s_exotic",
+    "hub_motor_m_exotic",
+    "hub_motor_l_exotic",
+    "hub_motor_xl_exotic",
+    "track_4x2_exotic",
+    "track_8x2_exotic",
+    "track_12x3_exotic",
+    "track_16x4_exotic",
+    "sprocket_s_exotic",
+    "sprocket_m_exotic",
+    "sprocket_l_exotic",
+    "drill_track_8x2_exotic",
+    "drill_track_12x3_exotic",
+    "leg_segment_2_exotic",
+    "leg_segment_4_exotic",
+    "leg_segment_6_exotic",
+    "walker_joint_s_exotic",
+    "walker_joint_m_exotic",
+    "walker_joint_l_exotic",
+    "e_motor_s_exotic",
+    "e_motor_m_exotic",
+    "e_motor_l_exotic",
+    "e_motor_xl_exotic",
+    "drill_s_exotic",
+    "drill_m_exotic",
+    "drill_l_exotic",
+    "tbm_head_2m_exotic",
+    "tbm_head_4m_exotic",
+    "tbm_head_6m_exotic",
+    "crew_exotic_bridge"
+   ],
+   "gates_parts_count": 120,
+   "unlocks_recipes": [
+    "exotic_armor_plate"
+   ]
+  },
+  {
+   "id": "graviton_lattice",
+   "name": "Graviton Lattice",
+   "era": 6,
+   "era_name": "Exotic",
+   "prerequisites": [
+    "exotic_alloys",
+    "quantum_computing"
+   ],
+   "world_unlock": null,
+   "description": "Graviton lattices.",
+   "cost": {
+    "research_points": 23600,
+    "samples": {}
+   },
+   "depth": 31,
+   "unlocks_parts": [],
+   "gates_parts_count": 1,
+   "unlocks_recipes": [
+    "graviton_lattice"
+   ]
+  },
+  {
+   "id": "graviton_hover",
+   "name": "Graviton Hover",
+   "era": 6,
+   "era_name": "Exotic",
+   "prerequisites": [
+    "graviton_lattice",
+    "maglev_hover"
+   ],
+   "world_unlock": null,
+   "description": "Grav pads.",
+   "cost": {
+    "research_points": 24200,
+    "samples": {}
+   },
+   "depth": 32,
+   "unlocks_parts": [
+    "hover_grav_s_exotic",
+    "hover_grav_m_exotic",
+    "hover_grav_l_exotic"
+   ],
+   "gates_parts_count": 3,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "shields_2",
+   "name": "Shields II",
+   "era": 6,
+   "era_name": "Exotic",
+   "prerequisites": [
+    "shields_1",
+    "graviton_lattice"
+   ],
+   "world_unlock": null,
+   "description": "Heavy shields.",
+   "cost": {
+    "research_points": 24200,
+    "samples": {}
+   },
+   "depth": 32,
+   "unlocks_parts": [
+    "shield_l"
+   ],
+   "gates_parts_count": 1,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "exotic_weapons",
+   "name": "Exotic Weapons",
+   "era": 6,
+   "era_name": "Exotic",
+   "prerequisites": [
+    "graviton_lattice",
+    "lasers_2",
+    "railguns"
+   ],
+   "world_unlock": null,
+   "description": "EMP, tractor beam.",
+   "cost": {
+    "research_points": 24200,
+    "samples": {}
+   },
+   "depth": 32,
+   "unlocks_parts": [
+    "tractor_beam",
+    "emp_projector"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "zero_point_power",
+   "name": "Zero-point Power",
+   "era": 6,
+   "era_name": "Exotic",
+   "prerequisites": [
+    "graviton_lattice",
+    "fusion_power",
+    "solid_state_batteries"
+   ],
+   "world_unlock": null,
+   "description": "Zero-point cores, exotic cells.",
+   "cost": {
+    "research_points": 24200,
+    "samples": {}
+   },
+   "depth": 32,
+   "unlocks_parts": [
+    "battery_s_exotic",
+    "battery_m_exotic",
+    "battery_l_exotic",
+    "battery_xl_exotic",
+    "zero_point_core"
+   ],
+   "gates_parts_count": 6,
+   "unlocks_recipes": [
+    "exotic_cell",
+    "zero_point_cell"
+   ]
+  },
+  {
+   "id": "exotic_drives",
+   "name": "Exotic Drives",
+   "era": 6,
+   "era_name": "Exotic",
+   "prerequisites": [
+    "graviton_hover",
+    "zero_point_power"
+   ],
+   "world_unlock": null,
+   "description": "Fusion torch drive.",
+   "cost": {
+    "research_points": 24800,
+    "samples": {}
+   },
+   "depth": 33,
+   "unlocks_parts": [
+    "fusion_torch"
+   ],
+   "gates_parts_count": 1,
+   "unlocks_recipes": []
+  },
+  {
+   "id": "exotic_drones",
+   "name": "Exotic Drones",
+   "era": 6,
+   "era_name": "Exotic",
+   "prerequisites": [
+    "drone_swarms",
+    "exotic_construction"
+   ],
+   "world_unlock": null,
+   "description": "Grav drones, Mk4 brain.",
+   "cost": {
+    "research_points": 24200,
+    "samples": {}
+   },
+   "depth": 32,
+   "unlocks_parts": [
+    "drone_frame_grav",
+    "drone_brain_mk4"
+   ],
+   "gates_parts_count": 2,
+   "unlocks_recipes": []
+  }
+ ]
+}

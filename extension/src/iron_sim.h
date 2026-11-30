@@ -78,6 +78,9 @@ public:
 	void add_cavity(godot::Vector2 c, godot::Vector2 r) { terrain_.add_cavity(c.x, c.y, r.x, r.y); }
 	float base_surface_height(float x) const { return terrain_.base_surface(x); }
 	godot::Dictionary export_terrain();
+	void set_ore_table(godot::Array ores);
+	godot::String biome_at(float x) const;
+	bool is_wreck_field(float x) const { return terrain_.wreck_field(x); }
 	void import_terrain(godot::Dictionary chunks);
 private:
 	void destroy_vehicle();

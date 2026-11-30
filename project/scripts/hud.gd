@@ -29,7 +29,7 @@ func refresh(main, st: Dictionary) -> void:
 		"Speed  %d km/h" % int(abs(v.x) * 3.6),
 		"Mass   %d kg" % int(st.get("mass", 0)),
 		"Torque %d N·m" % int(st.get("torque", 0)),
-		"Zone   %s" % ["plains", "rolling hills", "rock garden", "badlands"][main.sim.zone_at(pos.x)],
+		"Zone   %s · %s" % [["plains", "rolling hills", "rock garden", "badlands"][main.sim.zone_at(pos.x)], main.sim.biome_at(pos.x).replace("_", " ") + (" · wreck field" if main.sim.is_wreck_field(pos.x) else "")],
 		"%d m east" % int(pos.x),
 		"Hull   %d%%   ·   LV %d" % [_hull(main.parts), main.combat.player_level()],
 		"Fuel   %d / %d" % [int(main.econ.fuel), int(main.econ.stats.get("fuel_max", 100))],
@@ -46,8 +46,12 @@ func refresh(main, st: Dictionary) -> void:
 	if main.mode == "foot":
 		lines_left.append("Pack   %d ore · %d dirt" % [Economy.ore_count(main.econ.pack), main.econ.pack.dirt])
 	lines_right = ["RIG CARGO"]
-	for k in ["iron", "copper", "coal", "iron_ore", "copper_ore", "gold", "crystal"]:
-		lines_right.append("%-11s %4d" % [k.replace("_", " "), main.econ.cargo.get(k, 0)])
+	var held: Array = main.econ.cargo.keys().filter(func(k): return main.econ.cargo[k] > 0)
+	held.sort()
+	for k in held.slice(0, 16):
+		lines_right.append("%-16s %4d" % [Catalog.item_name(k), main.econ.cargo[k]])
+	if held.size() > 16:
+		lines_right.append("+%d more (J)" % (held.size() - 16))
 	if main.econ.stock.size() > 0:
 		lines_right.append("SALVAGED PARTS")
 		for it in main.econ.stock:
@@ -81,14 +85,15 @@ func refresh(main, st: Dictionary) -> void:
 			var r: Dictionary = Economy.RECIPES[i]
 			var cost := []
 			for k in r.cost:
-				cost.append("%d %s" % [r.cost[k], Economy.LABEL[k]])
+				cost.append("%d %s" % [r.cost[k], Catalog.item_name(k)])
 			var ok: bool = main.econ.affordable(r.cost)
 			dump_lines.append("%d  %s   [%s]%s" % [i + 1, r.n, ", ".join(cost), "" if ok else "  - short"])
 	if main.dump_open:
 		dump_lines.append("DUMP CARGO · number dumps 5, SHIFT+number dumps all · J close")
-		for i in Economy.DUMP_ITEMS.size():
-			var k: String = Economy.DUMP_ITEMS[i]
-			dump_lines.append("%d  %-13s %d" % [i + 1, Economy.LABEL[k], main.econ.cargo.get(k, 0)])
+		var di: Array = main.econ.dump_items()
+		for i in di.size():
+			var k: String = di[i]
+			dump_lines.append("%d  %-13s %d" % [i + 1, Catalog.item_name(k), main.econ.cargo.get(k, 0)])
 	labels = []
 	var ref: Vector2 = main.sim.player_state().get("pos", pos) if main.mode == "foot" else pos
 	for w in main.wrecks.list:
@@ -98,19 +103,21 @@ func refresh(main, st: Dictionary) -> void:
 		match w.kind:
 			"pile": what = "DUMPED CARGO"
 			"lost": what = "YOUR LOST PARTS"
+			"tree": what = "TREE"
+			"rubber_tree": what = "RUBBER TREE"
 			_: what = "WRECK"
 		var inside := "scrap" if Wrecks.mats_total(w) > 0 else "picked over"
-		if w.kind == "pile":
+		if w.kind == "pile" or w.kind.ends_with("tree"):
 			var bits := []
 			for k in w.mats:
 				if w.mats[k] > 0:
-					bits.append("%d %s" % [w.mats[k], Economy.LABEL[k]])
+					bits.append("%d %s" % [w.mats[k], Catalog.item_name(k)])
 			inside = ", ".join(bits)
 		var txt := what + " · " + inside + (" + something intact" if w.parts.size() > 0 else "")
 		var sp: Vector2 = main.world_to_screen(Vector2(w.x, main.wrecks.wreck_y(w) + 1.4))
 		labels.append([sp, txt, Color("ffd080")])
 		if main.mode == "foot" and main.wrecks.nearest(ref) == w:
-			labels.append([sp + Vector2(0, -16), "Hold F to salvage" + (" %d%%" % int(main.salvage_t / Wrecks.SALVAGE_TIME * 100) if main.salvage_t > 0 else ""), Color("6fe06f")])
+			labels.append([sp + Vector2(0, -16), ("Hold F to chop" if w.kind.ends_with("tree") else "Hold F to salvage") + (" %d%%" % int(main.salvage_t / Wrecks.SALVAGE_TIME * 100) if main.salvage_t > 0 else ""), Color("6fe06f")])
 	var dt := get_process_delta_time()
 	for t in toasts:
 		t[1] -= dt

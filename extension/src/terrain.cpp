@@ -22,24 +22,28 @@ double fbm1(double x, double s, int o) {
 	return a / n;
 }
 
-static const MatInfo MATS[15] = {
-	{"Air", 0, {0, 0, 0}, nullptr},
-	{"Topsoil", 1, {0xa8743f, 0x9f6c3a, 0xb07b44}, nullptr},
-	{"Dirt", 1, {0x8a5a36, 0x835433, 0x90603a}, nullptr},
-	{"Sandstone", 2, {0xb08a5a, 0xa88254, 0xb89262}, nullptr},
-	{"Ironstone", 3, {0x8f4a2e, 0x87452b, 0x974f31}, nullptr},
-	{"Basalt", 4, {0x55515a, 0x4e4a53, 0x5a5660}, nullptr},
-	{"Bedrock", 99, {0x1c1a20, 0x1a181e, 0x201e24}, nullptr},
-	{"Deep basalt", 5, {0x3d3845, 0x38333f, 0x423d4a}, nullptr},
-	{"Boulder", 3, {0x8d8780, 0x7f7973, 0x99938b}, nullptr},
-	{"", 0, {0, 0, 0}, nullptr},
-	{"Coal", 2, {0x2a2622, 0x242120, 0x302b27}, "coal"},
-	{"Copper ore", 2, {0x3fa08a, 0x38947f, 0x48ad96}, "copper_ore"},
-	{"Iron ore", 3, {0xc86a3a, 0xbd6235, 0xd47442}, "iron_ore"},
-	{"Gold ore", 4, {0xe0b030, 0xd4a52a, 0xecc040}, "gold"},
-	{"Crystal", 5, {0xa060ff, 0x9455f0, 0xb075ff}, "crystal"},
-};
-const MatInfo &mat_info(int m) { return MATS[(m >= 0 && m < 15) ? m : 0]; }
+static std::vector<MatInfo> &mats() {
+	static std::vector<MatInfo> M = {
+		{"Air", 0, {0, 0, 0}, ""},
+		{"Topsoil", 1, {0xa8743f, 0x9f6c3a, 0xb07b44}, "dirt"},
+		{"Dirt", 1, {0x8a5a36, 0x835433, 0x90603a}, "dirt"},
+		{"Sandstone", 1, {0xb08a5a, 0xa88254, 0xb89262}, "stone"},
+		{"Ironstone", 2, {0x8f4a2e, 0x87452b, 0x974f31}, "stone"},
+		{"Basalt", 3, {0x55515a, 0x4e4a53, 0x5a5660}, "stone"},
+		{"Bedrock", 99, {0x1c1a20, 0x1a181e, 0x201e24}, ""},
+		{"Deep basalt", 4, {0x3d3845, 0x38333f, 0x423d4a}, "stone"},
+		{"Boulder", 2, {0x8d8780, 0x7f7973, 0x99938b}, "stone"},
+		{"", 0, {0, 0, 0}, ""},
+	};
+	return M;
+}
+const MatInfo &mat_info(int m) { auto &M = mats(); return M[(m >= 0 && m < (int)M.size()) ? m : 0]; }
+int mat_count() { return (int)mats().size(); }
+int register_mat(const MatInfo &mi) {
+	auto &M = mats();
+	for (size_t i = ORE_BASE; i < M.size(); i++) if (M[i].item == mi.item) { M[i] = mi; return (int)i; }
+	M.push_back(mi); return (int)M.size() - 1;
+}
 
 // ---------------- surface: zones blend along the road ----------------
 static void zone_w(double x, double w[4]) {
@@ -51,6 +55,17 @@ static void zone_w(double x, double w[4]) {
 }
 
 int Terrain::zone_of(float x) const { double w[4]; zone_w(x, w); return (int)(std::max_element(w, w + 4) - w); }
+// each terrain zone hosts one or two Earth biomes; a slow second noise picks between them
+int Terrain::biome_of(float x) const {
+	int z = zone_of(x); double h = vn1(x * .0025, 77);
+	switch (z) {
+		case 0: return h < .55 ? B_GRASSLAND : B_JUNGLE;
+		case 1: return h < .78 ? B_FOREST : B_TUNDRA;
+		case 2: return h < .7 ? B_MOUNTAINS : B_VOLCANIC;
+		default: return h < .75 ? B_DESERT : B_SALT_FLATS;
+	}
+}
+bool Terrain::wreck_field(float x) const { return vn1(x * .006, 91) > .74; }
 
 float Terrain::raw_surface(float xf) const {
 	double x = xf, xw = x + (fbm1(x * .008, 7, 3) - .5) * 70, W[4]; zone_w(x, W);
@@ -130,12 +145,13 @@ static bool rocklet_at(const Terrain &T, long b, Rock &out) {
 
 int Terrain::layer_mat(float xf, float yf, float d) const {
 	double x = xf, y = yf;
-	auto o = [&](double f, double s) { return vn2(x * f, y * f * 1.9, s); };
-	if (d > 1 && d < 14 && o(.22, 11) > .83) return COAL;
-	if (d > 2 && d < 20 && o(.26, 12) > .85) return COPPER;
-	if (d > 5 && d < 38 && o(.21, 13) > .83) return IRON;
-	if (d > 17 && o(.3, 14) > .86) return GOLD;
-	if (d > 30 && o(.36, 15) > .87) return CRYSTAL;
+	if (!ores_.empty()) {
+		uint32_t here = 1u << biome_of(xf); if (wreck_field(xf)) here |= 1u << B_WRECK_FIELDS;
+		for (const OreDef &o : ores_) {
+			if (d < o.dmin || d > o.dmax || !(o.biomes & here)) continue;
+			if (vn2(x * o.scale, y * o.scale * 1.9, o.seed) > o.thresh) return o.mat;
+		}
+	}
 	if (d > 2 && d < 16 && vn2(x * .5, y * .7, 31) > .87) return BOULDER;
 	double dd = d + (vn2(x * .3, y * .3, 9) - .5) * 2;
 	if (dd < .5) return TOPSOIL; if (dd < 3.5) return DIRT; if (dd < 9) return SAND; if (dd < 18) return IRONSTONE; if (dd < 34) return BASALT; return DEEP;
@@ -255,7 +271,7 @@ void Terrain::update_physics(const std::vector<float> &focus, int radius) {
 }
 
 std::vector<int> Terrain::dig(float x, float y, float r, float amount, float tier) {
-	std::vector<int> got(15, 0);
+	std::vector<int> got(mat_count(), 0);
 	int gx0, gy0, gx1, gy1; cell_of(x - r, y + r, gx0, gy0); cell_of(x + r, y - r, gx1, gy1);
 	std::vector<std::pair<int, int>> removed;
 	for (int gx = gx0; gx <= gx1; gx++) for (int gy = gy0; gy <= gy1; gy++) {
@@ -263,7 +279,7 @@ std::vector<int> Terrain::dig(float x, float y, float r, float amount, float tie
 		float dx = cx_of(gx) - x, dy = cy_of(gy) - y; if (dx * dx + dy * dy > r * r) continue;
 		float hd = mat_info(m).hard; if (hd > tier) continue;
 		float &dmg = damage_[gx][gy]; dmg += amount;
-		if (dmg >= hd * 1.2f) { damage_[gx].erase(gy); set_density(gx, gy, 0); removed.push_back({gx, gy}); got[m]++; }
+		if (dmg >= (hd + 1) * 1.2f) { damage_[gx].erase(gy); set_density(gx, gy, 0); removed.push_back({gx, gy}); got[m]++; }
 	}
 	if (!removed.empty()) {
 		for (auto &p : removed) { float d = std::hypot(cx_of(p.first) - x, cy_of(p.second) - y); set_density(p.first, p.second, std::min(density_at(p.first, p.second), (int)(127 * std::min(1.f, d / r)))); }

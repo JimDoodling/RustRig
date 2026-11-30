@@ -1,6 +1,7 @@
 // IRONROAD sim core: procedural, destructible terrain (density grid + marching squares).
 // Ported from the browser prototype; deterministic for a given seed.
 #pragma once
+#include <string>
 #include <cstdint>
 #include <unordered_map>
 #include <vector>
@@ -17,8 +18,15 @@ constexpr float TOP = 24.0f;
 enum Mat : uint8_t { AIR = 0, TOPSOIL = 1, DIRT = 2, SAND = 3, IRONSTONE = 4, BASALT = 5, BEDROCK = 6, DEEP = 7, BOULDER = 8,
 	COAL = 10, COPPER = 11, IRON = 12, GOLD = 13, CRYSTAL = 14 };
 
-struct MatInfo { const char *name; float hard; uint32_t col[3]; const char *item; };
+// materials: ids 1-9 are the rock layers (yield dirt or stone); ids from ORE_BASE are catalog resources,
+// registered at runtime from the content database (see set_ore_table)
+struct MatInfo { std::string name; float hard; uint32_t col[3]; std::string item; };
+constexpr int ORE_BASE = 10;
 const MatInfo &mat_info(int m);
+int mat_count();
+// Earth biomes, as bits for ore tables
+enum Biome { B_GRASSLAND, B_FOREST, B_JUNGLE, B_DESERT, B_SALT_FLATS, B_TUNDRA, B_MOUNTAINS, B_VOLCANIC, B_OCEAN_SHELF, B_DEEP_CRUST, B_WRECK_FIELDS, B_COUNT };
+struct OreDef { int mat; float dmin, dmax; uint32_t biomes; float thresh, scale; int seed; };
 
 struct Chunk {
 	int cx = 0;
@@ -55,6 +63,9 @@ public:
 	void add_gate(float x, float H);
 	void add_cavity(float x, float cy, float rx, float ry);
 	float base_surface(float x) const { return raw_surface(x); }
+	int biome_of(float x) const;          // main biome at x
+	bool wreck_field(float x) const;      // overlay band rich in scrap
+	void set_ores(const std::vector<OreDef> &ores) { ores_ = ores; }
 	// save games: raw cell data (material, density, reveal) of the chunks play has changed
 	std::vector<int> touched_chunks() const;
 	void chunk_bytes(int cx, std::vector<uint8_t> &out);
@@ -82,6 +93,7 @@ private:
 	struct Gate { float x, H; };
 	struct Cavity { float x, cy, rx, ry; };
 	std::vector<Gate> gates_;
+	std::vector<OreDef> ores_;
 	std::vector<Cavity> cavities_;
 	float gate_offset(float x) const;
 	void regen_range(float x0, float x1);

@@ -1,0 +1,940 @@
+{
+ "schema_version": 1,
+ "grid_cell_m": 0.5,
+ "hand_max_hardness": 2,
+ "worlds": {
+  "earth": {
+   "name": "Earth",
+   "gravity": 9.81,
+   "atmosphere_bar": 1.0,
+   "unlock": "scrapper_basics",
+   "biomes": [
+    "grassland",
+    "forest",
+    "jungle",
+    "desert",
+    "salt_flats",
+    "tundra",
+    "mountains",
+    "volcanic",
+    "ocean_shelf",
+    "deep_crust",
+    "wreck_fields"
+   ]
+  },
+  "moon": {
+   "name": "Moon",
+   "gravity": 1.62,
+   "atmosphere_bar": 0.0,
+   "unlock": "moon_access",
+   "biomes": [
+    "mare",
+    "highlands",
+    "polar_crater",
+    "lava_tube"
+   ]
+  },
+  "mars": {
+   "name": "Mars",
+   "gravity": 3.71,
+   "atmosphere_bar": 0.006,
+   "unlock": "mars_access",
+   "biomes": [
+    "regolith_plains",
+    "polar_cap",
+    "valles_canyon",
+    "tharsis_volcanic"
+   ]
+  },
+  "vesper": {
+   "name": "Vesper (exotic)",
+   "gravity": 6.2,
+   "atmosphere_bar": 2.4,
+   "unlock": "exotic_access",
+   "biomes": [
+    "crystal_fields",
+    "rift_chasm",
+    "void_seam"
+   ]
+  }
+ },
+ "hardness_scale": {
+  "0": "fluid/gas (pumped)",
+  "1": "soft (hand, blade)",
+  "2": "medium (hand, scrap drill)",
+  "3": "hard (steel drill)",
+  "4": "very hard (alloy drill)",
+  "5": "extreme (composite drill/TBM)",
+  "6": "exotic (mining laser/exotic drill)"
+ },
+ "raw_materials": [
+  {
+   "id": "stone",
+   "name": "Stone",
+   "hardness": 1,
+   "density_kg_m3": 2600,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "*",
+     "depth_m": [
+      0,
+      400
+     ],
+     "abundance": "common"
+    },
+    {
+     "world": "mars",
+     "biome": "*",
+     "depth_m": [
+      0,
+      200
+     ],
+     "abundance": "common"
+    }
+   ],
+   "notes": "Filler; crushed to gravel and sand."
+  },
+  {
+   "id": "sand",
+   "name": "Sand",
+   "hardness": 1,
+   "density_kg_m3": 1600,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "desert",
+     "depth_m": [
+      0,
+      20
+     ],
+     "abundance": "common"
+    },
+    {
+     "world": "earth",
+     "biome": "ocean_shelf",
+     "depth_m": [
+      0,
+      15
+     ],
+     "abundance": "common"
+    },
+    {
+     "world": "mars",
+     "biome": "regolith_plains",
+     "depth_m": [
+      0,
+      10
+     ],
+     "abundance": "common"
+    }
+   ],
+   "notes": "Glass feedstock."
+  },
+  {
+   "id": "clay",
+   "name": "Clay",
+   "hardness": 1,
+   "density_kg_m3": 1700,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "grassland",
+     "depth_m": [
+      0,
+      15
+     ],
+     "abundance": "common"
+    },
+    {
+     "world": "earth",
+     "biome": "jungle",
+     "depth_m": [
+      0,
+      10
+     ],
+     "abundance": "common"
+    }
+   ],
+   "notes": "Fired into ceramic tiles."
+  },
+  {
+   "id": "wood",
+   "name": "Wood",
+   "hardness": 1,
+   "density_kg_m3": 600,
+   "extraction": "harvest",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "forest",
+     "depth_m": [
+      0,
+      0
+     ],
+     "abundance": "common"
+    },
+    {
+     "world": "earth",
+     "biome": "jungle",
+     "depth_m": [
+      0,
+      0
+     ],
+     "abundance": "common"
+    }
+   ],
+   "notes": "Charcoal and fibre rope in the Scrapper era."
+  },
+  {
+   "id": "latex_sap",
+   "name": "Latex Sap",
+   "hardness": 1,
+   "density_kg_m3": 950,
+   "extraction": "harvest",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "jungle",
+     "depth_m": [
+      0,
+      0
+     ],
+     "abundance": "uncommon"
+    }
+   ],
+   "notes": "Natural rubber before oil."
+  },
+  {
+   "id": "scrap_metal",
+   "name": "Scrap Metal",
+   "hardness": 1,
+   "density_kg_m3": 2000,
+   "extraction": "salvage",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "wreck_fields",
+     "depth_m": [
+      0,
+      5
+     ],
+     "abundance": "common"
+    },
+    {
+     "world": "earth",
+     "biome": "*",
+     "depth_m": [
+      0,
+      2
+     ],
+     "abundance": "rare"
+    }
+   ],
+   "notes": "Salvage from wrecks; the starting material."
+  },
+  {
+   "id": "saltpeter",
+   "name": "Saltpeter",
+   "hardness": 1,
+   "density_kg_m3": 2100,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "desert",
+     "depth_m": [
+      0,
+      30
+     ],
+     "abundance": "uncommon"
+    },
+    {
+     "world": "earth",
+     "biome": "lava_tube",
+     "depth_m": [
+      0,
+      0
+     ],
+     "abundance": "rare"
+    }
+   ],
+   "notes": "Nitrate for gunpowder and explosives."
+  },
+  {
+   "id": "sulfur",
+   "name": "Sulfur",
+   "hardness": 1,
+   "density_kg_m3": 2000,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "volcanic",
+     "depth_m": [
+      0,
+      60
+     ],
+     "abundance": "common"
+    },
+    {
+     "world": "vesper",
+     "biome": "rift_chasm",
+     "depth_m": [
+      0,
+      100
+     ],
+     "abundance": "uncommon"
+    }
+   ],
+   "notes": "Acid, vulcanising, gunpowder."
+  },
+  {
+   "id": "rock_salt",
+   "name": "Rock Salt",
+   "hardness": 2,
+   "density_kg_m3": 2200,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "salt_flats",
+     "depth_m": [
+      0,
+      40
+     ],
+     "abundance": "common"
+    },
+    {
+     "world": "earth",
+     "biome": "deep_crust",
+     "depth_m": [
+      200,
+      600
+     ],
+     "abundance": "uncommon"
+    }
+   ],
+   "notes": "Electrolysed to chlorine and caustic soda."
+  },
+  {
+   "id": "coal",
+   "name": "Coal",
+   "hardness": 2,
+   "density_kg_m3": 1350,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "grassland",
+     "depth_m": [
+      20,
+      150
+     ],
+     "abundance": "common"
+    },
+    {
+     "world": "earth",
+     "biome": "forest",
+     "depth_m": [
+      20,
+      150
+     ],
+     "abundance": "common"
+    }
+   ],
+   "notes": "Coke for steel and reduction."
+  },
+  {
+   "id": "iron_ore",
+   "name": "Iron Ore (hematite)",
+   "hardness": 2,
+   "density_kg_m3": 5000,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "*",
+     "depth_m": [
+      10,
+      300
+     ],
+     "abundance": "common"
+    },
+    {
+     "world": "mars",
+     "biome": "regolith_plains",
+     "depth_m": [
+      5,
+      150
+     ],
+     "abundance": "common"
+    }
+   ],
+   "notes": "Backbone metal."
+  },
+  {
+   "id": "copper_ore",
+   "name": "Copper Ore",
+   "hardness": 2,
+   "density_kg_m3": 4200,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "mountains",
+     "depth_m": [
+      20,
+      250
+     ],
+     "abundance": "common"
+    },
+    {
+     "world": "earth",
+     "biome": "desert",
+     "depth_m": [
+      30,
+      200
+     ],
+     "abundance": "uncommon"
+    }
+   ],
+   "notes": "Wire, motors, circuits."
+  },
+  {
+   "id": "phosphate",
+   "name": "Phosphate Rock",
+   "hardness": 2,
+   "density_kg_m3": 3200,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "ocean_shelf",
+     "depth_m": [
+      5,
+      80
+     ],
+     "abundance": "uncommon"
+    },
+    {
+     "world": "earth",
+     "biome": "grassland",
+     "depth_m": [
+      30,
+      120
+     ],
+     "abundance": "rare"
+    }
+   ],
+   "notes": "Phosphoric acid for LFP cells, smoke munitions."
+  },
+  {
+   "id": "bauxite",
+   "name": "Bauxite",
+   "hardness": 2,
+   "density_kg_m3": 2500,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "jungle",
+     "depth_m": [
+      5,
+      60
+     ],
+     "abundance": "common"
+    },
+    {
+     "world": "earth",
+     "biome": "grassland",
+     "depth_m": [
+      5,
+      40
+     ],
+     "abundance": "uncommon"
+    }
+   ],
+   "notes": "Aluminium via alumina electrolysis."
+  },
+  {
+   "id": "quartz",
+   "name": "Quartz",
+   "hardness": 3,
+   "density_kg_m3": 2650,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "mountains",
+     "depth_m": [
+      40,
+      300
+     ],
+     "abundance": "uncommon"
+    },
+    {
+     "world": "earth",
+     "biome": "deep_crust",
+     "depth_m": [
+      300,
+      800
+     ],
+     "abundance": "common"
+    }
+   ],
+   "notes": "Silicon and wafers."
+  },
+  {
+   "id": "gold_ore",
+   "name": "Gold Ore",
+   "hardness": 3,
+   "density_kg_m3": 6000,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "mountains",
+     "depth_m": [
+      150,
+      500
+     ],
+     "abundance": "rare"
+    },
+    {
+     "world": "earth",
+     "biome": "deep_crust",
+     "depth_m": [
+      400,
+      900
+     ],
+     "abundance": "uncommon"
+    }
+   ],
+   "notes": "Contacts for advanced circuits."
+  },
+  {
+   "id": "nickel_ore",
+   "name": "Nickel Ore",
+   "hardness": 3,
+   "density_kg_m3": 5000,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "tundra",
+     "depth_m": [
+      60,
+      300
+     ],
+     "abundance": "uncommon"
+    },
+    {
+     "world": "earth",
+     "biome": "deep_crust",
+     "depth_m": [
+      300,
+      700
+     ],
+     "abundance": "common"
+    }
+   ],
+   "notes": "Superalloys for turbine blades."
+  },
+  {
+   "id": "titanium_ore",
+   "name": "Titanium Ore (ilmenite)",
+   "hardness": 3,
+   "density_kg_m3": 4700,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "ocean_shelf",
+     "depth_m": [
+      0,
+      30
+     ],
+     "abundance": "uncommon"
+    },
+    {
+     "world": "earth",
+     "biome": "deep_crust",
+     "depth_m": [
+      300,
+      800
+     ],
+     "abundance": "uncommon"
+    },
+    {
+     "world": "moon",
+     "biome": "mare",
+     "depth_m": [
+      0,
+      40
+     ],
+     "abundance": "common"
+    }
+   ],
+   "notes": "Light strong alloys."
+  },
+  {
+   "id": "uranium_ore",
+   "name": "Uranium Ore (uraninite)",
+   "hardness": 4,
+   "density_kg_m3": 8000,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "deep_crust",
+     "depth_m": [
+      500,
+      1200
+     ],
+     "abundance": "rare"
+    },
+    {
+     "world": "earth",
+     "biome": "desert",
+     "depth_m": [
+      200,
+      600
+     ],
+     "abundance": "rare"
+    },
+    {
+     "world": "mars",
+     "biome": "valles_canyon",
+     "depth_m": [
+      100,
+      400
+     ],
+     "abundance": "uncommon"
+    }
+   ],
+   "notes": "RTG, fission fuel, depleted-uranium armour."
+  },
+  {
+   "id": "tungsten_ore",
+   "name": "Tungsten Ore (wolframite)",
+   "hardness": 5,
+   "density_kg_m3": 7300,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "deep_crust",
+     "depth_m": [
+      700,
+      1500
+     ],
+     "abundance": "uncommon"
+    },
+    {
+     "world": "mars",
+     "biome": "tharsis_volcanic",
+     "depth_m": [
+      200,
+      800
+     ],
+     "abundance": "uncommon"
+    }
+   ],
+   "notes": "Rocket nozzles, railgun slugs, exotic alloy base."
+  },
+  {
+   "id": "crystal",
+   "name": "Resonant Crystal",
+   "hardness": 5,
+   "density_kg_m3": 3500,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "deep_crust",
+     "depth_m": [
+      900,
+      2000
+     ],
+     "abundance": "rare"
+    },
+    {
+     "world": "moon",
+     "biome": "lava_tube",
+     "depth_m": [
+      0,
+      50
+     ],
+     "abundance": "uncommon"
+    },
+    {
+     "world": "vesper",
+     "biome": "crystal_fields",
+     "depth_m": [
+      0,
+      200
+     ],
+     "abundance": "common"
+    }
+   ],
+   "notes": "Lenses, superconductor dopant, quantum cores."
+  },
+  {
+   "id": "crude_oil",
+   "name": "Crude Oil",
+   "hardness": 0,
+   "density_kg_m3": 870,
+   "extraction": "pump",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "desert",
+     "depth_m": [
+      300,
+      1500
+     ],
+     "abundance": "uncommon"
+    },
+    {
+     "world": "earth",
+     "biome": "ocean_shelf",
+     "depth_m": [
+      200,
+      1000
+     ],
+     "abundance": "common"
+    }
+   ],
+   "notes": "Fuels and polymers."
+  },
+  {
+   "id": "water",
+   "name": "Water",
+   "hardness": 0,
+   "density_kg_m3": 1000,
+   "extraction": "pump",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "ocean_shelf",
+     "depth_m": [
+      0,
+      0
+     ],
+     "abundance": "common"
+    },
+    {
+     "world": "earth",
+     "biome": "*",
+     "depth_m": [
+      10,
+      100
+     ],
+     "abundance": "common"
+    }
+   ],
+   "notes": "Process water."
+  },
+  {
+   "id": "lithium_brine",
+   "name": "Lithium Brine",
+   "hardness": 0,
+   "density_kg_m3": 1200,
+   "extraction": "pump",
+   "found": [
+    {
+     "world": "earth",
+     "biome": "salt_flats",
+     "depth_m": [
+      50,
+      400
+     ],
+     "abundance": "uncommon"
+    }
+   ],
+   "notes": "Lithium carbonate for cells."
+  },
+  {
+   "id": "regolith",
+   "name": "Regolith",
+   "hardness": 1,
+   "density_kg_m3": 1500,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "moon",
+     "biome": "*",
+     "depth_m": [
+      0,
+      10
+     ],
+     "abundance": "common"
+    },
+    {
+     "world": "mars",
+     "biome": "*",
+     "depth_m": [
+      0,
+      10
+     ],
+     "abundance": "common"
+    }
+   ],
+   "notes": "Magnetic separation yields iron, ilmenite and sand."
+  },
+  {
+   "id": "helium3_regolith",
+   "name": "He-3 Bearing Regolith",
+   "hardness": 1,
+   "density_kg_m3": 1500,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "moon",
+     "biome": "mare",
+     "depth_m": [
+      0,
+      3
+     ],
+     "abundance": "common"
+    },
+    {
+     "world": "moon",
+     "biome": "highlands",
+     "depth_m": [
+      0,
+      3
+     ],
+     "abundance": "uncommon"
+    }
+   ],
+   "notes": "50:1 bulk to helium-3; fusion fuel."
+  },
+  {
+   "id": "lunar_ice",
+   "name": "Lunar Ice",
+   "hardness": 2,
+   "density_kg_m3": 920,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "moon",
+     "biome": "polar_crater",
+     "depth_m": [
+      0,
+      30
+     ],
+     "abundance": "uncommon"
+    }
+   ],
+   "notes": "Water, then hydrogen and oxygen."
+  },
+  {
+   "id": "perchlorate_salt",
+   "name": "Perchlorate Salt",
+   "hardness": 1,
+   "density_kg_m3": 2500,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "mars",
+     "biome": "regolith_plains",
+     "depth_m": [
+      0,
+      5
+     ],
+     "abundance": "common"
+    },
+    {
+     "world": "mars",
+     "biome": "polar_cap",
+     "depth_m": [
+      0,
+      5
+     ],
+     "abundance": "uncommon"
+    }
+   ],
+   "notes": "Oxidiser and chlorine on Mars."
+  },
+  {
+   "id": "water_ice",
+   "name": "Water Ice",
+   "hardness": 2,
+   "density_kg_m3": 920,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "mars",
+     "biome": "polar_cap",
+     "depth_m": [
+      0,
+      100
+     ],
+     "abundance": "common"
+    },
+    {
+     "world": "earth",
+     "biome": "tundra",
+     "depth_m": [
+      0,
+      20
+     ],
+     "abundance": "common"
+    }
+   ],
+   "notes": "Melted to water."
+  },
+  {
+   "id": "co2_gas",
+   "name": "Carbon Dioxide",
+   "hardness": 0,
+   "density_kg_m3": 1.98,
+   "extraction": "pump",
+   "found": [
+    {
+     "world": "mars",
+     "biome": "*",
+     "depth_m": [
+      0,
+      0
+     ],
+     "abundance": "common"
+    }
+   ],
+   "notes": "Martian atmosphere; Sabatier feedstock for methane."
+  },
+  {
+   "id": "exotic_matter",
+   "name": "Exotic Matter",
+   "hardness": 6,
+   "density_kg_m3": 13500,
+   "extraction": "mine",
+   "found": [
+    {
+     "world": "vesper",
+     "biome": "void_seam",
+     "depth_m": [
+      50,
+      600
+     ],
+     "abundance": "uncommon"
+    },
+    {
+     "world": "vesper",
+     "biome": "rift_chasm",
+     "depth_m": [
+      300,
+      900
+     ],
+     "abundance": "rare"
+    }
+   ],
+   "notes": "Must be contained before it can be forged."
+  }
+ ]
+}

@@ -26,19 +26,31 @@ static func h1(x: float, s: int) -> float:
 
 func make_wreck(x: float, kind: String, n: int) -> Dictionary:
 	var r := func(q: int) -> float: return h1(x * 7.13 + q * 3.7, 900 + q)
-	var mats := {"iron": maxi(1, int(round(n * (0.8 + r.call(1) * 1.6))))}
+	var mats := {"iron_plate": maxi(1, int(round(n * (0.8 + r.call(1) * 1.6)))), "scrap_metal": 2 + int(round(n * 2.0 * (0.6 + r.call(9))))}
 	if r.call(2) < 0.4:
-		mats["copper"] = 1 + int(floor(r.call(3) * n * 0.7))
+		mats["copper_ingot"] = 1 + int(floor(r.call(3) * n * 0.7))
 	var parts := []
 	if kind == "outpost" and r.call(4) < 0.5:
-		mats["gold"] = 1
+		mats["gold_ore"] = 1
 	if r.call(5) < PART_CHANCE.get(kind, 0.08):
 		var pool: Array = SALVAGE_POOL.get(kind, SALVAGE_POOL["field"])
 		parts.append({"t": pool[int(r.call(6) * pool.size()) % pool.size()], "stars": 1 + int(floor(r.call(7) * r.call(8) * 3.0))})
 	return {"x": x, "y": null, "kind": kind, "parts": parts, "mats": mats}
 
-## procedural field wrecks ahead of the player, deterministic by position
+var tree_next_x := 20.0
+
+## procedural field wrecks ahead of the player, deterministic by position; trees in forest and jungle
+## (wood, and latex sap from rubber trees: the catalog's "harvest" resources)
 func ensure(x: float) -> void:
+	while tree_next_x < x + 120.0:
+		var b: String = sim.biome_at(tree_next_x)
+		if (b == "forest" or b == "jungle") and h1(tree_next_x, 980) < 0.6:
+			var rubber: bool = b == "jungle" and h1(tree_next_x, 981) < 0.35
+			var mats := {"wood": 2 + int(h1(tree_next_x, 982) * 4.0)}
+			if rubber:
+				mats["latex_sap"] = 2
+			list.append({"x": tree_next_x, "y": null, "kind": "rubber_tree" if rubber else "tree", "parts": [], "mats": mats})
+		tree_next_x += 7.0 + h1(tree_next_x, 983) * 16.0
 	while next_x < x + 300.0:
 		if h1(next_x, 990) < 0.55:
 			list.append(make_wreck(next_x, "field", 1 + int(floor(h1(next_x, 991) * 3.0))))
@@ -89,6 +101,14 @@ func _draw() -> void:
 			continue
 		var y: float = wreck_y(w)
 		var x: float = w.x
+		if w.kind == "tree" or w.kind == "rubber_tree":
+			var hgt: float = 2.2 + fmod(w.x, 1.3)
+			draw_line(Vector2(x, y), Vector2(x, y + hgt), Color("4a3222"), 0.22)
+			var leaf := Color("3e6a2e") if w.kind == "tree" else Color("2e5a3a")
+			draw_circle(Vector2(x, y + hgt + 0.3), 0.9, leaf)
+			draw_circle(Vector2(x - 0.5, y + hgt - 0.1), 0.6, leaf.darkened(0.1))
+			draw_circle(Vector2(x + 0.5, y + hgt), 0.65, leaf.lightened(0.08))
+			continue
 		if w.kind == "pile":
 			for c in [[-0.5, 0.0], [-0.05, 0.0], [-0.27, 0.36]]:
 				var r := Rect2(x + c[0], y + c[1], 0.42, 0.36)

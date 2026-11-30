@@ -102,7 +102,7 @@ func hit_outpost(o: Dictionary, dmg: float) -> void:
 		var g: int = int(round((1 + int(o.k / 3)) * o.mult * 0.5))
 		var fe: int = int(round((8 + o.k * 3) * o.mult * 0.5))
 		var cu: int = int(round((4 + o.k * 2) * o.mult * 0.5))
-		main.econ.add_cargo({"iron": fe, "copper": cu, "gold": g})
+		main.econ.add_cargo({"iron_plate": fe, "copper_ingot": cu, "gold_ore": g})
 		var w: Dictionary = main.wrecks.make_wreck(o.x + 3.0, "outpost", 2 + int(round(o.mult * 1.5)))
 		main.wrecks.list.append(w)
 		main.hud.toast("Outpost destroyed! Salvage: +%d iron, +%d copper, +%d gold" % [fe, cu, g])
@@ -345,7 +345,7 @@ func _update_drones(dt: float, ref: Vector2, ref_vel: Vector2) -> void:
 		if d.hp <= 0.0:
 			var T: Dictionary = DRONE_T[d.type]
 			flashes.append([d.pos, 0.8 * T.size, 0.35])
-			main.econ.add_cargo({"iron": T.loot[0], "copper": T.loot[1]})
+			main.econ.add_cargo({"iron_plate": T.loot[0], "copper_ingot": T.loot[1]})
 			main.hud.toast("%s down: +%d iron%s" % [{"scout": "Drone", "gunship": "Gunship", "bomber": "Bomber"}[d.type], T.loot[0], ", +%d copper" % T.loot[1] if T.loot[1] > 0 else ""])
 			drones.remove_at(i)
 

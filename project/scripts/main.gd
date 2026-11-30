@@ -17,8 +17,8 @@ const WINCH_RANGE := 16.0
 const DRONE_SPEED := 7.0
 const DRONE_RANGE := 40.0
 const DRONE_CAP := 20
-const ALLY_DRONE_COST := {"iron": 18, "copper": 10}
-const ALLY_TURRET_COST := {"iron": 20, "copper": 8}
+const ALLY_DRONE_COST := {"iron_plate": 18, "copper_ingot": 10}
+const ALLY_TURRET_COST := {"iron_plate": 20, "copper_ingot": 8}
 const DRONE_REACH := 3.4
 const REPAIR_RATE := 9.0      # HP per second
 const REPAIR_HP_PER_IRON := 2.0
@@ -31,7 +31,7 @@ var player_hp := 100.0
 var ref_pos := Vector2.ZERO
 var craft_open := false
 var tool := 1               # on foot: 1 pickaxe, 2 rifle
-var tool_tier := 3.0
+var tool_tier := 2.0       # catalog: hand tools dig hardness <= 2
 var tool_power := 6.0
 var tool_name := "Pickaxe"
 var rifle_cool := 0.0
@@ -80,6 +80,7 @@ func _ready() -> void:
 	sim = IronSim.new()
 	add_child(sim)
 	sim.init_world(SEED)
+	sim.set_ore_table(Catalog.earth_ore_table())
 
 	sky = SkyView.new()
 	var sky_layer := CanvasLayer.new()
@@ -260,7 +261,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 		if dump_open:
 			if event.keycode >= KEY_1 and event.keycode <= KEY_7:
-				_dump(Economy.DUMP_ITEMS[event.keycode - KEY_1], event.shift_pressed)
+				_dump(econ.dump_items()[event.keycode - KEY_1], event.shift_pressed)
 				return
 			if event.keycode == KEY_J or event.keycode == KEY_ESCAPE:
 				dump_open = false
@@ -372,7 +373,7 @@ func _dig_on_foot(delta: float) -> void:
 	var left: Dictionary = econ.add_pack(got)
 	for k in got:
 		if k != "dirt":
-			hud.toast("+%d %s" % [got[k] - left.get(k, 0), Economy.LABEL[k]])
+			hud.toast("+%d %s" % [got[k] - left.get(k, 0), Catalog.item_name(k)])
 	for k in left:
 		if k != "dirt":
 			hud.toast("Pack full: carry ore back to the rig")
@@ -500,7 +501,7 @@ func hit_player(dmg: float) -> void:
 	player_hp -= dmg
 	if player_hp <= 0.0:
 		player_hp = 60.0
-		econ.pack = {"dirt": 0, "coal": 0, "iron_ore": 0, "copper_ore": 0, "gold": 0, "crystal": 0, "charges": econ.pack.charges}
+		econ.pack = {"dirt": 0, "coal": 0, "iron_ore": 0, "copper_ore": 0, "gold_ore": 0, "crystal": 0, "charges": econ.pack.charges}
 		sim.remove_player()
 		if drone.state != "docked":
 			drone.prev = "drive"
@@ -517,15 +518,15 @@ func craft(i: int) -> void:
 		return
 	for k in r.cost:
 		if econ.cargo.get(k, 0) < r.cost[k]:
-			hud.toast("Need %d %s in cargo" % [r.cost[k], Economy.LABEL[k]])
+			hud.toast("Need %d %s in cargo" % [r.cost[k], Catalog.item_name(k)])
 			return
 	for k in r.cost:
 		econ.cargo[k] -= r.cost[k]
 	match r.do:
-		"forge_iron": econ.cargo.iron += 1
-		"forge_copper": econ.cargo.copper += 1
+		"forge_iron": econ.cargo.iron_plate += 1
+		"forge_copper": econ.cargo.copper_ingot += 1
 		"pick2":
-			tool_tier = 4.0
+			tool_tier = 3.0
 			tool_power = 10.0
 			tool_name = "Pickaxe Mk II"
 		"laser":
@@ -608,6 +609,7 @@ func load_game() -> bool:
 	sim.remove_player()
 	sim.remove_drone()
 	sim.init_world(data.seed)
+	sim.set_ore_table(Catalog.earth_ore_table())
 	for cx in chunk_nodes.keys():
 		for n in chunk_nodes[cx]:
 			n.queue_free()
@@ -708,7 +710,7 @@ func _update_drills(dt: float, st: Dictionary) -> void:
 				var left: Dictionary = econ.add_cargo(got)
 				for k in got:
 					if got[k] - left.get(k, 0) > 0:
-						hud.toast("+%d %s (drill)" % [got[k] - left.get(k, 0), Economy.LABEL[k]])
+						hud.toast("+%d %s (drill)" % [got[k] - left.get(k, 0), Catalog.item_name(k)])
 			econ.fuel = maxf(0.0, econ.fuel - dt * 0.25)
 			p["spin"] = p.get("spin", 0.0) + dt * 14.0
 			if not sim.is_solid(bit + Vector2(0, -0.2)) and p.len < SHAFT_MAX:
@@ -850,7 +852,7 @@ func _salvage_tick(dt: float, holding: bool) -> void:
 		for k in w.mats:
 			var n: int = w.mats[k] - left.get(k, 0)
 			if n > 0:
-				got.append("+%d %s" % [n, Economy.LABEL[k]])
+				got.append("+%d %s" % [n, Catalog.item_name(k)])
 		w.mats = left
 		if got.is_empty():
 			hud.toast("Cargo full, could not take the ore")
@@ -866,12 +868,12 @@ func _salvage_tick(dt: float, holding: bool) -> void:
 func _dump(k: String, all: bool) -> void:
 	var n: int = econ.dump(k, all)
 	if n <= 0:
-		hud.toast("No %s to dump" % Economy.LABEL[k])
+		hud.toast("No %s to dump" % Catalog.item_name(k))
 		return
 	var st: Dictionary = sim.vehicle_state()
 	var x: float = st.com.x - 2.0 * signf(st.vel.x if absf(st.vel.x) > 0.3 else 1.0)
 	wrecks.add(x, "pile", [], {k: n})
-	hud.toast("Dumped %d %s (pile left behind)" % [n, Economy.LABEL[k]])
+	hud.toast("Dumped %d %s (pile left behind)" % [n, Catalog.item_name(k)])
 
 # ---------------- mining drone ----------------
 func _bay_world(st: Dictionary) -> Vector2:
@@ -960,7 +962,7 @@ func drone_mine(w: Vector2, dt: float) -> void:
 		var n: int = mini(got[k], room)
 		if n > 0:
 			drone.hold[k] = drone.hold.get(k, 0) + n
-			hud.toast("+%d %s (drone)" % [n, Economy.LABEL[k]])
+			hud.toast("+%d %s (drone)" % [n, Catalog.item_name(k)])
 		if n < got[k]:
 			hud.toast("Drone hold full, recall it (Q)")
 
@@ -983,7 +985,7 @@ func drone_repair(w: Vector2, dt: float) -> void:
 	drone.rbeam = w if best < 0 else _part_world(st, best)
 	if best < 0:
 		return
-	if econ.cargo.iron <= 0:
+	if econ.cargo.iron_plate <= 0:
 		if frame_count % 90 == 0:
 			hud.toast("Repairs need iron plate in cargo")
 		return
@@ -991,9 +993,9 @@ func drone_repair(w: Vector2, dt: float) -> void:
 	var heal: float = minf(dt * REPAIR_RATE, Parts.DEFS[q.t].hp - q.hp_left)
 	q.hp_left += heal
 	drone.repair_acc += heal
-	while drone.repair_acc >= REPAIR_HP_PER_IRON and econ.cargo.iron > 0:
+	while drone.repair_acc >= REPAIR_HP_PER_IRON and econ.cargo.iron_plate > 0:
 		drone.repair_acc -= REPAIR_HP_PER_IRON
-		econ.cargo.iron -= 1
+		econ.cargo.iron_plate -= 1
 	drone.batt -= dt * 1.5
 	if q.hp_left >= Parts.DEFS[q.t].hp:
 		hud.toast(Parts.DEFS[q.t].name + " repaired")
@@ -1098,7 +1100,7 @@ func _break_parts() -> void:
 	if loose.size() > 0:
 		hud.toast("%d part(s) torn loose: salvage them on foot (F)" % loose.size())
 	if loose.size() > 0 or scrap > 0:
-		wrecks.add(where.x, "lost", loose, {"iron": scrap} if scrap > 0 else {})
+		wrecks.add(where.x, "lost", loose, {"iron_plate": scrap} if scrap > 0 else {})
 	parts = attached
 	test_log["parts_lost"] = test_log.get("parts_lost", 0) + 1
 	_rebuild()
@@ -1222,6 +1224,11 @@ func _remove_part() -> void:
 func _autotest_controls() -> float:
 	var st: Dictionary = sim.vehicle_state()
 	var f := frame_count
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shot-at=") and f == int(a.substr(10)):
+			if "--gpr" in OS.get_cmdline_user_args():
+				sim.reveal(st.com + Vector2(0, -8), 14.0)
+			_finish_autotest.call_deferred()
 	if f == 1:
 		test_log["start_x"] = st.pos.x
 		test_log["fuel0"] = econ.fuel
@@ -1294,7 +1301,7 @@ func _autotest_controls() -> float:
 		test_log["drone_hold"] = Economy.ore_count(drone.hold) + drone.hold.size()
 		drone.hold["coal"] = drone.hold.get("coal", 0) + 3
 		parts[0].hp_left = Parts.DEFS[parts[0].t].hp - 4.0
-		test_log["iron_before_repair"] = econ.cargo.iron
+		test_log["iron_before_repair"] = econ.cargo.iron_plate
 		_toggle_drone()  # recall
 	if f > 1560 and f < 1700 and drone.state == "returning":
 		test_log["drone_return_frames"] = f - 1560
@@ -1307,14 +1314,14 @@ func _autotest_controls() -> float:
 		drone_repair(_part_world(sim.vehicle_state(), 0), 1.0 / 30.0)
 	if f == 1730:
 		test_log["frame_hp_after_repair"] = snappedf(parts[0].hp_left, 0.1)
-		test_log["iron_spent_on_repair"] = test_log.iron_before_repair - econ.cargo.iron
+		test_log["iron_spent_on_repair"] = test_log.iron_before_repair - econ.cargo.iron_plate
 		_toggle_drone()
 		# smelting: 2 ore -> 2 plates over 8 s
 		econ.cargo.iron_ore = 2
-		var iron0: int = econ.cargo.iron
+		var iron0: int = econ.cargo.iron_plate
 		for k in 90:
 			econ.tick(0.1, false)
-		test_log["smelted"] = econ.cargo.iron - iron0
+		test_log["smelted"] = econ.cargo.iron_plate - iron0
 		# dump 3 coal, then walk to the pile and salvage it back
 		econ.cargo.coal = 3
 		_dump("coal", true)
@@ -1402,8 +1409,8 @@ func _autotest_controls() -> float:
 		test_log["deep_after_gpr"] = snappedf(sim.debug_deepest_reveal(int(floor(st.com.x / CHUNK_W))), 0.1)
 		test_log["radar_range"] = radar_range()
 		# workshop: craft the Mk II pickaxe
-		econ.cargo.iron += 60
-		econ.cargo.copper += 40
+		econ.cargo.iron_plate += 60
+		econ.cargo.copper_ingot += 40
 		craft(2)
 		test_log["tool_after_craft"] = tool_name
 		# allies: build a combat drone, deploy a turret, and put an enemy scout between them
@@ -1471,12 +1478,12 @@ func _autotest_controls() -> float:
 		# crusher doubles smelter yield; solar trickles fuel
 		econ.update_stats(parts)
 		econ.cargo.iron_ore = 1
-		var i0: int = econ.cargo.iron
+		var i0: int = econ.cargo.iron_plate
 		var f0: float = econ.fuel
 		econ.cargo.coal = 0
 		for k in 45:
 			econ.tick(0.1, false)
-		test_log["crusher_yield"] = econ.cargo.iron - i0
+		test_log["crusher_yield"] = econ.cargo.iron_plate - i0
 		test_log["solar_fuel"] = snappedf(econ.fuel - f0, 0.01)
 		# ladder: step off, stand at the ladder and climb
 		_toggle_foot()
@@ -1493,16 +1500,16 @@ func _autotest_controls() -> float:
 		# save game round trip: dig a hole, save, fill it in, load, and the hole and the rig come back
 		var hole: Vector2 = Vector2(st.com.x + 5.0, sim.surface_height(st.com.x + 5.0) - 1.0)
 		sim.dig(hole, 0.8, 99.0, 9.0)
-		econ.cargo.gold = 7
+		econ.cargo.gold_ore = 7
 		test_log["parts_saved"] = parts.size()
 		save_game()
 		sim.place_dirt(hole, 1.0)
-		econ.cargo.gold = 0
+		econ.cargo.gold_ore = 0
 		parts = parts.slice(0, 5)
 		test_log["hole_filled"] = sim.is_solid(hole)
 		test_log["loaded"] = load_game()
 		test_log["hole_after_load"] = not sim.is_solid(hole)
-		test_log["gold_after_load"] = econ.cargo.gold
+		test_log["gold_after_load"] = econ.cargo.gold_ore
 		test_log["parts_after_load"] = parts.size()
 		test_log["gates_after_load"] = gates.size()
 	if f == 4960:

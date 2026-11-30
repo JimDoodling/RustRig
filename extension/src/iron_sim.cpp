@@ -49,7 +49,7 @@ Dictionary IronSim::chunk_mesh(int cx) {
 Dictionary IronSim::dig(Vector2 at, float r, float amount, float tier) {
 	std::vector<int> got = terrain_.dig(at.x, at.y, r, amount, tier);
 	Dictionary d;
-	for (int m = 1; m < 15; m++) if (got[m] > 0) { const MatInfo &mi = mat_info(m); String k = mi.item ? mi.item : "dirt"; d[k] = (int)d.get(k, 0) + got[m]; }
+	for (int m = 1; m < (int)got.size(); m++) if (got[m] > 0) { const MatInfo &mi = mat_info(m); if (mi.item.empty()) continue; String k = mi.item.c_str(); d[k] = (int)d.get(k, 0) + got[m]; }
 	return d;
 }
 
@@ -226,6 +226,24 @@ void IronSim::explode(Vector2 at, float radius, float impulse) {
 	b2ExplosionDef ed = b2DefaultExplosionDef(); ed.position = {at.x, at.y}; ed.radius = radius; ed.falloff = radius * 1.4f; ed.impulsePerLength = impulse;
 	ed.maskBits = CAT_VEHICLE | CAT_PLAYER | CAT_ENEMY;
 	b2World_Explode(world_, &ed);
+}
+
+// ---------------- content: resources from the catalog ----------------
+int register_mat(const MatInfo &mi);
+void IronSim::set_ore_table(Array ores) {
+	std::vector<OreDef> defs;
+	for (int i = 0; i < ores.size(); i++) {
+		Dictionary o = ores[i]; PackedInt32Array c = o.get("colors", PackedInt32Array());
+		MatInfo mi; mi.name = String(o.get("name", "")).utf8().get_data(); mi.item = String(o["item"]).utf8().get_data(); mi.hard = (float)o.get("hardness", 2.0);
+		for (int k = 0; k < 3; k++) mi.col[k] = c.size() > k ? (uint32_t)c[k] : 0x808080;
+		OreDef d; d.mat = register_mat(mi); d.dmin = (float)o.get("dmin", 0.0); d.dmax = (float)o.get("dmax", 99.0); d.biomes = (uint32_t)(int)o.get("biomes", 0x7ff);
+		d.thresh = (float)o.get("thresh", .85); d.scale = (float)o.get("scale", .22); d.seed = 100 + i; defs.push_back(d);
+	}
+	terrain_.set_ores(defs);
+}
+String IronSim::biome_at(float x) const {
+	static const char *N[] = {"grassland", "forest", "jungle", "desert", "salt_flats", "tundra", "mountains", "volcanic", "ocean_shelf", "deep_crust", "wreck_fields"};
+	return N[terrain_.biome_of(x)];
 }
 
 // ---------------- save games ----------------
@@ -514,6 +532,9 @@ void IronSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("add_cavity", "center", "radii"), &IronSim::add_cavity);
 	ClassDB::bind_method(D_METHOD("base_surface_height", "x"), &IronSim::base_surface_height);
 	ClassDB::bind_method(D_METHOD("export_terrain"), &IronSim::export_terrain);
+	ClassDB::bind_method(D_METHOD("set_ore_table", "ores"), &IronSim::set_ore_table);
+	ClassDB::bind_method(D_METHOD("biome_at", "x"), &IronSim::biome_at);
+	ClassDB::bind_method(D_METHOD("is_wreck_field", "x"), &IronSim::is_wreck_field);
 	ClassDB::bind_method(D_METHOD("import_terrain", "chunks"), &IronSim::import_terrain);
 }
 
