@@ -5,10 +5,16 @@ env = SConscript("../thirdparty/godot-cpp/SConstruct")
 
 b2 = "../thirdparty/box2d"
 env.Append(CPPPATH=["src/", b2 + "/include", b2 + "/src"])
+env.Append(CPPDEFINES=["_USE_MATH_DEFINES"])  # M_PI on MSVC
 
 # Box2D is C; compile it with C17 and optimisation even in debug builds (physics is the hot path)
 cenv = env.Clone()
-cenv.Append(CFLAGS=["-std=c17", "-O2", "-ffp-contract=off"])
+if env.get("is_msvc", False):
+    cenv.Append(CFLAGS=["/std:c17", "/O2", "/fp:precise"])
+elif env["platform"] == "windows":
+    cenv.Append(CPPPATH=["mingw_shim"], CFLAGS=["-std=c17", "-O2", "-ffp-contract=off"])
+else:
+    cenv.Append(CFLAGS=["-std=c17", "-O2", "-ffp-contract=off"])
 box2d_objs = [cenv.SharedObject("build/box2d/" + os.path.splitext(os.path.basename(f))[0], b2 + "/src/" + f)
               for f in sorted(os.listdir(b2 + "/src")) if f.endswith(".c")]
 

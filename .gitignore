@@ -4,3 +4,7 @@ extension/build/
 *.o
 thirdparty/godot-cpp/bin/
 thirdparty/godot-cpp/gen/
+tools/
+*.zip
+extension/build/
+*.sconsign*

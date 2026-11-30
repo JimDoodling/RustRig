@@ -12,7 +12,15 @@ Side-scrolling vehicle construction, mining and industry game. This is the produ
 | `project/` | Godot project: `scenes/main.tscn`, `scripts/main.gd` (input, camera, terrain meshes, build mode), `vehicle_view.gd`, `hud.gd`, `sky_view.gd`, `parts.gd` |
 | `thirdparty/` | `godot-cpp` (tag godot-4.4-stable), `box2d` (v3, MIT) |
 
-## Build and run
+## Windows
+
+The Windows sim core DLL is prebuilt in `project/bin/`, so you only need Godot to play.
+
+1. In PowerShell, from this folder: `powershell -ExecutionPolicy Bypass -File .\setup_windows.ps1`. It downloads Godot 4.4.1 into `tools\`, checks the checksum, imports the project and starts the game.
+2. Afterwards, `play_windows.bat` runs the game and `play_windows.bat editor` opens the Godot editor.
+3. To change the C++ sim core: `setup_windows.ps1 -Dev` installs Python, SCons and the Visual Studio C++ build tools (via winget) and rebuilds; `build_windows.bat` rebuilds after that.
+
+## Build and run (Linux)
 
 ```bash
 ./build.sh            # debug GDExtension -> project/bin/libironroad.linux.template_debug.x86_64.so
