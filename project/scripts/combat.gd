@@ -663,6 +663,13 @@ func update(dt: float, ref: Vector2, ref_vel: Vector2, st: Dictionary) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_draw_body()
+	var m = Engine.get_main_loop().root.get_node_or_null("Main")
+	if m != null and m.has_method("prof_add"):
+		m.prof_add("combat_draw", Time.get_ticks_usec() - _t0)
+
+func _draw_body() -> void:
 	for o in outposts:
 		_draw_outpost(o)
 	for r in raiders:

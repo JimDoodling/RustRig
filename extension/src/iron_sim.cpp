@@ -36,15 +36,17 @@ void IronSim::place_dirt(Vector2 at, float r) { terrain_.place(at.x, at.y, r, DI
 PackedInt32Array IronSim::take_dirty_chunks() { PackedInt32Array out; for (int c : terrain_.take_dirty_visuals()) out.push_back(c); return out; }
 
 Dictionary IronSim::chunk_mesh(int cx) {
-	std::vector<float> tri, lines; std::vector<uint32_t> col;
-	terrain_.build_mesh(cx, tri, col, lines);
+	std::vector<float> tri, lines; std::vector<uint32_t> col; std::vector<uint8_t> img;
+	terrain_.build_mesh(cx, tri, col, lines, img);
 	PackedVector2Array v; v.resize(tri.size() / 2);
 	for (size_t i = 0; i < tri.size() / 2; i++) v.set(i, Vector2(tri[i * 2], tri[i * 2 + 1]));
 	PackedColorArray c; c.resize(col.size());
 	for (size_t i = 0; i < col.size(); i++) { uint32_t q = col[i]; c.set(i, Color(((q >> 24) & 255) / 255.f, ((q >> 16) & 255) / 255.f, ((q >> 8) & 255) / 255.f, 1)); }
 	PackedVector2Array l; l.resize(lines.size() / 2);
 	for (size_t i = 0; i < lines.size() / 2; i++) l.set(i, Vector2(lines[i * 2], lines[i * 2 + 1]));
-	Dictionary d; d["verts"] = v; d["colors"] = c; d["lines"] = l; return d;
+	PackedByteArray im; im.resize(img.size()); memcpy(im.ptrw(), img.data(), img.size());
+	Dictionary d; d["verts"] = v; d["colors"] = c; d["lines"] = l; d["image"] = im; d["image_w"] = CW; d["image_h"] = ROWS - 1;
+	d["image_x"] = Terrain::cx_of(cx * CW); d["image_top"] = Terrain::cy_of(0); return d;
 }
 
 Dictionary IronSim::dig(Vector2 at, float r, float amount, float tier) {
@@ -308,6 +310,9 @@ int IronSim::add_loose_box(Vector2 c, Vector2 half, float mass, float angle) {
 	b2BodyDef bd = b2DefaultBodyDef(); bd.type = b2_dynamicBody; bd.position = {c.x, c.y}; bd.rotation = b2MakeRot(angle); bd.angularDamping = .4f;
 	b2BodyId b = b2CreateBody(world_, &bd);
 	b2ShapeDef sd = b2DefaultShapeDef(); sd.material.friction = .8f; sd.filter.categoryBits = CAT_LOOSE;
+	// loads lie in the scenery: the rig drives past them (they would wall off the road), but hooks, claws and the
+	// winch still take hold of them, and they rest on the ground, on each other and on camp structures
+	sd.filter.maskBits = CAT_TERRAIN | CAT_LOOSE | CAT_ENEMY;
 	sd.density = std::max(1.f, mass) / (4 * half.x * half.y);
 	b2Polygon box = b2MakeBox(half.x, half.y); b2CreatePolygonShape(b, &sd, &box);
 	int id = next_loose_++; loose_[id] = b; return id;
@@ -351,6 +356,17 @@ void IronSim::winch_attach_loose(int part, int loose_id, Vector2 at) {
 		w.attached = true; w.loose = loose_id; w.lanchor = b2Body_GetLocalPoint(it->second, {at.x, at.y}); w.anchor = {at.x, at.y};
 		w.len = b2Distance(b2Body_GetWorldPoint(body_of(part), {parts_[part].lx, parts_[part].ly}), w.anchor);
 	}
+}
+
+int IronSim::prewarm(float from, float x0, float x1) {
+	const float cw = CW * CELL;
+	int c0 = (int)std::floor(x0 / cw), c1 = (int)std::floor(x1 / cw), cf = (int)std::floor(from / cw);
+	for (int d = 0; d <= std::max(c1 - cf, cf - c0); d++)
+		for (int s = 1; s >= -1; s -= 2) {
+			int cx = cf + s * d; if (cx < c0 || cx > c1 || terrain_.has_chunk(cx)) continue;
+			terrain_.ensure_chunk(cx); return cx;
+		}
+	return -99999;
 }
 
 // ---------------- save games ----------------
@@ -690,6 +706,7 @@ void IronSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("base_surface_height", "x"), &IronSim::base_surface_height);
 	ClassDB::bind_method(D_METHOD("export_terrain"), &IronSim::export_terrain);
 	ClassDB::bind_method(D_METHOD("set_ore_table", "ores"), &IronSim::set_ore_table);
+	ClassDB::bind_method(D_METHOD("prewarm", "from", "x0", "x1"), &IronSim::prewarm);
 	ClassDB::bind_method(D_METHOD("add_static_box", "center", "half", "solid", "belt"), &IronSim::add_static_box, DEFVAL(0.0));
 	ClassDB::bind_method(D_METHOD("remove_static", "id"), &IronSim::remove_static);
 	ClassDB::bind_method(D_METHOD("add_loose_box", "center", "half", "mass", "angle"), &IronSim::add_loose_box);

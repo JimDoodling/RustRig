@@ -160,7 +160,7 @@ func refresh(main, st: Dictionary) -> void:
 			var smp := []
 			for k in n.cost.samples:
 				smp.append("%d %s" % [n.cost.samples[k], Catalog.item_name(k)])
-			dump_lines.append("%d  [era %d] %s · %d RP%s · unlocks %d parts" % [i + 1, n.era, n.name, int(n.cost.research_points), (" + samples: " + ", ".join(smp)) if smp.size() > 0 and not rs.samples_paid.has(n.id) else "", n.unlocks_parts.size()])
+			dump_lines.append("%d  [era %d] %s · %d RP%s · unlocks %d parts" % [i + 1, n.era, n.name, int(rs.cost(n.id)), (" + samples: " + ", ".join(smp)) if smp.size() > 0 and not rs.samples_paid.has(n.id) else "", n.unlocks_parts.size()])
 	if main.craft_open:
 		dump_lines.append("WORKSHOP · number to craft · C close")
 		for i in Economy.RECIPES.size():
@@ -227,6 +227,13 @@ func _panel(r: Rect2) -> void:
 	draw_rect(r, Color(AMBER, 0.5), false, 1.0)
 
 func _draw() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_draw_body()
+	var m = Engine.get_main_loop().root.get_node_or_null("Main")
+	if m != null and m.has_method("prof_add"):
+		m.prof_add("hud_draw", Time.get_ticks_usec() - _t0)
+
+func _draw_body() -> void:
 	var font := ThemeDB.fallback_font
 	var size := get_viewport_rect().size
 	_panel(Rect2(12, 12, 300, 24 + lines_left.size() * 22))

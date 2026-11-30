@@ -69,6 +69,8 @@ GODOT=/path/to/Godot_v4.4.1-stable_linux.x86_64 ./run_tests.sh
 
 **Production (K):** machines run the catalog recipe you set (`[` and `]` cycle, 0 stops) at `crafting_speed` x the site's power ratio. **Power:** engines and generators burn fuel items from cargo (1 item = 1 kg); `power_kw` sets supply and demand; batteries buffer. Simplification: engine shaft power counts as usable power.
 
+**Pacing:** `tests/pacing_model.py` turns the live content into era timings. Research costs carry a per-era multiplier (`Research.ERA_COST_SCALE`: era 3 x0.6, era 4 x0.5, era 5 x0.45, era 6 x0.4) so each era takes about 7-8 h with a plausible lab count, against the design targets (each era ~6-10 h; first orbital launch at ~40-60 h of play, ~25 h of it research).
+
 **Research (U):** labs make research points (`rp_per_min`, times power). A node's samples come out of cargo when you start it. Discoveries (the first unit of any item) give +1 point, and destroyed outposts +5. You start with what a scrap salvager knows: `scrapper_basics`, `scrap_construction`, `salvage_wheels`, `steam_power` and `basic_controls`.
 
 **The opening:** the starter rig is scrap plates, a steam engine, a crate, a salvaged machine gun, an open seat and two salvage wheels. Put a Workbench Mk1 on the ground by hand (10 scrap metal) and turn scrap metal into scrap plate. Then build a Research Lab Mk1 and a steam engine to power it, and start on the era-1 tree.
@@ -113,5 +115,6 @@ The prototype (`rig-prototype/index.html`) remains the tuning reference.
 ## Notes
 
 - Physics runs at a fixed 120 Hz step with 4 Box2D substeps, independent of frame rate.
-- Each vehicle is one chassis body carrying many polygon shapes, plus one body per wheel. Terrain collision is rebuilt only for dirty chunks within ±3 chunks of the vehicle.
+- Terrain chunks draw as one small image of whole cells plus triangles for the smooth marching-squares edge cells; one chunk ahead is generated per frame (`IronSim.prewarm`), and cell generation shares per-column work (surface, biome, nearby rocks), which halved the worst chunk spikes.
+- Each vehicle is a chassis body carrying many polygon shapes, plus child bodies past joints, plus one body per wheel. Terrain collision is rebuilt only for dirty chunks within ±3 chunks of the vehicle.
 - Exporting needs the Godot 4.4.1 export templates (not included).

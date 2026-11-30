@@ -100,6 +100,8 @@ public:
 	godot::String biome_at(float x) const;
 	bool is_wreck_field(float x) const { return terrain_.wreck_field(x); }
 	void import_terrain(godot::Dictionary chunks);
+	// spread terrain generation: make at most one missing chunk in [x0, x1] (nearest to `from` first); returns its index or -99999
+	int prewarm(float from, float x0, float x1);
 private:
 	void destroy_vehicle();
 	void tune_springs();

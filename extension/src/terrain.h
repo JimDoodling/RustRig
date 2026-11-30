@@ -68,22 +68,30 @@ public:
 	void set_ores(const std::vector<OreDef> &ores) { ores_ = ores; }
 	// save games: raw cell data (material, density, reveal) of the chunks play has changed
 	std::vector<int> touched_chunks() const;
+	bool has_chunk(int cx) const { return chunks_.count(cx) > 0; }
+	void ensure_chunk(int cx) { chunk(cx); }
 	void chunk_bytes(int cx, std::vector<uint8_t> &out);
 	void load_chunk_bytes(int cx, const uint8_t *data, size_t n);
 	float deepest_reveal(int cx); // debug: max depth below surface of any revealed cell in a chunk
 
 	// visual mesh for one chunk: triangles (vertex + color per vertex) and outline segments
-	void build_mesh(int cx, std::vector<float> &tri_xy, std::vector<uint32_t> &tri_rgba, std::vector<float> &line_xy);
+	// visual for one chunk: a CW x (ROWS-1) RGBA image of whole cells (pixel (i,j) spans from cell centre (x0+i, j) to
+	// (x0+i+1, j+1)), plus triangles for the smooth marching-squares boundary cells and ore sparkles, and outline segments
+	void build_mesh(int cx, std::vector<float> &tri_xy, std::vector<uint32_t> &tri_rgba, std::vector<float> &line_xy, std::vector<uint8_t> &img);
 	std::vector<int> take_dirty_visuals();
 
 private:
 	void gen_chunk(Chunk &c);
+	struct Column;   // per-column values shared by every cell in it (surface, biome mask, nearby rocks)
 	void gen_cell(int gx, int gy, uint8_t &m, uint8_t &d) const;
+	void gen_cell_col(const Column &col, int gy, uint8_t &m, uint8_t &d) const;
+	void make_column(int gx, Column &col) const;
 	void set_density(int gx, int gy, int v, int m = -1);
 	void build_body(Chunk &c);
 	void mark(int gx);
 	float raw_surface(float x) const;
 	int layer_mat(float x, float y, float d) const;
+	int layer_mat_mask(float x, float y, float d, uint32_t here) const;
 
 	b2WorldId world_{};
 	int seed_ = 1;

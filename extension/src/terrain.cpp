@@ -144,9 +144,13 @@ static bool rocklet_at(const Terrain &T, long b, Rock &out) {
 }
 
 int Terrain::layer_mat(float xf, float yf, float d) const {
+	uint32_t here = 0;
+	if (!ores_.empty()) { here = 1u << biome_of(xf); if (wreck_field(xf)) here |= 1u << B_WRECK_FIELDS; }
+	return layer_mat_mask(xf, yf, d, here);
+}
+int Terrain::layer_mat_mask(float xf, float yf, float d, uint32_t here) const {
 	double x = xf, y = yf;
 	if (!ores_.empty()) {
-		uint32_t here = 1u << biome_of(xf); if (wreck_field(xf)) here |= 1u << B_WRECK_FIELDS;
 		for (const OreDef &o : ores_) {
 			if (d < o.dmin || d > o.dmax || !(o.biomes & here)) continue;
 			if (vn2(x * o.scale, y * o.scale * 1.9, o.seed) > o.thresh) return o.mat;
@@ -157,23 +161,35 @@ int Terrain::layer_mat(float xf, float yf, float d) const {
 	if (dd < .5) return TOPSOIL; if (dd < 3.5) return DIRT; if (dd < 9) return SAND; if (dd < 18) return IRONSTONE; if (dd < 34) return BASALT; return DEEP;
 }
 
-void Terrain::gen_cell(int gx, int gy, uint8_t &m, uint8_t &dn) const {
+struct Terrain::Column { float x, hs; uint32_t here; Rock rocks[6]; int nrocks; };
+
+void Terrain::make_column(int gx, Column &col) const {
+	col.x = cx_of(gx); col.hs = surface_h(col.x); col.here = 0;
+	if (!ores_.empty()) { col.here = 1u << biome_of(col.x); if (wreck_field(col.x)) col.here |= 1u << B_WRECK_FIELDS; }
+	col.nrocks = 0; Rock B;
+	long b0 = (long)std::floor(col.x / 5);
+	for (long b = b0 - 1; b <= b0 + 1; b++) if (boulder_at(*this, b, B)) col.rocks[col.nrocks++] = B;
+	long c0 = (long)std::floor(col.x / 2);
+	for (long b = c0 - 1; b <= c0 + 1; b++) if (rocklet_at(*this, b, B)) col.rocks[col.nrocks++] = B;
+}
+
+void Terrain::gen_cell(int gx, int gy, uint8_t &m, uint8_t &dn) const { Column col; make_column(gx, col); gen_cell_col(col, gy, m, dn); }
+
+void Terrain::gen_cell_col(const Column &col, int gy, uint8_t &m, uint8_t &dn) const {
 	if (gy >= ROWS - 2) { m = BEDROCK; dn = 255; return; }
-	float x = cx_of(gx), y = cy_of(gy), hs = surface_h(x), d = hs - y;
+	float x = col.x, y = cy_of(gy), hs = col.hs, d = hs - y;
 	double dens = clampd(128 + d / CELL * 128, 0, 255);
-	int mat = layer_mat(x, y, std::max(d, 0.f));
+	if (d < -1.5f && col.nrocks == 0 && cavities_.empty()) { m = AIR; dn = 0; return; } // open sky: nothing to compute
+	int mat = layer_mat_mask(x, y, std::max(d, 0.f), col.here);
 	if (d > 5) { double n = vn2(x * .09, y * .15, 5) * .62 + vn2(x * .27, y * .33, 6) * .38; dens = std::min(dens, clampd(128 - (n - .66) * 2600, 0, 255)); }
-	auto apply = [&](const Rock &B) {
+	for (int k = 0; k < col.nrocks; k++) {
+		const Rock &B = col.rocks[k];
 		double dx = (x - B.x) / B.sq, dy = (y - B.y) * B.sq;
+		if (std::fabs(dy) > B.r * 2 + .6 || std::fabs(dx) > B.r * 2 + .6) continue; // far from this rock
 		double dist = std::hypot(dx, dy) + (vn2(std::atan2(dy, dx) * 2 + B.seed, B.seed, 5) - .5) * .25;
 		double bd = clampd(128 + (B.r - dist) / CELL * 128, 0, 255);
 		if (bd > dens || (bd >= 128 && d > 0)) { if (bd >= dens) dens = bd; if (bd >= 128) mat = BOULDER; }
-	};
-	Rock B;
-	long b0 = (long)std::floor(x / 5);
-	for (long b = b0 - 1; b <= b0 + 1; b++) if (boulder_at(*this, b, B)) apply(B);
-	long c0 = (long)std::floor(x / 2);
-	for (long b = c0 - 1; b <= c0 + 1; b++) if (rocklet_at(*this, b, B)) apply(B);
+	}
 	for (const Cavity &cv : cavities_) {
 		double dx = (x - cv.x) / cv.rx, dy = (y - cv.cy) / cv.ry, q = dx * dx + dy * dy;
 		if (q < 1.4) dens = std::min(dens, clampd(128 - (1 - q) * 700, 0, 255));
@@ -190,7 +206,7 @@ void Terrain::clear() {
 void Terrain::gen_chunk(Chunk &c) {
 	c.mat.assign(CW * ROWS, 0); c.dens.assign(CW * ROWS, 0); c.rev.assign(CW * ROWS, 0);
 	for (int i = 0; i < CW; i++)
-		for (int j = 0; j < ROWS; j++) gen_cell(c.cx * CW + i, j, c.mat[j * CW + i], c.dens[j * CW + i]);
+		{ Column col; make_column(c.cx * CW + i, col); for (int j = 0; j < ROWS; j++) gen_cell_col(col, j, c.mat[j * CW + i], c.dens[j * CW + i]); }
 }
 
 Chunk &Terrain::chunk(int cx) {
@@ -339,28 +355,32 @@ static inline uint32_t shade(uint32_t rgb, float k) {
 	return (uint32_t)(std::min(r, 255) << 24 | std::min(g, 255) << 16 | std::min(b, 255) << 8 | 255);
 }
 
-void Terrain::build_mesh(int cx, std::vector<float> &tri, std::vector<uint32_t> &col, std::vector<float> &lines) {
+void Terrain::build_mesh(int cx, std::vector<float> &tri, std::vector<uint32_t> &col, std::vector<float> &lines, std::vector<uint8_t> &img) {
 	ms_init();
 	Chunk &c = chunk(cx); c.visual_dirty = false;
 	int x0 = cx * CW;
+	img.assign((size_t)CW * (ROWS - 1) * 4, 0);
+	int pi = 0, pj = 0;
+	auto pix = [&](uint32_t rgba) { size_t o = ((size_t)pj * CW + pi) * 4; img[o] = rgba >> 24; img[o + 1] = (rgba >> 16) & 255; img[o + 2] = (rgba >> 8) & 255; img[o + 3] = rgba & 255; };
 	auto quad = [&](float x, float y, uint32_t rgba) { // x,y = top-left in world, size one cell
 		float x1 = x + CELL, y1 = y - CELL;
 		float v[12] = {x, y, x1, y, x1, y1, x, y, x1, y1, x, y1};
 		tri.insert(tri.end(), v, v + 12); for (int i = 0; i < 6; i++) col.push_back(rgba);
 	};
 	for (int j = 0; j < ROWS - 1; j++) for (int i = 0; i < CW; i++) {
+		pi = i; pj = j;
 		int gx = x0 + i; float bx = cx_of(gx), by = cy_of(j);
 		float surf = surface_h(bx);
 		bool vis = cell_visible(gx, j) || cell_visible(gx + 1, j + 1) || by > surf - .6f;
 		if (!vis) { // unknown rock: plain strata colour, darkened, no ore and no caves
 			float d = surf - by, dd = d + (float)(vn2(bx * .3, by * .3, 9) - .5) * 2;
 			int m = dd < .5 ? TOPSOIL : dd < 3.5 ? DIRT : dd < 9 ? SAND : dd < 18 ? IRONSTONE : dd < 34 ? BASALT : DEEP;
-			quad(bx, by, shade(mat_info(m).col[(int)(h2(gx, j, 3) * 3)], .68f));
+			pix(shade(mat_info(m).col[(int)(h2(gx, j, 3) * 3)], .68f));
 			continue;
 		}
 		int v[4] = {density_at(gx, j), density_at(gx + 1, j), density_at(gx + 1, j + 1), density_at(gx, j + 1)};
 		int idx = ((v[0] >= 128) << 3) | ((v[1] >= 128) << 2) | ((v[2] >= 128) << 1) | (v[3] >= 128);
-		if (by < surf - .1f && idx != 15) { float depth = std::min(1.f, (surf - by) / 40.f); quad(bx, by, shade(0x3d2a1d, 1.f - depth * .7f)); }
+		if (by < surf - .1f && idx != 15) { float depth = std::min(1.f, (surf - by) / 40.f); pix(shade(0x3d2a1d, 1.f - depth * .7f)); }
 		if (!idx) continue;
 		int ms[4] = {c.mat[0], 0, 0, 0}; // material: ore wins, then boulder, else first solid corner
 		int mm = 0;
@@ -376,7 +396,7 @@ void Terrain::build_mesh(int cx, std::vector<float> &tri, std::vector<uint32_t> 
 		bool stone = mm == SAND || mm == IRONSTONE || mm == BASALT || mm == DEEP || mm == BOULDER || mm == BEDROCK;
 		int sh = stone ? (int)(std::max(0.0, std::min(.999, vn2(gx * .45, j * .45, mm) * 1.15 + h2(gx, j, 3) * .25 - .2)) * 3) : (int)(h2(gx, j, 3) * 3);
 		uint32_t rgba = shade(mi.col[sh], 1.f);
-		if (idx == 15) { quad(bx, by, rgba); }
+		if (idx == 15) { pix(rgba); }
 		else {
 			float px[8], py[8]; int n = MS[idx].n;
 			for (int k = 0; k < n; k++) {

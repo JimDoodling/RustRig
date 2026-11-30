@@ -8,6 +8,9 @@ extends RefCounted
 ## what a salvaged-scrap start already knows: the parts on the starter rig and the ground workbench
 const START_NODES := ["scrapper_basics", "scrap_construction", "salvage_wheels", "steam_power", "basic_controls"]
 const DISCOVERY_RP := 1.0
+## research cost multiplier per era, so each era takes ~6-10 h with a plausible lab count (design pacing target;
+## see tests/pacing_model.py): later catalog costs grow faster than lab output does
+const ERA_COST_SCALE := {1: 1.0, 2: 1.0, 3: 0.6, 4: 0.5, 5: 0.45, 6: 0.4}
 const OUTPOST_RP := 5.0
 
 var done := {}            # node id -> true
@@ -51,7 +54,8 @@ func available(max_era: int = 2) -> Array:
 	return out
 
 func cost(id: String) -> float:
-	return float(node(id).get("cost", {}).get("research_points", 0))
+	var n := node(id)
+	return float(n.get("cost", {}).get("research_points", 0)) * ERA_COST_SCALE.get(int(n.get("era", 1)), 1.0)
 
 ## pick a node; its samples come out of cargo now. Returns an error message or "".
 func select(id: String, econ) -> String:

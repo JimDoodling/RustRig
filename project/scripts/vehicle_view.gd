@@ -26,6 +26,13 @@ func _process(delta: float) -> void:
 	t += delta
 
 func _draw() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_draw_body()
+	var m = Engine.get_main_loop().root.get_node_or_null("Main")
+	if m != null and m.has_method("prof_add"):
+		m.prof_add("view_draw", Time.get_ticks_usec() - _t0)
+
+func _draw_body() -> void:
 	if state.is_empty():
 		return
 	var pos: Vector2 = state.pos

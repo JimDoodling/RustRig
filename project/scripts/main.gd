@@ -91,6 +91,7 @@ var drone := {"state": "docked", "batt": 100.0, "hold": {}, "prev": "drive", "be
 
 func _ready() -> void:
 	autotest = "--autotest" in OS.get_cmdline_user_args()
+	_soak_init()
 	sim = IronSim.new()
 	add_child(sim)
 	sim.init_world(SEED)
@@ -163,7 +164,9 @@ func _process(delta: float) -> void:
 	if autotest:
 		throttle = _autotest_controls()
 	# logic network: sensors -> logic parts -> controls and actuator channels
+	var _t_logic := Time.get_ticks_usec()
 	logic.tick(sim.vehicle_state(), delta)
+	prof_add("logic", Time.get_ticks_usec() - _t_logic)
 	if logic.drives("throttle"):
 		throttle = clampf(logic.out("throttle"), -1.0, 1.0)
 	if logic.drives("brake"):
@@ -178,27 +181,39 @@ func _process(delta: float) -> void:
 	sim.set_flight(flap, gyro_on, 0.0)
 	if "--playtest" in OS.get_cmdline_user_args():
 		_playtest_step()
+	if soak_minutes > 0.0:
+		throttle = _soak_step(delta)
 	if throttle != 0.0 and not rig_can_drive():
 		throttle = 0.0
 		if frame_count % 120 == 0:
 			hud.toast("No drive: the engine needs fuel (coal, coke or wood in cargo)" if _has_engine() else "No engine fitted")
 	sim.set_controls(throttle, brake, tilt)
 	sim.set_actuators(thrust, (logic.out("rotors") > 0.5) if logic.drives("rotors") else (rotor_on and mode == "drive"))
+	var _t_drone := Time.get_ticks_usec()
 	_drone_update(delta)
+	prof_add("drone", Time.get_ticks_usec() - _t_drone)
 	sim.set_cargo_mass(econ.cargo_mass())
+	var t_sim0 := Time.get_ticks_usec()
 	sim.step(delta)
+	prof_add("sim.step", Time.get_ticks_usec() - t_sim0)
 	_apply_impacts()
+	var _t_production := Time.get_ticks_usec()
 	for m in production.tick(delta, throttle != 0.0 or thrust):
 		hud.toast(m)
+	prof_add("production", Time.get_ticks_usec() - _t_production)
 
 	var st: Dictionary = sim.vehicle_state()
 	var ps: Dictionary = sim.player_state()
 	var ref: Vector2 = ps.pos if mode == "foot" or (mode == "drone" and drone.prev == "foot") else st.com
 	var ref_vel: Vector2 = ps.vel if not ps.is_empty() and ref == ps.pos else st.vel
 	ref_pos = ref
+	var _t_director := Time.get_ticks_usec()
 	_update_director(ref, st)
+	prof_add("director", Time.get_ticks_usec() - _t_director)
+	var t_cb0 := Time.get_ticks_usec()
 	if not (autotest and test_log.get("no_combat", false)):
 		combat.update(delta, ref, ref_vel, st)
+	prof_add("combat", Time.get_ticks_usec() - t_cb0)
 	_update_drills(delta, st)
 	_update_diggers(delta, st)
 	if mode == "foot" and not cmd_on:
@@ -213,7 +228,9 @@ func _process(delta: float) -> void:
 			hud.toast("Unloaded %d ore into the rig" % n)
 	_salvage_tick(delta, mode == "foot" and (Input.is_key_pressed(KEY_F) or test_log.get("hold_f", false)))
 	wrecks.ensure(st.pos.x)
+	var _t_wrecks := Time.get_ticks_usec()
 	wrecks.sync(st.com)
+	prof_add("wrecks", Time.get_ticks_usec() - _t_wrecks)
 	wrecks.queue_redraw()
 
 	vehicle_view.state = st
@@ -232,7 +249,9 @@ func _process(delta: float) -> void:
 	vehicle_view.drone_docked = drone.state == "docked"
 	vehicle_view.build_mode = mode == "build"
 	vehicle_view.ghost = _ghost_info(st) if mode == "build" else {}
+	var _t_view := Time.get_ticks_usec()
 	vehicle_view.queue_redraw()
+	prof_add("view", Time.get_ticks_usec() - _t_view)
 
 	var target: Vector2 = st.get("com", Vector2.ZERO)
 	var lead: float = st.get("vel", Vector2.ZERO).x * 8.0
@@ -245,7 +264,12 @@ func _process(delta: float) -> void:
 	camera.position = Vector2(target.x * PPM + lead, -(target.y + 1.5) * PPM)
 	if not cmd_on:
 		camera.zoom = camera.zoom.lerp(Vector2(zoom, zoom), 0.15)
+	var t_ter0 := Time.get_ticks_usec()
+	# generate one chunk of terrain ahead (and behind) per frame, so new chunks never arrive all at once
+	var vx: float = st.get("vel", Vector2.ZERO).x
+	sim.prewarm(st.get("pos", Vector2.ZERO).x, st.get("pos", Vector2.ZERO).x - 48.0 + minf(vx, 0.0) * 3.0, st.get("pos", Vector2.ZERO).x + 64.0 + maxf(vx, 0.0) * 3.0)
 	_update_terrain_view()
+	prof_add("terrain_view", Time.get_ticks_usec() - t_ter0)
 	rifle_cool -= delta
 	if mode == "foot" and not cmd_on and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		if tool == 2:
@@ -256,7 +280,9 @@ func _process(delta: float) -> void:
 		_place_dirt_at_cursor()
 	sky.cam_x = camera.position.x
 	sky.queue_redraw()
+	var _t_hud := Time.get_ticks_usec()
 	hud.refresh(self, st)
+	prof_add("hud", Time.get_ticks_usec() - _t_hud)
 
 func _key(k: Key) -> float:
 	return 1.0 if Input.is_key_pressed(k) else 0.0
@@ -1461,9 +1487,14 @@ func _update_terrain_view() -> void:
 	var dirty := {}
 	for c in sim.take_dirty_chunks():
 		dirty[c] = true
+	var new_builds := 0
+	var limit: int = 99 if chunk_nodes.is_empty() else 2
 	for cx in range(c0, c1 + 1):
-		if not chunk_nodes.has(cx) or dirty.has(cx):
+		if dirty.has(cx) and chunk_nodes.has(cx):
 			_build_chunk(cx)
+		elif not chunk_nodes.has(cx) and new_builds < limit:
+			_build_chunk(cx)
+			new_builds += 1
 	for cx in chunk_nodes.keys():
 		if cx < c0 - 2 or cx > c1 + 2:
 			for n in chunk_nodes[cx]:
@@ -1472,17 +1503,28 @@ func _update_terrain_view() -> void:
 
 func _build_chunk(cx: int) -> void:
 	var d: Dictionary = sim.chunk_mesh(cx)
+	var img_node: Sprite2D
 	var fill: MeshInstance2D
 	var lines: MeshInstance2D
 	if chunk_nodes.has(cx):
-		fill = chunk_nodes[cx][0]
-		lines = chunk_nodes[cx][1]
+		img_node = chunk_nodes[cx][0]
+		fill = chunk_nodes[cx][1]
+		lines = chunk_nodes[cx][2]
 	else:
+		# whole cells come as one small image per chunk; only the smooth boundary cells are triangles
+		img_node = Sprite2D.new()
+		img_node.centered = false
+		img_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		fill = MeshInstance2D.new()
 		lines = MeshInstance2D.new()
+		terrain_root.add_child(img_node)
 		terrain_root.add_child(fill)
 		terrain_root.add_child(lines)
-		chunk_nodes[cx] = [fill, lines]
+		chunk_nodes[cx] = [img_node, fill, lines]
+	var im := Image.create_from_data(d.image_w, d.image_h, false, Image.FORMAT_RGBA8, d.image)
+	img_node.texture = ImageTexture.create_from_image(im)
+	img_node.position = Vector2(d.image_x, d.image_top)
+	img_node.scale = Vector2(0.25, -0.25)
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = d.verts
@@ -2149,6 +2191,91 @@ func _autotest_controls() -> float:
 		print("AUTOTEST ", JSON.stringify(test_log))
 		_finish_autotest.call_deferred()
 	return 1.0 if f < 600 or test_log.get("drive_tracks", false) else 0.0
+
+# ---------------- soak test (godot --headless -- --soak=MINUTES) ----------------
+## autopilot east at 4x time through real terrain and combat; keeps the rig repaired and fuelled and logs distance,
+## frame cost, memory and object counts every 30 s of game time, to catch leaks, slowdowns and crashes in long runs
+var soak_minutes := 0.0
+var prof := {}   # section -> [total usec, max usec, calls]
+
+func prof_add(k: String, us: int) -> void:
+	var e: Array = prof.get(k, [0, 0, 0])
+	e[0] += us
+	e[1] = maxi(e[1], us)
+	e[2] += 1
+	prof[k] = e
+var soak := {"t": 0.0, "next_log": 0.0, "stuck": 0.0, "proc": 0.0, "frames": 0, "max_proc": 0.0, "teleports": 0, "log": []}
+
+func _soak_init() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--soak="):
+			soak_minutes = float(a.substr(7))
+	if soak_minutes > 0.0:
+		Engine.time_scale = 4.0
+
+func _soak_step(dt: float) -> float:
+	var now := Time.get_ticks_usec()
+	if soak.has("last_us"):
+		prof_add("frame_wall", now - soak.last_us)
+	soak["last_us"] = now
+	var st: Dictionary = sim.vehicle_state()
+	soak.t += dt
+	soak.frames += 1
+	var pt: float = Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+	soak.proc += pt
+	soak.max_proc = maxf(soak.max_proc, pt)
+	if st.is_empty():
+		return 0.0
+	# keep going: fuel, ammo, repairs every 60 s
+	if int(soak.t) % 60 == 0:
+		econ.cargo["coal"] = maxi(econ.cargo.get("coal", 0), 30)
+		econ.cargo["ammo_mg"] = maxi(econ.cargo.get("ammo_mg", 0), 6)
+		for p in parts:
+			p.hp_left = Parts.def(p.t).hp
+	if parts.size() < 5 or parts.filter(func(p): return Parts.is_wheel(p.t)).size() < 2:
+		parts = Parts.starter()
+		for p in parts:
+			p["hp_left"] = Parts.def(p.t).hp
+		sim.build_vehicle(_sim_parts(), Vector2(st.pos.x, sim.surface_height(st.pos.x) + spawn_clearance()), 0.0)
+	# unstick by progress: right the rig after 4 s without 1 m of progress, hop it 12 m on after 12 s
+	if st.pos.x > soak.get("best_x", -1e9) + 1.0:
+		soak["best_x"] = st.pos.x
+		soak.stuck = 0.0
+	else:
+		soak.stuck += dt
+	if soak.stuck > 12.0:
+		var ahead: float = sim.surface_height(st.pos.x + 3.0) - sim.surface_height(st.pos.x)
+		var near_load := 99.0
+		for ls in sim.loose_states():
+			near_load = minf(near_load, ls.pos.distance_to(st.com))
+		var near_op := 999.0
+		for o in combat.outposts:
+			near_op = minf(near_op, absf(o.x - st.pos.x))
+		print("SOAK   drive=%s wheels=%d torque=%d parts=%d jacked=%s airborne=%s near_load=%.1f near_outpost=%.0f coal=%d hull=%d" % [rig_can_drive(), st.wheels.size(), st.torque, parts.size(), st.jacked, st.airborne, near_load, near_op, econ.cargo.get("coal", 0), hud._hull(parts)])
+		print("SOAK stuck at x=%.0f angle=%.2f vel=%s step_ahead=%.2fm zone=%s biome=%s gate=%s" % [st.pos.x, st.angle, st.vel, ahead, ["plains", "rolling", "rock", "badlands"][sim.zone_at(st.pos.x)], sim.biome_at(st.pos.x), gates.any(func(g): return st.pos.x > g.x - 6 and st.pos.x < g.x + 2)])
+		var nx: float = st.pos.x + 12.0
+		sim.build_vehicle(_sim_parts(), Vector2(nx, sim.surface_height(nx) + spawn_clearance() + 0.5), 0.0)
+		sim.set_vehicle_velocity(Vector2.ZERO)
+		soak.teleports += 1
+		soak.stuck = 0.0
+	elif soak.stuck > 4.0 and int(soak.stuck * 10) % 40 == 0 and absf(st.angle) > 0.8:
+		sim.recover_upright()
+	if soak.t >= soak.next_log:
+		soak.next_log += 30.0
+		var line := "SOAK t=%4ds x=%6.0fm proc=%.2fms(avg %.2f, max %.1f) mem=%.1fMB obj=%d chunks=%d wrecks=%d loose=%d outposts=%d drones=%d raiders=%d bullets=%d teleports=%d" % [
+			int(soak.t), st.pos.x, pt, soak.proc / soak.frames, soak.max_proc, OS.get_static_memory_usage() / 1048576.0,
+			Performance.get_monitor(Performance.OBJECT_COUNT), chunk_nodes.size(), wrecks.list.size(), sim.loose_states().size(),
+			combat.outposts.size(), combat.drones.size(), combat.raiders.size(), combat.bullets.size(), soak.teleports]
+		print(line)
+		soak.log.append({"t": soak.t, "x": st.pos.x, "mem": OS.get_static_memory_usage() / 1048576.0, "proc": soak.proc / soak.frames})
+	if soak.t >= soak_minutes * 60.0:
+		var first: Dictionary = soak.log[0]
+		var lastl: Dictionary = soak.log[soak.log.size() - 1]
+		for k in prof:
+			print("SOAK prof %-13s avg %.2f ms  max %.1f ms" % [k, prof[k][0] / 1000.0 / maxi(1, prof[k][2]), prof[k][1] / 1000.0])
+		print("SOAK done: %.0f m in %.0f s, memory %.1f -> %.1f MB, avg frame %.2f -> %.2f ms, teleports %d" % [lastl.x - first.x, soak.t, first.mem, lastl.mem, first.proc, lastl.proc, soak.teleports])
+		get_tree().quit()
+	return 1.0
 
 # ---------------- scripted input playthrough (godot --headless -- --playtest) ----------------
 ## drives the opening through the real input handlers: keys and mouse clicks, not direct calls

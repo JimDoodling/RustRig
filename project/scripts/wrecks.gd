@@ -165,6 +165,13 @@ func to_save() -> Array:
 	return out
 
 func _draw() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_draw_body()
+	var m = Engine.get_main_loop().root.get_node_or_null("Main")
+	if m != null and m.has_method("prof_add"):
+		m.prof_add("wrecks_draw", Time.get_ticks_usec() - _t0)
+
+func _draw_body() -> void:
 	for w in list:
 		if not has_loot(w):
 			continue
