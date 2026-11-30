@@ -1,0 +1,81 @@
+// IRONROAD sim core: procedural, destructible terrain (density grid + marching squares).
+// Ported from the browser prototype; deterministic for a given seed.
+#pragma once
+#include <cstdint>
+#include <unordered_map>
+#include <vector>
+#include <cmath>
+#include "box2d/box2d.h"
+
+namespace iron {
+
+constexpr float CELL = 0.25f;   // metres per cell
+constexpr int CW = 32;          // cells per chunk (x)
+constexpr int ROWS = 320;       // cells per chunk (y), top row at y = TOP
+constexpr float TOP = 24.0f;
+
+enum Mat : uint8_t { AIR = 0, TOPSOIL = 1, DIRT = 2, SAND = 3, IRONSTONE = 4, BASALT = 5, BEDROCK = 6, DEEP = 7, BOULDER = 8,
+	COAL = 10, COPPER = 11, IRON = 12, GOLD = 13, CRYSTAL = 14 };
+
+struct MatInfo { const char *name; float hard; uint32_t col[3]; const char *item; };
+const MatInfo &mat_info(int m);
+
+struct Chunk {
+	int cx = 0;
+	std::vector<uint8_t> mat, dens, rev;
+	b2BodyId body = b2_nullBodyId;
+	bool has_body = false;
+	bool visual_dirty = true;
+	bool body_dirty = false;
+};
+
+class Terrain {
+public:
+	void init(b2WorldId world, int seed);
+	void clear();
+	float surface_h(float x) const;          // ground height (metres) at x
+	int zone_of(float x) const;              // 0 plains, 1 rolling, 2 rock garden, 3 badlands
+	Chunk &chunk(int cx);
+	int mat_at(int gx, int gy);              // 0 if empty
+	int density_at(int gx, int gy);
+	bool solid_at(float x, float y);
+	void cell_of(float x, float y, int &gx, int &gy) const { gx = (int)std::floor(x / CELL); gy = (int)std::floor((TOP - y) / CELL); }
+	static float cx_of(int gx) { return (gx + 0.5f) * CELL; }
+	static float cy_of(int gy) { return TOP - (gy + 0.5f) * CELL; }
+
+	// keep collision bodies for chunks within `radius` chunks of each focus x; rebuild dirty ones
+	void update_physics(const std::vector<float> &focus_x, int radius);
+	// dig a smooth round hole; returns material counts removed (index = Mat)
+	std::vector<int> dig(float x, float y, float r, float amount, float tier);
+	void place(float x, float y, float r, int m);
+	void reveal(float x, float y, float r);
+	bool cell_visible(int gx, int gy);
+
+	// visual mesh for one chunk: triangles (vertex + color per vertex) and outline segments
+	void build_mesh(int cx, std::vector<float> &tri_xy, std::vector<uint32_t> &tri_rgba, std::vector<float> &line_xy);
+	std::vector<int> take_dirty_visuals();
+
+private:
+	void gen_chunk(Chunk &c);
+	void gen_cell(int gx, int gy, uint8_t &m, uint8_t &d) const;
+	void set_density(int gx, int gy, int v, int m = -1);
+	void build_body(Chunk &c);
+	void mark(int gx);
+	float raw_surface(float x) const;
+	int layer_mat(float x, float y, float d) const;
+
+	b2WorldId world_{};
+	int seed_ = 1;
+	std::unordered_map<int, Chunk> chunks_;
+	std::unordered_map<int, std::unordered_map<int, float>> damage_; // gx -> gy -> accumulated dig damage
+	mutable std::unordered_map<int64_t, float> hcache_;
+};
+
+// deterministic value noise (same as prototype)
+double h1(double i, double s);
+double h2(double i, double j, double s);
+double vn1(double x, double s);
+double vn2(double x, double y, double s);
+double fbm1(double x, double s, int oct = 4);
+
+} // namespace iron

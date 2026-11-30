@@ -1,0 +1,63 @@
+class_name Hud
+extends Control
+## Minimal HUD for the vertical slice: status panel, cargo, build bar, toasts.
+
+const AMBER := Color("ffb347")
+var lines_left: Array = []
+var lines_right: Array = []
+var bottom := ""
+var toasts: Array = []  # [text, time_left]
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func toast(t: String) -> void:
+	toasts.append([t, 3.0])
+	if toasts.size() > 5:
+		toasts.pop_front()
+
+func refresh(main, st: Dictionary) -> void:
+	var v: Vector2 = st.get("vel", Vector2.ZERO)
+	var pos: Vector2 = st.get("pos", Vector2.ZERO)
+	lines_left = [
+		"DRIVING · IRONROAD SLICE" if main.mode == "drive" else "BUILD MODE · rig on jack stands",
+		"Speed  %d km/h" % int(abs(v.x) * 3.6),
+		"Mass   %d kg" % int(st.get("mass", 0)),
+		"Torque %d N·m" % int(st.get("torque", 0)),
+		"Zone   %s" % ["plains", "rolling hills", "rock garden", "badlands"][main.sim.zone_at(pos.x)],
+		"%d m east" % int(pos.x),
+	]
+	lines_right = ["RIG CARGO"]
+	for k in ["iron", "copper", "coal", "iron_ore", "copper_ore", "gold", "crystal"]:
+		lines_right.append("%-11s %4d" % [k.replace("_", " "), main.cargo.get(k, 0)])
+	if main.mode == "build":
+		var names := []
+		for i in Parts.BUILD_LIST.size():
+			var t: String = Parts.BUILD_LIST[i]
+			names.append(("[%d %s]" if i == main.build_sel else "%d %s") % [i + 1, Parts.DEFS[t].name])
+		bottom = "  ".join(names) + "     R rotate · LMB place · RMB remove · B exit"
+	else:
+		bottom = "A/D drive · SPACE brake · W/S tilt · LMB dig near the rig · B build"
+	var dt := get_process_delta_time()
+	for t in toasts:
+		t[1] -= dt
+	toasts = toasts.filter(func(t): return t[1] > 0)
+	queue_redraw()
+
+func _panel(r: Rect2) -> void:
+	draw_rect(r, Color(0.06, 0.05, 0.04, 0.8))
+	draw_rect(r, Color(AMBER, 0.5), false, 1.0)
+
+func _draw() -> void:
+	var font := ThemeDB.fallback_font
+	var size := get_viewport_rect().size
+	_panel(Rect2(12, 12, 300, 24 + lines_left.size() * 22))
+	for i in lines_left.size():
+		draw_string(font, Vector2(26, 36 + i * 22), lines_left[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, AMBER if i == 0 else Color("f2e6d0"))
+	_panel(Rect2(size.x - 232, 12, 220, 24 + lines_right.size() * 20))
+	for i in lines_right.size():
+		draw_string(font, Vector2(size.x - 218, 34 + i * 20), lines_right[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("cdb999") if i == 0 else Color("e8dcc8"))
+	draw_string(font, Vector2(0, size.y - 20), bottom, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Color("f2e6d0"))
+	for i in toasts.size():
+		draw_string(font, Vector2(0, 90 + i * 24), toasts[i][0], HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Color(1, 0.85, 0.6, clampf(toasts[i][1], 0, 1)))

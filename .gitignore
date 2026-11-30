@@ -1,0 +1,6 @@
+project/.godot/
+extension/build/
+*.os
+*.o
+thirdparty/godot-cpp/bin/
+thirdparty/godot-cpp/gen/
