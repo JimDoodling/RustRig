@@ -1941,7 +1941,10 @@ func _autotest_controls() -> float:
 		test_log["dig_x"] = st.com.x - 4.0
 	if f > 5150 and f < 5400 and test_log.get("bucket_index", -1) >= 0:
 		var x: float = test_log.dig_x + (f - 5151) * 0.03
-		var got: Dictionary = dig_edge(test_log.bucket_index, Vector2(x, sim.surface_height(x) - 0.7), 2.0, 0.03)
+		var y: float = sim.surface_height(x) - 0.3
+		while not sim.is_solid(Vector2(x, y)) and y > sim.surface_height(x) - 6.0:
+			y -= 0.1
+		var got: Dictionary = dig_edge(test_log.bucket_index, Vector2(x, y - 0.2), 2.0, 0.03)
 		test_log["bucket_cells"] = test_log.get("bucket_cells", 0) + got.values().reduce(func(a, b): return a + b, 0)
 	if f == 5400:
 		test_log["bucket_bulk_gain"] = Economy.ore_count(econ.cargo) - test_log.bulk0
