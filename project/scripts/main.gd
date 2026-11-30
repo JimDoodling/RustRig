@@ -194,6 +194,7 @@ func _process(delta: float) -> void:
 			hud.toast("Unloaded %d ore into the rig" % n)
 	_salvage_tick(delta, mode == "foot" and (Input.is_key_pressed(KEY_F) or test_log.get("hold_f", false)))
 	wrecks.ensure(st.pos.x)
+	wrecks.sync(st.com)
 	wrecks.queue_redraw()
 
 	vehicle_view.state = st
@@ -352,6 +353,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_T:
 				if mode == "drive":
 					_fire_winch()
+			KEY_L:
+				if mode == "drive":
+					toggle_latch()
 			KEY_TAB:
 				if mode == "build":
 					build_cat = (build_cat + (Parts.CATEGORIES.size() - 1 if event.shift_pressed else 1)) % Parts.CATEGORIES.size()
@@ -702,7 +706,7 @@ func save_game() -> void:
 		"version": SAVE_VERSION, "seed": SEED, "parts": ps, "pos": st.pos, "angle": st.angle,
 		"cargo": econ.cargo, "pack": econ.pack, "fuel": econ.fuel, "stock": econ.stock,
 		"tool": [tool_tier, tool_power, tool_name], "drone": [drone_tier, drone_power, drone.batt],
-		"wrecks": wrecks.list, "wreck_next_x": wrecks.next_x, "gates": gates, "gate_next_x": gate_next_x,
+		"wrecks": wrecks.to_save(), "wreck_next_x": wrecks.next_x, "gates": gates, "gate_next_x": gate_next_x,
 		"outposts": outs, "bands": bands, "band_next_x": combat.band_next_x, "allies": allies,
 		"terrain": sim.export_terrain(), "player_hp": player_hp,
 		"research": research.to_save(), "camp": _camp_for_save(),
@@ -1176,12 +1180,54 @@ func _fire_winch() -> void:
 	var d := 0.6
 	while d < WINCH_RANGE:
 		var p: Vector2 = o + dir * d
+		var ld: Dictionary = wrecks.load_at(p)
+		if not ld.is_empty():
+			sim.winch_attach_loose(w.part, ld.lid, p)
+			hud.toast("Winch hooked a %d kg load at %.1f m" % [int(Wrecks.mass_of(ld)), d])
+			return
 		if sim.is_solid(p):
 			sim.winch_attach(w.part, p)
 			hud.toast("Winch hooked %.1f m" % d)
 			return
 		d += 0.1
 	hud.toast("Nothing to hook within %d m" % int(WINCH_RANGE))
+
+# ---------------- latching loads ----------------
+## hooks, claws and magnets latch onto the nearest load in reach (within their rated load), or let go
+func toggle_latch() -> String:
+	var st: Dictionary = sim.vehicle_state()
+	var grabs := []
+	for i in parts.size():
+		if Parts.def(parts[i].t).role == "grab":
+			grabs.append(i)
+	if grabs.is_empty():
+		hud.toast("No hook, claw or magnet fitted")
+		return "none"
+	var any_held: bool = grabs.any(func(i): return parts[i].get("latched", false))
+	if any_held:
+		for i in grabs:
+			sim.unlatch(sim_src.find(i))
+			parts[i]["latched"] = false
+		hud.toast("Load released")
+		return "released"
+	for i in grabs:
+		var d: Dictionary = Parts.def(parts[i].t)
+		var at: Vector2 = _part_world(st, i)
+		var w: Dictionary = wrecks.load_at(at, d.grab_range + 0.3)
+		if w.is_empty():
+			continue
+		if d.ferrous and not Wrecks.ferrous(w):
+			hud.toast("The magnet only holds metal")
+			return "not metal"
+		if Wrecks.mass_of(w) > d.grab_kg:
+			hud.toast("Too heavy: %d kg load, %s holds %d kg" % [int(Wrecks.mass_of(w)), d.name, int(d.grab_kg)])
+			return "too heavy"
+		if sim.latch(sim_src.find(i), w.lid):
+			parts[i]["latched"] = true
+			hud.toast("Latched a %d kg load" % int(Wrecks.mass_of(w)))
+			return "latched"
+	hud.toast("Nothing in reach to latch")
+	return "nothing"
 
 # ---------------- damage ----------------
 func _apply_impacts() -> void:
@@ -1380,6 +1426,8 @@ func src_of(sim_index: int) -> int:
 func _rebuild() -> void:
 	var st: Dictionary = sim.vehicle_state()
 	econ.update_stats(parts)
+	for p in parts:
+		p.erase("latched")
 	sim.build_vehicle(_sim_parts(), st.pos, st.angle)
 
 func _place_part() -> void:
@@ -1734,6 +1782,58 @@ func _autotest_controls() -> float:
 				ai = i
 		test_log["dbg_joints"] = str(st.get("joints", []).map(func(j): return [j.part, j.kind, j.on, j.channel, j.get("angle", 0)]))
 		test_log["bullet_on_arm"] = ai >= 0 and rig_part_at(_part_world(st, ai)) == ai
+		sim.set_piston(test_log.hinge_channel, false)
+		# take the rope and its weight off (the weight has dropped into the drill shaft and anchors the rig)
+		var ri: int = -1
+		for i in parts.size():
+			if parts[i].t == "rope_fiber_5m":
+				ri = i
+		if ri >= 0:
+			parts.remove_at(ri)
+			parts = Parts.prune(parts)
+		_rebuild()
+		# loads: a claw latches a scrap pile and the rig drives off with it
+		for n in Parts.def("claw_s_steel").unlock:
+			research.done[n] = true
+		test_log["claw_mounted"] = _test_attach("claw_s_steel", false, true)
+		var ci: int = parts.size() - 1
+		var cp: Vector2 = _part_world(sim.vehicle_state(), ci)
+		var pile: Dictionary = wrecks.add(cp.x + 0.85, "pile", [], {"scrap_metal": 5})
+		pile.y = cp.y - 0.35
+		pile["test_tag"] = "claw_pile"
+		test_log["claw_index"] = ci
+	if f == 4502:
+		test_log["latch"] = toggle_latch()
+		var ld: Dictionary = wrecks.list.filter(func(w): return w.get("test_tag", "") == "claw_pile")[0]
+		test_log["load_x0"] = ld.x
+		test_log["claw_gap0"] = Vector2(ld.x, ld.y).distance_to(_part_world(st, test_log.claw_index))
+		test_log["rig_x0"] = st.pos.x
+		test_log["drive_tracks"] = true
+	if f > 4502 and f < 4800:
+		test_log["rig_path"] = test_log.get("rig_path", 0.0) + st.vel.length() * get_process_delta_time()
+	if f == 4800:
+		test_log["drive_tracks"] = false
+		var held: Array = wrecks.list.filter(func(w): return w.get("test_tag", "") == "claw_pile")
+		test_log["load_held"] = held[0].get("held", false)
+		test_log["rig_path_with_load"] = snappedf(test_log.get("rig_path", 0.0), 0.01)
+		test_log["load_dx"] = snappedf((held[0].x if held.size() > 0 else test_log.load_x0) - test_log.load_x0, 0.01)
+		test_log["claw_gap_drift"] = snappedf(absf(Vector2(held[0].x, held[0].y).distance_to(_part_world(st, test_log.claw_index)) - test_log.claw_gap0), 0.01)
+		test_log.erase("claw_gap0")
+		test_log["release"] = toggle_latch()
+		# winch: hook a second pile 9 m ahead and reel it in
+		var far: Dictionary = wrecks.add(st.com.x + 9.0, "pile", [], {"scrap_metal": 3})
+		test_log["far_x0"] = far.x
+	if f == 4803:
+		var far: Array = wrecks.list.filter(func(w): return w.kind == "pile" and w.get("lid") != null and absf(w.x - test_log.far_x0) < 1.0)
+		if far.size() > 0 and st.winches.size() > 0:
+			mouse_override = Vector2(far[0].x, far[0].y + 0.35)
+			_fire_winch()
+			mouse_override = null
+			test_log["winch_hooked"] = st.winches.size() > 0 and sim.vehicle_state().winches[0].attached
+			test_log["far_d0"] = snappedf(absf(far[0].x - st.com.x), 0.01)
+	if f == 5150:
+		var far: Array = wrecks.list.filter(func(w): return w.kind == "pile" and w.get("lid") != null and absf(w.x - test_log.far_x0) < 9.0)
+		test_log["far_d1"] = snappedf(absf(far[0].x - st.com.x), 0.01) if far.size() > 0 else -1.0
 		print("AUTOTEST ", JSON.stringify(test_log))
 		_finish_autotest.call_deferred()
 	return 1.0 if f < 600 or test_log.get("drive_tracks", false) else 0.0
@@ -1839,7 +1939,7 @@ func _playtest_step() -> void:
 
 ## test helper: mount a part on the rig at the first spot (and rotation) the attach rules accept;
 ## rearmost=true keeps to the back of the rig (drills)
-func _test_attach(t: String, rearmost: bool = false) -> bool:
+func _test_attach(t: String, rearmost: bool = false, chassis_only: bool = false) -> bool:
 	for rot in [0, 2, 1, 3]:
 		for y in [1, 2, 3, 4, 5, 0, -1, -2, -3]:
 			for x in range(-8, 9):
@@ -1849,6 +1949,8 @@ func _test_attach(t: String, rearmost: bool = false) -> bool:
 				var test: Array = parts.duplicate()
 				test.append(p)
 				if Parts.connected_ok(test):
+					if chassis_only and Parts.assign_bodies(test).body[test.size() - 1] != 0:
+						continue
 					parts.append(p)
 					_rebuild()
 					return true

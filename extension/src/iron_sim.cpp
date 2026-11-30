@@ -20,7 +20,7 @@ IronSim::~IronSim() { if (b2World_IsValid(world_)) { terrain_.clear(); b2Destroy
 
 void IronSim::init_world(int seed) {
 	if (b2World_IsValid(world_)) { terrain_.clear(); b2DestroyWorld(world_); has_vehicle_ = false; has_player_ = false; has_drone_ = false; raiders_.clear(); }
-	statics_.clear(); wheels_.clear(); pistons_.clear(); winches_.clear(); parts_.clear(); impacts_ = Array(); jacked_ = false; accum_ = 0;
+	statics_.clear(); loose_.clear(); latches_.clear(); wheels_.clear(); pistons_.clear(); winches_.clear(); parts_.clear(); impacts_ = Array(); jacked_ = false; accum_ = 0;
 	b2WorldDef wd = b2DefaultWorldDef(); wd.gravity = {0, -9.8f}; wd.hitEventThreshold = 3.0f;
 	world_ = b2CreateWorld(&wd);
 	terrain_.init(world_, seed);
@@ -66,7 +66,7 @@ void IronSim::destroy_vehicle() {
 	for (auto &p : pistons_) if (b2Body_IsValid(p.body)) b2DestroyBody(p.body);
 	for (size_t i = 1; i < bodies_.size(); i++) if (b2Body_IsValid(bodies_[i])) b2DestroyBody(bodies_[i]);
 	if (b2Body_IsValid(chassis_)) b2DestroyBody(chassis_);
-	wheels_.clear(); pistons_.clear(); bodies_.clear(); joints_.clear(); has_vehicle_ = false;
+	wheels_.clear(); pistons_.clear(); bodies_.clear(); joints_.clear(); latches_.clear(); has_vehicle_ = false;
 }
 
 void IronSim::build_vehicle(Array parts, Vector2 pos, float angle) {
@@ -300,6 +300,56 @@ void IronSim::remove_static(int id) {
 	if (b2Body_IsValid(it->second)) b2DestroyBody(it->second); statics_.erase(it);
 }
 
+// ---------------- loose loads ----------------
+int IronSim::add_loose_box(Vector2 c, Vector2 half, float mass, float angle) {
+	b2BodyDef bd = b2DefaultBodyDef(); bd.type = b2_dynamicBody; bd.position = {c.x, c.y}; bd.rotation = b2MakeRot(angle); bd.angularDamping = .4f;
+	b2BodyId b = b2CreateBody(world_, &bd);
+	b2ShapeDef sd = b2DefaultShapeDef(); sd.material.friction = .8f; sd.filter.categoryBits = CAT_LOOSE;
+	sd.density = std::max(1.f, mass) / (4 * half.x * half.y);
+	b2Polygon box = b2MakeBox(half.x, half.y); b2CreatePolygonShape(b, &sd, &box);
+	int id = next_loose_++; loose_[id] = b; return id;
+}
+void IronSim::remove_loose(int id) {
+	auto it = loose_.find(id); if (it == loose_.end()) return;
+	for (auto lt = latches_.begin(); lt != latches_.end();) { if (b2Joint_IsValid(lt->second) && (b2Joint_GetBodyB(lt->second).index1 == it->second.index1)) lt = latches_.erase(lt); else ++lt; }
+	for (auto &w : winches_) if (w.loose == id) { w.attached = false; w.loose = 0; }
+	if (b2Body_IsValid(it->second)) b2DestroyBody(it->second); loose_.erase(it);
+}
+Array IronSim::loose_states() {
+	Array out;
+	for (auto &kv : loose_) {
+		if (!b2Body_IsValid(kv.second)) continue;
+		b2Vec2 p = b2Body_GetPosition(kv.second), v = b2Body_GetLinearVelocity(kv.second);
+		Dictionary d; d["id"] = kv.first; d["pos"] = Vector2(p.x, p.y); d["angle"] = b2Rot_GetAngle(b2Body_GetRotation(kv.second)); d["vel"] = Vector2(v.x, v.y);
+		bool held = false; for (auto &lt : latches_) if (b2Joint_IsValid(lt.second) && b2Joint_GetBodyB(lt.second).index1 == kv.second.index1) held = true;
+		d["held"] = held; out.push_back(d);
+	}
+	return out;
+}
+// weld the load to the grabbing part's body where it is now
+bool IronSim::latch(int part, int loose_id) {
+	auto it = loose_.find(loose_id); if (it == loose_.end() || !has_vehicle_ || part < 0 || part >= (int)parts_.size()) return false;
+	unlatch(part);
+	b2BodyId A = body_of(part), B = it->second;
+	b2WeldJointDef wj = b2DefaultWeldJointDef(); wj.base.bodyIdA = A; wj.base.bodyIdB = B;
+	b2Transform ta = b2Body_GetTransform(A), tb = b2Body_GetTransform(B);
+	wj.base.localFrameA = b2InvMulTransforms(ta, tb); wj.base.localFrameB = b2Transform_identity;
+	wj.base.collideConnected = false;
+	latches_[part] = b2CreateWeldJoint(world_, &wj);
+	return true;
+}
+void IronSim::unlatch(int part) {
+	auto it = latches_.find(part); if (it == latches_.end()) return;
+	if (b2Joint_IsValid(it->second)) b2DestroyJoint(it->second, true); latches_.erase(it);
+}
+void IronSim::winch_attach_loose(int part, int loose_id, Vector2 at) {
+	auto it = loose_.find(loose_id); if (it == loose_.end()) return;
+	for (auto &w : winches_) if (w.part == part) {
+		w.attached = true; w.loose = loose_id; w.lanchor = b2Body_GetLocalPoint(it->second, {at.x, at.y}); w.anchor = {at.x, at.y};
+		w.len = b2Distance(b2Body_GetWorldPoint(body_of(part), {parts_[part].lx, parts_[part].ly}), w.anchor);
+	}
+}
+
 // ---------------- save games ----------------
 Dictionary IronSim::export_terrain() {
 	Dictionary d; std::vector<uint8_t> buf;
@@ -354,7 +404,7 @@ void IronSim::winch_attach(int part, Vector2 anchor) {
 		w.len = b2Distance(o, w.anchor);
 	}
 }
-void IronSim::winch_release(int part) { for (auto &w : winches_) if (w.part == part) { w.attached = false; w.pull = 0; } }
+void IronSim::winch_release(int part) { for (auto &w : winches_) if (w.part == part) { w.attached = false; w.pull = 0; w.loose = 0; } }
 
 void IronSim::set_jacked(bool on) {
 	if (!has_vehicle_ || on == jacked_) { jacked_ = on; return; }
@@ -444,7 +494,9 @@ void IronSim::vehicle_substep(float dt) {
 	// winches: reel in and pull with a capped force toward the anchor
 	for (auto &w : winches_) {
 		if (!w.attached) continue;
-		if (!terrain_.solid_at(w.anchor.x, w.anchor.y) && !terrain_.solid_at(w.anchor.x, w.anchor.y - .2f)) { w.attached = false; Dictionary d; d["kind"] = "winch_lost"; d["part"] = w.part; impacts_.push_back(d); continue; }
+		b2BodyId lb = b2_nullBodyId;
+		if (w.loose) { auto it = loose_.find(w.loose); if (it == loose_.end() || !b2Body_IsValid(it->second)) { w.attached = false; w.loose = 0; continue; } lb = it->second; w.anchor = b2Body_GetWorldPoint(lb, w.lanchor); }
+		else if (!terrain_.solid_at(w.anchor.x, w.anchor.y) && !terrain_.solid_at(w.anchor.x, w.anchor.y - .2f)) { w.attached = false; Dictionary d; d["kind"] = "winch_lost"; d["part"] = w.part; impacts_.push_back(d); continue; }
 		const PartRec &p = parts_[w.part]; b2BodyId pb = body_of(w.part);
 		b2Vec2 o = b2Body_GetWorldPoint(pb, {p.lx, p.ly}), d = b2Sub(w.anchor, o);
 		float dist = std::max(1e-3f, b2Length(d)); b2Vec2 u = b2MulSV(1 / dist, d);
@@ -454,6 +506,7 @@ void IronSim::vehicle_substep(float dt) {
 			float away = -b2Dot(b2Body_GetWorldPointVelocity(pb, o), u);
 			float F = clampf_((dist - w.len) * 90000 + away * 9000, 0, p.pull);
 			b2Body_ApplyForce(pb, b2MulSV(F, u), o, true); w.pull = F / p.pull;
+			if (B2_IS_NON_NULL(lb)) b2Body_ApplyForce(lb, b2MulSV(-F, u), w.anchor, true);
 		}
 	}
 }
@@ -478,6 +531,7 @@ void IronSim::step(double dt) {
 	if (has_player_) focus.push_back(b2Body_GetPosition(player_).x);
 	if (has_drone_) focus.push_back(b2Body_GetPosition(drone_).x);
 	for (auto &r : raiders_) focus.push_back(b2Body_GetPosition(r.chassis).x);
+	for (auto &kv : loose_) if (b2Body_IsValid(kv.second)) focus.push_back(b2Body_GetPosition(kv.second).x);
 	terrain_.update_physics(focus, 3);
 	accum_ += std::min(dt, 0.1);
 	while (accum_ >= FIXED_DT) {
@@ -612,6 +666,12 @@ void IronSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_ore_table", "ores"), &IronSim::set_ore_table);
 	ClassDB::bind_method(D_METHOD("add_static_box", "center", "half", "solid"), &IronSim::add_static_box);
 	ClassDB::bind_method(D_METHOD("remove_static", "id"), &IronSim::remove_static);
+	ClassDB::bind_method(D_METHOD("add_loose_box", "center", "half", "mass", "angle"), &IronSim::add_loose_box);
+	ClassDB::bind_method(D_METHOD("remove_loose", "id"), &IronSim::remove_loose);
+	ClassDB::bind_method(D_METHOD("loose_states"), &IronSim::loose_states);
+	ClassDB::bind_method(D_METHOD("latch", "part", "loose_id"), &IronSim::latch);
+	ClassDB::bind_method(D_METHOD("unlatch", "part"), &IronSim::unlatch);
+	ClassDB::bind_method(D_METHOD("winch_attach_loose", "part", "loose_id", "at"), &IronSim::winch_attach_loose);
 	ClassDB::bind_method(D_METHOD("biome_at", "x"), &IronSim::biome_at);
 	ClassDB::bind_method(D_METHOD("is_wreck_field", "x"), &IronSim::is_wreck_field);
 	ClassDB::bind_method(D_METHOD("import_terrain", "chunks"), &IronSim::import_terrain);

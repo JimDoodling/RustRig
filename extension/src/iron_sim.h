@@ -13,7 +13,7 @@
 namespace iron {
 
 // collision categories
-constexpr uint64_t CAT_TERRAIN = 1, CAT_VEHICLE = 2, CAT_PLAYER = 4, CAT_DRONE = 8, CAT_ENEMY = 16;
+constexpr uint64_t CAT_TERRAIN = 1, CAT_VEHICLE = 2, CAT_PLAYER = 4, CAT_DRONE = 8, CAT_ENEMY = 16, CAT_LOOSE = 32;
 
 struct PartRec {
 	int x, y, rot; float mass, hp, wheel_r, grip, torque, thrust, lift; bool hover, piston, winch;
@@ -28,7 +28,7 @@ enum JointKind { J_HINGE = 1, J_ROTATOR = 2, J_ROPE = 3, J_SPRING = 4 };
 struct WheelRec { b2BodyId body; b2JointId joint; int part; float r; float cool = 0; };
 struct PistonRec { b2BodyId body; b2JointId joint; int part; int channel; bool out = false; };
 struct RaiderRec { int id; b2BodyId chassis; b2BodyId wheel[2]; b2JointId joint[2]; float drive = 0; };
-struct WinchRec { int part; bool attached = false; b2Vec2 anchor{0, 0}; float len = 0, pull = 0; };
+struct WinchRec { int part; bool attached = false; b2Vec2 anchor{0, 0}; float len = 0, pull = 0; int loose = 0; b2Vec2 lanchor{0, 0}; };
 
 class IronSim : public godot::Node {
 	GDCLASS(IronSim, godot::Node)
@@ -82,6 +82,13 @@ public:
 	void explode(godot::Vector2 at, float radius, float impulse);
 	// camp structures placed on the ground: static boxes the rig and driver collide with
 	int add_static_box(godot::Vector2 center, godot::Vector2 half, bool solid);
+	// loose loads (wrecks near the rig): dynamic boxes that can be latched by hooks, claws and magnets or towed by a winch
+	int add_loose_box(godot::Vector2 center, godot::Vector2 half, float mass, float angle);
+	void remove_loose(int id);
+	godot::Array loose_states();
+	bool latch(int part, int loose_id);
+	void unlatch(int part);
+	void winch_attach_loose(int part, int loose_id, godot::Vector2 at);
 	void remove_static(int id);
 	void add_gate(float x, float h) { terrain_.add_gate(x, h); }
 	void add_cavity(godot::Vector2 c, godot::Vector2 r) { terrain_.add_cavity(c.x, c.y, r.x, r.y); }
@@ -116,6 +123,8 @@ private:
 	float cargo_mass_ = 0;
 	std::vector<RaiderRec> raiders_; int next_raider_ = 1;
 	std::unordered_map<int, b2BodyId> statics_; int next_static_ = 1;
+	std::unordered_map<int, b2BodyId> loose_; int next_loose_ = 1;
+	std::unordered_map<int, b2JointId> latches_; // sim part -> weld joint
 	void raider_substep(RaiderRec &r);
 	void apply_cargo_mass();
 	b2BodyId player_ = b2_nullBodyId; bool has_player_ = false;

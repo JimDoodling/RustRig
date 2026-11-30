@@ -101,12 +101,82 @@ func nearest(p: Vector2, r: float = 2.6) -> Dictionary:
 			best = w
 	return best
 
+## wrecks near the rig become physics bodies (loads you can latch or tow); far ones go back to plain data
+const MATERIALIZE_R := 22.0
+const DEMATERIALIZE_R := 40.0
+const HALF := {"field": Vector2(1.3, 0.4), "raider": Vector2(1.1, 0.35), "outpost": Vector2(1.6, 0.5), "cache": Vector2(1.0, 0.45),
+	"lost": Vector2(0.8, 0.35), "pile": Vector2(0.5, 0.35)}
+
+static func is_load(w: Dictionary) -> bool:
+	return HALF.has(w.kind)
+
+static func mass_of(w: Dictionary) -> float:
+	return 60.0 + mats_total(w) * 12.0 + w.parts.size() * 80.0
+
+## metal loads a magnet can hold (dumped ore piles are not)
+static func ferrous(w: Dictionary) -> bool:
+	return w.kind != "pile" or w.mats.has("scrap_metal") or w.mats.has("iron_ore") or w.mats.has("iron_plate")
+
+func sync(rig: Vector2) -> void:
+	var states := {}
+	for s in sim.loose_states():
+		states[s.id] = s
+	for w in list:
+		if not is_load(w):
+			continue
+		var lid = w.get("lid")
+		var half: Vector2 = HALF[w.kind]
+		if lid == null:
+			if has_loot(w) and absf(w.x - rig.x) < MATERIALIZE_R:
+				var y: float = wreck_y(w)
+				w["lid"] = sim.add_loose_box(Vector2(w.x, y + half.y + 0.02), half, mass_of(w), w.get("angle", 0.0))
+			continue
+		if states.has(lid):
+			var st: Dictionary = states[lid]
+			w.x = st.pos.x
+			w.y = st.pos.y - half.y
+			w["angle"] = st.angle
+			w["held"] = st.held
+		if not has_loot(w) or absf(w.x - rig.x) > DEMATERIALIZE_R:
+			sim.remove_loose(lid)
+			w.erase("lid")
+			w.angle = 0.0
+			w.y = null
+
+## the load whose box contains (or nearly contains) a world point
+func load_at(p: Vector2, slack: float = 0.0) -> Dictionary:
+	for w in list:
+		if w.get("lid") == null:
+			continue
+		var half: Vector2 = HALF[w.kind]
+		var c := Vector2(w.x, w.y + half.y)
+		var local: Vector2 = (p - c).rotated(-w.get("angle", 0.0))
+		if absf(local.x) <= half.x + slack and absf(local.y) <= half.y + slack:
+			return w
+	return {}
+
+func to_save() -> Array:
+	var out := []
+	for w in list:
+		var q: Dictionary = w.duplicate(true)
+		q.erase("lid")
+		q.erase("held")
+		out.append(q)
+	return out
+
 func _draw() -> void:
 	for w in list:
 		if not has_loot(w):
 			continue
 		var y: float = wreck_y(w)
 		var x: float = w.x
+		if w.get("lid") != null:
+			# loads draw in their own rotated frame
+			draw_set_transform(Vector2(x, y), w.get("angle", 0.0), Vector2.ONE)
+			x = 0.0
+			y = 0.0
+		else:
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		if w.kind == "tree" or w.kind == "rubber_tree":
 			var hgt: float = 2.2 + fmod(w.x, 1.3)
 			draw_line(Vector2(x, y), Vector2(x, y + hgt), Color("4a3222"), 0.22)
@@ -134,3 +204,6 @@ func _draw() -> void:
 		draw_rect(Rect2(x - 2.0, y, 0.5, 0.12), Color("7d6a55"))
 		if w.parts.size() > 0:
 			draw_circle(Vector2(x, y + 1.0), 0.09, Color(0.44, 0.88, 0.44, 0.9))
+		if w.get("held", false):
+			draw_arc(Vector2(x, y + 0.4), 1.4, 0, TAU, 24, Color(0.37, 0.94, 0.88, 0.6), 0.05)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

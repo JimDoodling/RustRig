@@ -29,7 +29,7 @@ const ROLE := {
 	"winch": "winch", "piston": "piston", "hydraulic_cylinder": "piston", "drill": "drill", "digging_beam": "drill", "tunnel_boring_head": "drill",
 	"mining_laser": "drill", "extractor": "pump", "fluid_tank": "fluid_tank", "radar": "radar", "ore_scanner": "gpr", "dock": "dronebay",
 	"hinge": "joint", "rotator": "joint", "rope": "joint", "chain": "joint", "spring": "joint",
-	"excavator_boom": "struct", "crane": "struct", "grabber": "struct", "magnet": "struct",
+	"excavator_boom": "struct", "crane": "struct", "grabber": "grab", "magnet": "grab",
 	"track": "track", "track_sprocket": "wheel", "propeller": "thruster", "ski": "struct", "repair": "repair",
 	"jet": "thruster", "ducted_fan": "thruster", "rocket": "thruster", "rotor": "rotor", "hover_pad": "hover",
 	"gun": "weapon", "autocannon": "weapon", "cannon": "weapon", "missile": "weapon", "artillery": "weapon", "laser": "weapon",
@@ -55,6 +55,8 @@ static func def(t: String) -> Dictionary:
 		return {"name": t, "mass": 50.0, "hp": 5.0, "cost": {}, "color": Color.MAGENTA, "w": 1, "h": 1, "role": "struct"}
 	var st: Dictionary = c.stats
 	var role: String = ROLE.get(c.subfamily, "")
+	if c.subfamily == "crane" and String(t).contains("hook"):
+		role = "grab"
 	var col: Color = FAMILY_COLOR.get(c.family, Color("7d858a"))
 	if c.family == "structural":
 		col = TIER_TINT.get(int(c.tier), col)
@@ -125,6 +127,10 @@ static func def(t: String) -> Dictionary:
 				"spring":
 					d["jtype"] = "spring"
 					d["jk"] = float(st.get("stiffness_kn_m", 10.0)) * 1000.0
+		"grab":
+			d["grab_kg"] = float(st.get("rated_kg", st.get("grip_kg", st.get("hold_kg", 500.0))))
+			d["grab_range"] = float(st.get("range_m", st.get("jaw_open_m", 0.6)))
+			d["ferrous"] = bool(st.get("ferrous_only", false))
 		"repair":
 			d["repair_hp_s"] = float(st.get("repair_hp_s", 10.0)) * HP_SCALE
 			d["repair_item"] = String(st.get("consumes", "steel_plate"))
