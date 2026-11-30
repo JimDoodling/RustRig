@@ -16,6 +16,7 @@ const RANGE_SCALE := 0.055      # weapon range_m -> metres on screen
 const DMG_SCALE := 0.075        # catalog damage -> game damage (mg_light: 60 dps -> 4.5)
 const RADAR_SCALE := 3.0        # radar range_m -> minimap metres
 const GPR_SCALE := 0.7          # ore scanner depth_m -> reveal radius
+const JOINT_TORQUE_SCALE := 3.0 # hinge/rotator max_torque_nm -> motor torque
 
 const ROLE := {
 	"block": "struct", "plate": "struct", "half": "struct", "wedge": "struct", "slope_1_2": "struct", "slope_1_3": "struct",
@@ -27,6 +28,8 @@ const ROLE := {
 	"machine": "machine", "research": "lab", "storage": "storage", "hopper": "storage",
 	"winch": "winch", "piston": "piston", "hydraulic_cylinder": "piston", "drill": "drill", "digging_beam": "drill", "tunnel_boring_head": "drill",
 	"mining_laser": "drill", "extractor": "pump", "fluid_tank": "fluid_tank", "radar": "radar", "ore_scanner": "gpr", "dock": "dronebay",
+	"hinge": "joint", "rotator": "joint", "rope": "joint", "chain": "joint", "spring": "joint",
+	"excavator_boom": "struct", "crane": "struct", "grabber": "struct", "magnet": "struct",
 	"track": "track", "track_sprocket": "wheel", "propeller": "thruster", "ski": "struct", "repair": "repair",
 	"jet": "thruster", "ducted_fan": "thruster", "rocket": "thruster", "rotor": "rotor", "hover_pad": "hover",
 	"gun": "weapon", "autocannon": "weapon", "cannon": "weapon", "missile": "weapon", "artillery": "weapon", "laser": "weapon",
@@ -103,6 +106,25 @@ static func def(t: String) -> Dictionary:
 			d["pforce"] = float(st.get("force_kn", 8.0)) * 1000.0 * PISTON_SCALE
 		"thruster":
 			d["thrust"] = float(st.get("thrust_kn", st.get("static_thrust_kn", 4.0))) * 1000.0
+		"joint":
+			match c.subfamily:
+				"hinge":
+					d["jtype"] = "hinge"
+					var rg: Array = st.get("range_deg", [-90, 90])
+					d["jlo"] = deg_to_rad(float(rg[0]))
+					d["jhi"] = deg_to_rad(float(rg[1]))
+					d["jspeed"] = deg_to_rad(float(st.get("speed_deg_s", 45.0)))
+					d["jtorque"] = float(st.get("max_torque_nm", 1000.0)) * JOINT_TORQUE_SCALE
+				"rotator":
+					d["jtype"] = "rotator"
+					d["jspeed"] = float(st.get("max_rpm", 20.0)) * TAU / 60.0
+					d["jtorque"] = float(st.get("max_torque_nm", 1000.0)) * JOINT_TORQUE_SCALE
+				"rope", "chain":
+					d["jtype"] = "rope"
+					d["jlen"] = float(st.get("length_m", 5.0))
+				"spring":
+					d["jtype"] = "spring"
+					d["jk"] = float(st.get("stiffness_kn_m", 10.0)) * 1000.0
 		"repair":
 			d["repair_hp_s"] = float(st.get("repair_hp_s", 10.0)) * HP_SCALE
 			d["repair_item"] = String(st.get("consumes", "steel_plate"))
@@ -189,9 +211,82 @@ static func starter() -> Array:
 	]
 
 ## expands a part list into the physics description the sim core expects
+## multi-body rigs: walk the joined parts from the cockpit; leaving a joint part through any side other than the
+## one it was reached from starts that joint's child body. Returns {"body": [per part], "jchild": {part: body},
+## "janchor": {part: child-side anchor in rig-local metres}, "channel": {part: actuator channel 1..}}
+static func assign_bodies(parts: Array) -> Dictionary:
+	Catalog.ensure()
+	var owner := {}
+	for i in parts.size():
+		if is_wheel(parts[i].t):
+			continue
+		for c in cells(parts[i]):
+			owner[c] = i
+	var body := []
+	body.resize(parts.size())
+	body.fill(-1)
+	var entry := {}
+	var jchild := {}
+	var janchor := {}
+	var start := -1
+	for i in parts.size():
+		if def(parts[i].t).role == "cockpit":
+			start = i
+	var nb := 1
+	if start >= 0:
+		body[start] = 0
+		var stack := [start]
+		while not stack.is_empty():
+			var i: int = stack.pop_back()
+			var p: Dictionary = parts[i]
+			var is_joint: bool = def(p.t).role == "joint"
+			for c in cells(p):
+				for dname in DIRS:
+					var n: Vector2i = c + DIRS[dname]
+					if not owner.has(n) or owner[n] == i:
+						continue
+					var j: int = owner[n]
+					if body[j] >= 0:
+						continue
+					if side_type(p, dname) in NO_JOINT or side_type(parts[j], _opposite(dname)) in NO_JOINT:
+						continue
+					var b: int = body[i]
+					if is_joint and _edge_dir(p, n) != entry.get(i, ""):
+						if not jchild.has(i):
+							jchild[i] = nb
+							janchor[i] = center(parts[j])
+							nb += 1
+						b = jchild[i]
+					body[j] = b
+					entry[j] = _opposite(dname)
+					stack.append(j)
+	# wheels ride on the body of the part above them
+	for i in parts.size():
+		var p: Dictionary = parts[i]
+		if not is_wheel(p.t):
+			continue
+		var s := dims(p)
+		for k in s.x:
+			var above := Vector2i(p.x + k, p.y + s.y)
+			if owner.has(above) and body[owner[above]] >= 0:
+				body[i] = body[owner[above]]
+				break
+	var channel := {}
+	var ch := 0
+	for i in parts.size():
+		var d := def(parts[i].t)
+		if d.get("piston", false) or (d.role == "joint" and d.get("jtype", "") in ["hinge", "rotator"]):
+			ch += 1
+			channel[i] = ch
+	for i in body.size():
+		if body[i] < 0:
+			body[i] = 0
+	return {"body": body, "jchild": jchild, "janchor": janchor, "channel": channel}
+
 ## each entry carries "src" (index into parts); a track expands into several road-wheel entries
 static func to_sim(parts: Array) -> Array:
 	var out := []
+	var ab := assign_bodies(parts)
 	for i in parts.size():
 		var p: Dictionary = parts[i]
 		var d := def(p.t)
@@ -202,7 +297,14 @@ static func to_sim(parts: Array) -> Array:
 			"shape": d.get("shape", "box"), "thrust": d.get("thrust", 0.0), "lift": d.get("lift", 0.0), "hover": d.get("hover", false),
 			"piston": d.get("piston", false), "winch": d.get("winch", false), "sensor": d.get("sensor", false), "fric": d.get("fric", 0.6),
 			"cx": c.x, "cy": c.y, "hw": s.x * PG / 2.0, "hh": s.y * PG / 2.0, "uw": d.w * PG / 2.0, "uh": d.h * PG / 2.0,
-			"pull": d.get("pull", 60000.0), "reel": d.get("reel", 3.2), "stroke": d.get("stroke", 1.6), "pforce": d.get("pforce", 70000.0)}
+			"pull": d.get("pull", 60000.0), "reel": d.get("reel", 3.2), "stroke": d.get("stroke", 1.6), "pforce": d.get("pforce", 70000.0),
+			"body": ab.body[i], "channel": ab.channel.get(i, 0)}
+		if ab.jchild.has(i):
+			e["jchild"] = ab.jchild[i]
+			e["janchor"] = ab.janchor[i]
+			for k in ["jtype", "jlo", "jhi", "jspeed", "jtorque", "jlen", "jk"]:
+				if d.has(k):
+					e[k] = d[k]
 		if d.role == "track":
 			var n: int = d.track_n
 			var r: float = d.wheel_r

@@ -35,6 +35,7 @@ var prod_open := false
 var prod_sel := 0
 var research_open := false
 var sim_src: Array = []       # sim part index -> index into parts (tracks expand into several road wheels)
+var part_body: Array = []     # parts index -> rig body (multi-body rigs with joints)
 var wrecks: Wrecks
 var combat: Combat
 var player_hp := 100.0
@@ -203,6 +204,7 @@ func _process(delta: float) -> void:
 	vehicle_view.parts = parts
 	vehicle_view.camp = camp.parts
 	vehicle_view.sim_src = sim_src
+	vehicle_view.part_body = part_body
 	vehicle_view.build_target = build_target
 	vehicle_view.thrusting = thrust
 	vehicle_view.rotor_on = rotor_on
@@ -551,11 +553,14 @@ func rig_part_at(w: Vector2) -> int:
 	for wh in st.wheels:
 		if wh.pos.distance_to(w) < wh.r:
 			return src_of(wh.part)
-	var local: Vector2 = (w - st.pos).rotated(-st.angle)
-	var i := _part_at(int(round(local.x / PG)), int(round(local.y / PG)))
-	if i >= 0 and Parts.is_wheel(parts[i].t):
-		return -1
-	return i
+	# child bodies (arms, hanging loads) stick out from the rig, so they are checked first
+	for b in range(maxi(1, st.get("bodies", []).size()) - 1, -1, -1):
+		var xf: Array = body_xf(st, b)
+		var local: Vector2 = (w - xf[0]).rotated(-xf[1])
+		var i := _part_at(int(round(local.x / PG)), int(round(local.y / PG)))
+		if i >= 0 and not Parts.is_wheel(parts[i].t) and (i >= part_body.size() or part_body[i] == b):
+			return i
+	return -1
 
 func damage_part(i: int, dmg: float) -> void:
 	if i < 0 or i >= parts.size() or Parts.def(parts[i].t).role == "cockpit":
@@ -1138,7 +1143,8 @@ func _part_world(st: Dictionary, i: int) -> Vector2:
 		for wh in st.wheels:
 			if src_of(wh.part) == i:
 				return wh.pos
-	return st.pos + Parts.center(q).rotated(st.angle)
+	var xf: Array = body_xf(st, part_body[i] if i < part_body.size() else 0)
+	return xf[0] + Parts.center(q).rotated(xf[1])
 
 func _dock_drone() -> void:
 	sim.remove_drone()
@@ -1358,7 +1364,15 @@ func _part_at(gx: int, gy: int) -> int:
 func _sim_parts() -> Array:
 	var l: Array = Parts.to_sim(parts)
 	sim_src = l.map(func(e): return e.src)
+	part_body = Parts.assign_bodies(parts).body
 	return l
+
+## world transform of a rig body (body 0 is the chassis)
+func body_xf(st: Dictionary, b: int) -> Array:
+	var bs: Array = st.get("bodies", [])
+	if b > 0 and b < bs.size():
+		return [bs[b].pos, bs[b].angle]
+	return [st.pos, st.angle]
 
 func src_of(sim_index: int) -> int:
 	return sim_src[sim_index] if sim_index >= 0 and sim_index < sim_src.size() else -1
@@ -1668,6 +1682,58 @@ func _autotest_controls() -> float:
 		test_log["fluid_cap"] = econ.fluid_cap
 		test_log["patched_frac"] = snappedf(parts[0].hp_left / Parts.def(parts[0].t).hp, 0.01)
 		test_log["steel_used"] = test_log.steel0 - econ.cargo.steel_plate
+		# joints: a hinge on the deck with a block on top, and a block hung on a rope under the deck
+		for n in ["simple_mechanics", "ropes_chains"]:
+			research.done[n] = true
+		test_log["hinge_mounted"] = _test_attach("hinge_s_scrap")
+		var h: Dictionary = parts[parts.size() - 1]
+		var arm := {"t": "block_1x1_scrap", "x": h.x, "y": h.y + 1, "rot": 0, "hp_left": 8.0}
+		var t2: Array = parts.duplicate()
+		t2.append(arm)
+		test_log["arm_valid"] = Parts.connected_ok(t2)
+		if test_log.arm_valid:
+			parts.append(arm)
+			test_log["arm_index"] = parts.size() - 1
+		test_log["rope_valid"] = false
+		for ry in range(-1, 8):
+			for rx in range(-8, 9):
+				for rr in 4:
+					for off in [Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1)]:
+						if test_log.rope_valid:
+							continue
+						var rope := {"t": "rope_fiber_5m", "x": rx, "y": ry, "rot": rr, "hp_left": 2.0}
+						var weight := {"t": "block_1x1_scrap", "x": rx + off.x, "y": ry + off.y, "rot": 0, "hp_left": 8.0}
+						var t3: Array = parts.duplicate()
+						t3.append_array([rope, weight])
+						var ab3: Dictionary = Parts.assign_bodies(t3)
+						if Parts.connected_ok(t3) and ab3.jchild.size() == 2 and ab3.jchild.has(parts.find(h)) and ab3.body[t3.size() - 1] != ab3.body[test_log.get("arm_index", 0)]:
+							parts.append_array([rope, weight])
+							test_log["rope_valid"] = true
+		sim.recover_upright()
+		_rebuild()
+		var ab: Dictionary = Parts.assign_bodies(parts)
+		test_log["bodies"] = sim.vehicle_state().get("bodies", []).size()
+		test_log["joints"] = sim.vehicle_state().get("joints", []).size()
+		test_log["hinge_channel"] = ab.channel.get(parts.find(h), 0)
+		sim.set_piston(test_log.hinge_channel, true)
+	if f == 4500:
+		var bs: Array = st.get("bodies", [])
+		var ab: Dictionary = Parts.assign_bodies(parts)
+		var hi: int = -1
+		for i in parts.size():
+			if parts[i].t == "hinge_s_scrap":
+				hi = i
+		var arm_body: int = ab.jchild.get(hi, 0)
+		test_log["arm_angle"] = snappedf(wrapf(bs[arm_body].angle - st.angle, -PI, PI), 0.01) if arm_body < bs.size() else 0.0
+		for j in st.get("joints", []):
+			if j.kind == 3:
+				test_log["rope_span"] = snappedf(j.a.distance_to(j.b), 0.01)
+		var ai: int = -1
+		for i in parts.size():
+			if ai < 0 and i < ab.body.size() and ab.body[i] == arm_body and arm_body > 0 and not Parts.is_wheel(parts[i].t):
+				ai = i
+		test_log["dbg_joints"] = str(st.get("joints", []).map(func(j): return [j.part, j.kind, j.on, j.channel, j.get("angle", 0)]))
+		test_log["bullet_on_arm"] = ai >= 0 and rig_part_at(_part_world(st, ai)) == ai
 		print("AUTOTEST ", JSON.stringify(test_log))
 		_finish_autotest.call_deferred()
 	return 1.0 if f < 600 or test_log.get("drive_tracks", false) else 0.0

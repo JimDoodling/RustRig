@@ -20,7 +20,11 @@ struct PartRec {
 	godot::String type, shape;
 	float lx = 0, ly = 0, hw = .25f, hh = .25f, uw = .25f, uh = .25f; bool sensor = false; float pull = 60000, reel = 3.2f, stroke = 1.6f, pforce = 70000, fric = .6f;
 	b2ShapeId shape_id = b2_nullShapeId; float area = .25f;
+	// multi-body rigs: which body the part rides on; joint parts link their body to a child body
+	int body = 0, channel = 0, jchild = -1; godot::String jtype; float jlo = -2, jhi = 2, jspeed = 1, jtorque = 2000, jlen = 5, jk = 10000; b2Vec2 janchor{0, 0};
 };
+struct JointRec { b2JointId id; int part; int kind; int channel; bool on = false; float lo, hi, speed, torque; };
+enum JointKind { J_HINGE = 1, J_ROTATOR = 2, J_ROPE = 3, J_SPRING = 4 };
 struct WheelRec { b2BodyId body; b2JointId joint; int part; float r; float cool = 0; };
 struct PistonRec { b2BodyId body; b2JointId joint; int part; int channel; bool out = false; };
 struct RaiderRec { int id; b2BodyId chassis; b2BodyId wheel[2]; b2JointId joint[2]; float drive = 0; };
@@ -100,6 +104,9 @@ private:
 	std::vector<PartRec> parts_;
 	std::vector<WheelRec> wheels_;
 	std::vector<PistonRec> pistons_;
+	std::vector<b2BodyId> bodies_;
+	std::vector<JointRec> joints_;
+	b2BodyId body_of(int part) const { int b = parts_[part].body; return (b >= 0 && b < (int)bodies_.size()) ? bodies_[b] : chassis_; }
 	std::vector<WinchRec> winches_;
 	float torque_ = 0, throttle_ = 0, tilt_ = 0; bool brake_ = false, thrust_on_ = false, rotor_on_ = false;
 	godot::Array impacts_;

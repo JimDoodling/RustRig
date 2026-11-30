@@ -18,6 +18,7 @@ var rotor_on := false
 var winch_sel := 0
 var camp: Array = []
 var sim_src: Array = []
+var part_body: Array = []
 var build_target := "rig"
 var t := 0.0
 
@@ -58,6 +59,11 @@ func _draw() -> void:
 		var sp: float = p.get("spin", 0.0)
 		draw_colored_polygon(PackedVector2Array([bot + Vector2(-.22, .2), bot + Vector2(.22, .2), bot + Vector2(0, -.25)]), Color("9a9fa3"))
 		draw_line(bot + Vector2(-.18 * cos(sp), .1), bot + Vector2(.18 * cos(sp), -.05), INK, .04)
+	# ropes, chains and springs between rig bodies
+	for j in state.get("joints", []):
+		if j.has("a"):
+			draw_line(j.a, j.b, INK, 0.07)
+			draw_line(j.a, j.b, Color("c8b080") if j.kind == 3 else Color("b0b8bc"), 0.035)
 	# winch cables
 	var wi := 0
 	for w in state.get("winches", []):
@@ -83,11 +89,19 @@ func _draw() -> void:
 			draw_line(Vector2(gx * PG + .25, -6), Vector2(gx * PG + .25, 8), Color(0.37, 0.94, 0.88, 0.15), 0.02)
 		for gy in range(-12, 17):
 			draw_line(Vector2(-6, gy * PG + .25), Vector2(6.25, gy * PG + .25), Color(0.37, 0.94, 0.88, 0.15), 0.02)
-	for p in parts:
+	var bodies: Array = state.get("bodies", [])
+	for i in parts.size():
+		var p: Dictionary = parts[i]
 		if Parts.is_wheel(p.t):
 			continue
+		var b: int = part_body[i] if i < part_body.size() else 0
+		if b > 0 and b < bodies.size():
+			draw_set_transform(bodies[b].pos, bodies[b].angle, Vector2.ONE)
+		else:
+			draw_set_transform(pos, ang, Vector2.ONE)
 		var sz: Vector2i = Parts.dims(p)
 		_draw_part_rect(p, Rect2(p.x * PG - .25, p.y * PG - .25, sz.x * PG, sz.y * PG), 1.0)
+	draw_set_transform(pos, ang, Vector2.ONE)
 	if not ghost.is_empty() and ghost.target == "rig":
 		var d: Dictionary = Parts.def(ghost.t)
 		var c := Color(0.37, 0.94, 0.88, 0.45) if ghost.ok else Color(1, 0.3, 0.25, 0.45)
@@ -206,6 +220,10 @@ func _draw_part_rect(p: Dictionary, r: Rect2, alpha: float) -> void:
 			draw_circle(cc, .17 if big else .13, Color("2e3134"))
 			if p.get("flash", 0.0) > 0.0:
 				draw_circle(cc + Vector2.from_angle(aim) * (blen + .12), .14, Color(1, .85, .4, .9))
+		"joint":
+			var cc := r.get_center()
+			draw_circle(cc, minf(w, h) * .32, Color("3a3d40"))
+			draw_circle(cc, minf(w, h) * .14, Color("c8a040") if p.get("on", false) else Color("8a8a8a"))
 		"thruster":
 			if thrusting:
 				var dir := Vector2.from_angle(-p.get("rot", 0) * PI / 2)
