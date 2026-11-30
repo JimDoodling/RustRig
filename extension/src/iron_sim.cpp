@@ -18,7 +18,7 @@ IronSim::IronSim() {}
 IronSim::~IronSim() { if (b2World_IsValid(world_)) { terrain_.clear(); b2DestroyWorld(world_); } }
 
 void IronSim::init_world(int seed) {
-	if (b2World_IsValid(world_)) { terrain_.clear(); b2DestroyWorld(world_); has_vehicle_ = false; has_player_ = false; has_drone_ = false; }
+	if (b2World_IsValid(world_)) { terrain_.clear(); b2DestroyWorld(world_); has_vehicle_ = false; has_player_ = false; has_drone_ = false; raiders_.clear(); }
 	b2WorldDef wd = b2DefaultWorldDef(); wd.gravity = {0, -9.8f}; wd.hitEventThreshold = 3.0f;
 	world_ = b2CreateWorld(&wd);
 	terrain_.init(world_, seed);
@@ -168,6 +168,61 @@ void IronSim::set_cargo_mass(float kg) {
 float IronSim::ground_below(float x, float from_y, float max_depth) {
 	for (float y = from_y; y > from_y - max_depth; y -= .05f) if (terrain_.solid_at(x, y)) return y;
 	return from_y - max_depth;
+}
+
+// ---------------- raider buggies ----------------
+// chassis + two sprung, motor-driven wheels, as in the prototype; they self-right when tipped past ~40 degrees
+int IronSim::spawn_raider(Vector2 at) {
+	RaiderRec r; r.id = next_raider_++;
+	b2BodyDef bd = b2DefaultBodyDef(); bd.type = b2_dynamicBody; bd.position = {at.x, at.y}; bd.angularDamping = 1.2f;
+	r.chassis = b2CreateBody(world_, &bd);
+	b2ShapeDef sd = b2DefaultShapeDef(); sd.density = 260; sd.material.friction = .5f; sd.filter.groupIndex = -2; sd.filter.categoryBits = CAT_ENEMY;
+	sd.userData = (void *)(intptr_t)(-r.id);
+	b2Vec2 pts[5] = {{-1, -.25f}, {1, -.25f}, {1.25f, .05f}, {.3f, .42f}, {-.95f, .35f}};
+	b2Hull h = b2ComputeHull(pts, 5); b2Polygon poly = b2MakePolygon(&h, 0); b2CreatePolygonShape(r.chassis, &sd, &poly);
+	for (int k = 0; k < 2; k++) {
+		float ox = k ? .78f : -.78f;
+		b2BodyDef wd = b2DefaultBodyDef(); wd.type = b2_dynamicBody; wd.position = {at.x + ox, at.y - .5f}; wd.angularDamping = .05f;
+		r.wheel[k] = b2CreateBody(world_, &wd);
+		b2ShapeDef ws = b2DefaultShapeDef(); ws.density = 200; ws.material.friction = 1.6f; ws.filter.groupIndex = -2; ws.filter.categoryBits = CAT_ENEMY; ws.userData = sd.userData;
+		b2Circle c{{0, 0}, .38f}; b2CreateCircleShape(r.wheel[k], &ws, &c);
+		b2WheelJointDef jd = b2DefaultWheelJointDef(); jd.base.bodyIdA = r.chassis; jd.base.bodyIdB = r.wheel[k];
+		jd.base.localFrameA.p = {ox, -.5f}; jd.base.localFrameA.q = b2MakeRot((float)M_PI / 2); jd.base.localFrameB.q = b2MakeRot((float)M_PI / 2);
+		jd.enableSpring = true; jd.hertz = 4.5f; jd.dampingRatio = .6f; jd.enableMotor = true; jd.maxMotorTorque = 1100;
+		jd.enableLimit = true; jd.lowerTranslation = -.3f; jd.upperTranslation = .25f;
+		r.joint[k] = b2CreateWheelJoint(world_, &jd);
+	}
+	raiders_.push_back(r); return r.id;
+}
+void IronSim::set_raider_drive(int id, float drive) { for (auto &r : raiders_) if (r.id == id) r.drive = drive; }
+void IronSim::remove_raider(int id) {
+	for (size_t i = 0; i < raiders_.size(); i++) if (raiders_[i].id == id) {
+		for (int k = 0; k < 2; k++) b2DestroyBody(raiders_[i].wheel[k]);
+		b2DestroyBody(raiders_[i].chassis); raiders_.erase(raiders_.begin() + i); return;
+	}
+}
+void IronSim::raider_substep(RaiderRec &r) {
+	for (int k = 0; k < 2; k++) {
+		if (r.drive != 0) { b2WheelJoint_SetMotorSpeed(r.joint[k], -r.drive * 12 / .38f); b2WheelJoint_SetMaxMotorTorque(r.joint[k], 1100); }
+		else { b2WheelJoint_SetMotorSpeed(r.joint[k], 0); b2WheelJoint_SetMaxMotorTorque(r.joint[k], 1400); }
+	}
+	float a = b2Rot_GetAngle(b2Body_GetRotation(r.chassis));
+	if (std::fabs(a) > .7f) b2Body_ApplyTorque(r.chassis, -a * b2Body_GetRotationalInertia(r.chassis) * 9, true);
+}
+Array IronSim::raider_states() {
+	Array out;
+	for (auto &r : raiders_) {
+		Dictionary d; b2Vec2 p = b2Body_GetPosition(r.chassis), v = b2Body_GetLinearVelocity(r.chassis);
+		d["id"] = r.id; d["pos"] = Vector2(p.x, p.y); d["vel"] = Vector2(v.x, v.y); d["angle"] = b2Rot_GetAngle(b2Body_GetRotation(r.chassis));
+		Array w; for (int k = 0; k < 2; k++) { b2Vec2 q = b2Body_GetPosition(r.wheel[k]); Dictionary wd; wd["pos"] = Vector2(q.x, q.y); wd["angle"] = b2Rot_GetAngle(b2Body_GetRotation(r.wheel[k])); w.push_back(wd); }
+		d["wheels"] = w; out.push_back(d);
+	}
+	return out;
+}
+void IronSim::explode(Vector2 at, float radius, float impulse) {
+	b2ExplosionDef ed = b2DefaultExplosionDef(); ed.position = {at.x, at.y}; ed.radius = radius; ed.falloff = radius * 1.4f; ed.impulsePerLength = impulse;
+	ed.maskBits = CAT_VEHICLE | CAT_PLAYER | CAT_ENEMY;
+	b2World_Explode(world_, &ed);
 }
 
 // ---------------- mining drone ----------------
@@ -321,12 +376,14 @@ void IronSim::step(double dt) {
 	focus.push_back(has_vehicle_ ? b2Body_GetPosition(chassis_).x : 0.f);
 	if (has_player_) focus.push_back(b2Body_GetPosition(player_).x);
 	if (has_drone_) focus.push_back(b2Body_GetPosition(drone_).x);
+	for (auto &r : raiders_) focus.push_back(b2Body_GetPosition(r.chassis).x);
 	terrain_.update_physics(focus, 3);
 	accum_ += std::min(dt, 0.1);
 	while (accum_ >= FIXED_DT) {
 		accum_ -= FIXED_DT;
 		if (has_vehicle_ && !jacked_) vehicle_substep((float)FIXED_DT);
 		if (has_player_) player_substep((float)FIXED_DT);
+		for (auto &r : raiders_) raider_substep(r);
 		if (has_drone_) { b2Vec2 v = b2Body_GetLinearVelocity(drone_); b2Body_SetLinearVelocity(drone_, b2Add(v, b2MulSV(.12f, b2Sub(drone_want_, v)))); }
 		b2World_Step(world_, (float)FIXED_DT, 4);
 		// crash damage: hit events report the approach speed of any vehicle shape against anything
@@ -429,6 +486,11 @@ void IronSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("drone_state"), &IronSim::drone_state);
 	ClassDB::bind_method(D_METHOD("set_cargo_mass", "kg"), &IronSim::set_cargo_mass);
 	ClassDB::bind_method(D_METHOD("ground_below", "x", "from_y", "max_depth"), &IronSim::ground_below);
+	ClassDB::bind_method(D_METHOD("spawn_raider", "at"), &IronSim::spawn_raider);
+	ClassDB::bind_method(D_METHOD("set_raider_drive", "id", "drive"), &IronSim::set_raider_drive);
+	ClassDB::bind_method(D_METHOD("remove_raider", "id"), &IronSim::remove_raider);
+	ClassDB::bind_method(D_METHOD("raider_states"), &IronSim::raider_states);
+	ClassDB::bind_method(D_METHOD("explode", "at", "radius", "impulse"), &IronSim::explode);
 }
 
 } // namespace iron

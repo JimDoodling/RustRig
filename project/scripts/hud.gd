@@ -29,10 +29,18 @@ func refresh(main, st: Dictionary) -> void:
 		"Torque %d N·m" % int(st.get("torque", 0)),
 		"Zone   %s" % ["plains", "rolling hills", "rock garden", "badlands"][main.sim.zone_at(pos.x)],
 		"%d m east" % int(pos.x),
-		"Hull   %d%%" % _hull(main.parts),
+		"Hull   %d%%   ·   LV %d" % [_hull(main.parts), main.combat.player_level()],
 		"Fuel   %d / %d" % [int(main.econ.fuel), int(main.econ.stats.get("fuel_max", 100))],
 		"Ore    %d / %d" % [Economy.ore_count(main.econ.cargo), main.econ.stats.get("cap", 20)] + ("  · smelting" if main.econ.smelting else ""),
 	]
+	var near = null
+	for o in main.combat.outposts:
+		if not o.dead and (near == null or absf(o.x - pos.x) < absf(near.x - pos.x)):
+			near = o
+	if near != null:
+		lines_left.append("Outpost LV %d  %d m  HP %d/%d" % [Combat.outpost_level(near), int(near.x - pos.x), int(maxf(0.0, near.hp)), int(near.max)])
+	if main.mode == "foot" or main.player_hp < 100.0 and not main.sim.player_state().is_empty():
+		lines_left.append("Health %d" % int(main.player_hp))
 	if main.mode == "foot":
 		lines_left.append("Pack   %d ore · %d dirt" % [Economy.ore_count(main.econ.pack), main.econ.pack.dirt])
 	lines_right = ["RIG CARGO"]

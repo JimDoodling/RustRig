@@ -59,13 +59,14 @@ GODOT=/path/to/Godot_v4.4.1-stable_linux.x86_64 ./run_tests.sh
 - build mode with connectivity rules and jack stands,
 - mining drone (collides with terrain, battery, 20-unit hold, 40 m range, repair beam that works through other parts),
 - fuel, cargo capacity and cargo weight, smelting, the dump menu, field wrecks with rare intact parts, and lost parts left as salvage,
-- the HUD (hull, fuel, ore, drone, wreck labels, dump menu).
+- combat: turret, cannon and homing missile pod (auto-aim at the nearest enemy in range); raider outposts every ~300 m that alert, launch scout/gunship/bomber drones and roll out raider buggies inside their territory, with a gun of their own; raider buggies as real Box2D vehicles; bullets, bombs, explosions with Box2D impulses; combat levels for the rig and outposts; loot and wrecks from kills,
+- the HUD (hull, level, fuel, ore, nearest outpost, drone, wreck labels, dump menu).
 
 **Still in the prototype only, next to port:**
 
 - shaft drill arm, the winch arc-aim, and loose parts left in the world as salvage,
 - smelting, crafting, dumping and salvage,
-- enemies (drones, raider buggies, bands, outposts with combat levels), radar and ground radar, command mode,
+- roaming raider bands, hidden underground outposts, radar and ground-penetrating radar, command mode with allied units,
 - terrain director ridges.
 
 The prototype (`rig-prototype/index.html`) remains the tuning reference.

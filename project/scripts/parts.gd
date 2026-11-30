@@ -21,9 +21,12 @@ const DEFS := {
 	"dronebay": {"name": "Drone bay", "mass": 140.0, "hp": 10.0, "cost": {"iron": 6, "copper": 4},  "color": Color("3a4048")},
 	"battery":  {"name": "Battery",   "mass": 120.0, "hp": 8.0,  "cost": {"iron": 3, "copper": 5},  "color": Color("3a5a3a")},
 	"fueltank": {"name": "Fuel tank", "mass": 90.0,  "hp": 6.0,  "cost": {"iron": 4},               "color": Color("7a3a2a")},
+	"turret":   {"name": "Turret",    "mass": 90.0,  "hp": 10.0, "cost": {"iron": 6, "copper": 4},  "color": Color("4a4f52"), "weapon": true},
+	"cannon":   {"name": "Cannon",    "mass": 220.0, "hp": 14.0, "cost": {"iron": 10, "copper": 4}, "color": Color("3e4245"), "weapon": true},
+	"missile":  {"name": "Missile pod","mass": 160.0,"hp": 10.0, "cost": {"iron": 8, "copper": 6},  "color": Color("4a5040"), "weapon": true},
 	"winch":    {"name": "Winch",     "mass": 65.0,  "hp": 10.0, "cost": {"iron": 8, "copper": 4},  "color": Color("8a6a3a"), "winch": true},
 }
-const BUILD_LIST := ["frame", "plate", "wedge", "armor", "wheel", "bigwheel", "treadwheel", "engine", "fueltank", "cargo", "smelter", "dronebay", "battery", "winch", "piston", "thruster", "rotor", "hover"]
+const BUILD_LIST := ["frame", "plate", "wedge", "armor", "wheel", "bigwheel", "treadwheel", "engine", "fueltank", "cargo", "smelter", "dronebay", "battery", "winch", "piston", "thruster", "rotor", "hover", "turret", "cannon", "missile"]
 
 static func starter() -> Array:
 	var p := []

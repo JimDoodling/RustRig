@@ -26,6 +26,8 @@ const REPAIR_HP_PER_IRON := 2.0
 var sim: IronSim
 var econ := Economy.new()
 var wrecks: Wrecks
+var combat: Combat
+var player_hp := 100.0
 var world_root: Node2D
 var terrain_root: Node2D
 var vehicle_view: VehicleView
@@ -71,6 +73,10 @@ func _ready() -> void:
 	wrecks = Wrecks.new()
 	wrecks.sim = sim
 	world_root.add_child(wrecks)
+	combat = Combat.new()
+	combat.main = self
+	combat.sim = sim
+	world_root.add_child(combat)
 	vehicle_view = VehicleView.new()
 	world_root.add_child(vehicle_view)
 
@@ -127,6 +133,13 @@ func _process(delta: float) -> void:
 
 	var st: Dictionary = sim.vehicle_state()
 	var ps: Dictionary = sim.player_state()
+	var ref: Vector2 = ps.pos if mode == "foot" or (mode == "drone" and drone.prev == "foot") else st.com
+	var ref_vel: Vector2 = ps.vel if not ps.is_empty() and ref == ps.pos else st.vel
+	if not (autotest and test_log.get("no_combat", false)):
+		combat.update(delta, ref, ref_vel, st)
+	st = sim.vehicle_state()
+	if not ps.is_empty():
+		player_hp = minf(100.0, player_hp + delta * 2.0)
 	if mode == "foot" and ps.pos.distance_to(st.com) < 3.0 and Economy.ore_count(econ.pack) > 0:
 		var n: int = econ.unload_pack()
 		if n > 0:
@@ -280,6 +293,65 @@ func _place_dirt_at_cursor() -> void:
 		return
 	sim.place_dirt(w, 0.4)
 	econ.pack.dirt -= 1
+
+# ---------------- combat hooks ----------------
+## index of the rig part covering a world point, or -1
+func rig_part_at(w: Vector2) -> int:
+	var st: Dictionary = sim.vehicle_state()
+	if st.is_empty():
+		return -1
+	for wh in st.wheels:
+		if wh.pos.distance_to(w) < wh.r:
+			return wh.part
+	var local: Vector2 = (w - st.pos).rotated(-st.angle)
+	var gx := int(round(local.x / PG))
+	var gy := int(round(local.y / PG))
+	if absf(local.x - gx * PG) > 0.26 or absf(local.y - gy * PG) > 0.26:
+		return -1
+	var i := _part_at(gx, gy)
+	if i >= 0 and Parts.DEFS[parts[i].t].has("wheel_r"):
+		return -1
+	return i
+
+func damage_part(i: int, dmg: float) -> void:
+	if i < 0 or i >= parts.size() or parts[i].t == "cockpit":
+		return
+	parts[i].hp_left = parts[i].get("hp_left", Parts.DEFS[parts[i].t].hp) - dmg
+	if parts[i].hp_left <= 0.0:
+		_break_parts()
+
+func damage_radius(at: Vector2, r: float, dmg: float) -> void:
+	if dmg <= 0.0:
+		return
+	var st: Dictionary = sim.vehicle_state()
+	var hits := []
+	for i in parts.size():
+		var d: float = _part_world(st, i).distance_to(at)
+		if d < r:
+			hits.append([i, ceilf(dmg * (1.0 - d / r))])
+	var broke := false
+	for h in hits:
+		if parts[h[0]].t == "cockpit":
+			continue
+		parts[h[0]].hp_left -= h[1]
+		broke = broke or parts[h[0]].hp_left <= 0.0
+	if broke:
+		_break_parts()
+
+func player_hit_test(w: Vector2) -> bool:
+	var ps: Dictionary = sim.player_state()
+	return not ps.is_empty() and absf(ps.pos.x - w.x) < 0.35 and absf(ps.pos.y - w.y) < 0.85
+
+func hit_player(dmg: float) -> void:
+	player_hp -= dmg
+	if player_hp <= 0.0:
+		player_hp = 60.0
+		econ.pack = {"dirt": 0, "coal": 0, "iron_ore": 0, "copper_ore": 0, "gold": 0, "crystal": 0}
+		sim.remove_player()
+		if drone.state != "docked":
+			drone.prev = "drive"
+		mode = "drive" if mode == "foot" else mode
+		hud.toast("You were knocked out and dragged back to the rig (pack lost)")
 
 # ---------------- salvage and dumping ----------------
 func _salvage_tick(dt: float, holding: bool) -> void:
@@ -776,6 +848,45 @@ func _autotest_controls() -> float:
 	if f == 2150:
 		test_log["coal_after_salvage"] = econ.cargo.coal
 		test_log["field_wrecks"] = wrecks.list.filter(func(w): return w.kind == "field").size()
+		test_log["hold_f"] = false
+		sim.remove_player()
+		mode = "drive"
+		# combat: fit a turret, then an enemy scout drone appears overhead
+		parts.append({"t": "turret", "x": -3, "y": 1, "rot": 0, "hp_left": 10.0})
+		for p in parts:
+			p.hp_left = Parts.DEFS[p.t].hp
+		_rebuild()
+		test_log["player_level"] = combat.player_level()
+		combat.drones.append(combat.make_drone("scout", st.com + Vector2(5, 6)))
+	if f == 2700:
+		test_log["scout_killed"] = combat.drones.is_empty()
+		test_log["hull_after_scout"] = hud._hull(parts)
+		combat.drones.clear()
+		var r: Dictionary = combat.spawn_raider(st.com.x + 16.0, null)
+		test_log["raider_d0"] = snappedf(r.pos.x - st.com.x, 0.1)
+	if f == 2760 and "--combat-shot" in OS.get_cmdline_user_args():
+		combat.drones.append(combat.make_drone("gunship", st.com + Vector2(-6, 7)))
+		combat.drones.append(combat.make_drone("scout", st.com + Vector2(4, 6)))
+	if f == 2830 and "--combat-shot" in OS.get_cmdline_user_args():
+		print("AUTOTEST ", JSON.stringify(test_log))
+		_finish_autotest.call_deferred()
+	if f == 2850 and combat.raiders.size() > 0:
+		test_log["raider_d_mid"] = snappedf(combat.raiders[0].pos.x - st.com.x, 0.1)
+	if f == 3400:
+		test_log["raider_killed"] = combat.raiders.is_empty()
+		test_log["raider_wreck"] = wrecks.list.any(func(w): return w.kind == "raider")
+		test_log["hull_after_raider"] = hud._hull(parts)
+		for r in combat.raiders.duplicate():
+			combat.kill_raider(r, false)
+		# a bomb lands beside the rig
+		var h0: int = hud._hull(parts)
+		var v0: Vector2 = st.vel
+		combat.explode(st.com + Vector2(1.5, -0.8), 1.1, {"pdmg": 4.0, "enemy": true})
+		test_log["bomb_hull_loss"] = h0 - hud._hull(parts)
+		test_log["bomb_v0"] = snappedf(v0.length(), 0.01)
+	if f == 3410:
+		test_log["bomb_kick"] = snappedf(st.vel.length(), 0.01)
+		test_log["outposts_known"] = combat.outposts.size()
 		print("AUTOTEST ", JSON.stringify(test_log))
 		_finish_autotest.call_deferred()
 	return 1.0 if f < 600 else 0.0

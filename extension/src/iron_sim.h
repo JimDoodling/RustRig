@@ -11,7 +11,7 @@
 namespace iron {
 
 // collision categories
-constexpr uint64_t CAT_TERRAIN = 1, CAT_VEHICLE = 2, CAT_PLAYER = 4, CAT_DRONE = 8;
+constexpr uint64_t CAT_TERRAIN = 1, CAT_VEHICLE = 2, CAT_PLAYER = 4, CAT_DRONE = 8, CAT_ENEMY = 16;
 
 struct PartRec {
 	int x, y, rot; float mass, hp, wheel_r, grip, torque, thrust, lift; bool hover, piston, winch;
@@ -20,6 +20,7 @@ struct PartRec {
 };
 struct WheelRec { b2BodyId body; b2JointId joint; int part; float r; float cool = 0; };
 struct PistonRec { b2BodyId body; b2JointId joint; int part; int channel; bool out = false; };
+struct RaiderRec { int id; b2BodyId chassis; b2BodyId wheel[2]; b2JointId joint[2]; float drive = 0; };
 struct WinchRec { int part; bool attached = false; b2Vec2 anchor{0, 0}; float len = 0, pull = 0; };
 
 class IronSim : public godot::Node {
@@ -65,6 +66,12 @@ public:
 	// cargo and world queries
 	void set_cargo_mass(float kg);
 	float ground_below(float x, float from_y, float max_depth);
+	// raider buggies (enemy ground vehicles) and explosions
+	int spawn_raider(godot::Vector2 at);
+	void set_raider_drive(int id, float drive);
+	void remove_raider(int id);
+	godot::Array raider_states();
+	void explode(godot::Vector2 at, float radius, float impulse);
 private:
 	void destroy_vehicle();
 	void tune_springs();
@@ -85,6 +92,8 @@ private:
 	// driver
 	b2BodyId drone_ = b2_nullBodyId; bool has_drone_ = false; b2Vec2 drone_want_{0, 0};
 	float cargo_mass_ = 0;
+	std::vector<RaiderRec> raiders_; int next_raider_ = 1;
+	void raider_substep(RaiderRec &r);
 	void apply_cargo_mass();
 	b2BodyId player_ = b2_nullBodyId; bool has_player_ = false;
 	float p_move_ = 0, p_jet_fuel_ = 1.4f, p_jump_cool_ = 0; bool p_jump_ = false, p_jet_ = false, p_grounded_ = false;

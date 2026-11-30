@@ -137,6 +137,19 @@ func _draw_part(p: Dictionary, alpha: float) -> void:
 			draw_line(Vector2(x + .25, y + .4), hub, INK, .06)
 			var spread: float = 1.1 * absf(cos(t * (30.0 if rotor_on else 0.0)))
 			draw_line(hub - Vector2(spread, 0), hub + Vector2(spread, 0), Color("2a2d30"), .07)
+		"turret", "cannon", "missile":
+			var cc := Vector2(x + .25, y + .45)
+			var aim: float = p.get("aim", 0.0)
+			var blen: float = 0.75 if p.t == "cannon" else 0.5
+			if p.t == "missile":
+				draw_rect(Rect2(x + .05, y + .25, .4, .25), Color("2e3328"))
+				for k in 3:
+					draw_circle(Vector2(x + .13 + k * .12, y + .42), .04, Color("c83020"))
+			else:
+				draw_line(cc, cc + Vector2.from_angle(aim) * blen, INK, 0.16 if p.t == "cannon" else 0.09)
+				draw_circle(cc, .17 if p.t == "cannon" else .13, Color("2e3134"))
+				if p.get("flash", 0.0) > 0.0:
+					draw_circle(cc + Vector2.from_angle(aim) * (blen + .12), .14, Color(1, .85, .4, .9))
 		"smelter":
 			draw_rect(Rect2(x + .1, y + .08, .3, .2), Color("2a1e16"))
 			draw_rect(Rect2(x + .16, y + .12, .18, .1), Color(1, .5 + .2 * sin(t * 3.0), .15, .9))

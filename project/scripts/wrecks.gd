@@ -5,7 +5,12 @@ extends Node2D
 ## Drawn in metres under the PPM-scaled world root.
 
 const INK := Color("1a110b")
-const SALVAGE_POOL := {"field": ["frame", "wheel", "plate", "armor", "engine", "cargo", "wedge"]}
+const SALVAGE_POOL := {
+	"field": ["frame", "wheel", "plate", "armor", "engine", "cargo", "wedge"],
+	"raider": ["wheel", "wheel", "frame", "armor", "turret", "plate"],
+	"outpost": ["cannon", "missile", "armor", "engine", "turret", "battery", "winch"],
+}
+const PART_CHANCE := {"field": 0.07, "raider": 0.1, "outpost": 0.55}
 const SALVAGE_TIME := 1.8
 
 var list: Array = []   # {x, y, kind, parts: [{t, stars}], mats: {}}
@@ -24,8 +29,10 @@ func make_wreck(x: float, kind: String, n: int) -> Dictionary:
 	if r.call(2) < 0.4:
 		mats["copper"] = 1 + int(floor(r.call(3) * n * 0.7))
 	var parts := []
-	if r.call(5) < 0.07:
-		var pool: Array = SALVAGE_POOL["field"]
+	if kind == "outpost" and r.call(4) < 0.5:
+		mats["gold"] = 1
+	if r.call(5) < PART_CHANCE.get(kind, 0.08):
+		var pool: Array = SALVAGE_POOL.get(kind, SALVAGE_POOL["field"])
 		parts.append({"t": pool[int(r.call(6) * pool.size()) % pool.size()], "stars": 1 + int(floor(r.call(7) * r.call(8) * 3.0))})
 	return {"x": x, "y": null, "kind": kind, "parts": parts, "mats": mats}
 
