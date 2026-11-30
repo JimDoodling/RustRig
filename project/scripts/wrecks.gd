@@ -9,8 +9,9 @@ const SALVAGE_POOL := {
 	"field": ["frame", "wheel", "plate", "armor", "engine", "cargo", "wedge"],
 	"raider": ["wheel", "wheel", "frame", "armor", "turret", "plate"],
 	"outpost": ["cannon", "missile", "armor", "engine", "turret", "battery", "winch"],
+	"cache": ["bigwheel", "treadwheel", "thruster", "winch", "radar", "engine", "fueltank", "battery", "cannon"],
 }
-const PART_CHANCE := {"field": 0.07, "raider": 0.1, "outpost": 0.55}
+const PART_CHANCE := {"field": 0.07, "raider": 0.1, "outpost": 0.55, "cache": 0.85}
 const SALVAGE_TIME := 1.8
 
 var list: Array = []   # {x, y, kind, parts: [{t, stars}], mats: {}}

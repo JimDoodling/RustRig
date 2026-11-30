@@ -24,9 +24,12 @@ const DEFS := {
 	"turret":   {"name": "Turret",    "mass": 90.0,  "hp": 10.0, "cost": {"iron": 6, "copper": 4},  "color": Color("4a4f52"), "weapon": true},
 	"cannon":   {"name": "Cannon",    "mass": 220.0, "hp": 14.0, "cost": {"iron": 10, "copper": 4}, "color": Color("3e4245"), "weapon": true},
 	"missile":  {"name": "Missile pod","mass": 160.0,"hp": 10.0, "cost": {"iron": 8, "copper": 6},  "color": Color("4a5040"), "weapon": true},
+	"radar":    {"name": "Radar",     "mass": 60.0,  "hp": 6.0,  "cost": {"iron": 5, "copper": 4},  "color": Color("3a4a50"), "radar": 600.0},
+	"radar2":   {"name": "Long radar","mass": 140.0, "hp": 8.0,  "cost": {"iron": 10, "copper": 8, "gold": 2}, "color": Color("34465a"), "radar": 2000.0},
+	"gpr":      {"name": "Ground radar","mass": 160.0,"hp": 8.0, "cost": {"iron": 30, "copper": 20, "gold": 6}, "color": Color("4a3a5a"), "gpr": 14.0},
 	"winch":    {"name": "Winch",     "mass": 65.0,  "hp": 10.0, "cost": {"iron": 8, "copper": 4},  "color": Color("8a6a3a"), "winch": true},
 }
-const BUILD_LIST := ["frame", "plate", "wedge", "armor", "wheel", "bigwheel", "treadwheel", "engine", "fueltank", "cargo", "smelter", "dronebay", "battery", "winch", "piston", "thruster", "rotor", "hover", "turret", "cannon", "missile"]
+const BUILD_LIST := ["frame", "plate", "wedge", "armor", "wheel", "bigwheel", "treadwheel", "engine", "fueltank", "cargo", "smelter", "dronebay", "battery", "winch", "piston", "thruster", "rotor", "hover", "turret", "cannon", "missile", "radar", "radar2", "gpr"]
 
 static func starter() -> Array:
 	var p := []

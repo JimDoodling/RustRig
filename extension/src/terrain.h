@@ -50,6 +50,10 @@ public:
 	void place(float x, float y, float r, int m);
 	void reveal(float x, float y, float r);
 	bool cell_visible(int gx, int gy);
+	// terrain director: ridge walls of height H starting at x; hidden caverns carved into the rock
+	void add_gate(float x, float H);
+	void add_cavity(float x, float cy, float rx, float ry);
+	float base_surface(float x) const { return raw_surface(x); }
 	float deepest_reveal(int cx); // debug: max depth below surface of any revealed cell in a chunk
 
 	// visual mesh for one chunk: triangles (vertex + color per vertex) and outline segments
@@ -70,6 +74,12 @@ private:
 	std::unordered_map<int, Chunk> chunks_;
 	std::unordered_map<int, std::unordered_map<int, float>> damage_; // gx -> gy -> accumulated dig damage
 	mutable std::unordered_map<int64_t, float> hcache_;
+	struct Gate { float x, H; };
+	struct Cavity { float x, cy, rx, ry; };
+	std::vector<Gate> gates_;
+	std::vector<Cavity> cavities_;
+	float gate_offset(float x) const;
+	void regen_range(float x0, float x1);
 };
 
 // deterministic value noise (same as prototype)

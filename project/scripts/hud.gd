@@ -9,6 +9,7 @@ var bottom := ""
 var toasts: Array = []  # [text, time_left]
 var dump_lines: Array = []
 var labels: Array = []  # [screen pos, text, colour]
+var main_ref = null
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -20,6 +21,7 @@ func toast(t: String) -> void:
 		toasts.pop_front()
 
 func refresh(main, st: Dictionary) -> void:
+	main_ref = main
 	var v: Vector2 = st.get("vel", Vector2.ZERO)
 	var pos: Vector2 = st.get("pos", Vector2.ZERO)
 	lines_left = [
@@ -125,12 +127,96 @@ func _draw() -> void:
 	for i in lines_right.size():
 		draw_string(font, Vector2(size.x - 218, 34 + i * 20), lines_right[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("cdb999") if i == 0 else Color("e8dcc8"))
 	draw_string(font, Vector2(0, size.y - 20), bottom, HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Color("f2e6d0"))
+	if main_ref != null:
+		_minimap(size)
+	# stack labels that would overlap
+	var placed: Array = []
 	for l in labels:
-		draw_string(font, l[0] - Vector2(200, 0), l[1], HORIZONTAL_ALIGNMENT_CENTER, 400, 12, l[2])
+		var p: Vector2 = l[0]
+		var w: float = font.get_string_size(l[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		var moved := true
+		while moved:
+			moved = false
+			for q in placed:
+				if absf(q[0].y - p.y) < 15.0 and absf(q[0].x - p.x) < (q[1] + w) / 2.0 + 8.0:
+					p.y = q[0].y - 16.0
+					moved = true
+		placed.append([p, w])
+		draw_string(font, p - Vector2(200, 0), l[1], HORIZONTAL_ALIGNMENT_CENTER, 400, 12, l[2])
 	if dump_lines.size() > 0:
 		var r := Rect2(size.x / 2 - 230, size.y / 2 - 120, 460, 30 + dump_lines.size() * 24)
 		_panel(r)
 		for i in dump_lines.size():
 			draw_string(font, r.position + Vector2(18, 26 + i * 24), dump_lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14 if i == 0 else 13, AMBER if i == 0 else Color("e8dcc8"))
 	for i in toasts.size():
-		draw_string(font, Vector2(0, 90 + i * 24), toasts[i][0], HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Color(1, 0.85, 0.6, clampf(toasts[i][1], 0, 1)))
+		draw_string(font, Vector2(0, 124 + i * 24), toasts[i][0], HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Color(1, 0.85, 0.6, clampf(toasts[i][1], 0, 1)))
+
+## strip map across the top: terrain profile, outposts and bands (colour = level relative to yours), wrecks,
+## ridges and enemies. Without radar you only see 120 m; radar extends it to 600 m, long radar to 2000 m.
+func _minimap(size: Vector2) -> void:
+	var m = main_ref
+	var mw: float = minf(640.0, size.x - 640.0)
+	if mw < 240.0:
+		return
+	var mh := 74.0
+	var mx: float = size.x / 2 - mw / 2
+	var my := 14.0
+	var ref: Vector2 = m.ref_pos
+	var rr: float = m.radar_range()
+	var vis: float = maxf(120.0, rr)
+	var x0: float = ref.x - 120.0
+	var x1: float = ref.x + maxf(420.0, minf(rr, 2000.0))
+	var kx: float = mw / (x1 - x0)
+	var cy: float = my + mh * 0.45
+	var MX := func(x: float) -> float: return mx + (x - x0) * kx
+	var MY := func(y: float) -> float: return clampf(cy - (y - ref.y) * 1.0, my + 4, my + mh - 4)
+	var seen := func(x: float) -> bool: return absf(x - ref.x) <= vis
+	draw_rect(Rect2(mx - 6, my - 4, mw + 12, mh + 8), Color(0.06, 0.05, 0.04, 0.8))
+	draw_rect(Rect2(mx - 6, my - 4, mw + 12, mh + 8), Color("5fc8ff") if rr > 0 else Color(AMBER, 0.6), false, 1.0)
+	var pts := PackedVector2Array()
+	for px in range(0, int(mw) + 1, 4):
+		pts.append(Vector2(mx + px, MY.call(m.sim.surface_height(x0 + px / kx))))
+	draw_polyline(pts, Color(1, 0.7, 0.28, 0.8), 1.2)
+	if rr <= 0.0:
+		draw_rect(Rect2(MX.call(ref.x + 120.0), my, mx + mw - MX.call(ref.x + 120.0), mh), Color(0, 0, 0, 0.4))
+	var font := ThemeDB.fallback_font
+	for g in m.gates:
+		if g.x > x0 and g.x < x1 and seen.call(g.x):
+			draw_rect(Rect2(MX.call(g.x) - 1, MY.call(m.sim.surface_height(g.x + 2)) - 2, 3, 6), Color("e0d040"))
+	for w in m.wrecks.list:
+		if Wrecks.has_loot(w) and w.x > x0 and w.x < x1 and seen.call(w.x):
+			draw_rect(Rect2(MX.call(w.x) - 2, MY.call(m.sim.surface_height(w.x)) - 3, 4, 3), Color("ffd080"))
+	for o in m.combat.outposts:
+		if o.x < x0 or o.x > x1:
+			continue
+		var can: bool = (m.gpr_range() > 0.0 and absf(o.x - ref.x) < 300.0) or (o.alerted and absf(o.x - ref.x) < 40.0) if o.hidden else seen.call(o.x)
+		if not can:
+			continue
+		var ox: float = MX.call(o.x)
+		var oy: float = MY.call(o.gy if o.hidden else m.sim.surface_height(o.x))
+		if o.dead:
+			draw_string(font, Vector2(ox - 4, oy), "x", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("888888"))
+			continue
+		var lv: int = Combat.outpost_level(o)
+		var c: Color = m.combat.rel_color(lv)
+		draw_rect(Rect2(ox - 4, oy - 12, 8, 12), c)
+		draw_rect(Rect2(ox - 1, oy - 17, 2, 5), c)
+		draw_string(font, Vector2(ox - 20, my + 12), "LV%d%s" % [lv, "v" if o.hidden else ""], HORIZONTAL_ALIGNMENT_CENTER, 40, 10, c)
+	for b in m.combat.bands:
+		if b.state != "roam" or b.x < x0 or b.x > x1 or not seen.call(b.x):
+			continue
+		var lv: int = Combat.band_level(b)
+		var c: Color = m.combat.rel_color(lv)
+		var bx: float = MX.call(b.x)
+		var by: float = MY.call(m.sim.surface_height(b.x))
+		for i in mini(4, b.n):
+			draw_rect(Rect2(bx - 6 + i * 3, by - 5, 2, 3), c)
+		draw_string(font, Vector2(bx - 15, by - 8), "B%d" % lv, HORIZONTAL_ALIGNMENT_CENTER, 30, 9, c)
+	for r in m.combat.raiders:
+		draw_rect(Rect2(MX.call(r.pos.x) - 3, MY.call(r.pos.y) - 5, 6, 4), Color("ff7040"))
+	for d in m.combat.drones:
+		draw_circle(Vector2(MX.call(d.pos.x), MY.call(d.pos.y) - 2), 2.2, Color("ff4030"))
+	var ds: Dictionary = m.sim.drone_state()
+	if not ds.is_empty():
+		draw_rect(Rect2(MX.call(ds.pos.x) - 2, MY.call(ds.pos.y) - 2, 4, 4), Color("d9a520"))
+	draw_rect(Rect2(MX.call(ref.x) - 3, MY.call(ref.y) - 3, 6, 6), Color("f2e6d0"))

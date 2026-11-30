@@ -72,6 +72,9 @@ public:
 	void remove_raider(int id);
 	godot::Array raider_states();
 	void explode(godot::Vector2 at, float radius, float impulse);
+	void add_gate(float x, float h) { terrain_.add_gate(x, h); }
+	void add_cavity(godot::Vector2 c, godot::Vector2 r) { terrain_.add_cavity(c.x, c.y, r.x, r.y); }
+	float base_surface_height(float x) const { return terrain_.base_surface(x); }
 private:
 	void destroy_vehicle();
 	void tune_springs();

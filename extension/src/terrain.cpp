@@ -71,11 +71,31 @@ float Terrain::surface_h(float x) const {
 	int64_t key = (int64_t)std::llround(x * 512.0);
 	auto it = hcache_.find(key);
 	if (it != hcache_.end()) return it->second;
-	float h = raw_surface(x);
+	float h = raw_surface(x) + gate_offset(x);
 	if (hcache_.size() > 400000) hcache_.clear();
 	hcache_[key] = h;
 	return h;
 }
+
+// a gate ramps up over 3.5 m, holds its height for 36 m, then eases back down over 34 m (prototype shape)
+float Terrain::gate_offset(float x) const {
+	float o = 0;
+	for (const Gate &g : gates_) {
+		float d = x - g.x; if (d < -3.5f || d > 70) continue;
+		if (d < 0) o += g.H * (float)sm((d + 3.5) / 3.5); else if (d < 36) o += g.H; else o += g.H * (1 - (float)sm((d - 36) / 34));
+	}
+	return o;
+}
+void Terrain::regen_range(float x0, float x1) {
+	hcache_.clear();
+	int c0 = (int)std::floor(x0 / (CW * CELL)) - 1, c1 = (int)std::floor(x1 / (CW * CELL)) + 1;
+	for (int cx = c0; cx <= c1; cx++) {
+		auto it = chunks_.find(cx); if (it == chunks_.end()) continue;
+		Chunk &c = it->second; std::vector<uint8_t> rev = c.rev; gen_chunk(c); c.rev = rev; c.visual_dirty = true; c.body_dirty = true;
+	}
+}
+void Terrain::add_gate(float x, float H) { gates_.push_back({x, H}); regen_range(x - 4, x + 71); }
+void Terrain::add_cavity(float x, float cy, float rx, float ry) { cavities_.push_back({x, cy, rx, ry}); regen_range(x - rx * 1.3f, x + rx * 1.3f); }
 
 struct Rock { double x, y, r, sq, seed; };
 static bool boulder_at(const Terrain &T, long b, Rock &out) {
@@ -127,13 +147,17 @@ void Terrain::gen_cell(int gx, int gy, uint8_t &m, uint8_t &dn) const {
 	for (long b = b0 - 1; b <= b0 + 1; b++) if (boulder_at(*this, b, B)) apply(B);
 	long c0 = (long)std::floor(x / 2);
 	for (long b = c0 - 1; b <= c0 + 1; b++) if (rocklet_at(*this, b, B)) apply(B);
+	for (const Cavity &cv : cavities_) {
+		double dx = (x - cv.x) / cv.rx, dy = (y - cv.cy) / cv.ry, q = dx * dx + dy * dy;
+		if (q < 1.4) dens = std::min(dens, clampd(128 - (1 - q) * 700, 0, 255));
+	}
 	m = (uint8_t)mat; dn = (uint8_t)std::lround(dens);
 }
 
 void Terrain::init(b2WorldId world, int seed) { world_ = world; seed_ = seed; clear(); }
 void Terrain::clear() {
 	for (auto &kv : chunks_) if (kv.second.has_body && b2Body_IsValid(kv.second.body)) b2DestroyBody(kv.second.body);
-	chunks_.clear(); damage_.clear();
+	chunks_.clear(); damage_.clear(); gates_.clear(); cavities_.clear(); hcache_.clear();
 }
 
 void Terrain::gen_chunk(Chunk &c) {

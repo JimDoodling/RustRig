@@ -55,21 +55,31 @@ func rel_color(lv: int) -> Color:
 	return Color("6fe06f") if r < 0.75 else Color("e0d040") if r < 1.25 else Color("ff9a40") if r < 1.75 else Color("ff4030")
 
 # ---------------- outposts ----------------
-func outpost_for(k: int) -> Dictionary:
+## some sites are dug into the rock 16-26 m down: hidden outposts, found with ground radar or by stumbling in
+func hidden_site(k: int) -> Dictionary:
+	if k < 1 or Wrecks.h1(k, 610) > 0.45:
+		return {}
 	var x: float = 150.0 + k * 300.0 + Wrecks.h1(k, 501) * 120.0
-	var mult: float = 0.55 if k == 0 else 0.55 + Wrecks.h1(k, 620) * 0.65 + k * 0.04
-	var hp: float = round((120.0 + k * 35.0) * mult)
-	return {"k": k, "x": x, "gy": sim.surface_height(x), "hp": hp, "max": hp, "dead": false, "prod_t": 3.0, "rprod_t": 5.0,
-		"cool": 1.0, "aim": -1.6, "garrison": [], "cap": clampi(int(round((2.0 + k / 1.5) * mult)), 1, 8),
-		"rcap": clampi(int(round((1.0 + k / 2.0) * mult * 0.8)), 0, 4), "warned": false, "alerted": false, "mult": mult}
+	var cy: float = sim.base_surface_height(x) - (16.0 + Wrecks.h1(k, 611) * 10.0)
+	return {"x": x, "cy": cy, "gy": cy - 3.6}
 
-## outposts sit at fixed places along the route. Sites the prototype puts underground (hidden outposts,
-## found with radar) are skipped until terrain carving for them is ported.
+func outpost_for(k: int) -> Dictionary:
+	var hs := hidden_site(k)
+	var hidden := not hs.is_empty()
+	var x: float = hs.x if hidden else 150.0 + k * 300.0 + Wrecks.h1(k, 501) * 120.0
+	if hidden:
+		sim.add_cavity(Vector2(hs.x, hs.cy), Vector2(13.0, 4.4))
+	var mult: float = (1.2 + Wrecks.h1(k, 620) * 1.4) if hidden else (0.55 if k == 0 else 0.55 + Wrecks.h1(k, 620) * 0.65 + k * 0.04)
+	var hp: float = round((120.0 + k * 35.0) * mult)
+	return {"k": k, "x": x, "gy": hs.gy if hidden else sim.surface_height(x), "hidden": hidden, "leash": 34.0 if hidden else LEASH,
+		"alert_r": 14.0 if hidden else ALERT, "hp": hp, "max": hp, "dead": false, "prod_t": 3.0, "rprod_t": 5.0,
+		"cool": 1.0, "aim": -1.6, "garrison": [], "cap": clampi(int(round((2.0 + k / 1.5) * mult)), 1, 8),
+		"rcap": 0 if hidden else clampi(int(round((1.0 + k / 2.0) * mult * 0.8)), 0, 4), "warned": false, "alerted": false, "mult": mult}
+
+## outposts sit at fixed places along the route, created 400 m ahead of the player
 func ensure_outposts(x: float) -> void:
 	var k1 := int(floor((x + 400.0 - 150.0) / 300.0))
 	for k in range(0, k1 + 1):
-		if k >= 1 and Wrecks.h1(k, 610) <= 0.45:
-			continue
 		var found := false
 		for o in outposts:
 			if o.k == k:
@@ -105,10 +115,11 @@ func _update_outposts(dt: float, ref: Vector2) -> void:
 		if o.dead:
 			continue
 		var dist: float = absf(ref.x - o.x)
-		if not o.warned and ref.x < o.x and o.x - ref.x < 130.0:
+		var d2: float = Vector2(o.x, o.gy).distance_to(ref) if o.hidden else dist
+		if not o.warned and not o.hidden and ref.x < o.x and o.x - ref.x < 130.0:
 			o.warned = true
 			main.hud.toast("Raider outpost LV %d detected %d m ahead" % [outpost_level(o), int(o.x - ref.x)])
-		if dist < ALERT and not o.alerted:
+		if d2 < o.alert_r and not o.alerted:
 			o.alerted = true
 			main.hud.toast("Outpost alerted: drones launching!")
 		o.garrison = o.garrison.filter(func(d): return d.hp > 0.0 and drones.has(d))
@@ -119,7 +130,7 @@ func _update_outposts(dt: float, ref: Vector2) -> void:
 				o.rprod_t = 18.0
 				spawn_raider(o.x + (-3.0 if ref.x < o.x else 3.0), o)
 				main.hud.toast("Raider buggy rolling out!")
-		if o.alerted and dist < LEASH + 20.0:
+		if o.alerted and d2 < o.leash + 20.0:
 			o.prod_t -= dt
 			if o.prod_t <= 0.0 and o.garrison.size() < o.cap:
 				o.prod_t = maxf(6.0, 14.0 - o.k)
@@ -172,10 +183,10 @@ func _update_drones(dt: float, ref: Vector2, ref_vel: Vector2) -> void:
 			d.jink = 0.6 + rng.randf() * 1.2
 			d.j = Vector2((rng.randf() - 0.5) * 6.0, (rng.randf() - 0.5) * 3.0)
 		var home = d.home if d.home != null and not d.home.dead else null
-		var patrol: bool = home != null and Vector2(home.x, home.gy).distance_to(ref) > LEASH
+		var patrol: bool = home != null and Vector2(home.x, home.gy).distance_to(ref) > home.leash
 		var tgt: Vector2
 		if patrol:
-			tgt = Vector2(home.x + sin(d.ph * 0.4 + d.slot) * 10.0, home.gy + 8.0 + sin(d.ph * 0.9) * 1.5)
+			tgt = Vector2(home.x + sin(d.ph * 0.4 + d.slot) * (8.0 if home.hidden else 10.0), home.gy + (3.0 if home.hidden else 8.0) + sin(d.ph * 0.9) * 1.5)
 		else:
 			var sweep: float = sin(d.ph * 0.5) * 9.0 if T.has("bomber") else sin(d.ph * 0.7) * 7.0
 			tgt = Vector2(ref.x + ref_vel.x * 0.8 + sweep + d.j.x, maxf(ref.y, sim.surface_height(ref.x)) + T.alt + sin(d.ph * 1.3) * 1.5 + d.j.y)
@@ -267,6 +278,76 @@ func _update_raiders(dt: float, ref: Vector2) -> void:
 				for k in 2:
 					var a: float = r.aim + (rng.randf() - 0.5) * 0.12
 					_shoot(gun + Vector2.from_angle(a) * 0.5, Vector2.from_angle(a) * 22.0, 1.4, false, 1.0)
+
+# ---------------- raider bands ----------------
+## bands roam the world on their own, engage when they spot you and retreat when beaten (prototype logic)
+var bands: Array = []
+var band_next_x := 480.0
+
+static func band_level(b: Dictionary) -> int:
+	return level_of((b.n * 1.6 + b.nd * 0.8) * 1.5, b.n * 16.0 + b.nd * 10.0)
+
+func ensure_bands(x: float) -> void:
+	while band_next_x < x + 900.0:
+		var k: int = bands.size()
+		var tgt: float = player_level() * ((0.55 + Wrecks.h1(k, 801) * 0.3) if k == 0 else (0.45 + Wrecks.h1(k, 801) * 1.0))
+		var n := 1
+		while n < 6 and band_level({"n": n + 1, "nd": int(round((n + 1) * 0.4))}) <= tgt:
+			n += 1
+		var nd: int = int(round(n * 0.4 * (0.5 + Wrecks.h1(k, 802))))
+		bands.append({"id": k, "x": band_next_x, "a": band_next_x - 140.0, "b": band_next_x + 180.0, "dir": -1.0 if Wrecks.h1(k, 803) < 0.5 else 1.0,
+			"spd": 2.0 + Wrecks.h1(k, 804) * 2.0, "n": mini(6, n), "nd": mini(5, nd), "state": "roam", "members": [], "start": 0, "fleeing": false})
+		band_next_x += 380.0 + Wrecks.h1(k, 805) * 520.0
+
+func _update_bands(dt: float, ref: Vector2) -> void:
+	ensure_bands(ref.x)
+	for b in bands:
+		if b.state == "dead":
+			continue
+		if b.state == "roam":
+			b.x += b.dir * b.spd * dt
+			if b.x < b.a or b.x > b.b:
+				b.dir *= -1.0
+			if absf(b.x - ref.x) < 60.0 and b.n + b.nd > 0:
+				b.state = "engaged"
+				b.members = []
+				b.start = b.n + b.nd
+				var side: float = signf(b.x - ref.x) if b.x != ref.x else 1.0
+				var sx: float = ref.x + side * maxf(45.0, absf(b.x - ref.x))
+				for i in b.n:
+					var r := spawn_raider(sx + side * i * 3.2, null)
+					r["band"] = b
+					b.members.append(r)
+				for i in b.nd:
+					var d := make_drone("bomber" if i % 3 == 2 else "scout", Vector2(sx + side * i * 2.0, sim.surface_height(sx) + 9.0 + i))
+					d["band"] = b
+					drones.append(d)
+					b.members.append(d)
+				main.hud.toast("Raider band spotted: LV %d (%d buggies, %d drones)" % [band_level(b), b.n, b.nd])
+		elif b.state == "engaged":
+			b.members = b.members.filter(func(m): return raiders.has(m) or drones.has(m))
+			var alive: int = b.members.size()
+			if alive == 0:
+				b.state = "dead"
+				main.hud.toast("Raider band wiped out")
+				continue
+			if not b.fleeing and float(alive) / b.start < 0.45:
+				b.fleeing = true
+				for m in b.members:
+					m.flee = true
+				main.hud.toast("Raiders are retreating!")
+			if b.members.all(func(m): return absf(m.pos.x - ref.x) > 110.0):
+				b.n = b.members.filter(func(m): return raiders.has(m)).size()
+				b.nd = b.members.size() - b.n
+				for m in b.members:
+					if raiders.has(m):
+						kill_raider(m, false)
+					else:
+						drones.erase(m)
+				b.members = []
+				b.state = "roam"
+				b.fleeing = false
+				b.x = ref.x + (signf(b.x - ref.x) if b.x != ref.x else 1.0) * 130.0
 
 # ---------------- rig weapons ----------------
 func _targets() -> Array:
@@ -400,6 +481,7 @@ func explode(at: Vector2, R: float, o: Dictionary = {}) -> void:
 func update(dt: float, ref: Vector2, ref_vel: Vector2, st: Dictionary) -> void:
 	t += dt
 	_update_outposts(dt, ref)
+	_update_bands(dt, ref)
 	_update_weapons(dt, st)
 	_update_drones(dt, ref, ref_vel)
 	_update_raiders(dt, ref)
@@ -434,7 +516,15 @@ func _bar(at: Vector2, w: float, frac: float, col: Color) -> void:
 	draw_rect(Rect2(at.x - w / 2, at.y, w, 0.16), Color(0, 0, 0, 0.6))
 	draw_rect(Rect2(at.x - w / 2, at.y, w * clampf(frac, 0, 1), 0.16), col)
 
+func outpost_known(o: Dictionary) -> bool:
+	if not o.hidden:
+		return true
+	var ref: Vector2 = main.ref_pos
+	return o.alerted or (main.gpr_range() > 0.0 and absf(o.x - ref.x) < 300.0) or Vector2(o.x, o.gy).distance_to(ref) < 16.0
+
 func _draw_outpost(o: Dictionary) -> void:
+	if not outpost_known(o):
+		return
 	var x: float = o.x
 	var y: float = o.gy
 	var dark := Color("2a2220") if o.dead else Color("4a3a32")

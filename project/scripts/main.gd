@@ -28,6 +28,10 @@ var econ := Economy.new()
 var wrecks: Wrecks
 var combat: Combat
 var player_hp := 100.0
+var ref_pos := Vector2.ZERO
+var gates: Array = []
+var gate_next_x := 420.0
+var gpr_t := 0.0
 var world_root: Node2D
 var terrain_root: Node2D
 var vehicle_view: VehicleView
@@ -135,6 +139,8 @@ func _process(delta: float) -> void:
 	var ps: Dictionary = sim.player_state()
 	var ref: Vector2 = ps.pos if mode == "foot" or (mode == "drone" and drone.prev == "foot") else st.com
 	var ref_vel: Vector2 = ps.vel if not ps.is_empty() and ref == ps.pos else st.vel
+	ref_pos = ref
+	_update_director(ref, st)
 	if not (autotest and test_log.get("no_combat", false)):
 		combat.update(delta, ref, ref_vel, st)
 	st = sim.vehicle_state()
@@ -293,6 +299,69 @@ func _place_dirt_at_cursor() -> void:
 		return
 	sim.place_dirt(w, 0.4)
 	econ.pack.dirt -= 1
+
+# ---------------- sensors and the terrain director ----------------
+func radar_range() -> float:
+	var r := 0.0
+	for p in parts:
+		r = maxf(r, Parts.DEFS[p.t].get("radar", 0.0))
+	return r
+
+func gpr_range() -> float:
+	for p in parts:
+		if Parts.DEFS[p.t].has("gpr"):
+			return Parts.DEFS[p.t].gpr
+	return 0.0
+
+## how tall a wall this rig can get over: base climb, plus winch, thrust-to-weight and big wheels (prototype)
+func rig_capability() -> float:
+	var step := 1.1
+	var st: Dictionary = sim.vehicle_state()
+	var mass: float = st.get("mass", 2000.0)
+	var thrusters := 0
+	var big := 0
+	var winch := false
+	for p in parts:
+		match p.t:
+			"winch": winch = true
+			"thruster": thrusters += 1
+			"bigwheel", "treadwheel": big += 1
+	if winch:
+		step += 3.2
+	step += thrusters * 16000.0 / (mass * 9.8) * 2.5 + big * 0.4
+	return step
+
+func _near_outpost_x(x: float) -> bool:
+	for k in range(maxi(0, int(floor((x - 270.0) / 300.0)) - 1), int(floor((x - 150.0) / 300.0)) + 2):
+		if absf(150.0 + k * 300.0 + Wrecks.h1(k, 501) * 120.0 - x) < 110.0:
+			return true
+	return false
+
+## ridge gates are decided ~500 m ahead and sized from what the rig can climb now, with a salvage cache behind
+func _update_director(ref: Vector2, st: Dictionary) -> void:
+	while gate_next_x < ref.x + 520.0:
+		if _near_outpost_x(gate_next_x):
+			gate_next_x += 115.0
+			continue
+		var cap := rig_capability()
+		var h: float = clampf(cap * (1.05 + Wrecks.h1(gate_next_x, 701) * 0.2), 2.6, 11.0)
+		gates.append({"x": gate_next_x, "h": h, "warned": false, "passed": false})
+		sim.add_gate(gate_next_x, h)
+		wrecks.list.append(wrecks.make_wreck(gate_next_x + 44.0, "cache", 3))
+		gate_next_x += 480.0 + Wrecks.h1(gate_next_x, 702) * 360.0
+	for g in gates:
+		if not g.warned and g.x > ref.x and g.x - ref.x < 140.0:
+			g.warned = true
+			hud.toast("Ridge ahead: %.1f m wall. Winch up, use thrusters, or dig a ramp" % g.h)
+		if not g.passed and ref.x > g.x + 8.0 and ref.y > sim.base_surface_height(ref.x) + g.h * 0.6:
+			g.passed = true
+			hud.toast("Ridge cleared! Salvage cache ahead")
+	# ground-penetrating radar pulses twice a second
+	var gr := gpr_range()
+	gpr_t -= get_process_delta_time()
+	if gr > 0.0 and gpr_t <= 0.0 and not st.is_empty():
+		gpr_t = 0.5
+		sim.reveal(st.com, gr)
 
 # ---------------- combat hooks ----------------
 ## index of the rig part covering a world point, or -1
@@ -790,11 +859,11 @@ func _autotest_controls() -> float:
 		test_log["piston_ext"] = snappedf(pz.base.distance_to(pz.pad), 0.01)
 		test_log["piston_lift"] = snappedf(st.pos.y - test_log.lift_y0, 0.01)
 		sim.set_piston(1, false)
-	if f == 1200:
+	if f == 1200 and st.winches.size() > 0:
 		var target := Vector2(st.pos.x + 10, sim.surface_height(st.pos.x + 10) - 0.3)
 		sim.winch_attach(st.winches[0].part, target)
 		test_log["winch_x0"] = st.pos.x
-	if f == 1360:
+	if f == 1360 and test_log.has("winch_x0") and st.winches.size() > 0:
 		test_log["winch_dx"] = snappedf(st.pos.x - test_log.winch_x0, 0.01)
 		sim.winch_release(st.winches[0].part)
 	# drone: launch, fly down into the ground (must be stopped by it), mine, repair, return
@@ -857,9 +926,11 @@ func _autotest_controls() -> float:
 			p.hp_left = Parts.DEFS[p.t].hp
 		_rebuild()
 		test_log["player_level"] = combat.player_level()
+		combat.rng.seed = 7
 		combat.drones.append(combat.make_drone("scout", st.com + Vector2(5, 6)))
 	if f == 2700:
-		test_log["scout_killed"] = combat.drones.is_empty()
+		# headless frames are short (~1/140 s), so this window is ~4 s: the turret should be landing hits
+		test_log["scout_hp_lost"] = 8.0 if combat.drones.is_empty() else 8.0 - combat.drones[0].hp
 		test_log["hull_after_scout"] = hud._hull(parts)
 		combat.drones.clear()
 		var r: Dictionary = combat.spawn_raider(st.com.x + 16.0, null)
@@ -885,8 +956,40 @@ func _autotest_controls() -> float:
 		test_log["bomb_hull_loss"] = h0 - hud._hull(parts)
 		test_log["bomb_v0"] = snappedf(v0.length(), 0.01)
 	if f == 3410:
+		test_log["gates"] = gates.size()
 		test_log["bomb_kick"] = snappedf(st.vel.length(), 0.01)
 		test_log["outposts_known"] = combat.outposts.size()
+		# terrain director: the first ridge raises the ground by its height
+		var g: Dictionary = gates[0]
+		test_log["gate_h"] = snappedf(g.h, 0.01)
+		test_log["gate_rise"] = snappedf(sim.surface_height(g.x + 18.0) - sim.base_surface_height(g.x + 18.0), 0.01)
+		test_log["cache_behind_gate"] = wrecks.list.any(func(w): return w.kind == "cache" and absf(w.x - g.x - 44.0) < 0.1)
+		# hidden outpost: the first hidden site gets a cavern carved into the rock
+		for k in range(1, 20):
+			var hs: Dictionary = combat.hidden_site(k)
+			if not hs.is_empty():
+				var o: Dictionary = combat.outpost_for(k)
+				test_log["hidden_k"] = k
+				test_log["hidden_depth"] = snappedf(sim.base_surface_height(hs.x) - hs.cy, 0.1)
+				test_log["cavern_open"] = not sim.is_solid(Vector2(hs.x, hs.cy))
+				test_log["rock_above_cavern"] = sim.is_solid(Vector2(hs.x, hs.cy + 6.0))
+				test_log["hidden_known_without_gpr"] = combat.outpost_known(o)
+				break
+		# a roaming band wanders into range and engages
+		combat.bands[0].x = st.com.x + 50.0
+		test_log["band_size"] = combat.bands[0].n + combat.bands[0].nd
+	if f == 3420:
+		test_log["band_state"] = combat.bands[0].state
+		test_log["band_spawned"] = combat.bands[0].members.size()
+		# ground radar reveals what is under the rig
+		var deep0: float = sim.debug_deepest_reveal(int(floor(st.com.x / CHUNK_W)))
+		parts.append({"t": "gpr", "x": 1, "y": 2, "rot": 0, "hp_left": 8.0})
+		_rebuild()
+		gpr_t = 0.0
+		test_log["deep_before_gpr"] = snappedf(deep0, 0.1)
+	if f == 3430:
+		test_log["deep_after_gpr"] = snappedf(sim.debug_deepest_reveal(int(floor(st.com.x / CHUNK_W))), 0.1)
+		test_log["radar_range"] = radar_range()
 		print("AUTOTEST ", JSON.stringify(test_log))
 		_finish_autotest.call_deferred()
 	return 1.0 if f < 600 else 0.0

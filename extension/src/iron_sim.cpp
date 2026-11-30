@@ -491,6 +491,9 @@ void IronSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("remove_raider", "id"), &IronSim::remove_raider);
 	ClassDB::bind_method(D_METHOD("raider_states"), &IronSim::raider_states);
 	ClassDB::bind_method(D_METHOD("explode", "at", "radius", "impulse"), &IronSim::explode);
+	ClassDB::bind_method(D_METHOD("add_gate", "x", "height"), &IronSim::add_gate);
+	ClassDB::bind_method(D_METHOD("add_cavity", "center", "radii"), &IronSim::add_cavity);
+	ClassDB::bind_method(D_METHOD("base_surface_height", "x"), &IronSim::base_surface_height);
 }
 
 } // namespace iron
