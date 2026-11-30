@@ -6,6 +6,8 @@ const DEFS := {
 	"frame":    {"name": "Frame",     "mass": 60.0,  "hp": 8.0,  "cost": {"iron": 5},              "color": Color("7d858a")},
 	"plate":    {"name": "Light plate","mass": 25.0, "hp": 5.0,  "cost": {"iron": 3},              "color": Color("8d959a"), "shape": "half"},
 	"wedge":    {"name": "Wedge",     "mass": 40.0,  "hp": 8.0,  "cost": {"iron": 5},              "color": Color("7d858a"), "shape": "wedge", "rotates": true},
+	"armorwedge":{"name": "Armor wedge","mass": 90.0, "hp": 14.0, "cost": {"iron": 3},              "color": Color("565d62"), "shape": "wedge", "rotates": true},
+	"ladder":   {"name": "Ladder",    "mass": 12.0,  "hp": 4.0,  "cost": {"iron": 1},              "color": Color("6a5a40")},
 	"armor":    {"name": "Armor",     "mass": 170.0, "hp": 24.0, "cost": {"iron": 13},             "color": Color("565d62")},
 	"cockpit":  {"name": "Cockpit",   "mass": 150.0, "hp": 999.0, "cost": {},                      "color": Color("c27a2e")},
 	"engine":   {"name": "Engine",    "mass": 260.0, "hp": 12.0, "cost": {"iron": 15, "copper": 8},"color": Color("3a3634"), "torque": 4200.0},
@@ -17,6 +19,9 @@ const DEFS := {
 	"rotor":    {"name": "Rotor",     "mass": 90.0,  "hp": 6.0,  "cost": {"iron": 12, "copper": 10},"color": Color("5a6168"), "lift": 11000.0},
 	"hover":    {"name": "Hover pad", "mass": 80.0,  "hp": 7.0,  "cost": {"iron": 10, "copper": 8, "crystal": 1}, "color": Color("3d5a66"), "hover": true},
 	"piston":   {"name": "Piston",    "mass": 70.0,  "hp": 10.0, "cost": {"iron": 10, "copper": 2}, "color": Color("6b6f73"), "piston": true, "rotates": true},
+	"crusher":  {"name": "Crusher",   "mass": 260.0, "hp": 12.0, "cost": {"iron": 7, "copper": 2},  "color": Color("4a4038")},
+	"solar":    {"name": "Solar panel","mass": 40.0, "hp": 4.0,  "cost": {"iron": 2, "copper": 3},  "color": Color("2a3a5a"), "shape": "half"},
+	"drillarm": {"name": "Drill arm", "mass": 380.0, "hp": 14.0, "cost": {"iron": 10, "copper": 5}, "color": Color("d9a520")},
 	"smelter":  {"name": "Smelter",   "mass": 300.0, "hp": 12.0, "cost": {"iron": 8, "copper": 2},  "color": Color("5a3a2a")},
 	"dronebay": {"name": "Drone bay", "mass": 140.0, "hp": 10.0, "cost": {"iron": 6, "copper": 4},  "color": Color("3a4048")},
 	"battery":  {"name": "Battery",   "mass": 120.0, "hp": 8.0,  "cost": {"iron": 3, "copper": 5},  "color": Color("3a5a3a")},
@@ -29,7 +34,7 @@ const DEFS := {
 	"gpr":      {"name": "Ground radar","mass": 160.0,"hp": 8.0, "cost": {"iron": 30, "copper": 20, "gold": 6}, "color": Color("4a3a5a"), "gpr": 14.0},
 	"winch":    {"name": "Winch",     "mass": 65.0,  "hp": 10.0, "cost": {"iron": 8, "copper": 4},  "color": Color("8a6a3a"), "winch": true},
 }
-const BUILD_LIST := ["frame", "plate", "wedge", "armor", "wheel", "bigwheel", "treadwheel", "engine", "fueltank", "cargo", "smelter", "dronebay", "battery", "winch", "piston", "thruster", "rotor", "hover", "turret", "cannon", "missile", "radar", "radar2", "gpr"]
+const BUILD_LIST := ["frame", "plate", "wedge", "armor", "armorwedge", "ladder", "wheel", "bigwheel", "treadwheel", "engine", "fueltank", "cargo", "smelter", "crusher", "solar", "drillarm", "dronebay", "battery", "winch", "piston", "thruster", "rotor", "hover", "turret", "cannon", "missile", "radar", "radar2", "gpr"]
 
 static func starter() -> Array:
 	var p := []

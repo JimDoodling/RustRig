@@ -97,6 +97,7 @@ void IronSim::build_vehicle(Array parts, Vector2 pos, float angle) {
 		} else if (p.shape == "half") { poly = b2MakeOffsetBox(.25f, .125f, {c.x, c.y - .125f}, b2Rot_identity); area = .125f; }
 		else poly = b2MakeOffsetBox(.25f, .25f, c, b2Rot_identity);
 		sd.density = p.mass / area; sd.userData = (void *)(intptr_t)(i + 1);
+		sd.isSensor = p.type == "ladder"; // ladders carry mass but nothing collides with them; the driver climbs them
 		parts_[i].shape_id = b2CreatePolygonShape(chassis_, &sd, &poly); parts_[i].area = area;
 		if (p.winch) {
 			WinchRec w; w.part = (int)i;
@@ -364,7 +365,8 @@ void IronSim::player_substep(float dt) {
 	for (float ox : {-.2f, 0.f, .2f}) if (ray_down({p.x + ox, p.y - .7f}, .25f, CAT_TERRAIN | CAT_VEHICLE, fr)) p_grounded_ = true;
 	p_jump_cool_ -= dt;
 	float vx = v.x + (p_move_ * 5.2f - v.x) * (p_grounded_ ? .35f : .1f), vy = v.y;
-	if (p_jump_ && p_grounded_ && p_jump_cool_ <= 0) { vy = 6.8f; p_jump_cool_ = .3f; }
+	if (p_climb_on_) { vy = p_climb_ * 3.2f; }
+	else if (p_jump_ && p_grounded_ && p_jump_cool_ <= 0) { vy = 6.8f; p_jump_cool_ = .3f; }
 	else if (p_jet_ && !p_grounded_ && p_jet_fuel_ > 0) { vy = std::min(vy + 22 * dt, 4.5f); p_jet_fuel_ -= dt; }
 	if (p_grounded_) p_jet_fuel_ = std::min(1.4f, p_jet_fuel_ + dt * .9f);
 	b2Body_SetLinearVelocity(player_, {vx, vy});
@@ -480,6 +482,7 @@ void IronSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("remove_player"), &IronSim::remove_player);
 	ClassDB::bind_method(D_METHOD("set_player_input", "move", "jump", "jet"), &IronSim::set_player_input);
 	ClassDB::bind_method(D_METHOD("player_state"), &IronSim::player_state);
+	ClassDB::bind_method(D_METHOD("set_player_climb", "on_ladder", "climb"), &IronSim::set_player_climb);
 	ClassDB::bind_method(D_METHOD("spawn_drone", "at"), &IronSim::spawn_drone);
 	ClassDB::bind_method(D_METHOD("remove_drone"), &IronSim::remove_drone);
 	ClassDB::bind_method(D_METHOD("set_drone_velocity", "want"), &IronSim::set_drone_velocity);

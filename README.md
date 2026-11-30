@@ -64,6 +64,7 @@ GODOT=/path/to/Godot_v4.4.1-stable_linux.x86_64 ./run_tests.sh
 - hidden outposts carved 16-26 m into the rock, roaming raider bands that engage, retreat when beaten and regroup,
 - radar (600 m), long radar (2000 m) and ground-penetrating radar (reveals 14 m around the rig),
 - a minimap strip with terrain, outposts and bands coloured by level relative to yours, wrecks, ridges and enemies,
+- drill arm (F, rearmost part only: swings out and sinks a shaft up to 30 m, feeding cargo), ladder (climb with W/S), crusher (doubles smelter output), solar panel, armoured wedge,
 - the workshop (C): field forge, Pickaxe Mk II, mining laser, charges, repair all, drone laser Mk II,
 - on foot: 1 pickaxe / 2 rifle, G throws an explosive charge,
 - command mode (Z): time slows to 0.3x and the camera pulls back; drag to select combat drones, right-click to attack, escort or move; N builds a combat drone, X deploys a turret,
@@ -71,7 +72,6 @@ GODOT=/path/to/Godot_v4.4.1-stable_linux.x86_64 ./run_tests.sh
 
 **Still in the prototype only, next to port:**
 
-- drill arm, crusher, solar panel, armoured wedge, ladder,
 - the winch's arc aim,
 - loading the full 999-part catalog from `rig-design/content/`.
 

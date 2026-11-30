@@ -58,6 +58,7 @@ public:
 	void remove_player();
 	void set_player_input(float move, bool jump, bool jet);
 	godot::Dictionary player_state();
+	void set_player_climb(bool on, float climb) { p_climb_on_ = on; p_climb_ = climb; }
 	// mining drone
 	void spawn_drone(godot::Vector2 at);
 	void remove_drone();
@@ -99,7 +100,7 @@ private:
 	void raider_substep(RaiderRec &r);
 	void apply_cargo_mass();
 	b2BodyId player_ = b2_nullBodyId; bool has_player_ = false;
-	float p_move_ = 0, p_jet_fuel_ = 1.4f, p_jump_cool_ = 0; bool p_jump_ = false, p_jet_ = false, p_grounded_ = false;
+	float p_move_ = 0, p_jet_fuel_ = 1.4f, p_jump_cool_ = 0; bool p_climb_on_ = false; float p_climb_ = 0; bool p_jump_ = false, p_jet_ = false, p_grounded_ = false;
 };
 
 } // namespace iron

@@ -38,7 +38,7 @@ static func ore_count(d: Dictionary) -> int:
 
 ## rig capabilities derived from its part list
 func update_stats(parts: Array) -> void:
-	var s := {"engines": 0, "smelters": 0, "bays": 0, "batteries": 0, "tanks": 0, "cargo_bays": 0}
+	var s := {"engines": 0, "smelters": 0, "bays": 0, "batteries": 0, "tanks": 0, "cargo_bays": 0, "crushers": 0, "solar": 0}
 	for p in parts:
 		match p.t:
 			"engine": s.engines += 1
@@ -47,6 +47,8 @@ func update_stats(parts: Array) -> void:
 			"battery": s.batteries += 1
 			"fueltank": s.tanks += 1
 			"cargo": s.cargo_bays += 1
+			"crusher": s.crushers += 1
+			"solar": s.solar += 1
 	s["cap"] = 20 + 40 * s.cargo_bays
 	s["fuel_max"] = 100.0 + 60.0 * s.tanks
 	stats = s
@@ -102,6 +104,7 @@ func tick(dt: float, throttling: bool) -> Array:
 	var msgs := []
 	if throttling:
 		fuel = maxf(0.0, fuel - dt * 0.16 * stats.get("engines", 0))
+	fuel = minf(stats.get("fuel_max", 100.0), fuel + dt * 0.12 * stats.get("solar", 0))
 	if fuel < stats.get("fuel_max", 100.0) - 15.0 and cargo.coal > 0:
 		cargo.coal -= 1
 		fuel = minf(stats.fuel_max, fuel + FUEL_PER_COAL)
@@ -110,14 +113,15 @@ func tick(dt: float, throttling: bool) -> Array:
 	smelt_t += dt * stats.get("smelters", 0)
 	if smelt_t > SMELT_TIME:
 		smelt_t = 0.0
+		var yld: int = 1 + (1 if stats.get("crushers", 0) > 0 else 0)
 		if cargo.iron_ore > 0:
 			cargo.iron_ore -= 1
-			cargo.iron += 1
-			msgs.append("Smelter: +1 iron plate")
+			cargo.iron += yld
+			msgs.append("Smelter: +%d iron plate" % yld)
 		elif cargo.copper_ore > 0:
 			cargo.copper_ore -= 1
-			cargo.copper += 1
-			msgs.append("Smelter: +1 copper plate")
+			cargo.copper += yld
+			msgs.append("Smelter: +%d copper plate" % yld)
 	return msgs
 
 func affordable(cost: Dictionary) -> bool:

@@ -39,6 +39,8 @@ var drone_tier := 3.0
 var drone_power := 8.0
 var cmd_on := false
 var cmd_drag = null         # screen-space drag start
+const ARM_REACH := 2.4
+const SHAFT_MAX := 30.0
 var gates: Array = []
 var gate_next_x := 420.0
 var gpr_t := 0.0
@@ -155,6 +157,10 @@ func _process(delta: float) -> void:
 	_update_director(ref, st)
 	if not (autotest and test_log.get("no_combat", false)):
 		combat.update(delta, ref, ref_vel, st)
+	_update_drills(delta, st)
+	if mode == "foot" and not cmd_on:
+		var on_ladder: bool = _ladder_at(ps.pos) or _ladder_at(ps.pos + Vector2(0, -0.6))
+		sim.set_player_climb(on_ladder, test_log.get("climb", 0.0) if autotest else _key(KEY_W) - _key(KEY_S))
 	st = sim.vehicle_state()
 	if not ps.is_empty():
 		player_hp = minf(100.0, player_hp + delta * 2.0)
@@ -249,6 +255,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				if mode != "build":
 					craft_open = true
 					dump_open = false
+			KEY_F:
+				if mode == "drive":
+					_toggle_drill()
 			KEY_Z:
 				if mode == "drive" or mode == "foot":
 					_toggle_command()
@@ -507,6 +516,67 @@ func _fire_rifle() -> void:
 	var pp: Vector2 = sim.player_state().pos + Vector2(0, 0.35)
 	var d: Vector2 = (mouse_world() - pp).normalized()
 	combat._shoot(pp + d * 0.6, d * 40.0, 1.2, true, 1.0)
+
+# ---------------- drill arm and ladders ----------------
+func _ladder_at(w: Vector2) -> bool:
+	var st: Dictionary = sim.vehicle_state()
+	if st.is_empty():
+		return false
+	var local: Vector2 = (w - st.pos).rotated(-st.angle)
+	var i := _part_at(int(round(local.x / PG)), int(round(local.y / PG)))
+	return i >= 0 and parts[i].t == "ladder"
+
+func _toggle_drill() -> void:
+	var arms: Array = parts.filter(func(p): return p.t == "drillarm")
+	if arms.is_empty():
+		hud.toast("No drill arm fitted: build one at the very back of the rig (B)")
+		return
+	var on: bool = not arms.any(func(p): return p.get("active", false))
+	for p in arms:
+		p["active"] = on
+	hud.toast("Drill arm deploys behind the rig" if on else "Drill arm retracting")
+
+func arm_tip(st: Dictionary, p: Dictionary) -> Vector2:
+	var e: float = p.get("ext", 0.0)
+	return st.pos + Vector2(p.x * PG - 0.1 - ARM_REACH * e, p.y * PG + 0.15 + 0.35 * e).rotated(st.angle)
+
+## the arm swings out behind the rig and sinks a shaft straight down (up to 30 m), feeding what it cuts into cargo
+func _update_drills(dt: float, st: Dictionary) -> void:
+	if st.is_empty():
+		return
+	for p in parts:
+		if p.t != "drillarm":
+			continue
+		p["ext"] = p.get("ext", 0.0)
+		p["len"] = p.get("len", 0.0)
+		if p.get("active", false):
+			if econ.fuel <= 0.0:
+				p.active = false
+				hud.toast("Out of fuel: drill stopped")
+				continue
+			if p.ext < 1.0:
+				if absf(st.vel.x) < 0.6 or p.ext > 0.0:
+					p.ext = minf(1.0, p.ext + dt * 1.1)
+				continue
+			var t: Vector2 = arm_tip(st, p)
+			var bit := Vector2(t.x, t.y - p.len - 0.4)
+			sim.reveal(bit, 1.7)
+			var got: Dictionary = sim.dig(bit, 0.6, dt * 14.0, p.get("tier", 4.0))
+			got.erase("dirt")
+			if not got.is_empty():
+				var left: Dictionary = econ.add_cargo(got)
+				for k in got:
+					if got[k] - left.get(k, 0) > 0:
+						hud.toast("+%d %s (drill)" % [got[k] - left.get(k, 0), Economy.LABEL[k]])
+			econ.fuel = maxf(0.0, econ.fuel - dt * 0.25)
+			p["spin"] = p.get("spin", 0.0) + dt * 14.0
+			if not sim.is_solid(bit + Vector2(0, -0.2)) and p.len < SHAFT_MAX:
+				p.len = minf(SHAFT_MAX, p.len + dt * 2.2)
+		else:
+			if p.len > 0.0:
+				p.len = maxf(0.0, p.len - dt * 9.0)
+			else:
+				p.ext = maxf(0.0, p.ext - dt * 1.4)
 
 # ---------------- command mode ----------------
 ## time slows to 0.3x and the camera pulls back; drag to select combat drones, right-click to order
@@ -957,6 +1027,8 @@ func _ghost_info(st: Dictionary) -> Dictionary:
 	test.append({"t": t, "x": gx, "y": gy, "rot": build_rot})
 	var have: bool = econ.stock_index(t) >= 0 or econ.affordable(Parts.DEFS[t].cost)
 	var ok: bool = _part_at(gx, gy) == -1 and Parts.connected_ok(test) and have
+	if t == "drillarm" and parts.any(func(p): return not Parts.DEFS[p.t].has("wheel_r") and p.x < gx):
+		ok = false  # the arm swings out behind the rig, so it must be the rearmost part
 	return {"t": t, "x": gx, "y": gy, "rot": build_rot, "ok": ok}
 
 func _part_at(gx: int, gy: int) -> int:
@@ -1232,6 +1304,48 @@ func _autotest_controls() -> float:
 	if f == 4310:
 		test_log["crater"] = not sim.is_solid(test_log.charge_at + Vector2(0, -0.8))
 		test_log["charge_at"] = str(test_log.charge_at)
+		# drill arm at the very back, a ladder over the cockpit, a crusher and a solar panel
+		combat.allies.clear()
+		combat.drones.clear()
+		for r in combat.raiders.duplicate():
+			combat.kill_raider(r, false)
+		var minx := 0
+		for p in parts:
+			if not Parts.DEFS[p.t].has("wheel_r"):
+				minx = mini(minx, p.x)
+		build_sel = Parts.BUILD_LIST.find("drillarm")
+		parts.append({"t": "drillarm", "x": minx - 1, "y": 0, "rot": 0, "hp_left": 14.0})
+		parts.append({"t": "ladder", "x": 2, "y": 2, "rot": 0, "hp_left": 4.0})
+		parts.append({"t": "crusher", "x": 2, "y": 3, "rot": 0, "hp_left": 12.0})
+		parts.append({"t": "solar", "x": 3, "y": 2, "rot": 0, "hp_left": 4.0})
+		test_log["rig_valid"] = Parts.connected_ok(parts)
+		_rebuild()
+		econ.fuel = 50.0
+		_toggle_drill()
+	if f == 4800:
+		var arm: Dictionary = parts.filter(func(p): return p.t == "drillarm")[0]
+		test_log["drill_ext"] = snappedf(arm.ext, 0.01)
+		test_log["drill_len"] = snappedf(arm.len, 0.01)
+		_toggle_drill()
+		# crusher doubles smelter yield; solar trickles fuel
+		econ.update_stats(parts)
+		econ.cargo.iron_ore = 1
+		var i0: int = econ.cargo.iron
+		var f0: float = econ.fuel
+		econ.cargo.coal = 0
+		for k in 45:
+			econ.tick(0.1, false)
+		test_log["crusher_yield"] = econ.cargo.iron - i0
+		test_log["solar_fuel"] = snappedf(econ.fuel - f0, 0.01)
+		# ladder: step off, stand at the ladder and climb
+		_toggle_foot()
+		sim.remove_player()
+		var lp: Vector2 = st.pos + Vector2(2 * PG, 2 * PG).rotated(st.angle)
+		sim.spawn_player(lp)
+		test_log["ladder_y0"] = lp.y
+		test_log["climb"] = 1.0
+	if f == 4900:
+		test_log["ladder_climb"] = snappedf(sim.player_state().pos.y - test_log.ladder_y0, 0.01)
 		print("AUTOTEST ", JSON.stringify(test_log))
 		_finish_autotest.call_deferred()
 	return 1.0 if f < 600 else 0.0

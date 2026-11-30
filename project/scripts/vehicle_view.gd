@@ -39,6 +39,20 @@ func _draw() -> void:
 		draw_rect(r, Color("6b6f73"))
 		draw_rect(r, INK, false, 0.035)
 		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	# drill arm boom and shaft
+	for p in parts:
+		if p.t != "drillarm" or p.get("ext", 0.0) <= 0.02:
+			continue
+		var e: float = p.ext
+		var piv: Vector2 = state.pos + Vector2(p.x * PG - .1, p.y * PG + .15).rotated(state.angle)
+		var tip: Vector2 = state.pos + Vector2(p.x * PG - .1 - 2.4 * e, p.y * PG + .15 + .35 * e).rotated(state.angle)
+		draw_line(piv, tip, INK, .2)
+		draw_line(piv, tip, Color("d9a520"), .12)
+		var bot := Vector2(tip.x, tip.y - p.get("len", 0.0) - .4)
+		draw_line(tip, bot, Color("2a2d30"), .14)
+		var sp: float = p.get("spin", 0.0)
+		draw_colored_polygon(PackedVector2Array([bot + Vector2(-.22, .2), bot + Vector2(.22, .2), bot + Vector2(0, -.25)]), Color("9a9fa3"))
+		draw_line(bot + Vector2(-.18 * cos(sp), .1), bot + Vector2(.18 * cos(sp), -.05), INK, .04)
 	# winch cables
 	var wi := 0
 	for w in state.get("winches", []):
@@ -103,7 +117,8 @@ func _draw_part(p: Dictionary, alpha: float) -> void:
 		draw_polyline(pts, INK, 0.035)
 		return
 	var h: float = 0.25 if shape == "half" else 0.5
-	draw_rect(Rect2(x, y, .5, h), c)
+	if p.t != "ladder":
+		draw_rect(Rect2(x, y, .5, h), c)
 	match p.t:
 		"frame":
 			draw_line(Vector2(x + .05, y + .05), Vector2(x + .45, y + .45), Color(0.12, 0.12, 0.12, 0.6), 0.03)
@@ -150,6 +165,21 @@ func _draw_part(p: Dictionary, alpha: float) -> void:
 				draw_circle(cc, .17 if p.t == "cannon" else .13, Color("2e3134"))
 				if p.get("flash", 0.0) > 0.0:
 					draw_circle(cc + Vector2.from_angle(aim) * (blen + .12), .14, Color(1, .85, .4, .9))
+		"ladder":
+			draw_line(Vector2(x + .08, y), Vector2(x + .08, y + .5), Color("6a5a40"), .05)
+			draw_line(Vector2(x + .42, y), Vector2(x + .42, y + .5), Color("6a5a40"), .05)
+			for k in 3:
+				draw_line(Vector2(x + .08, y + .1 + k * .15), Vector2(x + .42, y + .1 + k * .15), Color("8a7a58"), .04)
+			return
+		"crusher":
+			for k in 3:
+				draw_circle(Vector2(x + .12 + k * .13, y + .25), .07, Color("2a2420"))
+		"solar":
+			for k in 3:
+				draw_line(Vector2(x + .05 + k * .15, y + .02), Vector2(x + .05 + k * .15, y + .23), Color("6a8ac8"), .02)
+		"drillarm":
+			draw_rect(Rect2(x + .04, y + .04, .42, .42), Color("3a3634"))
+			draw_circle(Vector2(x + .4, y + .4), .06, Color("d9a520"))
 		"smelter":
 			draw_rect(Rect2(x + .1, y + .08, .3, .2), Color("2a1e16"))
 			draw_rect(Rect2(x + .16, y + .12, .18, .1), Color(1, .5 + .2 * sin(t * 3.0), .15, .9))
