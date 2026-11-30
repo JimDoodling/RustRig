@@ -8,7 +8,11 @@ extends RefCounted
 ## in build order, twice, so chains settle. Programmable controllers (IronScript) are not supported yet.
 
 const SUPPORTED := ["gate_and", "gate_or", "gate_not", "gate_xor", "gate_nand", "gate_nor", "comparator", "math_unit",
-	"timer", "counter", "sr_latch", "delay", "pid_controller", "key_input", "button_panel", "display_s", "display_l"]
+	"timer", "counter", "sr_latch", "delay", "pid_controller", "key_input", "button_panel", "display_s", "display_l",
+	"controller_mk1", "controller_mk2", "controller_mk3"]
+## IronScript: a controller runs one expression over in0..in3 (Godot Expression syntax: + - * / < > == and or not,
+## a if cond else b, min, max, abs, clamp, sin, cos, sqrt...), e.g. "1 if in0 > 3 and in1 < 0.5 else 0"
+const SLOTS := ["a", "b", "c", "d"]
 const CMP_OPS := ["<", "<=", "==", ">=", ">"]
 const MATH_OPS := ["+", "-", "*", "/", "min", "max", "abs", "clamp"]
 const TARGETS := ["none", "ch1", "ch2", "ch3", "ch4", "throttle", "brake", "thrust", "rotors", "gyro", "flap"]
@@ -48,7 +52,9 @@ func sources() -> Array:
 
 ## default wiring for a newly built logic part
 static func default_cfg(t: String) -> Dictionary:
-	var cfg := {"a": "key1", "b": "const", "k": 0.0, "out": "none", "op": 0}
+	var cfg := {"a": "key1", "b": "const", "c": "const", "d": "const", "k": 0.0, "out": "none", "op": 0, "slot": 0}
+	if t.begins_with("controller"):
+		cfg["expr"] = "in0"
 	match t:
 		"comparator": cfg.op = 4
 		"timer", "delay": cfg.k = 1.0
@@ -202,7 +208,45 @@ func _eval_part(i: int, dt: float) -> float:
 			q = float(c.get("kp", 1.0)) * err + float(c.get("ki", 0.1)) * st.i + float(c.get("kd", 0.05)) * de
 		"display_s", "display_l":
 			q = a
+		"controller_mk1", "controller_mk2", "controller_mk3":
+			q = _run_script(sk, c, [a, b, _read(c.c, c), _read(c.d, c)])
 	return q
+
+var _compiled := {}   # part key -> [source, Expression or null, error]
+
+## Godot's Expression accepts "a if c else b" but ignores the condition, so conditionals are rewritten into
+## arithmetic first: (c) picks a, otherwise b. Chains ("x if c1 else y if c2 else z") are rewritten recursively.
+static func lower_conditionals(src: String) -> String:
+	var i := src.find(" if ")
+	if i < 0:
+		return src
+	var j := src.find(" else ", i)
+	if j < 0:
+		return src
+	var a := src.substr(0, i)
+	var c := src.substr(i + 4, j - i - 4)
+	var b := lower_conditionals(src.substr(j + 6))
+	return "(float(bool(%s)) * (%s) + (1.0 - float(bool(%s))) * (%s))" % [c, a, c, b]
+
+func _run_script(sk: String, c: Dictionary, ins: Array) -> float:
+	var src: String = c.get("expr", "in0")
+	var e: Array = _compiled.get(sk, [])
+	if e.is_empty() or e[0] != src:
+		var ex := Expression.new()
+		var err := ex.parse(lower_conditionals(src), ["in0", "in1", "in2", "in3"])
+		e = [src, ex if err == OK else null, "" if err == OK else ex.get_error_text()]
+		_compiled[sk] = e
+	if e[1] == null:
+		c["error"] = e[2]
+		return 0.0
+	var r = e[1].execute(ins, null, false)
+	if e[1].has_execute_failed():
+		c["error"] = e[1].get_error_text()
+		return 0.0
+	c.erase("error")
+	if r is bool:
+		return 1.0 if r else 0.0
+	return float(r) if (r is float or r is int) else 0.0
 
 func tick(st: Dictionary, dt: float) -> void:
 	_sense(st, dt)

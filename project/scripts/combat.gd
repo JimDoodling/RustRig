@@ -26,6 +26,15 @@ var bullets: Array = []
 var flashes: Array = []  # [pos, radius, time_left]
 var allies: Array = []   # combat drones and deployed turrets: {id, kind, pos, vel, hp, max, cool, aim, order, sel, ph}
 var charges: Array = []  # thrown explosive charges: {pos, vel, t}
+var mines: Array = []    # land mines: {pos, arm (s until armed), dmg}
+var smokes: Array = []   # smoke clouds: [pos, radius, time_left]
+
+## enemies cannot aim at anything inside a smoke cloud unless they are inside it too
+func smoked(target: Vector2, shooter: Vector2) -> bool:
+	for c in smokes:
+		if target.distance_to(c[0]) < c[1] and shooter.distance_to(c[0]) > c[1]:
+			return true
+	return false
 var ally_id := 0
 var t := 0.0
 var rng := RandomNumberGenerator.new()
@@ -266,6 +275,22 @@ func _update_charges(dt: float) -> void:
 		if c.t <= 0.0:
 			explode(c.pos, 2.1)
 	charges = charges.filter(func(c): return c.t > 0.0)
+
+func _update_mines(dt: float) -> void:
+	for m in mines:
+		m.arm -= dt
+		if m.arm > 0.0:
+			continue
+		for r in raiders:
+			if r.pos.distance_to(m.pos) < 1.3:
+				r.hp -= m.dmg
+				m["boom"] = true
+		if m.get("boom", false):
+			explode(m.pos, 1.6, {"pdmg": 4.0})
+	mines = mines.filter(func(m): return not m.get("boom", false))
+	for c in smokes:
+		c[2] -= dt
+	smokes = smokes.filter(func(c): return c[2] > 0.0)
 
 # ---------------- enemy drones ----------------
 func make_drone(type: String, at: Vector2) -> Dictionary:
@@ -529,6 +554,8 @@ func _update_weapons(dt: float, st: Dictionary) -> void:
 
 # ---------------- bullets and explosions ----------------
 func _shoot(at: Vector2, vel: Vector2, life: float, own: bool, dmg: float) -> void:
+	if not own and smoked(at + vel.normalized() * 18.0, at) and smoked(main.ref_pos, at):
+		return
 	bullets.append({"pos": at, "vel": vel, "life": life, "own": own, "dmg": dmg, "big": dmg > 1.0, "target": null})
 
 func _update_bullets(dt: float) -> void:
@@ -625,6 +652,7 @@ func update(dt: float, ref: Vector2, ref_vel: Vector2, st: Dictionary) -> void:
 	_update_bands(dt, ref)
 	_update_allies(dt, st.get("com", ref))
 	_update_charges(dt)
+	_update_mines(dt)
 	_update_weapons(dt, st)
 	_update_drones(dt, ref, ref_vel)
 	_update_raiders(dt, ref)
@@ -643,6 +671,13 @@ func _draw() -> void:
 		_draw_drone(d)
 	for a in allies:
 		_draw_ally(a)
+	for m in mines:
+		draw_rect(Rect2(m.pos.x - 0.25, m.pos.y - 0.08, 0.5, 0.14), Color("3a3a2a"))
+		draw_circle(m.pos + Vector2(0, 0.08), 0.05, Color("ff4030") if m.arm <= 0.0 else Color("6a6a5a"))
+	for c in smokes:
+		var k: float = clampf(c[2] / 3.0, 0.0, 1.0)
+		for j in 6:
+			draw_circle(c[0] + Vector2(cos(j * 1.05 + t * 0.2), sin(j * 1.3)) * c[1] * 0.45, c[1] * 0.55, Color(0.75, 0.75, 0.72, 0.22 * k))
 	for c in charges:
 		draw_circle(c.pos, 0.13, Color("3a2a22"))
 		if int(c.t * 8.0) % 2 == 0:

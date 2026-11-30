@@ -311,8 +311,15 @@ func _unhandled_input(event: InputEvent) -> void:
 				var c: Dictionary = logic.cfg(lp[logic_sel])
 				var srcs: Array = logic.sources()
 				match event.keycode:
+					KEY_TAB:
+						c.slot = (int(c.get("slot", 0)) + 1) % (4 if lp[logic_sel].t.begins_with("controller") else 2)
+						return
+					KEY_ENTER, KEY_KP_ENTER:
+						if lp[logic_sel].t.begins_with("controller"):
+							_edit_script(c)
+						return
 					KEY_BRACKETLEFT, KEY_BRACKETRIGHT:
-						var f: String = "b" if event.shift_pressed else "a"
+						var f: String = "b" if event.shift_pressed else Logic.SLOTS[int(c.get("slot", 0))]
 						var step: int = 1 if event.keycode == KEY_BRACKETRIGHT else -1
 						c[f] = srcs[(srcs.find(c[f]) + step + srcs.size()) % srcs.size()]
 						return
@@ -409,6 +416,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_L:
 				if mode == "drive":
 					toggle_latch()
+			KEY_M:
+				if mode == "drive":
+					lay_mine()
+			KEY_Y:
+				if mode == "drive":
+					pop_smoke()
 			KEY_TAB:
 				if mode == "build":
 					build_cat = (build_cat + (Parts.CATEGORIES.size() - 1 if event.shift_pressed else 1)) % Parts.CATEGORIES.size()
@@ -695,6 +708,26 @@ func craft(i: int) -> void:
 	hud.toast("Crafted: " + r.n)
 
 # ---------------- logic panel ----------------
+var script_edit: LineEdit = null
+
+## type a controller's IronScript expression in place; Enter keeps it, Escape cancels
+func _edit_script(c: Dictionary) -> void:
+	if script_edit == null:
+		script_edit = LineEdit.new()
+		script_edit.custom_minimum_size = Vector2(760, 34)
+		script_edit.placeholder_text = "IronScript: an expression over in0..in3, e.g. 1 if in0 > 3 and in1 < 0.5 else 0"
+		hud.add_child(script_edit)
+	var vs: Vector2 = get_viewport().get_visible_rect().size
+	script_edit.position = Vector2(vs.x / 2 - 380, vs.y / 2 - 220)
+	script_edit.text = c.get("expr", "in0")
+	script_edit.visible = true
+	script_edit.grab_focus()
+	for conn in script_edit.text_submitted.get_connections():
+		script_edit.text_submitted.disconnect(conn.callable)
+	script_edit.text_submitted.connect(func(txt: String):
+		c["expr"] = txt
+		script_edit.visible = false
+		script_edit.release_focus())
 ## the rig's logic parts (sensors are read-only sources and are listed separately)
 func logic_parts() -> Array:
 	return parts.filter(func(p): return Logic.is_logic(p.t))
@@ -1285,6 +1318,43 @@ func _fire_winch() -> void:
 		d += 0.1
 	hud.toast("Nothing to hook within %d m" % int(WINCH_RANGE))
 
+# ---------------- mines and smoke ----------------
+## a mine layer drops a land mine behind the rig; it arms after its delay and goes off under a raider
+func lay_mine() -> String:
+	var st: Dictionary = sim.vehicle_state()
+	for i in parts.size():
+		var d := Parts.def(parts[i].t)
+		if d.role != "mine_layer":
+			continue
+		if econ.cargo.get(d.ammo, 0) <= 0:
+			hud.toast("Mine layer is empty: needs %s" % Catalog.item_name(d.ammo))
+			return "empty"
+		econ.cargo[d.ammo] -= 1
+		var at: Vector2 = _part_world(st, i)
+		var gy: float = sim.ground_below(at.x - 1.0, at.y, 10.0)
+		combat.mines.append({"pos": Vector2(at.x - 1.0, gy + 0.1), "arm": d.arm_s, "dmg": d.mine_dmg})
+		hud.toast("Mine laid (arms in %d s)" % int(d.arm_s))
+		return "laid"
+	hud.toast("No mine layer fitted")
+	return "none"
+
+## a smoke launcher wraps the rig in a cloud that enemies cannot aim through
+func pop_smoke() -> String:
+	var st: Dictionary = sim.vehicle_state()
+	for i in parts.size():
+		var d := Parts.def(parts[i].t)
+		if d.role != "smoke":
+			continue
+		if econ.cargo.get(d.ammo, 0) <= 0:
+			hud.toast("Smoke launcher is empty: needs %s" % Catalog.item_name(d.ammo))
+			return "empty"
+		econ.cargo[d.ammo] -= 1
+		combat.smokes.append([st.com + Vector2(0, 1.0), 4.5, d.cloud_s])
+		hud.toast("Smoke!")
+		return "smoke"
+	hud.toast("No smoke launcher fitted")
+	return "none"
+
 # ---------------- latching loads ----------------
 ## hooks, claws and magnets latch onto the nearest load in reach (within their rated load), or let go
 func toggle_latch() -> String:
@@ -1604,7 +1674,8 @@ func _ground_fit(p: Dictionary) -> String:
 func _add_camp_part(p: Dictionary) -> void:
 	var sz: Vector2i = Parts.dims(p)
 	var d := Parts.def(p.t)
-	p["sid"] = sim.add_static_box(camp_center(p), Vector2(sz.x, sz.y) * PG * 0.5, not d.get("sensor", false))
+	var belt: float = d.get("belt", 0.0) * (-1.0 if int(p.get("rot", 0)) == 2 else 1.0)
+	p["sid"] = sim.add_static_box(camp_center(p), Vector2(sz.x, sz.y) * PG * 0.5, not d.get("sensor", false), belt)
 	camp.parts.append(p)
 	_update_camp_origin()
 
@@ -1953,10 +2024,10 @@ func _autotest_controls() -> float:
 			for n in Parts.def(t).unlock:
 				research.done[n] = true
 		test_log["logic_mounted"] = [_test_attach("speed_sensor"), _test_attach("comparator"), _test_attach("gate_not"), _test_attach("display_s")]
-		var sp: Dictionary = parts.filter(func(p): return p.t == "speed_sensor")[0]
-		var cmp: Dictionary = parts.filter(func(p): return p.t == "comparator")[0]
-		var ng: Dictionary = parts.filter(func(p): return p.t == "gate_not")[0]
-		var disp: Dictionary = parts.filter(func(p): return p.t == "display_s")[0]
+		var sp: Dictionary = _first("speed_sensor")
+		var cmp: Dictionary = _first("comparator")
+		var ng: Dictionary = _first("gate_not")
+		var disp: Dictionary = _first("display_s")
 		var c1: Dictionary = logic.cfg(cmp)
 		c1.a = logic.key_of(parts.find(sp)) + ".speed"
 		c1.b = "const"
@@ -1971,7 +2042,7 @@ func _autotest_controls() -> float:
 		test_log["logic_sources"] = logic.sources().size()
 	if f > 5400 and f < 5700:
 		test_log["max_speed_logic"] = maxf(test_log.get("max_speed_logic", 0.0), st.vel.length())
-		var cmp2: Dictionary = parts.filter(func(p): return p.t == "comparator")[0]
+		var cmp2: Dictionary = _first("comparator")
 		if f == 5550:
 			test_log["cmp_q_low_threshold"] = cmp2.get("logic_q", -1.0)
 			logic.cfg(cmp2).k = 50.0   # now speed > 50 is false: brake released
@@ -1980,9 +2051,9 @@ func _autotest_controls() -> float:
 	if f == 5700:
 		test_log["drive_tracks"] = false
 		test_log["max_speed_logic"] = snappedf(test_log.max_speed_logic, 0.01)
-		test_log["not_gate_q"] = parts.filter(func(p): return p.t == "gate_not")[0].get("logic_q", -1.0)
+		test_log["not_gate_q"] = _first("gate_not").get("logic_q", -1.0)
 		test_log["ch1_driven"] = logic.drives("ch1")
-		test_log["display_shows"] = snappedf(parts.filter(func(p): return p.t == "display_s")[0].get("logic_q", -1.0), 0.01)
+		test_log["display_shows"] = snappedf(_first("display_s").get("logic_q", -1.0), 0.01)
 		test_log["speed_now"] = snappedf(st.vel.length(), 0.01)
 		# wings: a seat between two 8 m wings, launched level at 30 m/s, 40 m up, should glide, not drop
 		for n in Parts.def("wing_straight_8_steel").unlock:
@@ -2005,6 +2076,76 @@ func _autotest_controls() -> float:
 		test_log["freefall_drop"] = snappedf(0.5 * 9.8 * t * t, 0.01)
 		test_log["glide_t"] = snappedf(t, 0.01)
 		test_log.erase("glide_y0")
+		# back to the starter rig for the last checks
+		parts = Parts.starter()
+		for p in parts:
+			p["hp_left"] = Parts.def(p.t).hp
+		econ.update_stats(parts)
+		sim.build_vehicle(_sim_parts(), Vector2(st.pos.x, sim.surface_height(st.pos.x) + spawn_clearance()), 0.0)
+		sim.set_vehicle_velocity(Vector2.ZERO)
+		for pt in ["controller_mk1", "conveyor_straight_scrap", "mine_layer", "smoke_launcher"]:
+			for n in Parts.def(pt).unlock:
+				research.done[n] = true
+		test_log["controller_mounted"] = _test_attach("controller_mk1")
+		var ctl: Dictionary = parts.filter(func(p): return p.t == "controller_mk1")[0] if test_log.controller_mounted else {}
+		if not ctl.is_empty():
+			var cc: Dictionary = logic.cfg(ctl)
+			cc.a = "key1"
+			cc.expr = "1 if in0 > 0.5 else 0"
+		piston_out[0] = false
+	if f == 5850 and test_log.get("controller_mounted", false):
+		var ctl: Dictionary = _first("controller_mk1")
+		test_log["script_q_key_off"] = ctl.get("logic_q", -1.0)
+		piston_out[0] = true
+	if f == 5860 and test_log.get("controller_mounted", false):
+		var ctl: Dictionary = _first("controller_mk1")
+		test_log["script_q_key_on"] = ctl.get("logic_q", -1.0)
+		piston_out[0] = false
+		logic.cfg(ctl).expr = "in0 +"
+	if f == 5870 and test_log.get("controller_mounted", false):
+		var ctl: Dictionary = _first("controller_mk1")
+		test_log["script_error_caught"] = logic.cfg(ctl).has("error")
+		# a camp conveyor carries a pile along
+		econ.cargo.scrap_plate = 40
+		econ.cargo.scrap_metal = 40
+		econ.cargo.iron_gear = 20
+		test_log["field_bench"] = _test_place_ground("workbench_mk1", st.com.x + 6.0)
+		var cv_ok: String = _test_place_ground("conveyor_straight_scrap", st.com.x - 6.0)
+		test_log["conveyor"] = cv_ok
+		var cv: Dictionary = camp.parts[camp.parts.size() - 1]
+		var top: Vector2 = camp_center(cv) + Vector2(0, 0.25 + 0.36)
+		var pile: Dictionary = wrecks.add(top.x, "pile", [], {"scrap_metal": 1})
+		pile.y = top.y - 0.35
+		pile["test_tag"] = "belt_pile"
+		test_log["belt_x0"] = top.x
+	if f == 6000 and test_log.has("belt_x0"):
+		var bp: Array = wrecks.list.filter(func(w): return w.get("test_tag", "") == "belt_pile")
+		test_log["belt_moved"] = snappedf(bp[0].x - test_log.belt_x0, 0.01) if bp.size() > 0 else 0.0
+		# a mine laid behind the rig goes off under a raider
+		test_log["no_combat"] = false
+		test_log["mine_layer_mounted"] = _test_attach("mine_layer")
+		econ.cargo.land_mine = 2
+		test_log["lay"] = lay_mine()
+		if combat.mines.size() > 0:
+			combat.mines[0].arm = 0.0
+			var r: Dictionary = combat.spawn_raider(combat.mines[0].pos.x, null)
+			test_log["raider_hp0"] = r.hp
+	if f == 6040:
+		test_log["mine_left"] = combat.mines.size()
+		test_log["raider_after_mine"] = combat.raiders[0].hp if combat.raiders.size() > 0 else -1.0
+		for r in combat.raiders.duplicate():
+			combat.kill_raider(r, false)
+		# smoke: enemy fire from outside the cloud at the rig inside it does not happen
+		test_log["smoke_mounted"] = _test_attach("smoke_launcher")
+		econ.cargo.smoke_canister = 2
+		test_log["smoke"] = pop_smoke()
+		var b0: int = combat.bullets.size()
+		var from: Vector2 = st.com + Vector2(15, 6)
+		combat._shoot(from, (st.com - from).normalized() * 22.0, 2.0, false, 1.0)
+		test_log["shot_blocked_by_smoke"] = combat.bullets.size() == b0
+		combat.smokes.clear()
+		combat._shoot(from, (st.com - from).normalized() * 22.0, 2.0, false, 1.0)
+		test_log["shot_without_smoke"] = combat.bullets.size() == b0 + 1
 		print("AUTOTEST ", JSON.stringify(test_log))
 		_finish_autotest.call_deferred()
 	return 1.0 if f < 600 or test_log.get("drive_tracks", false) else 0.0
@@ -2107,6 +2248,13 @@ func _playtest_step() -> void:
 			print("PLAYTEST ", JSON.stringify(play_log))
 			get_tree().quit()
 	play_step += 1
+
+## test helper: the first rig part of a type, or {} (parts can break off mid-test)
+func _first(t: String) -> Dictionary:
+	for p in parts:
+		if p.t == t:
+			return p
+	return {}
 
 ## test helper: mount a part on the rig at the first spot (and rotation) the attach rules accept;
 ## rearmost=true keeps to the back of the rig (drills)

@@ -91,7 +91,7 @@ void IronSim::build_vehicle(Array parts, Vector2 pos, float angle) {
 		r.hw = (float)p.get("hw", .25); r.hh = (float)p.get("hh", .25); r.uw = (float)p.get("uw", r.hw); r.uh = (float)p.get("uh", r.hh);
 		r.sensor = (bool)p.get("sensor", false); r.pull = (float)p.get("pull", 60000.0); r.reel = (float)p.get("reel", 3.2);
 		r.stroke = (float)p.get("stroke", 1.6); r.pforce = (float)p.get("pforce", 70000.0); r.fric = (float)p.get("fric", .6);
-		r.wing_area = (float)p.get("wing_area", 0.0); r.wing_cl = (float)p.get("wing_cl", 0.0); r.flap = (bool)p.get("flap", false); r.gyro_torque = (float)p.get("gyro_torque", 0.0);
+		r.wing_area = (float)p.get("wing_area", 0.0); r.wing_cl = (float)p.get("wing_cl", 0.0); r.flap = (bool)p.get("flap", false); r.gyro_torque = (float)p.get("gyro_torque", 0.0); r.belt = (float)p.get("belt", 0.0);
 		r.body = (int)p.get("body", 0); r.channel = (int)p.get("channel", 0); r.jchild = (int)p.get("jchild", -1); r.jtype = String(p.get("jtype", ""));
 		r.jlo = (float)p.get("jlo", -2.0); r.jhi = (float)p.get("jhi", 2.0); r.jspeed = (float)p.get("jspeed", 1.0); r.jtorque = (float)p.get("jtorque", 2000.0);
 		r.jlen = (float)p.get("jlen", 5.0); r.jk = (float)p.get("jk", 10000.0); Vector2 ja = p.get("janchor", Vector2(r.lx, r.ly)); r.janchor = {ja.x, ja.y};
@@ -113,7 +113,8 @@ void IronSim::build_vehicle(Array parts, Vector2 pos, float angle) {
 			b2Hull h = b2ComputeHull(pts, 3); poly = b2MakePolygon(&h, 0); area = 2 * p.hw * p.hh;
 		} else if (p.shape == "half") { poly = b2MakeOffsetBox(p.hw, p.hh / 2, {c.x, c.y - p.hh / 2}, b2Rot_identity); area = 2 * p.hw * p.hh; }
 		else poly = b2MakeOffsetBox(p.hw, p.hh, c, b2Rot_identity);
-		sd.density = p.mass / area; sd.userData = (void *)(intptr_t)(i + 1); sd.material.friction = p.fric;
+		sd.density = p.mass / area; sd.userData = (void *)(intptr_t)(i + 1); sd.material.friction = p.belt != 0 ? 1.2f : p.fric;
+		sd.material.tangentSpeed = p.belt; // conveyor belts carry whatever rests on them
 		sd.isSensor = p.sensor || p.type == "ladder"; // ladders and backdrop panels carry mass but nothing collides with them
 		parts_[i].shape_id = b2CreatePolygonShape(body_of((int)i), &sd, &poly); parts_[i].area = area;
 		if (p.winch) {
@@ -290,10 +291,10 @@ String IronSim::biome_at(float x) const {
 }
 
 // ---------------- camp structures ----------------
-int IronSim::add_static_box(Vector2 c, Vector2 half, bool solid) {
+int IronSim::add_static_box(Vector2 c, Vector2 half, bool solid, float belt) {
 	b2BodyDef bd = b2DefaultBodyDef(); bd.type = b2_staticBody; bd.position = {c.x, c.y};
 	b2BodyId b = b2CreateBody(world_, &bd);
-	b2ShapeDef sd = b2DefaultShapeDef(); sd.material.friction = .7f; sd.filter.categoryBits = CAT_TERRAIN; sd.isSensor = !solid;
+	b2ShapeDef sd = b2DefaultShapeDef(); sd.material.friction = belt != 0 ? 1.2f : .7f; sd.material.tangentSpeed = belt; sd.filter.categoryBits = CAT_TERRAIN; sd.isSensor = !solid;
 	b2Polygon box = b2MakeBox(half.x, half.y); b2CreatePolygonShape(b, &sd, &box);
 	int id = next_static_++; statics_[id] = b; return id;
 }
@@ -432,7 +433,7 @@ void IronSim::recover_upright() {
 	float low = 0; for (auto &r : parts_) low = std::min(low, r.ly - (r.wheel_r > 0 ? r.wheel_r : r.hh));
 	float y = std::max(p.y, terrain_.surface_h(p.x)) - low + .4f;
 	Array a; for (auto &r : parts_) { Dictionary d; d["t"] = r.type; d["x"] = r.x; d["y"] = r.y; d["rot"] = r.rot; d["mass"] = r.mass; d["hp"] = r.hp; d["wheel_r"] = r.wheel_r; d["grip"] = r.grip; d["torque"] = r.torque; d["thrust"] = r.thrust; d["lift"] = r.lift; d["hover"] = r.hover; d["piston"] = r.piston; d["winch"] = r.winch; d["shape"] = r.shape;
-		d["cx"] = r.lx; d["cy"] = r.ly; d["hw"] = r.hw; d["hh"] = r.hh; d["uw"] = r.uw; d["uh"] = r.uh; d["sensor"] = r.sensor; d["pull"] = r.pull; d["reel"] = r.reel; d["stroke"] = r.stroke; d["pforce"] = r.pforce; d["fric"] = r.fric; d["wing_area"] = r.wing_area; d["wing_cl"] = r.wing_cl; d["flap"] = r.flap; d["gyro_torque"] = r.gyro_torque;
+		d["cx"] = r.lx; d["cy"] = r.ly; d["hw"] = r.hw; d["hh"] = r.hh; d["uw"] = r.uw; d["uh"] = r.uh; d["sensor"] = r.sensor; d["pull"] = r.pull; d["reel"] = r.reel; d["stroke"] = r.stroke; d["pforce"] = r.pforce; d["fric"] = r.fric; d["wing_area"] = r.wing_area; d["wing_cl"] = r.wing_cl; d["flap"] = r.flap; d["gyro_torque"] = r.gyro_torque; d["belt"] = r.belt;
 		d["body"] = r.body; d["channel"] = r.channel; d["jchild"] = r.jchild; d["jtype"] = r.jtype; d["jlo"] = r.jlo; d["jhi"] = r.jhi; d["jspeed"] = r.jspeed;
 		d["jtorque"] = r.jtorque; d["jlen"] = r.jlen; d["jk"] = r.jk; d["janchor"] = Vector2(r.janchor.x, r.janchor.y); a.push_back(d); }
 	b2Body_SetLinearVelocity(chassis_, {0, 0}); b2Body_SetAngularVelocity(chassis_, 0);
@@ -689,7 +690,7 @@ void IronSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("base_surface_height", "x"), &IronSim::base_surface_height);
 	ClassDB::bind_method(D_METHOD("export_terrain"), &IronSim::export_terrain);
 	ClassDB::bind_method(D_METHOD("set_ore_table", "ores"), &IronSim::set_ore_table);
-	ClassDB::bind_method(D_METHOD("add_static_box", "center", "half", "solid"), &IronSim::add_static_box);
+	ClassDB::bind_method(D_METHOD("add_static_box", "center", "half", "solid", "belt"), &IronSim::add_static_box, DEFVAL(0.0));
 	ClassDB::bind_method(D_METHOD("remove_static", "id"), &IronSim::remove_static);
 	ClassDB::bind_method(D_METHOD("add_loose_box", "center", "half", "mass", "angle"), &IronSim::add_loose_box);
 	ClassDB::bind_method(D_METHOD("remove_loose", "id"), &IronSim::remove_loose);

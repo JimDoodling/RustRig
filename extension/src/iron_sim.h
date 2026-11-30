@@ -18,7 +18,7 @@ constexpr uint64_t CAT_TERRAIN = 1, CAT_VEHICLE = 2, CAT_PLAYER = 4, CAT_DRONE =
 struct PartRec {
 	int x, y, rot; float mass, hp, wheel_r, grip, torque, thrust, lift; bool hover, piston, winch;
 	godot::String type, shape;
-	float lx = 0, ly = 0, hw = .25f, hh = .25f, uw = .25f, uh = .25f; bool sensor = false; float pull = 60000, reel = 3.2f, stroke = 1.6f, pforce = 70000, fric = .6f, wing_area = 0, wing_cl = 0, gyro_torque = 0; bool flap = false;
+	float lx = 0, ly = 0, hw = .25f, hh = .25f, uw = .25f, uh = .25f; bool sensor = false; float pull = 60000, reel = 3.2f, stroke = 1.6f, pforce = 70000, fric = .6f, wing_area = 0, wing_cl = 0, gyro_torque = 0, belt = 0; bool flap = false;
 	b2ShapeId shape_id = b2_nullShapeId; float area = .25f;
 	// multi-body rigs: which body the part rides on; joint parts link their body to a child body
 	int body = 0, channel = 0, jchild = -1; godot::String jtype; float jlo = -2, jhi = 2, jspeed = 1, jtorque = 2000, jlen = 5, jk = 10000; b2Vec2 janchor{0, 0};
@@ -83,7 +83,7 @@ public:
 	godot::Array raider_states();
 	void explode(godot::Vector2 at, float radius, float impulse);
 	// camp structures placed on the ground: static boxes the rig and driver collide with
-	int add_static_box(godot::Vector2 center, godot::Vector2 half, bool solid);
+	int add_static_box(godot::Vector2 center, godot::Vector2 half, bool solid, float belt = 0.0f);
 	// loose loads (wrecks near the rig): dynamic boxes that can be latched by hooks, claws and magnets or towed by a winch
 	int add_loose_box(godot::Vector2 center, godot::Vector2 half, float mass, float angle);
 	void remove_loose(int id);

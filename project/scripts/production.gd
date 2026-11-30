@@ -4,7 +4,7 @@ extends RefCounted
 ## engines and generators burn fuel items from cargo (1 item = 1 kg), batteries buffer, and the catalog's
 ## power_kw (positive = produces, negative = consumes) sets the balance. Machines run the catalog recipe they are
 ## set to, at crafting_speed x the site's power ratio. Simplification: engine shaft power counts as usable power.
-## Camp machines use the rig's cargo while the rig is within CAMP_RANGE.
+## Camp machines use the rig's cargo while the rig is within CAMP_RANGE of any camp part.
 
 const CAMP_RANGE := 25.0
 const IDLE_BURN := 0.3     # engines idle at 30% fuel burn when only machines need them
@@ -61,8 +61,13 @@ func can_make(t: String) -> String:
 	var r: Dictionary = Catalog.recipes.get("rcp_" + t, {})
 	var machine: String = r.get("machine", "hand")
 	var have: Array = classes_at("rig")
-	if camp_linked:
-		have.append_array(classes_at("camp"))
+	var rig: Vector2 = main.sim.vehicle_state().get("com", Vector2.INF)
+	for p in main.camp.parts:
+		var d := Parts.def(p.t)
+		if d.role == "machine" and main.camp_center(p).distance_to(rig) < CAMP_RANGE:
+			var c: String = d.stats.get("machine_class", "")
+			have.append(c)
+			have.append_array(_machines_also(c))
 	if not have.has(machine):
 		return "needs a %s" % machine.replace("_", " ")
 	for k in Parts.def(t).cost:
@@ -72,7 +77,8 @@ func can_make(t: String) -> String:
 
 func tick(dt: float, throttling: bool) -> Array:
 	var msgs := []
-	camp_linked = not main.camp.parts.is_empty() and main.camp.origin.distance_to(main.sim.vehicle_state().get("com", Vector2.INF)) < CAMP_RANGE
+	var rig: Vector2 = main.sim.vehicle_state().get("com", Vector2.INF)
+	camp_linked = main.camp.parts.any(func(p): return main.camp_center(p).distance_to(rig) < CAMP_RANGE)
 	var fc := 0
 	for p in main.parts + (main.camp.parts if camp_linked else []):
 		if Parts.def(p.t).role == "fluid_tank":

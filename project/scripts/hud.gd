@@ -125,7 +125,7 @@ func refresh(main, st: Dictionary) -> void:
 		if ms.is_empty():
 			dump_lines.append("  no machines yet: build a Workbench Mk1 on the ground (B, G)")
 	if main.logic_open:
-		dump_lines.append("LOGIC · 1-9 pick · [ ] input A, SHIFT+[ ] input B · - = output · , . constant (SHIFT x10) · ; operation · O close")
+		dump_lines.append("LOGIC · 1-9 pick · TAB input slot · [ ] change it (SHIFT: B) · - = output · , . constant · ; operation · ENTER edit script · O close")
 		var lp: Array = main.logic_parts()
 		for i in lp.size():
 			var p: Dictionary = lp[i]
@@ -136,7 +136,11 @@ func refresh(main, st: Dictionary) -> void:
 			elif p.t == "math_unit":
 				opn = " " + Logic.MATH_OPS[int(c.op) % Logic.MATH_OPS.size()]
 			var src := func(k: String) -> String: return ("%.1f" % float(c.k)) if k == "const" else "%s=%.2f" % [k.get_slice("@", 0) + "." + k.get_slice(".", 1) if k.contains("@") else k, float(main.logic.values.get(k, 0.0))]
-			dump_lines.append("%s%d %s%s  A: %s  B: %s  -> %s  = %.2f" % [">" if i == main.logic_sel else " ", i + 1, Parts.def(p.t).name, opn, src.call(c.a), src.call(c.b), c.out, float(p.get("logic_q", 0.0))])
+			var slot: String = Logic.SLOTS[int(c.get("slot", 0))]
+			var ins: String = "A: %s  B: %s" % [src.call(c.a), src.call(c.b)]
+			if p.t.begins_with("controller"):
+				ins = "in0 %s · in1 %s · in2 %s · in3 %s  [%s]  %s" % [src.call(c.a), src.call(c.b), src.call(c.get("c", "const")), src.call(c.get("d", "const")), c.get("expr", ""), ("ERROR " + c.error) if c.has("error") else ""]
+			dump_lines.append("%s%d %s%s  %s  (slot %s)  -> %s  = %.2f" % [">" if i == main.logic_sel else " ", i + 1, Parts.def(p.t).name, opn, ins, slot, c.out, float(p.get("logic_q", 0.0))])
 		if lp.is_empty():
 			dump_lines.append("  no logic parts on the rig (research Basic Controls / Logic Gates, then build them)")
 		var sens := []
