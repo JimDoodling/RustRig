@@ -17,9 +17,13 @@ const DEFS := {
 	"rotor":    {"name": "Rotor",     "mass": 90.0,  "hp": 6.0,  "cost": {"iron": 12, "copper": 10},"color": Color("5a6168"), "lift": 11000.0},
 	"hover":    {"name": "Hover pad", "mass": 80.0,  "hp": 7.0,  "cost": {"iron": 10, "copper": 8, "crystal": 1}, "color": Color("3d5a66"), "hover": true},
 	"piston":   {"name": "Piston",    "mass": 70.0,  "hp": 10.0, "cost": {"iron": 10, "copper": 2}, "color": Color("6b6f73"), "piston": true, "rotates": true},
+	"smelter":  {"name": "Smelter",   "mass": 300.0, "hp": 12.0, "cost": {"iron": 8, "copper": 2},  "color": Color("5a3a2a")},
+	"dronebay": {"name": "Drone bay", "mass": 140.0, "hp": 10.0, "cost": {"iron": 6, "copper": 4},  "color": Color("3a4048")},
+	"battery":  {"name": "Battery",   "mass": 120.0, "hp": 8.0,  "cost": {"iron": 3, "copper": 5},  "color": Color("3a5a3a")},
+	"fueltank": {"name": "Fuel tank", "mass": 90.0,  "hp": 6.0,  "cost": {"iron": 4},               "color": Color("7a3a2a")},
 	"winch":    {"name": "Winch",     "mass": 65.0,  "hp": 10.0, "cost": {"iron": 8, "copper": 4},  "color": Color("8a6a3a"), "winch": true},
 }
-const BUILD_LIST := ["frame", "plate", "wedge", "armor", "wheel", "bigwheel", "treadwheel", "engine", "cargo", "winch", "piston", "thruster", "rotor", "hover"]
+const BUILD_LIST := ["frame", "plate", "wedge", "armor", "wheel", "bigwheel", "treadwheel", "engine", "fueltank", "cargo", "smelter", "dronebay", "battery", "winch", "piston", "thruster", "rotor", "hover"]
 
 static func starter() -> Array:
 	var p := []

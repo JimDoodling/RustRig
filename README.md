@@ -25,7 +25,9 @@ Open `project/` in Godot 4.4 (or run `godot4 --path project`).
 
 - Drive: A/D, Space brake, W/S tilt.
 - Dig: hold left mouse button near the rig.
-- Actuators: Shift fires thrusters, Q toggles rotors (W/S then steer the pitch), 1–4 toggle pistons, T or middle mouse fires/releases the selected winch at the cursor (G cycles winches), Backspace rights the rig.
+- Drone: Q launches/recalls it (needs a drone bay). WASD fly, left mouse mines, right mouse repairs the rig part nearest the cursor (uses iron). It docks to unload and recharge.
+- Economy: J opens the dump menu (number = 5, Shift+number = all; dumped cargo is left as a pile you can pick up). On foot, hold F at a wreck to salvage. Smelters turn ore into plates, coal tops up fuel automatically.
+- Actuators: Shift fires thrusters, V toggles rotors (W/S then steer the pitch), 1–4 toggle pistons, T or middle mouse fires/releases the selected winch at the cursor (G cycles winches), Backspace rights the rig.
 - On foot: E leaves or boards the rig (within 3.5 m). A/D walk, W or Space jumps, hold Space in the air for the jetpack. Left mouse digs, right mouse places dirt.
 - Build mode: B. Pick a part with 1–0 or the mouse wheel, R rotates, left mouse places, right mouse removes. The rig is held on jack stands while building and lifted clear of the ground before it is set down.
 
@@ -47,11 +49,12 @@ GODOT=/path/to/Godot_v4.4.1-stable_linux.x86_64 ./run_tests.sh
 - the driver on foot, with walking, jumping, jetpack, digging and dirt placing,
 - winches (several per rig, cable traced to the first solid ground, reel-in with capped force), pistons (prismatic joints, 4 channels), thrusters, rotors with pitch stabiliser, and hover pads (ray-cast springs),
 - build mode with connectivity rules and jack stands,
-- the HUD (with hull integrity).
+- mining drone (collides with terrain, battery, 20-unit hold, 40 m range, repair beam that works through other parts),
+- fuel, cargo capacity and cargo weight, smelting, the dump menu, field wrecks with rare intact parts, and lost parts left as salvage,
+- the HUD (hull, fuel, ore, drone, wreck labels, dump menu).
 
 **Still in the prototype only, next to port:**
 
-- mining drone and repair beam,
 - shaft drill arm, the winch arc-aim, and loose parts left in the world as salvage,
 - smelting, crafting, dumping and salvage,
 - enemies (drones, raider buggies, bands, outposts with combat levels), radar and ground radar, command mode,

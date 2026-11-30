@@ -18,7 +18,7 @@ IronSim::IronSim() {}
 IronSim::~IronSim() { if (b2World_IsValid(world_)) { terrain_.clear(); b2DestroyWorld(world_); } }
 
 void IronSim::init_world(int seed) {
-	if (b2World_IsValid(world_)) { terrain_.clear(); b2DestroyWorld(world_); has_vehicle_ = false; has_player_ = false; }
+	if (b2World_IsValid(world_)) { terrain_.clear(); b2DestroyWorld(world_); has_vehicle_ = false; has_player_ = false; has_drone_ = false; }
 	b2WorldDef wd = b2DefaultWorldDef(); wd.gravity = {0, -9.8f}; wd.hitEventThreshold = 3.0f;
 	world_ = b2CreateWorld(&wd);
 	terrain_.init(world_, seed);
@@ -97,7 +97,7 @@ void IronSim::build_vehicle(Array parts, Vector2 pos, float angle) {
 		} else if (p.shape == "half") { poly = b2MakeOffsetBox(.25f, .125f, {c.x, c.y - .125f}, b2Rot_identity); area = .125f; }
 		else poly = b2MakeOffsetBox(.25f, .25f, c, b2Rot_identity);
 		sd.density = p.mass / area; sd.userData = (void *)(intptr_t)(i + 1);
-		b2CreatePolygonShape(chassis_, &sd, &poly);
+		parts_[i].shape_id = b2CreatePolygonShape(chassis_, &sd, &poly); parts_[i].area = area;
 		if (p.winch) {
 			WinchRec w; w.part = (int)i;
 			for (auto &o : old_winch) if (o.first.first == p.x && o.first.second == p.y) { w = o.second; w.part = (int)i; }
@@ -138,8 +138,54 @@ void IronSim::build_vehicle(Array parts, Vector2 pos, float angle) {
 		pistons_.push_back(rec);
 	}
 	has_vehicle_ = true;
+	apply_cargo_mass();
 	if (jacked_) b2Body_SetType(chassis_, b2_staticBody);
 	tune_springs();
+}
+
+// cargo weight sits in the cargo bays (or the cockpit when there are none)
+void IronSim::apply_cargo_mass() {
+	if (!has_vehicle_) return;
+	std::vector<int> holders;
+	for (size_t i = 0; i < parts_.size(); i++) if (parts_[i].type == "cargo" && b2Shape_IsValid(parts_[i].shape_id)) holders.push_back((int)i);
+	if (holders.empty()) for (size_t i = 0; i < parts_.size(); i++) if (parts_[i].type == "cockpit" && b2Shape_IsValid(parts_[i].shape_id)) holders.push_back((int)i);
+	for (size_t i = 0; i < parts_.size(); i++) {
+		PartRec &p = parts_[i]; if (!b2Shape_IsValid(p.shape_id)) continue;
+		bool holds = std::find(holders.begin(), holders.end(), (int)i) != holders.end();
+		float m = p.mass + (holds ? cargo_mass_ / holders.size() : 0.f);
+		b2Shape_SetDensity(p.shape_id, m / p.area, false);
+	}
+	b2Body_ApplyMassFromShapes(chassis_);
+}
+
+void IronSim::set_cargo_mass(float kg) {
+	if (std::fabs(kg - cargo_mass_) < 1) return;
+	cargo_mass_ = std::max(0.f, kg);
+	if (!has_vehicle_ || jacked_) return;
+	apply_cargo_mass(); tune_springs();
+}
+
+float IronSim::ground_below(float x, float from_y, float max_depth) {
+	for (float y = from_y; y > from_y - max_depth; y -= .05f) if (terrain_.solid_at(x, y)) return y;
+	return from_y - max_depth;
+}
+
+// ---------------- mining drone ----------------
+void IronSim::spawn_drone(Vector2 at) {
+	remove_drone();
+	b2BodyDef bd = b2DefaultBodyDef(); bd.type = b2_dynamicBody; bd.position = {at.x, at.y}; bd.gravityScale = 0; bd.linearDamping = .5f; bd.motionLocks.angularZ = true; bd.isBullet = true;
+	drone_ = b2CreateBody(world_, &bd);
+	b2ShapeDef sd = b2DefaultShapeDef(); sd.density = 80; sd.material.friction = .3f; sd.material.restitution = .2f;
+	sd.filter.categoryBits = CAT_DRONE; sd.filter.maskBits = CAT_TERRAIN; // solid against ground, passes through the rig it docks with
+	b2Circle c{{0, 0}, .28f}; b2CreateCircleShape(drone_, &sd, &c);
+	has_drone_ = true; drone_want_ = {0, 0};
+}
+void IronSim::remove_drone() { if (has_drone_ && b2Body_IsValid(drone_)) b2DestroyBody(drone_); has_drone_ = false; }
+void IronSim::set_drone_velocity(Vector2 want) { drone_want_ = {want.x, want.y}; }
+Dictionary IronSim::drone_state() {
+	Dictionary d; if (!has_drone_) return d;
+	b2Vec2 p = b2Body_GetPosition(drone_), v = b2Body_GetLinearVelocity(drone_);
+	d["pos"] = Vector2(p.x, p.y); d["vel"] = Vector2(v.x, v.y); return d;
 }
 
 // Box2D wheel springs are tuned against the wheel's own mass; rescale so each spring carries its share of the chassis
@@ -180,7 +226,7 @@ void IronSim::set_jacked(bool on) {
 			auto lift = [](b2BodyId b) { b2Vec2 p = b2Body_GetPosition(b); b2Body_SetTransform(b, {p.x, p.y + .1f}, b2Body_GetRotation(b)); };
 			lift(chassis_); for (auto &w : wheels_) lift(w.body); for (auto &p : pistons_) lift(p.body);
 		}
-		b2Body_SetType(chassis_, b2_dynamicBody); b2Body_SetAwake(chassis_, true); tune_springs();
+		b2Body_SetType(chassis_, b2_dynamicBody); b2Body_SetAwake(chassis_, true); apply_cargo_mass(); tune_springs();
 	}
 }
 
@@ -274,12 +320,14 @@ void IronSim::step(double dt) {
 	std::vector<float> focus;
 	focus.push_back(has_vehicle_ ? b2Body_GetPosition(chassis_).x : 0.f);
 	if (has_player_) focus.push_back(b2Body_GetPosition(player_).x);
+	if (has_drone_) focus.push_back(b2Body_GetPosition(drone_).x);
 	terrain_.update_physics(focus, 3);
 	accum_ += std::min(dt, 0.1);
 	while (accum_ >= FIXED_DT) {
 		accum_ -= FIXED_DT;
 		if (has_vehicle_ && !jacked_) vehicle_substep((float)FIXED_DT);
 		if (has_player_) player_substep((float)FIXED_DT);
+		if (has_drone_) { b2Vec2 v = b2Body_GetLinearVelocity(drone_); b2Body_SetLinearVelocity(drone_, b2Add(v, b2MulSV(.12f, b2Sub(drone_want_, v)))); }
 		b2World_Step(world_, (float)FIXED_DT, 4);
 		// crash damage: hit events report the approach speed of any vehicle shape against anything
 		b2ContactEvents ev = b2World_GetContactEvents(world_);
@@ -297,6 +345,7 @@ void IronSim::step(double dt) {
 	}
 	if (has_vehicle_) { b2Vec2 p = b2Body_GetPosition(chassis_); terrain_.reveal(p.x, p.y, 2.4f); }
 	if (has_player_) { b2Vec2 p = b2Body_GetPosition(player_); terrain_.reveal(p.x, p.y, 2.8f); }
+	if (has_drone_) { b2Vec2 p = b2Body_GetPosition(drone_); terrain_.reveal(p.x, p.y, 2.2f); }
 }
 
 Dictionary IronSim::vehicle_state() {
@@ -374,6 +423,12 @@ void IronSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("remove_player"), &IronSim::remove_player);
 	ClassDB::bind_method(D_METHOD("set_player_input", "move", "jump", "jet"), &IronSim::set_player_input);
 	ClassDB::bind_method(D_METHOD("player_state"), &IronSim::player_state);
+	ClassDB::bind_method(D_METHOD("spawn_drone", "at"), &IronSim::spawn_drone);
+	ClassDB::bind_method(D_METHOD("remove_drone"), &IronSim::remove_drone);
+	ClassDB::bind_method(D_METHOD("set_drone_velocity", "want"), &IronSim::set_drone_velocity);
+	ClassDB::bind_method(D_METHOD("drone_state"), &IronSim::drone_state);
+	ClassDB::bind_method(D_METHOD("set_cargo_mass", "kg"), &IronSim::set_cargo_mass);
+	ClassDB::bind_method(D_METHOD("ground_below", "x", "from_y", "max_depth"), &IronSim::ground_below);
 }
 
 } // namespace iron

@@ -9,6 +9,10 @@ var parts: Array = []
 var build_mode := false
 var ghost: Dictionary = {}
 var player: Dictionary = {}
+var drone: Dictionary = {}
+var drone_beam = null
+var drone_rbeam = null
+var drone_docked := true
 var thrusting := false
 var rotor_on := false
 var winch_sel := 0
@@ -70,6 +74,8 @@ func _draw() -> void:
 		_draw_wheel(w.pos, w.angle, w.r)
 	if not player.is_empty():
 		_draw_player(player)
+	if not drone.is_empty():
+		_draw_drone()
 	# centre of mass marker in build mode
 	if build_mode:
 		var com: Vector2 = state.com
@@ -131,6 +137,21 @@ func _draw_part(p: Dictionary, alpha: float) -> void:
 			draw_line(Vector2(x + .25, y + .4), hub, INK, .06)
 			var spread: float = 1.1 * absf(cos(t * (30.0 if rotor_on else 0.0)))
 			draw_line(hub - Vector2(spread, 0), hub + Vector2(spread, 0), Color("2a2d30"), .07)
+		"smelter":
+			draw_rect(Rect2(x + .1, y + .08, .3, .2), Color("2a1e16"))
+			draw_rect(Rect2(x + .16, y + .12, .18, .1), Color(1, .5 + .2 * sin(t * 3.0), .15, .9))
+			draw_rect(Rect2(x + .32, y + .3, .1, .2), Color("3a3634"))
+		"dronebay":
+			draw_rect(Rect2(x + .05, y + .3, .4, .15), Color("2a3036"))
+			if drone_docked:
+				draw_rect(Rect2(x + .13, y + .38, .24, .08), Color("d9a520"))
+			draw_circle(Vector2(x + .4, y + .12), .04, Color("6fe06f") if drone_docked else Color("5fc8ff"))
+		"battery":
+			draw_rect(Rect2(x + .1, y + .1, .3, .3), Color("1e2e1e"))
+			draw_rect(Rect2(x + .2, y + .4, .1, .06), Color("c8a040"))
+		"fueltank":
+			draw_circle(Vector2(x + .25, y + .25), .18, Color("5a2a1e"))
+			draw_rect(Rect2(x + .2, y + .4, .1, .08), Color("2a2d30"))
 		"hover":
 			draw_rect(Rect2(x + .05, y, .4, .1), Color(.4, .9, 1, .5 + .3 * sin(t * 6.0)))
 	draw_rect(Rect2(x, y, .5, h), INK, false, 0.035)
@@ -159,3 +180,17 @@ func _draw_player(ps: Dictionary) -> void:
 	if ps.vel.y > 0.5 and not ps.grounded:
 		draw_line(Vector2(p.x - .3, p.y - .25), Vector2(p.x - .3, p.y - .7), Color(1, .7, .2, .85), .12)
 	draw_rect(Rect2(p.x - .24, p.y - .78, .48, 1.32), INK, false, 0.03)
+
+func _draw_drone() -> void:
+	var p: Vector2 = drone.pos
+	if drone_beam != null:
+		draw_line(p, drone_beam, Color(1, .4, .2, .85), .07)
+		draw_circle(drone_beam, .14, Color(1, .8, .4, .7))
+	if drone_rbeam != null:
+		draw_line(p, drone_rbeam, Color(.5, 1, .7, .85), .06)
+	draw_rect(Rect2(p.x - .3, p.y - .1, .6, .2), Color("d9a520"))
+	draw_rect(Rect2(p.x - .3, p.y - .1, .6, .2), INK, false, .03)
+	var spin := .3 * absf(sin(t * 40.0))
+	for sx in [-.3, .3]:
+		draw_line(Vector2(p.x + sx - spin, p.y + .18), Vector2(p.x + sx + spin, p.y + .18), Color("2a2d30"), .05)
+	draw_circle(Vector2(p.x, p.y - .12), .06, Color("5fc8ff"))

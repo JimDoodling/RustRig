@@ -11,11 +11,12 @@
 namespace iron {
 
 // collision categories
-constexpr uint64_t CAT_TERRAIN = 1, CAT_VEHICLE = 2, CAT_PLAYER = 4;
+constexpr uint64_t CAT_TERRAIN = 1, CAT_VEHICLE = 2, CAT_PLAYER = 4, CAT_DRONE = 8;
 
 struct PartRec {
 	int x, y, rot; float mass, hp, wheel_r, grip, torque, thrust, lift; bool hover, piston, winch;
 	godot::String type, shape;
+	b2ShapeId shape_id = b2_nullShapeId; float area = .25f;
 };
 struct WheelRec { b2BodyId body; b2JointId joint; int part; float r; float cool = 0; };
 struct PistonRec { b2BodyId body; b2JointId joint; int part; int channel; bool out = false; };
@@ -56,6 +57,14 @@ public:
 	void remove_player();
 	void set_player_input(float move, bool jump, bool jet);
 	godot::Dictionary player_state();
+	// mining drone
+	void spawn_drone(godot::Vector2 at);
+	void remove_drone();
+	void set_drone_velocity(godot::Vector2 want);
+	godot::Dictionary drone_state();
+	// cargo and world queries
+	void set_cargo_mass(float kg);
+	float ground_below(float x, float from_y, float max_depth);
 private:
 	void destroy_vehicle();
 	void tune_springs();
@@ -74,6 +83,9 @@ private:
 	godot::Array impacts_;
 	double accum_ = 0;
 	// driver
+	b2BodyId drone_ = b2_nullBodyId; bool has_drone_ = false; b2Vec2 drone_want_{0, 0};
+	float cargo_mass_ = 0;
+	void apply_cargo_mass();
 	b2BodyId player_ = b2_nullBodyId; bool has_player_ = false;
 	float p_move_ = 0, p_jet_fuel_ = 1.4f, p_jump_cool_ = 0; bool p_jump_ = false, p_jet_ = false, p_grounded_ = false;
 };

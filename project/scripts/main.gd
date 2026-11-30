@@ -1,13 +1,31 @@
 extends Node
-## IRONROAD vertical slice: drive, dig, build. Physics and terrain live in the C++ sim core (IronSim);
-## this script handles input, rendering and UI. World units are metres with y up; the world root
-## node is scaled by PPM with a flipped y so everything below it can work in metres.
+## IRONROAD vertical slice. Physics and terrain live in the C++ sim core (IronSim); this script handles
+## input, the rig economy, salvage, the mining drone, rendering and UI. World units are metres with y up;
+## the world root is scaled by PPM with a flipped y so everything below it works in metres.
 
 const PPM := 34.0
 const CHUNK_W := 8.0  # metres per terrain chunk (32 cells x 0.25 m)
 const PG := 0.5
 
+const BODY_HIT_MIN := 4.5   # m/s approach speed before a body part takes damage
+const BODY_HIT_K := 1.6
+const WHEEL_HIT_MIN := 6.5
+const WHEEL_HIT_K := 0.7
+const HIT_COOLDOWN := 0.45
+const WINCH_RANGE := 16.0
+# drone (prototype tuning)
+const DRONE_SPEED := 7.0
+const DRONE_RANGE := 40.0
+const DRONE_CAP := 20
+const DRONE_TIER := 3.0
+const DRONE_POWER := 8.0
+const DRONE_REACH := 3.4
+const REPAIR_RATE := 9.0      # HP per second
+const REPAIR_HP_PER_IRON := 2.0
+
 var sim: IronSim
+var econ := Economy.new()
+var wrecks: Wrecks
 var world_root: Node2D
 var terrain_root: Node2D
 var vehicle_view: VehicleView
@@ -17,24 +35,21 @@ var sky: SkyView
 var chunk_nodes := {}  # chunk index -> [MeshInstance2D fill, MeshInstance2D lines]
 
 var parts: Array = []
-var cargo := {"iron": 6, "copper": 2, "coal": 6, "iron_ore": 0, "copper_ore": 0, "gold": 0, "crystal": 0, "dirt": 0}
-var mode := "drive"     # drive | build | foot
+var mode := "drive"     # drive | build | foot | drone
 var build_sel := 0
 var build_rot := 0
 var winch_sel := 0
 var rotor_on := false
 var piston_out := [false, false, false, false]
+var dump_open := false
+var salvage_t := 0.0
 var autotest := false
 var frame_count := 0
 var test_log := {}
 var sim_time := 0.0
 
-const BODY_HIT_MIN := 4.5   # m/s approach speed before a body part takes damage
-const BODY_HIT_K := 1.6
-const WHEEL_HIT_MIN := 6.5
-const WHEEL_HIT_K := 0.7
-const HIT_COOLDOWN := 0.45
-const WINCH_RANGE := 16.0
+# drone
+var drone := {"state": "docked", "batt": 100.0, "hold": {}, "prev": "drive", "beam": null, "rbeam": null, "repair_acc": 0.0}
 
 func _ready() -> void:
 	autotest = "--autotest" in OS.get_cmdline_user_args()
@@ -53,6 +68,9 @@ func _ready() -> void:
 	add_child(world_root)
 	terrain_root = Node2D.new()
 	world_root.add_child(terrain_root)
+	wrecks = Wrecks.new()
+	wrecks.sim = sim
+	world_root.add_child(wrecks)
 	vehicle_view = VehicleView.new()
 	world_root.add_child(vehicle_view)
 
@@ -70,6 +88,7 @@ func _ready() -> void:
 	parts = Parts.starter()
 	for p in parts:
 		p["hp_left"] = Parts.DEFS[p.t].hp
+	econ.update_stats(parts)
 	sim.build_vehicle(Parts.to_sim(parts), Vector2(0, sim.surface_height(0) + 1.05), 0.0)
 
 func _process(delta: float) -> void:
@@ -87,21 +106,45 @@ func _process(delta: float) -> void:
 	elif mode == "foot":
 		var space := Input.is_key_pressed(KEY_SPACE)
 		sim.set_player_input(_key(KEY_D) - _key(KEY_A), space or Input.is_key_pressed(KEY_W), space)
+	elif mode == "drone":
+		brake = true
+		if drone.prev == "foot":
+			sim.set_player_input(0, false, false)
 	if autotest:
 		throttle = _autotest_controls()
+	if throttle != 0.0 and econ.fuel <= 0.0:
+		throttle = 0.0
+		if frame_count % 120 == 0:
+			hud.toast("Out of fuel: dig or salvage coal")
 	sim.set_controls(throttle, brake, tilt)
-	sim.set_actuators(thrust, rotor_on and mode == "drive")
+	sim.set_actuators(thrust and econ.fuel > 0.0, rotor_on and mode == "drive")
+	_drone_update(delta)
+	sim.set_cargo_mass(econ.cargo_mass())
 	sim.step(delta)
 	_apply_impacts()
+	for m in econ.tick(delta, throttle != 0.0 or thrust):
+		hud.toast(m)
 
 	var st: Dictionary = sim.vehicle_state()
 	var ps: Dictionary = sim.player_state()
+	if mode == "foot" and ps.pos.distance_to(st.com) < 3.0 and Economy.ore_count(econ.pack) > 0:
+		var n: int = econ.unload_pack()
+		if n > 0:
+			hud.toast("Unloaded %d ore into the rig" % n)
+	_salvage_tick(delta, mode == "foot" and (Input.is_key_pressed(KEY_F) or test_log.get("hold_f", false)))
+	wrecks.ensure(st.pos.x)
+	wrecks.queue_redraw()
+
 	vehicle_view.state = st
 	vehicle_view.player = ps
+	vehicle_view.drone = sim.drone_state()
+	vehicle_view.drone_beam = drone.beam
+	vehicle_view.drone_rbeam = drone.rbeam
 	vehicle_view.parts = parts
 	vehicle_view.thrusting = thrust
 	vehicle_view.rotor_on = rotor_on
 	vehicle_view.winch_sel = winch_sel
+	vehicle_view.drone_docked = drone.state == "docked"
 	vehicle_view.build_mode = mode == "build"
 	vehicle_view.ghost = _ghost_info(st) if mode == "build" else {}
 	vehicle_view.queue_redraw()
@@ -111,11 +154,14 @@ func _process(delta: float) -> void:
 	if mode == "foot":
 		target = ps.pos
 		lead = 0.0
+	elif mode == "drone":
+		target = sim.drone_state().pos
+		lead = 0.0
 	camera.position = Vector2(target.x * PPM + lead, -(target.y + 1.5) * PPM)
 	_update_terrain_view()
-	if mode != "build" and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-		_dig_at_cursor(delta)
-	if mode == "foot" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and cargo.dirt > 0:
+	if mode == "foot" and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_dig_on_foot(delta)
+	if mode == "foot" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and econ.pack.dirt > 0:
 		_place_dirt_at_cursor()
 	sky.cam_x = camera.position.x
 	sky.queue_redraw()
@@ -124,20 +170,35 @@ func _process(delta: float) -> void:
 func _key(k: Key) -> float:
 	return 1.0 if Input.is_key_pressed(k) else 0.0
 
+func world_to_screen(w: Vector2) -> Vector2:
+	return get_viewport().get_canvas_transform() * (w * Vector2(PPM, -PPM))
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
+		if dump_open:
+			if event.keycode >= KEY_1 and event.keycode <= KEY_7:
+				_dump(Economy.DUMP_ITEMS[event.keycode - KEY_1], event.shift_pressed)
+				return
+			if event.keycode == KEY_J or event.keycode == KEY_ESCAPE:
+				dump_open = false
+				return
 		match event.keycode:
 			KEY_B:
-				if mode == "foot":
+				if mode == "foot" or mode == "drone":
 					return
 				mode = "drive" if mode == "build" else "build"
 				sim.set_jacked(mode == "build")
 			KEY_E:
 				_toggle_foot()
 			KEY_Q:
+				_toggle_drone()
+			KEY_V:
 				if mode == "drive":
 					rotor_on = not rotor_on
 					hud.toast("Rotors " + ("on" if rotor_on else "off"))
+			KEY_J:
+				if mode != "build":
+					dump_open = true
 			KEY_T:
 				if mode == "drive":
 					_fire_winch()
@@ -187,21 +248,224 @@ func _toggle_foot() -> void:
 				cp = st.pos + Vector2(p.x * PG, p.y * PG + 1.2).rotated(st.angle)
 		sim.spawn_player(cp)
 		mode = "foot"
-		hud.toast("On foot - E to board when close")
+		hud.toast("On foot: E to board when close, hold F to salvage")
 	elif mode == "foot":
 		var ps: Dictionary = sim.player_state()
 		if ps.pos.distance_to(st.com) > 3.5:
 			hud.toast("Too far from the rig")
 			return
+		var n: int = econ.unload_pack()
+		if n > 0:
+			hud.toast("Unloaded %d ore into the rig" % n)
 		sim.remove_player()
 		mode = "drive"
 
+func _dig_on_foot(delta: float) -> void:
+	var w: Vector2 = mouse_world()
+	if w.distance_to(sim.player_state().pos) > 3.6:
+		return
+	var got: Dictionary = sim.dig(w, 0.4, delta * 6.0, 2.0)
+	var left: Dictionary = econ.add_pack(got)
+	for k in got:
+		if k != "dirt":
+			hud.toast("+%d %s" % [got[k] - left.get(k, 0), Economy.LABEL[k]])
+	for k in left:
+		if k != "dirt":
+			hud.toast("Pack full: carry ore back to the rig")
+
 func _place_dirt_at_cursor() -> void:
 	var w: Vector2 = mouse_world()
-	if w.distance_to(sim.player_state().pos) > 4.0 or w.distance_to(sim.player_state().pos) < 1.0 or sim.is_solid(w):
+	var pp: Vector2 = sim.player_state().pos
+	if w.distance_to(pp) > 3.6 or w.distance_to(pp) < 1.0 or sim.is_solid(w):
 		return
 	sim.place_dirt(w, 0.4)
-	cargo.dirt -= 1
+	econ.pack.dirt -= 1
+
+# ---------------- salvage and dumping ----------------
+func _salvage_tick(dt: float, holding: bool) -> void:
+	if not holding or mode != "foot":
+		salvage_t = 0.0
+		return
+	var w: Dictionary = wrecks.nearest(sim.player_state().pos)
+	if w.is_empty():
+		salvage_t = 0.0
+		return
+	salvage_t += dt
+	if salvage_t < Wrecks.SALVAGE_TIME:
+		return
+	salvage_t = 0.0
+	if Wrecks.mats_total(w) > 0:
+		var left: Dictionary = econ.add_cargo(w.mats)
+		var got := []
+		for k in w.mats:
+			var n: int = w.mats[k] - left.get(k, 0)
+			if n > 0:
+				got.append("+%d %s" % [n, Economy.LABEL[k]])
+		w.mats = left
+		if got.is_empty():
+			hud.toast("Cargo full, could not take the ore")
+		else:
+			hud.toast(("Picked up: " if w.kind == "pile" else "Salvaged: ") + ", ".join(got))
+	else:
+		var it: Dictionary = w.parts.pop_back()
+		econ.stock.append(it)
+		hud.toast("Found an intact part: %s %s" % [Parts.DEFS[it.t].name, "★".repeat(it.stars) + "☆".repeat(3 - it.stars)])
+	if not Wrecks.has_loot(w):
+		hud.toast("Wreck stripped")
+
+func _dump(k: String, all: bool) -> void:
+	var n: int = econ.dump(k, all)
+	if n <= 0:
+		hud.toast("No %s to dump" % Economy.LABEL[k])
+		return
+	var st: Dictionary = sim.vehicle_state()
+	var x: float = st.com.x - 2.0 * signf(st.vel.x if absf(st.vel.x) > 0.3 else 1.0)
+	wrecks.add(x, "pile", [], {k: n})
+	hud.toast("Dumped %d %s (pile left behind)" % [n, Economy.LABEL[k]])
+
+# ---------------- mining drone ----------------
+func _bay_world(st: Dictionary) -> Vector2:
+	for p in parts:
+		if p.t == "dronebay":
+			return st.pos + Vector2(p.x * PG, p.y * PG + 0.45).rotated(st.angle)
+	return Vector2.INF
+
+func _drone_bmax() -> float:
+	return 100.0 + 60.0 * econ.stats.get("batteries", 0)
+
+func _toggle_drone() -> void:
+	if mode == "build":
+		return
+	var st: Dictionary = sim.vehicle_state()
+	if drone.state == "docked":
+		var bp: Vector2 = _bay_world(st)
+		if bp == Vector2.INF:
+			hud.toast("Build a drone bay first (B)")
+			return
+		if drone.batt < 15.0:
+			hud.toast("Drone battery charging: %d%%" % int(drone.batt / _drone_bmax() * 100))
+			return
+		sim.spawn_drone(bp + Vector2(0, 0.4))
+		drone.state = "out"
+		drone.prev = mode
+		mode = "drone"
+		hud.toast("Drone out: WASD fly, LMB mine, RMB repair, Q recall")
+	elif drone.state == "out":
+		drone.state = "returning"
+		mode = drone.prev
+
+func _drone_update(dt: float) -> void:
+	drone.beam = null
+	drone.rbeam = null
+	var st: Dictionary = sim.vehicle_state()
+	if drone.state == "docked":
+		drone.batt = minf(_drone_bmax(), drone.batt + dt * 4.0)
+		return
+	var ds: Dictionary = sim.drone_state()
+	if ds.is_empty():
+		drone.state = "docked"
+		return
+	var bp: Vector2 = _bay_world(st)
+	if bp == Vector2.INF:
+		bp = st.com
+	var dp: Vector2 = ds.pos
+	if drone.state == "returning":
+		var to: Vector2 = bp - dp
+		sim.set_drone_velocity(to.normalized() * minf(8.0, to.length() * 3.0 + 1.0))
+		drone.batt = maxf(0.0, drone.batt - dt * 0.3)
+		if to.length() < 0.9:
+			_dock_drone()
+		return
+	# flying under player control
+	var dir := Vector2(_key(KEY_D) - _key(KEY_A), _key(KEY_W) - _key(KEY_S))
+	if autotest:
+		dir = test_log.get("drone_dir", Vector2.ZERO)
+	var want: Vector2 = dir.normalized() * DRONE_SPEED
+	if dp.distance_to(bp) > DRONE_RANGE:
+		want = (bp - dp).normalized() * DRONE_SPEED
+	sim.set_drone_velocity(want)
+	drone.batt = maxf(0.0, drone.batt - dt * 0.5)
+	if not autotest:
+		var w: Vector2 = mouse_world()
+		if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			drone_mine(w, dt)
+		elif Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+			drone_repair(w, dt)
+	if drone.batt <= 8.0:
+		drone.state = "returning"
+		mode = drone.prev
+		hud.toast("Drone battery low, returning")
+
+func drone_mine(w: Vector2, dt: float) -> void:
+	var dp: Vector2 = sim.drone_state().pos
+	if dp.distance_to(w) > DRONE_REACH or drone.batt <= 0.0:
+		return
+	drone.beam = w
+	drone.batt -= dt * 2.0
+	var got: Dictionary = sim.dig(w, 0.4, dt * DRONE_POWER, DRONE_TIER)
+	for k in got:
+		if k == "dirt":
+			continue
+		var room: int = DRONE_CAP - Economy.ore_count(drone.hold)
+		var n: int = mini(got[k], room)
+		if n > 0:
+			drone.hold[k] = drone.hold.get(k, 0) + n
+			hud.toast("+%d %s (drone)" % [n, Economy.LABEL[k]])
+		if n < got[k]:
+			hud.toast("Drone hold full, recall it (Q)")
+
+## repair beam: aims at the damaged part nearest the cursor, so other parts in the way do not block it
+func drone_repair(w: Vector2, dt: float) -> void:
+	var dp: Vector2 = sim.drone_state().pos
+	if dp.distance_to(w) > DRONE_REACH + 0.2 or drone.batt <= 0.0:
+		return
+	var st: Dictionary = sim.vehicle_state()
+	var best := -1
+	var bd := 0.85
+	for i in parts.size():
+		var q: Dictionary = parts[i]
+		if q.t == "cockpit" or q.get("hp_left", 0.0) >= Parts.DEFS[q.t].hp:
+			continue
+		var d: float = _part_world(st, i).distance_to(w)
+		if d < bd:
+			bd = d
+			best = i
+	drone.rbeam = w if best < 0 else _part_world(st, best)
+	if best < 0:
+		return
+	if econ.cargo.iron <= 0:
+		if frame_count % 90 == 0:
+			hud.toast("Repairs need iron plate in cargo")
+		return
+	var q: Dictionary = parts[best]
+	var heal: float = minf(dt * REPAIR_RATE, Parts.DEFS[q.t].hp - q.hp_left)
+	q.hp_left += heal
+	drone.repair_acc += heal
+	while drone.repair_acc >= REPAIR_HP_PER_IRON and econ.cargo.iron > 0:
+		drone.repair_acc -= REPAIR_HP_PER_IRON
+		econ.cargo.iron -= 1
+	drone.batt -= dt * 1.5
+	if q.hp_left >= Parts.DEFS[q.t].hp:
+		hud.toast(Parts.DEFS[q.t].name + " repaired")
+
+func _part_world(st: Dictionary, i: int) -> Vector2:
+	var q: Dictionary = parts[i]
+	if Parts.DEFS[q.t].has("wheel_r"):
+		for wh in st.wheels:
+			if wh.part == i:
+				return wh.pos
+	return st.pos + Vector2(q.x * PG, q.y * PG).rotated(st.angle)
+
+func _dock_drone() -> void:
+	sim.remove_drone()
+	drone.state = "docked"
+	var left: Dictionary = econ.add_cargo(drone.hold)
+	var moved: int = Economy.ore_count(drone.hold) - Economy.ore_count(left)
+	drone.hold = left
+	if moved > 0:
+		hud.toast("Drone unloaded %d ore into cargo" % moved)
+	if mode == "drone":
+		mode = drone.prev
 
 # ---------------- actuators ----------------
 func _fire_winch() -> void:
@@ -258,17 +522,33 @@ func _apply_impacts() -> void:
 		p["hp_left"] = p.get("hp_left", Parts.DEFS[p.t].hp) - dmg
 		if p.hp_left <= 0.0:
 			broken = true
-	if not broken:
-		return
+	if broken:
+		_break_parts()
+
+## remove destroyed parts; whatever no longer connects to the cockpit falls off as salvage you can come back for
+func _break_parts() -> void:
+	var st: Dictionary = sim.vehicle_state()
 	var keep := []
-	for p in parts:
+	var scrap := 0
+	var where: Vector2 = st.com
+	for i in parts.size():
+		var p: Dictionary = parts[i]
 		if p.get("hp_left", 1.0) > 0.0:
 			keep.append(p)
 		else:
 			hud.toast(Parts.DEFS[p.t].name + " destroyed")
+			scrap += 1
+			where = _part_world(st, i)
 	var attached: Array = Parts.prune(keep)
-	if attached.size() < keep.size():
-		hud.toast("%d part(s) torn loose" % (keep.size() - attached.size()))
+	var loose := []
+	for p in keep:
+		if not attached.has(p):
+			var def: Dictionary = Parts.DEFS[p.t]
+			loose.append({"t": p.t, "stars": clampi(int(ceil(p.hp_left / def.hp * 3.0)), 1, 3)})
+	if loose.size() > 0:
+		hud.toast("%d part(s) torn loose: salvage them on foot (F)" % loose.size())
+	if loose.size() > 0 or scrap > 0:
+		wrecks.add(where.x, "lost", loose, {"iron": scrap} if scrap > 0 else {})
 	parts = attached
 	test_log["parts_lost"] = test_log.get("parts_lost", 0) + 1
 	_rebuild()
@@ -325,17 +605,6 @@ func mouse_world() -> Vector2:
 	var p: Vector2 = world_root.get_global_mouse_position()
 	return world_root.to_local(p)
 
-func _dig_at_cursor(delta: float) -> void:
-	var w: Vector2 = mouse_world()
-	var from: Vector2 = sim.player_state().pos if mode == "foot" else sim.vehicle_state().get("com", Vector2.ZERO)
-	if w.distance_to(from) > (4.0 if mode == "foot" else 6.0):
-		return
-	var got: Dictionary = sim.dig(w, 0.45, delta * 8.0, 3.0)
-	for k in got:
-		cargo[k] = cargo.get(k, 0) + got[k]
-		if k != "dirt":
-			hud.toast("+%d %s" % [got[k], k.replace("_", " ")])
-
 # ---------------- build mode ----------------
 func _ghost_info(st: Dictionary) -> Dictionary:
 	var w: Vector2 = mouse_world()
@@ -347,7 +616,8 @@ func _ghost_info(st: Dictionary) -> Dictionary:
 	var t: String = Parts.BUILD_LIST[build_sel]
 	var test: Array = parts.duplicate()
 	test.append({"t": t, "x": gx, "y": gy, "rot": build_rot})
-	var ok: bool = _part_at(gx, gy) == -1 and Parts.connected_ok(test) and _affordable(t)
+	var have: bool = econ.stock_index(t) >= 0 or econ.affordable(Parts.DEFS[t].cost)
+	var ok: bool = _part_at(gx, gy) == -1 and Parts.connected_ok(test) and have
 	return {"t": t, "x": gx, "y": gy, "rot": build_rot, "ok": ok}
 
 func _part_at(gx: int, gy: int) -> int:
@@ -356,14 +626,9 @@ func _part_at(gx: int, gy: int) -> int:
 			return i
 	return -1
 
-func _affordable(t: String) -> bool:
-	for k in Parts.DEFS[t].cost:
-		if cargo.get(k, 0) < Parts.DEFS[t].cost[k]:
-			return false
-	return true
-
 func _rebuild() -> void:
 	var st: Dictionary = sim.vehicle_state()
+	econ.update_stats(parts)
 	sim.build_vehicle(Parts.to_sim(parts), st.pos, st.angle)
 
 func _place_part() -> void:
@@ -371,12 +636,21 @@ func _place_part() -> void:
 	if not g.ok:
 		hud.toast("Can't place here (needs connection, free cell and materials)")
 		return
-	for k in Parts.DEFS[g.t].cost:
-		cargo[k] -= Parts.DEFS[g.t].cost[k]
-	parts.append({"t": g.t, "x": g.x, "y": g.y, "rot": g.rot, "hp_left": Parts.DEFS[g.t].hp})
+	var def: Dictionary = Parts.DEFS[g.t]
+	var hp: float = def.hp
+	var si: int = econ.stock_index(g.t)
+	if si >= 0:
+		# salvaged parts go on first; their condition sets the starting HP
+		hp = def.hp * econ.stock[si].stars / 3.0
+		econ.stock.remove_at(si)
+	else:
+		for k in def.cost:
+			econ.cargo[k] -= def.cost[k]
+	parts.append({"t": g.t, "x": g.x, "y": g.y, "rot": g.rot, "hp_left": hp})
 	_rebuild()
-	hud.toast("Placed " + Parts.DEFS[g.t].name)
+	hud.toast("Placed " + def.name + (" (salvaged)" if si >= 0 else ""))
 
+## removing a part puts it back in the parts stock as it is (no material refund)
 func _remove_part() -> void:
 	var g: Dictionary = _ghost_info(sim.vehicle_state())
 	var i: int = _part_at(g.x, g.y)
@@ -387,89 +661,124 @@ func _remove_part() -> void:
 	if not Parts.connected_ok(rest):
 		hud.toast("That would split the vehicle")
 		return
-	for k in Parts.DEFS[parts[i].t].cost:
-		cargo[k] = cargo.get(k, 0) + Parts.DEFS[parts[i].t].cost[k]
+	var def: Dictionary = Parts.DEFS[parts[i].t]
+	econ.stock.append({"t": parts[i].t, "stars": clampi(int(ceil(parts[i].hp_left / def.hp * 3.0)), 1, 3)})
 	parts = rest
 	_rebuild()
 
 # ---------------- automated smoke test (godot --headless -- --autotest) ----------------
 func _autotest_controls() -> float:
 	var st: Dictionary = sim.vehicle_state()
-	if frame_count == 1:
+	var f := frame_count
+	if f == 1:
 		test_log["start_x"] = st.pos.x
-	if frame_count > 1:
-		var clear: float = st.pos.y - sim.surface_height(st.pos.x)
-		if clear < test_log.get("rig_min_clear", 99.0):
-			test_log["rig_min_clear"] = snappedf(clear, 0.01)
-			test_log["rig_min_clear_f"] = frame_count
-	if frame_count == 600:
+		test_log["fuel0"] = econ.fuel
+	if f == 600:
 		test_log["x_after_10s"] = snappedf(st.pos.x, 0.01)
+		test_log["fuel_used"] = snappedf(test_log.fuel0 - econ.fuel + (6 - econ.cargo.coal) * Economy.FUEL_PER_COAL, 0.01)
 		test_log["mass"] = st.mass
 		test_log["dig_at"] = st.pos + Vector2(2, -2)
 		test_log["dig"] = sim.dig(test_log["dig_at"], 1.2, 99.0, 9.0)
 		test_log["chunks_rendered"] = chunk_nodes.size()
-	if frame_count == 620:
+	if f == 620:
 		test_log["solid_after_dig"] = sim.is_solid(test_log["dig_at"])
 		test_log["dig_at"] = str(test_log["dig_at"])
 		_toggle_foot()
 		test_log["foot_y0"] = sim.player_state().pos.y
-	if frame_count > 620 and frame_count < 760 and mode == "foot":
-		sim.set_player_input(1.0, frame_count > 660, frame_count > 660)
-		var pp: Vector2 = sim.player_state().pos
-		test_log["foot_min_clear"] = snappedf(minf(test_log.get("foot_min_clear", 99.0), pp.y - sim.surface_height(pp.x)), 0.01)
+	if f > 620 and f < 760 and mode == "foot":
+		sim.set_player_input(1.0, f > 660, f > 660)
 		test_log["foot_peak"] = snappedf(maxf(test_log.get("foot_peak", -99.0), sim.player_state().pos.y - test_log.foot_y0), 0.01)
-	if frame_count == 640:
+	if f == 640:
 		test_log["foot_x0"] = sim.player_state().pos.x
-	if frame_count == 760:
+	if f == 760:
 		test_log["foot_walked"] = snappedf(sim.player_state().pos.x - test_log.foot_x0, 0.01)
 		sim.remove_player()
 		mode = "drive"
 		# drop the rig from 9 m to exercise crash damage
 		sim.build_vehicle(Parts.to_sim(parts), st.pos + Vector2(0, 9), 0.0)
 		test_log["parts_before_drop"] = parts.size()
-	if frame_count == 1000:
+	if f == 1000:
 		var hp_lost := 0.0
 		for p in parts:
 			hp_lost += Parts.DEFS[p.t].hp - p.get("hp_left", Parts.DEFS[p.t].hp)
 		test_log["parts_after_drop"] = parts.size()
 		test_log["hp_lost"] = snappedf(hp_lost, 0.1)
 		sim.recover_upright()
-		# fit a winch and a piston, then haul the rig toward ground 10 m ahead
+		# fit a winch, a piston, a drone bay and a smelter
 		parts.append({"t": "winch", "x": 3, "y": 2, "rot": 0, "hp_left": 10.0})
 		parts.append({"t": "piston", "x": 0, "y": -1, "rot": 1, "hp_left": 10.0})
+		parts.append({"t": "dronebay", "x": 0, "y": 1, "rot": 0, "hp_left": 10.0})
+		parts.append({"t": "smelter", "x": 1, "y": 1, "rot": 0, "hp_left": 12.0})
 		_rebuild()
-	if frame_count == 1060:
+	if f == 1060:
 		sim.set_piston(1, true)
 		test_log["lift_y0"] = st.pos.y
-	if frame_count % 60 == 0 and "--trace" in OS.get_cmdline_user_args():
-		var ore := 0
-		for k in range(-3, 4):
-			for c in sim.chunk_mesh(int(floor(st.pos.x / CHUNK_W)) + k).colors:
-				if c.g > c.r + 0.15 or (c.r > 0.7 and c.g < 0.5): ore += 1
-		var deep := 0.0
-		for k in range(-3, 4):
-			deep = maxf(deep, sim.debug_deepest_reveal(int(floor(st.pos.x / CHUNK_W)) + k))
-		print("TRACE2 f=%d x=%.1f y=%.2f surf=%.2f mode=%s ore=%d deep=%.1f" % [frame_count, st.pos.x, st.pos.y, sim.surface_height(st.pos.x), mode, ore, deep])
-	if frame_count >= 1060 and frame_count % 15 == 0 and "--trace" in OS.get_cmdline_user_args():
-		var tw = st.winches[0] if st.winches.size() > 0 else {}
-		print("TRACE f=%d x=%.2f y=%.2f ext=%.2f pull=%.2f len=%.2f att=%s air=%s" % [frame_count, st.pos.x, st.pos.y, st.pistons[0].base.distance_to(st.pistons[0].pad), tw.get("pull", 0), tw.get("len", 0), tw.get("attached", false), st.airborne])
-	if frame_count == 1170:
+	if f == 1170:
 		var pz: Dictionary = st.pistons[0]
 		test_log["piston_ext"] = snappedf(pz.base.distance_to(pz.pad), 0.01)
 		test_log["piston_lift"] = snappedf(st.pos.y - test_log.lift_y0, 0.01)
 		sim.set_piston(1, false)
-	if frame_count == 1200:
-		var w: Dictionary = st.winches[0]
+	if f == 1200:
 		var target := Vector2(st.pos.x + 10, sim.surface_height(st.pos.x + 10) - 0.3)
-		sim.winch_attach(w.part, target)
+		sim.winch_attach(st.winches[0].part, target)
 		test_log["winch_x0"] = st.pos.x
-	if frame_count == 1260:
-		test_log["winch_pull_mid"] = snappedf(st.winches[0].pull, 0.01)
-	if frame_count == 1360:
+	if f == 1360:
 		test_log["winch_dx"] = snappedf(st.pos.x - test_log.winch_x0, 0.01)
+		sim.winch_release(st.winches[0].part)
+	# drone: launch, fly down into the ground (must be stopped by it), mine, repair, return
+	if f == 1380:
+		drone.batt = 100.0
+		_toggle_drone()
+		test_log["drone_mode"] = mode
+		test_log["drone_dir"] = Vector2(0.3, -1)
+	if f == 1470:
+		var dp: Vector2 = sim.drone_state().pos
+		test_log["drone_clear"] = snappedf(dp.y - sim.surface_height(dp.x), 0.01)
+		test_log["drone_dir"] = Vector2.ZERO
+	if f > 1470 and f < 1560:
+		var dp: Vector2 = sim.drone_state().pos
+		drone_mine(Vector2(dp.x, dp.y - 1.0), 1.0 / 30.0)
+	if f == 1560:
+		test_log["drone_hold"] = Economy.ore_count(drone.hold) + drone.hold.size()
+		drone.hold["coal"] = drone.hold.get("coal", 0) + 3
+		parts[0].hp_left = Parts.DEFS[parts[0].t].hp - 4.0
+		test_log["iron_before_repair"] = econ.cargo.iron
+		_toggle_drone()  # recall
+	if f > 1560 and f < 1700 and drone.state == "returning":
+		test_log["drone_return_frames"] = f - 1560
+	if f == 1700:
+		test_log["drone_docked"] = drone.state
+		test_log["cargo_coal_after_dock"] = econ.cargo.coal
+		# repair: relaunch and beam the damaged frame for a second of sim time
+		_toggle_drone()
+	if f > 1700 and f < 1730:
+		drone_repair(_part_world(sim.vehicle_state(), 0), 1.0 / 30.0)
+	if f == 1730:
+		test_log["frame_hp_after_repair"] = snappedf(parts[0].hp_left, 0.1)
+		test_log["iron_spent_on_repair"] = test_log.iron_before_repair - econ.cargo.iron
+		_toggle_drone()
+		# smelting: 2 ore -> 2 plates over 8 s
+		econ.cargo.iron_ore = 2
+		var iron0: int = econ.cargo.iron
+		for k in 90:
+			econ.tick(0.1, false)
+		test_log["smelted"] = econ.cargo.iron - iron0
+		# dump 3 coal, then walk to the pile and salvage it back
+		econ.cargo.coal = 3
+		_dump("coal", true)
+		test_log["coal_after_dump"] = econ.cargo.coal
+		var pile: Dictionary = wrecks.list[wrecks.list.size() - 1]
+		_toggle_foot()
+		sim.remove_player()
+		sim.spawn_player(Vector2(pile.x, wrecks.wreck_y(pile) + 0.9))
+	if f == 1736:
+		test_log["hold_f"] = true
+	if f == 2150:
+		test_log["coal_after_salvage"] = econ.cargo.coal
+		test_log["field_wrecks"] = wrecks.list.filter(func(w): return w.kind == "field").size()
 		print("AUTOTEST ", JSON.stringify(test_log))
 		_finish_autotest.call_deferred()
-	return 1.0 if frame_count < 600 else 0.0
+	return 1.0 if f < 600 else 0.0
 
 func _finish_autotest() -> void:
 	if "--shot" in OS.get_cmdline_user_args():
