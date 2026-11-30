@@ -182,6 +182,7 @@ func _process(delta: float) -> void:
 	if not (autotest and test_log.get("no_combat", false)):
 		combat.update(delta, ref, ref_vel, st)
 	_update_drills(delta, st)
+	_update_diggers(delta, st)
 	if mode == "foot" and not cmd_on:
 		var on_ladder: bool = _ladder_at(ps.pos) or _ladder_at(ps.pos + Vector2(0, -0.6))
 		sim.set_player_climb(on_ladder, test_log.get("climb", 0.0) if autotest else _key(KEY_W) - _key(KEY_S))
@@ -859,6 +860,41 @@ func _update_drills(dt: float, st: Dictionary) -> void:
 				p.len = maxf(0.0, p.len - dt * 9.0)
 			else:
 				p.ext = maxf(0.0, p.ext - dt * 1.4)
+
+# ---------------- excavator buckets and dozer blades ----------------
+## a bucket or blade digs where its working edge moves through the ground: buckets keep what they cut
+## (into cargo), dozer blades shove soil aside
+func _update_diggers(dt: float, st: Dictionary) -> void:
+	if st.is_empty() or dt <= 0.0:
+		return
+	for i in parts.size():
+		var p: Dictionary = parts[i]
+		var d := Parts.def(p.t)
+		if d.role != "digger":
+			continue
+		var xf: Array = body_xf(st, part_body[i] if i < part_body.size() else 0)
+		var sz: Vector2i = Parts.dims(p)
+		var edge_local: Vector2 = Parts.center(p) + (Vector2(sz.x * PG * 0.5 + 0.1, -sz.y * PG * 0.3) if d.dozer else Vector2(0, -sz.y * PG * 0.5))
+		var edge: Vector2 = xf[0] + edge_local.rotated(xf[1])
+		var prev: Vector2 = p.get("edge_prev", edge)
+		p["edge_prev"] = edge
+		dig_edge(i, edge, edge.distance_to(prev) / dt, dt)
+
+## one digging step for bucket/blade i at its working edge moving at `speed`; returns what went into cargo
+func dig_edge(i: int, edge: Vector2, speed: float, dt: float) -> Dictionary:
+	var d := Parts.def(parts[i].t)
+	if speed < 0.3 or not sim.is_solid(edge):
+		return {}
+	var got: Dictionary = sim.dig(edge, d.dig_r, dt * 10.0 * minf(speed, 3.0), d.dig_tier)
+	if d.dozer:
+		return {}
+	got.erase("dirt")
+	if not got.is_empty():
+		note_items(got)
+		var left: Dictionary = econ.add_cargo(got)
+		if not left.is_empty() and frame_count % 120 == 0:
+			hud.toast("Cargo full: the bucket is spilling")
+	return got
 
 # ---------------- command mode ----------------
 ## time slows to 0.3x and the camera pulls back; drag to select combat drones, right-click to order
@@ -1834,6 +1870,22 @@ func _autotest_controls() -> float:
 	if f == 5150:
 		var far: Array = wrecks.list.filter(func(w): return w.kind == "pile" and w.get("lid") != null and absf(w.x - test_log.far_x0) < 9.0)
 		test_log["far_d1"] = snappedf(absf(far[0].x - st.com.x), 0.01) if far.size() > 0 else -1.0
+		# an excavator bucket: mount it, then drag its edge through rock with the digging rule itself
+		for n in Parts.def("bucket_s_steel").unlock:
+			research.done[n] = true
+		test_log["bucket_mounted"] = _test_attach("bucket_s_steel")
+		test_log["bucket_index"] = parts.size() - 1 if test_log.bucket_mounted else -1
+		test_log["bulk_cap"] = econ.stats.get("cap", 0)
+		for k in ["stone", "dirt", "iron_ore", "copper_ore", "coal", "gold_ore", "rock_salt", "quartz", "nickel_ore", "titanium_ore"]:
+			econ.cargo[k] = 0
+		test_log["bulk0"] = Economy.ore_count(econ.cargo)
+		test_log["dig_x"] = st.com.x - 4.0
+	if f > 5150 and f < 5400 and test_log.get("bucket_index", -1) >= 0:
+		var x: float = test_log.dig_x + (f - 5151) * 0.03
+		var got: Dictionary = dig_edge(test_log.bucket_index, Vector2(x, sim.surface_height(x) - 0.7), 2.0, 0.03)
+		test_log["bucket_cells"] = test_log.get("bucket_cells", 0) + got.values().reduce(func(a, b): return a + b, 0)
+	if f == 5400:
+		test_log["bucket_bulk_gain"] = Economy.ore_count(econ.cargo) - test_log.bulk0
 		print("AUTOTEST ", JSON.stringify(test_log))
 		_finish_autotest.call_deferred()
 	return 1.0 if f < 600 or test_log.get("drive_tracks", false) else 0.0

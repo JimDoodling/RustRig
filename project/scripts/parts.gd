@@ -21,7 +21,7 @@ const JOINT_TORQUE_SCALE := 3.0 # hinge/rotator max_torque_nm -> motor torque
 const ROLE := {
 	"block": "struct", "plate": "struct", "half": "struct", "wedge": "struct", "slope_1_2": "struct", "slope_1_3": "struct",
 	"quarter_round": "struct", "inverted_corner": "struct", "hex": "struct", "panel": "struct", "girder": "struct", "truss": "struct",
-	"armor": "struct", "glass": "struct", "ramp": "struct", "dozer_blade": "struct", "suspension_strut": "struct", "coupler": "struct",
+	"armor": "struct", "glass": "struct", "ramp": "struct", "dozer_blade": "digger", "suspension_strut": "struct", "coupler": "struct",
 	"cockpit": "cockpit", "habitation": "struct",
 	"wheel": "wheel", "hub_motor": "wheel", "bogie": "wheel",
 	"engine": "engine", "electric_engine": "emotor", "generator": "generator", "battery": "battery", "fuel_tank": "fuel_tank", "solar": "solar",
@@ -29,7 +29,7 @@ const ROLE := {
 	"winch": "winch", "piston": "piston", "hydraulic_cylinder": "piston", "drill": "drill", "digging_beam": "drill", "tunnel_boring_head": "drill",
 	"mining_laser": "drill", "extractor": "pump", "fluid_tank": "fluid_tank", "radar": "radar", "ore_scanner": "gpr", "dock": "dronebay",
 	"hinge": "joint", "rotator": "joint", "rope": "joint", "chain": "joint", "spring": "joint",
-	"excavator_boom": "struct", "crane": "struct", "grabber": "grab", "magnet": "grab",
+	"excavator_boom": "struct", "crane": "struct", "excavator_bucket": "digger", "grabber": "grab", "magnet": "grab",
 	"track": "track", "track_sprocket": "wheel", "propeller": "thruster", "ski": "struct", "repair": "repair",
 	"jet": "thruster", "ducted_fan": "thruster", "rocket": "thruster", "rotor": "rotor", "hover_pad": "hover",
 	"gun": "weapon", "autocannon": "weapon", "cannon": "weapon", "missile": "weapon", "artillery": "weapon", "laser": "weapon",
@@ -127,6 +127,10 @@ static func def(t: String) -> Dictionary:
 				"spring":
 					d["jtype"] = "spring"
 					d["jk"] = float(st.get("stiffness_kn_m", 10.0)) * 1000.0
+		"digger":
+			d["dig_tier"] = float(st.get("max_hardness", 1))
+			d["dozer"] = c.subfamily == "dozer_blade"
+			d["dig_r"] = 0.5 if d.dozer else clampf(float(st.get("capacity_m3", 0.25)) * 1.6 + 0.2, 0.3, 0.9)
 		"grab":
 			d["grab_kg"] = float(st.get("rated_kg", st.get("grip_kg", st.get("hold_kg", 500.0))))
 			d["grab_range"] = float(st.get("range_m", st.get("jaw_open_m", 0.6)))

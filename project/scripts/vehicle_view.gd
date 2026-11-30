@@ -220,6 +220,13 @@ func _draw_part_rect(p: Dictionary, r: Rect2, alpha: float) -> void:
 			draw_circle(cc, .17 if big else .13, Color("2e3134"))
 			if p.get("flash", 0.0) > 0.0:
 				draw_circle(cc + Vector2.from_angle(aim) * (blen + .12), .14, Color(1, .85, .4, .9))
+		"digger":
+			if d.get("dozer", false):
+				draw_rect(Rect2(x + w - .12, y, .12, h), Color("c8a040"))
+			else:
+				draw_colored_polygon(PackedVector2Array([Vector2(x, y + h), Vector2(x + w, y + h), Vector2(x + w * .8, y), Vector2(x + w * .2, y)]), Color("5a5048"))
+				for k in 3:
+					draw_line(Vector2(x + w * (.25 + k * .25), y), Vector2(x + w * (.25 + k * .25), y - .12), INK, .05)
 		"joint":
 			var cc := r.get_center()
 			draw_circle(cc, minf(w, h) * .32, Color("3a3d40"))
