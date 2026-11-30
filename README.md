@@ -39,7 +39,7 @@ Open `project/` in Godot 4.4 (or run `godot4 --path project`).
 - On foot: E leaves or boards the rig (within 3.5 m). A/D walk, W or Space jumps, hold Space in the air for the jetpack. Left mouse digs, right mouse places dirt.
 - Build mode: B. Pick a part with 1–0 or the mouse wheel, R rotates, left mouse places, right mouse removes. The rig is held on jack stands while building and lifted clear of the ground before it is set down.
 
-Headless smoke test: drives 600 frames, digs, walks and jetpacks on foot, drops the rig 9 m for crash damage, then tests a piston and a winch. Add `--trace` after `--autotest` for per-frame diagnostics.
+Headless test: drives, digs, walks and jetpacks, drops the rig 9 m for crash damage, then exercises pistons, winch, drone, repair, smelting, dump/salvage, combat, bands, ridges, hidden caverns, ground radar, workshop, allies, command mode, charges, drill arm, ladder, crusher, solar and a save/load round trip. Add `--trace` after `--autotest` for per-frame diagnostics.
 
 ```bash
 GODOT=/path/to/Godot_v4.4.1-stable_linux.x86_64 ./run_tests.sh
@@ -68,6 +68,8 @@ GODOT=/path/to/Godot_v4.4.1-stable_linux.x86_64 ./run_tests.sh
 - the workshop (C): field forge, Pickaxe Mk II, mining laser, charges, repair all, drone laser Mk II,
 - on foot: 1 pickaxe / 2 rifle, G throws an explosive charge,
 - command mode (Z): time slows to 0.3x and the camera pulls back; drag to select combat drones, right-click to attack, escort or move; N builds a combat drone, X deploys a turret,
+- save and load (F5 / F9): rig, cargo, tools, wrecks, outposts, bands, allies, ridges and every dug or revealed terrain chunk, zstd-compressed in `user://ironroad_save.dat`,
+- help (H), pause (P), mouse-wheel zoom,
 - the HUD (hull, level, fuel, ore, nearest outpost, drone, wreck labels, dump and workshop menus).
 
 **Still in the prototype only, next to port:**

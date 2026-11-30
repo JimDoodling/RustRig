@@ -1,3 +1,4 @@
+#include <cstring>
 #include "iron_sim.h"
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
@@ -19,6 +20,7 @@ IronSim::~IronSim() { if (b2World_IsValid(world_)) { terrain_.clear(); b2Destroy
 
 void IronSim::init_world(int seed) {
 	if (b2World_IsValid(world_)) { terrain_.clear(); b2DestroyWorld(world_); has_vehicle_ = false; has_player_ = false; has_drone_ = false; raiders_.clear(); }
+	wheels_.clear(); pistons_.clear(); winches_.clear(); parts_.clear(); impacts_ = Array(); jacked_ = false; accum_ = 0;
 	b2WorldDef wd = b2DefaultWorldDef(); wd.gravity = {0, -9.8f}; wd.hitEventThreshold = 3.0f;
 	world_ = b2CreateWorld(&wd);
 	terrain_.init(world_, seed);
@@ -224,6 +226,20 @@ void IronSim::explode(Vector2 at, float radius, float impulse) {
 	b2ExplosionDef ed = b2DefaultExplosionDef(); ed.position = {at.x, at.y}; ed.radius = radius; ed.falloff = radius * 1.4f; ed.impulsePerLength = impulse;
 	ed.maskBits = CAT_VEHICLE | CAT_PLAYER | CAT_ENEMY;
 	b2World_Explode(world_, &ed);
+}
+
+// ---------------- save games ----------------
+Dictionary IronSim::export_terrain() {
+	Dictionary d; std::vector<uint8_t> buf;
+	for (int cx : terrain_.touched_chunks()) {
+		terrain_.chunk_bytes(cx, buf); PackedByteArray a; a.resize(buf.size());
+		memcpy(a.ptrw(), buf.data(), buf.size()); d[cx] = a;
+	}
+	return d;
+}
+void IronSim::import_terrain(Dictionary chunks) {
+	Array keys = chunks.keys();
+	for (int i = 0; i < keys.size(); i++) { PackedByteArray a = chunks[keys[i]]; terrain_.load_chunk_bytes((int)keys[i], a.ptr(), a.size()); }
 }
 
 // ---------------- mining drone ----------------
@@ -497,6 +513,8 @@ void IronSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("add_gate", "x", "height"), &IronSim::add_gate);
 	ClassDB::bind_method(D_METHOD("add_cavity", "center", "radii"), &IronSim::add_cavity);
 	ClassDB::bind_method(D_METHOD("base_surface_height", "x"), &IronSim::base_surface_height);
+	ClassDB::bind_method(D_METHOD("export_terrain"), &IronSim::export_terrain);
+	ClassDB::bind_method(D_METHOD("import_terrain", "chunks"), &IronSim::import_terrain);
 }
 
 } // namespace iron

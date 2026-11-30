@@ -39,6 +39,12 @@ var drone_tier := 3.0
 var drone_power := 8.0
 var cmd_on := false
 var cmd_drag = null         # screen-space drag start
+const SAVE_PATH := "user://ironroad_save.dat"
+const SAVE_VERSION := 1
+const SEED := 1337
+var paused := false
+var help_open := false
+var zoom := 1.0
 const ARM_REACH := 2.4
 const SHAFT_MAX := 30.0
 var gates: Array = []
@@ -73,7 +79,7 @@ func _ready() -> void:
 	autotest = "--autotest" in OS.get_cmdline_user_args()
 	sim = IronSim.new()
 	add_child(sim)
-	sim.init_world(1337)
+	sim.init_world(SEED)
 
 	sky = SkyView.new()
 	var sky_layer := CanvasLayer.new()
@@ -114,6 +120,8 @@ func _ready() -> void:
 	sim.build_vehicle(Parts.to_sim(parts), Vector2(0, sim.surface_height(0) + 1.05), 0.0)
 
 func _process(delta: float) -> void:
+	if paused:
+		delta = 0.0
 	frame_count += 1
 	sim_time += delta
 	var throttle := 0.0
@@ -195,6 +203,8 @@ func _process(delta: float) -> void:
 		target = sim.drone_state().pos
 		lead = 0.0
 	camera.position = Vector2(target.x * PPM + lead, -(target.y + 1.5) * PPM)
+	if not cmd_on:
+		camera.zoom = camera.zoom.lerp(Vector2(zoom, zoom), 0.15)
 	_update_terrain_view()
 	rifle_cool -= delta
 	if mode == "foot" and not cmd_on and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
@@ -215,9 +225,31 @@ func world_to_screen(w: Vector2) -> Vector2:
 	return get_viewport().get_canvas_transform() * (w * Vector2(PPM, -PPM))
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_F5:
+				save_game()
+				return
+			KEY_F9:
+				load_game()
+				return
+			KEY_P:
+				paused = not paused
+				hud.toast("Paused (P to resume)" if paused else "Resumed")
+				return
+			KEY_H, KEY_F1:
+				help_open = not help_open
+				return
+	if paused:
+		return
 	if cmd_on:
 		_command_input(event)
 		return
+	if event is InputEventMouseButton and event.pressed and mode != "build":
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			zoom = minf(1.6, zoom * 1.1)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			zoom = maxf(0.5, zoom / 1.1)
 	if event is InputEventKey and event.pressed and not event.echo:
 		if craft_open:
 			if event.keycode >= KEY_1 and event.keycode <= KEY_9:
@@ -516,6 +548,115 @@ func _fire_rifle() -> void:
 	var pp: Vector2 = sim.player_state().pos + Vector2(0, 0.35)
 	var d: Vector2 = (mouse_world() - pp).normalized()
 	combat._shoot(pp + d * 0.6, d * 40.0, 1.2, true, 1.0)
+
+# ---------------- save games ----------------
+const RUNTIME_PART_KEYS := ["cool", "flash", "aim", "hit_t", "active", "ext", "len", "spin"]
+
+func save_game() -> void:
+	if mode != "drive":
+		hud.toast("Board the rig and leave build mode to save")
+		return
+	var st: Dictionary = sim.vehicle_state()
+	var ps := []
+	for p in parts:
+		var q: Dictionary = p.duplicate()
+		for k in RUNTIME_PART_KEYS:
+			q.erase(k)
+		ps.append(q)
+	var outs := []
+	for o in combat.outposts:
+		outs.append({"k": o.k, "hp": o.hp, "dead": o.dead})
+	var bands := []
+	for b in combat.bands:
+		var q: Dictionary = b.duplicate()
+		q.erase("members")
+		if q.state == "engaged":
+			q.state = "roam"
+		bands.append(q)
+	var allies := []
+	for a in combat.allies:
+		allies.append({"kind": a.kind, "pos": a.pos, "hp": a.hp})
+	var data := {
+		"version": SAVE_VERSION, "seed": SEED, "parts": ps, "pos": st.pos, "angle": st.angle,
+		"cargo": econ.cargo, "pack": econ.pack, "fuel": econ.fuel, "stock": econ.stock,
+		"tool": [tool_tier, tool_power, tool_name], "drone": [drone_tier, drone_power, drone.batt],
+		"wrecks": wrecks.list, "wreck_next_x": wrecks.next_x, "gates": gates, "gate_next_x": gate_next_x,
+		"outposts": outs, "bands": bands, "band_next_x": combat.band_next_x, "allies": allies,
+		"terrain": sim.export_terrain(), "player_hp": player_hp,
+	}
+	var f := FileAccess.open_compressed(SAVE_PATH, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	if f == null:
+		hud.toast("Save failed: %s" % error_string(FileAccess.get_open_error()))
+		return
+	f.store_var(data)
+	f.close()
+	hud.toast("Game saved")
+
+func load_game() -> bool:
+	var f := FileAccess.open_compressed(SAVE_PATH, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	if f == null:
+		hud.toast("No save game yet (F5 saves)")
+		return false
+	var data = f.get_var()
+	f.close()
+	if typeof(data) != TYPE_DICTIONARY or data.get("version", 0) != SAVE_VERSION:
+		hud.toast("Save game is from another version")
+		return false
+	if cmd_on:
+		_toggle_command()
+	# fresh world from the same seed, then replay the director's changes and the player's digging
+	sim.remove_player()
+	sim.remove_drone()
+	sim.init_world(data.seed)
+	for cx in chunk_nodes.keys():
+		for n in chunk_nodes[cx]:
+			n.queue_free()
+	chunk_nodes.clear()
+	gates = data.gates
+	gate_next_x = data.gate_next_x
+	for g in gates:
+		sim.add_gate(g.x, g.h)
+	combat.drones.clear()
+	combat.raiders.clear()
+	combat.bullets.clear()
+	combat.charges.clear()
+	combat.allies.clear()
+	combat.outposts.clear()
+	for o in data.outposts:
+		var op: Dictionary = combat.outpost_for(o.k)
+		op.hp = o.hp
+		op.dead = o.dead
+		op.warned = true
+		combat.outposts.append(op)
+	combat.bands = data.bands
+	for b in combat.bands:
+		b["members"] = []
+	combat.band_next_x = data.band_next_x
+	for a in data.allies:
+		var al: Dictionary = combat.make_ally(a.kind, a.pos)
+		al.hp = a.hp
+	sim.import_terrain(data.terrain)
+	wrecks.list = data.wrecks
+	wrecks.next_x = data.wreck_next_x
+	econ.cargo = data.cargo
+	econ.pack = data.pack
+	econ.fuel = data.fuel
+	econ.stock = data.stock
+	tool_tier = data.tool[0]
+	tool_power = data.tool[1]
+	tool_name = data.tool[2]
+	drone_tier = data.drone[0]
+	drone_power = data.drone[1]
+	drone.batt = data.drone[2]
+	drone.state = "docked"
+	drone.hold = {}
+	player_hp = data.player_hp
+	parts = data.parts
+	mode = "drive"
+	econ.update_stats(parts)
+	sim.build_vehicle(Parts.to_sim(parts), data.pos, data.angle)
+	hud.toast("Game loaded")
+	return true
 
 # ---------------- drill arm and ladders ----------------
 func _ladder_at(w: Vector2) -> bool:
@@ -1346,6 +1487,26 @@ func _autotest_controls() -> float:
 		test_log["climb"] = 1.0
 	if f == 4900:
 		test_log["ladder_climb"] = snappedf(sim.player_state().pos.y - test_log.ladder_y0, 0.01)
+		test_log["climb"] = 0.0
+		sim.remove_player()
+		mode = "drive"
+		# save game round trip: dig a hole, save, fill it in, load, and the hole and the rig come back
+		var hole: Vector2 = Vector2(st.com.x + 5.0, sim.surface_height(st.com.x + 5.0) - 1.0)
+		sim.dig(hole, 0.8, 99.0, 9.0)
+		econ.cargo.gold = 7
+		test_log["parts_saved"] = parts.size()
+		save_game()
+		sim.place_dirt(hole, 1.0)
+		econ.cargo.gold = 0
+		parts = parts.slice(0, 5)
+		test_log["hole_filled"] = sim.is_solid(hole)
+		test_log["loaded"] = load_game()
+		test_log["hole_after_load"] = not sim.is_solid(hole)
+		test_log["gold_after_load"] = econ.cargo.gold
+		test_log["parts_after_load"] = parts.size()
+		test_log["gates_after_load"] = gates.size()
+	if f == 4960:
+		test_log["rig_ok_after_load"] = st.pos.y > sim.surface_height(st.pos.x) - 1.0
 		print("AUTOTEST ", JSON.stringify(test_log))
 		_finish_autotest.call_deferred()
 	return 1.0 if f < 600 else 0.0

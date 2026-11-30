@@ -27,6 +27,7 @@ struct Chunk {
 	bool has_body = false;
 	bool visual_dirty = true;
 	bool body_dirty = false;
+	bool touched = false; // dug, filled or revealed by play: these chunks go into save games
 };
 
 class Terrain {
@@ -54,6 +55,10 @@ public:
 	void add_gate(float x, float H);
 	void add_cavity(float x, float cy, float rx, float ry);
 	float base_surface(float x) const { return raw_surface(x); }
+	// save games: raw cell data (material, density, reveal) of the chunks play has changed
+	std::vector<int> touched_chunks() const;
+	void chunk_bytes(int cx, std::vector<uint8_t> &out);
+	void load_chunk_bytes(int cx, const uint8_t *data, size_t n);
 	float deepest_reveal(int cx); // debug: max depth below surface of any revealed cell in a chunk
 
 	// visual mesh for one chunk: triangles (vertex + color per vertex) and outline segments

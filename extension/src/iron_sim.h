@@ -6,6 +6,7 @@
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/packed_color_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
+#include <godot_cpp/variant/packed_byte_array.hpp>
 #include "terrain.h"
 
 namespace iron {
@@ -76,6 +77,8 @@ public:
 	void add_gate(float x, float h) { terrain_.add_gate(x, h); }
 	void add_cavity(godot::Vector2 c, godot::Vector2 r) { terrain_.add_cavity(c.x, c.y, r.x, r.y); }
 	float base_surface_height(float x) const { return terrain_.base_surface(x); }
+	godot::Dictionary export_terrain();
+	void import_terrain(godot::Dictionary chunks);
 private:
 	void destroy_vehicle();
 	void tune_springs();

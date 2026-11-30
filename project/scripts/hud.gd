@@ -73,7 +73,7 @@ func refresh(main, st: Dictionary) -> void:
 	elif main.mode == "foot":
 		bottom = "A/D walk · W/SPACE jump/jetpack · 1 %s  2 rifle · LMB use · RMB dirt · G charge (%d) · hold F salvage · C workshop · Q drone · Z command · E board" % [main.tool_name, main.econ.pack.charges]
 	elif main.mode == "drive":
-		bottom = "A/D drive · SPACE brake · W/S tilt · SHIFT thrust · V rotors · 1-4 pistons · T/MMB winch · Q drone · C workshop · J dump · Z command · E exit · B build"
+		bottom = "A/D drive · SPACE brake · SHIFT thrust · F drill · T winch · Q drone · C workshop · J dump · Z command · E exit · B build · H help · F5 save"
 	dump_lines = []
 	if main.craft_open:
 		dump_lines.append("WORKSHOP · number to craft · C close")
@@ -169,6 +169,24 @@ func _draw() -> void:
 		_panel(r)
 		for i in dump_lines.size():
 			draw_string(font, r.position + Vector2(18, 26 + i * 24), dump_lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14 if i == 0 else 13, AMBER if i == 0 else Color("e8dcc8"))
+	if main_ref != null and main_ref.help_open:
+		var lines := [
+			"IRONROAD · CONTROLS (H to close)",
+			"Drive:    A/D throttle · SPACE brake · W/S tilt · SHIFT thrusters · V rotors · 1-4 pistons · F drill arm",
+			"          T or middle mouse: winch to cursor, G next winch · BACKSPACE right the rig · mouse wheel zoom",
+			"Drone:    Q launch/recall (needs a drone bay) · WASD fly · LMB mine · RMB repair the part under the cursor",
+			"On foot:  E leave/board · A/D walk · W/SPACE jump, hold for jetpack · W/S on ladders · 1 pickaxe, 2 rifle",
+			"          LMB dig/shoot · RMB place dirt · G throw charge · hold F at a wreck to salvage",
+			"Rig:      B build (1-0 / wheel pick, R rotate) · C workshop · J dump cargo · Z command mode",
+			"Command:  drag select drones · RMB order · N build combat drone · X deploy turret · C select all",
+			"Game:     F5 save · F9 load · P pause · H help",
+		]
+		var r := Rect2(size.x / 2 - 420, size.y / 2 - 150, 840, 30 + lines.size() * 24)
+		_panel(r)
+		for i in lines.size():
+			draw_string(font, r.position + Vector2(18, 28 + i * 24), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14 if i == 0 else 13, AMBER if i == 0 else Color("e8dcc8"))
+	if main_ref != null and main_ref.paused:
+		draw_string(font, Vector2(0, size.y / 2 - 180), "PAUSED", HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, AMBER)
 	for i in toasts.size():
 		draw_string(font, Vector2(0, 124 + i * 24), toasts[i][0], HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Color(1, 0.85, 0.6, clampf(toasts[i][1], 0, 1)))
 

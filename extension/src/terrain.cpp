@@ -94,6 +94,17 @@ void Terrain::regen_range(float x0, float x1) {
 		Chunk &c = it->second; std::vector<uint8_t> rev = c.rev; gen_chunk(c); c.rev = rev; c.visual_dirty = true; c.body_dirty = true;
 	}
 }
+std::vector<int> Terrain::touched_chunks() const { std::vector<int> v; for (auto &kv : chunks_) if (kv.second.touched) v.push_back(kv.first); return v; }
+void Terrain::chunk_bytes(int cx, std::vector<uint8_t> &out) {
+	Chunk &c = chunk(cx); out.clear(); out.insert(out.end(), c.mat.begin(), c.mat.end()); out.insert(out.end(), c.dens.begin(), c.dens.end()); out.insert(out.end(), c.rev.begin(), c.rev.end());
+}
+void Terrain::load_chunk_bytes(int cx, const uint8_t *data, size_t n) {
+	const size_t N = (size_t)CW * ROWS; if (n != N * 3) return;
+	Chunk &c = chunk(cx);
+	c.mat.assign(data, data + N); c.dens.assign(data + N, data + 2 * N); c.rev.assign(data + 2 * N, data + 3 * N);
+	c.touched = true; c.visual_dirty = true; c.body_dirty = true;
+	auto it = chunks_.find(cx - 1); if (it != chunks_.end()) it->second.visual_dirty = true;
+}
 void Terrain::add_gate(float x, float H) { gates_.push_back({x, H}); regen_range(x - 4, x + 71); }
 void Terrain::add_cavity(float x, float cy, float rx, float ry) { cavities_.push_back({x, cy, rx, ry}); regen_range(x - rx * 1.3f, x + rx * 1.3f); }
 
@@ -188,7 +199,7 @@ void Terrain::set_density(int gx, int gy, int v, int m) {
 	int cx = floordiv(gx, CW); Chunk &c = chunk(cx); int k = gy * CW + (gx - cx * CW);
 	v = std::max(0, std::min(255, v));
 	if (c.dens[k] == v && (m < 0 || c.mat[k] == m)) return;
-	c.dens[k] = (uint8_t)v; if (m > 0) c.mat[k] = (uint8_t)m; mark(gx);
+	c.dens[k] = (uint8_t)v; if (m > 0) c.mat[k] = (uint8_t)m; c.touched = true; mark(gx);
 }
 
 // ---------------- marching squares ----------------
@@ -283,7 +294,7 @@ void Terrain::reveal(float x, float y, float r) {
 		for (int gy = std::max(0, gy0); gy <= std::min(ROWS - 1, gy1); gy++) {
 			int k = gy * CW + (gx - cx * CW); if (c.rev[k]) continue;
 			float dx = cx_of(gx) - x, dy = cy_of(gy) - y; if (dx * dx + dy * dy > r * r) continue;
-			c.rev[k] = 1; any = true;
+			c.rev[k] = 1; any = true; c.touched = true;
 		}
 		if (any) { c.visual_dirty = true; if (gx - cx * CW == 0) { auto it = chunks_.find(cx - 1); if (it != chunks_.end()) it->second.visual_dirty = true; } }
 	}
