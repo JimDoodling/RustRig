@@ -17,14 +17,23 @@ const WINCH_RANGE := 16.0
 const DRONE_SPEED := 7.0
 const DRONE_RANGE := 40.0
 const DRONE_CAP := 20
-const ALLY_DRONE_COST := {"iron_plate": 18, "copper_ingot": 10}
-const ALLY_TURRET_COST := {"iron_plate": 20, "copper_ingot": 8}
+const ALLY_DRONE_COST := {"iron_plate": 18, "copper_wire": 10}
+const ALLY_TURRET_COST := {"iron_plate": 20, "copper_wire": 8}
 const DRONE_REACH := 3.4
 const REPAIR_RATE := 9.0      # HP per second
-const REPAIR_HP_PER_IRON := 2.0
+const REPAIR_HP_PER_IRON := 2.0   # HP restored per scrap plate
 
 var sim: IronSim
 var econ := Economy.new()
+var research := Research.new()
+var production := Production.new()
+## the ground camp: catalog parts placed on the terrain, {"t", "x", "y" (world cells, bottom-left), "rot", "hp_left", "sid"}
+var camp := {"parts": [], "origin": Vector2.INF}
+var build_cat := 0
+var build_target := "rig"     # rig | ground
+var prod_open := false
+var prod_sel := 0
+var research_open := false
 var wrecks: Wrecks
 var combat: Combat
 var player_hp := 100.0
@@ -40,7 +49,7 @@ var drone_power := 8.0
 var cmd_on := false
 var cmd_drag = null         # screen-space drag start
 const SAVE_PATH := "user://ironroad_save.dat"
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2  # 2: catalog parts, camp, research
 const SEED := 1337
 var paused := false
 var help_open := false
@@ -114,11 +123,13 @@ func _ready() -> void:
 	hud_layer.add_child(hud)
 	add_child(hud_layer)
 
+	production.main = self
 	parts = Parts.starter()
 	for p in parts:
-		p["hp_left"] = Parts.DEFS[p.t].hp
+		p["hp_left"] = Parts.def(p.t).hp
 	econ.update_stats(parts)
-	sim.build_vehicle(Parts.to_sim(parts), Vector2(0, sim.surface_height(0) + 1.05), 0.0)
+	research.note_items(econ.cargo)
+	sim.build_vehicle(Parts.to_sim(parts), Vector2(0, sim.surface_height(0) + spawn_clearance()), 0.0)
 
 func _process(delta: float) -> void:
 	if paused:
@@ -145,17 +156,17 @@ func _process(delta: float) -> void:
 			sim.set_player_input(0, false, false)
 	if autotest:
 		throttle = _autotest_controls()
-	if throttle != 0.0 and econ.fuel <= 0.0:
+	if throttle != 0.0 and not rig_can_drive():
 		throttle = 0.0
 		if frame_count % 120 == 0:
-			hud.toast("Out of fuel: dig or salvage coal")
+			hud.toast("No drive: the engine needs fuel (coal, coke or wood in cargo)" if _has_engine() else "No engine fitted")
 	sim.set_controls(throttle, brake, tilt)
-	sim.set_actuators(thrust and econ.fuel > 0.0, rotor_on and mode == "drive")
+	sim.set_actuators(thrust, rotor_on and mode == "drive")
 	_drone_update(delta)
 	sim.set_cargo_mass(econ.cargo_mass())
 	sim.step(delta)
 	_apply_impacts()
-	for m in econ.tick(delta, throttle != 0.0 or thrust):
+	for m in production.tick(delta, throttle != 0.0 or thrust):
 		hud.toast(m)
 
 	var st: Dictionary = sim.vehicle_state()
@@ -187,6 +198,8 @@ func _process(delta: float) -> void:
 	vehicle_view.drone_beam = drone.beam
 	vehicle_view.drone_rbeam = drone.rbeam
 	vehicle_view.parts = parts
+	vehicle_view.camp = camp.parts
+	vehicle_view.build_target = build_target
 	vehicle_view.thrusting = thrust
 	vehicle_view.rotor_on = rotor_on
 	vehicle_view.winch_sel = winch_sel
@@ -252,6 +265,28 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			zoom = maxf(0.5, zoom / 1.1)
 	if event is InputEventKey and event.pressed and not event.echo:
+		if prod_open:
+			var ms := all_machines()
+			if event.keycode >= KEY_1 and event.keycode <= KEY_9:
+				prod_sel = mini(event.keycode - KEY_1, maxi(0, ms.size() - 1))
+				return
+			if (event.keycode == KEY_BRACKETRIGHT or event.keycode == KEY_BRACKETLEFT or event.keycode == KEY_0) and prod_sel < ms.size():
+				cycle_recipe(ms[prod_sel][1], 0 if event.keycode == KEY_0 else (1 if event.keycode == KEY_BRACKETRIGHT else -1))
+				return
+			if event.keycode == KEY_K or event.keycode == KEY_ESCAPE:
+				prod_open = false
+				return
+		if research_open:
+			if event.keycode >= KEY_1 and event.keycode <= KEY_9:
+				var av: Array = research.available()
+				var i: int = event.keycode - KEY_1
+				if i < av.size():
+					var err: String = research.select(av[i].id, econ)
+					hud.toast(err if err != "" else "Researching: " + av[i].name)
+				return
+			if event.keycode == KEY_U or event.keycode == KEY_ESCAPE:
+				research_open = false
+				return
 		if craft_open:
 			if event.keycode >= KEY_1 and event.keycode <= KEY_9:
 				craft(event.keycode - KEY_1)
@@ -288,6 +323,20 @@ func _unhandled_input(event: InputEvent) -> void:
 				if mode != "build":
 					craft_open = true
 					dump_open = false
+					prod_open = false
+					research_open = false
+			KEY_K:
+				if mode != "build":
+					prod_open = true
+					craft_open = false
+					dump_open = false
+					research_open = false
+			KEY_U:
+				if mode != "build":
+					research_open = true
+					craft_open = false
+					dump_open = false
+					prod_open = false
 			KEY_F:
 				if mode == "drive":
 					_toggle_drill()
@@ -297,7 +346,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_T:
 				if mode == "drive":
 					_fire_winch()
+			KEY_TAB:
+				if mode == "build":
+					build_cat = (build_cat + (Parts.CATEGORIES.size() - 1 if event.shift_pressed else 1)) % Parts.CATEGORIES.size()
+					build_sel = 0
+					return
 			KEY_G:
+				if mode == "build":
+					build_target = "ground" if build_target == "rig" else "rig"
+					build_sel = 0
+					hud.toast("Building " + ("on the ground (camp)" if build_target == "ground" else "on the rig"))
+					return
 				if mode == "foot":
 					if econ.pack.charges <= 0:
 						hud.toast("No charges. Craft some (C)")
@@ -320,7 +379,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if event.keycode >= KEY_1 and event.keycode <= KEY_9:
 					var n: int = event.keycode - KEY_1
 					if mode == "build":
-						build_sel = clampi(n, 0, Parts.BUILD_LIST.size() - 1)
+						build_sel = n
 					elif mode == "foot" and n < 2:
 						tool = n + 1
 						hud.toast("Rifle" if tool == 2 else tool_name)
@@ -328,7 +387,7 @@ func _unhandled_input(event: InputEvent) -> void:
 						piston_out[n] = not piston_out[n]
 						sim.set_piston(n + 1, piston_out[n])
 				elif event.keycode == KEY_0 and mode == "build":
-					build_sel = mini(9, Parts.BUILD_LIST.size() - 1)
+					build_sel = 9
 	if event is InputEventMouseButton and event.pressed:
 		if mode == "build":
 			match event.button_index:
@@ -337,9 +396,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				MOUSE_BUTTON_RIGHT:
 					_remove_part()
 				MOUSE_BUTTON_WHEEL_UP:
-					build_sel = (build_sel + Parts.BUILD_LIST.size() - 1) % Parts.BUILD_LIST.size()
+					build_sel = maxi(0, build_sel - 1)
 				MOUSE_BUTTON_WHEEL_DOWN:
-					build_sel = (build_sel + 1) % Parts.BUILD_LIST.size()
+					build_sel = mini(build_list().size() - 1, build_sel + 1)
 		elif mode == "drive" and event.button_index == MOUSE_BUTTON_MIDDLE:
 			_fire_winch()
 
@@ -349,8 +408,8 @@ func _toggle_foot() -> void:
 	if mode == "drive":
 		var cp: Vector2 = st.pos
 		for p in parts:
-			if p.t == "cockpit":
-				cp = st.pos + Vector2(p.x * PG, p.y * PG + 1.2).rotated(st.angle)
+			if Parts.def(p.t).role == "cockpit":
+				cp = st.pos + (Parts.center(p) + Vector2(0, 1.2)).rotated(st.angle)
 		sim.spawn_player(cp)
 		mode = "foot"
 		hud.toast("On foot: E to board when close, hold F to salvage")
@@ -370,6 +429,7 @@ func _dig_on_foot(delta: float) -> void:
 	if w.distance_to(sim.player_state().pos) > 3.6:
 		return
 	var got: Dictionary = sim.dig(w, 0.4, delta * tool_power, tool_tier)
+	note_items(got)
 	var left: Dictionary = econ.add_pack(got)
 	for k in got:
 		if k != "dirt":
@@ -386,17 +446,46 @@ func _place_dirt_at_cursor() -> void:
 	sim.place_dirt(w, 0.4)
 	econ.pack.dirt -= 1
 
+# ---------------- engines and discoveries ----------------
+## how high above the ground the chassis origin must start so no wheel or part is buried
+func spawn_clearance() -> float:
+	var low := 0.0
+	for p in parts:
+		var c: Vector2 = Parts.center(p)
+		var r: float = Parts.def(p.t).get("wheel_r", Parts.dims(p).y * PG * 0.5)
+		low = minf(low, c.y - r)
+	return -low + 0.15
+
+func _has_engine() -> bool:
+	return parts.any(func(p): return Parts.def(p.t).role in ["engine", "emotor"] or Parts.def(p.t).has("torque"))
+
+## the rig can drive when some engine has fuel (or an electric motor has power)
+func rig_can_drive() -> bool:
+	for p in parts:
+		var d := Parts.def(p.t)
+		if d.role == "engine" and production.has_fuel(d.get("fuel", [])):
+			return true
+		if (d.role == "emotor" or (d.role == "wheel" and d.has("torque"))) and production.site_power.rig.supply > 0.0:
+			return true
+	return false
+
+func note_items(items: Dictionary) -> void:
+	var n: int = research.note_items(items)
+	if n > 0:
+		research.add(n * Research.DISCOVERY_RP)
+		hud.toast("Discovery: +%d research point%s" % [n, "s" if n > 1 else ""])
+
 # ---------------- sensors and the terrain director ----------------
 func radar_range() -> float:
 	var r := 0.0
 	for p in parts:
-		r = maxf(r, Parts.DEFS[p.t].get("radar", 0.0))
+		r = maxf(r, Parts.def(p.t).get("radar", 0.0))
 	return r
 
 func gpr_range() -> float:
 	for p in parts:
-		if Parts.DEFS[p.t].has("gpr"):
-			return Parts.DEFS[p.t].gpr
+		if Parts.def(p.t).has("gpr"):
+			return Parts.def(p.t).gpr
 	return 0.0
 
 ## how tall a wall this rig can get over: base climb, plus winch, thrust-to-weight and big wheels (prototype)
@@ -459,19 +548,15 @@ func rig_part_at(w: Vector2) -> int:
 		if wh.pos.distance_to(w) < wh.r:
 			return wh.part
 	var local: Vector2 = (w - st.pos).rotated(-st.angle)
-	var gx := int(round(local.x / PG))
-	var gy := int(round(local.y / PG))
-	if absf(local.x - gx * PG) > 0.26 or absf(local.y - gy * PG) > 0.26:
-		return -1
-	var i := _part_at(gx, gy)
-	if i >= 0 and Parts.DEFS[parts[i].t].has("wheel_r"):
+	var i := _part_at(int(round(local.x / PG)), int(round(local.y / PG)))
+	if i >= 0 and Parts.is_wheel(parts[i].t):
 		return -1
 	return i
 
 func damage_part(i: int, dmg: float) -> void:
-	if i < 0 or i >= parts.size() or parts[i].t == "cockpit":
+	if i < 0 or i >= parts.size() or Parts.def(parts[i].t).role == "cockpit":
 		return
-	parts[i].hp_left = parts[i].get("hp_left", Parts.DEFS[parts[i].t].hp) - dmg
+	parts[i].hp_left = parts[i].get("hp_left", Parts.def(parts[i].t).hp) - dmg
 	if parts[i].hp_left <= 0.0:
 		_break_parts()
 
@@ -486,7 +571,7 @@ func damage_radius(at: Vector2, r: float, dmg: float) -> void:
 			hits.append([i, ceilf(dmg * (1.0 - d / r))])
 	var broke := false
 	for h in hits:
-		if parts[h[0]].t == "cockpit":
+		if Parts.def(parts[h[0]].t).role == "cockpit":
 			continue
 		parts[h[0]].hp_left -= h[1]
 		broke = broke or parts[h[0]].hp_left <= 0.0
@@ -513,6 +598,9 @@ func craft(i: int) -> void:
 	if i < 0 or i >= Economy.RECIPES.size():
 		return
 	var r: Dictionary = Economy.RECIPES[i]
+	if not research.unlocked(r.get("unlock", [])):
+		hud.toast("Research %s first" % research.node(r.unlock[0]).get("name", r.unlock[0]))
+		return
 	if mode == "foot" and sim.player_state().pos.distance_to(sim.vehicle_state().com) > 6.0:
 		hud.toast("Crafting uses the rig workshop, so get closer")
 		return
@@ -523,8 +611,6 @@ func craft(i: int) -> void:
 	for k in r.cost:
 		econ.cargo[k] -= r.cost[k]
 	match r.do:
-		"forge_iron": econ.cargo.iron_plate += 1
-		"forge_copper": econ.cargo.copper_ingot += 1
 		"pick2":
 			tool_tier = 3.0
 			tool_power = 10.0
@@ -536,11 +622,37 @@ func craft(i: int) -> void:
 		"charges": econ.pack.charges += 3
 		"repair_all":
 			for p in parts:
-				p.hp_left = Parts.DEFS[p.t].hp
+				p.hp_left = Parts.def(p.t).hp
 		"drone_laser":
 			drone_tier = 5.0
 			drone_power = 16.0
 	hud.toast("Crafted: " + r.n)
+
+# ---------------- production panel ----------------
+## every machine at the rig and the camp: [site, part]
+func all_machines() -> Array:
+	var out := []
+	for p in parts:
+		if Parts.def(p.t).role == "machine":
+			out.append(["rig", p])
+	for p in camp.parts:
+		if Parts.def(p.t).role == "machine":
+			out.append(["camp", p])
+	return out
+
+func cycle_recipe(p: Dictionary, step: int) -> void:
+	var rs: Array = production.recipes_for(Parts.def(p.t).stats.get("machine_class", ""))
+	if step == 0 or rs.is_empty():
+		p["recipe"] = ""
+		p["prog"] = 0.0
+		if rs.is_empty() and step != 0:
+			hud.toast("No recipes researched for this machine yet")
+		return
+	var ids: Array = rs.map(func(r): return r.id)
+	var i: int = ids.find(p.get("recipe", ""))
+	i = (i + step + ids.size()) % ids.size() if i >= 0 else (0 if step > 0 else ids.size() - 1)
+	p["recipe"] = ids[i]
+	p["prog"] = 0.0
 
 func _fire_rifle() -> void:
 	if rifle_cool > 0.0:
@@ -584,6 +696,7 @@ func save_game() -> void:
 		"wrecks": wrecks.list, "wreck_next_x": wrecks.next_x, "gates": gates, "gate_next_x": gate_next_x,
 		"outposts": outs, "bands": bands, "band_next_x": combat.band_next_x, "allies": allies,
 		"terrain": sim.export_terrain(), "player_hp": player_hp,
+		"research": research.to_save(), "camp": _camp_for_save(),
 	}
 	var f := FileAccess.open_compressed(SAVE_PATH, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if f == null:
@@ -592,6 +705,14 @@ func save_game() -> void:
 	f.store_var(data)
 	f.close()
 	hud.toast("Game saved")
+
+func _camp_for_save() -> Array:
+	var out := []
+	for p in camp.parts:
+		var q: Dictionary = p.duplicate()
+		q.erase("sid")
+		out.append(q)
+	return out
 
 func load_game() -> bool:
 	var f := FileAccess.open_compressed(SAVE_PATH, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
@@ -653,6 +774,10 @@ func load_game() -> bool:
 	drone.state = "docked"
 	drone.hold = {}
 	player_hp = data.player_hp
+	research.from_save(data.research)
+	camp.parts = []
+	for cp in data.camp:
+		_add_camp_part(cp)
 	parts = data.parts
 	mode = "drive"
 	econ.update_stats(parts)
@@ -670,9 +795,9 @@ func _ladder_at(w: Vector2) -> bool:
 	return i >= 0 and parts[i].t == "ladder"
 
 func _toggle_drill() -> void:
-	var arms: Array = parts.filter(func(p): return p.t == "drillarm")
+	var arms: Array = parts.filter(func(p): return Parts.def(p.t).role == "drill")
 	if arms.is_empty():
-		hud.toast("No drill arm fitted: build one at the very back of the rig (B)")
+		hud.toast("No drill fitted: build one at the very back of the rig (B)")
 		return
 	var on: bool = not arms.any(func(p): return p.get("active", false))
 	for p in arms:
@@ -681,21 +806,22 @@ func _toggle_drill() -> void:
 
 func arm_tip(st: Dictionary, p: Dictionary) -> Vector2:
 	var e: float = p.get("ext", 0.0)
-	return st.pos + Vector2(p.x * PG - 0.1 - ARM_REACH * e, p.y * PG + 0.15 + 0.35 * e).rotated(st.angle)
+	var c: Vector2 = Parts.center(p)
+	return st.pos + Vector2(c.x - 0.1 - Parts.def(p.t).get("drill_reach", ARM_REACH) * e, c.y + 0.15 + 0.35 * e).rotated(st.angle)
 
-## the arm swings out behind the rig and sinks a shaft straight down (up to 30 m), feeding what it cuts into cargo
 func _update_drills(dt: float, st: Dictionary) -> void:
 	if st.is_empty():
 		return
 	for p in parts:
-		if p.t != "drillarm":
+		if Parts.def(p.t).role != "drill":
 			continue
+		var dd: Dictionary = Parts.def(p.t)
 		p["ext"] = p.get("ext", 0.0)
 		p["len"] = p.get("len", 0.0)
 		if p.get("active", false):
-			if econ.fuel <= 0.0:
-				p.active = false
-				hud.toast("Out of fuel: drill stopped")
+			if dd.power_kw < 0.0 and production.site_power.rig.ratio <= 0.0 and production.site_power.rig.demand > 0.0:
+				if frame_count % 120 == 0:
+					hud.toast("Drill needs power: an engine with fuel")
 				continue
 			if p.ext < 1.0:
 				if absf(st.vel.x) < 0.6 or p.ext > 0.0:
@@ -704,14 +830,14 @@ func _update_drills(dt: float, st: Dictionary) -> void:
 			var t: Vector2 = arm_tip(st, p)
 			var bit := Vector2(t.x, t.y - p.len - 0.4)
 			sim.reveal(bit, 1.7)
-			var got: Dictionary = sim.dig(bit, 0.6, dt * 14.0, p.get("tier", 4.0))
+			var got: Dictionary = sim.dig(bit, 0.6, dt * 14.0 * clampf(dd.drill_rate / 0.4, 0.3, 3.0) * maxf(0.2, production.site_power.rig.ratio), dd.drill_tier)
 			got.erase("dirt")
 			if not got.is_empty():
+				note_items(got)
 				var left: Dictionary = econ.add_cargo(got)
 				for k in got:
 					if got[k] - left.get(k, 0) > 0:
 						hud.toast("+%d %s (drill)" % [got[k] - left.get(k, 0), Catalog.item_name(k)])
-			econ.fuel = maxf(0.0, econ.fuel - dt * 0.25)
 			p["spin"] = p.get("spin", 0.0) + dt * 14.0
 			if not sim.is_solid(bit + Vector2(0, -0.2)) and p.len < SHAFT_MAX:
 				p.len = minf(SHAFT_MAX, p.len + dt * 2.2)
@@ -847,6 +973,7 @@ func _salvage_tick(dt: float, holding: bool) -> void:
 		return
 	salvage_t = 0.0
 	if Wrecks.mats_total(w) > 0:
+		note_items(w.mats)
 		var left: Dictionary = econ.add_cargo(w.mats)
 		var got := []
 		for k in w.mats:
@@ -861,7 +988,7 @@ func _salvage_tick(dt: float, holding: bool) -> void:
 	else:
 		var it: Dictionary = w.parts.pop_back()
 		econ.stock.append(it)
-		hud.toast("Found an intact part: %s %s" % [Parts.DEFS[it.t].name, "★".repeat(it.stars) + "☆".repeat(3 - it.stars)])
+		hud.toast("Found an intact part: %s %s" % [Parts.def(it.t).name, "★".repeat(it.stars) + "☆".repeat(3 - it.stars)])
 	if not Wrecks.has_loot(w):
 		hud.toast("Wreck stripped")
 
@@ -878,8 +1005,8 @@ func _dump(k: String, all: bool) -> void:
 # ---------------- mining drone ----------------
 func _bay_world(st: Dictionary) -> Vector2:
 	for p in parts:
-		if p.t == "dronebay":
-			return st.pos + Vector2(p.x * PG, p.y * PG + 0.45).rotated(st.angle)
+		if Parts.def(p.t).role == "dronebay":
+			return st.pos + (Parts.center(p) + Vector2(0, 0.45)).rotated(st.angle)
 	return Vector2.INF
 
 func _drone_bmax() -> float:
@@ -961,6 +1088,7 @@ func drone_mine(w: Vector2, dt: float) -> void:
 		var room: int = DRONE_CAP - Economy.ore_count(drone.hold)
 		var n: int = mini(got[k], room)
 		if n > 0:
+			note_items({k: n})
 			drone.hold[k] = drone.hold.get(k, 0) + n
 			hud.toast("+%d %s (drone)" % [n, Catalog.item_name(k)])
 		if n < got[k]:
@@ -976,7 +1104,7 @@ func drone_repair(w: Vector2, dt: float) -> void:
 	var bd := 0.85
 	for i in parts.size():
 		var q: Dictionary = parts[i]
-		if q.t == "cockpit" or q.get("hp_left", 0.0) >= Parts.DEFS[q.t].hp:
+		if Parts.def(q.t).role == "cockpit" or q.get("hp_left", 0.0) >= Parts.def(q.t).hp:
 			continue
 		var d: float = _part_world(st, i).distance_to(w)
 		if d < bd:
@@ -985,28 +1113,28 @@ func drone_repair(w: Vector2, dt: float) -> void:
 	drone.rbeam = w if best < 0 else _part_world(st, best)
 	if best < 0:
 		return
-	if econ.cargo.iron_plate <= 0:
+	if econ.cargo.get("scrap_plate", 0) <= 0:
 		if frame_count % 90 == 0:
-			hud.toast("Repairs need iron plate in cargo")
+			hud.toast("Repairs need scrap plate in cargo")
 		return
 	var q: Dictionary = parts[best]
-	var heal: float = minf(dt * REPAIR_RATE, Parts.DEFS[q.t].hp - q.hp_left)
+	var heal: float = minf(dt * REPAIR_RATE, Parts.def(q.t).hp - q.hp_left)
 	q.hp_left += heal
 	drone.repair_acc += heal
-	while drone.repair_acc >= REPAIR_HP_PER_IRON and econ.cargo.iron_plate > 0:
+	while drone.repair_acc >= REPAIR_HP_PER_IRON and econ.cargo.get("scrap_plate", 0) > 0:
 		drone.repair_acc -= REPAIR_HP_PER_IRON
-		econ.cargo.iron_plate -= 1
+		econ.cargo.scrap_plate -= 1
 	drone.batt -= dt * 1.5
-	if q.hp_left >= Parts.DEFS[q.t].hp:
-		hud.toast(Parts.DEFS[q.t].name + " repaired")
+	if q.hp_left >= Parts.def(q.t).hp:
+		hud.toast(Parts.def(q.t).name + " repaired")
 
 func _part_world(st: Dictionary, i: int) -> Vector2:
 	var q: Dictionary = parts[i]
-	if Parts.DEFS[q.t].has("wheel_r"):
+	if Parts.is_wheel(q.t):
 		for wh in st.wheels:
 			if wh.part == i:
 				return wh.pos
-	return st.pos + Vector2(q.x * PG, q.y * PG).rotated(st.angle)
+	return st.pos + Parts.center(q).rotated(st.angle)
 
 func _dock_drone() -> void:
 	sim.remove_drone()
@@ -1059,7 +1187,7 @@ func _apply_impacts() -> void:
 		if i < 0 or i >= parts.size():
 			continue
 		var p: Dictionary = parts[i]
-		var is_wheel: bool = Parts.DEFS[p.t].has("wheel_r")
+		var is_wheel: bool = Parts.def(p.t).has("wheel_r")
 		var dmg := 0.0
 		if ev.kind == "suspension":
 			dmg = (ev.speed - 2.6) * 2.0 + ev.over * 14.0
@@ -1068,10 +1196,10 @@ func _apply_impacts() -> void:
 				continue
 			var lim: float = WHEEL_HIT_MIN if is_wheel else BODY_HIT_MIN
 			dmg = (ev.speed - lim) * (WHEEL_HIT_K if is_wheel else BODY_HIT_K)
-		if dmg <= 0.0 or p.t == "cockpit":
+		if dmg <= 0.0 or Parts.def(p.t).role == "cockpit":
 			continue
 		p["hit_t"] = sim_time
-		p["hp_left"] = p.get("hp_left", Parts.DEFS[p.t].hp) - dmg
+		p["hp_left"] = p.get("hp_left", Parts.def(p.t).hp) - dmg
 		if p.hp_left <= 0.0:
 			broken = true
 	if broken:
@@ -1088,14 +1216,14 @@ func _break_parts() -> void:
 		if p.get("hp_left", 1.0) > 0.0:
 			keep.append(p)
 		else:
-			hud.toast(Parts.DEFS[p.t].name + " destroyed")
+			hud.toast(Parts.def(p.t).name + " destroyed")
 			scrap += 1
 			where = _part_world(st, i)
 	var attached: Array = Parts.prune(keep)
 	var loose := []
 	for p in keep:
 		if not attached.has(p):
-			var def: Dictionary = Parts.DEFS[p.t]
+			var def: Dictionary = Parts.def(p.t)
 			loose.append({"t": p.t, "stars": clampi(int(ceil(p.hp_left / def.hp * 3.0)), 1, 3)})
 	if loose.size() > 0:
 		hud.toast("%d part(s) torn loose: salvage them on foot (F)" % loose.size())
@@ -1158,27 +1286,60 @@ func mouse_world() -> Vector2:
 	return world_root.to_local(p)
 
 # ---------------- build mode ----------------
+## parts on offer in the current build category: researched ones, plus any salvaged part in stock
+func build_list() -> Array:
+	Catalog.ensure()
+	var cat: String = Parts.CATEGORIES[build_cat]
+	var out := []
+	for t in Catalog.parts:
+		var d := Parts.def(t)
+		if d.family != cat or d.role == "":
+			continue
+		if build_target == "ground" and d.role in ["wheel", "cockpit"]:
+			continue
+		if research.part_unlocked(t) or econ.stock_index(t) >= 0:
+			out.append(t)
+	out.sort_custom(func(a, b): return [Parts.def(a).tier, Parts.def(a).sub, Parts.def(a).w * Parts.def(a).h] < [Parts.def(b).tier, Parts.def(b).sub, Parts.def(b).w * Parts.def(b).h])
+	return out
+
+func build_part() -> String:
+	var l := build_list()
+	if l.is_empty():
+		return ""
+	build_sel = clampi(build_sel, 0, l.size() - 1)
+	return l[build_sel]
+
 func _ghost_info(st: Dictionary) -> Dictionary:
+	var t: String = build_part()
+	if t == "":
+		return {}
+	var d := Parts.def(t)
+	var probe := {"t": t, "x": 0, "y": 0, "rot": build_rot}
+	var sz: Vector2i = Parts.dims(probe)
 	var w: Vector2 = mouse_world()
-	var pos: Vector2 = st.get("pos", Vector2.ZERO)
-	var ang: float = st.get("angle", 0.0)
-	var local: Vector2 = (w - pos).rotated(-ang)
-	var gx: int = int(round(local.x / PG))
-	var gy: int = int(round(local.y / PG))
-	var t: String = Parts.BUILD_LIST[build_sel]
-	var test: Array = parts.duplicate()
-	test.append({"t": t, "x": gx, "y": gy, "rot": build_rot})
-	var have: bool = econ.stock_index(t) >= 0 or econ.affordable(Parts.DEFS[t].cost)
-	var ok: bool = _part_at(gx, gy) == -1 and Parts.connected_ok(test) and have
-	if t == "drillarm" and parts.any(func(p): return not Parts.DEFS[p.t].has("wheel_r") and p.x < gx):
-		ok = false  # the arm swings out behind the rig, so it must be the rearmost part
-	return {"t": t, "x": gx, "y": gy, "rot": build_rot, "ok": ok}
+	var why := ""
+	if build_target == "ground":
+		var gx: int = int(floor(w.x / PG - (sz.x - 1) * 0.5))
+		var gy: int = int(floor(w.y / PG - (sz.y - 1) * 0.5))
+		probe.x = gx
+		probe.y = gy
+		why = _ground_fit(probe)
+	else:
+		var local: Vector2 = (w - st.get("pos", Vector2.ZERO)).rotated(-st.get("angle", 0.0))
+		probe.x = int(round(local.x / PG - (sz.x - 1) * 0.5))
+		probe.y = int(round(local.y / PG - (sz.y - 1) * 0.5))
+		var test: Array = parts.duplicate()
+		test.append(probe)
+		if not Parts.connected_ok(test):
+			why = "must connect to the rig (wheels hang under a part), no overlaps"
+		elif d.role == "drill" and parts.any(func(p): return not Parts.is_wheel(p.t) and p.x < probe.x):
+			why = "drills swing out behind the rig, so they must be the rearmost part"
+	if why == "" and econ.stock_index(t) < 0:
+		why = production.can_make(t)
+	return {"t": t, "x": probe.x, "y": probe.y, "rot": build_rot, "ok": why == "", "why": why, "w": sz.x, "h": sz.y, "target": build_target}
 
 func _part_at(gx: int, gy: int) -> int:
-	for i in parts.size():
-		if parts[i].x == gx and parts[i].y == gy:
-			return i
-	return -1
+	return Parts.part_at(parts, Vector2i(gx, gy))
 
 func _rebuild() -> void:
 	var st: Dictionary = sim.vehicle_state()
@@ -1187,38 +1348,97 @@ func _rebuild() -> void:
 
 func _place_part() -> void:
 	var g: Dictionary = _ghost_info(sim.vehicle_state())
-	if not g.ok:
-		hud.toast("Can't place here (needs connection, free cell and materials)")
+	if g.is_empty():
 		return
-	var def: Dictionary = Parts.DEFS[g.t]
-	var hp: float = def.hp
+	if not g.ok:
+		hud.toast("Can't build: " + g.why)
+		return
+	var d: Dictionary = Parts.def(g.t)
+	var hp: float = d.hp
 	var si: int = econ.stock_index(g.t)
 	if si >= 0:
 		# salvaged parts go on first; their condition sets the starting HP
-		hp = def.hp * econ.stock[si].stars / 3.0
+		hp = d.hp * econ.stock[si].stars / 3.0
 		econ.stock.remove_at(si)
 	else:
-		for k in def.cost:
-			econ.cargo[k] -= def.cost[k]
-	parts.append({"t": g.t, "x": g.x, "y": g.y, "rot": g.rot, "hp_left": hp})
-	_rebuild()
-	hud.toast("Placed " + def.name + (" (salvaged)" if si >= 0 else ""))
+		for k in d.cost:
+			econ.cargo[k] -= d.cost[k]
+	var np := {"t": g.t, "x": g.x, "y": g.y, "rot": g.rot, "hp_left": hp}
+	if g.target == "ground":
+		_add_camp_part(np)
+	else:
+		parts.append(np)
+		_rebuild()
+	hud.toast("Built " + d.name + (" (salvaged)" if si >= 0 else "") + (" at camp" if g.target == "ground" else ""))
 
 ## removing a part puts it back in the parts stock as it is (no material refund)
 func _remove_part() -> void:
 	var g: Dictionary = _ghost_info(sim.vehicle_state())
-	var i: int = _part_at(g.x, g.y)
-	if i < 0 or parts[i].t == "cockpit":
+	if g.is_empty():
+		return
+	if build_target == "ground":
+		var w: Vector2 = mouse_world()
+		var c := Vector2i(int(floor(w.x / PG)), int(floor(w.y / PG)))
+		var i: int = Parts.part_at(camp.parts, c)
+		if i < 0:
+			return
+		var cp: Dictionary = camp.parts[i]
+		sim.remove_static(cp.get("sid", -1))
+		camp.parts.remove_at(i)
+		econ.stock.append({"t": cp.t, "stars": clampi(int(ceil(cp.hp_left / Parts.def(cp.t).hp * 3.0)), 1, 3)})
+		_update_camp_origin()
+		return
+	var st: Dictionary = sim.vehicle_state()
+	var local: Vector2 = (mouse_world() - st.pos).rotated(-st.angle)
+	var i: int = _part_at(int(round(local.x / PG)), int(round(local.y / PG)))
+	if i < 0 or Parts.def(parts[i].t).role == "cockpit":
 		return
 	var rest: Array = parts.duplicate()
 	rest.remove_at(i)
 	if not Parts.connected_ok(rest):
 		hud.toast("That would split the vehicle")
 		return
-	var def: Dictionary = Parts.DEFS[parts[i].t]
-	econ.stock.append({"t": parts[i].t, "stars": clampi(int(ceil(parts[i].hp_left / def.hp * 3.0)), 1, 3)})
+	var d: Dictionary = Parts.def(parts[i].t)
+	econ.stock.append({"t": parts[i].t, "stars": clampi(int(ceil(parts[i].hp_left / d.hp * 3.0)), 1, 3)})
 	parts = rest
 	_rebuild()
+
+# ---------------- ground camp ----------------
+func camp_center(p: Dictionary) -> Vector2:
+	var sz: Vector2i = Parts.dims(p)
+	return Vector2((p.x + sz.x * 0.5) * PG, (p.y + sz.y * 0.5) * PG)
+
+## a ground part needs its footprint clear of rock and other camp parts, and rock or a camp part under it
+func _ground_fit(p: Dictionary) -> String:
+	var supported := false
+	for c in Parts.cells(p):
+		var w := Vector2((c.x + 0.5) * PG, (c.y + 0.5) * PG)
+		if sim.is_solid(w) or Parts.part_at(camp.parts, c) >= 0:
+			return "the ground there is not clear"
+		if c.y == p.y and (sim.is_solid(w + Vector2(0, -PG)) or Parts.part_at(camp.parts, c + Vector2i(0, -1)) >= 0):
+			supported = true
+	if not supported:
+		return "needs ground or a camp part under it"
+	var st: Dictionary = sim.vehicle_state()
+	if camp_center(p).distance_to(st.get("com", Vector2.ZERO)) > 12.0:
+		return "build within 12 m of the rig"
+	return ""
+
+func _add_camp_part(p: Dictionary) -> void:
+	var sz: Vector2i = Parts.dims(p)
+	var d := Parts.def(p.t)
+	p["sid"] = sim.add_static_box(camp_center(p), Vector2(sz.x, sz.y) * PG * 0.5, not d.get("sensor", false))
+	camp.parts.append(p)
+	_update_camp_origin()
+
+func _update_camp_origin() -> void:
+	if camp.parts.is_empty():
+		camp.origin = Vector2.INF
+		return
+	var c := Vector2.ZERO
+	for p in camp.parts:
+		c += camp_center(p)
+	camp.origin = c / camp.parts.size()
 
 # ---------------- automated smoke test (godot --headless -- --autotest) ----------------
 func _autotest_controls() -> float:
@@ -1228,17 +1448,24 @@ func _autotest_controls() -> float:
 		if a.begins_with("--shot-at=") and f == int(a.substr(10)):
 			if "--gpr" in OS.get_cmdline_user_args():
 				sim.reveal(st.com + Vector2(0, -8), 14.0)
+			if "--build-ui" in OS.get_cmdline_user_args():
+				mode = "build"
+				sim.set_jacked(true)
+				build_cat = 1
+			if "--research-ui" in OS.get_cmdline_user_args():
+				research_open = true
 			_finish_autotest.call_deferred()
 	if f == 1:
 		test_log["start_x"] = st.pos.x
-		test_log["fuel0"] = econ.fuel
+		test_log["start_mass"] = int(st.mass)
+		test_log["coal0"] = econ.cargo.coal
+		test_log["can_drive"] = rig_can_drive()
+		test_log["wheel_load"] = int(econ.stats.wheel_load)
 	if f == 600:
-		test_log["x_after_10s"] = snappedf(st.pos.x, 0.01)
-		test_log["fuel_used"] = snappedf(test_log.fuel0 - econ.fuel + (6 - econ.cargo.coal) * Economy.FUEL_PER_COAL, 0.01)
-		test_log["mass"] = st.mass
+		test_log["x_after_drive"] = snappedf(st.pos.x, 0.01)
+		test_log["coal_burned"] = test_log.coal0 - econ.cargo.coal
 		test_log["dig_at"] = st.pos + Vector2(2, -2)
 		test_log["dig"] = sim.dig(test_log["dig_at"], 1.2, 99.0, 9.0)
-		test_log["chunks_rendered"] = chunk_nodes.size()
 	if f == 620:
 		test_log["solid_after_dig"] = sim.is_solid(test_log["dig_at"])
 		test_log["dig_at"] = str(test_log["dig_at"])
@@ -1247,276 +1474,171 @@ func _autotest_controls() -> float:
 	if f > 620 and f < 760 and mode == "foot":
 		sim.set_player_input(1.0, f > 660, f > 660)
 		test_log["foot_peak"] = snappedf(maxf(test_log.get("foot_peak", -99.0), sim.player_state().pos.y - test_log.foot_y0), 0.01)
-	if f == 640:
-		test_log["foot_x0"] = sim.player_state().pos.x
 	if f == 760:
-		test_log["foot_walked"] = snappedf(sim.player_state().pos.x - test_log.foot_x0, 0.01)
 		sim.remove_player()
 		mode = "drive"
-		# drop the rig from 9 m to exercise crash damage
 		sim.build_vehicle(Parts.to_sim(parts), st.pos + Vector2(0, 9), 0.0)
 		test_log["parts_before_drop"] = parts.size()
 	if f == 1000:
 		var hp_lost := 0.0
 		for p in parts:
-			hp_lost += Parts.DEFS[p.t].hp - p.get("hp_left", Parts.DEFS[p.t].hp)
+			hp_lost += Parts.def(p.t).hp - p.get("hp_left", Parts.def(p.t).hp)
 		test_log["parts_after_drop"] = parts.size()
 		test_log["hp_lost"] = snappedf(hp_lost, 0.1)
-		sim.recover_upright()
-		# fit a winch, a piston, a drone bay and a smelter
-		parts.append({"t": "winch", "x": 3, "y": 2, "rot": 0, "hp_left": 10.0})
-		parts.append({"t": "piston", "x": 0, "y": -1, "rot": 1, "hp_left": 10.0})
-		parts.append({"t": "dronebay", "x": 0, "y": 1, "rot": 0, "hp_left": 10.0})
-		parts.append({"t": "smelter", "x": 1, "y": 1, "rot": 0, "hp_left": 12.0})
-		_rebuild()
-	if f == 1060:
-		sim.set_piston(1, true)
-		test_log["lift_y0"] = st.pos.y
-	if f == 1170:
-		var pz: Dictionary = st.pistons[0]
-		test_log["piston_ext"] = snappedf(pz.base.distance_to(pz.pad), 0.01)
-		test_log["piston_lift"] = snappedf(st.pos.y - test_log.lift_y0, 0.01)
-		sim.set_piston(1, false)
-	if f == 1200 and st.winches.size() > 0:
-		var target := Vector2(st.pos.x + 10, sim.surface_height(st.pos.x + 10) - 0.3)
-		sim.winch_attach(st.winches[0].part, target)
-		test_log["winch_x0"] = st.pos.x
-	if f == 1360 and test_log.has("winch_x0") and st.winches.size() > 0:
-		test_log["winch_dx"] = snappedf(st.pos.x - test_log.winch_x0, 0.01)
-		sim.winch_release(st.winches[0].part)
-	# drone: launch, fly down into the ground (must be stopped by it), mine, repair, return
-	if f == 1380:
-		drone.batt = 100.0
-		_toggle_drone()
-		test_log["drone_mode"] = mode
-		test_log["drone_dir"] = Vector2(0.3, -1)
-	if f == 1470:
-		var dp: Vector2 = sim.drone_state().pos
-		test_log["drone_clear"] = snappedf(dp.y - sim.surface_height(dp.x), 0.01)
-		test_log["drone_dir"] = Vector2.ZERO
-	if f > 1470 and f < 1560:
-		var dp: Vector2 = sim.drone_state().pos
-		drone_mine(Vector2(dp.x, dp.y - 1.0), 1.0 / 30.0)
-	if f == 1560:
-		test_log["drone_hold"] = Economy.ore_count(drone.hold) + drone.hold.size()
-		drone.hold["coal"] = drone.hold.get("coal", 0) + 3
-		parts[0].hp_left = Parts.DEFS[parts[0].t].hp - 4.0
-		test_log["iron_before_repair"] = econ.cargo.iron_plate
-		_toggle_drone()  # recall
-	if f > 1560 and f < 1700 and drone.state == "returning":
-		test_log["drone_return_frames"] = f - 1560
-	if f == 1700:
-		test_log["drone_docked"] = drone.state
-		test_log["cargo_coal_after_dock"] = econ.cargo.coal
-		# repair: relaunch and beam the damaged frame for a second of sim time
-		_toggle_drone()
-	if f > 1700 and f < 1730:
-		drone_repair(_part_world(sim.vehicle_state(), 0), 1.0 / 30.0)
-	if f == 1730:
-		test_log["frame_hp_after_repair"] = snappedf(parts[0].hp_left, 0.1)
-		test_log["iron_spent_on_repair"] = test_log.iron_before_repair - econ.cargo.iron_plate
-		_toggle_drone()
-		# smelting: 2 ore -> 2 plates over 8 s
-		econ.cargo.iron_ore = 2
-		var iron0: int = econ.cargo.iron_plate
-		for k in 90:
-			econ.tick(0.1, false)
-		test_log["smelted"] = econ.cargo.iron_plate - iron0
-		# dump 3 coal, then walk to the pile and salvage it back
-		econ.cargo.coal = 3
-		_dump("coal", true)
-		test_log["coal_after_dump"] = econ.cargo.coal
-		var pile: Dictionary = wrecks.list[wrecks.list.size() - 1]
-		_toggle_foot()
-		sim.remove_player()
-		sim.spawn_player(Vector2(pile.x, wrecks.wreck_y(pile) + 0.9))
-	if f == 1736:
-		test_log["hold_f"] = true
-	if f == 2150:
-		test_log["coal_after_salvage"] = econ.cargo.coal
-		test_log["field_wrecks"] = wrecks.list.filter(func(w): return w.kind == "field").size()
-		test_log["hold_f"] = false
-		sim.remove_player()
-		mode = "drive"
-		# combat: fit a turret, then an enemy scout drone appears overhead
-		parts.append({"t": "turret", "x": -3, "y": 1, "rot": 0, "hp_left": 10.0})
+		parts = Parts.starter()
 		for p in parts:
-			p.hp_left = Parts.DEFS[p.t].hp
+			p["hp_left"] = Parts.def(p.t).hp
+		sim.recover_upright()
 		_rebuild()
-		test_log["player_level"] = combat.player_level()
+		test_log["no_combat"] = true
+		# ground camp: a workbench by hand, then scrap plate from scrap metal
+		econ.cargo.scrap_metal = 60
+		econ.cargo.scrap_plate = 30
+		build_target = "ground"
+		test_log["workbench"] = _test_place_ground("workbench_mk1", st.com.x - 5.0)
+		var ms := all_machines()
+		if ms.size() > 0:
+			ms[0][1]["recipe"] = "salvage_scrap_plate"
+		test_log["plate0"] = econ.cargo.scrap_plate
+	if f == 1500:
+		test_log["plates_made"] = econ.cargo.scrap_plate - test_log.plate0
+		# a lab and a steam engine to power it
+		econ.cargo.iron_gear = 10
+		econ.cargo.iron_rod = 10
+		econ.cargo.bolts = 20
+		test_log["lab"] = _test_place_ground("research_lab_mk1", st.com.x - 9.0)
+		test_log["camp_engine"] = _test_place_ground("steam_engine_s", st.com.x - 12.0)
+		test_log["research_pick"] = research.select("basic_crushing", econ)
+		test_log["rp0"] = research.rp
+	if f == 1900:
+		test_log["camp_power"] = "%d/%d" % [production.site_power.camp.supply, production.site_power.camp.demand]
+		test_log["rp_gained"] = snappedf(research.rp - test_log.rp0, 0.001)
+		research.add(100.0)
+		test_log["crushing_done"] = research.done.has("basic_crushing")
+		test_log["crush_recipes"] = production.recipes_for("crusher").size()
+		# research unlocks rig parts: a winch and a drill
+		for n in ["ropes_chains", "hand_drills", "mech_pistons"]:
+			research.done[n] = true
+		build_target = "rig"
+		build_cat = Parts.CATEGORIES.find("tool")
+		test_log["tool_parts"] = build_list().size()
+		econ.cargo.fiber_rope = 4
+		parts.append({"t": "winch_s_scrap", "x": 3, "y": 2, "rot": 0, "hp_left": Parts.def("winch_s_scrap").hp})
+		test_log["rig_valid_winch"] = Parts.connected_ok(parts)
+		_rebuild()
+	if f == 1960:
+		var target := Vector2(st.pos.x + 10, sim.surface_height(st.pos.x + 10) - 0.3)
+		if st.winches.size() > 0:
+			sim.winch_attach(st.winches[0].part, target)
+		test_log["winch_x0"] = st.pos.x
+	if f == 2200:
+		test_log["winch_dx"] = snappedf(st.pos.x - test_log.winch_x0, 0.01)
+		if st.winches.size() > 0:
+			sim.winch_release(st.winches[0].part)
+		# drill at the very back
+		var minx := 0
+		for p in parts:
+			if not Parts.is_wheel(p.t):
+				minx = mini(minx, p.x)
+		parts.append({"t": "drill_s_scrap", "x": minx - 2, "y": 0, "rot": 0, "hp_left": Parts.def("drill_s_scrap").hp})
+		test_log["rig_valid_drill"] = Parts.connected_ok(parts)
+		_rebuild()
+		_toggle_drill()
+	if f == 2600:
+		var arm: Array = parts.filter(func(p): return Parts.def(p.t).role == "drill")
+		test_log["drill_len"] = snappedf(arm[0].get("len", 0.0), 0.01) if arm.size() > 0 else -1.0
+		test_log["drill_power"] = "%d/%d" % [production.site_power.rig.supply, production.site_power.rig.demand]
+		_toggle_drill()
+		# combat: the starter machine gun against a scout; it uses ammo
+		test_log["no_combat"] = false
 		combat.rng.seed = 7
+		test_log["ammo0"] = econ.cargo.ammo_mg
 		combat.drones.append(combat.make_drone("scout", st.com + Vector2(5, 6)))
-	if f == 2700:
-		# headless frames are short (~1/140 s), so this window is ~4 s: the turret should be landing hits
+		test_log["player_level"] = combat.player_level()
+	if f == 3100:
 		test_log["scout_hp_lost"] = 8.0 if combat.drones.is_empty() else 8.0 - combat.drones[0].hp
-		test_log["hull_after_scout"] = hud._hull(parts)
+		test_log["ammo_used"] = test_log.ammo0 - econ.cargo.ammo_mg
 		combat.drones.clear()
 		var r: Dictionary = combat.spawn_raider(st.com.x + 16.0, null)
 		test_log["raider_d0"] = snappedf(r.pos.x - st.com.x, 0.1)
-	if f == 2760 and "--combat-shot" in OS.get_cmdline_user_args():
-		combat.drones.append(combat.make_drone("gunship", st.com + Vector2(-6, 7)))
-		combat.drones.append(combat.make_drone("scout", st.com + Vector2(4, 6)))
-	if f == 2830 and "--combat-shot" in OS.get_cmdline_user_args():
-		print("AUTOTEST ", JSON.stringify(test_log))
-		_finish_autotest.call_deferred()
-	if f == 2850 and combat.raiders.size() > 0:
-		test_log["raider_d_mid"] = snappedf(combat.raiders[0].pos.x - st.com.x, 0.1)
-	if f == 3400:
-		test_log["raider_killed"] = combat.raiders.is_empty()
-		test_log["raider_wreck"] = wrecks.list.any(func(w): return w.kind == "raider")
-		test_log["hull_after_raider"] = hud._hull(parts)
+		econ.cargo.ammo_mg = 10
+	if f == 3700:
+		test_log["raider_hp_lost"] = 16.0 if combat.raiders.is_empty() else 16.0 - combat.raiders[0].hp
 		for r in combat.raiders.duplicate():
 			combat.kill_raider(r, false)
-		# a bomb lands beside the rig
-		var h0: int = hud._hull(parts)
-		var v0: Vector2 = st.vel
-		combat.explode(st.com + Vector2(1.5, -0.8), 1.1, {"pdmg": 4.0, "enemy": true})
-		test_log["bomb_hull_loss"] = h0 - hud._hull(parts)
-		test_log["bomb_v0"] = snappedf(v0.length(), 0.01)
-	if f == 3410:
-		test_log["gates"] = gates.size()
-		test_log["bomb_kick"] = snappedf(st.vel.length(), 0.01)
-		test_log["outposts_known"] = combat.outposts.size()
-		# terrain director: the first ridge raises the ground by its height
+		test_log["no_combat"] = true
+		# world features
 		var g: Dictionary = gates[0]
-		test_log["gate_h"] = snappedf(g.h, 0.01)
 		test_log["gate_rise"] = snappedf(sim.surface_height(g.x + 18.0) - sim.base_surface_height(g.x + 18.0), 0.01)
-		test_log["cache_behind_gate"] = wrecks.list.any(func(w): return w.kind == "cache" and absf(w.x - g.x - 44.0) < 0.1)
-		# hidden outpost: the first hidden site gets a cavern carved into the rock
 		for k in range(1, 20):
 			var hs: Dictionary = combat.hidden_site(k)
 			if not hs.is_empty():
-				var o: Dictionary = combat.outpost_for(k)
-				test_log["hidden_k"] = k
-				test_log["hidden_depth"] = snappedf(sim.base_surface_height(hs.x) - hs.cy, 0.1)
+				combat.outpost_for(k)
 				test_log["cavern_open"] = not sim.is_solid(Vector2(hs.x, hs.cy))
-				test_log["rock_above_cavern"] = sim.is_solid(Vector2(hs.x, hs.cy + 6.0))
-				test_log["hidden_known_without_gpr"] = combat.outpost_known(o)
 				break
-		# a roaming band wanders into range and engages
-		combat.bands[0].x = st.com.x + 50.0
-		test_log["band_size"] = combat.bands[0].n + combat.bands[0].nd
-	if f == 3420:
-		test_log["band_state"] = combat.bands[0].state
-		test_log["band_spawned"] = combat.bands[0].members.size()
-		# ground radar reveals what is under the rig
 		var deep0: float = sim.debug_deepest_reveal(int(floor(st.com.x / CHUNK_W)))
-		parts.append({"t": "gpr", "x": 1, "y": 2, "rot": 0, "hp_left": 8.0})
+		research.done["ore_scanning"] = true
+		parts.append({"t": "gpr_s", "x": 1, "y": 2, "rot": 0, "hp_left": 5.0})
 		_rebuild()
 		gpr_t = 0.0
 		test_log["deep_before_gpr"] = snappedf(deep0, 0.1)
-	if f == 3430:
+	if f == 3710:
 		test_log["deep_after_gpr"] = snappedf(sim.debug_deepest_reveal(int(floor(st.com.x / CHUNK_W))), 0.1)
 		test_log["radar_range"] = radar_range()
-		# workshop: craft the Mk II pickaxe
-		econ.cargo.iron_plate += 60
-		econ.cargo.copper_ingot += 40
-		craft(2)
-		test_log["tool_after_craft"] = tool_name
-		# allies: build a combat drone, deploy a turret, and put an enemy scout between them
-		combat.drones.clear()
-		for r in combat.raiders.duplicate():
-			combat.kill_raider(r, false)
-		for b in combat.bands:
-			b.state = "dead"
+		test_log["no_combat"] = false
+		# allies and a charge
+		econ.cargo.iron_plate = 60
+		econ.cargo.copper_wire = 40
 		cmd_build_drone()
-		cmd_deploy_turret(st.com + Vector2(-6, 0))
 		test_log["allies"] = combat.allies.size()
-		combat.drones.append(combat.make_drone("scout", st.com + Vector2(-3, 7)))
-	if f == 3700:
-		test_log["ally_scout_hp_lost"] = 8.0 if combat.drones.is_empty() else 8.0 - combat.drones[0].hp
-		combat.drones.clear()
-		# command mode: select all drones and order a move 10 m ahead
-		_toggle_command()
-		for a in combat.allies:
-			a.sel = a.kind == "drone"
-		var at: Vector2 = st.com + Vector2(10, 4)
-		cmd_order(at)
-		test_log["cmd_target"] = at
-		test_log["ally_dist0"] = snappedf(combat.allies.filter(func(a): return a.kind == "drone")[0].pos.distance_to(at), 0.1)
-	if f == 3900 and "--cmd-shot" in OS.get_cmdline_user_args():
-		combat.drones.append(combat.make_drone("gunship", st.com + Vector2(8, 8)))
-	if f == 4000 and "--cmd-shot" in OS.get_cmdline_user_args():
-		print("AUTOTEST ", JSON.stringify(test_log))
-		_finish_autotest.call_deferred()
-	if f == 4300:
-		var d: Dictionary = combat.allies.filter(func(a): return a.kind == "drone")[0]
-		test_log["ally_dist_to_order"] = snappedf(d.pos.distance_to(test_log.cmd_target), 0.1)
-		test_log["cmd_target"] = str(test_log.cmd_target)
-		_toggle_command()
-		test_log["time_scale_after"] = Engine.time_scale
-		# a thrown charge blows a crater
 		var at: Vector2 = Vector2(st.com.x + 6.0, sim.surface_height(st.com.x + 6.0))
 		combat.charges.append({"pos": at + Vector2(0, 0.2), "vel": Vector2.ZERO, "t": 0.01})
 		test_log["charge_at"] = at
-	if f == 4310:
+	if f == 3720:
 		test_log["crater"] = not sim.is_solid(test_log.charge_at + Vector2(0, -0.8))
 		test_log["charge_at"] = str(test_log.charge_at)
-		# drill arm at the very back, a ladder over the cockpit, a crusher and a solar panel
 		combat.allies.clear()
-		combat.drones.clear()
-		for r in combat.raiders.duplicate():
-			combat.kill_raider(r, false)
-		var minx := 0
-		for p in parts:
-			if not Parts.DEFS[p.t].has("wheel_r"):
-				minx = mini(minx, p.x)
-		build_sel = Parts.BUILD_LIST.find("drillarm")
-		parts.append({"t": "drillarm", "x": minx - 1, "y": 0, "rot": 0, "hp_left": 14.0})
-		parts.append({"t": "ladder", "x": 2, "y": 2, "rot": 0, "hp_left": 4.0})
-		parts.append({"t": "crusher", "x": 2, "y": 3, "rot": 0, "hp_left": 12.0})
-		parts.append({"t": "solar", "x": 3, "y": 2, "rot": 0, "hp_left": 4.0})
-		test_log["rig_valid"] = Parts.connected_ok(parts)
-		_rebuild()
-		econ.fuel = 50.0
-		_toggle_drill()
-	if f == 4800:
-		var arm: Dictionary = parts.filter(func(p): return p.t == "drillarm")[0]
-		test_log["drill_ext"] = snappedf(arm.ext, 0.01)
-		test_log["drill_len"] = snappedf(arm.len, 0.01)
-		_toggle_drill()
-		# crusher doubles smelter yield; solar trickles fuel
-		econ.update_stats(parts)
-		econ.cargo.iron_ore = 1
-		var i0: int = econ.cargo.iron_plate
-		var f0: float = econ.fuel
-		econ.cargo.coal = 0
-		for k in 45:
-			econ.tick(0.1, false)
-		test_log["crusher_yield"] = econ.cargo.iron_plate - i0
-		test_log["solar_fuel"] = snappedf(econ.fuel - f0, 0.01)
-		# ladder: step off, stand at the ladder and climb
-		_toggle_foot()
-		sim.remove_player()
-		var lp: Vector2 = st.pos + Vector2(2 * PG, 2 * PG).rotated(st.angle)
-		sim.spawn_player(lp)
-		test_log["ladder_y0"] = lp.y
-		test_log["climb"] = 1.0
-	if f == 4900:
-		test_log["ladder_climb"] = snappedf(sim.player_state().pos.y - test_log.ladder_y0, 0.01)
-		test_log["climb"] = 0.0
-		sim.remove_player()
-		mode = "drive"
-		# save game round trip: dig a hole, save, fill it in, load, and the hole and the rig come back
+		# save / load round trip with the camp and research
 		var hole: Vector2 = Vector2(st.com.x + 5.0, sim.surface_height(st.com.x + 5.0) - 1.0)
 		sim.dig(hole, 0.8, 99.0, 9.0)
 		econ.cargo.gold_ore = 7
 		test_log["parts_saved"] = parts.size()
+		test_log["camp_saved"] = camp.parts.size()
+		test_log["research_saved"] = research.done.size()
 		save_game()
 		sim.place_dirt(hole, 1.0)
 		econ.cargo.gold_ore = 0
-		parts = parts.slice(0, 5)
-		test_log["hole_filled"] = sim.is_solid(hole)
+		parts = parts.slice(0, 3)
+		research = Research.new()
 		test_log["loaded"] = load_game()
 		test_log["hole_after_load"] = not sim.is_solid(hole)
 		test_log["gold_after_load"] = econ.cargo.gold_ore
 		test_log["parts_after_load"] = parts.size()
-		test_log["gates_after_load"] = gates.size()
-	if f == 4960:
+		test_log["camp_after_load"] = camp.parts.size()
+		test_log["research_after_load"] = research.done.size()
+	if f == 3780:
 		test_log["rig_ok_after_load"] = st.pos.y > sim.surface_height(st.pos.x) - 1.0
 		print("AUTOTEST ", JSON.stringify(test_log))
 		_finish_autotest.call_deferred()
 	return 1.0 if f < 600 else 0.0
+
+## test helper: build a camp part on the ground near x (searching for a clear, supported spot)
+func _test_place_ground(t: String, x: float) -> String:
+	for dx in range(0, 30):
+		for side in [-1, 1]:
+			var wx: float = x + dx * 0.5 * side
+			var gy: int = int(floor(sim.ground_below(wx, sim.surface_height(wx) + 4.0, 20.0) / PG)) + 1
+			for up in range(0, 4):
+				var p := {"t": t, "x": int(floor(wx / PG)), "y": gy + up, "rot": 0, "hp_left": Parts.def(t).hp}
+				if _ground_fit(p) == "":
+					var why: String = production.can_make(t)
+					if why != "":
+						return why
+					for k in Parts.def(t).cost:
+						econ.cargo[k] -= Parts.def(t).cost[k]
+					_add_camp_part(p)
+					return "ok"
+	return "no spot"
 
 func _finish_autotest() -> void:
 	if "--shot" in OS.get_cmdline_user_args():

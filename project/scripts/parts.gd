@@ -1,113 +1,266 @@
 class_name Parts
-## Part catalog for the vertical slice. Values match the browser prototype's tuning.
-## Production loads the full catalog from data/parts.json (999 parts) through the same fields.
+## Rig parts come from the content catalog (data/parts.json, 999 parts). Each catalog subfamily is mapped to a
+## game behaviour ("role"); subfamilies without one stay out of the build menu until they get one.
+## Part instances on a rig are {"t": catalog id, "x", "y" (bottom-left cell), "rot", "hp_left", ...};
+## a part covers footprint w x h cells (swapped when rotated a quarter turn).
 
-const DEFS := {
-	"frame":    {"name": "Frame",     "mass": 60.0,  "hp": 8.0,  "cost": {"iron_plate": 5},              "color": Color("7d858a")},
-	"plate":    {"name": "Light plate","mass": 25.0, "hp": 5.0,  "cost": {"iron_plate": 3},              "color": Color("8d959a"), "shape": "half"},
-	"wedge":    {"name": "Wedge",     "mass": 40.0,  "hp": 8.0,  "cost": {"iron_plate": 5},              "color": Color("7d858a"), "shape": "wedge", "rotates": true},
-	"armorwedge":{"name": "Armor wedge","mass": 90.0, "hp": 14.0, "cost": {"iron_plate": 3},              "color": Color("565d62"), "shape": "wedge", "rotates": true},
-	"ladder":   {"name": "Ladder",    "mass": 12.0,  "hp": 4.0,  "cost": {"iron_plate": 1},              "color": Color("6a5a40")},
-	"armor":    {"name": "Armor",     "mass": 170.0, "hp": 24.0, "cost": {"iron_plate": 13},             "color": Color("565d62")},
-	"cockpit":  {"name": "Cockpit",   "mass": 150.0, "hp": 999.0, "cost": {},                      "color": Color("c27a2e")},
-	"engine":   {"name": "Engine",    "mass": 260.0, "hp": 12.0, "cost": {"iron_plate": 15, "copper_ingot": 8},"color": Color("3a3634"), "torque": 4200.0},
-	"cargo":    {"name": "Cargo bay", "mass": 80.0,  "hp": 8.0,  "cost": {"iron_plate": 10},             "color": Color("3f6f6a")},
-	"wheel":    {"name": "Wheel",     "mass": 45.0,  "hp": 40.0, "cost": {"iron_plate": 8, "copper_ingot": 3}, "color": Color("181615"), "wheel_r": 0.45, "grip": 1.6},
-	"bigwheel": {"name": "Big wheel", "mass": 120.0, "hp": 48.0, "cost": {"iron_plate": 15, "copper_ingot": 5},"color": Color("181615"), "wheel_r": 0.75, "grip": 1.6},
-	"treadwheel":{"name": "Tread wheel","mass": 75.0,"hp": 40.0, "cost": {"iron_plate": 10, "copper_ingot": 5},"color": Color("181615"), "wheel_r": 0.55, "grip": 2.4},
-	"thruster": {"name": "Thruster",  "mass": 70.0,  "hp": 8.0,  "cost": {"iron_plate": 10, "copper_ingot": 6}, "color": Color("4a4f55"), "thrust": 16000.0, "rotates": true},
-	"rotor":    {"name": "Rotor",     "mass": 90.0,  "hp": 6.0,  "cost": {"iron_plate": 12, "copper_ingot": 10},"color": Color("5a6168"), "lift": 11000.0},
-	"hover":    {"name": "Hover pad", "mass": 80.0,  "hp": 7.0,  "cost": {"iron_plate": 10, "copper_ingot": 8, "crystal": 1}, "color": Color("3d5a66"), "hover": true},
-	"piston":   {"name": "Piston",    "mass": 70.0,  "hp": 10.0, "cost": {"iron_plate": 10, "copper_ingot": 2}, "color": Color("6b6f73"), "piston": true, "rotates": true},
-	"crusher":  {"name": "Crusher",   "mass": 260.0, "hp": 12.0, "cost": {"iron_plate": 7, "copper_ingot": 2},  "color": Color("4a4038")},
-	"solar":    {"name": "Solar panel","mass": 40.0, "hp": 4.0,  "cost": {"iron_plate": 2, "copper_ingot": 3},  "color": Color("2a3a5a"), "shape": "half"},
-	"drillarm": {"name": "Drill arm", "mass": 380.0, "hp": 14.0, "cost": {"iron_plate": 10, "copper_ingot": 5}, "color": Color("d9a520")},
-	"smelter":  {"name": "Smelter",   "mass": 300.0, "hp": 12.0, "cost": {"iron_plate": 8, "copper_ingot": 2},  "color": Color("5a3a2a")},
-	"dronebay": {"name": "Drone bay", "mass": 140.0, "hp": 10.0, "cost": {"iron_plate": 6, "copper_ingot": 4},  "color": Color("3a4048")},
-	"battery":  {"name": "Battery",   "mass": 120.0, "hp": 8.0,  "cost": {"iron_plate": 3, "copper_ingot": 5},  "color": Color("3a5a3a")},
-	"fueltank": {"name": "Fuel tank", "mass": 90.0,  "hp": 6.0,  "cost": {"iron_plate": 4},               "color": Color("7a3a2a")},
-	"turret":   {"name": "Turret",    "mass": 90.0,  "hp": 10.0, "cost": {"iron_plate": 6, "copper_ingot": 4},  "color": Color("4a4f52"), "weapon": true},
-	"cannon":   {"name": "Cannon",    "mass": 220.0, "hp": 14.0, "cost": {"iron_plate": 10, "copper_ingot": 4}, "color": Color("3e4245"), "weapon": true},
-	"missile":  {"name": "Missile pod","mass": 160.0,"hp": 10.0, "cost": {"iron_plate": 8, "copper_ingot": 6},  "color": Color("4a5040"), "weapon": true},
-	"radar":    {"name": "Radar",     "mass": 60.0,  "hp": 6.0,  "cost": {"iron_plate": 5, "copper_ingot": 4},  "color": Color("3a4a50"), "radar": 600.0},
-	"radar2":   {"name": "Long radar","mass": 140.0, "hp": 8.0,  "cost": {"iron_plate": 10, "copper_ingot": 8, "gold_ore": 2}, "color": Color("34465a"), "radar": 2000.0},
-	"gpr":      {"name": "Ground radar","mass": 160.0,"hp": 8.0, "cost": {"iron_plate": 30, "copper_ingot": 20, "gold_ore": 6}, "color": Color("4a3a5a"), "gpr": 14.0},
-	"winch":    {"name": "Winch",     "mass": 65.0,  "hp": 10.0, "cost": {"iron_plate": 8, "copper_ingot": 4},  "color": Color("8a6a3a"), "winch": true},
+const PG := 0.5
+## catalog -> game scaling (one place to tune balance)
+const HP_SCALE := 0.12          # catalog HP 72 (scrap block) -> 8.6, matching the damage model
+const WHEEL_HP_MULT := 4.0      # salvage wheel r0.5: 65 -> 31 HP (the slice wheel had 40)
+const TORQUE_SCALE := 3.0       # catalog engine torque -> wheel drive torque
+const GRIP_SCALE := 2.6         # catalog grip_dirt 0.6 -> tyre friction 1.56
+const WINCH_SCALE := 3.0        # catalog pull_kn -> newtons x 1000 x this
+const PISTON_SCALE := 6.0
+const RANGE_SCALE := 0.055      # weapon range_m -> metres on screen
+const DMG_SCALE := 0.075        # catalog damage -> game damage (mg_light: 60 dps -> 4.5)
+const RADAR_SCALE := 3.0        # radar range_m -> minimap metres
+const GPR_SCALE := 0.7          # ore scanner depth_m -> reveal radius
+
+const ROLE := {
+	"block": "struct", "plate": "struct", "half": "struct", "wedge": "struct", "slope_1_2": "struct", "slope_1_3": "struct",
+	"quarter_round": "struct", "inverted_corner": "struct", "hex": "struct", "panel": "struct", "girder": "struct", "truss": "struct",
+	"armor": "struct", "glass": "struct", "ramp": "struct", "dozer_blade": "struct", "suspension_strut": "struct", "coupler": "struct",
+	"cockpit": "cockpit", "habitation": "struct",
+	"wheel": "wheel", "hub_motor": "wheel", "bogie": "wheel",
+	"engine": "engine", "electric_engine": "emotor", "generator": "generator", "battery": "battery", "fuel_tank": "fuel_tank", "solar": "solar",
+	"machine": "machine", "research": "lab", "storage": "storage", "hopper": "storage",
+	"winch": "winch", "piston": "piston", "hydraulic_cylinder": "piston", "drill": "drill", "digging_beam": "drill", "tunnel_boring_head": "drill",
+	"mining_laser": "drill", "radar": "radar", "ore_scanner": "gpr", "dock": "dronebay",
+	"jet": "thruster", "ducted_fan": "thruster", "rocket": "thruster", "rotor": "rotor", "hover_pad": "hover",
+	"gun": "weapon", "autocannon": "weapon", "cannon": "weapon", "missile": "weapon", "artillery": "weapon", "laser": "weapon",
+	"flamer": "weapon", "flak": "weapon", "railgun": "weapon",
 }
-const BUILD_LIST := ["frame", "plate", "wedge", "armor", "armorwedge", "ladder", "wheel", "bigwheel", "treadwheel", "engine", "fueltank", "cargo", "smelter", "crusher", "solar", "drillarm", "dronebay", "battery", "winch", "piston", "thruster", "rotor", "hover", "turret", "cannon", "missile", "radar", "radar2", "gpr"]
+const FAMILY_COLOR := {
+	"structural": Color("7d858a"), "crew": Color("c27a2e"), "mobility": Color("181615"), "power": Color("3a3634"),
+	"industry": Color("4a5a50"), "tool": Color("8a6a3a"), "joint": Color("6b6f73"), "sensor_logic": Color("3a4a50"),
+	"weapon": Color("4a4f52"), "drone": Color("3a4048"),
+}
+const TIER_TINT := {1: Color("8a7060"), 2: Color("7d858a"), 3: Color("9aa4aa"), 4: Color("4a4f58"), 5: Color("8a60c0")}
+const CATEGORIES := ["structural", "mobility", "power", "industry", "tool", "weapon", "sensor_logic", "crew", "joint", "drone"]
 
+static var _defs := {}
+
+## game definition for a catalog part: the fields the sim, combat and economy use
+static func def(t: String) -> Dictionary:
+	if _defs.has(t):
+		return _defs[t]
+	Catalog.ensure()
+	var c: Dictionary = Catalog.parts.get(t, {})
+	if c.is_empty():
+		return {"name": t, "mass": 50.0, "hp": 5.0, "cost": {}, "color": Color.MAGENTA, "w": 1, "h": 1, "role": "struct"}
+	var st: Dictionary = c.stats
+	var role: String = ROLE.get(c.subfamily, "")
+	var col: Color = FAMILY_COLOR.get(c.family, Color("7d858a"))
+	if c.family == "structural":
+		col = TIER_TINT.get(int(c.tier), col)
+	var d := {
+		"id": t, "name": c.name, "family": c.family, "sub": c.subfamily, "tier": int(c.tier), "role": role,
+		"mass": float(c.mass_kg), "hp": maxf(2.0, float(c.hp) * HP_SCALE), "cost": c.recipe_inputs,
+		"color": col, "w": int(c.footprint.w), "h": int(c.footprint.h), "power_kw": float(c.get("power_kw", 0.0)),
+		"unlock": c.unlock, "stats": st, "desc": c.get("description", ""),
+	}
+	match c.subfamily:
+		"wedge", "slope_1_2", "slope_1_3", "ramp": d["shape"] = "wedge"
+		"panel": d["sensor"] = true
+	if c.subfamily == "half" or c.subfamily == "plate" or (c.subfamily == "armor" and float(st.get("fill", 1.0)) <= 0.5):
+		d["shape"] = "half"
+	match role:
+		"cockpit":
+			d["hp"] = 999.0
+		"wheel":
+			d["hp"] = float(c.hp) * HP_SCALE * WHEEL_HP_MULT  # wheels soak up ground impacts all day
+			d["wheel_r"] = float(st.get("radius_m", 0.3))
+			d["grip"] = float(st.get("grip_dirt", 0.8)) * GRIP_SCALE
+			d["max_load"] = float(st.get("max_load_kg", st.get("load_kg", 500.0)))
+			if st.has("torque_nm"):
+				d["torque"] = float(st.torque_nm) * TORQUE_SCALE
+		"engine", "emotor":
+			d["torque"] = float(st.get("torque_nm", 0.0)) * TORQUE_SCALE
+			d["fuel"] = String(st.get("fuel", "")).split("|", false)
+			d["fuel_per_s"] = float(st.get("fuel_kg_min", 0.0)) / 60.0
+		"generator":
+			d["fuel"] = String(st.get("fuel", "")).split("|", false)
+			d["fuel_per_s"] = float(st.get("fuel_l_min", st.get("fuel_kg_min", 0.1))) / 60.0
+		"winch":
+			d["winch"] = true
+			d["pull"] = float(st.get("pull_kn", 7.0)) * 1000.0 * WINCH_SCALE
+			d["reel"] = float(st.get("reel_speed_m_s", 0.7)) * 2.0
+			d["reach"] = float(st.get("reel_length_m", 20.0))
+		"piston":
+			d["piston"] = true
+			d["stroke"] = clampf(float(st.get("stroke_m", 0.5)) * 2.0, 0.4, 3.0)
+			d["pforce"] = float(st.get("force_kn", 8.0)) * 1000.0 * PISTON_SCALE
+		"thruster":
+			d["thrust"] = float(st.get("thrust_kn", 4.0)) * 1000.0
+		"rotor":
+			d["lift"] = float(st.get("lift_kn", 7.0)) * 1000.0
+		"hover":
+			d["hover"] = true
+		"radar":
+			d["radar"] = float(st.get("range_m", 200.0)) * RADAR_SCALE
+		"gpr":
+			d["gpr"] = float(st.get("depth_m", 20.0)) * GPR_SCALE
+		"drill":
+			d["drill_tier"] = float(st.get("max_hardness", 2))
+			d["drill_rate"] = float(st.get("dig_rate_m3_min", st.get("advance_m_min", 0.4)))
+			d["drill_reach"] = 1.2 + float(st.get("reach_m", st.get("length_m", 1.0))) * 1.2
+		"weapon":
+			d["weapon"] = weapon_stats(c.subfamily, st)
+	_defs[t] = d
+	return d
+
+## catalog weapon stats -> combat parameters (range on screen, cooldown, damage per shot, projectile, ammo item)
+static func weapon_stats(sub: String, st: Dictionary) -> Dictionary:
+	var cool: float = 60.0 / float(st.rpm) if st.has("rpm") else float(st.get("reload_s", 2.0))
+	if sub == "missile":
+		cool = 2.8
+	var dmg: float
+	if st.has("dps"):
+		dmg = float(st.dps) * cool * DMG_SCALE
+	else:
+		dmg = float(st.get("damage", st.get("damage_each", 100.0))) * DMG_SCALE / 10.0
+	var w := {"range": clampf(float(st.get("range_m", 400.0)) * RANGE_SCALE, 12.0, 45.0), "cool": maxf(0.1, cool),
+		"dmg": maxf(0.5, dmg), "spd": 34.0, "life": 1.2, "ammo": String(st.get("ammo", "")).split("|", false)}
+	w["rounds"] = int(st.get("rounds_per_ammo", st.get("salvo", 1)))
+	match sub:
+		"cannon", "artillery", "railgun":
+			w.spd = 42.0
+			w["big"] = true
+		"missile":
+			w.spd = 15.0
+			w.life = 3.5
+			w["homing"] = true
+		"flamer":
+			w.spd = 14.0
+			w.life = 0.6
+	if w.ammo.size() > 0:
+		w.ammo = w.ammo[0]
+	else:
+		w.ammo = ""
+	return w
+
+static func has_role(t: String) -> bool:
+	return def(t).role != ""
+
+static func is_wheel(t: String) -> bool:
+	return def(t).role == "wheel"
+
+## footprint as placed (quarter turns swap width and height)
+static func dims(p: Dictionary) -> Vector2i:
+	var d := def(p.t)
+	return Vector2i(d.h, d.w) if int(p.get("rot", 0)) % 2 == 1 and not is_wheel(p.t) else Vector2i(d.w, d.h)
+
+static func cells(p: Dictionary) -> Array:
+	var s := dims(p)
+	var out := []
+	for i in s.x:
+		for j in s.y:
+			out.append(Vector2i(p.x + i, p.y + j))
+	return out
+
+## centre of the part in rig-local metres
+static func center(p: Dictionary) -> Vector2:
+	var s := dims(p)
+	return Vector2((p.x + (s.x - 1) * 0.5) * PG, (p.y + (s.y - 1) * 0.5) * PG)
+
+## the rig a new game starts with: scrap you could have pulled out of a wreck
 static func starter() -> Array:
-	var p := []
-	for x in range(-3, 4):
-		p.append({"t": "frame", "x": x, "y": 0, "rot": 0})
-	p.append_array([
-		{"t": "cockpit", "x": 2, "y": 1, "rot": 0}, {"t": "engine", "x": -2, "y": 1, "rot": 0},
-		{"t": "cargo", "x": -1, "y": 1, "rot": 0}, {"t": "wedge", "x": 3, "y": 1, "rot": 0},
-		{"t": "wheel", "x": -3, "y": -1, "rot": 0}, {"t": "wheel", "x": 3, "y": -1, "rot": 0},
-	])
-	return p
+	return [
+		{"t": "plate_4x1_scrap", "x": -4, "y": 0, "rot": 0}, {"t": "plate_4x1_scrap", "x": 0, "y": 0, "rot": 0},
+		{"t": "crate_s_scrap", "x": -4, "y": 1, "rot": 0}, {"t": "steam_engine_s", "x": -2, "y": 1, "rot": 0},
+		{"t": "mg_light", "x": 0, "y": 1, "rot": 0}, {"t": "crew_open_seat", "x": 2, "y": 1, "rot": 0},
+		{"t": "wedge_1x1_scrap", "x": 3, "y": 1, "rot": 0},
+		{"t": "wheel_salvage_r50", "x": -4, "y": -2, "rot": 0}, {"t": "wheel_salvage_r50", "x": 2, "y": -2, "rot": 0},
+	]
 
 ## expands a part list into the physics description the sim core expects
 static func to_sim(parts: Array) -> Array:
 	var out := []
 	for p in parts:
-		var d: Dictionary = DEFS[p.t]
+		var d := def(p.t)
+		var s := dims(p)
+		var c := center(p)
 		out.append({"t": p.t, "x": p.x, "y": p.y, "rot": p.get("rot", 0), "mass": d.mass, "hp": d.hp,
-			"wheel_r": d.get("wheel_r", 0.0), "grip": d.get("grip", 1.6), "torque": d.get("torque", 0.0), "shape": d.get("shape", "box"),
-			"thrust": d.get("thrust", 0.0), "lift": d.get("lift", 0.0), "hover": d.get("hover", false), "piston": d.get("piston", false), "winch": d.get("winch", false)})
+			"wheel_r": d.get("wheel_r", 0.0), "grip": d.get("grip", 1.6), "torque": d.get("torque", 0.0) if d.role != "wheel" else 0.0,
+			"shape": d.get("shape", "box"), "thrust": d.get("thrust", 0.0), "lift": d.get("lift", 0.0), "hover": d.get("hover", false),
+			"piston": d.get("piston", false), "winch": d.get("winch", false), "sensor": d.get("sensor", false),
+			"cx": c.x, "cy": c.y, "hw": s.x * PG / 2.0, "hh": s.y * PG / 2.0, "uw": d.w * PG / 2.0, "uh": d.h * PG / 2.0,
+			"pull": d.get("pull", 60000.0), "reel": d.get("reel", 3.2), "stroke": d.get("stroke", 1.6), "pforce": d.get("pforce", 70000.0)})
 	return out
 
-## parts that stay attached after damage: the cockpit's connected group plus wheels hanging under it
-static func prune(parts: Array) -> Array:
+static func _solid_cells(parts: Array) -> Dictionary:
 	var solid := {}
-	var cockpit = null
 	for p in parts:
-		if not DEFS[p.t].has("wheel_r"):
-			solid[Vector2i(p.x, p.y)] = true
-			if p.t == "cockpit":
-				cockpit = Vector2i(p.x, p.y)
-	if cockpit == null:
-		return []
-	var seen := {cockpit: true}
-	var stack := [cockpit]
+		if is_wheel(p.t):
+			continue
+		for c in cells(p):
+			solid[c] = p
+	return solid
+
+## a wheel needs a solid cell directly above its footprint
+static func _wheel_supported(p: Dictionary, solid: Dictionary) -> bool:
+	var s := dims(p)
+	for i in s.x:
+		if solid.has(Vector2i(p.x + i, p.y + s.y)):
+			return true
+	return false
+
+static func _reachable(parts: Array) -> Dictionary:
+	var solid := _solid_cells(parts)
+	var start = null
+	for p in parts:
+		if def(p.t).role == "cockpit":
+			start = Vector2i(p.x, p.y)
+	if start == null:
+		return {}
+	var seen := {start: true}
+	var stack := [start]
 	while not stack.is_empty():
 		var c: Vector2i = stack.pop_back()
-		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var n: Vector2i = c + d
+		for dd in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + dd
 			if solid.has(n) and not seen.has(n):
 				seen[n] = true
 				stack.append(n)
+	return seen
+
+## parts that stay attached after damage: everything connected to the cockpit plus wheels hanging under it
+static func prune(parts: Array) -> Array:
+	var seen := _reachable(parts)
+	if seen.is_empty():
+		return []
 	var out := []
 	for p in parts:
-		var key := Vector2i(p.x, p.y + 1) if DEFS[p.t].has("wheel_r") else Vector2i(p.x, p.y)
-		if seen.has(key):
+		if is_wheel(p.t):
+			if _wheel_supported(p, seen):
+				out.append(p)
+		elif seen.has(cells(p)[0]):
 			out.append(p)
 	return out
 
-## every non-wheel part must connect to the cockpit; every wheel needs a part directly above it
+## every non-wheel part must connect to the cockpit, no cells may overlap, and every wheel needs a part above it
 static func connected_ok(parts: Array) -> bool:
-	var solid := {}
-	var cockpit = null
+	var used := {}
 	for p in parts:
-		if DEFS[p.t].has("wheel_r"):
-			continue
-		solid[Vector2i(p.x, p.y)] = p
-		if p.t == "cockpit":
-			cockpit = p
-	if cockpit == null:
+		for c in cells(p):
+			if used.has(c):
+				return false
+			used[c] = true
+	var seen := _reachable(parts)
+	if seen.is_empty():
 		return false
-	var seen := {Vector2i(cockpit.x, cockpit.y): true}
-	var stack := [Vector2i(cockpit.x, cockpit.y)]
-	while not stack.is_empty():
-		var c: Vector2i = stack.pop_back()
-		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var n: Vector2i = c + d
-			if solid.has(n) and not seen.has(n):
-				seen[n] = true
-				stack.append(n)
+	var solid := _solid_cells(parts)
 	if seen.size() != solid.size():
 		return false
 	for p in parts:
-		if DEFS[p.t].has("wheel_r") and not solid.has(Vector2i(p.x, p.y + 1)):
+		if is_wheel(p.t) and not _wheel_supported(p, solid):
 			return false
 	return true
+
+## index of the part covering a cell, or -1
+static func part_at(parts: Array, c: Vector2i) -> int:
+	for i in parts.size():
+		if cells(parts[i]).has(c):
+			return i
+	return -1

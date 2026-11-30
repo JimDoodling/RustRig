@@ -8,6 +8,7 @@
 #include <godot_cpp/variant/packed_int32_array.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include "terrain.h"
+#include <unordered_map>
 
 namespace iron {
 
@@ -17,6 +18,7 @@ constexpr uint64_t CAT_TERRAIN = 1, CAT_VEHICLE = 2, CAT_PLAYER = 4, CAT_DRONE =
 struct PartRec {
 	int x, y, rot; float mass, hp, wheel_r, grip, torque, thrust, lift; bool hover, piston, winch;
 	godot::String type, shape;
+	float lx = 0, ly = 0, hw = .25f, hh = .25f, uw = .25f, uh = .25f; bool sensor = false; float pull = 60000, reel = 3.2f, stroke = 1.6f, pforce = 70000;
 	b2ShapeId shape_id = b2_nullShapeId; float area = .25f;
 };
 struct WheelRec { b2BodyId body; b2JointId joint; int part; float r; float cool = 0; };
@@ -74,6 +76,9 @@ public:
 	void remove_raider(int id);
 	godot::Array raider_states();
 	void explode(godot::Vector2 at, float radius, float impulse);
+	// camp structures placed on the ground: static boxes the rig and driver collide with
+	int add_static_box(godot::Vector2 center, godot::Vector2 half, bool solid);
+	void remove_static(int id);
 	void add_gate(float x, float h) { terrain_.add_gate(x, h); }
 	void add_cavity(godot::Vector2 c, godot::Vector2 r) { terrain_.add_cavity(c.x, c.y, r.x, r.y); }
 	float base_surface_height(float x) const { return terrain_.base_surface(x); }
@@ -103,6 +108,7 @@ private:
 	b2BodyId drone_ = b2_nullBodyId; bool has_drone_ = false; b2Vec2 drone_want_{0, 0};
 	float cargo_mass_ = 0;
 	std::vector<RaiderRec> raiders_; int next_raider_ = 1;
+	std::unordered_map<int, b2BodyId> statics_; int next_static_ = 1;
 	void raider_substep(RaiderRec &r);
 	void apply_cargo_mass();
 	b2BodyId player_ = b2_nullBodyId; bool has_player_ = false;

@@ -9,17 +9,15 @@ const FUEL_PER_COAL := 12.0
 const SMELT_TIME := 4.0
 
 ## inventories hold catalog item ids (see Catalog); a missing key means zero
-var cargo := {"iron_plate": 6, "copper_ingot": 2, "coal": 6, "scrap_metal": 10, "iron_ore": 0, "copper_ore": 0, "gold_ore": 0}
+var cargo := {"scrap_metal": 30, "scrap_plate": 8, "coal": 20, "bolts": 8, "iron_gear": 4, "iron_rod": 4, "ammo_mg": 2,
+	"iron_plate": 0, "iron_ore": 0, "copper_ore": 0, "gold_ore": 0}
 var pack := {"dirt": 0, "charges": 3}
-## workshop recipes (prototype list; tool and upgrade costs carry its 2.5x early-game multiplier)
+## workshop gear: tool and rig upgrades that are not catalog parts, priced in catalog items and gated by research
 const RECIPES := [
-	{"n": "Field forge: 3 iron ore + 1 coal -> 1 iron plate", "cost": {"iron_ore": 3, "coal": 1}, "do": "forge_iron"},
-	{"n": "Field forge: 3 copper ore + 1 coal -> 1 copper plate", "cost": {"copper_ore": 3, "coal": 1}, "do": "forge_copper"},
-	{"n": "Pickaxe Mk II (dig hardness 3: basalt, gold, quartz)", "cost": {"iron_plate": 20, "copper_ingot": 10}, "do": "pick2"},
-	{"n": "Mining laser (dig deep rock, crystal)", "cost": {"iron_plate": 30, "copper_ingot": 20, "gold_ore": 10}, "do": "laser"},
-	{"n": "3 explosive charges", "cost": {"iron_plate": 5, "coal": 8}, "do": "charges"},
-	{"n": "Repair all rig parts", "cost": {"iron_plate": 10}, "do": "repair_all"},
-	{"n": "Drone laser Mk II (deep rock, crystal)", "cost": {"iron_plate": 25, "copper_ingot": 20, "gold_ore": 8}, "do": "drone_laser"},
+	{"n": "Pickaxe Mk II (dig hardness 3: basalt, gold, quartz)", "cost": {"iron_plate": 8, "iron_rod": 4}, "do": "pick2", "unlock": ["basic_smelting"]},
+	{"n": "Mining laser (dig hardness 5)", "cost": {"steel_plate": 10, "copper_wire": 10, "circuit_basic": 2}, "do": "laser", "unlock": ["excavation"]},
+	{"n": "3 explosive charges", "cost": {"gunpowder": 4, "scrap_plate": 1}, "do": "charges", "unlock": ["scrap_weapons"]},
+	{"n": "Patch all rig parts", "cost": {"scrap_plate": 4, "bolts": 4}, "do": "repair_all", "unlock": ["scrapper_basics"]},
 ]
 var fuel := 100.0
 var stock: Array = []  # intact salvaged parts: {"t": type, "stars": 1..3}
@@ -40,23 +38,22 @@ func dump_items() -> Array:
 	ks.sort_custom(func(a, b): return cargo[a] > cargo[b])
 	return ks.slice(0, 9)
 
-## rig capabilities derived from its part list
+## rig capabilities derived from its part list (catalog roles and stats)
 func update_stats(parts: Array) -> void:
-	var s := {"engines": 0, "smelters": 0, "bays": 0, "batteries": 0, "tanks": 0, "cargo_bays": 0, "crushers": 0, "solar": 0}
+	var s := {"engines": 0, "bays": 0, "batteries": 0, "cap": 20, "wheel_load": 0.0}
 	for p in parts:
-		match p.t:
-			"engine": s.engines += 1
-			"smelter": s.smelters += 1
+		var d := Parts.def(p.t)
+		match d.role:
+			"engine", "emotor": s.engines += 1
 			"dronebay": s.bays += 1
 			"battery": s.batteries += 1
-			"fueltank": s.tanks += 1
-			"cargo": s.cargo_bays += 1
-			"crusher": s.crushers += 1
-			"solar": s.solar += 1
-	s["cap"] = 20 + 40 * s.cargo_bays
-	s["fuel_max"] = 100.0 + 60.0 * s.tanks
+			"storage":
+				s.cap += int(d.stats.get("slots", 0)) * 10 + int(float(d.stats.get("capacity_m3", 0.0)) * 100.0)
+			"fuel_tank":
+				s.cap += int(float(d.stats.get("capacity", 0.0)) * 0.25)
+			"wheel":
+				s.wheel_load += d.get("max_load", 0.0)
 	stats = s
-	fuel = minf(fuel, s.fuel_max)
 
 func room() -> int:
 	return maxi(0, stats.get("cap", 20) - ore_count(cargo))

@@ -7,11 +7,7 @@ extends Node2D
 ## Drawn in metres under the PPM-scaled world root.
 
 const INK := Color("1a110b")
-const WEAP := {
-	"turret":  {"range": 22.0, "cool": 0.22, "spd": 34.0, "dmg": 1.0, "life": 1.0},
-	"cannon":  {"range": 32.0, "cool": 1.2,  "spd": 42.0, "dmg": 3.0, "life": 1.2, "big": true},
-	"missile": {"range": 38.0, "cool": 2.8,  "spd": 15.0, "dmg": 5.0, "life": 3.5, "homing": true},
-}
+## rig weapons come from the catalog: Parts.def(t).weapon (range, cooldown, damage, projectile, ammo item)
 const DRONE_T := {
 	"scout":   {"hp": 8.0,  "spd": 1.0, "alt": 6.0, "cool": 1.3, "dmg": 1.0, "size": 1.0,  "col": Color("3c3f42"), "loot": [1, 0]},
 	"gunship": {"hp": 22.0, "spd": 0.7, "alt": 7.5, "cool": 3.6, "dmg": 2.0, "size": 1.5,  "col": Color("5a2a26"), "burst": 4, "loot": [3, 1]},
@@ -42,9 +38,10 @@ func player_level() -> int:
 	var dps := 0.0
 	var ehp := 0.0
 	for p in main.parts:
-		if WEAP.has(p.t):
-			dps += WEAP[p.t].dmg / WEAP[p.t].cool
-		ehp += 40.0 if p.t == "cockpit" else maxf(0.0, p.get("hp_left", Parts.DEFS[p.t].hp))
+		var wd: Dictionary = Parts.def(p.t).get("weapon", {})
+		if not wd.is_empty():
+			dps += wd.dmg / wd.cool
+		ehp += 40.0 if Parts.def(p.t).role == "cockpit" else maxf(0.0, p.get("hp_left", Parts.def(p.t).hp))
 	return level_of(dps * 0.8, ehp * 0.35)
 
 static func outpost_level(o: Dictionary) -> int:
@@ -102,10 +99,11 @@ func hit_outpost(o: Dictionary, dmg: float) -> void:
 		var g: int = int(round((1 + int(o.k / 3)) * o.mult * 0.5))
 		var fe: int = int(round((8 + o.k * 3) * o.mult * 0.5))
 		var cu: int = int(round((4 + o.k * 2) * o.mult * 0.5))
-		main.econ.add_cargo({"iron_plate": fe, "copper_ingot": cu, "gold_ore": g})
+		main.econ.add_cargo({"scrap_plate": fe, "copper_wire": cu, "bolts": cu, "gold_ore": g})
+		main.research.add(Research.OUTPOST_RP)
 		var w: Dictionary = main.wrecks.make_wreck(o.x + 3.0, "outpost", 2 + int(round(o.mult * 1.5)))
 		main.wrecks.list.append(w)
-		main.hud.toast("Outpost destroyed! Salvage: +%d iron, +%d copper, +%d gold" % [fe, cu, g])
+		main.hud.toast("Outpost destroyed! +%d scrap plate, +%d copper wire, +%d bolts, +%d gold ore, +%d research" % [fe, cu, cu, g, int(Research.OUTPOST_RP)])
 		for d in o.garrison:
 			d.home = null
 		for r in raiders:
@@ -345,8 +343,8 @@ func _update_drones(dt: float, ref: Vector2, ref_vel: Vector2) -> void:
 		if d.hp <= 0.0:
 			var T: Dictionary = DRONE_T[d.type]
 			flashes.append([d.pos, 0.8 * T.size, 0.35])
-			main.econ.add_cargo({"iron_plate": T.loot[0], "copper_ingot": T.loot[1]})
-			main.hud.toast("%s down: +%d iron%s" % [{"scout": "Drone", "gunship": "Gunship", "bomber": "Bomber"}[d.type], T.loot[0], ", +%d copper" % T.loot[1] if T.loot[1] > 0 else ""])
+			main.econ.add_cargo({"scrap_metal": T.loot[0] * 2, "copper_wire": T.loot[1]})
+			main.hud.toast("%s down: +%d scrap metal%s" % [{"scout": "Drone", "gunship": "Gunship", "bomber": "Bomber"}[d.type], T.loot[0] * 2, ", +%d copper wire" % T.loot[1] if T.loot[1] > 0 else ""])
 			drones.remove_at(i)
 
 # ---------------- raider buggies ----------------
@@ -491,10 +489,10 @@ func _update_weapons(dt: float, st: Dictionary) -> void:
 		return
 	var targets := _targets()
 	for p in main.parts:
-		if not WEAP.has(p.t):
+		var W: Dictionary = Parts.def(p.t).get("weapon", {})
+		if W.is_empty():
 			continue
-		var W: Dictionary = WEAP[p.t]
-		var tw: Vector2 = st.pos + Vector2(p.x * 0.5, p.y * 0.5 + 0.2).rotated(st.angle)
+		var tw: Vector2 = st.pos + (Parts.center(p) + Vector2(0, 0.2)).rotated(st.angle)
 		p["cool"] = p.get("cool", 0.0) - dt
 		p["flash"] = p.get("flash", 0.0) - dt
 		var best = null
@@ -509,6 +507,18 @@ func _update_weapons(dt: float, st: Dictionary) -> void:
 		var a: float = (best.pos - tw).angle()
 		p["aim"] = a - st.angle
 		if p.cool <= 0.0:
+			# ammunition: each catalog ammo item is good for `rounds` shots
+			if W.ammo != "" and p.get("rounds", 0) <= 0:
+				if main.econ.cargo.get(W.ammo, 0) <= 0:
+					if not p.get("dry", false):
+						p["dry"] = true
+						main.hud.toast("%s out of ammo (%s)" % [Parts.def(p.t).name, Catalog.item_name(W.ammo)])
+					continue
+				main.econ.cargo[W.ammo] -= 1
+				p["rounds"] = W.rounds
+				p["dry"] = false
+			if W.ammo != "":
+				p.rounds -= 1
 			p.cool = W.cool
 			# missiles launch upward and home in
 			var a2: float = Vector2(0.4 if cos(a) > 0.0 else -0.4, 1.0).angle() if W.has("homing") else a

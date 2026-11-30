@@ -20,7 +20,7 @@ IronSim::~IronSim() { if (b2World_IsValid(world_)) { terrain_.clear(); b2Destroy
 
 void IronSim::init_world(int seed) {
 	if (b2World_IsValid(world_)) { terrain_.clear(); b2DestroyWorld(world_); has_vehicle_ = false; has_player_ = false; has_drone_ = false; raiders_.clear(); }
-	wheels_.clear(); pistons_.clear(); winches_.clear(); parts_.clear(); impacts_ = Array(); jacked_ = false; accum_ = 0;
+	statics_.clear(); wheels_.clear(); pistons_.clear(); winches_.clear(); parts_.clear(); impacts_ = Array(); jacked_ = false; accum_ = 0;
 	b2WorldDef wd = b2DefaultWorldDef(); wd.gravity = {0, -9.8f}; wd.hitEventThreshold = 3.0f;
 	world_ = b2CreateWorld(&wd);
 	terrain_.init(world_, seed);
@@ -83,6 +83,10 @@ void IronSim::build_vehicle(Array parts, Vector2 pos, float angle) {
 		PartRec r{(int)p.get("x", 0), (int)p.get("y", 0), (int)p.get("rot", 0), (float)p.get("mass", 50.0), (float)p.get("hp", 10.0),
 			(float)p.get("wheel_r", 0.0), (float)p.get("grip", 1.6), (float)p.get("torque", 0.0), (float)p.get("thrust", 0.0), (float)p.get("lift", 0.0),
 			(bool)p.get("hover", false), (bool)p.get("piston", false), (bool)p.get("winch", false), String(p.get("t", "frame")), String(p.get("shape", "box"))};
+		r.lx = (float)p.get("cx", r.x * PG); r.ly = (float)p.get("cy", r.y * PG);
+		r.hw = (float)p.get("hw", .25); r.hh = (float)p.get("hh", .25); r.uw = (float)p.get("uw", r.hw); r.uh = (float)p.get("uh", r.hh);
+		r.sensor = (bool)p.get("sensor", false); r.pull = (float)p.get("pull", 60000.0); r.reel = (float)p.get("reel", 3.2);
+		r.stroke = (float)p.get("stroke", 1.6); r.pforce = (float)p.get("pforce", 70000.0);
 		parts_.push_back(r); torque_ += r.torque;
 	}
 	b2BodyDef bd = b2DefaultBodyDef(); bd.type = b2_dynamicBody; bd.position = {pos.x, pos.y}; bd.rotation = b2MakeRot(angle);
@@ -91,15 +95,15 @@ void IronSim::build_vehicle(Array parts, Vector2 pos, float angle) {
 	b2ShapeDef sd = b2DefaultShapeDef(); sd.material.friction = .6f; sd.filter.groupIndex = -1; sd.filter.categoryBits = CAT_VEHICLE; sd.enableHitEvents = true;
 	for (size_t i = 0; i < parts_.size(); i++) {
 		const PartRec &p = parts_[i]; if (p.wheel_r > 0) continue;
-		b2Polygon poly; float area = .25f; b2Vec2 c = {p.x * PG, p.y * PG};
+		b2Polygon poly; float area = 4 * p.hw * p.hh; b2Vec2 c = {p.lx, p.ly};
 		if (p.shape == "wedge") {
-			b2Vec2 base[3] = {{-.25f, -.25f}, {.25f, -.25f}, {-.25f, .25f}}; b2Rot q = b2MakeRot(-p.rot * (float)M_PI / 2);
+			b2Vec2 base[3] = {{-p.uw, -p.uh}, {p.uw, -p.uh}, {-p.uw, p.uh}}; b2Rot q = b2MakeRot(-p.rot * (float)M_PI / 2);
 			b2Vec2 pts[3]; for (int k = 0; k < 3; k++) pts[k] = b2Add(c, b2RotateVector(q, base[k]));
-			b2Hull h = b2ComputeHull(pts, 3); poly = b2MakePolygon(&h, 0); area = .125f;
-		} else if (p.shape == "half") { poly = b2MakeOffsetBox(.25f, .125f, {c.x, c.y - .125f}, b2Rot_identity); area = .125f; }
-		else poly = b2MakeOffsetBox(.25f, .25f, c, b2Rot_identity);
+			b2Hull h = b2ComputeHull(pts, 3); poly = b2MakePolygon(&h, 0); area = 2 * p.hw * p.hh;
+		} else if (p.shape == "half") { poly = b2MakeOffsetBox(p.hw, p.hh / 2, {c.x, c.y - p.hh / 2}, b2Rot_identity); area = 2 * p.hw * p.hh; }
+		else poly = b2MakeOffsetBox(p.hw, p.hh, c, b2Rot_identity);
 		sd.density = p.mass / area; sd.userData = (void *)(intptr_t)(i + 1);
-		sd.isSensor = p.type == "ladder"; // ladders carry mass but nothing collides with them; the driver climbs them
+		sd.isSensor = p.sensor || p.type == "ladder"; // ladders and backdrop panels carry mass but nothing collides with them
 		parts_[i].shape_id = b2CreatePolygonShape(chassis_, &sd, &poly); parts_[i].area = area;
 		if (p.winch) {
 			WinchRec w; w.part = (int)i;
@@ -109,7 +113,7 @@ void IronSim::build_vehicle(Array parts, Vector2 pos, float angle) {
 	}
 	for (size_t i = 0; i < parts_.size(); i++) {
 		const PartRec &p = parts_[i]; if (p.wheel_r <= 0) continue;
-		b2Vec2 local = {p.x * PG, p.y * PG}; b2Vec2 wp = b2Body_GetWorldPoint(chassis_, local);
+		b2Vec2 local = {p.lx, p.ly}; b2Vec2 wp = b2Body_GetWorldPoint(chassis_, local);
 		b2BodyDef wd = b2DefaultBodyDef(); wd.type = b2_dynamicBody; wd.position = wp; wd.rotation = b2MakeRot(angle); wd.linearVelocity = vel; wd.angularDamping = .05f;
 		b2BodyId wb = b2CreateBody(world_, &wd);
 		b2ShapeDef ws = b2DefaultShapeDef(); ws.density = p.mass / ((float)M_PI * p.wheel_r * p.wheel_r); ws.material.friction = p.grip; ws.material.restitution = .05f;
@@ -126,7 +130,7 @@ void IronSim::build_vehicle(Array parts, Vector2 pos, float angle) {
 	int channel = 0;
 	for (size_t i = 0; i < parts_.size(); i++) {
 		const PartRec &p = parts_[i]; if (!p.piston) continue;
-		b2Vec2 dir = ROTV[p.rot & 3], local = {p.x * PG + dir.x * .3f, p.y * PG + dir.y * .3f};
+		b2Vec2 dir = ROTV[p.rot & 3], local = {p.lx + dir.x * .3f, p.ly + dir.y * .3f};
 		b2BodyDef rd = b2DefaultBodyDef(); rd.type = b2_dynamicBody; rd.position = b2Body_GetWorldPoint(chassis_, local); rd.rotation = b2MakeRot(angle); rd.linearVelocity = vel;
 		b2BodyId rb = b2CreateBody(world_, &rd);
 		b2ShapeDef rs = b2DefaultShapeDef(); rs.density = 400; rs.material.friction = 1.2f; rs.filter.groupIndex = -1; rs.filter.categoryBits = CAT_VEHICLE; rs.userData = (void *)(intptr_t)(i + 1);
@@ -135,7 +139,7 @@ void IronSim::build_vehicle(Array parts, Vector2 pos, float angle) {
 		pj.base.bodyIdA = chassis_; pj.base.bodyIdB = rb;
 		b2Rot axis = b2MakeRot(std::atan2(dir.y, dir.x));
 		pj.base.localFrameA.p = local; pj.base.localFrameA.q = axis; pj.base.localFrameB.p = {0, 0}; pj.base.localFrameB.q = axis;
-		pj.enableLimit = true; pj.lowerTranslation = 0; pj.upperTranslation = 1.6f; pj.enableMotor = true; pj.maxMotorForce = 70000; pj.motorSpeed = -2.2f;
+		pj.enableLimit = true; pj.lowerTranslation = 0; pj.upperTranslation = p.stroke; pj.enableMotor = true; pj.maxMotorForce = p.pforce; pj.motorSpeed = -2.2f;
 		PistonRec rec{rb, b2CreatePrismaticJoint(world_, &pj), (int)i, ++channel};
 		for (auto &o : piston_out) if (o.first.first == p.x && o.first.second == p.y) rec.out = o.second;
 		pistons_.push_back(rec);
@@ -246,6 +250,19 @@ String IronSim::biome_at(float x) const {
 	return N[terrain_.biome_of(x)];
 }
 
+// ---------------- camp structures ----------------
+int IronSim::add_static_box(Vector2 c, Vector2 half, bool solid) {
+	b2BodyDef bd = b2DefaultBodyDef(); bd.type = b2_staticBody; bd.position = {c.x, c.y};
+	b2BodyId b = b2CreateBody(world_, &bd);
+	b2ShapeDef sd = b2DefaultShapeDef(); sd.material.friction = .7f; sd.filter.categoryBits = CAT_TERRAIN; sd.isSensor = !solid;
+	b2Polygon box = b2MakeBox(half.x, half.y); b2CreatePolygonShape(b, &sd, &box);
+	int id = next_static_++; statics_[id] = b; return id;
+}
+void IronSim::remove_static(int id) {
+	auto it = statics_.find(id); if (it == statics_.end()) return;
+	if (b2Body_IsValid(it->second)) b2DestroyBody(it->second); statics_.erase(it);
+}
+
 // ---------------- save games ----------------
 Dictionary IronSim::export_terrain() {
 	Dictionary d; std::vector<uint8_t> buf;
@@ -296,7 +313,7 @@ void IronSim::set_piston(int channel, bool out) { for (auto &p : pistons_) if (p
 void IronSim::winch_attach(int part, Vector2 anchor) {
 	for (auto &w : winches_) if (w.part == part) {
 		w.attached = true; w.anchor = {anchor.x, anchor.y};
-		b2Vec2 o = b2Body_GetWorldPoint(chassis_, {parts_[part].x * PG, parts_[part].y * PG});
+		b2Vec2 o = b2Body_GetWorldPoint(chassis_, {parts_[part].lx, parts_[part].ly});
 		w.len = b2Distance(o, w.anchor);
 	}
 }
@@ -311,7 +328,7 @@ void IronSim::set_jacked(bool on) {
 		for (int n = 0; n < 60; n++) {
 			bool hit = false;
 			for (auto &w : wheels_) { b2Vec2 c = b2Body_GetPosition(w.body); for (int k = 0; k < 12 && !hit; k++) { float a = k / 12.f * 6.2832f; if (terrain_.solid_at(c.x + std::cos(a) * w.r * .92f, c.y + std::sin(a) * w.r * .92f)) hit = true; } }
-			for (auto &p : parts_) { if (hit || p.wheel_r > 0) continue; b2Vec2 q = b2Body_GetWorldPoint(chassis_, {p.x * PG, p.y * PG}); if (terrain_.solid_at(q.x, q.y)) hit = true; }
+			for (auto &p : parts_) { if (hit || p.wheel_r > 0) continue; b2Vec2 q = b2Body_GetWorldPoint(chassis_, {p.lx, p.ly}); if (terrain_.solid_at(q.x, q.y)) hit = true; }
 			if (!hit) break;
 			auto lift = [](b2BodyId b) { b2Vec2 p = b2Body_GetPosition(b); b2Body_SetTransform(b, {p.x, p.y + .1f}, b2Body_GetRotation(b)); };
 			lift(chassis_); for (auto &w : wheels_) lift(w.body); for (auto &p : pistons_) lift(p.body);
@@ -323,8 +340,10 @@ void IronSim::set_jacked(bool on) {
 void IronSim::recover_upright() {
 	if (!has_vehicle_) return;
 	b2Vec2 p = b2Body_GetPosition(chassis_);
-	float y = std::max(p.y, terrain_.surface_h(p.x)) + 1.4f;
-	Array a; for (auto &r : parts_) { Dictionary d; d["t"] = r.type; d["x"] = r.x; d["y"] = r.y; d["rot"] = r.rot; d["mass"] = r.mass; d["hp"] = r.hp; d["wheel_r"] = r.wheel_r; d["grip"] = r.grip; d["torque"] = r.torque; d["thrust"] = r.thrust; d["lift"] = r.lift; d["hover"] = r.hover; d["piston"] = r.piston; d["winch"] = r.winch; d["shape"] = r.shape; a.push_back(d); }
+	float low = 0; for (auto &r : parts_) low = std::min(low, r.ly - (r.wheel_r > 0 ? r.wheel_r : r.hh));
+	float y = std::max(p.y, terrain_.surface_h(p.x)) - low + .4f;
+	Array a; for (auto &r : parts_) { Dictionary d; d["t"] = r.type; d["x"] = r.x; d["y"] = r.y; d["rot"] = r.rot; d["mass"] = r.mass; d["hp"] = r.hp; d["wheel_r"] = r.wheel_r; d["grip"] = r.grip; d["torque"] = r.torque; d["thrust"] = r.thrust; d["lift"] = r.lift; d["hover"] = r.hover; d["piston"] = r.piston; d["winch"] = r.winch; d["shape"] = r.shape;
+		d["cx"] = r.lx; d["cy"] = r.ly; d["hw"] = r.hw; d["hh"] = r.hh; d["uw"] = r.uw; d["uh"] = r.uh; d["sensor"] = r.sensor; d["pull"] = r.pull; d["reel"] = r.reel; d["stroke"] = r.stroke; d["pforce"] = r.pforce; a.push_back(d); }
 	b2Body_SetLinearVelocity(chassis_, {0, 0}); b2Body_SetAngularVelocity(chassis_, 0);
 	for (auto &w : winches_) w.attached = false;
 	build_vehicle(a, Vector2(p.x, y), 0);
@@ -337,7 +356,8 @@ void IronSim::vehicle_substep(float dt) {
 	int n = std::max<int>(1, wheels_.size());
 	float gear = 1 + 1.6f * clampf_(1 - std::fabs(v.x) / 7.f, 0, 1);
 	float pitch = b2Body_GetAngularVelocity(chassis_) * throttle_, tilt_up = ang * throttle_;
-	float wheelie = (pitch > .35f && tilt_up > .2f) ? .25f : 1.f;
+	// wheelie control: cut drive torque as the nose comes up, and cut it entirely before the rig can go over
+	float wheelie = tilt_up > .55f ? 0.f : (pitch > .35f && tilt_up > .2f) ? .25f : (tilt_up > .35f ? .5f : 1.f);
 	bool air = true;
 	b2Vec2 up = b2Body_GetWorldVector(chassis_, {0, 1});
 	for (auto &w : wheels_) {
@@ -348,7 +368,7 @@ void IronSim::vehicle_substep(float dt) {
 		// suspension over-travel: wheel shoved up past its travel quickly
 		w.cool -= dt;
 		const PartRec &p = parts_[w.part];
-		b2Vec2 mount = b2Body_GetWorldPoint(chassis_, {p.x * PG, p.y * PG}), wp = b2Body_GetPosition(w.body);
+		b2Vec2 mount = b2Body_GetWorldPoint(chassis_, {p.lx, p.ly}), wp = b2Body_GetPosition(w.body);
 		b2Vec2 rel = b2Sub(b2Body_GetLinearVelocity(w.body), b2Body_GetWorldPointVelocity(chassis_, mount));
 		float t = b2Dot(b2Sub(wp, mount), up), sp = b2Dot(rel, up);
 		if (t > SUSP_TRAVEL && sp > 2.6f && w.cool <= 0) {
@@ -361,11 +381,11 @@ void IronSim::vehicle_substep(float dt) {
 	// actuators
 	for (size_t i = 0; i < parts_.size(); i++) {
 		const PartRec &p = parts_[i];
-		b2Vec2 at = b2Body_GetWorldPoint(chassis_, {p.x * PG, p.y * PG});
+		b2Vec2 at = b2Body_GetWorldPoint(chassis_, {p.lx, p.ly});
 		if (thrust_on_ && p.thrust > 0) { b2Vec2 d = b2Body_GetWorldVector(chassis_, ROTV[p.rot & 3]); b2Body_ApplyForce(chassis_, b2MulSV(p.thrust, d), at, true); }
-		if (rotor_on_ && p.lift > 0) b2Body_ApplyForce(chassis_, b2MulSV(p.lift, up), b2Body_GetWorldPoint(chassis_, {p.x * PG, p.y * PG + .3f}), true);
+		if (rotor_on_ && p.lift > 0) b2Body_ApplyForce(chassis_, b2MulSV(p.lift, up), b2Body_GetWorldPoint(chassis_, {p.lx, p.ly + .3f}), true);
 		if (p.hover) {
-			b2Vec2 o = b2Body_GetWorldPoint(chassis_, {p.x * PG, p.y * PG - .25f}); float fr;
+			b2Vec2 o = b2Body_GetWorldPoint(chassis_, {p.lx, p.ly - .25f}); float fr;
 			if (ray_down(o, HOVER_H * 1.6f, CAT_TERRAIN, fr)) {
 				float dist = fr * HOVER_H * 1.6f, share = (mass) / 4.f;
 				float k = share * 9.8f / HOVER_H * 2.2f, c = share * 2 * std::sqrt(9.8f / HOVER_H) * 1.1f;
@@ -381,14 +401,14 @@ void IronSim::vehicle_substep(float dt) {
 		if (!w.attached) continue;
 		if (!terrain_.solid_at(w.anchor.x, w.anchor.y) && !terrain_.solid_at(w.anchor.x, w.anchor.y - .2f)) { w.attached = false; Dictionary d; d["kind"] = "winch_lost"; d["part"] = w.part; impacts_.push_back(d); continue; }
 		const PartRec &p = parts_[w.part];
-		b2Vec2 o = b2Body_GetWorldPoint(chassis_, {p.x * PG, p.y * PG}), d = b2Sub(w.anchor, o);
+		b2Vec2 o = b2Body_GetWorldPoint(chassis_, {p.lx, p.ly}), d = b2Sub(w.anchor, o);
 		float dist = std::max(1e-3f, b2Length(d)); b2Vec2 u = b2MulSV(1 / dist, d);
-		if (dist < w.len + 1.2f) w.len = std::max(.3f, std::min(w.len, dist + .3f) - dt * WINCH_REEL);
+		if (dist < w.len + 1.2f) w.len = std::max(.3f, std::min(w.len, dist + .3f) - dt * p.reel);
 		w.pull = 0;
 		if (dist > w.len) {
 			float away = -b2Dot(b2Body_GetWorldPointVelocity(chassis_, o), u);
-			float F = clampf_((dist - w.len) * 90000 + away * 9000, 0, WINCH_FORCE);
-			b2Body_ApplyForce(chassis_, b2MulSV(F, u), o, true); w.pull = F / WINCH_FORCE;
+			float F = clampf_((dist - w.len) * 90000 + away * 9000, 0, p.pull);
+			b2Body_ApplyForce(chassis_, b2MulSV(F, u), o, true); w.pull = F / p.pull;
 		}
 	}
 }
@@ -446,23 +466,23 @@ Dictionary IronSim::vehicle_state() {
 	b2Vec2 p = b2Body_GetPosition(chassis_), v = b2Body_GetLinearVelocity(chassis_), c = b2Body_GetWorldCenter(chassis_);
 	d["pos"] = Vector2(p.x, p.y); d["angle"] = b2Rot_GetAngle(b2Body_GetRotation(chassis_)); d["vel"] = Vector2(v.x, v.y);
 	float mass = b2Body_GetMass(chassis_); float cx = c.x * mass, cy = c.y * mass;
-	if (jacked_) { mass = 0; cx = cy = 0; for (auto &r : parts_) if (r.wheel_r <= 0) { b2Vec2 q = b2Body_GetWorldPoint(chassis_, {r.x * PG, r.y * PG}); mass += r.mass; cx += q.x * r.mass; cy += q.y * r.mass; } }
+	if (jacked_) { mass = 0; cx = cy = 0; for (auto &r : parts_) if (r.wheel_r <= 0) { b2Vec2 q = b2Body_GetWorldPoint(chassis_, {r.lx, r.ly}); mass += r.mass; cx += q.x * r.mass; cy += q.y * r.mass; } }
 	Array wl;
 	for (auto &w : wheels_) {
 		b2Vec2 wp = b2Body_GetPosition(w.body); float wm = b2Body_GetMass(w.body); mass += wm; cx += wp.x * wm; cy += wp.y * wm;
-		b2Vec2 mount = b2Body_GetWorldPoint(chassis_, {parts_[w.part].x * PG, parts_[w.part].y * PG + .35f});
+		b2Vec2 mount = b2Body_GetWorldPoint(chassis_, {parts_[w.part].lx, parts_[w.part].ly + .35f});
 		Dictionary wd; wd["pos"] = Vector2(wp.x, wp.y); wd["angle"] = b2Rot_GetAngle(b2Body_GetRotation(w.body)); wd["r"] = w.r; wd["part"] = w.part; wd["mount"] = Vector2(mount.x, mount.y);
 		wl.push_back(wd);
 	}
 	Array pl;
 	for (auto &pr : pistons_) {
 		const PartRec &q = parts_[pr.part]; b2Vec2 dir = ROTV[q.rot & 3];
-		b2Vec2 base = b2Body_GetWorldPoint(chassis_, {q.x * PG + dir.x * .1f, q.y * PG + dir.y * .1f}), rp = b2Body_GetPosition(pr.body);
+		b2Vec2 base = b2Body_GetWorldPoint(chassis_, {q.lx + dir.x * .1f, q.ly + dir.y * .1f}), rp = b2Body_GetPosition(pr.body);
 		Dictionary pd; pd["base"] = Vector2(base.x, base.y); pd["pad"] = Vector2(rp.x, rp.y); pd["angle"] = b2Rot_GetAngle(b2Body_GetRotation(pr.body)); pd["channel"] = pr.channel; pd["out"] = pr.out; pd["part"] = pr.part; pd["vertical"] = dir.x == 0;
 		pl.push_back(pd);
 	}
 	Array wn;
-	for (auto &w : winches_) { Dictionary wd; const PartRec &q = parts_[w.part]; b2Vec2 o = b2Body_GetWorldPoint(chassis_, {q.x * PG, q.y * PG});
+	for (auto &w : winches_) { Dictionary wd; const PartRec &q = parts_[w.part]; b2Vec2 o = b2Body_GetWorldPoint(chassis_, {q.lx, q.ly});
 		wd["part"] = w.part; wd["origin"] = Vector2(o.x, o.y); wd["attached"] = w.attached; wd["anchor"] = Vector2(w.anchor.x, w.anchor.y); wd["len"] = w.len; wd["pull"] = w.pull; wn.push_back(wd); }
 	d["wheels"] = wl; d["pistons"] = pl; d["winches"] = wn; d["mass"] = mass; d["com"] = Vector2(cx / mass, cy / mass); d["torque"] = torque_; d["jacked"] = jacked_;
 	d["airborne"] = true;
@@ -533,6 +553,8 @@ void IronSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("base_surface_height", "x"), &IronSim::base_surface_height);
 	ClassDB::bind_method(D_METHOD("export_terrain"), &IronSim::export_terrain);
 	ClassDB::bind_method(D_METHOD("set_ore_table", "ores"), &IronSim::set_ore_table);
+	ClassDB::bind_method(D_METHOD("add_static_box", "center", "half", "solid"), &IronSim::add_static_box);
+	ClassDB::bind_method(D_METHOD("remove_static", "id"), &IronSim::remove_static);
 	ClassDB::bind_method(D_METHOD("biome_at", "x"), &IronSim::biome_at);
 	ClassDB::bind_method(D_METHOD("is_wreck_field", "x"), &IronSim::is_wreck_field);
 	ClassDB::bind_method(D_METHOD("import_terrain", "chunks"), &IronSim::import_terrain);

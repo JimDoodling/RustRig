@@ -8,6 +8,7 @@ var lines_right: Array = []
 var bottom := ""
 var toasts: Array = []  # [text, time_left]
 var dump_lines: Array = []
+var build_lines: Array = []
 var labels: Array = []  # [screen pos, text, colour]
 var main_ref = null
 
@@ -32,8 +33,10 @@ func refresh(main, st: Dictionary) -> void:
 		"Zone   %s · %s" % [["plains", "rolling hills", "rock garden", "badlands"][main.sim.zone_at(pos.x)], main.sim.biome_at(pos.x).replace("_", " ") + (" · wreck field" if main.sim.is_wreck_field(pos.x) else "")],
 		"%d m east" % int(pos.x),
 		"Hull   %d%%   ·   LV %d" % [_hull(main.parts), main.combat.player_level()],
-		"Fuel   %d / %d" % [int(main.econ.fuel), int(main.econ.stats.get("fuel_max", 100))],
-		"Ore    %d / %d" % [Economy.ore_count(main.econ.cargo), main.econ.stats.get("cap", 20)] + ("  · smelting" if main.econ.smelting else ""),
+		"Fuel   %d (coal, coke, wood)" % (main.econ.cargo.get("coal", 0) + main.econ.cargo.get("coke", 0) + main.econ.cargo.get("wood", 0)),
+		"Power  %d / %d kW%s" % [int(main.production.site_power.rig.supply), int(main.production.site_power.rig.demand), "" if main.production.site_power.rig.ratio >= 0.99 else "  (%d%%)" % int(main.production.site_power.rig.ratio * 100)],
+		"Bulk   %d / %d   Load %d / %d kg" % [Economy.ore_count(main.econ.cargo), main.econ.stats.get("cap", 20), int(st.get("mass", 0)), int(main.econ.stats.get("wheel_load", 0))],
+		"Research %s" % (("%s %d/%d" % [main.research.node(main.research.current).name, int(main.research.rp), int(main.research.cost(main.research.current))]) if main.research.current != "" else "idle (U) · %d banked" % int(main.research.bank)),
 	]
 	var near = null
 	for o in main.combat.outposts:
@@ -55,17 +58,30 @@ func refresh(main, st: Dictionary) -> void:
 	if main.econ.stock.size() > 0:
 		lines_right.append("SALVAGED PARTS")
 		for it in main.econ.stock:
-			lines_right.append("%s %s" % [Parts.DEFS[it.t].name, "*".repeat(it.stars)])
+			lines_right.append("%s %s" % [Parts.def(it.t).name, "*".repeat(it.stars)])
+	if not main.camp.parts.is_empty():
+		var cp: Dictionary = main.production.site_power.camp
+		lines_left.append("Camp   %d parts · %s · %d/%d kW" % [main.camp.parts.size(), "linked" if main.production.camp_linked else "out of range", int(cp.supply), int(cp.demand)])
+	build_lines = []
 	if main.mode == "build":
-		var names := []
-		for i in Parts.BUILD_LIST.size():
-			var t: String = Parts.BUILD_LIST[i]
-			var nm: String = Parts.DEFS[t].name + (" (S)" if main.econ.stock_index(t) >= 0 else "")
-			if i == main.build_sel:
-				names.append("[%s]" % nm)
-			elif absi(i - main.build_sel) <= 3:
-				names.append(nm)
-		bottom = "  ".join(names) + "     wheel/1-0 select · R rotate · LMB place · RMB remove · B exit"
+		var l: Array = main.build_list()
+		var cat: String = Parts.CATEGORIES[main.build_cat]
+		build_lines.append("BUILD %s · %s  (TAB category, G rig/ground, wheel or 1-0 pick, R rotate, LMB place, RMB remove)" % ["ON THE RIG" if main.build_target == "rig" else "ON THE GROUND (camp)", cat.replace("_", " & ").to_upper()])
+		var g: Dictionary = main.vehicle_view.ghost
+		var lo: int = maxi(0, mini(main.build_sel - 4, l.size() - 9))
+		for i in range(lo, mini(l.size(), lo + 9)):
+			var d: Dictionary = Parts.def(l[i])
+			var cost := []
+			for k in d.cost:
+				cost.append("%d %s" % [d.cost[k], Catalog.item_name(k)])
+			var mark: String = ">" if i == main.build_sel else " "
+			var stock: String = " [salvaged x%d]" % main.econ.stock.filter(func(it): return it.t == l[i]).size() if main.econ.stock_index(l[i]) >= 0 else ""
+			build_lines.append("%s %d %s  %dx%d  %d kg%s   %s" % [mark, i - lo + 1, d.name, d.w, d.h, int(d.mass), stock, ", ".join(cost)])
+		if l.is_empty():
+			build_lines.append("  nothing researched in this category yet (U)")
+		if not g.is_empty() and not g.ok:
+			build_lines.append("  ! " + g.why)
+		bottom = "B exit build mode"
 	elif main.mode == "foot":
 		bottom = "A/D walk · W/SPACE jump, hold SPACE jetpack · LMB dig · RMB place dirt · hold F salvage · Q drone · J dump · E board rig"
 	elif main.mode == "drone":
@@ -77,8 +93,41 @@ func refresh(main, st: Dictionary) -> void:
 	elif main.mode == "foot":
 		bottom = "A/D walk · W/SPACE jump/jetpack · 1 %s  2 rifle · LMB use · RMB dirt · G charge (%d) · hold F salvage · C workshop · Q drone · Z command · E board" % [main.tool_name, main.econ.pack.charges]
 	elif main.mode == "drive":
-		bottom = "A/D drive · SPACE brake · SHIFT thrust · F drill · T winch · Q drone · C workshop · J dump · Z command · E exit · B build · H help · F5 save"
+		bottom = "A/D drive · SPACE brake · F drill · T winch · K production · U research · C workshop · J dump · Z command · E exit · B build · H help · F5 save"
 	dump_lines = []
+	if main.prod_open:
+		dump_lines.append("PRODUCTION · 1-9 pick machine · [ ] change recipe · 0 stop · K close")
+		var ms: Array = main.all_machines()
+		for i in ms.size():
+			var p: Dictionary = ms[i][1]
+			var d: Dictionary = Parts.def(p.t)
+			var r: Dictionary = Catalog.recipes.get(p.get("recipe", ""), {})
+			var what: String = "idle"
+			if not r.is_empty():
+				var ins := []
+				for k in r.inputs:
+					ins.append("%d %s" % [r.inputs[k], Catalog.item_name(k)])
+				var outs := []
+				for k in r.outputs:
+					outs.append("%d %s" % [r.outputs[k], Catalog.item_name(k)])
+				what = "%s -> %s  %d%%" % [", ".join(ins), ", ".join(outs), int(p.get("prog", 0.0) / float(r.time_s) * 100)]
+				if p.get("blocked", "") != "":
+					what += "  (short of %s)" % Catalog.item_name(p.blocked)
+			dump_lines.append("%s%d  %s [%s]  %s" % [">" if i == main.prod_sel else " ", i + 1, d.name, ms[i][0], what])
+		if ms.is_empty():
+			dump_lines.append("  no machines yet: build a Workbench Mk1 on the ground (B, G)")
+	if main.research_open:
+		var rs = main.research
+		dump_lines.append("RESEARCH · %d nodes done · 1-9 start a node (samples are taken from cargo) · U close" % rs.done.size())
+		var labs: int = main.parts.filter(func(p): return Parts.def(p.t).role == "lab").size() + main.camp.parts.filter(func(p): return Parts.def(p.t).role == "lab").size()
+		dump_lines.append("  labs: %d · current: %s" % [labs, ("%s %.1f / %d RP" % [rs.node(rs.current).name, rs.rp, int(rs.cost(rs.current))]) if rs.current != "" else "none (%.1f RP banked)" % rs.bank])
+		var av: Array = rs.available()
+		for i in mini(9, av.size()):
+			var n: Dictionary = av[i]
+			var smp := []
+			for k in n.cost.samples:
+				smp.append("%d %s" % [n.cost.samples[k], Catalog.item_name(k)])
+			dump_lines.append("%d  [era %d] %s · %d RP%s · unlocks %d parts" % [i + 1, n.era, n.name, int(n.cost.research_points), (" + samples: " + ", ".join(smp)) if smp.size() > 0 and not rs.samples_paid.has(n.id) else "", n.unlocks_parts.size()])
 	if main.craft_open:
 		dump_lines.append("WORKSHOP · number to craft · C close")
 		for i in Economy.RECIPES.size():
@@ -87,7 +136,8 @@ func refresh(main, st: Dictionary) -> void:
 			for k in r.cost:
 				cost.append("%d %s" % [r.cost[k], Catalog.item_name(k)])
 			var ok: bool = main.econ.affordable(r.cost)
-			dump_lines.append("%d  %s   [%s]%s" % [i + 1, r.n, ", ".join(cost), "" if ok else "  - short"])
+			var known: bool = main.research.unlocked(r.get("unlock", []))
+			dump_lines.append("%d  %s   [%s]%s" % [i + 1, r.n, ", ".join(cost), "  - needs research" if not known else ("" if ok else "  - short")])
 	if main.dump_open:
 		dump_lines.append("DUMP CARGO · number dumps 5, SHIFT+number dumps all · J close")
 		var di: Array = main.econ.dump_items()
@@ -128,8 +178,8 @@ func _hull(parts: Array) -> int:
 	var have := 0.0
 	var full := 0.0
 	for p in parts:
-		var d: Dictionary = Parts.DEFS[p.t]
-		if p.t == "cockpit":
+		var d: Dictionary = Parts.def(p.t)
+		if Parts.def(p.t).role == "cockpit":
 			continue
 		full += d.hp
 		have += maxf(0.0, p.get("hp_left", d.hp))
@@ -171,11 +221,16 @@ func _draw() -> void:
 					moved = true
 		placed.append([p, w])
 		draw_string(font, p - Vector2(200, 0), l[1], HORIZONTAL_ALIGNMENT_CENTER, 400, 12, l[2])
+	if build_lines.size() > 0:
+		var br := Rect2(size.x / 2 - 470, size.y - 60 - build_lines.size() * 20, 940, 14 + build_lines.size() * 20)
+		_panel(br)
+		for i in build_lines.size():
+			draw_string(font, br.position + Vector2(14, 18 + i * 20), build_lines[i], HORIZONTAL_ALIGNMENT_LEFT, 912, 13, AMBER if i == 0 else (Color("ff8060") if build_lines[i].begins_with("  !") else Color("e8dcc8")))
 	if dump_lines.size() > 0:
-		var r := Rect2(size.x / 2 - 330, size.y / 2 - 140, 660, 30 + dump_lines.size() * 24)
+		var r := Rect2(size.x / 2 - 440, size.y / 2 - 170, 880, 30 + dump_lines.size() * 24)
 		_panel(r)
 		for i in dump_lines.size():
-			draw_string(font, r.position + Vector2(18, 26 + i * 24), dump_lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14 if i == 0 else 13, AMBER if i == 0 else Color("e8dcc8"))
+			draw_string(font, r.position + Vector2(18, 26 + i * 24), dump_lines[i], HORIZONTAL_ALIGNMENT_LEFT, 850, 14 if i == 0 else 13, AMBER if i == 0 else Color("e8dcc8"))
 	if main_ref != null and main_ref.help_open:
 		var lines := [
 			"IRONROAD · CONTROLS (H to close)",

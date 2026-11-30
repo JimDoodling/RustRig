@@ -6,10 +6,10 @@ extends Node2D
 
 const INK := Color("1a110b")
 const SALVAGE_POOL := {
-	"field": ["frame", "wheel", "plate", "armor", "engine", "cargo", "wedge"],
-	"raider": ["wheel", "wheel", "frame", "armor", "turret", "plate"],
-	"outpost": ["cannon", "missile", "armor", "engine", "turret", "battery", "winch"],
-	"cache": ["bigwheel", "treadwheel", "thruster", "winch", "radar", "engine", "fueltank", "battery", "cannon"],
+	"field": ["block_1x1_scrap", "wheel_salvage_r50", "plate_2x1_scrap", "armor_plate_1x1_scrap", "steam_engine_s", "crate_s_scrap", "wedge_1x1_scrap"],
+	"raider": ["wheel_salvage_r50", "wheel_salvage_r75", "block_2x1_scrap", "armor_plate_2x1_scrap", "mg_light", "plate_4x1_scrap"],
+	"outpost": ["mg_light", "autocannon_20mm", "armor_block_1x1_scrap", "steam_engine_s", "battery_m_salvaged", "winch_s_scrap", "radar_s"],
+	"cache": ["wheel_salvage_r75", "wheel_salvage_r100", "winch_m_scrap", "radar_s", "steam_engine_s", "fuel_tank_m_scrap", "battery_m_salvaged", "mg_light", "gpr_s"],
 }
 const PART_CHANCE := {"field": 0.07, "raider": 0.1, "outpost": 0.55, "cache": 0.85}
 const SALVAGE_TIME := 1.8
@@ -26,9 +26,15 @@ static func h1(x: float, s: int) -> float:
 
 func make_wreck(x: float, kind: String, n: int) -> Dictionary:
 	var r := func(q: int) -> float: return h1(x * 7.13 + q * 3.7, 900 + q)
-	var mats := {"iron_plate": maxi(1, int(round(n * (0.8 + r.call(1) * 1.6)))), "scrap_metal": 2 + int(round(n * 2.0 * (0.6 + r.call(9))))}
+	var mats := {"scrap_plate": maxi(1, int(round(n * (0.8 + r.call(1) * 1.6)))), "scrap_metal": 3 + int(round(n * 3.0 * (0.6 + r.call(9))))}
 	if r.call(2) < 0.4:
-		mats["copper_ingot"] = 1 + int(floor(r.call(3) * n * 0.7))
+		mats["copper_wire"] = 1 + int(floor(r.call(3) * n * 0.7))
+	if r.call(10) < 0.35:
+		mats["bolts"] = 2 + int(r.call(11) * 4)
+	if r.call(12) < 0.25:
+		mats["iron_gear"] = 1 + int(r.call(13) * 2)
+	if r.call(14) < 0.15:
+		mats["salvaged_cell"] = 1
 	var parts := []
 	if kind == "outpost" and r.call(4) < 0.5:
 		mats["gold_ore"] = 1
