@@ -18,7 +18,7 @@ constexpr uint64_t CAT_TERRAIN = 1, CAT_VEHICLE = 2, CAT_PLAYER = 4, CAT_DRONE =
 struct PartRec {
 	int x, y, rot; float mass, hp, wheel_r, grip, torque, thrust, lift; bool hover, piston, winch;
 	godot::String type, shape;
-	float lx = 0, ly = 0, hw = .25f, hh = .25f, uw = .25f, uh = .25f; bool sensor = false; float pull = 60000, reel = 3.2f, stroke = 1.6f, pforce = 70000, fric = .6f;
+	float lx = 0, ly = 0, hw = .25f, hh = .25f, uw = .25f, uh = .25f; bool sensor = false; float pull = 60000, reel = 3.2f, stroke = 1.6f, pforce = 70000, fric = .6f, wing_area = 0, wing_cl = 0, gyro_torque = 0; bool flap = false;
 	b2ShapeId shape_id = b2_nullShapeId; float area = .25f;
 	// multi-body rigs: which body the part rides on; joint parts link their body to a child body
 	int body = 0, channel = 0, jchild = -1; godot::String jtype; float jlo = -2, jhi = 2, jspeed = 1, jtorque = 2000, jlen = 5, jk = 10000; b2Vec2 janchor{0, 0};
@@ -53,6 +53,8 @@ public:
 	void build_vehicle(godot::Array parts, godot::Vector2 position, float angle);
 	void set_controls(float throttle, bool brake, float tilt);
 	void set_actuators(bool thrust, bool rotor);
+	void set_vehicle_velocity(godot::Vector2 v) { for (auto b : bodies_) if (b2Body_IsValid(b)) b2Body_SetLinearVelocity(b, {v.x, v.y}); for (auto &w : wheels_) b2Body_SetLinearVelocity(w.body, {v.x, v.y}); }
+	void set_flight(float flap, bool gyro_on, float gyro_pitch) { flap_ = flap; gyro_on_ = gyro_on; gyro_pitch_ = gyro_pitch; }
 	void set_piston(int channel, bool out);
 	void winch_attach(int part, godot::Vector2 anchor);
 	void winch_release(int part);
@@ -115,6 +117,7 @@ private:
 	std::vector<JointRec> joints_;
 	b2BodyId body_of(int part) const { int b = parts_[part].body; return (b >= 0 && b < (int)bodies_.size()) ? bodies_[b] : chassis_; }
 	std::vector<WinchRec> winches_;
+	float flap_ = 0, gyro_pitch_ = 0; bool gyro_on_ = false; float airspeed_ = 0, lift_n_ = 0;
 	float torque_ = 0, throttle_ = 0, tilt_ = 0; bool brake_ = false, thrust_on_ = false, rotor_on_ = false;
 	godot::Array impacts_;
 	double accum_ = 0;

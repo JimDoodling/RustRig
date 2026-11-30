@@ -30,6 +30,8 @@ const ROLE := {
 	"mining_laser": "drill", "extractor": "pump", "fluid_tank": "fluid_tank", "radar": "radar", "ore_scanner": "gpr", "dock": "dronebay",
 	"hinge": "joint", "rotator": "joint", "rope": "joint", "chain": "joint", "spring": "joint",
 	"excavator_boom": "struct", "crane": "struct", "excavator_bucket": "digger", "grabber": "grab", "magnet": "grab",
+	"logic": "logic", "sensor": "logic", "input": "logic", "output": "logic", "lidar": "logic",
+	"stabilizer": "gyro", "wing": "wing",
 	"track": "track", "track_sprocket": "wheel", "propeller": "thruster", "ski": "struct", "repair": "repair",
 	"jet": "thruster", "ducted_fan": "thruster", "rocket": "thruster", "rotor": "rotor", "hover_pad": "hover",
 	"gun": "weapon", "autocannon": "weapon", "cannon": "weapon", "missile": "weapon", "artillery": "weapon", "laser": "weapon",
@@ -57,6 +59,8 @@ static func def(t: String) -> Dictionary:
 	var role: String = ROLE.get(c.subfamily, "")
 	if c.subfamily == "crane" and String(t).contains("hook"):
 		role = "grab"
+	if role == "logic" and not (Logic.is_logic(t) or Logic.is_sensor(t)):
+		role = ""   # programmable controllers (IronScript) are not supported yet
 	var col: Color = FAMILY_COLOR.get(c.family, Color("7d858a"))
 	if c.family == "structural":
 		col = TIER_TINT.get(int(c.tier), col)
@@ -127,6 +131,12 @@ static func def(t: String) -> Dictionary:
 				"spring":
 					d["jtype"] = "spring"
 					d["jk"] = float(st.get("stiffness_kn_m", 10.0)) * 1000.0
+		"wing":
+			d["wing_area"] = float(st.get("area_m2", 1.0))
+			d["wing_cl"] = float(st.get("lift_coeff", 1.0))
+			d["flap"] = bool(st.get("control_surface", false))
+		"gyro":
+			d["gyro_torque"] = float(st.get("torque_nm", 2000.0)) * JOINT_TORQUE_SCALE
 		"digger":
 			d["dig_tier"] = float(st.get("max_hardness", 1))
 			d["dozer"] = c.subfamily == "dozer_blade"
@@ -308,7 +318,8 @@ static func to_sim(parts: Array) -> Array:
 			"piston": d.get("piston", false), "winch": d.get("winch", false), "sensor": d.get("sensor", false), "fric": d.get("fric", 0.6),
 			"cx": c.x, "cy": c.y, "hw": s.x * PG / 2.0, "hh": s.y * PG / 2.0, "uw": d.w * PG / 2.0, "uh": d.h * PG / 2.0,
 			"pull": d.get("pull", 60000.0), "reel": d.get("reel", 3.2), "stroke": d.get("stroke", 1.6), "pforce": d.get("pforce", 70000.0),
-			"body": ab.body[i], "channel": ab.channel.get(i, 0)}
+			"body": ab.body[i], "channel": ab.channel.get(i, 0),
+			"wing_area": d.get("wing_area", 0.0), "wing_cl": d.get("wing_cl", 0.0), "flap": d.get("flap", false), "gyro_torque": d.get("gyro_torque", 0.0)}
 		if ab.jchild.has(i):
 			e["jchild"] = ab.jchild[i]
 			e["janchor"] = ab.janchor[i]

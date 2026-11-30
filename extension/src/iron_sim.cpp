@@ -11,6 +11,7 @@ namespace iron {
 static constexpr float PG = 0.5f;          // part grid size (m)
 static constexpr float SUSP_HZ = 1.9f, SUSP_ZETA = .45f, SUSP_TRAVEL = .3f;
 static constexpr double FIXED_DT = 1.0 / 120.0; // 120 Hz physics, 4 Box2D substeps each
+static constexpr float WING_SCALE = 1.5f; // wings: lift scaled up so light rigs can fly in a side view
 static constexpr float WINCH_FORCE = 60000, WINCH_REEL = 3.2f, THRUST_N = 16000, ROTOR_N = 11000, HOVER_H = 1.8f;
 static const b2Vec2 ROTV[4] = {{1, 0}, {0, -1}, {-1, 0}, {0, 1}};
 static inline float clampf_(float v, float a, float b) { return v < a ? a : (v > b ? b : v); }
@@ -90,6 +91,7 @@ void IronSim::build_vehicle(Array parts, Vector2 pos, float angle) {
 		r.hw = (float)p.get("hw", .25); r.hh = (float)p.get("hh", .25); r.uw = (float)p.get("uw", r.hw); r.uh = (float)p.get("uh", r.hh);
 		r.sensor = (bool)p.get("sensor", false); r.pull = (float)p.get("pull", 60000.0); r.reel = (float)p.get("reel", 3.2);
 		r.stroke = (float)p.get("stroke", 1.6); r.pforce = (float)p.get("pforce", 70000.0); r.fric = (float)p.get("fric", .6);
+		r.wing_area = (float)p.get("wing_area", 0.0); r.wing_cl = (float)p.get("wing_cl", 0.0); r.flap = (bool)p.get("flap", false); r.gyro_torque = (float)p.get("gyro_torque", 0.0);
 		r.body = (int)p.get("body", 0); r.channel = (int)p.get("channel", 0); r.jchild = (int)p.get("jchild", -1); r.jtype = String(p.get("jtype", ""));
 		r.jlo = (float)p.get("jlo", -2.0); r.jhi = (float)p.get("jhi", 2.0); r.jspeed = (float)p.get("jspeed", 1.0); r.jtorque = (float)p.get("jtorque", 2000.0);
 		r.jlen = (float)p.get("jlen", 5.0); r.jk = (float)p.get("jk", 10000.0); Vector2 ja = p.get("janchor", Vector2(r.lx, r.ly)); r.janchor = {ja.x, ja.y};
@@ -430,7 +432,7 @@ void IronSim::recover_upright() {
 	float low = 0; for (auto &r : parts_) low = std::min(low, r.ly - (r.wheel_r > 0 ? r.wheel_r : r.hh));
 	float y = std::max(p.y, terrain_.surface_h(p.x)) - low + .4f;
 	Array a; for (auto &r : parts_) { Dictionary d; d["t"] = r.type; d["x"] = r.x; d["y"] = r.y; d["rot"] = r.rot; d["mass"] = r.mass; d["hp"] = r.hp; d["wheel_r"] = r.wheel_r; d["grip"] = r.grip; d["torque"] = r.torque; d["thrust"] = r.thrust; d["lift"] = r.lift; d["hover"] = r.hover; d["piston"] = r.piston; d["winch"] = r.winch; d["shape"] = r.shape;
-		d["cx"] = r.lx; d["cy"] = r.ly; d["hw"] = r.hw; d["hh"] = r.hh; d["uw"] = r.uw; d["uh"] = r.uh; d["sensor"] = r.sensor; d["pull"] = r.pull; d["reel"] = r.reel; d["stroke"] = r.stroke; d["pforce"] = r.pforce; d["fric"] = r.fric;
+		d["cx"] = r.lx; d["cy"] = r.ly; d["hw"] = r.hw; d["hh"] = r.hh; d["uw"] = r.uw; d["uh"] = r.uh; d["sensor"] = r.sensor; d["pull"] = r.pull; d["reel"] = r.reel; d["stroke"] = r.stroke; d["pforce"] = r.pforce; d["fric"] = r.fric; d["wing_area"] = r.wing_area; d["wing_cl"] = r.wing_cl; d["flap"] = r.flap; d["gyro_torque"] = r.gyro_torque;
 		d["body"] = r.body; d["channel"] = r.channel; d["jchild"] = r.jchild; d["jtype"] = r.jtype; d["jlo"] = r.jlo; d["jhi"] = r.jhi; d["jspeed"] = r.jspeed;
 		d["jtorque"] = r.jtorque; d["jlen"] = r.jlen; d["jk"] = r.jk; d["janchor"] = Vector2(r.janchor.x, r.janchor.y); a.push_back(d); }
 	b2Body_SetLinearVelocity(chassis_, {0, 0}); b2Body_SetAngularVelocity(chassis_, 0);
@@ -466,7 +468,8 @@ void IronSim::vehicle_substep(float dt) {
 		}
 	}
 	if (tilt_ != 0) b2Body_ApplyTorque(chassis_, tilt_ * I * 5, true);
-	if (air && !rotor_on_) b2Body_ApplyTorque(chassis_, -ang * I * 2.5f - b2Body_GetAngularVelocity(chassis_) * I * .8f, true);
+	bool winged = false; for (auto &q : parts_) if (q.wing_area > 0) winged = true;
+	if (air && !rotor_on_ && !winged) b2Body_ApplyTorque(chassis_, -ang * I * 2.5f - b2Body_GetAngularVelocity(chassis_) * I * .8f, true);
 	// actuators
 	for (size_t i = 0; i < parts_.size(); i++) {
 		const PartRec &p = parts_[i]; b2BodyId pb = body_of((int)i);
@@ -482,6 +485,26 @@ void IronSim::vehicle_substep(float dt) {
 				b2Body_ApplyForce(pb, {0, F}, o, true);
 			}
 		}
+	}
+	// wings: lift across the airflow and drag along it, from the part's own velocity; flaps add lift with W/S
+	lift_n_ = 0; airspeed_ = b2Length(b2Body_GetLinearVelocity(chassis_));
+	for (size_t i = 0; i < parts_.size(); i++) {
+		const PartRec &p = parts_[i]; if (p.wing_area <= 0) continue;
+		b2BodyId pb = body_of((int)i); b2Vec2 at = b2Body_GetWorldPoint(pb, {p.lx, p.ly});
+		b2Vec2 v = b2Body_GetWorldPointVelocity(pb, at); float sp = b2Length(v); if (sp < 1.f) continue;
+		b2Vec2 flow = b2MulSV(1.f / sp, v), chord = b2Body_GetWorldVector(pb, {1, 0}), wup = b2Body_GetWorldVector(pb, {0, 1});
+		if (b2Dot(chord, flow) < 0) chord = b2Neg(chord);
+		float aoa = std::atan2(-b2Dot(flow, wup), b2Dot(flow, chord)); // nose-up angle of the wing to the airflow
+		float cl = clampf_(p.wing_cl * (.25f + 4.f * aoa) + (p.flap ? flap_ * p.wing_cl * .6f : 0.f), -1.6f, 1.6f);
+		float q = .5f * 1.225f * sp * sp * WING_SCALE;
+		b2Vec2 ln = b2Vec2{-flow.y, flow.x}; if (b2Dot(ln, wup) < 0) ln = b2Neg(ln);
+		float L = q * p.wing_area * cl, D = q * p.wing_area * (.04f + .08f * cl * cl);
+		b2Body_ApplyForce(pb, b2Add(b2MulSV(L, ln), b2MulSV(-D, flow)), at, true); lift_n_ += L;
+	}
+	// gyro stabilisers hold the chassis at a target pitch
+	if (gyro_on_) {
+		float gt = 0; for (auto &p : parts_) gt += p.gyro_torque;
+		if (gt > 0) b2Body_ApplyTorque(chassis_, clampf_(((gyro_pitch_ - ang) * 8 - b2Body_GetAngularVelocity(chassis_) * 3) * I, -gt, gt), true);
 	}
 	if (rotor_on_) { float want = -tilt_ * .35f; b2Body_ApplyTorque(chassis_, ((want - ang) * 7 - b2Body_GetAngularVelocity(chassis_) * 2.5f) * I, true); }
 	for (auto &p : pistons_) b2PrismaticJoint_SetMotorSpeed(p.joint, p.out ? 2.2f : -2.2f);
@@ -571,7 +594,7 @@ Dictionary IronSim::vehicle_state() {
 		b2Vec2 bp = b2Body_GetPosition(bodies_[k]); Dictionary bd; bd["pos"] = Vector2(bp.x, bp.y); bd["angle"] = b2Rot_GetAngle(b2Body_GetRotation(bodies_[k])); bl.push_back(bd);
 		if (k > 0) { float bm = b2Body_GetMass(bodies_[k]); b2Vec2 bc = b2Body_GetWorldCenter(bodies_[k]); mass += bm; cx += bc.x * bm; cy += bc.y * bm; }
 	}
-	d["bodies"] = bl;
+	d["bodies"] = bl; d["airspeed"] = airspeed_; d["lift"] = lift_n_;
 	Array jl;
 	for (auto &j : joints_) { Dictionary jd; jd["part"] = j.part; jd["kind"] = j.kind; jd["on"] = j.on; jd["channel"] = j.channel;
 		if (j.kind == J_HINGE || j.kind == J_ROTATOR) jd["angle"] = b2RevoluteJoint_GetAngle(j.id);
@@ -636,6 +659,8 @@ void IronSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("build_vehicle", "parts", "position", "angle"), &IronSim::build_vehicle);
 	ClassDB::bind_method(D_METHOD("set_controls", "throttle", "brake", "tilt"), &IronSim::set_controls);
 	ClassDB::bind_method(D_METHOD("set_actuators", "thrust", "rotor"), &IronSim::set_actuators);
+	ClassDB::bind_method(D_METHOD("set_flight", "flap", "gyro_on", "gyro_pitch"), &IronSim::set_flight);
+	ClassDB::bind_method(D_METHOD("set_vehicle_velocity", "v"), &IronSim::set_vehicle_velocity);
 	ClassDB::bind_method(D_METHOD("set_piston", "channel", "out"), &IronSim::set_piston);
 	ClassDB::bind_method(D_METHOD("winch_attach", "part", "anchor"), &IronSim::winch_attach);
 	ClassDB::bind_method(D_METHOD("winch_release", "part"), &IronSim::winch_release);

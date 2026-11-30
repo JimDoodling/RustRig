@@ -36,8 +36,10 @@ func refresh(main, st: Dictionary) -> void:
 		"Fuel   %d (coal, coke, wood)" % (main.econ.cargo.get("coal", 0) + main.econ.cargo.get("coke", 0) + main.econ.cargo.get("wood", 0)),
 		"Power  %d / %d kW%s" % [int(main.production.site_power.rig.supply), int(main.production.site_power.rig.demand), "" if main.production.site_power.rig.ratio >= 0.99 else "  (%d%%)" % int(main.production.site_power.rig.ratio * 100)],
 		"Bulk   %d / %d   Load %d / %d kg" % [Economy.ore_count(main.econ.cargo), main.econ.stats.get("cap", 20), int(st.get("mass", 0)), int(main.econ.stats.get("wheel_load", 0))],
+		("Air    %d km/h · lift %d N" % [int(st.get("airspeed", 0.0) * 3.6), int(st.get("lift", 0.0))]) if main.parts.any(func(p): return Parts.def(p.t).role == "wing") else "",
 		"Research %s" % (("%s %d/%d" % [main.research.node(main.research.current).name, int(main.research.rp), int(main.research.cost(main.research.current))]) if main.research.current != "" else "idle (U) · %d banked" % int(main.research.bank)),
 	]
+	lines_left = lines_left.filter(func(l): return l != "")
 	var near = null
 	for o in main.combat.outposts:
 		if not o.dead and (near == null or absf(o.x - pos.x) < absf(near.x - pos.x)):
@@ -122,6 +124,27 @@ func refresh(main, st: Dictionary) -> void:
 			dump_lines.append("%s%d  %s [%s]  %s" % [">" if i == main.prod_sel else " ", i + 1, d.name, ms[i][0], what])
 		if ms.is_empty():
 			dump_lines.append("  no machines yet: build a Workbench Mk1 on the ground (B, G)")
+	if main.logic_open:
+		dump_lines.append("LOGIC · 1-9 pick · [ ] input A, SHIFT+[ ] input B · - = output · , . constant (SHIFT x10) · ; operation · O close")
+		var lp: Array = main.logic_parts()
+		for i in lp.size():
+			var p: Dictionary = lp[i]
+			var c: Dictionary = main.logic.cfg(p)
+			var opn := ""
+			if p.t == "comparator":
+				opn = " " + Logic.CMP_OPS[int(c.op) % Logic.CMP_OPS.size()]
+			elif p.t == "math_unit":
+				opn = " " + Logic.MATH_OPS[int(c.op) % Logic.MATH_OPS.size()]
+			var src := func(k: String) -> String: return ("%.1f" % float(c.k)) if k == "const" else "%s=%.2f" % [k.get_slice("@", 0) + "." + k.get_slice(".", 1) if k.contains("@") else k, float(main.logic.values.get(k, 0.0))]
+			dump_lines.append("%s%d %s%s  A: %s  B: %s  -> %s  = %.2f" % [">" if i == main.logic_sel else " ", i + 1, Parts.def(p.t).name, opn, src.call(c.a), src.call(c.b), c.out, float(p.get("logic_q", 0.0))])
+		if lp.is_empty():
+			dump_lines.append("  no logic parts on the rig (research Basic Controls / Logic Gates, then build them)")
+		var sens := []
+		for k in main.logic.values:
+			if String(k).contains("@"):
+				sens.append("%s %.1f" % [String(k).get_slice("@", 0).replace("_", " ") + "." + String(k).get_slice(".", 1), main.logic.values[k]])
+		if sens.size() > 0:
+			dump_lines.append("  sensors: " + ", ".join(sens.slice(0, 6)))
 	if main.research_open:
 		var rs = main.research
 		dump_lines.append("RESEARCH · %d nodes done · 1-9 start a node (samples are taken from cargo) · U close" % rs.done.size())
@@ -151,6 +174,10 @@ func refresh(main, st: Dictionary) -> void:
 			var k: String = di[i]
 			dump_lines.append("%d  %-13s %d" % [i + 1, Catalog.item_name(k), main.econ.cargo.get(k, 0)])
 	labels = []
+	for i in main.parts.size():
+		var p: Dictionary = main.parts[i]
+		if p.t.begins_with("display"):
+			labels.append([main.world_to_screen(main._part_world(st, i) + Vector2(0, 0.6)), "%.2f" % float(p.get("logic_q", 0.0)), Color("5ff0e0")])
 	var ref: Vector2 = main.sim.player_state().get("pos", pos) if main.mode == "foot" else pos
 	for w in main.wrecks.list:
 		if not Wrecks.has_loot(w) or absf(w.x - ref.x) > 14.0:

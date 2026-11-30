@@ -27,6 +27,9 @@ var sim: IronSim
 var econ := Economy.new()
 var research := Research.new()
 var production := Production.new()
+var logic := Logic.new()
+var logic_open := false
+var logic_sel := 0
 ## the ground camp: catalog parts placed on the terrain, {"t", "x", "y" (world cells, bottom-left), "rot", "hp_left", "sid"}
 var camp := {"parts": [], "origin": Vector2.INF}
 var build_cat := 0
@@ -126,6 +129,7 @@ func _ready() -> void:
 	add_child(hud_layer)
 
 	production.main = self
+	logic.main = self
 	parts = Parts.starter()
 	for p in parts:
 		p["hp_left"] = Parts.def(p.t).hp
@@ -158,6 +162,20 @@ func _process(delta: float) -> void:
 			sim.set_player_input(0, false, false)
 	if autotest:
 		throttle = _autotest_controls()
+	# logic network: sensors -> logic parts -> controls and actuator channels
+	logic.tick(sim.vehicle_state(), delta)
+	if logic.drives("throttle"):
+		throttle = clampf(logic.out("throttle"), -1.0, 1.0)
+	if logic.drives("brake"):
+		brake = logic.out("brake") > 0.5
+	if logic.drives("thrust"):
+		thrust = logic.out("thrust") > 0.5
+	for k in 4:
+		if logic.drives("ch%d" % (k + 1)):
+			sim.set_piston(k + 1, logic.out("ch%d" % (k + 1)) > 0.5)
+	var flap: float = clampf(logic.out("flap"), -1.0, 1.0) if logic.drives("flap") else (tilt if mode == "drive" else 0.0)
+	var gyro_on: bool = logic.out("gyro") > 0.5 if logic.drives("gyro") else true
+	sim.set_flight(flap, gyro_on, 0.0)
 	if "--playtest" in OS.get_cmdline_user_args():
 		_playtest_step()
 	if throttle != 0.0 and not rig_can_drive():
@@ -165,7 +183,7 @@ func _process(delta: float) -> void:
 		if frame_count % 120 == 0:
 			hud.toast("No drive: the engine needs fuel (coal, coke or wood in cargo)" if _has_engine() else "No engine fitted")
 	sim.set_controls(throttle, brake, tilt)
-	sim.set_actuators(thrust, rotor_on and mode == "drive")
+	sim.set_actuators(thrust, (logic.out("rotors") > 0.5) if logic.drives("rotors") else (rotor_on and mode == "drive"))
 	_drone_update(delta)
 	sim.set_cargo_mass(econ.cargo_mass())
 	sim.step(delta)
@@ -284,6 +302,33 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.keycode == KEY_K or event.keycode == KEY_ESCAPE:
 				prod_open = false
 				return
+		if logic_open:
+			var lp: Array = logic_parts()
+			if event.keycode >= KEY_1 and event.keycode <= KEY_9:
+				logic_sel = mini(event.keycode - KEY_1, maxi(0, lp.size() - 1))
+				return
+			if logic_sel < lp.size():
+				var c: Dictionary = logic.cfg(lp[logic_sel])
+				var srcs: Array = logic.sources()
+				match event.keycode:
+					KEY_BRACKETLEFT, KEY_BRACKETRIGHT:
+						var f: String = "b" if event.shift_pressed else "a"
+						var step: int = 1 if event.keycode == KEY_BRACKETRIGHT else -1
+						c[f] = srcs[(srcs.find(c[f]) + step + srcs.size()) % srcs.size()]
+						return
+					KEY_MINUS, KEY_EQUAL:
+						var step2: int = 1 if event.keycode == KEY_EQUAL else -1
+						c.out = Logic.TARGETS[(Logic.TARGETS.find(c.out) + step2 + Logic.TARGETS.size()) % Logic.TARGETS.size()]
+						return
+					KEY_COMMA, KEY_PERIOD:
+						c.k = float(c.k) + (0.5 if event.keycode == KEY_PERIOD else -0.5) * (10.0 if event.shift_pressed else 1.0)
+						return
+					KEY_SEMICOLON:
+						c.op = int(c.op) + 1
+						return
+			if event.keycode == KEY_O or event.keycode == KEY_ESCAPE:
+				logic_open = false
+				return
 		if research_open:
 			if event.keycode >= KEY_1 and event.keycode <= KEY_9:
 				var av: Array = research.available()
@@ -339,6 +384,13 @@ func _unhandled_input(event: InputEvent) -> void:
 					craft_open = false
 					dump_open = false
 					research_open = false
+			KEY_O:
+				if mode != "build":
+					logic_open = true
+					research_open = false
+					prod_open = false
+					craft_open = false
+					dump_open = false
 			KEY_U:
 				if mode != "build":
 					research_open = true
@@ -641,6 +693,11 @@ func craft(i: int) -> void:
 			drone_tier = 5.0
 			drone_power = 16.0
 	hud.toast("Crafted: " + r.n)
+
+# ---------------- logic panel ----------------
+## the rig's logic parts (sensors are read-only sources and are listed separately)
+func logic_parts() -> Array:
+	return parts.filter(func(p): return Logic.is_logic(p.t))
 
 # ---------------- production panel ----------------
 ## every machine at the rig and the camp: [site, part]
@@ -1574,6 +1631,8 @@ func _autotest_controls() -> float:
 				build_cat = 1
 			if "--research-ui" in OS.get_cmdline_user_args():
 				research_open = true
+			if "--logic-ui" in OS.get_cmdline_user_args():
+				logic_open = true
 			_finish_autotest.call_deferred()
 	if f == 1:
 		test_log["start_x"] = st.pos.x
@@ -1886,6 +1945,63 @@ func _autotest_controls() -> float:
 		test_log["bucket_cells"] = test_log.get("bucket_cells", 0) + got.values().reduce(func(a, b): return a + b, 0)
 	if f == 5400:
 		test_log["bucket_bulk_gain"] = Economy.ore_count(econ.cargo) - test_log.bulk0
+		# logic: a speed sensor and a comparator brake the rig above 2 m/s; a NOT gate on key 1 drives channel 1
+		for t in ["speed_sensor", "comparator", "gate_not", "display_s"]:
+			for n in Parts.def(t).unlock:
+				research.done[n] = true
+		test_log["logic_mounted"] = [_test_attach("speed_sensor"), _test_attach("comparator"), _test_attach("gate_not"), _test_attach("display_s")]
+		var sp: Dictionary = parts.filter(func(p): return p.t == "speed_sensor")[0]
+		var cmp: Dictionary = parts.filter(func(p): return p.t == "comparator")[0]
+		var ng: Dictionary = parts.filter(func(p): return p.t == "gate_not")[0]
+		var disp: Dictionary = parts.filter(func(p): return p.t == "display_s")[0]
+		var c1: Dictionary = logic.cfg(cmp)
+		c1.a = logic.key_of(parts.find(sp)) + ".speed"
+		c1.b = "const"
+		c1.k = -1.0     # speed > -1 is always true: the comparator should hold the brake on
+		c1.op = 4
+		c1.out = "brake"
+		var c2: Dictionary = logic.cfg(ng)
+		c2.a = "key1"
+		c2.out = "ch1"
+		logic.cfg(disp).a = c1.a
+		test_log["drive_tracks"] = true
+		test_log["logic_sources"] = logic.sources().size()
+	if f > 5400 and f < 5700:
+		test_log["max_speed_logic"] = maxf(test_log.get("max_speed_logic", 0.0), st.vel.length())
+		var cmp2: Dictionary = parts.filter(func(p): return p.t == "comparator")[0]
+		if f == 5550:
+			test_log["cmp_q_low_threshold"] = cmp2.get("logic_q", -1.0)
+			logic.cfg(cmp2).k = 50.0   # now speed > 50 is false: brake released
+		if f == 5690:
+			test_log["cmp_q_high_threshold"] = cmp2.get("logic_q", -1.0)
+	if f == 5700:
+		test_log["drive_tracks"] = false
+		test_log["max_speed_logic"] = snappedf(test_log.max_speed_logic, 0.01)
+		test_log["not_gate_q"] = parts.filter(func(p): return p.t == "gate_not")[0].get("logic_q", -1.0)
+		test_log["ch1_driven"] = logic.drives("ch1")
+		test_log["display_shows"] = snappedf(parts.filter(func(p): return p.t == "display_s")[0].get("logic_q", -1.0), 0.01)
+		test_log["speed_now"] = snappedf(st.vel.length(), 0.01)
+		# wings: a seat between two 8 m wings, launched level at 30 m/s, 40 m up, should glide, not drop
+		for n in Parts.def("wing_straight_8_steel").unlock:
+			research.done[n] = true
+		parts = [{"t": "crew_open_seat", "x": 0, "y": 0, "rot": 0, "hp_left": 999.0},
+			{"t": "wing_straight_8_steel", "x": 1, "y": 0, "rot": 0, "hp_left": 20.0},
+			{"t": "wing_straight_8_steel", "x": -8, "y": 0, "rot": 0, "hp_left": 20.0}]
+		test_log["glider_valid"] = Parts.connected_ok(parts)
+		econ.update_stats(parts)
+		sim.build_vehicle(_sim_parts(), Vector2(st.pos.x, sim.surface_height(st.pos.x) + 40.0), 0.0)
+		sim.set_vehicle_velocity(Vector2(30, 0))
+		test_log["glide_y0"] = sim.surface_height(st.pos.x) + 40.0
+		test_log["glide_t"] = 0.0
+	if f > 5700 and f < 5840:
+		test_log["glide_t"] += get_process_delta_time()
+		test_log["glide_lift"] = snappedf(maxf(test_log.get("glide_lift", 0.0), st.get("lift", 0.0)), 1.0)
+	if f == 5840:
+		var t: float = test_log.glide_t
+		test_log["glide_drop"] = snappedf(test_log.glide_y0 - st.pos.y, 0.01)
+		test_log["freefall_drop"] = snappedf(0.5 * 9.8 * t * t, 0.01)
+		test_log["glide_t"] = snappedf(t, 0.01)
+		test_log.erase("glide_y0")
 		print("AUTOTEST ", JSON.stringify(test_log))
 		_finish_autotest.call_deferred()
 	return 1.0 if f < 600 or test_log.get("drive_tracks", false) else 0.0
