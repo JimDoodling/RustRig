@@ -68,10 +68,10 @@ GODOT=/path/to/Godot_v4.4.1-stable_linux.x86_64 ./run_tests.sh
 
 **Still in the prototype only, next to port:**
 
-- shaft drill arm, the winch arc-aim, and loose parts left in the world as salvage,
-- smelting, crafting, dumping and salvage,
-- command mode with allied units (combat drones, deployable turrets), on-foot weapons (rifle, charges), drill arm, crusher, solar,
-
+- command mode with allied units (combat drones, deployable turrets),
+- on-foot weapons (rifle, thrown charges),
+- drill arm, crusher, solar panel, armoured wedge, ladder, and the workshop's crafting menu (laser Mk II),
+- the winch's arc aim.
 
 The prototype (`rig-prototype/index.html`) remains the tuning reference.
 
