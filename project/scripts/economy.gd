@@ -13,7 +13,17 @@ const FUEL_PER_COAL := 12.0
 const SMELT_TIME := 4.0
 
 var cargo := {"iron": 6, "copper": 2, "coal": 6, "iron_ore": 0, "copper_ore": 0, "gold": 0, "crystal": 0}
-var pack := {"dirt": 0, "coal": 0, "iron_ore": 0, "copper_ore": 0, "gold": 0, "crystal": 0}
+var pack := {"dirt": 0, "coal": 0, "iron_ore": 0, "copper_ore": 0, "gold": 0, "crystal": 0, "charges": 3}
+## workshop recipes (prototype list; tool and upgrade costs carry its 2.5x early-game multiplier)
+const RECIPES := [
+	{"n": "Field forge: 3 iron ore + 1 coal -> 1 iron plate", "cost": {"iron_ore": 3, "coal": 1}, "do": "forge_iron"},
+	{"n": "Field forge: 3 copper ore + 1 coal -> 1 copper plate", "cost": {"copper_ore": 3, "coal": 1}, "do": "forge_copper"},
+	{"n": "Pickaxe Mk II (dig basalt, gold)", "cost": {"iron": 20, "copper": 10}, "do": "pick2"},
+	{"n": "Mining laser (dig deep rock, crystal)", "cost": {"iron": 30, "copper": 20, "gold": 10}, "do": "laser"},
+	{"n": "3 explosive charges", "cost": {"iron": 5, "coal": 8}, "do": "charges"},
+	{"n": "Repair all rig parts", "cost": {"iron": 10}, "do": "repair_all"},
+	{"n": "Drone laser Mk II (deep rock, crystal)", "cost": {"iron": 25, "copper": 20, "gold": 8}, "do": "drone_laser"},
+]
 var fuel := 100.0
 var stock: Array = []  # intact salvaged parts: {"t": type, "stars": 1..3}
 var smelt_t := 0.0

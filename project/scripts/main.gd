@@ -17,8 +17,8 @@ const WINCH_RANGE := 16.0
 const DRONE_SPEED := 7.0
 const DRONE_RANGE := 40.0
 const DRONE_CAP := 20
-const DRONE_TIER := 3.0
-const DRONE_POWER := 8.0
+const ALLY_DRONE_COST := {"iron": 18, "copper": 10}
+const ALLY_TURRET_COST := {"iron": 20, "copper": 8}
 const DRONE_REACH := 3.4
 const REPAIR_RATE := 9.0      # HP per second
 const REPAIR_HP_PER_IRON := 2.0
@@ -29,6 +29,16 @@ var wrecks: Wrecks
 var combat: Combat
 var player_hp := 100.0
 var ref_pos := Vector2.ZERO
+var craft_open := false
+var tool := 1               # on foot: 1 pickaxe, 2 rifle
+var tool_tier := 3.0
+var tool_power := 6.0
+var tool_name := "Pickaxe"
+var rifle_cool := 0.0
+var drone_tier := 3.0
+var drone_power := 8.0
+var cmd_on := false
+var cmd_drag = null         # screen-space drag start
 var gates: Array = []
 var gate_next_x := 420.0
 var gpr_t := 0.0
@@ -108,12 +118,14 @@ func _process(delta: float) -> void:
 	var tilt := 0.0
 	var brake := false
 	var thrust := false
-	if mode == "drive":
+	if cmd_on:
+		brake = true
+	elif mode == "drive":
 		throttle = _key(KEY_D) - _key(KEY_A)
 		tilt = _key(KEY_W) - _key(KEY_S)
 		brake = Input.is_key_pressed(KEY_SPACE)
 		thrust = Input.is_key_pressed(KEY_SHIFT)
-	elif mode == "foot":
+	elif mode == "foot" and not cmd_on:
 		var space := Input.is_key_pressed(KEY_SPACE)
 		sim.set_player_input(_key(KEY_D) - _key(KEY_A), space or Input.is_key_pressed(KEY_W), space)
 	elif mode == "drone":
@@ -178,8 +190,12 @@ func _process(delta: float) -> void:
 		lead = 0.0
 	camera.position = Vector2(target.x * PPM + lead, -(target.y + 1.5) * PPM)
 	_update_terrain_view()
-	if mode == "foot" and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-		_dig_on_foot(delta)
+	rifle_cool -= delta
+	if mode == "foot" and not cmd_on and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		if tool == 2:
+			_fire_rifle()
+		else:
+			_dig_on_foot(delta)
 	if mode == "foot" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and econ.pack.dirt > 0:
 		_place_dirt_at_cursor()
 	sky.cam_x = camera.position.x
@@ -193,7 +209,17 @@ func world_to_screen(w: Vector2) -> Vector2:
 	return get_viewport().get_canvas_transform() * (w * Vector2(PPM, -PPM))
 
 func _unhandled_input(event: InputEvent) -> void:
+	if cmd_on:
+		_command_input(event)
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
+		if craft_open:
+			if event.keycode >= KEY_1 and event.keycode <= KEY_9:
+				craft(event.keycode - KEY_1)
+				return
+			if event.keycode == KEY_C or event.keycode == KEY_ESCAPE:
+				craft_open = false
+				return
 		if dump_open:
 			if event.keycode >= KEY_1 and event.keycode <= KEY_7:
 				_dump(Economy.DUMP_ITEMS[event.keycode - KEY_1], event.shift_pressed)
@@ -218,10 +244,25 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_J:
 				if mode != "build":
 					dump_open = true
+					craft_open = false
+			KEY_C:
+				if mode != "build":
+					craft_open = true
+					dump_open = false
+			KEY_Z:
+				if mode == "drive" or mode == "foot":
+					_toggle_command()
 			KEY_T:
 				if mode == "drive":
 					_fire_winch()
 			KEY_G:
+				if mode == "foot":
+					if econ.pack.charges <= 0:
+						hud.toast("No charges. Craft some (C)")
+					else:
+						econ.pack.charges -= 1
+						combat.throw_charge(sim.player_state().pos, mouse_world())
+					return
 				var n: int = sim.vehicle_state().get("winches", []).size()
 				if n > 0:
 					winch_sel = (winch_sel + 1) % n
@@ -238,6 +279,9 @@ func _unhandled_input(event: InputEvent) -> void:
 					var n: int = event.keycode - KEY_1
 					if mode == "build":
 						build_sel = clampi(n, 0, Parts.BUILD_LIST.size() - 1)
+					elif mode == "foot" and n < 2:
+						tool = n + 1
+						hud.toast("Rifle" if tool == 2 else tool_name)
 					elif mode == "drive" and n < 4:
 						piston_out[n] = not piston_out[n]
 						sim.set_piston(n + 1, piston_out[n])
@@ -283,7 +327,7 @@ func _dig_on_foot(delta: float) -> void:
 	var w: Vector2 = mouse_world()
 	if w.distance_to(sim.player_state().pos) > 3.6:
 		return
-	var got: Dictionary = sim.dig(w, 0.4, delta * 6.0, 2.0)
+	var got: Dictionary = sim.dig(w, 0.4, delta * tool_power, tool_tier)
 	var left: Dictionary = econ.add_pack(got)
 	for k in got:
 		if k != "dirt":
@@ -415,12 +459,166 @@ func hit_player(dmg: float) -> void:
 	player_hp -= dmg
 	if player_hp <= 0.0:
 		player_hp = 60.0
-		econ.pack = {"dirt": 0, "coal": 0, "iron_ore": 0, "copper_ore": 0, "gold": 0, "crystal": 0}
+		econ.pack = {"dirt": 0, "coal": 0, "iron_ore": 0, "copper_ore": 0, "gold": 0, "crystal": 0, "charges": econ.pack.charges}
 		sim.remove_player()
 		if drone.state != "docked":
 			drone.prev = "drive"
 		mode = "drive" if mode == "foot" else mode
 		hud.toast("You were knocked out and dragged back to the rig (pack lost)")
+
+# ---------------- workshop, rifle ----------------
+func craft(i: int) -> void:
+	if i < 0 or i >= Economy.RECIPES.size():
+		return
+	var r: Dictionary = Economy.RECIPES[i]
+	if mode == "foot" and sim.player_state().pos.distance_to(sim.vehicle_state().com) > 6.0:
+		hud.toast("Crafting uses the rig workshop, so get closer")
+		return
+	for k in r.cost:
+		if econ.cargo.get(k, 0) < r.cost[k]:
+			hud.toast("Need %d %s in cargo" % [r.cost[k], Economy.LABEL[k]])
+			return
+	for k in r.cost:
+		econ.cargo[k] -= r.cost[k]
+	match r.do:
+		"forge_iron": econ.cargo.iron += 1
+		"forge_copper": econ.cargo.copper += 1
+		"pick2":
+			tool_tier = 4.0
+			tool_power = 10.0
+			tool_name = "Pickaxe Mk II"
+		"laser":
+			tool_tier = 5.0
+			tool_power = 18.0
+			tool_name = "Mining laser"
+		"charges": econ.pack.charges += 3
+		"repair_all":
+			for p in parts:
+				p.hp_left = Parts.DEFS[p.t].hp
+		"drone_laser":
+			drone_tier = 5.0
+			drone_power = 16.0
+	hud.toast("Crafted: " + r.n)
+
+func _fire_rifle() -> void:
+	if rifle_cool > 0.0:
+		return
+	rifle_cool = 0.16
+	var pp: Vector2 = sim.player_state().pos + Vector2(0, 0.35)
+	var d: Vector2 = (mouse_world() - pp).normalized()
+	combat._shoot(pp + d * 0.6, d * 40.0, 1.2, true, 1.0)
+
+# ---------------- command mode ----------------
+## time slows to 0.3x and the camera pulls back; drag to select combat drones, right-click to order
+func _toggle_command() -> void:
+	cmd_on = not cmd_on
+	Engine.time_scale = 0.3 if cmd_on else 1.0
+	camera.zoom = Vector2(0.42, 0.42) if cmd_on else Vector2.ONE
+	cmd_drag = null
+	craft_open = false
+	dump_open = false
+	if cmd_on:
+		hud.toast("Command mode: drag to select, right-click to order. N drone, X turret, C select all")
+
+func _command_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_Z, KEY_ESCAPE: _toggle_command()
+			KEY_N: cmd_build_drone()
+			KEY_X: cmd_deploy_turret(mouse_world())
+			KEY_C:
+				for a in combat.allies:
+					a.sel = a.kind == "drone"
+	elif event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				cmd_drag = event.position
+			elif cmd_drag != null:
+				cmd_select(cmd_drag, event.position, event.shift_pressed)
+				cmd_drag = null
+		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+			cmd_order(mouse_world())
+
+func cmd_select(a0: Vector2, a1: Vector2, add: bool) -> void:
+	var ds: Array = combat.allies.filter(func(a): return a.kind == "drone")
+	var picked := []
+	if absf(a1.x - a0.x) < 6.0 and absf(a1.y - a0.y) < 6.0:
+		var best = null
+		var bd := 24.0
+		for a in ds:
+			var d: float = world_to_screen(a.pos).distance_to(a0)
+			if d < bd:
+				bd = d
+				best = a
+		if best != null:
+			picked = [best]
+	else:
+		var r := Rect2(a0, a1 - a0).abs()
+		picked = ds.filter(func(a): return r.has_point(world_to_screen(a.pos)))
+	if not add:
+		for a in combat.allies:
+			a.sel = false
+	for a in picked:
+		a.sel = true
+
+func cmd_order(w: Vector2) -> void:
+	var sel: Array = combat.allies.filter(func(a): return a.sel and a.kind == "drone")
+	if sel.is_empty():
+		hud.toast("Select combat drones first: drag a box, or C for all")
+		return
+	var target = null
+	for q in combat._targets():
+		var e: Dictionary = q.ref
+		var rr: float = 1.4 if e.has("type") else (1.8 if e.has("wheels") else 3.4)
+		if q.pos.distance_to(w) < rr:
+			target = e
+			break
+	var n: int = sel.size()
+	var lbl := "%d drone%s" % [n, "s" if n > 1 else ""]
+	if target != null:
+		for a in sel:
+			a.order = {"type": "attack", "target": target}
+		hud.toast(lbl + ": attack")
+	elif w.distance_to(sim.vehicle_state().com) < 3.0:
+		for a in sel:
+			a.order = {"type": "escort"}
+		hud.toast(lbl + ": escort the rig")
+	else:
+		var gy: float = sim.ground_below(w.x, w.y, 60.0)
+		for i in n:
+			sel[i].order = {"type": "move", "at": Vector2(w.x + (i - (n - 1) / 2.0) * 1.6, maxf(w.y, gy + 2.0))}
+		hud.toast(lbl + ": move")
+
+func cmd_build_drone() -> void:
+	if combat.allies.filter(func(a): return a.kind == "drone").size() >= 8:
+		hud.toast("Combat drone limit reached (8)")
+		return
+	if not econ.affordable(ALLY_DRONE_COST):
+		hud.toast("Combat drone needs 18 iron + 10 copper plate")
+		return
+	for k in ALLY_DRONE_COST:
+		econ.cargo[k] -= ALLY_DRONE_COST[k]
+	combat.make_ally("drone", sim.vehicle_state().com + Vector2(0, 2))
+	hud.toast("Combat drone built")
+
+func cmd_deploy_turret(w: Vector2) -> void:
+	if combat.allies.filter(func(a): return a.kind == "turret").size() >= 6:
+		hud.toast("Turret limit reached (6)")
+		return
+	if w.distance_to(sim.vehicle_state().com) > 28.0:
+		hud.toast("Turrets deploy within 28 m of the rig")
+		return
+	var gy: float = sim.ground_below(w.x, w.y + 1.0, 60.0)
+	if gy <= w.y + 1.0 - 60.0:
+		hud.toast("No ground there")
+		return
+	if not econ.affordable(ALLY_TURRET_COST):
+		hud.toast("Turret needs 20 iron + 8 copper plate")
+		return
+	for k in ALLY_TURRET_COST:
+		econ.cargo[k] -= ALLY_TURRET_COST[k]
+	combat.make_ally("turret", Vector2(w.x, gy + 0.15))
+	hud.toast("Turret deployed")
 
 # ---------------- salvage and dumping ----------------
 func _salvage_tick(dt: float, holding: bool) -> void:
@@ -543,7 +741,7 @@ func drone_mine(w: Vector2, dt: float) -> void:
 		return
 	drone.beam = w
 	drone.batt -= dt * 2.0
-	var got: Dictionary = sim.dig(w, 0.4, dt * DRONE_POWER, DRONE_TIER)
+	var got: Dictionary = sim.dig(w, 0.4, dt * drone_power, drone_tier)
 	for k in got:
 		if k == "dirt":
 			continue
@@ -696,7 +894,7 @@ func _break_parts() -> void:
 
 # ---------------- terrain ----------------
 func _update_terrain_view() -> void:
-	var half_w: float = get_viewport().get_visible_rect().size.x / PPM * 0.5 + 10.0
+	var half_w: float = get_viewport().get_visible_rect().size.x / PPM / camera.zoom.x * 0.5 + 10.0
 	var cam_m: float = camera.position.x / PPM
 	var c0 := int(floor((cam_m - half_w) / CHUNK_W))
 	var c1 := int(floor((cam_m + half_w) / CHUNK_W))
@@ -990,6 +1188,50 @@ func _autotest_controls() -> float:
 	if f == 3430:
 		test_log["deep_after_gpr"] = snappedf(sim.debug_deepest_reveal(int(floor(st.com.x / CHUNK_W))), 0.1)
 		test_log["radar_range"] = radar_range()
+		# workshop: craft the Mk II pickaxe
+		econ.cargo.iron += 60
+		econ.cargo.copper += 40
+		craft(2)
+		test_log["tool_after_craft"] = tool_name
+		# allies: build a combat drone, deploy a turret, and put an enemy scout between them
+		combat.drones.clear()
+		for r in combat.raiders.duplicate():
+			combat.kill_raider(r, false)
+		for b in combat.bands:
+			b.state = "dead"
+		cmd_build_drone()
+		cmd_deploy_turret(st.com + Vector2(-6, 0))
+		test_log["allies"] = combat.allies.size()
+		combat.drones.append(combat.make_drone("scout", st.com + Vector2(-3, 7)))
+	if f == 3700:
+		test_log["ally_scout_hp_lost"] = 8.0 if combat.drones.is_empty() else 8.0 - combat.drones[0].hp
+		combat.drones.clear()
+		# command mode: select all drones and order a move 10 m ahead
+		_toggle_command()
+		for a in combat.allies:
+			a.sel = a.kind == "drone"
+		var at: Vector2 = st.com + Vector2(10, 4)
+		cmd_order(at)
+		test_log["cmd_target"] = at
+		test_log["ally_dist0"] = snappedf(combat.allies.filter(func(a): return a.kind == "drone")[0].pos.distance_to(at), 0.1)
+	if f == 3900 and "--cmd-shot" in OS.get_cmdline_user_args():
+		combat.drones.append(combat.make_drone("gunship", st.com + Vector2(8, 8)))
+	if f == 4000 and "--cmd-shot" in OS.get_cmdline_user_args():
+		print("AUTOTEST ", JSON.stringify(test_log))
+		_finish_autotest.call_deferred()
+	if f == 4300:
+		var d: Dictionary = combat.allies.filter(func(a): return a.kind == "drone")[0]
+		test_log["ally_dist_to_order"] = snappedf(d.pos.distance_to(test_log.cmd_target), 0.1)
+		test_log["cmd_target"] = str(test_log.cmd_target)
+		_toggle_command()
+		test_log["time_scale_after"] = Engine.time_scale
+		# a thrown charge blows a crater
+		var at: Vector2 = Vector2(st.com.x + 6.0, sim.surface_height(st.com.x + 6.0))
+		combat.charges.append({"pos": at + Vector2(0, 0.2), "vel": Vector2.ZERO, "t": 0.01})
+		test_log["charge_at"] = at
+	if f == 4310:
+		test_log["crater"] = not sim.is_solid(test_log.charge_at + Vector2(0, -0.8))
+		test_log["charge_at"] = str(test_log.charge_at)
 		print("AUTOTEST ", JSON.stringify(test_log))
 		_finish_autotest.call_deferred()
 	return 1.0 if f < 600 else 0.0

@@ -68,7 +68,22 @@ func refresh(main, st: Dictionary) -> void:
 		bottom = "WASD fly · LMB mine · RMB repair rig part (uses iron) · Q recall"
 	else:
 		bottom = "A/D drive · SPACE brake · W/S tilt · SHIFT thrust · V rotors · 1-4 pistons · T/MMB winch, G next · Q drone · J dump · E exit · B build · BKSP right rig"
+	if main.cmd_on:
+		bottom = "COMMAND · drag select · RMB order (enemy = attack, rig = escort, ground = move) · N build drone (18 iron, 10 copper) · X deploy turret (20 iron, 8 copper) · C all · Z exit"
+	elif main.mode == "foot":
+		bottom = "A/D walk · W/SPACE jump/jetpack · 1 %s  2 rifle · LMB use · RMB dirt · G charge (%d) · hold F salvage · C workshop · Q drone · Z command · E board" % [main.tool_name, main.econ.pack.charges]
+	elif main.mode == "drive":
+		bottom = "A/D drive · SPACE brake · W/S tilt · SHIFT thrust · V rotors · 1-4 pistons · T/MMB winch · Q drone · C workshop · J dump · Z command · E exit · B build"
 	dump_lines = []
+	if main.craft_open:
+		dump_lines.append("WORKSHOP · number to craft · C close")
+		for i in Economy.RECIPES.size():
+			var r: Dictionary = Economy.RECIPES[i]
+			var cost := []
+			for k in r.cost:
+				cost.append("%d %s" % [r.cost[k], Economy.LABEL[k]])
+			var ok: bool = main.econ.affordable(r.cost)
+			dump_lines.append("%d  %s   [%s]%s" % [i + 1, r.n, ", ".join(cost), "" if ok else "  - short"])
 	if main.dump_open:
 		dump_lines.append("DUMP CARGO · number dumps 5, SHIFT+number dumps all · J close")
 		for i in Economy.DUMP_ITEMS.size():
@@ -129,6 +144,12 @@ func _draw() -> void:
 	draw_string(font, Vector2(0, size.y - 20), bottom, HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Color("f2e6d0"))
 	if main_ref != null:
 		_minimap(size)
+		if main_ref.cmd_on and main_ref.cmd_drag != null:
+			var r := Rect2(main_ref.cmd_drag, get_viewport().get_mouse_position() - main_ref.cmd_drag).abs()
+			draw_rect(r, Color(0.37, 0.94, 0.88, 0.12))
+			draw_rect(r, Color(0.37, 0.94, 0.88, 0.8), false, 1.0)
+		if main_ref.cmd_on:
+			draw_rect(Rect2(Vector2.ZERO, size), Color(0.37, 0.94, 0.88, 0.6), false, 3.0)
 	# stack labels that would overlap
 	var placed: Array = []
 	for l in labels:
@@ -144,7 +165,7 @@ func _draw() -> void:
 		placed.append([p, w])
 		draw_string(font, p - Vector2(200, 0), l[1], HORIZONTAL_ALIGNMENT_CENTER, 400, 12, l[2])
 	if dump_lines.size() > 0:
-		var r := Rect2(size.x / 2 - 230, size.y / 2 - 120, 460, 30 + dump_lines.size() * 24)
+		var r := Rect2(size.x / 2 - 330, size.y / 2 - 140, 660, 30 + dump_lines.size() * 24)
 		_panel(r)
 		for i in dump_lines.size():
 			draw_string(font, r.position + Vector2(18, 26 + i * 24), dump_lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14 if i == 0 else 13, AMBER if i == 0 else Color("e8dcc8"))

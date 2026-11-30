@@ -28,6 +28,9 @@ var raiders: Array = []
 var outposts: Array = []
 var bullets: Array = []
 var flashes: Array = []  # [pos, radius, time_left]
+var allies: Array = []   # combat drones and deployed turrets: {id, kind, pos, vel, hp, max, cool, aim, order, sel, ph}
+var charges: Array = []  # thrown explosive charges: {pos, vel, t}
+var ally_id := 0
 var t := 0.0
 var rng := RandomNumberGenerator.new()
 
@@ -144,12 +147,127 @@ func _update_outposts(dt: float, ref: Vector2) -> void:
 		# outpost gun
 		o.cool -= dt
 		var gun := Vector2(o.x - 0.9, o.gy + 3.7)
-		if gun.distance_to(ref) < 24.0:
-			o.aim = (ref - gun).angle()
+		var tref: Vector2 = _nearest_cand(gun, ref, Vector2.ZERO)[0]
+		if gun.distance_to(tref) < 24.0:
+			o.aim = (tref - gun).angle()
 			if o.cool <= 0.0 and o.alerted:
 				o.cool = 0.9
 				var a: float = o.aim + (rng.randf() - 0.5) * 0.08
 				_shoot(gun + Vector2.from_angle(a), Vector2.from_angle(a) * 24.0, 1.5, false, 1.0)
+
+## enemies pick the nearest of the player/rig and allied units
+func _nearest_cand(p: Vector2, ref: Vector2, ref_vel: Vector2) -> Array:
+	var best := [ref, ref_vel]
+	var bd: float = p.distance_to(ref)
+	for a in allies:
+		var ap: Vector2 = a.pos + (Vector2(0, 0.5) if a.kind == "turret" else Vector2.ZERO)
+		var d: float = p.distance_to(ap)
+		if d < bd:
+			bd = d
+			best = [ap, a.vel]
+	return best
+
+# ---------------- allied units ----------------
+func make_ally(kind: String, at: Vector2) -> Dictionary:
+	ally_id += 1
+	var hp: float = 30.0 if kind == "turret" else 12.0
+	var a := {"id": ally_id, "kind": kind, "pos": at, "vel": Vector2.ZERO, "hp": hp, "max": hp, "cool": 0.0, "aim": 0.0,
+		"order": {"type": "escort"}, "sel": false, "ph": rng.randf() * 6.0}
+	allies.append(a)
+	return a
+
+func nearest_enemy(p: Vector2, rng_m: float) -> Dictionary:
+	var best := {}
+	var bd := rng_m
+	for q in _targets():
+		var d: float = q.pos.distance_to(p)
+		if d < bd:
+			bd = d
+			best = q
+	return best
+
+func _alive(e) -> bool:
+	return e != null and e.hp > 0.0 and not e.get("dead", false) and (drones.has(e) or raiders.has(e) or outposts.has(e))
+
+func _aim_pt(e: Dictionary) -> Vector2:
+	if e.has("type"):
+		return e.pos
+	if e.has("id") and e.has("wheels"):
+		return e.pos + Vector2(0, 0.3)
+	return Vector2(e.x, e.gy + 3.0)
+
+func _update_allies(dt: float, rig: Vector2) -> void:
+	var esc: Array = allies.filter(func(a): return a.kind == "drone" and a.order.type == "escort")
+	for a in allies:
+		a.cool -= dt
+		a.ph += dt
+		if a.kind == "drone":
+			var o: Dictionary = a.order
+			if o.type == "attack" and not _alive(o.get("target")):
+				a.order = {"type": "escort"}
+				o = a.order
+			var tgt: Vector2
+			if o.type == "escort":
+				var i: int = esc.find(a)
+				var n: int = maxi(1, esc.size())
+				tgt = rig + Vector2((i - (n - 1) / 2.0) * 2.4 + sin(a.ph * 0.8) * 0.8, 4.0 + sin(a.ph * 1.3) * 0.5)
+			elif o.type == "move":
+				tgt = o.at + Vector2(sin(a.ph * 0.7) * 1.2, sin(a.ph * 1.1) * 0.6)
+			else:
+				tgt = _aim_pt(o.target) + Vector2(sin(a.ph * 0.6) * 6.0, 5.0)
+			a.vel += (tgt - a.pos).clamp(Vector2(-6, -6), Vector2(6, 6)) * dt * 2.6 - a.vel * dt * 1.4
+			_fly_move(a, dt, 0.35)
+			var e = o.target if o.type == "attack" else null
+			var ep: Vector2
+			if e != null:
+				ep = _aim_pt(e)
+			else:
+				var ne := nearest_enemy(a.pos, 16.0)
+				if not ne.is_empty():
+					ep = ne.pos
+					e = ne.ref
+			if e != null and a.cool <= 0.0 and a.pos.distance_to(ep) < 18.0:
+				a.cool = 0.4
+				var ang: float = (ep - a.pos).angle() + (rng.randf() - 0.5) * 0.06
+				a.aim = ang
+				_shoot(a.pos + Vector2(0, -0.1), Vector2.from_angle(ang) * 30.0, 0.9, true, 1.0)
+		else:
+			var gun: Vector2 = a.pos + Vector2(0, 0.6)
+			var ne := nearest_enemy(gun, 21.0)
+			if not ne.is_empty():
+				a.aim = (ne.pos - gun).angle()
+				if a.cool <= 0.0:
+					a.cool = 0.3
+					_shoot(gun + Vector2.from_angle(a.aim) * 0.6, Vector2.from_angle(a.aim) * 32.0, 1.0, true, 1.0)
+	for i in range(allies.size() - 1, -1, -1):
+		if allies[i].hp <= 0.0:
+			flashes.append([allies[i].pos, 0.7, 0.35])
+			main.hud.toast(("Turret" if allies[i].kind == "turret" else "Combat drone") + " lost")
+			allies.remove_at(i)
+
+## thrown charges bounce along the ground and go off after their fuse
+func throw_charge(from: Vector2, at: Vector2) -> void:
+	var d: Vector2 = at - from
+	var sp: float = minf(11.0, d.length() * 2.2 + 3.0)
+	var n: Vector2 = d.normalized() if d.length() > 0.01 else Vector2.RIGHT
+	charges.append({"pos": from + Vector2(0, 0.4) + n * 0.5, "vel": n * sp + Vector2(0, 2), "t": 2.4})
+
+func _update_charges(dt: float) -> void:
+	for c in charges:
+		c.t -= dt
+		c.vel.y -= 9.8 * dt
+		var np: Vector2 = c.pos + c.vel * dt
+		if sim.is_solid(np):
+			if sim.is_solid(Vector2(c.pos.x, np.y)):
+				c.vel.y = -c.vel.y * 0.3
+				c.vel.x *= 0.6
+			if sim.is_solid(Vector2(np.x, c.pos.y)):
+				c.vel.x = -c.vel.x * 0.3
+		else:
+			c.pos = np
+		if c.t <= 0.0:
+			explode(c.pos, 2.1)
+	charges = charges.filter(func(c): return c.t > 0.0)
 
 # ---------------- enemy drones ----------------
 func make_drone(type: String, at: Vector2) -> Dictionary:
@@ -175,7 +293,12 @@ func _fly_move(e: Dictionary, dt: float, r: float) -> void:
 	e.vel = v
 
 func _update_drones(dt: float, ref: Vector2, ref_vel: Vector2) -> void:
+	var ref0 := ref
+	var refv0 := ref_vel
 	for d in drones:
+		var cand := _nearest_cand(d.pos, ref0, refv0)
+		ref = cand[0]
+		ref_vel = cand[1]
 		var T: Dictionary = DRONE_T[d.type]
 		d.ph += dt
 		d.jink -= dt
@@ -247,7 +370,9 @@ func _update_raiders(dt: float, ref: Vector2) -> void:
 	var states := {}
 	for s in sim.raider_states():
 		states[s.id] = s
+	var ref0 := ref
 	for r in raiders.duplicate():
+		ref = _nearest_cand(r.pos, ref0, Vector2.ZERO)[0]
 		if states.has(r.id):
 			var s: Dictionary = states[r.id]
 			r.pos = s.pos
@@ -357,7 +482,7 @@ func _targets() -> Array:
 	for r in raiders:
 		out.append({"pos": r.pos + Vector2(0, 0.3), "ref": r})
 	for o in outposts:
-		if not o.dead:
+		if not o.dead and outpost_known(o):
 			out.append({"pos": Vector2(o.x, o.gy + 3.0), "ref": o})
 	return out
 
@@ -442,6 +567,12 @@ func _own_hit(b: Dictionary) -> void:
 			return
 
 func _enemy_hit(b: Dictionary) -> void:
+	for a in allies:
+		var off: Vector2 = Vector2(0, 0.5) if a.kind == "turret" else Vector2.ZERO
+		if (a.pos + off).distance_to(b.pos) < (0.8 if a.kind == "turret" else 0.55):
+			a.hp -= b.dmg
+			b.life = 0.0
+			return
 	var ds: Dictionary = sim.drone_state()
 	if not ds.is_empty() and ds.pos.distance_to(b.pos) < 0.45:
 		main.drone.batt = maxf(0.0, main.drone.batt - 12.0)
@@ -482,6 +613,8 @@ func update(dt: float, ref: Vector2, ref_vel: Vector2, st: Dictionary) -> void:
 	t += dt
 	_update_outposts(dt, ref)
 	_update_bands(dt, ref)
+	_update_allies(dt, st.get("com", ref))
+	_update_charges(dt)
 	_update_weapons(dt, st)
 	_update_drones(dt, ref, ref_vel)
 	_update_raiders(dt, ref)
@@ -498,6 +631,12 @@ func _draw() -> void:
 		_draw_raider(r)
 	for d in drones:
 		_draw_drone(d)
+	for a in allies:
+		_draw_ally(a)
+	for c in charges:
+		draw_circle(c.pos, 0.13, Color("3a2a22"))
+		if int(c.t * 8.0) % 2 == 0:
+			draw_circle(c.pos + Vector2(0, 0.12), 0.05, Color("ff4030"))
 	for b in bullets:
 		if b.get("bomb", false):
 			draw_circle(b.pos, 0.16, Color("2a2a2a"))
@@ -576,3 +715,24 @@ func _draw_drone(d: Dictionary) -> void:
 	draw_circle(Vector2(p.x, p.y - 0.18 * s), 0.07 * s, Color("ff4030"))
 	if d.hp < d.max:
 		_bar(p + Vector2(0, 0.5 * s), 0.9 * s, d.hp / d.max, Color("ff5040"))
+
+func _draw_ally(a: Dictionary) -> void:
+	var p: Vector2 = a.pos
+	var col := Color("5ff0e0")
+	if a.kind == "turret":
+		draw_colored_polygon(PackedVector2Array([Vector2(p.x - 0.5, p.y), Vector2(p.x + 0.5, p.y), Vector2(p.x + 0.25, p.y + 0.5), Vector2(p.x - 0.25, p.y + 0.5)]), Color("3a4a50"))
+		var gun: Vector2 = p + Vector2(0, 0.6)
+		draw_line(gun, gun + Vector2.from_angle(a.aim) * 0.6, INK, 0.1)
+		draw_circle(gun, 0.18, Color("2e3a40"))
+		draw_circle(gun, 0.06, col)
+	else:
+		draw_rect(Rect2(p.x - 0.3, p.y - 0.12, 0.6, 0.24), Color("2e4a50"))
+		draw_rect(Rect2(p.x - 0.3, p.y - 0.12, 0.6, 0.24), INK, false, 0.03)
+		var spin: float = 0.3 * absf(sin(t * 40.0 + a.ph))
+		for sx in [-0.35, 0.35]:
+			draw_line(Vector2(p.x + sx - spin, p.y + 0.2), Vector2(p.x + sx + spin, p.y + 0.2), Color("2a2d30"), 0.05)
+		draw_circle(Vector2(p.x, p.y - 0.14), 0.06, col)
+	if a.sel:
+		draw_arc(p + (Vector2(0, 0.3) if a.kind == "turret" else Vector2.ZERO), 0.6, 0, TAU, 20, col, 0.05)
+	if a.hp < a.max:
+		_bar(p + Vector2(0, 0.9), 0.9, a.hp / a.max, col)
