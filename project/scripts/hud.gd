@@ -279,11 +279,17 @@ func refresh(main, st: Dictionary) -> void:
 			# an abandoned rig: what state it's in and what you can do with it
 			var dr: Array = w.rig.parts
 			lift = Derelicts.bounds(dr).size.y + 0.6 if not dr.is_empty() else 1.4
+			# a beaten raider's wreck is drawn as that raider (a car or truck): named and labelled so
+			var what_rig := "RIG"
+			if w.has("look"):
+				var bx: Rect2 = main.derelicts.box(w)
+				lift = bx.end.y - main.wrecks.wreck_y(w) + 0.6
+				what_rig = "RAIDER " + Derelicts.noun(w.look).to_upper()
 			match String(w.state):
-				"burning": txt = "BURNING RIG · wait for the fire to die"
-				"burnt": txt = "BURNT-OUT RIG · %d parts left to strip" % w.parts.size()
+				"burning": txt = "BURNING %s · wait for the fire to die" % what_rig
+				"burnt": txt = "BURNT-OUT %s · %d parts left to strip" % [what_rig, w.parts.size()]
 				"parked": txt = "YOUR OLD RIG · E beside it to drive it again · hold F to strip it"
-				_: txt = ("ABANDONED RAIDER BUGGY" if w.get("src", "") == "raider" else "ABANDONED RIG") + (" · E to take it over · hold F to strip it" if Derelicts.drivable(dr) else " · stripped: hold F for the rest")
+				_: txt = ("ABANDONED " + (what_rig if w.has("look") else "RAIDER BUGGY") if w.get("src", "") == "raider" else "ABANDONED RIG") + (" · E to take it over · hold F to strip it" if Derelicts.drivable(dr) else " · stripped: hold F for the rest")
 		var sp: Vector2 = main.world_to_screen(Vector2(w.x, main.wrecks.wreck_y(w) + lift))
 		labels.append([sp, txt, Color("ffd080")])
 		if main.mode == "foot" and main.wrecks.nearest(ref) == w:

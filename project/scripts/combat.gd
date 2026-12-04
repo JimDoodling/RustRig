@@ -789,14 +789,17 @@ func kill_raider(r: Dictionary, loot: bool) -> void:
 	if loot:
 		main.road_log.count("raiders")
 		# beaten, the buggy explodes, sits and burns, or its crew bails and leaves it (weights: data/loot/sources.csv)
-		match Derelicts.raider_fate(rng.randf()):
+		var lk: Dictionary = raider_look_of(r)   # the wreck keeps its look: a car stays that car, a truck that truck
+		# bikes and quads are painted with their rider on: nothing to abandon or leave burning, they always blow up
+		var fate: String = "explode" if String(lk.get("g", "")) in ["bike", "quad"] or String(r.get("kind", "")) in ["scout", "rammer"] else Derelicts.raider_fate(rng.randf())
+		match fate:
 			"burn":
 				flashes.append([r.pos, 0.8, 0.3])
-				main.wrecks.list.append(Derelicts.make(main.wrecks, r.pos.x, "burning", "raider", 0.5))
-				main.hud.toast("Raider buggy knocked out: it's burning (strip it once the fire dies)")
+				main.wrecks.list.append(Derelicts.make(main.wrecks, r.pos.x, "burning", "raider", 0.5, lk))
+				main.hud.toast("Raider %s knocked out: it's burning (strip it once the fire dies)" % Derelicts.noun(lk))
 			"abandon":
-				main.wrecks.list.append(Derelicts.make(main.wrecks, r.pos.x, "abandoned", "raider", 0.65))
-				main.hud.toast("The raiders bailed out and ran: their buggy's yours (on foot: E takes it over, hold F strips it)", 5.0)
+				main.wrecks.list.append(Derelicts.make(main.wrecks, r.pos.x, "abandoned", "raider", 0.65, lk))
+				main.hud.toast("The raiders bailed out and ran: their %s is yours (on foot: E takes it over, hold F strips it)" % Derelicts.noun(lk), 5.0)
 			_:
 				flashes.append([r.pos, 2.0, 0.5])
 				sim.explode(r.pos, 3.0, 18.0)
@@ -1466,6 +1469,80 @@ func _raider_look(r: Dictionary) -> Array:
 	var list: Array = _rart.get(g, _rart.get("car", []))
 	return [g, list[absi(h / 7) % list.size()]] if not list.is_empty() else [g, null]
 
+## a raider's painted body in the current transform (the raider's own frame: x = 0 the wheelbase middle, y = 0 its
+## centre) on canvas `c`, `sz` its size, tinted (a burnt-out wreck is darker)
+func _raider_body(c: CanvasItem, g: String, tex: Texture2D, sz: float, tint := Color.WHITE) -> Rect2:
+	var rect := _raider_rect(g, tex, sz)
+	c.draw_texture_rect(tex, rect, false, tint)
+	# a negative height flips the picture (the world is y-up) but the rect still runs up from its position
+	return Rect2(rect.position, rect.size.abs())
+
+## where a raider's painted body goes in its own frame (a negative height: drawn flipped for the y-up world)
+func _raider_rect(g: String, tex: Texture2D, sz: float) -> Rect2:
+	var span: float = 1.56 * sz
+	var axle_y: float = -0.47 * sz
+	var wr: float = 0.38 * sz
+	var rect: Rect2
+	if _rfit.has(tex):
+		# fitted: scale so the painted arches are the real wheelbase apart, and set the arches over the axles
+		var fit: Array = _rfit[tex]
+		var k: float = span / (fit[1] - fit[0])          # metres per pixel
+		var bw2: float = tex.get_width() * k
+		var bh: float = tex.get_height() * k
+		var cx: float = ((fit[0] + fit[1]) * 0.5) * k     # the wheelbase middle, from the sprite's left edge
+		var foot: float = axle_y - (tex.get_height() - fit[2]) * k   # its bottom edge, so the wheel centre is on the axle line
+		rect = Rect2(Vector2(-cx, foot), Vector2(bw2, -bh))
+	else:
+		var wmul: float = {"car": 1.55, "truck": 1.6, "quad": 1.45, "bike": 1.6}.get(g, 1.5)
+		var drop: float = {"bike": 0.95, "quad": 0.7}.get(g, 0.55)
+		var w: float = span * wmul
+		var h: float = w * tex.get_height() / tex.get_width()
+		var f := Vector2(0, axle_y - wr * drop)
+		rect = Rect2(Vector2(f.x - w * 0.5, f.y), Vector2(w, -h))
+	return rect
+
+## what a beaten raider looked like, kept on its wreck (Derelicts) so it stays the same vehicle: body group, the
+## painted body's path, the way it faced, its size
+func raider_look_of(r: Dictionary) -> Dictionary:
+	if r.has("boss") or not _raider_art():
+		return {}
+	var look: Array = _raider_look(r)
+	if look[1] == null:
+		return {}
+	var face: float = -1.0 if r.vel.x < -0.3 or (absf(r.vel.x) <= 0.3 and r.dir < 0.0) else 1.0
+	return {"g": String(look[0]), "tex": String((look[1] as Texture2D).resource_path), "face": face, "size": float(r.get("size", 1.0))}
+
+## the box a still raider's painted body fills in world metres, its centre at `pos` (Derelicts: E, F, fire, labels)
+func still_raider_box(look: Dictionary, pos: Vector2) -> Rect2:
+	if not _raider_art() or not ResourceLoader.exists(String(look.get("tex", ""))):
+		return Rect2()
+	var r := _raider_rect(String(look.get("g", "car")), load(String(look.tex)), float(look.get("size", 1.0)))
+	r = Rect2(r.position, r.size.abs())
+	if float(look.get("face", 1.0)) < 0.0:
+		r = Rect2(Vector2(-r.end.x, r.position.y), r.size)
+	return Rect2(pos + r.position, r.size)
+
+## a raider's wreck standing still (Derelicts): its painted body level on the ground at `pos` (its centre), on its
+## wheels (while it still has some); returns the body's box in world metres
+func draw_still_raider(c: CanvasItem, look: Dictionary, pos: Vector2, tint: Color, wheels: bool) -> Rect2:
+	if not _raider_art() or not ResourceLoader.exists(String(look.get("tex", ""))):
+		return Rect2()
+	var tex: Texture2D = load(String(look.tex))
+	var g: String = String(look.get("g", "car"))
+	var sz: float = float(look.get("size", 1.0))
+	var face: float = float(look.get("face", 1.0))
+	var wr: float = 0.38 * sz
+	if wheels and g != "bike" and _rart.has("wheel"):
+		for sx in [-0.5, 0.5]:
+			c.draw_set_transform(pos + Vector2(1.56 * sz * sx, -0.47 * sz), 0.0, Vector2.ONE)
+			c.draw_texture_rect(_rart.wheel[0], Rect2(Vector2(-wr, -wr), Vector2(wr * 2.0, -wr * 2.0)), false, tint)
+	c.draw_set_transform(pos, 0.0, Vector2(face, 1.0))
+	var r: Rect2 = _raider_body(c, g, tex, sz, tint)
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if face < 0.0:
+		r = Rect2(Vector2(-r.end.x, r.position.y), r.size)
+	return Rect2(pos + r.position, r.size)
+
 func _draw_painted_raider(r: Dictionary) -> bool:
 	if not _raider_art():
 		return false
@@ -1503,20 +1580,7 @@ func _draw_painted_raider(r: Dictionary) -> bool:
 			WorldArt.draw(self, "outpost", "gun_nest", Vector2(-span * 0.72, deck), 1.5)
 			WorldArt.draw(self, "outpost", "banner", Vector2(span * 0.08, deck), 3.0)
 	elif look[1] != null:
-		var tex: Texture2D = look[1]
-		if _rfit.has(tex):
-			# fitted: scale so the painted arches are the real wheelbase apart, and set the arches over the axles
-			var fit: Array = _rfit[tex]
-			var k: float = span / (fit[1] - fit[0])          # metres per pixel
-			var bw2: float = tex.get_width() * k
-			var bh: float = tex.get_height() * k
-			var cx: float = ((fit[0] + fit[1]) * 0.5) * k     # the wheelbase middle, from the sprite's left edge
-			var foot: float = axle_y - (tex.get_height() - fit[2]) * k   # its bottom edge, so the wheel centre is on the axle line
-			draw_texture_rect(tex, Rect2(Vector2(-cx, foot), Vector2(bw2, -bh)), false)
-		else:
-			var wmul: float = {"car": 1.55, "truck": 1.6, "quad": 1.45, "bike": 1.6}.get(g, 1.5)
-			var drop: float = {"bike": 0.95, "quad": 0.7}.get(g, 0.55)
-			_sprite(tex, Vector2(0, axle_y - wr * drop), span * wmul)
+		_raider_body(self, g, look[1], sz)
 	# at night their headlights cut through the dark ahead of them
 	var dk: float = float(main.darkness) if main.get("darkness") != null else 0.0
 	if dk > 0.3 and g != "wagon":
