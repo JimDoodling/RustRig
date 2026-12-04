@@ -23,6 +23,8 @@ SUITES=(
   "walkercheck|-s tests/walkercheck.gd"
   "kitcheck|-s tests/kitcheck.gd"
   "goalcheck|-s tests/goalcheck.gd"
+  "mapcheck|-s tests/mapcheck.gd"
+  "turncheck|-s tests/turncheck.gd"
   "contentcheck|-s tests/contentcheck.gd"
   "groundcheck|-s tests/groundcheck.gd"
   "tradecheck|-s tests/tradecheck.gd"

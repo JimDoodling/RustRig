@@ -509,18 +509,18 @@ func _encounters(dt: float, ref: Vector2, ref_vel: Vector2) -> void:
 		main.hud.toast("Night falls: raiders and hunting packs roam more after dark", 5.0)
 	elif dark < 0.3:
 		_night_warned = false
-	# behind the frontier (land already passed) the raiders and beasts close in: trouble comes six times as fast, harder
+	# behind the frontier (land already passed) the raiders and beasts pick it over: trouble comes more often there
 	var behind: float = main.frontier.danger(ref.x) if main.get("frontier") != null else 0.0
 	if behind > 0.2 and not _behind_warned:
 		_behind_warned = true
-		main.hud.toast("The road behind you is lawless now: raiders and beasts move in on the land you've passed", 6.0)
+		main.hud.toast("Back over old ground: raiders and beasts pick over the land you've passed. Keep your guns handy", 6.0)
 	elif behind <= 0.0:
 		_behind_warned = false
-	_enc_t -= dt * (1.0 if ref_vel.length() > 1.0 or behind > 0.0 else 0.35) * (1.0 + 0.6 * dark) * (1.0 + 5.0 * behind)   # mostly while on the move, more at night
+	_enc_t -= dt * (1.0 if ref_vel.length() > 1.0 or behind > 0.0 else 0.35) * (1.0 + 0.6 * dark) * (1.0 + 1.5 * behind)   # mostly while on the move, more at night
 	if _enc_t > 0.0:
 		return
 	# progression: the farther out and the stronger the rig, the more often trouble finds it (up to about twice as often)
-	var prog: float = clampf(absf(ref.x) / 12000.0 + float(player_level()) / 30.0 + behind, 0.0, 1.6)
+	var prog: float = clampf(absf(ref.x) / 12000.0 + float(player_level()) / 30.0 + behind * 0.4, 0.0, 1.6)
 	# random gaps (an exponential scatter) averaging three to four minutes on the road: long quiet drives, and now and
 	# then trouble close on trouble's heels
 	_enc_t = (40.0 - log(1.0 - minf(rng.randf(), 0.985)) * 170.0) / rate / (1.0 + prog)

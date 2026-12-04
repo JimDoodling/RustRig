@@ -508,7 +508,7 @@ func _draw_body() -> void:
 			"RUSTRIG · CONTROLS (H to close; the game waits) · goal: follow the GOAL line east; the road never ends",
 			"Drive:    A/D throttle · mouse aims the guns, LMB fires · ↑/↓ shift gear (manual gearbox) · ←/→ LO/HI range, or R (low pulls through sand, mud, snow) · SPACE brake · W/S tilt · SHIFT thrusters · V rotors · 1-4 pistons and joints · mouse wheel zoom",
 			"Tools:    F drill arm · T or middle mouse winch at the cursor (G next winch) · L latch a load / dock a parked section",
-			"          X lay or fold a bridge · M mine · Y smoke · I lights · PAGE DOWN/UP flood/blow ballast tanks",
+			"          X lay or fold a bridge · M mine · Y smoke · I lights · TAB road log (map, pins) · PAGE DOWN/UP flood/blow ballast tanks",
 			"Rescue:   BACKSPACE recover upright · HOME tow to camp · END anchors · DELETE fire decouplers",
 			"On foot:  E get out / board · A/D walk · SPACE jump · hold W against the rig to climb it · B build · LMB dig · RMB place dirt",
 			"          hold F at a wreck to salvage (or a tree to chop) · 1 pickaxe, 2 rifle · G throw a charge",
@@ -520,7 +520,7 @@ func _draw_body() -> void:
 			"          break a raider siege of a city and it rewards you, and trades with you at a friend's prices",
 			"The road: mud, snow, sand and tar sink tyres (balloon wheels float, spiked tyres grip ice) · heavy rigs crack lake ice",
 			"          dug walls slump · buried stashes lie in caves (dig, or radar) · rain soaks the ground · fog hides what's near",
-			"          thunderstorms strike tall rigs · raiders and wolf packs prowl at night · the land behind you is lawless",
+			"          thunderstorms strike tall rigs · raiders and wolf packs prowl at night · / or TURN turns the rig round to drive back",
 			"Game:     ESC menu and settings (volume too) · F5 save · F9 load · P pause",
 		]
 		# fit the window: long lines wrap inside the panel (they ran off its edge at 1280 wide)
@@ -698,7 +698,65 @@ func _minimap(size: Vector2) -> void:
 	var ds: Dictionary = m.sim.drone_state()
 	if not ds.is_empty():
 		draw_rect(Rect2(MX.call(ds.pos.x) - 2, MY.call(ds.pos.y) - 2, 4, 4), Color("d9a520"))
+	if m.get("road_map") != null:
+		_strip_memory(m.road_map, font, ref, x0, x1, mx, my, mw, mh, MX, MY, seen)
 	draw_rect(Rect2(MX.call(ref.x) - 3, MY.call(ref.y) - 3, 6, 6), Color("f2e6d0"))
+
+## the map's memory on the strip: places seen before (faded, once out of sight), the lands in a band along the bottom
+## with the next one named, your pins, and where the diesel runs out
+func _strip_memory(rm, font: Font, ref: Vector2, x0: float, x1: float, mx: float, my: float, mw: float, mh: float, MX: Callable, MY: Callable, seen: Callable) -> void:
+	var m = main_ref
+	for e in rm.seen.values():
+		var ex: float = float(e.x)
+		if String(e.k) == "fork" and ex >= x0 and ex <= x1:   # junctions: a signpost, always
+			var fp := Vector2(MX.call(ex), MY.call(m.sim.surface_height(ex)))
+			draw_line(fp, fp + Vector2(0, -9), RoadMap.KIND_COL.fork, 1.5)
+			draw_line(fp + Vector2(0, -5), fp + Vector2(-4, -10), RoadMap.KIND_COL.fork, 1.5)
+			draw_line(fp + Vector2(0, -5), fp + Vector2(4, -10), RoadMap.KIND_COL.fork, 1.5)
+			continue
+		if ex < x0 or ex > x1 or seen.call(ex) or String(e.k) in ["post", "camp", "city", "site"]:
+			continue   # in sight, the live marks above show it; traders and landmarks are always drawn
+		var c: Color = RoadMap.KIND_COL.get(String(e.k), Color.WHITE)
+		draw_rect(Rect2(MX.call(ex) - 2, MY.call(m.sim.surface_height(ex)) - 4, 4, 4), Color(c, 0.4))
+	# the lands: a band along the strip's foot, dark where nothing is known
+	var step: float = RoadMap.LAND_STEP
+	var lx: float = floor(x0 / step) * step
+	while lx < x1:
+		var a: float = clampf(MX.call(lx), mx, mx + mw)
+		var b: float = clampf(MX.call(lx + step), mx, mx + mw)
+		var l: String = rm.land_at(lx + step * 0.5)
+		if b > a and l != "" and rm.known(lx + step * 0.5):
+			draw_rect(Rect2(a, my + mh - 4, b - a, 4), Color(RoadMap.LAND_COL.get(l, Color.GRAY).lightened(0.15), 0.95))
+		lx += step
+	var nl: Array = rm.next_land(ref.x)
+	if not nl.is_empty() and float(nl[0]) - ref.x < 6000.0:
+		var nm: String = String(m.LANDS[nl[1]][0]).capitalize() if m.LANDS.has(nl[1]) else String(nl[1])
+		draw_string_outline(font, Vector2(mx + 190, my + 12), "next: %s in %.1f km" % [nm, (float(nl[0]) - ref.x) / 1000.0], HORIZONTAL_ALIGNMENT_LEFT, 200, 11, 3, Color(0, 0, 0, 0.8))
+		draw_string(font, Vector2(mx + 190, my + 12), "next: %s in %.1f km" % [nm, (float(nl[0]) - ref.x) / 1000.0], HORIZONTAL_ALIGNMENT_LEFT, 200, 11, Color(RoadMap.LAND_COL.get(nl[1], Color.GRAY)).lightened(0.3))
+	# pins: on the strip, or the nearest one ahead at its edge
+	var ahead := {}
+	for p in rm.pins:
+		var px: float = float(p.x)
+		if px >= x0 and px <= x1:
+			var sx: float = MX.call(px)
+			var sy: float = MY.call(m.sim.surface_height(px))
+			draw_line(Vector2(sx, sy), Vector2(sx, sy - 12), RoadMap.PIN_COL, 1.5)
+			draw_colored_polygon(PackedVector2Array([Vector2(sx, sy - 12), Vector2(sx + 6, sy - 10), Vector2(sx, sy - 8)]), RoadMap.PIN_COL)
+		elif px > x1 and (ahead.is_empty() or px < float(ahead.x)):
+			ahead = p
+	if not ahead.is_empty():
+		draw_string(font, Vector2(mx + mw - 160, my + 12), "%s %.1f km ▸" % [String(ahead.note), (float(ahead.x) - ref.x) / 1000.0], HORIZONTAL_ALIGNMENT_RIGHT, 156, 11, RoadMap.PIN_COL)
+	# the fuel range
+	var fr: float = rm.fuel_range()
+	var fx: float = ref.x + fr
+	var low: bool = fr < 1500.0
+	if fx <= x1:
+		var sx: float = MX.call(fx)
+		draw_line(Vector2(sx, my + 2), Vector2(sx, my + mh - 4), Color(RoadMap.FUEL_COL, 0.85), 2.0)
+		draw_string(font, Vector2(sx + 3, my + 22), "fuel", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, RoadMap.FUEL_COL)
+	var ft := "fuel ~%.1f km%s · Tab: map" % [fr / 1000.0, " LOW" if low else ""]
+	draw_string_outline(font, Vector2(mx + 4, my + 12), ft, HORIZONTAL_ALIGNMENT_LEFT, 180, 11, 3, Color(0, 0, 0, 0.8))
+	draw_string(font, Vector2(mx + 4, my + 12), ft, HORIZONTAL_ALIGNMENT_LEFT, 180, 11, RoadMap.FUEL_COL if low else Color(0.85, 0.8, 0.7, 0.8))
 
 ## what the rig is standing on: the material just under the ground surface at its centre
 static func _ground_here(main, pos: Vector2) -> String:

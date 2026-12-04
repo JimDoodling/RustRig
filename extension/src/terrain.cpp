@@ -333,6 +333,12 @@ struct Terrain::Column {
 float Terrain::hcol(int gx) const {
 	auto it = hcache_.find(gx); if (it != hcache_.end()) return it->second;
 	float x = cx_of(gx), h = raw_surface(x) + gate_offset(x);
+	float gw = grades_.empty() ? 0.f : grade_at(x);
+	if (gw > 0.f) {
+		float avg = 0.f;   // the ground's running average over 64 m: hills cut down, hollows filled, the line kept
+		for (int k = -4; k <= 4; k++) avg += raw_surface(x + k * 8.f);
+		h += (avg / 9.f - raw_surface(x)) * gw * .9f;
+	}
 	if (hcache_.size() > 400000) hcache_.clear();
 	return hcache_[gx] = h;
 }
@@ -413,6 +419,17 @@ void Terrain::load_chunk_bytes(int cx, const uint8_t *data, size_t n) {
 	c.touched = true; c.visual_dirty = true; c.body_dirty = true;
 	auto it = chunks_.find(cx - 1); if (it != chunks_.end()) it->second.visual_dirty = true;
 	flood_from((cx + .5f) * CW * CELL);
+}
+void Terrain::add_grade(float x0, float x1) { grades_.push_back({x0, x1}); regen_range(x0 - 4, x1 + 4); }
+void Terrain::clear_grades() { if (grades_.empty()) return; float a = 1e30f, b = -1e30f; for (auto &g : grades_) { a = std::min(a, g.x0); b = std::max(b, g.x1); } grades_.clear(); regen_range(a - 4, b + 4); }
+float Terrain::grade_at(float x) const {
+	float w = 0.f;
+	for (const Grade &g : grades_) {
+		if (x < g.x0 || x > g.x1) continue;
+		w = std::max(w, (float)(sm(sat((x - g.x0) / 40.0)) * sm(sat((g.x1 - x) / 40.0))));
+	}
+	if (w > 0.f) w *= (float)sat(lake_dist(x, 30.f) / 30.f);   // no road across a lake: the water keeps its basin
+	return w;
 }
 void Terrain::add_gate(float x, float H) { gates_.push_back({x, H}); regen_range(x - 4, x + 71); }
 void Terrain::add_cavity(float x, float cy, float rx, float ry) { cavities_.push_back({x, cy, rx, ry}); regen_range(x - rx * 1.3f, x + rx * 1.3f); }
@@ -571,7 +588,7 @@ void Terrain::gen_cell_col(const Column &col, int gy, uint8_t &m, uint8_t &dn) c
 void Terrain::init(b2WorldId world, int seed) { world_ = world; seed_ = seed; g_seed_off = (seed % 100003) * 0.731; clear(); }
 void Terrain::clear() {
 	for (auto &kv : chunks_) if (kv.second.has_body && b2Body_IsValid(kv.second.body)) b2DestroyBody(kv.second.body);
-	chunks_.clear(); damage_.clear(); ruts_.clear(); scorch_.clear(); gates_.clear(); cavities_.clear(); hcache_.clear(); tcache_.clear(); lakes_.clear(); settle_.clear(); flood_pending_.clear();
+	chunks_.clear(); damage_.clear(); ruts_.clear(); scorch_.clear(); gates_.clear(); grades_.clear(); cavities_.clear(); hcache_.clear(); tcache_.clear(); lakes_.clear(); settle_.clear(); flood_pending_.clear();
 }
 
 void Terrain::gen_chunk(Chunk &c) {

@@ -20,6 +20,7 @@ const ACTIONS := [
 	["dump", "Cargo", KEY_J], ["trade", "Trade", KEY_N], ["command", "Command mode", KEY_Z], ["help", "Help", KEY_H],
 	["rotate", "Rotate part / low range", KEY_R], ["park", "Parking brake", KEY_PERIOD],
 	["layer_up", "Bump part forward", KEY_BRACKETRIGHT], ["layer_down", "Bump part back", KEY_BRACKETLEFT],
+	["map", "Road log (map)", KEY_TAB], ["turn", "Turn the rig round", KEY_SLASH],
 ]
 ## actions only a pad needs (the keyboard has a mouse and Esc): [id, label, what it does]
 const PAD_ONLY := [["fire", "Fire / place (left click)", "mouse_l"], ["alt", "Remove / alt (right click)", "mouse_r"],

@@ -89,7 +89,7 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	HudSkin.panel(self, Rect2(Vector2.ZERO, size), 6.0)   # compact: a thin frame keeps clear of the readouts
 	var st: Dictionary = main.sim.vehicle_state()
-	var rev: bool = not st.is_empty() and float(st.get("vel", Vector2.ZERO).x) < -0.3 and Input.is_key_pressed(main.keys.key_for(KEY_A))
+	var rev: bool = not st.is_empty() and float(st.get("vel", Vector2.ZERO).x) * main.facing < -0.3 and Input.is_key_pressed(main.keys.key_for(KEY_A if main.facing > 0.0 else KEY_D))   # backing up: away from the rig's front
 	var g: String = "R" if rev else str(int(gs.get("gear", 1)))
 	draw_string(font, Vector2(10, 44), g, HORIZONTAL_ALIGNMENT_LEFT, -1, 38, AMBER if not gs.get("shifting", false) else DIM)
 	draw_string(font, Vector2(42, 22), "GEAR %d/%d · %s" % [int(gs.get("gear", 1)), int(gs.get("gears", 4)), "LO" if gs.get("low", false) else "HI"], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, TEXT)

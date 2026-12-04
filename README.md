@@ -20,13 +20,22 @@ Side-scrolling vehicle construction, mining and industry game, in an infinite pr
 
 ## Playing
 
-Build a rig from scrap and drive it east along the Ironroad, which never ends: the land is generated as you go, and
-the land far behind you is forgotten. The **Road Log** (the goal line under the map strip) leads the way. Its opening
+Build a rig from scrap and drive it east along the Ironroad, which never ends: the land is generated as you go. You
+can always go back: the **TURN** button (or /) turns the rig round to face west, and it drives there in its forward
+gears. Wrecks and trees you passed are still there when you return, though raiders pick over the old ground. The **Road Log** (the goal line under the map strip) leads the way. Its opening
 chain of 20 goals teaches the game: drive, salvage, mine, build a workbench, research, add parts, beat raiders and
 outposts, float on a lake, send out a drone, and push on to the old rail terminus at 20 km. Each goal pays materials into
 cargo and shows a hint as it opens. Past the terminus the end-game goals open (a mobile base, trading, beasts,
 fortresses, a raider Titan), a marker every 5 km pays out, and the road, its raiders and its beasts keep getting
 harder for as far as you can drive. A signpost stands every kilometre.
+
+**The map.** The strip at the top shows what you can see now, the land band along its foot, your pins, the next land
+and how far your diesel will take you. **Tab** opens the road log: a zoomable side-on map of the whole road so far.
+It remembers every trading post, camp, city, raider camp, wreck, lake and landmark you have seen. Click it to drop a
+pin, and right-click a pin to lift it. Traders sell survey charts (30 scrap) that show the next 3 km before you drive
+them, and some wrecks hold one. Every new kilometre east pays a small milestone bag, and every fifth pays a bigger one.
+Every few km **the road forks**. The old highway is graded flat and easy on fuel, but a raider band works it. The back
+trail is rough country, with a salvage cache where the roads meet again.
 
 The game starts on a title screen (Continue, New game, Settings, Controls, Quit). It saves on quit, autosaves while
 you drive, and loads your last save when it starts. Esc pauses and opens Settings, which covers window, frame cap,

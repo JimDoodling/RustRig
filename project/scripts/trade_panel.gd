@@ -84,6 +84,8 @@ func _act(action: String, arg) -> void:
 			main.hud.toast(main.city.refuel())
 		"rumour":
 			main.roadside.head_there(int(arg))
+		"chart":
+			main.road_map.buy_chart(float(main.ref_pos.x))
 	queue_redraw()
 
 ## the salvaged parts you carry, grouped: [[id, count]]
@@ -123,6 +125,8 @@ func _draw() -> void:
 		"city": "You have %d scrap metal · the biggest market on the road: rare parts, the best prices for salvage, repairs and fuel" % scrap}.get(tr.kind, "You have %d scrap metal · a caravan sells better gear but moves on" % scrap)
 	draw_string(font, Vector2(16, 50), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 360, 13, DIM)
 	_button(Rect2(size.x - 100, 12, 84, 28), "Close", "close", null)
+	if tr.kind != "market":   # every trader on the road sells survey charts of the way east
+		_button(Rect2(size.x - 486, 12, 148, 28), "Survey chart  %d" % RoadMap.CHART_PRICE, "chart", null)
 	# the bounty line: what this trader wants done, or the one you hold
 	var by: float = size.y - 44.0
 	draw_rect(Rect2(12, by - 6, size.x - 24, 36), Color(0.14, 0.11, 0.08, 0.9))

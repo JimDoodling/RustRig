@@ -402,6 +402,12 @@ func _ready() -> void:
 	susp_widget = preload("res://scripts/suspension_widget.gd").new()
 	susp_widget.main = self
 	hud_layer.add_child(susp_widget)
+	road_map = RoadMap.new()
+	road_map.main = self
+	hud_layer.add_child(road_map)   # the road log (Tab): everything you have seen, the fuel range, pins and charts
+	fork_card = ForkCard.new()
+	fork_card.main = self
+	hud_layer.add_child(fork_card)   # coming up to a fork: which way
 	esc_menu = EscMenu.new()
 	esc_menu.main = self
 	hud_layer.add_child(esc_menu)   # last, so it draws over everything
@@ -432,7 +438,7 @@ func _process(delta: float) -> void:
 		_autosave_t += delta
 		if _autosave_t >= AUTOSAVE_S:
 			save_game(true)
-	if paused or help_open:
+	if paused or help_open or road_map.visible:
 		delta = 0.0   # the controls sheet pauses the game while it is up
 	frame_count += 1
 	sim_time += delta
@@ -496,6 +502,7 @@ func _process(delta: float) -> void:
 	_welder_tick(delta)
 	if not autotest:
 		road_log.tick(delta)
+	road_map.tick(delta)
 	var flap: float = clampf(logic.out("flap"), -1.0, 1.0) if logic.drives("flap") else (tilt if mode == "drive" else 0.0)
 	var gyro_on: bool = logic.out("gyro") > 0.5 if logic.drives("gyro") else true
 	sim.set_flight(flap, gyro_on, 0.0)
@@ -705,7 +712,7 @@ func _input(event: InputEvent) -> void:
 
 ## the world holds still: paused (P) or the controls sheet open
 func is_frozen() -> bool:
-	return paused or help_open
+	return paused or help_open or (road_map != null and road_map.visible)
 
 func world_held(button: int) -> bool:
 	return _world_press.has(button) and Input.is_mouse_button_pressed(button)
@@ -973,12 +980,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_Y:
 				if mode == "drive":
 					pop_smoke()
+			KEY_SLASH:
+				hud.toast(TurnAround.run(self))
 			KEY_X:
 				if mode == "drive":
 					toggle_bridge()
 				elif mode == "foot":
 					toggle_hide()
 			KEY_TAB:
+				if mode == "drive" or mode == "foot":
+					road_map.toggle()
+					return
 				if mode == "build":
 					# All, then each category, then back to All
 					var nc: int = (-1 if build_all else build_cat) + (-1 if event.shift_pressed else 1)
@@ -1620,12 +1632,14 @@ var _cull_t := 0.0
 func cull_behind() -> int:
 	if frontier == null or sim == null:
 		return 0
-	var cut: float = frontier.line() - Frontier.CULL_M
+	# far behind the frontier and far behind the rig (a return trip keeps the land round it)
+	var cut: float = minf(frontier.line(), ref_pos.x) - Frontier.CULL_M
 	if cut <= 0.0:
 		return 0
 	var n: int = int(sim.forget_terrain_before(cut))
 	var keep := func(e) -> bool: return float(e.x) >= cut
 	var w0: int = wrecks.list.size()
+	wrecks.shelve(wrecks.list.filter(func(e): return not keep.call(e)))   # set aside, not lost: back when you return
 	wrecks.list = wrecks.list.filter(keep)
 	var g0: int = gates.size()
 	gates = gates.filter(keep)
@@ -1900,11 +1914,11 @@ func save_game(auto := false) -> void:
 		"version": SAVE_VERSION, "seed": world_seed, "parts": ps, "pos": st.pos, "angle": st.angle,
 		"cargo": econ.cargo, "weightless": econ.weightless, "cargo_grid": inventory.to_save(), "pack": econ.pack, "fuel": econ.fuel, "stock": econ.stock,
 		"tool": [tool_tier, tool_power, tool_name], "drone": [drone_tier, drone_power, drone.batt],
-		"wrecks": wrecks.to_save(), "wreck_next_x": wrecks.next_x, "stash_next_x": wrecks.stash_next_x, "pileup_next_x": wrecks.pileup_next_x, "pileups": wrecks.pileups, "gates": gates, "gate_next_x": gate_next_x,
+		"wrecks": wrecks.to_save(), "wreck_archive": wrecks.archive, "wreck_next_x": wrecks.next_x, "stash_next_x": wrecks.stash_next_x, "pileup_next_x": wrecks.pileup_next_x, "pileups": wrecks.pileups, "gates": gates, "gate_next_x": gate_next_x,
 		"outposts": outs, "bands": bands, "band_next_x": combat.band_next_x, "allies": allies, "revenge_t": combat.revenge_t, "enc_t": combat._enc_t,
 		"terrain": sim.export_terrain(), "terrain_gen": TERRAIN_GEN, "player_hp": player_hp,
 		"research": research.to_save(), "camp": _camp_for_save(),
-		"bridges": bridges.map(func(br): return {"part": br.part, "t": br.t, "a": br.a, "b": br.b}), "lost_parts": lost_parts, "road_log": road_log.to_save(), "warlords": combat.warlords_spawned.keys(), "trade": trade.to_save(), "story": story.to_save(), "cities": city.to_save(), "roadside": roadside.to_save(), "hitch": hitch.to_save(), "ballast": ballast, "suspension": suspension, "drivetrain": drivetrain, "welds": welds, "last_rig": last_rig, "ng_level": ng_level,
+		"bridges": bridges.map(func(br): return {"part": br.part, "t": br.t, "a": br.a, "b": br.b}), "lost_parts": lost_parts, "road_log": road_log.to_save(), "road_map": road_map.to_save(), "facing": facing, "warlords": combat.warlords_spawned.keys(), "trade": trade.to_save(), "story": story.to_save(), "cities": city.to_save(), "roadside": roadside.to_save(), "hitch": hitch.to_save(), "ballast": ballast, "suspension": suspension, "drivetrain": drivetrain, "welds": welds, "last_rig": last_rig, "ng_level": ng_level,
 	}
 	# write a temp file and swap it in, so a crash mid-save never leaves a broken save behind
 	var tmp := save_path + ".tmp"
@@ -2023,6 +2037,8 @@ func load_game() -> bool:
 	gate_next_x = data.gate_next_x
 	for g in gates:
 		sim.add_gate(g.x, g.h)
+	road_map.from_save(data.get("road_map", {}))
+	road_map.apply_grades()   # the highways you took, before the dug chunks go back over them
 	combat.drones.clear()
 	combat.raiders.clear()
 	combat.bullets.clear()
@@ -2052,6 +2068,7 @@ func load_game() -> bool:
 	else:
 		hud.toast("This save predates the new world generator: your rig and progress carry over onto fresh terrain.", 8.0)
 	wrecks.list = data.wrecks
+	wrecks.archive = data.get("wreck_archive", {})
 	wrecks.next_x = data.wreck_next_x
 	wrecks.stash_next_x = float(data.get("stash_next_x", wrecks.next_x))
 	wrecks.pileup_next_x = float(data.get("pileup_next_x", maxf(900.0, wrecks.next_x)))
@@ -2109,6 +2126,8 @@ func load_game() -> bool:
 		bridges.append(q)
 	mode = "drive"
 	econ.update_stats(working_parts())
+	facing = float(data.get("facing", 1.0))
+	sim.set_facing(facing)
 	sim.build_vehicle(_sim_parts(), data.pos, data.angle)
 	hud.toast("Game loaded")
 	return true
@@ -2372,6 +2391,8 @@ func _salvage_tick(dt: float, holding: bool) -> void:
 		part_found(String(it.t), int(it.get("stars", 1)))
 	if not Wrecks.has_loot(w):
 		hud.toast("Wreck stripped")
+		if w.kind in ["field", "raider", "outpost", "cache", "warlord"]:
+			road_map.wreck_chart(w)
 
 ## leave exactly n of item k on the ground behind the rig, as a pile (the cargo grid's DUMP)
 func dump_n(k: String, n: int) -> void:
@@ -3946,6 +3967,10 @@ var gear_panel: GearPanel
 var weapon_panel: WeaponPanel
 var dash_gauges: DashGauges   # the dash's gauge pod, bottom left
 var dash_controls: DashControls   # the dash's control panel, bottom right
+var road_map: RoadMap   # the road log (Tab) and the map's memory
+var fork_card: ForkCard   # the junction card
+var forks_in_test := false   # tests: junctions ask and lock as in play
+var facing := 1.0   # +1 the rig faces east as built, -1 turned round to face west (TurnAround)
 var _build_from_foot := false   # build mode was opened on foot (B), so leaving it goes back on foot
 
 ## driving into a new land (biome) on the frontier: its name and a line about it, as a banner. Biomes run about five
@@ -4113,6 +4138,8 @@ func dev_world(seed: int) -> void:
 ## New Game+: a new world (another seed) and a fresh road log, keeping everything researched and the rig as built;
 ## raiders, drones, outposts and warlords are tougher by half per level
 func new_game_plus() -> void:
+	facing = 1.0
+	sim.set_facing(1.0)
 	var ps := []
 	for p in parts:
 		var q: Dictionary = p.duplicate()

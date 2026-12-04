@@ -762,9 +762,11 @@ void IronSim::vehicle_substep(float dt) {
 	const float IDLE = clampf_(DRV_IDLE, .05f, .9f);
 	if (gear_ < 1 || gear_ > G) gear_ = std::max(1, std::min(G, gear_));
 	const float top = gears_.back() * fd_;
-	const float ratio = (throttle_ < 0 ? rev_ratio_ : gears_[gear_ - 1]) * fd_;
+	// the throttle as the gearbox sees it: toward the rig's front is forward (a turned-round rig drives west in its gears)
+	const float thr_f = throttle_ * facing_;
+	const float ratio = (thr_f < 0 ? rev_ratio_ : gears_[gear_ - 1]) * fd_;
 	// reverse pulls with its own (low) ratio but runs as fast as 2nd gear: backing up shouldn't be a crawl
-	const float spd_ratio = throttle_ < 0 ? std::min(ratio, gears_[std::min(1, G - 1)] * fd_) : ratio;
+	const float spd_ratio = thr_f < 0 ? std::min(ratio, gears_[std::min(1, G - 1)] * fd_) : ratio;
 	const float vgear = vmax * REF_TOTAL / top * (top / spd_ratio) * range_spd;   // road speed at redline in this gear and range
 	float wspd = 0, wdir = 0; int nw = 0;
 	const float tdir = throttle_ < 0 ? -1.f : 1.f;
@@ -790,16 +792,16 @@ void IronSim::vehicle_substep(float dt) {
 	const bool slipping = wspd > gspd * DRV_SLIP + .6f || slip_avg_ > .25f;   // the driven tyres' slip ratio (last step) over 0.25
 	live_slip_ = wspd - gspd;                    // spinning, not the usual give of sand or mud
 	// climbing hard: nose up a steep grade under full throttle with the revs sagging: the automatic drops a gear early
-	const bool climbing = throttle_ > .8f && fwd.y * (fwd.x >= 0 ? 1.f : -1.f) > .3f && gfrac < DRV_DOWN * 1.6f;
+	const bool climbing = thr_f > .8f && fwd.y * (fwd.x >= 0 ? 1.f : -1.f) * tdir > .3f && gfrac < DRV_DOWN * 1.6f;
 	if (gear_hold_ > 0) gear_hold_ -= dt;
 	if (shift_t_ > 0) shift_t_ -= dt;
-	else if (gear_auto_ && throttle_ >= 0 && gear_hold_ <= 0) {
+	else if (gear_auto_ && thr_f >= 0 && gear_hold_ <= 0) {
 		// nose up a grade, it holds its gear until it's really wound out (no hunting 1-2-1 on a climb, each shift a
 		// gap in the drive), and in LOW on a grade it doesn't upshift at all: that's what LOW is for
 		const bool uphill = fwd.y * (fwd.x >= 0 ? 1.f : -1.f) * tdir > .12f;
 		const float up_at = uphill ? (DRV_LOW ? 9.f : .97f) : DRV_UP;
 		if (gfrac > up_at && !slipping && gear_ < G) { gear_++; shift_t_ = shift_time_; gear_hold_ = DRV_HOLD_UP; }
-		else if (gfrac < .05f && throttle_ > .5f && gear_ > 1) { gear_ = 1; shift_t_ = shift_time_ * .85f; gear_hold_ = DRV_HOLD_DOWN; }   // stalled or rolling back: straight to 1st
+		else if (gfrac < .05f && thr_f > .5f && gear_ > 1) { gear_ = 1; shift_t_ = shift_time_ * .85f; gear_hold_ = DRV_HOLD_DOWN; }   // stalled or rolling back: straight to 1st
 		else if ((gfrac < DRV_DOWN || climbing) && gear_ > 1) { gear_--; shift_t_ = shift_time_ * .85f; gear_hold_ = DRV_HOLD_DOWN; }
 	}
 	const float rf = clampf_(frac, IDLE, 1.f);
@@ -807,17 +809,18 @@ void IronSim::vehicle_substep(float dt) {
 	const float pu = clampf_((peak_at_ - IDLE) / (1.f - IDLE), .1f, .9f), uu = (rf - IDLE) / (1.f - IDLE);
 	const float su = uu < pu ? .5f * uu / pu : .5f + .5f * (uu - pu) / (1.f - pu);
 	float curve = (1.f - DRV_CURVE) + DRV_CURVE * std::sin((float)M_PI * su);
-	if (frac < IDLE && throttle_ >= 0 && gear_ > 1) curve *= DRV_LUG + (1.f - DRV_LUG) * frac / IDLE;                     // lugging: too high a gear for the speed
+	if (frac < IDLE && thr_f >= 0 && gear_ > 1) curve *= DRV_LUG + (1.f - DRV_LUG) * frac / IDLE;                     // lugging: too high a gear for the speed
 	if (frac > DRV_LIMIT) curve *= clampf_(1.f - (frac - DRV_LIMIT) / std::max(.01f, DRV_LIMIT_W), 0.f, 1.f);         // rev limiter: eases off over the top 20%, so a wheel that spins past redline (low range, 1st) doesn't drop to nothing
 	const float gearbox = ratio / REF_TOTAL * curve * (shift_t_ > 0 ? .15f : 1.f);
 	wheel_torque_ = (throttle_ != 0 && torque_ > 0 && !brake_) ? std::fabs(throttle_) * torque_ * TUNE_TORQUE * gearbox * wheelie * range_tq : 0.f;
 	float slip_sum = 0, grip_sum = 0; int slip_n = 0; int surf_count[6] = {0, 0, 0, 0, 0, 0};
 	float wxm = 0; for (auto &w : wheels_) wxm += parts_[w.part].lx; wxm /= n;
 	// only the wheels the player connected to the driveline take the drive (the rest roll free); of those, 2WD drives the rear ones
-	int nd = 0, ndr = 0; for (auto &w : wheels_) { if (parts_[w.part].nodrive) continue; ndr++; if (DRV_AWD || parts_[w.part].lx < wxm - 1e-3f) nd++; }
+	// (the rear: behind the wheels' middle, the rig's back, which is +x once it has been turned round)
+	int nd = 0, ndr = 0; for (auto &w : wheels_) { if (parts_[w.part].nodrive) continue; ndr++; if (DRV_AWD || parts_[w.part].lx * facing_ < wxm * facing_ - 1e-3f) nd++; }
 	const bool all_driven = nd == 0 || nd == ndr; if (all_driven) nd = std::max(1, ndr);
 	for (auto &w : wheels_) {
-		const bool driven = !parts_[w.part].nodrive && (all_driven || DRV_AWD || parts_[w.part].lx < wxm - 1e-3f);
+		const bool driven = !parts_[w.part].nodrive && (all_driven || DRV_AWD || parts_[w.part].lx * facing_ < wxm * facing_ - 1e-3f);
 		if (brake_) { b2WheelJoint_SetMotorSpeed(w.joint, 0); b2WheelJoint_SetMaxMotorTorque(w.joint, torque_ / n * 1.5f + 300); }
 		else if (throttle_ != 0 && torque_ > 0 && !driven) { b2WheelJoint_SetMotorSpeed(w.joint, 0); b2WheelJoint_SetMaxMotorTorque(w.joint, 2.f); }   // rolls free
 		else if (throttle_ != 0 && torque_ > 0) {
@@ -1458,6 +1461,11 @@ void IronSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("raider_states"), &IronSim::raider_states);
 	ClassDB::bind_method(D_METHOD("explode", "at", "radius", "impulse"), &IronSim::explode);
 	ClassDB::bind_method(D_METHOD("add_gate", "x", "height"), &IronSim::add_gate);
+	ClassDB::bind_method(D_METHOD("add_grade", "x0", "x1"), &IronSim::add_grade);
+	ClassDB::bind_method(D_METHOD("clear_grades"), &IronSim::clear_grades);
+	ClassDB::bind_method(D_METHOD("set_facing", "f"), &IronSim::set_facing);
+	ClassDB::bind_method(D_METHOD("get_facing"), &IronSim::get_facing);
+	ClassDB::bind_method(D_METHOD("grade_at", "x"), &IronSim::grade_at);
 	ClassDB::bind_method(D_METHOD("add_cavity", "center", "radii"), &IronSim::add_cavity);
 	ClassDB::bind_method(D_METHOD("base_surface_height", "x"), &IronSim::base_surface_height);
 	ClassDB::bind_method(D_METHOD("ground_material", "at"), &IronSim::ground_material);

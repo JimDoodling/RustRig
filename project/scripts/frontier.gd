@@ -1,8 +1,9 @@
 class_name Frontier
 extends Node2D
 ## The land you leave behind: the frontier is the farthest east the rig has been (Road Log max_x). From BEHIND_M
-## behind it the world fades into a dark haze (deepening over FADE_M), and the raiders and beasts that move in behind
-## you are many and mean (Combat reads danger()). Nothing pushes you on; going back just isn't wise.
+## behind it raiders and beasts pick over the land you've passed, so trouble comes more often there (Combat reads
+## danger()). You can always go back: turn the rig round (TURN) and drive to anything on the road log. The haze that
+## once hid the land behind is gone.
 
 const BEHIND_M := 250.0
 const FADE_M := 220.0
@@ -19,9 +20,10 @@ func danger(x: float) -> float:
 	return clampf((line() - BEHIND_M - x) / FADE_M, 0.0, 1.0)
 
 func _process(_dt: float) -> void:
-	queue_redraw()
+	pass   # (no haze: the land behind stays in view for return trips)
 
 func _draw() -> void:
+	return   # the haze is retired (kept below for reference)
 	if main == null or main.camera == null:
 		return
 	var x0: float = line() - BEHIND_M

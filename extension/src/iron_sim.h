@@ -124,6 +124,11 @@ public:
 	// a deployable bridge deck: a solid plank from a to b (it may slope)
 	int add_static_plank(godot::Vector2 a, godot::Vector2 b, float half_thick);
 	void add_gate(float x, float h) { terrain_.add_gate(x, h); }
+	void add_grade(float x0, float x1) { terrain_.add_grade(x0, x1); }
+	void clear_grades() { terrain_.clear_grades(); }
+	void set_facing(float f) { facing_ = f < 0 ? -1.f : 1.f; }
+	float get_facing() const { return facing_; }
+	float grade_at(float x) const { return terrain_.grade_at(x); }
 	void add_cavity(godot::Vector2 c, godot::Vector2 r) { terrain_.add_cavity(c.x, c.y, r.x, r.y); }
 	float base_surface_height(float x) const { return terrain_.base_surface(x); }
 	godot::String ground_material(godot::Vector2 at);
@@ -183,6 +188,7 @@ private:
 	float idle_rpm_ = 800, max_rpm_ = 2200, peak_at_ = .68f;
 	float wheel_torque_ = 0, slip_avg_ = 0, grip_avg_ = 0; int surf_now_ = -1;
 	int gear_ = 1; bool gear_auto_ = true; float shift_t_ = 0, rpm_frac_ = 0, gear_hold_ = 0;   // gear_hold_: the automatic keeps a gear this long after a shift
+	float facing_ = 1;   // +1 the rig faces east (its built front, +x), -1 it was turned round to face west
 	float torque_ = 0, throttle_ = 0, tilt_ = 0; bool brake_ = false, thrust_on_ = false, rotor_on_ = false;
 	godot::Array impacts_;
 	double accum_ = 0;

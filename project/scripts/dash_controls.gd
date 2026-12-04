@@ -150,7 +150,7 @@ func _draw_gear(font: Font, c: Vector2, gs: Dictionary, st: Dictionary) -> void:
 	_tex(GATE, gc, GATE_S)
 	var org: Vector2 = gc - GATE.get_size() * GATE_S * 0.5
 	var gears: int = int(gs.get("gears", 4))
-	var rev: bool = not st.is_empty() and float(st.get("vel", Vector2.ZERO).x) < -0.3 and Input.is_key_pressed(main.keys.key_for(KEY_A))
+	var rev: bool = not st.is_empty() and float(st.get("vel", Vector2.ZERO).x) * main.facing < -0.3 and Input.is_key_pressed(main.keys.key_for(KEY_A if main.facing > 0.0 else KEY_D))   # backing up: away from the rig's front
 	var g: int = 0 if rev else int(gs.get("gear", 1))
 	for k in gears + 1:
 		var sp: Vector2 = org + _slot(k) * GATE_S

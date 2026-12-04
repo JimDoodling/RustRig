@@ -95,6 +95,11 @@ public:
 	// terrain director: ridge walls of height H starting at x; hidden caverns carved into the rock
 	void add_gate(float x, float H);
 	void add_cavity(float x, float cy, float rx, float ry);
+	// a graded road (a fork's old highway): between x0 and x1 the ground is smoothed toward its own running average,
+	// cuts and fills easing in over the ends; lakes are left as they are
+	void add_grade(float x0, float x1);
+	void clear_grades();
+	float grade_at(float x) const;        // 0..1: how graded the ground at x is
 	float base_surface(float x) const { return raw_surface(x); }
 	int biome_of(float x) const;          // main biome at x
 	// lakes: smooth basins carved into the ground with a flat water surface; deterministic per seed
@@ -166,6 +171,8 @@ private:
 	std::vector<Gate> gates_;
 	std::vector<OreDef> ores_;
 	std::vector<Cavity> cavities_;
+	struct Grade { float x0, x1; };
+	std::vector<Grade> grades_;
 	float gate_offset(float x) const;
 	void regen_range(float x0, float x1);
 };

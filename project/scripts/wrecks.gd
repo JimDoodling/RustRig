@@ -65,6 +65,25 @@ const BIOME_LOOT := {"grassland": ["clay", "bauxite", "coal"], "jungle": ["latex
 const SALVAGE_TIME := 1.8
 
 var list: Array = []   # {x, y, kind, parts: [{t, stars}], mats: {}}
+## what lies far from the rig: wrecks and trees set aside (out of the per-frame lists) by 500 m stretch, and put back
+## when the rig comes within reach again, so a return trip finds the road as you left it
+const SHELF_M := 500.0
+var archive := {}      # int(x / SHELF_M) -> [entries]
+
+func shelve(entries: Array) -> void:
+	for e in entries:
+		var b: int = int(floor(float(e.x) / SHELF_M))
+		if not archive.has(b):
+			archive[b] = []
+		archive[b].append(e)
+
+func unshelve(x: float) -> void:
+	if archive.is_empty():
+		return
+	for b in range(int(floor((x - 700.0) / SHELF_M)), int(floor((x + 700.0) / SHELF_M)) + 1):
+		if archive.has(b):
+			list.append_array(archive[b])
+			archive.erase(b)
 var next_x := 60.0
 var sim: IronSim
 
@@ -140,6 +159,7 @@ func _cave_floor(x: float) -> float:
 ## procedural field wrecks ahead of the player, deterministic by position; trees in forest and jungle
 ## (wood, and latex sap from rubber trees: the catalog's "harvest" resources)
 func ensure(x: float) -> void:
+	unshelve(x)
 	while tree_next_x < x + 120.0:
 		var b: String = sim.biome_at(tree_next_x)
 		# trees root in soil or mud, not on bare rock, sand or snow
@@ -188,7 +208,9 @@ func ensure(x: float) -> void:
 	# far behind the road ahead, natural wrecks and trees are forgotten (scavengers): the list, walked by several
 	# per-frame loops, stays short however far the rig goes; the player's own piles, lost parts and parked sections stay
 	if list.size() > 150:
-		list = list.filter(func(w): return w.x > x - 1500.0 or w.kind in ["pile", "lost", "section"] or w.get("lid") != null or w.has("story"))
+		var near := func(w): return absf(float(w.x) - x) < 1500.0 or w.kind in ["pile", "lost", "section"] or w.get("lid") != null or w.has("story")
+		shelve(list.filter(func(w): return not near.call(w)))
+		list = list.filter(near)
 
 func add(x: float, kind: String, parts: Array, mats: Dictionary) -> Dictionary:
 	# merge into a nearby pile of the same kind so repeated dumps stack

@@ -33,6 +33,7 @@ const BUTTONS := [
 	["WINCH", KEY_T, "hook", "", ["drive"]],
 	["LIGHTS", KEY_I, "bulb", "lights_lit", []],
 	["RECOVER", KEY_BACKSPACE, "jack", "", ["drive"]],
+	["TURN", KEY_SLASH, "uturn", "", ["drive"]],
 	["TO CAMP", KEY_HOME, "tent", "", ["drive"]],
 	["ANCHOR", KEY_END, "anchor", "anchored", ["drive"]],
 	["SAVE", KEY_F5, "save", "", []],
@@ -196,6 +197,15 @@ func _icon(kind: String, c: Vector2, col: Color) -> void:
 	var lines := PackedVector2Array()
 	var dots: Array = []        # [centre, radius, filled]
 	match kind:
+		"uturn":   # a U-turn arrow: up one side, over the top, down the other to an arrowhead
+			var arc := PackedVector2Array()
+			for k in 9:
+				arc.append(c + Vector2(-5, -2) + Vector2.from_angle(PI + k * PI / 8.0) * 6.0)
+			lines.append_array([c + Vector2(-11, 10), c + Vector2(-11, -2)])
+			for k in 8:
+				lines.append_array([arc[k], arc[k + 1]])
+			lines.append_array([c + Vector2(1, -2), c + Vector2(1, 10), c + Vector2(1, 10), c + Vector2(-3, 5), c + Vector2(1, 10), c + Vector2(5, 5)])
+			lines.append_array([c + Vector2(6, 0), c + Vector2(12, 0), c + Vector2(12, 0), c + Vector2(9, -3), c + Vector2(12, 0), c + Vector2(9, 3)])
 		"hammer":
 			lines.append_array([c + Vector2(-9, 10), c + Vector2(4, -3)])
 			lines.append_array([c + Vector2(-2, -10), c + Vector2(10, 2), c + Vector2(-2, -10), c + Vector2(-6, -6), c + Vector2(10, 2), c + Vector2(6, 6)])
