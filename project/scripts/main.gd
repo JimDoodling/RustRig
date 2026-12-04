@@ -111,6 +111,9 @@ var anchored := false
 var paused := false
 var help_open := false
 var zoom := 1.0
+var build_zoom_mul := 1.0   # build mode: + / - zoom in and out from the framing that fits the rig
+var _build_light := 0.0     # 0..1: eases up in build mode, lighting the scene so the rig is easy to see
+const BUILD_ZOOM_MAX := 2.6
 const ARM_REACH := 2.4
 const SHAFT_MAX := 30.0
 var gates: Array = []
@@ -658,7 +661,8 @@ func _process(delta: float) -> void:
 	_cam_ref = lerpf(_cam_ref, vc, 1.0 - exp(-delta * 0.35))
 	cam_dy = clampf((vc - _cam_ref) * camera.zoom.y, -260.0, 260.0)
 	if not cmd_on:
-		camera.zoom = camera.zoom.lerp(Vector2(zoom, zoom), 0.15)
+		var want_zoom: float = _build_zoom() if mode == "build" else zoom
+		camera.zoom = camera.zoom.lerp(Vector2(want_zoom, want_zoom), 0.15)
 	var t_ter0 := Time.get_ticks_usec()
 	# generate one chunk of terrain ahead (and behind) per frame, so new chunks never arrive all at once
 	var vx: float = st.get("vel", Vector2.ZERO).x
@@ -795,6 +799,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			zoom = minf(1.6, zoom * 1.1)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			zoom = maxf(0.3, zoom / 1.1)   # far enough out to take in a mobile city
+	if event is InputEventKey and event.pressed and mode == "build" and not prod_open and event.keycode in [KEY_EQUAL, KEY_MINUS, KEY_KP_ADD, KEY_KP_SUBTRACT]:
+		var zin: bool = event.keycode in [KEY_EQUAL, KEY_KP_ADD]
+		build_zoom_mul = clampf(build_zoom_mul * (1.15 if zin else 1.0 / 1.15), 0.4, 3.0)
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if prod_open:
 			var ms := all_machines()
@@ -3063,6 +3071,19 @@ func _terrain_material(sprite: bool) -> ShaderMaterial:
 
 ## the shared dust-and-rust palette for everything metal (rigs, wrecks, raiders, build thumbnails)
 var _grade_mat: ShaderMaterial
+## build mode zoom: frame the rig (and a little room around it to build on) in the view above the parts panel,
+## never further out than the zoom you drive at; + / - zoom in and out from there
+func _build_zoom() -> float:
+	var vs: Vector2 = get_viewport().get_visible_rect().size
+	var avail_h: float = vs.y
+	if build_panel != null and build_panel.visible and build_panel.position.y > vs.y * 0.3:
+		avail_h = build_panel.position.y
+	var box: Rect2 = LooseParts.bounds(self).grow(1.5)
+	var w: float = maxf(box.size.x, 4.0) * PPM
+	var h: float = maxf(box.size.y, 3.0) * PPM
+	var fit: float = minf(vs.x * 0.85 / w, avail_h * 0.85 / h)
+	return clampf(maxf(fit, zoom) * build_zoom_mul, 0.3, BUILD_ZOOM_MAX)
+
 func grade_material() -> ShaderMaterial:
 	if _grade_mat == null:
 		_grade_mat = ShaderMaterial.new()
@@ -4220,9 +4241,17 @@ func _update_night(dt: float, vst: Dictionary) -> void:
 		_:
 			darkness = 0.5 - 0.5 * cos(day_t / NIGHT_CYCLE_S * TAU)   # starts at dusk, darkest half way round
 	canvas_mod.color = Color.WHITE.lerp(Color(0.42, 0.46, 0.62), darkness * 0.9)   # moonlit, not black: the rig stays readable
+	# build mode: work lights on. The scene eases up to a little brighter than full day, night or not, and the rust
+	# grade on the rig is eased back, so every part reads clearly while you build
+	_build_light = move_toward(_build_light, 1.0 if mode == "build" else 0.0, get_process_delta_time() * 3.0)   # real time: build mode freezes the clock
+	if _build_light > 0.0:
+		canvas_mod.color = canvas_mod.color.lerp(Color(1.18, 1.16, 1.12), _build_light)
+		grade_material().set_shader_parameter("strength", 1.0 - 0.6 * _build_light)
+	elif _grade_mat != null:
+		_grade_mat.set_shader_parameter("strength", 1.0)
 	if events != null and events.flash > 0.0:
 		canvas_mod.color = canvas_mod.color.lerp(Color(1.0, 1.0, 1.08), events.flash * 0.85)   # lightning lights up the world
-	sky.night = darkness
+	sky.night = darkness * (1.0 - _build_light)
 	var was := lights_lit
 	lights_lit = bool(_lights_user) if _lights_user != null else darkness > 0.4
 	if lights_lit and not was and _lights_user == null and (parts + welds).any(func(p): return Parts.def(p.t).role == "light"):
