@@ -54,7 +54,7 @@ const FAMILY_COLOR := {
 }
 const TIER_TINT := {1: Color("86684e"), 2: Color("76706a"), 3: Color("948e84"), 4: Color("4e4a46"), 5: Color("6e5a6a")}
 ## "painted" is the build-test tab: every part with painted art (Catalog art parts), whatever it does
-const CATEGORIES := ["structural", "mobility", "power", "industry", "storage", "tool", "weapon", "sensor_logic", "lights", "crew", "joint", "drone", "painted", "weld", "decor"]
+const CATEGORIES := ["structural", "mobility", "power", "industry", "storage", "tool", "weapon", "sensor_logic", "lights", "crew", "steering", "joint", "drone", "painted", "weld", "decor"]
 
 ## the Weld tab, weld parts: painted panels (doors, hoods, plates, signs, spikes, beams ...) that weld on anywhere over the rig,
 ## at any angle, off the grid, plus every weapon and light, which mount the same way and still work (guns aim and

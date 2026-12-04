@@ -442,8 +442,8 @@ func _process(delta: float) -> void:
 		_autosave_t += delta
 		if _autosave_t >= AUTOSAVE_S:
 			save_game(true)
-	if paused or help_open or road_map.visible:
-		delta = 0.0   # the controls sheet pauses the game while it is up
+	if is_frozen():
+		delta = 0.0   # the controls sheet, the map and build mode pause the game while they are up
 	frame_count += 1
 	sim_time += delta
 	_cull_t += delta
@@ -469,7 +469,7 @@ func _process(delta: float) -> void:
 			tilt = 0.0
 			brake = true
 			if frame_count % 150 == 0:
-				hud.toast("No steering: weld a steering wheel (or levers for tracks) onto the rig to drive it (B, Weld tab)", 4.0)
+				hud.toast("No steering: weld a steering wheel (or levers for tracks) onto the rig to drive it (B, Steering tab)", 4.0)
 		thrust = keys.held(KEY_SHIFT)
 	elif mode == "foot" and not cmd_on and hiding:
 		# crouched behind cover: still and out of sight; moving (A/D, Space) breaks cover
@@ -715,9 +715,10 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and not event.pressed:
 		_world_press.erase(event.button_index)
 
-## the world holds still: paused (P) or the controls sheet open
+## the world holds still: paused (P), the controls sheet or map open, or build mode (the rig on jack stands: raiders,
+## traffic and the clock wait while you build)
 func is_frozen() -> bool:
-	return paused or help_open or (road_map != null and road_map.visible)
+	return paused or help_open or (road_map != null and road_map.visible) or (mode == "build" and not testing)
 
 func world_held(button: int) -> bool:
 	return _world_press.has(button) and Input.is_mouse_button_pressed(button)
@@ -3156,6 +3157,8 @@ func _bl_key() -> int:
 ## part `t` is in build category `cat` (the old tab rules: Weld = weldable non-decor, Decor = seats and clutter,
 ## Painted = art parts, else its own family; weld-only parts only in Weld, Decor or Painted)
 func build_in_cat(t: String, d: Dictionary, cat: String) -> bool:
+	if cat == "steering":
+		return Parts.is_controls(t)   # every wheel and lever set, the one part a rig must have
 	if cat == "weld":
 		return Parts.weldable(t) and not Parts.is_decor(t)
 	if cat == "decor":
@@ -3237,7 +3240,7 @@ func _build_list_scan() -> Array:
 		out.sort_custom(func(a, b): return pk.call(a) < pk.call(b))
 		return out
 	# the Decor tab: seats first, then the clutter in sheet order; the Weld tab: steering first
-	if cat == "decor" or cat == "weld":
+	if cat == "decor" or cat == "weld" or cat == "steering":
 		var dk := func(t: String) -> Array:
 			var st: Dictionary = Parts.def(t).get("stats", {})
 			var n := t.get_slice("_", t.get_slice_count("_") - 1)
@@ -3400,7 +3403,7 @@ func free_place() -> bool:
 	var t := build_part()
 	if build_all:
 		return (dev_no_snap and not Parts.grid_only(t)) or Parts.is_decor(t) or Parts.weld_only(t) or (not snap_on and not Parts.grid_only(t))
-	return (dev_no_snap and not Parts.grid_only(t)) or Parts.CATEGORIES[build_cat] in ["weld", "decor"] or (not snap_on and not Parts.grid_only(build_part()))
+	return (dev_no_snap and not Parts.grid_only(t)) or Parts.CATEGORIES[build_cat] in ["weld", "decor", "steering"] or (not snap_on and not Parts.grid_only(build_part()))
 
 ## which free (weld) parts hold onto the rig: those touching a grid part (or a wheel where wheels go), then any
 ## touching one of those, and so on, so free parts can be built out from each other. {weld index: true}
@@ -3767,7 +3770,7 @@ func _lift_part_at_cursor() -> bool:
 		weld_angle = float(wd.get("a", 0.0))
 		weld_flip = bool(wd.get("flip", false))
 		weld_layer = int(wd.get("layer", 1))
-		_build_view_for(Parts.CATEGORIES.find("decor" if Parts.is_decor(String(wd.t)) else "weld"))
+		_build_view_for(Parts.CATEGORIES.find("decor" if Parts.is_decor(String(wd.t)) else ("steering" if Parts.is_controls(String(wd.t)) else "weld")))
 		var wl := build_list()
 		if wl.has(wd.t):
 			build_sel = wl.find(wd.t)
@@ -4914,7 +4917,7 @@ func _pick_sample() -> void:
 		var wk := _weld_at(local / PG)
 		if wk >= 0:
 			var wd: Dictionary = welds[wk]
-			_build_view_for(Parts.CATEGORIES.find("decor" if Parts.is_decor(String(wd.t)) else "weld"))
+			_build_view_for(Parts.CATEGORIES.find("decor" if Parts.is_decor(String(wd.t)) else ("steering" if Parts.is_controls(String(wd.t)) else "weld")))
 			var wl := build_list()
 			if wl.has(wd.t):
 				build_sel = wl.find(wd.t)

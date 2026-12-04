@@ -27,7 +27,7 @@ const TILE_GAP := 6.0
 const ARROW_W := 20.0
 const CFG := "user://build_panel.cfg"
 const LABELS := {"structural": "Structure", "mobility": "Mobility", "power": "Power", "industry": "Industry", "storage": "Storage", "tool": "Tools",
-	"weapon": "Weapons", "sensor_logic": "Logic", "lights": "Lights", "crew": "Crew", "joint": "Joints", "drone": "Drones", "painted": "Painted", "weld": "Weld", "decor": "Decor"}
+	"weapon": "Weapons", "sensor_logic": "Logic", "lights": "Lights", "crew": "Crew", "steering": "Steering", "joint": "Joints", "drone": "Drones", "painted": "Painted", "weld": "Weld", "decor": "Decor"}
 
 var main = null
 var scroll := 0               # index of the first visible tile
@@ -114,6 +114,10 @@ func _save_cfg() -> void:
 	cf.set_value("panel", "ready", _cfg_ready if _under_test() else main.build_ready)
 	cf.save(CFG)
 
+## the shortest the panel goes: one row of tiles
+func _min_h() -> float:
+	return tile_y + TILE_H + DETAIL_H
+
 func _default_h() -> float:
 	return tile_y + (TILE_H if big else 2.0 * TILE_H + TILE_GAP) + DETAIL_H
 
@@ -133,7 +137,7 @@ func _process(_dt: float) -> void:
 	pw = clampf(pw, MIN_W, maxf(MIN_W, vp.x - 8.0))
 	_layout()
 	var h := ph if ph > 0.0 else _default_h()
-	h = clampf(h, _default_h(), maxf(_default_h(), vp.y * 0.45))   # never so tall the rig can't sit clear of it
+	h = clampf(h, _min_h(), maxf(_default_h(), vp.y * 0.45))   # never so tall the rig can't sit clear of it
 	size = Vector2(pw, h)
 	if docked:
 		position = Vector2(floor((vp.x - pw) / 2.0), vp.y - h - 40.0 - Toolbar.H - 34.0)   # above the toolbar, clear of its rail
@@ -274,7 +278,7 @@ func _gui_input(event: InputEvent) -> void:
 				docked = false
 				free_pos = position
 			pw = clampf(_drag_start.x + d.x, MIN_W, maxf(MIN_W, vp.x - position.x))
-			ph = clampf(_drag_start.y + d.y, _default_h(), maxf(_default_h(), vp.y - position.y))
+			ph = clampf(_drag_start.y + d.y, _min_h(), maxf(_default_h(), vp.y - position.y))
 		accept_event()
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
@@ -533,8 +537,16 @@ func _draw_tile(r: Rect2, t: String, i: int) -> Dictionary:
 		draw_string(font, Vector2(r.position.x + 6, r.position.y + last_y), line, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 10, Color(col, maxf(a, 0.75)))
 	# thumbnail: fit the footprint into the box above the text (pixels per metre, capped so small parts stay small)
 	var box := Rect2(r.position.x + 6, r.position.y + 5, r.size.x - 12, thumb_h)
-	var wm: float = d.w * Parts.PG
-	var hm: float = d.h * Parts.PG
+	# painted art may overhang its footprint (car bodies do): fit the footprint and the art together
+	var lo := Vector2.ZERO
+	var hi := Vector2(d.w, d.h)
+	if d.get("stats", {}).has("art") and d.stats.has("art_rect"):
+		var ar: Array = d.stats.art_rect
+		lo = Vector2(minf(0.0, float(ar[0])), minf(0.0, float(ar[1])))
+		hi = Vector2(maxf(hi.x, float(ar[0]) + float(ar[2])), maxf(hi.y, float(ar[1]) + float(ar[3])))
+	var wm: float = (hi.x - lo.x) * Parts.PG
+	var hm: float = (hi.y - lo.y) * Parts.PG
 	var s: float = minf(minf(box.size.x / wm, box.size.y / hm), 80.0)
 	var origin := Vector2(box.position.x + (box.size.x - wm * s) / 2.0, box.position.y + (box.size.y + hm * s) / 2.0)
+	origin += Vector2(-lo.x, lo.y) * Parts.PG * s   # back from the art's bottom-left to the footprint's (y up)
 	return {"t": t, "origin": origin, "s": s, "alpha": a}

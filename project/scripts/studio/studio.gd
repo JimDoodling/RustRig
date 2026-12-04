@@ -16,6 +16,7 @@ var cur: Dictionary = {}           # the asset picked in the browser
 var cur_dir := "res://art"
 var clipboard: Image
 var mode := 0                      # 0 browse, 1 edit, 2 generate
+var loot: StudioLootPanel           # Loot mode: the loot table (data/loot/*.csv) with a live drop preview
 var gen: StudioGenPanel            # Generate mode: prompts in our pipeline's recipes, sent to Krea
 
 var canvas: StudioCanvas
@@ -276,10 +277,12 @@ func _ready() -> void:
 	tabs.add_child(_build_editor_page())
 	split2.add_child(_build_right())
 	gen = StudioGenPanel.new(); gen.name = "Generate"; tabs.add_child(gen)
+	loot = StudioLootPanel.new(); loot.name = "Loot"; tabs.add_child(loot)
 	root.add_child(_build_status())
 	file_dlg = FileDialog.new(); file_dlg.access = FileDialog.ACCESS_FILESYSTEM; file_dlg.use_native_dialog = true; add_child(file_dlg)
 	file_dlg.file_selected.connect(func(p): if _file_cb.is_valid(): _file_cb.call(p))
 	gen.setup(self)
+	loot.setup(self)
 	_apply_ui_scale(float(cfg.get_value("ui", "scale", 1.0)))
 	canvas.col2 = Color.WHITE
 	fg_btn.color = Color(canvas.col, 1.0); bg_btn.color = canvas.col2
@@ -299,7 +302,7 @@ func _build_top() -> Control:
 	doc_title.custom_minimum_size.x = 300; doc_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; doc_title.size_flags_horizontal = Control.SIZE_SHRINK_END; h.add_child(doc_title)
 	var gap := Control.new(); gap.custom_minimum_size.x = 12; h.add_child(gap)
 	var grp := ButtonGroup.new()
-	for m in [["Browse", 0, "Browse assets (F3)"], ["Edit", 1, "Edit the open image (F4)"], ["Generate", 2, "Make new art with Krea in our pipeline's recipes (F5)"]]:
+	for m in [["Browse", 0, "Browse assets (F3)"], ["Edit", 1, "Edit the open image (F4)"], ["Generate", 2, "Make new art with Krea in our pipeline's recipes (F5)"], ["Loot", 3, "Edit the loot table: tiers, sources and every part's drop odds (F6)"]]:
 		var b := Button.new(); b.text = m[0]; b.toggle_mode = true; b.button_group = grp; b.focus_mode = Control.FOCUS_NONE; b.tooltip_text = m[2]
 		b.pressed.connect(_set_mode.bind(m[1])); h.add_child(b); _mode_btns.append(b)
 	return pc
@@ -626,7 +629,7 @@ func _set_mode(m: int) -> void:
 	left_browse.visible = m == 0
 	tool_strip.visible = m == 1
 	options_panel.visible = m == 1
-	_side.visible = m != 2
+	_side.visible = m < 2
 	for c in [st_tool, st_xy, st_col, st_hex, st_zoom]: if c != null: c.visible = m == 1
 	for i in _mode_btns.size(): _mode_btns[i].set_pressed_no_signal(i == m)
 	_update_side_tabs()
@@ -654,7 +657,7 @@ func _show_side(title: String) -> void:
 			_side.current_tab = i; return
 
 func _toggle_docks() -> void:
-	if mode == 2: return
+	if mode >= 2: return
 	var on := not _side.visible
 	_side.visible = on
 	if mode == 0: left_browse.visible = on
@@ -2008,6 +2011,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		KEY_F3: _set_mode(0); return
 		KEY_F4: _set_mode(1); return
 		KEY_F5: _set_mode(2); return
+		KEY_F6: _set_mode(3); return
 	if mode != 1: return
 	match k.keycode:
 		KEY_PAGEUP, KEY_PAGEDOWN:

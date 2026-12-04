@@ -26,6 +26,18 @@ static var _src_pool := {}    # "source:key" -> the same, for parts limited to s
 ## keeps to other sources
 const DECOR_SHARE := 0.1
 static func roll_part(x: float, u: float, source := "") -> String:
+	var pool := loot_pool(x, source)
+	if pool.is_empty():
+		return "block_1x1_scrap"
+	var target: float = u * float(pool[-1][1])
+	for e in pool:
+		if float(e[1]) >= target:
+			return String(e[0])
+	return String(pool[-1][0])
+
+## the loot table's pick list at road distance x for a source: [[part id, cumulative weight]] (the Studio's Loot page
+## reads chances off it)
+static func loot_pool(x: float, source := "") -> Array:
 	var ax := absf(x)
 	var key := 0
 	for th in LootTable.thresholds():
@@ -57,14 +69,12 @@ static func roll_part(x: float, u: float, source := "") -> String:
 			acc += wgt
 			list.append([id, acc])
 		pools[pk] = list
-	var pool: Array = pools[pk]
-	if pool.is_empty():
-		return "block_1x1_scrap"
-	var target: float = u * float(pool[-1][1])
-	for e in pool:
-		if float(e[1]) >= target:
-			return String(e[0])
-	return String(pool[-1][0])
+	return pools[pk]
+
+## forget the pick lists (the loot table changed)
+static func clear_loot_pools() -> void:
+	_loot_pool.clear()
+	_src_pool.clear()
 ## past 5 km the salvage pools add steel-era parts
 const DEEP_POOL := ["wheel_salvage_r100", "autocannon_20mm", "winch_m_scrap", "radar_s", "battery_m_salvaged", "fuel_tank_m_scrap",
 	"gpr_s", "armor_block_1x1_scrap", "screw_s_steel", "buoyancy_s_scrap"]

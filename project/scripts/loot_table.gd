@@ -49,9 +49,13 @@ static func _num(s, def: float) -> float:
 static func ensure() -> void:
 	if _loaded:
 		return
+	load_rows(read_csv(DIR + "tiers.csv"), read_csv(DIR + "sources.csv"), read_csv(DIR + "parts.csv"))
+
+## the table from rows already read (the Asset Studio's Loot page passes its unsaved edits, to preview them)
+static func load_rows(tier_rows: Array, source_rows: Array, part_rows: Array) -> void:
 	_loaded = true
 	tiers.clear()   # (cleared in place: a static dictionary reassigned here reads empty from other scripts)
-	for r in read_csv(DIR + "tiers.csv"):
+	for r in tier_rows:
 		var t := int(_num(r.get("tier", ""), 0))
 		if t > 0:
 			tiers[t] = {"from_m": _num(r.get("from_km", ""), 0.0) * 1000.0, "weight": _num(r.get("weight", ""), 1.0)}
@@ -59,12 +63,12 @@ static func ensure() -> void:
 		tiers.merge({1: {"from_m": 0.0, "weight": 60.0}, 2: {"from_m": 1500.0, "weight": 24.0}, 3: {"from_m": 5000.0, "weight": 10.0},
 			4: {"from_m": 10000.0, "weight": 4.0}, 5: {"from_m": 16000.0, "weight": 1.5}, 6: {"from_m": 22000.0, "weight": 0.5}})
 	sources.clear()
-	for r in read_csv(DIR + "sources.csv"):
+	for r in source_rows:
 		var n := String(r.get("source", ""))
 		if n != "":
 			sources[n] = r
 	parts.clear()
-	for r in read_csv(DIR + "parts.csv"):
+	for r in part_rows:
 		var id := String(r.get("id", ""))
 		if id == "":
 			continue
