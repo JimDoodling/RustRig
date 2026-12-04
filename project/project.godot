@@ -10,6 +10,10 @@ config/features=PackedStringArray("4.4", "Forward Plus")
 config/icon="res://icon.png"
 config/windows_native_icon="res://icon.ico"
 
+[autoload]
+
+SignoffLoader="*res://scripts/signoff.gd"
+
 [display]
 window/size/viewport_width=1600
 window/size/viewport_height=900

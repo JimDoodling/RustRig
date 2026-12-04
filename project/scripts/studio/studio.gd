@@ -26,6 +26,7 @@ var grid: ItemList
 var tabs: TabContainer             # the centre pages: 0 browser, 1 editor (its tab bar is hidden; the mode buttons switch)
 var opts: HFlowContainer           # the options bar for the current tool (and the floating layer)
 var info: RichTextLabel
+var sign_chk: CheckBox             # the asset's sign-off tick (Signoff): unticked, the game doesn't load it
 var meta_tree: Tree
 var seat_chk: CheckBox
 var seat_pose: OptionButton
@@ -447,14 +448,82 @@ func _build_browser_page() -> VSplitContainer:
 	sz.value_changed.connect(func(val):
 		_thumb = int(val); grid.fixed_icon_size = Vector2i(_thumb, _thumb); grid.fixed_column_width = _thumb + 48; _fill_grid())
 	bar.add_child(sz)
+	bar.add_child(_caption("   Sign-off", C_DIM, 13))
+	bar.add_child(_btn("Tick selected", func(): _sign_selected(true), "Tick every selected asset: the game loads it"))
+	bar.add_child(_btn("Untick selected", func(): _sign_selected(false), "Untick every selected asset: the game leaves it out"))
 	grid = ItemList.new(); grid.max_columns = 0; grid.icon_mode = ItemList.ICON_MODE_TOP; grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	grid.fixed_icon_size = Vector2i(_thumb, _thumb); grid.fixed_column_width = _thumb + 48; grid.same_column_width = true
 	grid.max_text_lines = 2; grid.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	grid.select_mode = ItemList.SELECT_MULTI
 	grid.multi_selected.connect(func(i, sel): if sel: _on_grid_selected(i))
 	grid.item_selected.connect(_on_grid_selected); grid.item_activated.connect(func(_i): _open_current())
+	grid.draw.connect(_draw_sign_boxes)
+	grid.gui_input.connect(_grid_sign_input)
 	v.add_child(grid)
 	return browse_split
+
+## sign-off: a tick box in the top-left corner of every image, sound and model in the grid. Everything starts ticked;
+## an asset you untick doesn't load in the game (Signoff blanks it). Clicking the box toggles it without selecting
+const SIGN_BOX := 18.0
+
+static func _signable(f: Dictionary) -> bool:
+	return String(f.get("kind", "")) in Signoff.KINDS and String(f.get("path", "")).begins_with("res://")
+
+func _sign_rect(i: int) -> Rect2:
+	var r := grid.get_item_rect(i)
+	r.position.y -= grid.get_v_scroll_bar().value
+	return Rect2(r.position + Vector2(4, 4), Vector2(SIGN_BOX, SIGN_BOX))
+
+func _draw_sign_boxes() -> void:
+	var vis := Rect2(Vector2.ZERO, grid.size)
+	for i in grid.item_count:
+		var f = grid.get_item_metadata(i)
+		if not (f is Dictionary) or not _signable(f):
+			continue
+		var b := _sign_rect(i)
+		if not vis.intersects(b):
+			continue
+		var on := Signoff.signed(String(f.path))
+		if not on:
+			var tile := grid.get_item_rect(i)
+			tile.position.y -= grid.get_v_scroll_bar().value
+			grid.draw_rect(tile, Color(0, 0, 0, 0.5))   # unticked: the whole tile dimmed
+		grid.draw_rect(b, Color(0.08, 0.09, 0.1, 0.92))
+		grid.draw_rect(b, C_ACCENT if on else Color(0.85, 0.3, 0.25), false, 2.0)
+		if on:
+			var a := b.position
+			grid.draw_polyline(PackedVector2Array([a + Vector2(4, 9.5), a + Vector2(7.5, 13.5), a + Vector2(14, 4.5)]), C_ACCENT, 2.5, true)
+
+func _grid_sign_input(ev: InputEvent) -> void:
+	if not (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT):
+		return
+	var i := grid.get_item_at_position(ev.position, true)
+	if i < 0:
+		return
+	var f = grid.get_item_metadata(i)
+	if not (f is Dictionary) or not _signable(f) or not _sign_rect(i).grow(2).has_point(ev.position):
+		return
+	_set_sign(f, not Signoff.signed(String(f.path)))
+	grid.accept_event()
+
+func _set_sign(f: Dictionary, on: bool) -> void:
+	Signoff.set_signed(String(f.path), on)
+	grid.queue_redraw()
+	if not cur.is_empty() and cur.abs == f.abs and sign_chk != null:
+		sign_chk.set_pressed_no_signal(on)
+	_msg("%s %s: the game %s" % [f.name, "ticked" if on else "unticked", "loads it" if on else "leaves it out (blank)"])
+
+func _sign_selected(on: bool) -> void:
+	var n := 0
+	for i in grid.get_selected_items():
+		var f = grid.get_item_metadata(i)
+		if f is Dictionary and _signable(f) and Signoff.signed(String(f.path)) != on:
+			Signoff.set_signed(String(f.path), on)
+			n += 1
+	grid.queue_redraw()
+	if not cur.is_empty() and sign_chk != null and _signable(cur):
+		sign_chk.set_pressed_no_signal(Signoff.signed(String(cur.path)))
+	_msg("%d asset%s %s" % [n, "" if n == 1 else "s", "ticked" if on else "unticked: the game leaves them out"])
 
 func _build_editor_page() -> VSplitContainer:
 	var vs := VSplitContainer.new(); vs.name = "Editor"; edit_split = vs
@@ -482,6 +551,10 @@ func _build_right() -> TabContainer:
 	var v := VBoxContainer.new(); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc2.add_child(v)
 	var ib := _section(v, "Asset")
 	info = RichTextLabel.new(); info.fit_content = true; info.bbcode_enabled = true; info.selection_enabled = true; ib.add_child(info)
+	sign_chk = _check("Signed off: the game loads it", true, func(on): if not cur.is_empty() and _signable(cur): _set_sign(cur, on),
+		"Untick and the game leaves this asset out (it loads blank)")
+	sign_chk.visible = false
+	ib.add_child(sign_chk)
 	var row := HBoxContainer.new(); ib.add_child(row)
 	row.add_child(_btn("Open", _open_current, "Open to edit (or play / open in its own program)", true))
 	row.add_child(_btn("Show in folder", func(): if not cur.is_empty(): OS.shell_open(String(cur.abs).get_base_dir())))
@@ -1103,6 +1176,8 @@ func _show_asset() -> void:
 	t += "\n" + "  ·  ".join(bits)
 	if fa: t += "\n[color=#6f737b]modified %s[/color]" % Time.get_datetime_string_from_unix_time(FileAccess.get_modified_time(f.abs)).replace("T", " ")
 	info.text = t
+	sign_chk.visible = _signable(f)
+	if sign_chk.visible: sign_chk.set_pressed_no_signal(Signoff.signed(String(f.path)))
 	_show_import()
 	_show_meta()
 	_show_usages()
