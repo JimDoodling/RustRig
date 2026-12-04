@@ -2,7 +2,7 @@
 config_version=5
 
 [application]
-config/name="IRONROAD"
+config/name="RustRig"
 config/version="1.3.0"
 config/description="Side-scrolling vehicle construction, mining and industry."
 run/main_scene="res://scenes/main.tscn"

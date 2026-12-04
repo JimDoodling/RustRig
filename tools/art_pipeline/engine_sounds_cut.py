@@ -1,4 +1,4 @@
-"""Cut the muscle-car engine set for IRONROAD from three recordings (decoded to 44.1 kHz mono wav first):
+"""Cut the muscle-car engine set for RustRig from three recordings (decoded to 44.1 kHz mono wav first):
 roar.wav (an engine roaring, 4 s), driveby.wav (a muscle car driving by, 16 s), door.wav (a car door shut).
 Loops are levelled (a slow gain riding the RMS, so a drive-by's swell doesn't pump) and made seamless by crossfading
 their tail into their head. Usage: python engine_sounds_cut.py <wav dir> <out dir (wav)>"""

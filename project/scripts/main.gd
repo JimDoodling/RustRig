@@ -1,5 +1,5 @@
 extends Node
-## IRONROAD vertical slice. Physics and terrain live in the C++ sim core (IronSim); this script handles
+## RustRig vertical slice. Physics and terrain live in the C++ sim core (IronSim); this script handles
 ## input, the rig economy, salvage, the mining drone, rendering and UI. World units are metres with y up;
 ## the world root is scaled by PPM with a flipped y so everything below it works in metres.
 
@@ -194,6 +194,7 @@ var sim_time := 0.0
 var drone := {"state": "docked", "batt": 100.0, "hold": {}, "prev": "drive", "beam": null, "rbeam": null, "repair_acc": 0.0}
 
 func _ready() -> void:
+	UserDirMove.run()   # the first start after the rename from IRONROAD: bring the old saves and settings across
 	autotest = "--autotest" in OS.get_cmdline_user_args()
 	var ua := OS.get_cmdline_user_args()
 	testing = autotest or "--playtest" in ua or "--bench" in ua or Array(ua).any(func(a): return String(a).begins_with("--career")) or Array(ua).any(func(a): return String(a).begins_with("--soak")) or get_tree().get_script() != null
@@ -1836,7 +1837,7 @@ func title_hud(on: bool) -> void:
 func _welcome() -> void:
 	while esc_menu.visible:
 		await get_tree().process_frame
-	hud.toast("IRONROAD: the road runs east. Follow the goal under the map.", 9.0)
+	hud.toast("RustRig: the Ironroad runs east. Follow the goal under the map.", 9.0)
 	hud.toast("A/D drive · E get out · B build · H shows every control", 9.0)
 
 ## saves on quit (window close), then quits
@@ -1948,7 +1949,7 @@ func _save_problem(data) -> String:
 		return "the file is damaged"
 	var v: int = int(data.get("version", 0))
 	if v > SAVE_VERSION:
-		return "it is from a newer version of IRONROAD"
+		return "it is from a newer version of RustRig"
 	if v < SAVE_MIN_VERSION:
 		return "it is from a much older version"
 	for k in SAVE_REQUIRED:

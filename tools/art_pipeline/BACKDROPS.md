@@ -1,6 +1,6 @@
 # Parallax backdrop pipeline
 
-How IRONROAD's layered backdrops are made: far, mid and near layers, each a transparent strip that tiles sideways,
+How RustRig's layered backdrops are made: far, mid and near layers, each a transparent strip that tiles sideways,
 with see-through gaps in foliage and under arches. The first layered set was the user's ("redrock", from
 `E:\AI Projects\Muse\backgrounds`). The first generated set is "pinewood".
 

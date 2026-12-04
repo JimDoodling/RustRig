@@ -1,6 +1,6 @@
 extends Node
 ## performance benchmark: a 70-part rig with 10 raiders and 12 drones around it, 10 s of driving; prints frame and CPU
-## times and the per-section profile. Run windowed: IRONROAD.exe -- --bench [--uncapped]
+## times and the per-section profile. Run windowed: RustRig.exe -- --bench [--uncapped]
 var main: Node
 var f := 0
 var t0 := 0

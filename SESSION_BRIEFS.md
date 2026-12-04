@@ -1,4 +1,4 @@
-# IRONROAD: briefs for parallel sessions
+# RustRig: briefs for parallel sessions
 
 **Status 2026-12-02:** the four briefs from the night of 2026-12-01 are DONE in the main session (version 1.3.0):
 - more raider kinds and random encounters, and wildlife by biome

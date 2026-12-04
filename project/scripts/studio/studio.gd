@@ -1,5 +1,5 @@
 extends Control
-## IRONROAD Asset Studio: browse every asset in the project with its file info, import settings, every JSON entry that
+## RustRig Asset Studio: browse every asset in the project with its file info, import settings, every JSON entry that
 ## places or describes it and every line of code that uses it; edit images with layers, masks, blend modes, selections,
 ## a floating layer for transforms, paint and retouch tools, adjustments, batch work and sprite sheets; edit a backdrop
 ## theme on one canvas the size of the game's screen, with each layer where the game draws it.
@@ -98,7 +98,7 @@ var _float_shown := false
 var cfg := ConfigFile.new()
 const CFG_PATH := "user://studio.cfg"
 
-## a working palette for IRONROAD art (rust, leather, sand, ink, steel, the red scarf ...) and the last colours used
+## a working palette for RustRig art (rust, leather, sand, ink, steel, the red scarf ...) and the last colours used
 const PALETTE := [Color("1a110b"), Color("3b2e26"), Color("5e4a3e"), Color("8a3a2a"), Color("b8875f"), Color("b08a3a"), Color("c8a46a"), Color("d8c8a4"),
 	Color("6b6148"), Color("4a4034"), Color("5f6468"), Color("3a3e41"), Color("9aa0a4"), Color("3f8f8a"), Color("4a90c8"), Color("e8f4ff"),
 	Color("ff3a20"), Color("ffb040"), Color("2c2118"), Color("ffffff")]
@@ -723,7 +723,7 @@ func _update_title() -> void:
 		n = doc.path.get_file() if doc.path != "" else "untitled"
 		if canvas.in_stage(): n = "%s  (%s backdrop)" % [n, bd_theme]
 	if doc_title != null: doc_title.text = n + ("  •" if dirty else "")
-	get_window().title = "IRONROAD Asset Studio — %s%s" % [n, " *" if dirty else ""]
+	get_window().title = "RustRig Asset Studio — %s%s" % [n, " *" if dirty else ""]
 	if st_dirty != null: st_dirty.text = "● unsaved" if dirty else ""
 
 # ---------------- backdrop stage ----------------

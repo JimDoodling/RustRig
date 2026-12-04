@@ -1,5 +1,5 @@
 extends Node
-## Career bot (IRONROAD -- --career=MINUTES): plays the Road Log from a new game with the game's own actions, at 4x
+## Career bot (RustRig -- --career=MINUTES): plays the Road Log from a new game with the game's own actions, at 4x
 ## time. It drives, walks to wrecks and salvages them, digs ore on foot, places the workbench, builds parts and a
 ## research lab, keeps research going, patches the rig in the workshop and drives on through raiders and lakes.
 ## Everything it pays for is paid from cargo. What it cannot do by playing (unsticking past an obstacle, topping up

@@ -2,7 +2,7 @@ MIT License
 
 Copyright (c) 2026 JimDoodling
 
-This licence covers the IRONROAD source code only: the GDScript, shaders, scenes, tests, the C++ sim core
+This licence covers the RustRig source code only: the GDScript, shaders, scenes, tests, the C++ sim core
 (extension/), the build and setup scripts, and the art pipeline scripts (tools/). It does NOT cover the game's art,
 audio, music, data or name; see ASSETS-LICENSE.md. Third-party code in thirdparty/ keeps its own licence.
 

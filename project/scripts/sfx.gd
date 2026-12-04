@@ -1,5 +1,5 @@
 extends Node
-## All of IRONROAD's sound: the engine, brakes and doors are recorded samples (res://audio, below); the rest is synthesized when the game starts: a fallback engine voice whose pitch and
+## All of RustRig's sound: the engine, brakes and doors are recorded samples (res://audio, below); the rest is synthesized when the game starts: a fallback engine voice whose pitch and
 ## grit follow throttle and speed, looping beds (tyre rumble, wind, lake water, a slow music pad) and one-shots
 ## (guns, cannon, explosions, impacts, metal clangs, digging, splashes, UI clicks, toast blips, goal chime).
 ## Effects and music go through their own buses so the Settings menu can set each volume. Headless runs (tests) make

@@ -1,6 +1,6 @@
-# Contributing to IRONROAD
+# Contributing to RustRig
 
-Thanks for helping. IRONROAD is a side-scrolling build-a-rig, mining and driving game in Godot 4.4.1 with a C++
+Thanks for helping. RustRig is a side-scrolling build-a-rig, mining and driving game in Godot 4.4.1 with a C++
 physics core (Box2D v3). It will be sold on Steam; the code is open source (MIT), the art and data are not (see
 `ASSETS-LICENSE.md`).
 
@@ -21,7 +21,7 @@ physics core (Box2D v3). It will be sold on Steam; the code is open source (MIT)
 ## The editors
 
 - **Godot editor:** `play_windows.bat editor` opens the project in Godot 4.4.1 (use exactly this version).
-- **Asset Studio:** `asset_studio.bat` opens IRONROAD's own asset editor (`project/scenes/studio.tscn`): browse every
+- **Asset Studio:** `asset_studio.bat` opens RustRig's own asset editor (`project/scenes/studio.tscn`): browse every
   asset, build backdrop layers, masks and blends. It reimports what you changed when it closes.
 - **Art pipeline:** Python scripts in `tools/art_pipeline/` (see `BACKDROPS.md` there) cut, heal and wrap painted art.
 
@@ -43,10 +43,10 @@ All tests must pass before a pull request is merged. Add or extend a test for wh
 
 ## Your contributions and the commercial game
 
-IRONROAD will be sold. By opening a pull request you agree that:
+RustRig will be sold. By opening a pull request you agree that:
 
 - code you contribute is licensed under the MIT licence, like the rest of the code, and
-- art, audio, data or other content you contribute may be used, changed and sold as part of IRONROAD, by its
+- art, audio, data or other content you contribute may be used, changed and sold as part of RustRig, by its
   owner, forever and without payment, and you have the right to give that permission (it is your own work, or you
   have the rights to it).
 

@@ -245,8 +245,8 @@ func _draw() -> void:
 		"title":
 			draw_rect(Rect2(Vector2.ZERO, vs), Color(0.03, 0.02, 0.02, 0.45))
 			var ty := vs.y * 0.24
-			draw_string(font, Vector2(0, ty + 4), "IRONROAD", HORIZONTAL_ALIGNMENT_CENTER, vs.x, 96, Color(0, 0, 0, 0.6))
-			draw_string(font, Vector2(0, ty), "IRONROAD", HORIZONTAL_ALIGNMENT_CENTER, vs.x, 96, AMBER)
+			draw_string(font, Vector2(0, ty + 4), "RUSTRIG", HORIZONTAL_ALIGNMENT_CENTER, vs.x, 96, Color(0, 0, 0, 0.6))
+			draw_string(font, Vector2(0, ty), "RUSTRIG", HORIZONTAL_ALIGNMENT_CENTER, vs.x, 96, AMBER)
 			draw_rect(Rect2(cx - 260, ty + 18, 520, 4), Color(AMBER, 0.6))
 			var saved: bool = FileAccess.file_exists(main.save_path) and main.road_log.counts.get("max_x", 0.0) > 1.0
 			var y := ty + 96
@@ -328,7 +328,7 @@ func _draw() -> void:
 		"quit":
 			var r := Rect2(cx - 220, vs.y / 2 - 120, 440, 240)
 			_panel(r)
-			draw_string(font, Vector2(r.position.x, r.position.y + 44), "Quit IRONROAD?", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 22, AMBER)
+			draw_string(font, Vector2(r.position.x, r.position.y + 44), "Quit RustRig?", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 22, AMBER)
 			draw_string(font, Vector2(r.position.x, r.position.y + 72), "Anything since your last save is lost unless you save now.", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 13, TEXT)
 			var y := r.position.y + 92
 			for b in [["Save and quit", "save_quit"], ["Quit without saving", "quit_now"], ["Cancel", "back"]]:
@@ -337,10 +337,10 @@ func _draw() -> void:
 		"about":
 			var ra := Rect2(cx - 340, vs.y / 2 - 230, 680, 460)
 			_panel(ra)
-			draw_string(font, Vector2(ra.position.x, ra.position.y + 50), "IRONROAD", HORIZONTAL_ALIGNMENT_CENTER, ra.size.x, 34, AMBER)
+			draw_string(font, Vector2(ra.position.x, ra.position.y + 50), "RUSTRIG", HORIZONTAL_ALIGNMENT_CENTER, ra.size.x, 34, AMBER)
 			draw_string(font, Vector2(ra.position.x, ra.position.y + 76), "version " + VERSION, HORIZONTAL_ALIGNMENT_CENTER, ra.size.x, 13, DIM)
 			var lines := [
-				"Design, code, art, sound and music: made for IRONROAD.",
+				"Design, code, art, sound and music: made for RustRig.",
 				"Engine, brake and door sounds are recordings from a royalty-free sound library; the other effects and the music are synthesized by the game itself.",
 				"",
 				"Built with open-source software:",

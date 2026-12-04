@@ -1,4 +1,4 @@
-# IRONROAD - Windows setup. Run from the project folder in PowerShell:
+# RustRig - Windows setup. Run from the project folder in PowerShell:
 #   powershell -ExecutionPolicy Bypass -File .\setup_windows.ps1          # get Godot 4.4.1 and play
 #   powershell -ExecutionPolicy Bypass -File .\setup_windows.ps1 -Dev     # also install the C++ toolchain and rebuild the sim core
 param([switch]$Dev, [switch]$NoLaunch)

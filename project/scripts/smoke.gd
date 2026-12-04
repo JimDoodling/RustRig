@@ -1,5 +1,5 @@
 extends Node
-## release smoke test (IRONROAD.exe -- --smoke [--shot=path]): the title screen must come up, Start must drop into the
+## release smoke test (RustRig.exe -- --smoke [--shot=path]): the title screen must come up, Start must drop into the
 ## game, the rig must drive, and a save must land in user data (its own file, so a player's save is never touched).
 ## Prints SMOKE lines and quits with exit code 0 on success, 1 on any failure.
 

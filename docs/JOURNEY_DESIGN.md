@@ -1,4 +1,4 @@
-# IRONROAD: the long journey, as a design
+# RustRig: the long journey, as a design
 
 The user's goal (2026-12-02): a game you spend a long time in, zoning out in a zen kind of play. A long drive with
 occasional people, fights, loot and discoveries. Many lands, backdrops and foreground vegetation pass by, along with
@@ -28,7 +28,7 @@ waterfalls, wildfires and random sights, all of it generated art.
 - **Dragon's Dogma 2:** the director built the map so the trip itself is the fun, with no fast travel. Lesson: if the
   journey is the point, don't let it be skipped. Put things worth seeing along the way.
 
-## How IRONROAD applies it
+## How RustRig applies it
 
 1. **The rig is home and progression.** You start with a weak truck and earn every part by finding it and
    reverse-engineering it. Better engines, gearing and range let you go further into harder country.

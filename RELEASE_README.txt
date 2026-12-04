@@ -1,12 +1,12 @@
-IRONROAD 1.3.0 (Windows)
+RustRig 1.3.0 (Windows)
 ========================
 
 Build a rig from scrap and drive it east, 20 km along the Ironroad, to the terminus at the end of the road.
 
-To play: keep IRONROAD.exe, IRONROAD.pck (the game data) and libironroad.windows.template_release.x86_64.dll in
-the same folder, and run IRONROAD.exe. It needs a 64-bit Windows 10 or 11 PC. It uses Vulkan, and switches to OpenGL by itself on graphics
-cards without Vulkan; to force OpenGL, start it as: IRONROAD.exe --rendering-driver opengl3. On a slow PC, Esc >
-Settings offers Visual detail: Flat and a 30 fps cap. To check an install, run IRONROAD.exe -- --smoke: it starts the
+To play: keep RustRig.exe, RustRig.pck (the game data) and libironroad.windows.template_release.x86_64.dll in
+the same folder, and run RustRig.exe. It needs a 64-bit Windows 10 or 11 PC. It uses Vulkan, and switches to OpenGL by itself on graphics
+cards without Vulkan; to force OpenGL, start it as: RustRig.exe --rendering-driver opengl3. On a slow PC, Esc >
+Settings offers Visual detail: Flat and a 30 fps cap. To check an install, run RustRig.exe -- --smoke: it starts the
 game, drives a few seconds, saves to its own test file and prints SMOKE PASSED.
 
 First steps: the goal line under the map strip (the Road Log) tells you what to do next, and each goal shows a hint
@@ -61,7 +61,7 @@ you trade anywhere, a workshop machine, crew quarters and a drone hangar; the Wa
 down a raider Titan.
 
 The game saves when you quit, autosaves while you drive, and continues from your last save at the next start.
-Saves and settings are kept in %APPDATA%\Godot\app_userdata\IRONROAD.
+Saves and settings are kept in %APPDATA%\Godot\app_userdata\RustRig.
 
 After the terminus the road goes on, harder, with a marker every 5 km. Or start New Game+ from the menu: a new
 world, keeping the parts you know and your rig.

@@ -1,4 +1,4 @@
-# IRONROAD assets: all rights reserved
+# RustRig assets: all rights reserved
 
 Copyright (c) 2026 JimDoodling. All rights reserved.
 
@@ -8,10 +8,10 @@ the MIT licence and may not be copied, redistributed, sold or used in other proj
 - all art: `project/art/`, `art_source/`, the icons (`project/*.png`, `project/*.ico`) and the images in `docs/`
 - all audio and music: `project/audio/`
 - the game data: `project/data/` (parts, materials, recipes, the research tree and other balance and content files)
-- the name IRONROAD and its logo
+- the name RustRig and its logo
 
-You may download and use them to build, run, test and work on IRONROAD itself, including to make contributions to
+You may download and use them to build, run, test and work on RustRig itself, including to make contributions to
 this repository. You may share screenshots and videos of the game.
 
-IRONROAD is a commercial game in development and will be sold on Steam. A full copy of the game built from this
+RustRig is a commercial game in development and will be sold on Steam. A full copy of the game built from this
 repository with these assets may not be distributed.

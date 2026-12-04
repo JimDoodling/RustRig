@@ -1,4 +1,4 @@
-"""Cut a backdrop layer painted on a flat key colour (magenta) into a tiling transparent strip for IRONROAD.
+"""Cut a backdrop layer painted on a flat key colour (magenta) into a tiling transparent strip for RustRig.
 
   python -I backdrop_cut.py <in.png> <out.png> [key_hex] [--keep] [--edge]
 

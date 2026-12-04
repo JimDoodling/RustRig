@@ -1,4 +1,4 @@
-# IRONROAD (Godot 4 build)
+# RustRig (Godot 4 build)
 
 Side-scrolling vehicle construction, mining and industry game. This is the production codebase: **Godot 4.4** for rendering, UI and gameplay scripts, plus a **C++ GDExtension sim core** that owns a **Box2D v3** physics world, as set out in the design document.
 
@@ -7,10 +7,10 @@ Side-scrolling vehicle construction, mining and industry game. This is the produ
 - **Set up (Windows):** `powershell -ExecutionPolicy Bypass -File .\setup_windows.ps1` downloads the Godot 4.4.1
   editor into `tools/` (it's too big for GitHub), imports the assets and starts the game.
 - **Editors:** `play_windows.bat editor` opens the Godot editor; `asset_studio.bat` (or `AssetStudio.exe`) opens
-  IRONROAD's own Asset Studio for browsing and editing the art.
+  RustRig's own Asset Studio for browsing and editing the art.
 - **Helping out:** see [CONTRIBUTING.md](CONTRIBUTING.md) for building, tests and pull requests.
 - **Licence:** the code is open source under the [MIT licence](LICENSE). The art, audio, music, game data and the
-  IRONROAD name are all rights reserved ([ASSETS-LICENSE.md](ASSETS-LICENSE.md)): IRONROAD will be sold on Steam.
+  RustRig name are all rights reserved ([ASSETS-LICENSE.md](ASSETS-LICENSE.md)): RustRig will be sold on Steam.
 
 ## Playing
 
@@ -114,10 +114,10 @@ The Windows sim core DLL is prebuilt in `project/bin/`, so you only need Godot t
 
 ### Standalone exe
 
-`export\IRONROAD.exe` is the exported release build. Its game data is in `IRONROAD.pck` beside it, not packed into the exe (a large exe with data appended tripped Norton's heuristic scan), and it needs `libironroad.windows.template_release.x86_64.dll` next to it; copy the three together. `IRONROAD.lnk` starts it and can be pinned to the taskbar. To export again after changes:
+`export\RustRig.exe` is the exported release build. Its game data is in `RustRig.pck` beside it, not packed into the exe (a large exe with data appended tripped Norton's heuristic scan), and it needs `libironroad.windows.template_release.x86_64.dll` next to it; copy the three together. `RustRig.lnk` starts it and can be pinned to the taskbar. To export again after changes:
 
 1. `build_windows.bat release` (release sim core DLL).
-2. `tools\Godot_v4.4.1-stable_win64_console.exe --headless --path project --export-release "Windows Desktop" ../export/IRONROAD.exe`
+2. `tools\Godot_v4.4.1-stable_win64_console.exe --headless --path project --export-release "Windows Desktop" ../export/RustRig.exe`
 
 The preset (`project/export_presets.cfg`) uses the official 4.4.1 Windows templates in `tools\export_templates\`. Godot sets an exe icon with `rcedit`, which is not installed, so the preset exports from `windows_release_x86_64_ironroad.exe`, a template copy that already carries `project/icon.ico` (made with `tools\set_exe_icon.ps1`; rerun that on a fresh copy of the template if the icon changes). The autotest checks values at fixed frame numbers, so compare runs with `--fixed-fps 60`; without it, results vary with machine speed.
 
@@ -142,7 +142,7 @@ Open `project/` in Godot 4.4 (or run `godot4 --path project`).
 
 Headless tests (`run_tests.sh` runs them all, plus a 2-minute soak and these checks in `tests/`):
 `watercheck`, `walkercheck`, `kitcheck`, `goalcheck`, `contentcheck`, `keycheck`, `savecheck` (a big rig round trip,
-old and damaged saves) and `fuzzcheck` (random rigs never blow up). `IRONROAD.exe -- --bench [--uncapped]`
+old and damaged saves) and `fuzzcheck` (random rigs never blow up). `RustRig.exe -- --bench [--uncapped]`
 benchmarks a 70-part rig against 22 enemies. the gameplay autotest, `tests/progcheck.gd` (era 1-2 progression) and `--playtest` (the opening through real key and mouse input). The autotest: drives, digs, walks and jetpacks, drops the rig 9 m for crash damage, then exercises pistons, winch, drone, repair, smelting, dump/salvage, combat, bands, ridges, hidden caverns, ground radar, workshop, allies, command mode, charges, drill arm, ladder, crusher, solar and a save/load round trip. Add `--trace` after `--autotest` for per-frame diagnostics.
 
 ```bash

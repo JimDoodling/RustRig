@@ -267,7 +267,7 @@ func month_unpriced() -> int:
 # ---------------- plumbing ----------------
 func _http(method: int, url: String, body: PackedByteArray, auth := true, ctype := "application/json") -> Dictionary:
 	var h := HTTPRequest.new(); h.timeout = 120; add_child(h)
-	var hdr := PackedStringArray(["Accept: application/json", "User-Agent: IRONROAD-AssetStudio"])
+	var hdr := PackedStringArray(["Accept: application/json", "User-Agent: RustRig-AssetStudio"])
 	if auth: hdr.append("Authorization: Bearer " + api_key.strip_edges())
 	if not body.is_empty(): hdr.append("Content-Type: " + ctype)
 	var err := h.request_raw(url, hdr, method, body)
