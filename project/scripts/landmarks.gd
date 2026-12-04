@@ -1,6 +1,6 @@
 extends Node2D
-## Road landmarks, drawn in world metres: a rusted kilometre post every km (distance done and left to the end of the
-## Ironroad), and the terminus at the end, a derelict rail terminal with a gantry, a water tower and a beacon.
+## Road landmarks, drawn in world metres: a rusted kilometre post every km, for as far as the road goes (it has no
+## end), and the old rail terminus at 20 km, a derelict rail terminal with a gantry, a water tower and a beacon.
 
 var main
 const END_X := 20000.0
@@ -26,8 +26,8 @@ func _draw() -> void:
 	var k1 := int(floor(r.y / 1000.0))
 	for k in range(maxi(1, k0), k1 + 1):
 		var x := k * 1000.0
-		if x >= END_X:
-			continue
+		if absf(x - END_X) < 1.0:
+			continue   # the terminus stands there instead
 		_post(x, k)
 	if r.y > END_X - 40.0 and r.x < END_X + 60.0:
 		_terminus(END_X)
@@ -46,7 +46,6 @@ func _post(x: float, k: int) -> void:
 	var font := ThemeDB.fallback_font
 	draw_set_transform(Vector2(x, g + 1.95), 0.0, Vector2(0.018, -0.018))
 	draw_string(font, Vector2(-40, 0), "KM %d" % k, HORIZONTAL_ALIGNMENT_CENTER, 80, 16, INK)
-	draw_string(font, Vector2(-60, 16), "END %d" % int((END_X - x) / 1000.0), HORIZONTAL_ALIGNMENT_CENTER, 120, 11, Color("5a2a16"))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _terminus(x: float) -> void:
@@ -65,7 +64,7 @@ func _terminus(x: float) -> void:
 	var font := ThemeDB.fallback_font
 	draw_rect(Rect2(x + 4.5, g + 7.6, 8.0, 1.6), Color("2a2622"))
 	draw_set_transform(Vector2(x + 8.5, g + 8.05), 0.0, Vector2(0.03, -0.03))
-	draw_string(font, Vector2(-120, 0), "IRONROAD TERMINUS", HORIZONTAL_ALIGNMENT_CENTER, 240, 18, Color("ffb347"))
+	draw_string(font, Vector2(-120, 0), "OLD RAIL TERMINUS", HORIZONTAL_ALIGNMENT_CENTER, 240, 18, Color("ffb347"))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# water tower
 	var tx := x + 20.0

@@ -71,7 +71,7 @@ func spawn(kind: String, x: float, n := -1) -> Array:
 	if n < 0:
 		n = rng.randi_range(int(K.n[0]), int(K.n[1]))
 	var out := []
-	var scale: float = 1.0 + clampf(absf(x) / 20000.0, 0.0, 1.0)   # further east, tougher beasts
+	var scale: float = 1.0 + log(1.0 + absf(x) / 20000.0) / log(2.0)   # further east, tougher beasts: twice as tough by 20 km, and on (slower) without end
 	for i in n:
 		var px: float = x + (i - n * 0.5) * rng.randf_range(1.2, 2.2)
 		var a := {"kind": kind, "pos": Vector2(px, main.sim.surface_height(px)), "vel": Vector2.ZERO, "hp": float(K.hp) * scale,

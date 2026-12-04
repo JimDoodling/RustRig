@@ -1,6 +1,12 @@
-# RustRig (Godot 4 build)
+# RustRig
 
-Side-scrolling vehicle construction, mining and industry game. This is the production codebase: **Godot 4.4** for rendering, UI and gameplay scripts, plus a **C++ GDExtension sim core** that owns a **Box2D v3** physics world, as set out in the design document.
+*Build it from scrap. Drive it till it breaks. Weld it back together.*
+
+Build a rig from wrecks and rust, then drive it east down an endless procedural wasteland road. Salvage parts, mine and
+research, bolt on guns, winches and drills, and fight raiders through storms, swamps and snow. Every bolt is
+physics-driven, so what you build is how it drives, how it crashes, and how it survives.
+
+Side-scrolling vehicle construction, mining and industry game, in an infinite procedural open world. This is the production codebase: **Godot 4.4** for rendering, UI and gameplay scripts, plus a **C++ GDExtension sim core** that owns a **Box2D v3** physics world, as set out in the design document.
 
 ## Getting started, contributing and licence
 
@@ -14,11 +20,13 @@ Side-scrolling vehicle construction, mining and industry game. This is the produ
 
 ## Playing
 
-Build a rig from scrap and drive it east, 20 km along the Ironroad, to the terminus at the end. The **Road Log** (the
-goal line under the map strip) leads the way. It has 19 goals: drive, salvage, mine, build a workbench, research, add
-parts, beat raiders and outposts, float on a lake, send out a drone, and push on kilometre by kilometre. Each one pays
-materials into cargo and shows a hint as it opens. A signpost stands every kilometre. Reaching the terminus ends the
-campaign, and you can keep playing after that.
+Build a rig from scrap and drive it east along the Ironroad, which never ends: the land is generated as you go, and
+the land far behind you is forgotten. The **Road Log** (the goal line under the map strip) leads the way. Its opening
+chain of 20 goals teaches the game: drive, salvage, mine, build a workbench, research, add parts, beat raiders and
+outposts, float on a lake, send out a drone, and push on to the old rail terminus at 20 km. Each goal pays materials into
+cargo and shows a hint as it opens. Past the terminus the end-game goals open (a mobile base, trading, beasts,
+fortresses, a raider Titan), a marker every 5 km pays out, and the road, its raiders and its beasts keep getting
+harder for as far as you can drive. A signpost stands every kilometre.
 
 The game starts on a title screen (Continue, New game, Settings, Controls, Quit). It saves on quit, autosaves while
 you drive, and loads your last save when it starts. Esc pauses and opens Settings, which covers window, frame cap,

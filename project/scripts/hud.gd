@@ -505,7 +505,7 @@ func _draw_body() -> void:
 			draw_string(font, r.position + Vector2(18, 26 + i * 24), dump_lines[i], HORIZONTAL_ALIGNMENT_LEFT, 850, 14 if i == 0 else 13, AMBER if i == 0 else Color("e8dcc8"))
 	if main_ref != null and main_ref.help_open:
 		var lines := [
-			"RUSTRIG · CONTROLS (H to close; the game waits) · goal: follow the GOAL line east to the end of the road at 20 km",
+			"RUSTRIG · CONTROLS (H to close; the game waits) · goal: follow the GOAL line east; the road never ends",
 			"Drive:    A/D throttle · mouse aims the guns, LMB fires · ↑/↓ shift gear (manual gearbox) · ←/→ LO/HI range, or R (low pulls through sand, mud, snow) · SPACE brake · W/S tilt · SHIFT thrusters · V rotors · 1-4 pistons and joints · mouse wheel zoom",
 			"Tools:    F drill arm · T or middle mouse winch at the cursor (G next winch) · L latch a load / dock a parked section",
 			"          X lay or fold a bridge · M mine · Y smoke · I lights · PAGE DOWN/UP flood/blow ballast tanks",

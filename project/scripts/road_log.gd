@@ -1,10 +1,10 @@
 extends RefCounted
 ## The Road Log: the game's goal chain. One goal is active at a time; it shows under the minimap with its progress,
 ## and finishing it pays a reward into cargo and opens the next. The chain teaches the loop (drive, salvage, mine,
-## build, research, fight) and then pushes east, era by era, to the end of the Ironroad at 20 km. Finishing that one
-## is the end of the campaign; play carries on afterwards.
+## build, research, fight) and then pushes east, era by era, to the old rail terminus at 20 km. The world has no end:
+## past the terminus the end-game goals open and a marker every 5 km pays out, for as far as the rig can go.
 
-const END_X := 20000.0
+const END_X := 20000.0   # the old rail terminus: the last goal of the opening chain, not the end of the world
 
 ## [id, text, progress function name, target, reward]
 const GOALS := [
@@ -27,10 +27,10 @@ const GOALS := [
 	["km10", "Reach 10 km east: the badlands open up", "east", 10000.0, {"steel_plate": 25}],
 	["research25", "Know 25 new parts", "researched", 25.0, {"steel_plate": 25}],
 	["drone", "Send out a drone (find and reverse-engineer a drone bay, build it, then Q)", "drones", 1.0, {"copper_wire": 12}],
-	["end", "Reach the end of the Ironroad, 20 km east", "east", END_X, {}],
+	["end", "Reach the old rail terminus, 20 km east (the road goes on)", "east", END_X, {}],
 ]
 
-## after the terminus: the end-game chain (the road goes on; these give it a purpose)
+## after the terminus: the end-game chain (the road goes on forever; these give it a purpose)
 const GOALS_BEYOND := [
 	["base", "Turn your rig into a MOBILE BASE: a market module, a workshop machine, crew quarters, a drone hangar and 40+ parts", "base", 1.0, {"steel_plate": 40, "copper_wire": 20}],
 	["trade15", "Trade 15 parts with caravans, posts or your own market (N)", "traded", 15.0, {"copper_wire": 30}],
@@ -38,7 +38,7 @@ const GOALS_BEYOND := [
 	["fortress2", "Raze 2 raider fortresses", "fortresses", 2.0, {"steel_plate": 60}],
 	["titan", "Destroy a raider TITAN, the land-fortress that hunts past 25 km", "titans", 1.0, {"steel_plate": 100, "copper_wire": 50}],
 	["relics", "Find all six landmarks of the old road between 10 and 20 km (drive past them: they stay found)", "landmarks", 6.0, {"steel_plate": 50, "copper_wire": 25}],
-	["km40", "Reach 40 km east: the edge of the known world", "east", 40000.0, {"steel_plate": 120}],
+	["km40", "Reach 40 km east", "east", 40000.0, {"steel_plate": 120}],
 ]
 
 ## how-to hints shown as each goal opens (by id)
@@ -99,7 +99,7 @@ func tick(dt: float) -> void:
 		_beyond_tick()
 		_beyond_goals()
 		return
-	# the terminus is the ending: reaching it finishes the campaign whatever goals are still open
+	# reaching the terminus closes the opening chain whatever goals are still open, and opens the end-game ones
 	if float(counts.get("max_x", 0.0)) >= END_X and index < GOALS.size() - 1:
 		index = GOALS.size() - 1
 	var g := current()
@@ -119,8 +119,8 @@ func _complete(g: Array) -> void:
 	index += 1
 	if g[0] == "end":
 		finished = true
-		main.hud.toast("THE END OF THE IRONROAD. You made it. The road goes on east, harder; or start New Game+ from the menu.", 9.0)
-		main.hud.banner = ["THE END OF THE IRONROAD", "%d km driven · %d technologies · %d outposts razed" % [int(counts.get("max_x", 0.0) / 1000.0), main.research.done.size(), int(counts.get("outposts", 0))], 8.0]
+		main.hud.toast("The old rail terminus. The Ironroad runs on east without end, harder the further you go; or start New Game+ from the menu.", 9.0)
+		main.hud.banner = ["THE OLD RAIL TERMINUS", "%d km driven · %d technologies · %d outposts razed" % [int(counts.get("max_x", 0.0) / 1000.0), main.research.done.size(), int(counts.get("outposts", 0))], 8.0]
 		return
 	main.hud.toast("Goal done: %s%s" % [g[1].get_slice(":", 0).get_slice(" (", 0), ("  (" + ", ".join(bits) + ")") if bits.size() > 0 else ""])
 
@@ -148,7 +148,7 @@ func _beyond_tick() -> void:
 		var rew := {"steel_plate": 20 + 10 * beyond, "copper_wire": 10 + 5 * beyond}
 		for k in rew:
 			main.econ.cargo[k] = int(main.econ.cargo.get(k, 0)) + rew[k]
-		main.hud.toast("Beyond the Ironroad: %d km marker  (+%d steel plate, +%d copper wire)" % [int(next_marker() / 1000.0) - 5, rew.steel_plate, rew.copper_wire], 6.0)
+		main.hud.toast("The open road: %d km marker  (+%d steel plate, +%d copper wire)" % [int(next_marker() / 1000.0) - 5, rew.steel_plate, rew.copper_wire], 6.0)
 
 ## the line under the minimap
 func status() -> String:
@@ -159,7 +159,7 @@ func status() -> String:
 		var prog2 := ("  %d / %d m" % [int(minf(p2, t2)), int(t2)]) if g2[2] == "east" else (("  %d / %d" % [int(minf(p2, t2)), int(t2)]) if t2 > 1.0 else "")
 		return "END-GAME %d/%d · %s%s" % [index2 + 1, GOALS_BEYOND.size(), g2[1], prog2]
 	if finished or index >= GOALS.size():
-		return "BEYOND THE IRONROAD · next marker %d km · %d km driven%s" % [int(next_marker() / 1000.0), int(counts.get("max_x", 0.0) / 1000.0), ("  · New Game+ %d" % main.ng_level) if main.ng_level > 0 else ""]
+		return "THE OPEN ROAD · next marker %d km · %d km driven%s" % [int(next_marker() / 1000.0), int(counts.get("max_x", 0.0) / 1000.0), ("  · New Game+ %d" % main.ng_level) if main.ng_level > 0 else ""]
 	var g := current()
 	var p := progress(g)
 	var tgt := float(g[3])

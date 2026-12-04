@@ -1,6 +1,6 @@
 extends SceneTree
 ## the Road Log: goals open one at a time, finish on the right event, pay their rewards and survive a save; every
-## reward is a real item; the chain ends at the end of the Ironroad.
+## reward is a real item; the opening chain closes at the old rail terminus (the world goes on).
 ## Run: godot --headless --path project --script res://tests/goalcheck.gd
 var main: Node
 var f := 0
@@ -26,7 +26,7 @@ func _process(_d: float) -> bool:
 				if not Catalog.items.has(k):
 					bad.append(k)
 		_check(bad.is_empty(), "every reward is a real item %s" % str(bad))
-		_check(rl.GOALS[rl.GOALS.size() - 1][0] == "end" and rl.GOALS[rl.GOALS.size() - 1][3] == rl.END_X, "the chain ends at the end of the Ironroad")
+		_check(rl.GOALS[rl.GOALS.size() - 1][0] == "end" and rl.GOALS[rl.GOALS.size() - 1][3] == rl.END_X, "the opening chain closes at the old rail terminus")
 		_check(rl.index == 0 and rl.status().begins_with("GOAL 1/"), "the first goal is open: %s" % rl.status())
 		plates0 = int(main.econ.cargo.get("scrap_plate", 0))
 		main.dev_teleport(170.0)
