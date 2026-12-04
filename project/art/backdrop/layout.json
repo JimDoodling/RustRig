@@ -12,5 +12,13 @@
    "x": 0,
    "fill_below": false
   }
+ },
+ "grassdunes": {
+  "far": {
+   "foot": 0.53,
+   "height": 0.18,
+   "x": 0,
+   "fill_below": false
+  }
  }
 }

@@ -11949,7 +11949,7 @@
    "w": 2,
    "h": 1,
    "art": "eng_sbv8_57.png",
-   "name": "Red Pickup Body",
+   "name": "Red Pickup Engine",
    "art_rect": [
     0,
     0.1,
@@ -12004,7 +12004,8 @@
     2,
     1
    ],
-   "stats": {}
+   "stats": {},
+   "mass_kg": 70.0
   },
   {
    "id": "pp_car_armored_box",
@@ -12035,7 +12036,7 @@
    "w": 2,
    "h": 1,
    "art": "eng_v8_td_73.png",
-   "name": "Armoured Box Truck Body",
+   "name": "Armoured Box Truck Engine",
    "art_rect": [
     0,
     0.1,
@@ -12090,7 +12091,8 @@
     2,
     1
    ],
-   "stats": {}
+   "stats": {},
+   "mass_kg": 120.0
   },
   {
    "id": "pp_car_red_sedan",
@@ -12121,7 +12123,7 @@
    "w": 2,
    "h": 1,
    "art": "eng_slant6_37.png",
-   "name": "Red Sedan Body",
+   "name": "Red Sedan Engine",
    "art_rect": [
     0,
     0.1,
@@ -12192,7 +12194,7 @@
    "w": 2,
    "h": 1,
    "art": "eng_hemi_70.png",
-   "name": "Blue Muscle Body",
+   "name": "Blue Muscle Engine",
    "art_rect": [
     0,
     0.1,
@@ -12252,10 +12254,12 @@
     "seat_pose": "upright",
     "seat_layer": "behind",
     "seat_offset": [
-     0,
+     0.15,
      -0.25
-    ]
-   }
+    ],
+    "seat_open": true
+   },
+   "mass_kg": 140.0
   },
   {
    "id": "pp_car_orange_jeep_engine",
@@ -12263,7 +12267,7 @@
    "w": 2,
    "h": 1,
    "art": "eng_i6_49.png",
-   "name": "Orange Jeep Tub",
+   "name": "Orange Jeep Engine",
    "art_rect": [
     0,
     0.1,
@@ -12308,10 +12312,12 @@
     "seat_pose": "upright",
     "seat_layer": "behind",
     "seat_offset": [
-     0,
+     0.4,
      -0.25
-    ]
-   }
+    ],
+    "seat_open": true
+   },
+   "mass_kg": 140.0
   },
   {
    "id": "pp_car_teal_jeep_engine",
@@ -12319,7 +12325,7 @@
    "w": 2,
    "h": 1,
    "art": "eng_i4_td_39.png",
-   "name": "Teal Jeep Body",
+   "name": "Teal Jeep Engine",
    "art_rect": [
     0,
     0.1,
@@ -12359,7 +12365,8 @@
     2,
     1
    ],
-   "stats": {}
+   "stats": {},
+   "mass_kg": 70.0
   },
   {
    "id": "pp_car_teal_jeep_jerry_can",
@@ -12405,7 +12412,7 @@
    "w": 2,
    "h": 1,
    "art": "eng_v8_td_66.png",
-   "name": "Box Ambulance Body",
+   "name": "Box Ambulance Engine",
    "art_rect": [
     0,
     0.1,
@@ -12476,7 +12483,7 @@
    "w": 2,
    "h": 1,
    "art": "eng_i6_d_150.png",
-   "name": "Fire Truck Body",
+   "name": "Fire Truck Engine",
    "art_rect": [
     0,
     0.1,
@@ -12532,7 +12539,7 @@
    "w": 2,
    "h": 1,
    "art": "eng_i6_d_42.png",
-   "name": "Tow Truck Body",
+   "name": "Tow Truck Engine",
    "art_rect": [
     0,
     0.1,
@@ -12573,7 +12580,7 @@
    "w": 2,
    "h": 1,
    "art": "eng_i6_d_150.png",
-   "name": "Garbage Truck Body",
+   "name": "Garbage Truck Engine",
    "art_rect": [
     0,
     0.1,
@@ -12614,7 +12621,7 @@
    "w": 2,
    "h": 1,
    "art": "eng_lsv8_53.png",
-   "name": "Police Sedan Body",
+   "name": "Police Sedan Engine",
    "art_rect": [
     0,
     0.1,
@@ -12670,7 +12677,7 @@
    "w": 2,
    "h": 1,
    "art": "eng_i5_d_30.png",
-   "name": "Hatchback Body",
+   "name": "Hatchback Engine",
    "art_rect": [
     0,
     0.1,
@@ -12726,7 +12733,7 @@
    "w": 2,
    "h": 1,
    "art": "eng_bbv8_74.png",
-   "name": "Hearse Body",
+   "name": "Hearse Engine",
    "art_rect": [
     0,
     0.1,
@@ -12797,7 +12804,7 @@
    "w": 2,
    "h": 1,
    "art": "eng_i6_d_42.png",
-   "name": "Ice-Cream Van Body",
+   "name": "Ice-Cream Van Engine",
    "art_rect": [
     0,
     0.1,

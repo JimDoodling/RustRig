@@ -13,7 +13,10 @@ extends Node2D
 ## They live in the wreck list (kind "derelict": saved, shelved and salvaged like wrecks), with:
 ##   state ("abandoned", "burning", "burnt", "parked": your own old rig), rig {parts, welds} (the layout, worn),
 ##   parts (what F strips: the layout as parts, the boot's loot last), burn_t, src ("raider", "road", "yours").
-## Drawn by a still VehicleView each (vehicle_view.gd, still mode) while near the rig, plus fire and smoke here.
+##   look (a beaten raider's): its painted body, kept so the wreck is the same car or truck you fought
+##   (Combat.raider_look_of); its layout is a preset of the same kind.
+## Drawn by a still VehicleView each (vehicle_view.gd, still mode) while near the rig, or a raider's painted body
+## (Combat.draw_still_raider), plus fire and smoke here.
 
 const TAKE_R := 3.2       # m: how close you stand to take one over
 const BURN_TIME := 25.0   # s a beaten raider burns
@@ -22,8 +25,17 @@ const BURNT_LOSS := 0.4   # share of a burnt rig's parts the fire destroys
 
 var main
 var _views := {}          # did -> VehicleView
+var _bodies: Node2D = null   # the layer beaten raiders' wrecks are drawn on (_draw_bodies)
 static var _next_did := 1
 static var _presets: Array = []   # [[part rows], ...] from art/rig/presets
+static var _preset_ids: Array = []   # their ids, in step
+## the presets a beaten raider's layout is picked from, by its painted body group, so taking one over gives you a
+## vehicle of the same kind (a raider car never becomes a van)
+const RAIDER_PRESETS := {
+	"car": ["preset_blacktop_brawler", "preset_long_nose", "preset_stilt_sedan", "preset_gravel_hatch", "preset_red_sedan",
+		"preset_blue_muscle", "preset_police", "preset_orange_coupe", "preset_hatchback", "preset_hearse"],
+	"truck": ["preset_red_pickup", "preset_cash_box", "preset_tow_truck", "preset_garbage", "preset_fire_truck"],
+}   # bikes and quads (painted with their riders) always explode: Combat.kill_raider
 
 ## the painted preset cars and trucks, each a connected layout of catalog parts
 static func presets() -> Array:
@@ -46,14 +58,26 @@ static func presets() -> Array:
 			out.append(p)
 		if not out.is_empty() and Parts.connected_ok(out):
 			_presets.append(out)
+			_preset_ids.append(String(e.id))
 	if _presets.is_empty():
 		_presets.append(Parts.starter())
+		_preset_ids.append("")
 	return _presets
 
-## a worn layout: preset picked by u, every part at `cond` (0..1 of its hp, varied a little)
-static func layout(u: float, cond: float, seed_x: float) -> Array:
+## a worn layout: preset picked by u (from those of raider body group `g`, if given), every part at `cond` (0..1 of
+## its hp, varied a little)
+static func layout(u: float, cond: float, seed_x: float, g := "") -> Array:
 	var ps := presets()
-	var rows: Array = ps[int(u * ps.size()) % ps.size()]
+	var pick := ps
+	if RAIDER_PRESETS.has(g):
+		var want: Array = RAIDER_PRESETS[g]
+		var sub := []
+		for i in ps.size():
+			if _preset_ids[i] in want:
+				sub.append(ps[i])
+		if not sub.is_empty():
+			pick = sub
+	var rows: Array = pick[int(u * pick.size()) % pick.size()]
 	var out := []
 	for i in rows.size():
 		var p: Dictionary = rows[i].duplicate()
@@ -62,8 +86,9 @@ static func layout(u: float, cond: float, seed_x: float) -> Array:
 		out.append(p)
 	return out
 
-## make a derelict at x. state "abandoned", "burning" or "burnt"; src "raider" or "road"; `cond` how worn its parts are
-static func make(wrecks, x: float, state: String, src: String, cond: float = 0.6) -> Dictionary:
+## make a derelict at x. state "abandoned", "burning" or "burnt"; src "raider" or "road"; `cond` how worn its parts are;
+## `look` a beaten raider's (Combat.raider_look_of): drawn as that raider (a car or truck), its layout a preset of the same kind
+static func make(wrecks, x: float, state: String, src: String, cond: float = 0.6, look := {}) -> Dictionary:
 	var row: String = "raider" if src == "raider" else "derelict"
 	var w: Dictionary = wrecks.make_wreck(x, "field", 1)   # scrap, a little diesel in the tank, biome finds
 	w["kind"] = "derelict"
@@ -71,7 +96,9 @@ static func make(wrecks, x: float, state: String, src: String, cond: float = 0.6
 	w["state"] = state
 	w["did"] = _next_did
 	_next_did += 1
-	var rig := layout(Wrecks.h1(x, 7701), cond, x)
+	if not look.is_empty():
+		w["look"] = look
+	var rig := layout(Wrecks.h1(x, 7701), cond, x, String(look.get("g", "")))
 	w["rig"] = {"parts": rig, "welds": []}
 	var trunk := []
 	for k in int(LootTable.src(row, "trunk_parts", 1.0)):
@@ -126,6 +153,24 @@ static func raider_fate(u: float) -> String:
 	var ws := {"explode": LootTable.src("raider", "explode", 35.0), "burn": LootTable.src("raider", "burn", 30.0), "abandon": LootTable.src("raider", "abandon", 35.0)}
 	return LootTable.pick(ws, u)
 
+## what to call a beaten raider's vehicle, by its look
+static func noun(look: Dictionary) -> String:
+	return {"car": "car", "truck": "truck", "quad": "quad", "bike": "bike"}.get(String(look.get("g", "")), "buggy")
+
+## a raider's wreck drawn as its own painted body: where that body's centre stands, and its box (for E and F)
+func look_pos(w: Dictionary) -> Vector2:
+	return Vector2(float(w.x), main.wrecks.wreck_y(w) + 0.85 * float(w.look.get("size", 1.0)))
+func box(w: Dictionary) -> Rect2:
+	if w.has("look"):
+		if main.get("combat") != null:
+			var r: Rect2 = main.combat.still_raider_box(w.look, look_pos(w))
+			if r.size != Vector2.ZERO:
+				return r
+		var sz: float = float(w.look.get("size", 1.0))
+		return Rect2(Vector2(float(w.x) - 1.5 * sz, main.wrecks.wreck_y(w)), Vector2(3.0 * sz, 1.9 * sz))
+	var b := bounds(w.rig.parts)
+	return Rect2(origin(w) + b.position, b.size)
+
 ## can this layout be driven: wheels (or tracks) under a joined-up body
 static func drivable(rows: Array) -> bool:
 	if rows.is_empty() or not Parts.connected_ok(rows):
@@ -154,10 +199,7 @@ func near(p: Vector2, r: float = TAKE_R) -> Dictionary:
 	for w in main.wrecks.list:
 		if String(w.kind) != "derelict" or w.rig.parts.is_empty():
 			continue
-		var b := bounds(w.rig.parts)
-		var o := origin(w)
-		var box := Rect2(o + b.position, b.size).grow(r)
-		if box.has_point(p):
+		if box(w).grow(r).has_point(p):
 			var d: float = absf(p.x - float(w.x))
 			if d < bd:
 				bd = d
@@ -219,7 +261,7 @@ func take_over() -> bool:
 	main.remember_rig()
 	if main.sfx != null:
 		main.sfx.play("door_slam", 0.8, 0.5)
-	main.hud.toast("Took over the %s: it's your rig now (your old one is parked behind you: E beside it to swap back)" % ("raider's buggy" if w.src == "raider" else "abandoned rig"), 6.0)
+	main.hud.toast("Took over the %s: it's your rig now (your old one is parked behind you: E beside it to swap back)" % ("raider's " + noun(w.get("look", {})) if w.src == "raider" else "abandoned rig"), 6.0)
 	return true
 
 static func _clean(q: Dictionary) -> Dictionary:
@@ -264,6 +306,14 @@ func tick(dt: float, ref: Vector2) -> void:
 				burn_out(w)
 				_drop_view(int(w.did))   # redrawn scorched
 	_sync_views(ref)
+	if _bodies == null:
+		_bodies = Node2D.new()
+		_bodies.show_behind_parent = true
+		if main.has_method("grade_material"):
+			_bodies.material = main.grade_material()
+		_bodies.draw.connect(_draw_bodies)
+		add_child(_bodies)
+	_bodies.queue_redraw()
 	queue_redraw()
 
 func _drop_view(did: int) -> void:
@@ -282,6 +332,8 @@ func _sync_views(ref: Vector2) -> void:
 			did = _next_did
 			_next_did += 1
 		live[did] = true
+		if w.has("look"):
+			continue   # a raider's: drawn as its own painted body (_draw)
 		var v: VehicleView = _views.get(did)
 		if v == null:
 			v = VehicleView.new()
@@ -300,15 +352,38 @@ func _sync_views(ref: Vector2) -> void:
 		if not live.has(did):
 			_drop_view(did)
 
+## beaten raiders' wrecks: the very car or truck you fought, on its wheels while it has any. On a layer
+## of their own behind the fire, colour-graded for the time of day like the raiders themselves
+func _draw_bodies() -> void:
+	if main == null or main.get("combat") == null:
+		return
+	for w in main.wrecks.list:
+		if String(w.kind) != "derelict" or not w.has("look") or w.rig.parts.is_empty() or absf(float(w.x) - main.ref_pos.x) > VIEW_R:
+			continue
+		var tint: Color = {"burnt": Color(0.32, 0.27, 0.24), "burning": Color(0.75, 0.62, 0.55)}.get(String(w.state), Color(0.85, 0.85, 0.85))
+		var whl: bool = w.rig.parts.any(func(p): return Parts.is_wheel(String(p.t)) or Parts.def(String(p.t)).role == "track")
+		main.combat.draw_still_raider(_bodies, w.look, look_pos(w), tint, whl)
+
 func _draw() -> void:
 	if main == null:
 		return
+
 	var t: float = Time.get_ticks_msec() / 1000.0
 	for w in main.wrecks.list:
-		if String(w.kind) != "derelict" or not _views.has(int(w.get("did", 0))):
+		if String(w.kind) != "derelict" or w.rig.parts.is_empty():
 			continue
-		var b := bounds(w.rig.parts)
-		var o := origin(w)
+		var b: Rect2
+		var o: Vector2
+		if w.has("look"):
+			if absf(float(w.x) - main.ref_pos.x) > VIEW_R:
+				continue
+			b = box(w)   # its body is drawn by _bodies, behind the fire
+			o = Vector2.ZERO
+		elif not _views.has(int(w.get("did", 0))):
+			continue
+		else:
+			b = bounds(w.rig.parts)
+			o = origin(w)
 		var top := o + Vector2(b.get_center().x, b.end.y)
 		if String(w.state) == "burning":
 			# flames licking up off the body, and a column of black smoke

@@ -95,6 +95,30 @@ func _process(_d: float) -> bool:
 		main.combat.kill_raider(r, true)
 		var last: Dictionary = main.wrecks.list[-1]
 		_check(main.wrecks.list.size() > before and (last.kind == "raider" or (last.kind == "derelict" and last.state in ["burning", "abandoned"])), "a killed raider leaves a wreck, a burning buggy or an abandoned one (%s %s)" % [last.kind, last.get("state", "")])
+		# a beaten raider's wreck is the same vehicle: a car stays a car (not a van), a truck a truck
+		for kind in ["raider", "gunner"]:
+			var rr: Dictionary = main.combat.spawn_raider(x0 + 70.0, null, 1.0, kind)
+			var lk: Dictionary = main.combat.raider_look_of(rr)
+			main.combat.kill_raider(rr, false)
+			var dw: Dictionary = Derelicts.make(main.wrecks, x0 + 70.0, "abandoned", "raider", 0.6, lk)
+			var ids: Array = dw.rig.parts.map(func(q): return String(q.t))
+			var g: String = String(dw.get("look", {}).get("g", ""))
+			var ok_g: bool = g in ["car", "truck"] and (kind != "gunner" or g == "truck") and String(dw.look.tex).contains("/" + g + "_")
+			var pre: Array = []
+			for pid in Derelicts.RAIDER_PRESETS.get(g, []):
+				var k: int = Derelicts._preset_ids.find(pid)
+				if k >= 0:
+					pre.append(Derelicts._presets[k].map(func(q): return String(q.t)))
+			_check(ok_g and ids in pre and not "pp_car_ambulance" in ids, "a beaten %s's wreck keeps its look (%s, %s) and its layout is a %s" % [kind, g, String(dw.get("look", {}).get("tex", "")).get_file(), g])
+		# a beaten bike or quad (painted with its rider on) always explodes: never left behind as some other vehicle
+		for kind in ["scout", "rammer"]:
+			var ok := true
+			for k in 12:
+				var c0: int = main.wrecks.list.size()
+				var rr: Dictionary = main.combat.spawn_raider(x0 + 80.0 + k, null, 1.0, kind)
+				main.combat.kill_raider(rr, true)
+				ok = ok and main.wrecks.list.size() > c0 and String(main.wrecks.list[-1].kind) == "raider"
+			_check(ok, "a beaten %s always explodes (a wreck, never an abandoned rig)" % kind)
 		# found on the road
 		var found := 0
 		for w in main.wrecks.list:
