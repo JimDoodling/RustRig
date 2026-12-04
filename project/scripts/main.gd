@@ -75,8 +75,8 @@ var drone_tier := 3.0
 var drone_power := 8.0
 var cmd_on := false
 var cmd_drag = null         # screen-space drag start
-const SAVE_PATH := "user://ironroad_save.dat"
-const TEST_SAVE_PATH := "user://ironroad_test_save.dat"   # automated runs save here, never over the player's game
+const SAVE_PATH := "user://rustrig_save.dat"
+const TEST_SAVE_PATH := "user://rustrig_test_save.dat"   # automated runs save here, never over the player's game
 const AUTOSAVE_S := 180.0
 const SITE_REACH := 25.0        # m: on foot you can have the rig brought to you (and move the build site) this far
 const BUILD_LIFT := 1.0          # m the rig floats above the ground in build mode
@@ -204,10 +204,10 @@ func _ready() -> void:
 		# parallel test runs each save to their own file (run_tests.sh passes --test-save=<suite>)
 		for a in ua:
 			if String(a).begins_with("--test-save="):
-				save_path = "user://ironroad_test_%s.dat" % String(a).substr(12)
+				save_path = "user://rustrig_test_%s.dat" % String(a).substr(12)
 	if "--smoke" in ua:
 		# release smoke test: a real start (title screen and all) on its own save file
-		save_path = "user://ironroad_smoke_save.dat"
+		save_path = "user://rustrig_smoke_save.dat"
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 		add_child.call_deferred(preload("res://scripts/smoke.gd").new())
 	else:

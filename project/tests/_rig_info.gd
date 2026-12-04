@@ -7,8 +7,8 @@ func _initialize() -> void:
 func _process(_d: float) -> bool:
 	f += 1
 	if f == 5:
-		DirAccess.copy_absolute(ProjectSettings.globalize_path("user://ironroad_save.dat"), ProjectSettings.globalize_path("user://ironroad_probe.dat"))
-		main.save_path = "user://ironroad_probe.dat"
+		DirAccess.copy_absolute(ProjectSettings.globalize_path("user://rustrig_save.dat"), ProjectSettings.globalize_path("user://rustrig_probe.dat"))
+		main.save_path = "user://rustrig_probe.dat"
 		main.load_game()
 	if f == 60:
 		var kg := 0.0

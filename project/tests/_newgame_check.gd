@@ -20,7 +20,7 @@ func _process(_d: float) -> bool:
 		main.esc_menu.visible = true
 		main.esc_menu._act("new_confirm", 0)
 	if f == 41:
-		print("NEWGAME after the button: save exists ", FileAccess.file_exists("user://ironroad_test_save.dat"), " ", FileAccess.file_exists(ProjectSettings.globalize_path("user://ironroad_test_save.dat")))
+		print("NEWGAME after the button: save exists ", FileAccess.file_exists("user://rustrig_test_save.dat"), " ", FileAccess.file_exists(ProjectSettings.globalize_path("user://rustrig_test_save.dat")))
 	if f == 120:
 		var m = current_scene
 		print("NEWGAME after reload: scene ", m != null and m != main, " x ", int(m.sim.vehicle_state().pos.x) if m != null else -1, " scrap ", m.econ.cargo.get("scrap_metal", 0) if m != null else -1)

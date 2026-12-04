@@ -46,7 +46,7 @@ if ($Dev) {
     if ($LASTEXITCODE -ne 0) { throw "Build failed" }
 }
 
-$dll = Join-Path $root "project\bin\libironroad.windows.template_debug.x86_64.dll"
+$dll = Join-Path $root "project\bin\librustrig.windows.template_debug.x86_64.dll"
 if (-not (Test-Path $dll)) { throw "Sim core DLL missing: run with -Dev to build it" }
 
 # 3. Import assets once, then run the game

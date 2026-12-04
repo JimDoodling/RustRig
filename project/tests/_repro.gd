@@ -1,5 +1,5 @@
 extends SceneTree
-## dev: load the player's save copy (ironroad_test_repro.dat) and step it, printing the rig and player state
+## dev: load the player's save copy (rustrig_test_repro.dat) and step it, printing the rig and player state
 var main: Node
 var f := 0
 func _initialize() -> void:
