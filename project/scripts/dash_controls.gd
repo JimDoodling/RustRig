@@ -152,10 +152,16 @@ func _draw_gear(font: Font, c: Vector2, gs: Dictionary, st: Dictionary) -> void:
 	var gears: int = int(gs.get("gears", 4))
 	var rev: bool = not st.is_empty() and float(st.get("vel", Vector2.ZERO).x) * main.facing < -0.3 and Input.is_key_pressed(main.keys.key_for(KEY_A if main.facing > 0.0 else KEY_D))   # backing up: away from the rig's front
 	var g: int = 0 if rev else int(gs.get("gear", 1))
-	for k in gears + 1:
+	# the gate has room for 8 forward slots: a bigger box is shown in banks of 8 (like a truck's range splitter),
+	# the bank the gear is in on the gate, the gear's own number in the window beside it
+	var bank: int = maxi(0, (g - 1) / 8) if g > 0 else 0
+	for k in mini(gears, 8) + 1:
+		var gn: int = 0 if k == 0 else bank * 8 + k
+		if gn > gears:
+			continue
 		var sp: Vector2 = org + _slot(k) * GATE_S
-		_hits.append([Rect2(sp - Vector2(10, 16), Vector2(20, 32)), "gear:%d" % k])
-	_tex(SHIFT, org + _slot(g) * GATE_S + Vector2(0, -4), 0.42)
+		_hits.append([Rect2(sp - Vector2(10, 16), Vector2(20, 32)), "gear:%d" % gn])
+	_tex(SHIFT, org + _slot(0 if g == 0 else (g - 1) % 8 + 1) * GATE_S + Vector2(0, -4), 0.42)
 	var auto: bool = bool(main.drivetrain.get("auto", true))
 	_label(font, c + Vector2(58, -4), "R" if g == 0 else str(g), 34, AMBER if not gs.get("shifting", false) else TEXT, 50)
 	_label(font, c + Vector2(58, 18), "AUTO" if auto else "MANUAL", 15, TEXT, 60)

@@ -184,7 +184,7 @@ private:
 	static bool player_presolve(b2ShapeId a, b2ShapeId b, b2Pos point, b2Vec2 normal, void *ctx);
 	// the fitted gearbox and engine (set_transmission): forward ratios, reverse, final drive, shift gap, the transfer
 	// case's low range, and the engine's rev range for the gauges
-	std::vector<float> gears_{3.2f, 1.8f, 1.1f}; float rev_ratio_ = 3.4f, fd_ = 4.1f, shift_time_ = .5f, low_tq_ = 2.2f, low_spd_ = .5f;
+	std::vector<float> gears_{3.2f, 2.45f, 1.88f, 1.44f, 1.1f}; float rev_ratio_ = 3.4f, fd_ = 4.1f, shift_time_ = .5f, low_tq_ = 2.2f, low_spd_ = .5f;
 	float idle_rpm_ = 800, max_rpm_ = 2200, peak_at_ = .68f;
 	float wheel_torque_ = 0, slip_avg_ = 0, grip_avg_ = 0; int surf_now_ = -1;
 	int gear_ = 1; bool gear_auto_ = true; float shift_t_ = 0, rpm_frac_ = 0, gear_hold_ = 0;   // gear_hold_: the automatic keeps a gear this long after a shift

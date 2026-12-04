@@ -625,7 +625,7 @@ void IronSim::shift_gear(int delta) { int g = std::max(1, std::min((int)gears_.s
 // idle_rpm, max_rpm, peak_at}
 void IronSim::set_transmission(Dictionary d) {
 	Array g = d.get("gears", Array());
-	if (g.size() > 0) { gears_.clear(); for (int i = 0; i < g.size() && i < 8; i++) gears_.push_back(std::max(.1f, (float)g[i])); }
+	if (g.size() > 0) { gears_.clear(); for (int i = 0; i < g.size() && i < 16; i++) gears_.push_back(std::max(.1f, (float)g[i])); }
 	rev_ratio_ = std::max(.1f, std::fabs((float)d.get("reverse", rev_ratio_))); fd_ = std::max(.5f, (float)d.get("final_drive", fd_));
 	shift_time_ = clampf_((float)d.get("shift_time", shift_time_), .05f, 2.f);
 	low_tq_ = std::max(1.f, (float)d.get("low_tq", low_tq_)); low_spd_ = clampf_((float)d.get("low_spd", low_spd_), .1f, 1.f);

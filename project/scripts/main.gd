@@ -877,6 +877,9 @@ func _unhandled_input(event: InputEvent) -> void:
 					return
 				# build from the cab or on foot: leaving build mode puts you back where you were
 				if mode == "build":
+					if LooseParts.shed(self) < 0:   # what isn't joined on falls; nothing joined at all: stay
+						return
+					_rebuild()
 					remember_rig()   # the rig as you built it: the Rebuild button puts it back after a wreck
 					mode = "foot" if _build_from_foot else "drive"
 				else:
@@ -897,6 +900,7 @@ func _unhandled_input(event: InputEvent) -> void:
 						bx = float(ps0.pos.x) + vehicle_view._facing * 3.2
 						by = float(ps0.pos.y)
 					sim.build_vehicle(_sim_parts(), Vector2(bx, _floor_under(bx, by) + spawn_clearance() + BUILD_LIFT), 0.0)
+					LooseParts.lift(self)   # the pieces you left lying here float back up above the rig
 				site_pick = false
 				carry_cab = -1
 			KEY_E:
@@ -3358,6 +3362,8 @@ func _ghost_calc(st: Dictionary, t: String) -> Dictionary:
 					swap = []
 		if fit.is_empty():
 			fit = _auto_fit(base, probe, Parts.is_wheel(t))
+		if fit.is_empty() and mode == "build" and LooseParts.free_spot(base, probe) and LooseParts.in_reach(self, Parts.center(probe)):
+			fit = probe.duplicate()   # nothing to join here: it hangs loose (it falls when you drive unless joined up)
 		if fit.is_empty():
 			var test: Array = base.duplicate()
 			test.append(probe)
@@ -3461,8 +3467,8 @@ func _weld_ghost(st: Dictionary, t: String) -> Dictionary:
 			near = true   # built out from another free part
 		if not near and not Parts.is_wheel(t) and _on_painted_body(local):
 			near = true   # on a part's painting where it stands taller than its footprint (a truck body's cab)
-		if not near:
-			why = "a part has to touch the rig: move it against a part"
+		if not near and not LooseParts.in_reach(self, local * PG):
+			why = "too far from the rig: a loose part hangs within reach of it"
 	if why == "" and econ.stock_index(t) < 0:
 		why = production.can_make(t)
 	return {"weld": true, "t": t, "cx": local.x, "cy": local.y, "a": weld_angle, "flip": weld_flip, "layer": weld_layer, "ok": why == "", "why": why,
@@ -3506,7 +3512,7 @@ func _drop_floating_welds() -> void:
 			welds.remove_at(k)   # torn loose in a wreck: the driver keeps hold of it (re-rigged on what's left, _wreck_hint)
 			continue
 		if mode == "build":
-			_weld_to_stock(k)
+			continue   # building: a part may hang loose in the air until you drive (LooseParts.shed)
 		else:
 			var d := Parts.def(welds[k].t)
 			fell.append(stock_ent(welds[k].t, float(welds[k].get("hp_left", d.hp)), d.hp))
@@ -3751,10 +3757,7 @@ func _lift_part_at_cursor() -> bool:
 		# no snapping: a grid part comes off into your hand as a free part, to set down anywhere at any angle (the
 		# rig's main part stays: everything hangs off it)
 		var rest: Array = parts.duplicate()
-		rest.remove_at(i)
-		if not Parts.connected_ok(rest):
-			hud.toast("That part holds the rig together: it can't come off")
-			return true
+		rest.remove_at(i)   # what it held up hangs loose until it's joined on again (LooseParts)
 		var gp: Dictionary = parts[i]
 		econ.stock.append(stock_ent(gp.t, float(gp.get("hp_left", Parts.def(gp.t).hp)), Parts.def(gp.t).hp))
 		parts = rest

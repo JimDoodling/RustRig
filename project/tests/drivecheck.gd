@@ -1,5 +1,5 @@
 extends SceneTree
-## the drivetrain as data (DrivetrainProfile): the built-in salvage 3-speed, gearbox and transfer case parts, LOW range
+## the drivetrain as data (DrivetrainProfile): the built-in salvage 5-speed, gearbox and transfer case parts, LOW range
 ## on every rig (stronger with a transfer case) and only near a standstill, manual gearboxes, tyre treads (grip by surface, kinetic,
 ## sink resistance) into the sim, and the telemetry (revs, wheel torque, slip ratio, grip) out of it.
 ## Run: godot --headless --path project --script res://tests/drivecheck.gd
@@ -20,14 +20,14 @@ func _process(_d: float) -> bool:
 		main.mode = "drive"
 		main.apply_drivetrain()
 		var pf: Dictionary = main.dt_profile
-		_check(pf.transmission.gears.size() == 3 and pf.transfer and not pf.transfer_case and absf(float(pf.low_tq) - DrivetrainProfile.BASIC_LOW_TQ) < 0.01, "no gearbox fitted: the built-in 3-speed, with the basic LOW range")
-		_check(int(main.sim.gearbox_state().gears) == 3, "the sim runs the 3-speed")
+		_check(pf.transmission.gears.size() == 5 and pf.transfer and not pf.transfer_case and absf(float(pf.low_tq) - DrivetrainProfile.BASIC_LOW_TQ) < 0.01, "no gearbox fitted: the built-in 5-speed, with the basic LOW range")
+		_check(int(main.sim.gearbox_state().gears) == 5, "the sim runs the 5-speed")
 		_check(main.try_set_low(true) and bool(main.drivetrain.get("low", false)) and main.try_set_low(false), "every rig has LOW, without a transfer case too")
 		_check(Catalog.parts.has("gearbox_alloy_5") and Catalog.parts.has("transfer_case_steel") and Parts.def("gearbox_steel_4").role == "gearbox", "gearbox and transfer case parts are in the catalog")
 		main.welds.append({"t": "transfer_case_steel", "x": 0.0, "y": 1.0, "a": 0.0, "flip": false, "layer": 1, "hp_left": 50.0})
 		main.welds.append({"t": "gearbox_alloy_5", "x": 1.0, "y": 1.0, "a": 0.0, "flip": false, "layer": 1, "hp_left": 50.0})
 		main.apply_drivetrain()
-		_check(main.dt_profile.transfer_case and float(main.dt_profile.low_tq) > DrivetrainProfile.BASIC_LOW_TQ and int(main.sim.gearbox_state().gears) == 5, "fitting the alloy 5-speed and a transfer case: 5 gears and a stronger LOW")
+		_check(main.dt_profile.transfer_case and float(main.dt_profile.low_tq) > DrivetrainProfile.BASIC_LOW_TQ and int(main.sim.gearbox_state().gears) == 12, "fitting the alloy 12-speed and a transfer case: 12 gears and a stronger LOW")
 		_check(main.try_set_low(true) and main.sim.gearbox_state().low, "LOW goes in at a standstill")
 		_check(main.try_set_low(false), "and back out")
 		main.welds.pop_back()
