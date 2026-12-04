@@ -41,6 +41,19 @@ func _process(_d: float) -> bool:
 		_check(Parts.free_wheel_why(main.parts, wt, Vector2(mx, line - r - 3.0)) != "", "a wheel touching nothing is refused")
 		_check(Parts.to_sim([{"t": wt, "x": 0, "y": 0, "rot": 0, "drive": false}])[0].nodrive, "an unconnected grid wheel rolls free in the sim")
 		_check(not Parts.to_sim([{"t": wt, "x": 0, "y": 0, "rot": 0}])[0].nodrive, "a wheel from before connections (no flag) is driven")
+		# in build mode a wheel can be set down touching nothing, hanging loose within reach like any part
+		var st0: Dictionary = main.sim.vehicle_state()
+		var m_was: String = main.mode
+		main.mode = "build"
+		main.build_target = "rig"
+		var away := Vector2(xs.min() - 2.5, line - r - 1.5)   # off the rig's end, clear of every part
+		main.mouse_override = st0.pos + away.rotated(float(st0.get("angle", 0.0)))
+		var gl: Dictionary = main._weld_ghost(st0, wt)
+		_check(String(gl.why) == "" or String(gl.why) == main.production.can_make(wt), "build mode: a wheel touching nothing can be set down loose (%s)" % gl.why)
+		main.mouse_override = st0.pos + (away + Vector2(-40.0, 0.0)).rotated(float(st0.get("angle", 0.0)))
+		_check(not main._weld_ghost(st0, wt).ok, "but not far out of reach of the rig")
+		main.mouse_override = null
+		main.mode = m_was
 		n0 = main.sim.vehicle_state().wheels.size()
 		var hub := Vector2(mx, top + r * 0.8)
 		main.welds.append({"t": wt, "x": hub.x / Parts.PG, "y": hub.y / Parts.PG, "a": 0.0, "flip": false, "layer": 1, "hp_left": Parts.def(wt).hp, "drive": false})

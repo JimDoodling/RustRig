@@ -3486,6 +3486,8 @@ func _weld_ghost(st: Dictionary, t: String) -> Dictionary:
 			why = Parts.free_wheel_why(parts, t, local * PG)
 			if why != "" and Parts.def(t).role == "wheel" and _touches_weld(local, t):
 				why = ""   # hung off a free part (a crate, a plate) rather than a grid one
+			if why != "" and mode == "build" and LooseParts.in_reach(self, local * PG):
+				why = ""   # touching nothing: it hangs loose like any other part, and falls when you drive unless joined on
 		for dx in [-1, 0, 1]:
 			for dy in [-1, 0, 1]:
 				if occ.has(Vector2i(c.x + dx, c.y + dy)):
