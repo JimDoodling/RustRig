@@ -86,6 +86,7 @@ var _autosave_t := 0.0
 ## the save on disk couldn't be read at startup: autosaves and save-on-quit must not write a fresh world over it
 ## (a save the player asks for themself still goes through)
 var _save_blocked := false
+var _build_cam_off = null   # build mode: where the camera looks, from the rig's frame (set on entering build mode)
 var _build_lift := 0.0   # px the camera drops in build mode, so the rig sits above the docked part panel
 const SAVE_VERSION := 3  # 2: catalog parts, camp, research · 3: water, bridges, goals, sections, warlords (2 still loads)
 const SAVE_MIN_VERSION := 2
@@ -643,6 +644,14 @@ func _process(delta: float) -> void:
 	elif mode == "drone":
 		target = vdr.pos
 		lead = 0.0
+	elif mode == "build" and vst.has("pos"):
+		# building: the view holds still on the rig. It follows the rig's frame, not its centre of mass, which moves
+		# with every part set down or picked up (the whole rig used to jump on screen at each click)
+		if _build_cam_off == null:
+			_build_cam_off = target - Vector2(vst.pos)
+		target = Vector2(vst.pos) + _build_cam_off
+	if mode != "build":
+		_build_cam_off = null
 	# in build mode the docked part panel covers the bottom of the screen: centre the rig in the view above it
 	var want_lift := 0.0
 	if mode == "build" and build_panel != null and build_panel.visible:
@@ -3507,6 +3516,8 @@ func _weld_ghost(st: Dictionary, t: String) -> Dictionary:
 			why = Parts.free_wheel_why(parts, t, local * PG)
 			if why != "" and Parts.def(t).role == "wheel" and _touches_weld(local, t):
 				why = ""   # hung off a free part (a crate, a plate) rather than a grid one
+			if why != "" and mode == "build" and LooseParts.in_reach(self, local * PG):
+				why = ""   # touching nothing: it hangs loose like any other part, and falls when you drive unless joined on
 		for dx in [-1, 0, 1]:
 			for dy in [-1, 0, 1]:
 				if occ.has(Vector2i(c.x + dx, c.y + dy)):
