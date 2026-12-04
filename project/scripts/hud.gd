@@ -137,7 +137,7 @@ func refresh(main, st: Dictionary) -> void:
 	build_lines = []
 	if main.mode == "build":
 		# the part menu itself is the graphical BuildPanel (build_panel.gd)
-		bottom = "B exit build mode · TAB category (All first) · 1-0 or wheel pick · R rotate · G rig/ground · LMB place · RMB remove · MMB pick part · [ ] or Alt+wheel: bump the part under the mouse back / forward"
+		bottom = "B exit build mode · TAB category (All first) · 1-0 or wheel pick · R rotate · +/- zoom · G rig/ground · LMB place · RMB remove · MMB pick part · [ ] or Alt+wheel: bump the part under the mouse back / forward"
 	elif main.mode == "foot":
 		bottom = "A/D walk · SPACE jump · W climb the rig · B build · LMB dig · RMB place dirt · hold F salvage · Q drone · J inventory · E board rig"
 	elif main.mode == "drone":
