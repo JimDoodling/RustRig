@@ -4811,6 +4811,7 @@ func _place_part() -> void:
 			_rebuild()
 		road_log.count("built")   # weld parts count toward "add parts to your rig" like grid parts
 		hud.toast("Weld part: %s, %s layer (R / Shift+R turn 15 degrees, Shift+wheel 5, F flips, L / [ ] layer, right click takes it off)" % [wdef.name, Parts.LAYERS[int(g.layer)]])
+		_hand_after_place(g.t, wsi >= 0)
 		return
 	if carry_cab >= 0:
 		parts[carry_cab].x = g.x
@@ -4865,10 +4866,25 @@ func _place_part() -> void:
 		var left: Dictionary = econ.add_cargo(packed)       # a stored container unpacks its contents back into cargo
 		for k in left:                                       # never lose any: what doesn't fit rides along over capacity
 			econ.cargo[k] = int(econ.cargo.get(k, 0)) + int(left[k])
+	_hand_after_place(g.t, si >= 0)
 	if not swapped.is_empty():
 		hud.toast("Built the %s: %s went back to your parts inventory" % [d.name, ", ".join(swapped)])
 		return
 	hud.toast("Built " + d.name + (" (salvaged)" if si >= 0 else "") + (" at camp" if g.target == "ground" else "") + (", contents unpacked" if not packed.is_empty() else ""))
+
+## after a part is placed the hand empties: the next click never sets down something you didn't pick. Holding Shift
+## keeps the same part in hand to place another, while there's another to place: a salvaged part only while salvaged
+## stock of it is left, a built one while you can still pay for it. Never a different part
+func _hand_after_place(t: String, from_stock: bool) -> void:
+	var keep := Input.is_key_pressed(KEY_SHIFT) or _keep_hand_test
+	if keep:
+		keep = econ.stock_index(t) >= 0 if from_stock else (dev_free_build or production.can_make(t) == "")
+	var i: int = build_list().find(t) if keep else -1
+	build_sel = i
+	if i < 0:
+		_ghost_cache = {}
+
+var _keep_hand_test := false   # tests: stand in for holding Shift
 
 ## build mode, middle click: the eyedropper. The part under the cursor (a weld part first, then a grid part, on the rig
 ## or at camp) becomes the part to build, in its tab, with its rotation; a weld part also lends its angle, flip and layer

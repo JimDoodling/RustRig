@@ -26,6 +26,7 @@ SUITES=(
   "mapcheck|-s tests/mapcheck.gd"
   "turncheck|-s tests/turncheck.gd"
   "loosecheck|-s tests/loosecheck.gd"
+  "handcheck|-s tests/handcheck.gd"
   "signoffcheck|-s tests/signoffcheck.gd"
   "contentcheck|-s tests/contentcheck.gd"
   "groundcheck|-s tests/groundcheck.gd"
