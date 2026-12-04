@@ -1,0 +1,47 @@
+{
+ "name": "Trash Hauler",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": -3,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "chassis_1x1_scrap",
+   "x": 7,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_car_garbage_engine",
+   "x": 8,
+   "y": 0,
+   "z": 4
+  },
+  {
+   "id": "pp_car_garbage",
+   "x": -2,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_car_wheel_rim_airless",
+   "x": 1,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_car_wheel_rim_airless",
+   "x": 8,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_car_wheel_rim_airless",
+   "x": 3,
+   "y": -2,
+   "z": 30
+  }
+ ]
+}

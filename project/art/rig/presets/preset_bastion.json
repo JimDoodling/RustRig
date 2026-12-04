@@ -1,0 +1,215 @@
+{
+ "name": "Wasteland Bastion",
+ "parts": [
+  {
+   "id": "chassis_24x2_alloy",
+   "x": -12,
+   "y": 0
+  },
+  {
+   "id": "cab_war_sleeper",
+   "x": 12,
+   "y": 0
+  },
+  {
+   "id": "wheel_offroad_r100",
+   "x": -12,
+   "y": -4
+  },
+  {
+   "id": "wheel_offroad_r100",
+   "x": -6,
+   "y": -4
+  },
+  {
+   "id": "wheel_offroad_r100",
+   "x": 0,
+   "y": -4
+  },
+  {
+   "id": "wheel_offroad_r100",
+   "x": 6,
+   "y": -4
+  },
+  {
+   "id": "wheel_offroad_r100",
+   "x": 13,
+   "y": -4
+  },
+  {
+   "id": "module_market",
+   "x": -12,
+   "y": 2
+  },
+  {
+   "id": "crew_crew_quarters",
+   "x": -6,
+   "y": 2
+  },
+  {
+   "id": "drone_dock_m",
+   "x": -2,
+   "y": 2
+  },
+  {
+   "id": "smelter_mk2",
+   "x": 2,
+   "y": 2
+  },
+  {
+   "id": "diesel_engine_l_steel",
+   "x": 5,
+   "y": 2
+  },
+  {
+   "id": "module_water_tower",
+   "x": -12,
+   "y": 6
+  },
+  {
+   "id": "module_fuel_depot",
+   "x": -6,
+   "y": 4
+  },
+  {
+   "id": "module_lookout",
+   "x": 5,
+   "y": 5
+  },
+  {
+   "id": "crate_m_steel",
+   "x": 9,
+   "y": 2
+  },
+  {
+   "id": "crate_s_steel",
+   "x": 11,
+   "y": 2
+  },
+  {
+   "id": "crate_m_steel",
+   "x": 11,
+   "y": 3
+  },
+  {
+   "id": "crate_s_steel",
+   "x": 13,
+   "y": 3
+  },
+  {
+   "id": "crate_m_steel",
+   "x": 14,
+   "y": 3
+  },
+  {
+   "id": "crate_s_steel",
+   "x": 16,
+   "y": 3
+  },
+  {
+   "id": "crate_m_steel",
+   "x": 17,
+   "y": 3
+  },
+  {
+   "id": "crate_s_steel",
+   "x": 0,
+   "y": 4
+  },
+  {
+   "id": "crate_m_steel",
+   "x": 9,
+   "y": 4
+  },
+  {
+   "id": "crate_s_steel",
+   "x": 13,
+   "y": 4
+  },
+  {
+   "id": "crate_m_steel",
+   "x": 0,
+   "y": 5
+  },
+  {
+   "id": "crate_s_steel",
+   "x": 2,
+   "y": 5
+  },
+  {
+   "id": "crate_m_steel",
+   "x": 3,
+   "y": 5
+  },
+  {
+   "id": "crate_s_steel",
+   "x": 11,
+   "y": 5
+  },
+  {
+   "id": "crate_m_steel",
+   "x": 12,
+   "y": 5
+  },
+  {
+   "id": "crate_s_steel",
+   "x": 14,
+   "y": 5
+  },
+  {
+   "id": "crate_m_steel",
+   "x": 15,
+   "y": 5
+  },
+  {
+   "id": "crate_s_steel",
+   "x": 17,
+   "y": 5
+  },
+  {
+   "id": "crate_m_steel",
+   "x": -8,
+   "y": 6
+  },
+  {
+   "id": "crate_s_steel",
+   "x": 2,
+   "y": 6
+  },
+  {
+   "id": "crate_m_steel",
+   "x": 9,
+   "y": 6
+  },
+  {
+   "id": "crate_s_steel",
+   "x": 11,
+   "y": 6
+  },
+  {
+   "id": "crate_m_steel",
+   "x": 17,
+   "y": 6
+  },
+  {
+   "id": "crate_s_steel",
+   "x": 0,
+   "y": 7
+  },
+  {
+   "id": "crate_m_steel",
+   "x": 1,
+   "y": 7
+  },
+  {
+   "id": "crate_s_steel",
+   "x": 3,
+   "y": 7
+  },
+  {
+   "id": "crate_m_steel",
+   "x": 11,
+   "y": 7
+  }
+ ]
+}

@@ -1,0 +1,113 @@
+{
+ "name": "Oil Baron",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_10",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_6",
+   "x": 20,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_sleeper",
+   "x": 20,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_diesel_v12",
+   "x": 17,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_diesel_v12",
+   "x": 14,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_diesel_turbo",
+   "x": 11,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_refinery",
+   "x": 7,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_chem_plant",
+   "x": 4,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_pumpjack",
+   "x": 1,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_injection_pump",
+   "x": 17,
+   "y": 3,
+   "z": 15
+  },
+  {
+   "id": "pp_ram_cowcatcher",
+   "x": 26,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_jack_stand",
+   "x": -2,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_military",
+   "x": 0,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_military",
+   "x": 5,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_military",
+   "x": 11,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_military",
+   "x": 17,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_military",
+   "x": 23,
+   "y": -3,
+   "z": 30
+  }
+ ]
+}

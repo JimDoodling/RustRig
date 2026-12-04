@@ -1,0 +1,47 @@
+{
+ "name": "Saw Buggy",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_teal_jeep",
+   "x": 4,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_diesel_small",
+   "x": 2,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_jerry_can",
+   "x": 1,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_chainsaw",
+   "x": 10,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_paddle",
+   "x": 0,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_paddle",
+   "x": 7,
+   "y": -3,
+   "z": 30
+  }
+ ]
+}

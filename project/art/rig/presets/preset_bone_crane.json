@@ -1,0 +1,77 @@
+{
+ "name": "Bone Crane",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_10",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_4",
+   "x": 20,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_red_pickup",
+   "x": 15,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_engine_v8",
+   "x": 13,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_crane",
+   "x": 6,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_cage_box",
+   "x": 1,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_armor_spiked_wedge",
+   "x": 24,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_military",
+   "x": 0,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_military",
+   "x": 10,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_military",
+   "x": 15,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_military",
+   "x": 21,
+   "y": -3,
+   "z": 30
+  }
+ ]
+}

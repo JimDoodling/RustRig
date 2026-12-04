@@ -43100,6 +43100,230 @@
    "description": "Search radar."
   },
   {
+   "id": "light_headlights",
+   "family": "sensor_logic",
+   "subfamily": "light",
+   "name": "Headlight Pair",
+   "tier": 1,
+   "tier_name": "Scrap",
+   "footprint": {
+    "w": 1,
+    "h": 1
+   },
+   "mass_kg": 6,
+   "hp": 18,
+   "armor": 1,
+   "power_kw": -0.1,
+   "power_type": "electric",
+   "stats": {
+    "beam": "spot",
+    "range_m": 26,
+    "spread_deg": 22,
+    "colour": "warm"
+   },
+   "attach": {
+    "W": "struct",
+    "S": "struct",
+    "N": "struct"
+   },
+   "channels": [
+    {
+     "name": "on",
+     "dir": "in",
+     "type": "toggle"
+    }
+   ],
+   "recipe": "rcp_light_headlights",
+   "recipe_inputs": {
+    "scrap_plate": 1,
+    "iron_rod": 1,
+    "copper_wire": 1
+   },
+   "unlock": [
+    "basic_controls"
+   ],
+   "description": "A pair of salvaged sealed-beam headlights."
+  },
+  {
+   "id": "light_bar_s",
+   "family": "sensor_logic",
+   "subfamily": "light",
+   "name": "LED Light Bar S",
+   "tier": 1,
+   "tier_name": "Scrap",
+   "footprint": {
+    "w": 2,
+    "h": 1
+   },
+   "mass_kg": 8,
+   "hp": 36,
+   "armor": 1,
+   "power_kw": -0.2,
+   "power_type": "electric",
+   "stats": {
+    "beam": "flood",
+    "range_m": 30,
+    "spread_deg": 48,
+    "colour": "cool"
+   },
+   "attach": {
+    "W": "struct",
+    "S": "struct",
+    "N": "struct"
+   },
+   "channels": [
+    {
+     "name": "on",
+     "dir": "in",
+     "type": "toggle"
+    }
+   ],
+   "recipe": "rcp_light_bar_s",
+   "recipe_inputs": {
+    "scrap_plate": 1,
+    "iron_rod": 1,
+    "copper_wire": 2
+   },
+   "unlock": [
+    "basic_controls"
+   ],
+   "description": "A short bar of bright cool-white LEDs."
+  },
+  {
+   "id": "light_bar_l",
+   "family": "sensor_logic",
+   "subfamily": "light",
+   "name": "LED Light Bar L",
+   "tier": 1,
+   "tier_name": "Scrap",
+   "footprint": {
+    "w": 4,
+    "h": 1
+   },
+   "mass_kg": 14,
+   "hp": 72,
+   "armor": 1,
+   "power_kw": -0.4,
+   "power_type": "electric",
+   "stats": {
+    "beam": "flood",
+    "range_m": 36,
+    "spread_deg": 56,
+    "colour": "cool"
+   },
+   "attach": {
+    "W": "struct",
+    "S": "struct",
+    "N": "struct"
+   },
+   "channels": [
+    {
+     "name": "on",
+     "dir": "in",
+     "type": "toggle"
+    }
+   ],
+   "recipe": "rcp_light_bar_l",
+   "recipe_inputs": {
+    "scrap_plate": 2,
+    "iron_rod": 2,
+    "copper_wire": 3
+   },
+   "unlock": [
+    "basic_controls"
+   ],
+   "description": "A long roof bar of bright cool-white LEDs."
+  },
+  {
+   "id": "light_fog",
+   "family": "sensor_logic",
+   "subfamily": "light",
+   "name": "Fog Light",
+   "tier": 1,
+   "tier_name": "Scrap",
+   "footprint": {
+    "w": 1,
+    "h": 1
+   },
+   "mass_kg": 4,
+   "hp": 18,
+   "armor": 1,
+   "power_kw": -0.1,
+   "power_type": "electric",
+   "stats": {
+    "beam": "fog",
+    "range_m": 12,
+    "spread_deg": 70,
+    "colour": "amber"
+   },
+   "attach": {
+    "W": "struct",
+    "S": "struct",
+    "N": "struct"
+   },
+   "channels": [
+    {
+     "name": "on",
+     "dir": "in",
+     "type": "toggle"
+    }
+   ],
+   "recipe": "rcp_light_fog",
+   "recipe_inputs": {
+    "scrap_plate": 1,
+    "copper_wire": 1
+   },
+   "unlock": [
+    "basic_controls"
+   ],
+   "description": "A low, wide amber lamp that cuts through dust."
+  },
+  {
+   "id": "light_pod",
+   "family": "sensor_logic",
+   "subfamily": "light",
+   "name": "Auxiliary Pod",
+   "tier": 1,
+   "tier_name": "Scrap",
+   "footprint": {
+    "w": 1,
+    "h": 1
+   },
+   "mass_kg": 4,
+   "hp": 18,
+   "armor": 1,
+   "power_kw": -0.1,
+   "power_type": "electric",
+   "stats": {
+    "beam": "spot",
+    "range_m": 20,
+    "spread_deg": 30,
+    "colour": "amber"
+   },
+   "attach": {
+    "W": "struct",
+    "S": "struct",
+    "N": "struct"
+   },
+   "channels": [
+    {
+     "name": "on",
+     "dir": "in",
+     "type": "toggle"
+    }
+   ],
+   "recipe": "rcp_light_pod",
+   "recipe_inputs": {
+    "scrap_plate": 1,
+    "iron_rod": 1,
+    "copper_wire": 1
+   },
+   "unlock": [
+    "basic_controls"
+   ],
+   "description": "A compact amber spot pod."
+  },
+  {
    "id": "lidar_s",
    "family": "sensor_logic",
    "subfamily": "lidar",

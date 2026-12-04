@@ -1,0 +1,47 @@
+{
+ "name": "Fire Engine",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": -1,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "chassis_1x1_scrap",
+   "x": 9,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_car_fire_truck_engine",
+   "x": 10,
+   "y": 0,
+   "z": 4
+  },
+  {
+   "id": "pp_car_fire_truck",
+   "x": -1,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_car_wheel_rim_airless",
+   "x": 1,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_car_wheel_rim_airless",
+   "x": 8,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_car_wheel_rim_airless",
+   "x": 3,
+   "y": -2,
+   "z": 30
+  }
+ ]
+}

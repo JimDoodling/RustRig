@@ -1,0 +1,95 @@
+{
+ "name": "Rock Dumper",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_10",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_2",
+   "x": 20,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_dump_truck",
+   "x": 12,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_engine_v8",
+   "x": 10,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_ore_hopper",
+   "x": 4,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_beam_i",
+   "x": 0,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_spear_rack",
+   "x": 1,
+   "y": 2,
+   "z": 15
+  },
+  {
+   "id": "pp_radar_turret",
+   "x": 0,
+   "y": 2,
+   "z": 15
+  },
+  {
+   "id": "pp_spike_strip",
+   "x": 22,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_rim",
+   "x": 0,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_rim",
+   "x": 5,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_rim",
+   "x": 10,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_rim",
+   "x": 15,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_rim",
+   "x": 20,
+   "y": -2,
+   "z": 30
+  }
+ ]
+}

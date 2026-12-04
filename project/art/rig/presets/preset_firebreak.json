@@ -1,0 +1,89 @@
+{
+ "name": "Firebreak",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_10",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_2",
+   "x": 20,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_fire_truck",
+   "x": 11,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_engine_v8",
+   "x": 9,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_container",
+   "x": 4,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_fluid_pump",
+   "x": 1,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_flamer_tank",
+   "x": 5,
+   "y": 4,
+   "z": 15
+  },
+  {
+   "id": "pp_heavy_cannon",
+   "x": 5,
+   "y": 5,
+   "z": 15
+  },
+  {
+   "id": "pp_drill_ram",
+   "x": 22,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_mine_dropper",
+   "x": -2,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_chains",
+   "x": 0,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_chains",
+   "x": 9,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_chains",
+   "x": 19,
+   "y": -3,
+   "z": 30
+  }
+ ]
+}

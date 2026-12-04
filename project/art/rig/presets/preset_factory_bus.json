@@ -1,0 +1,89 @@
+{
+ "name": "Factory Bus",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_10",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_2",
+   "x": 20,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_school_bus",
+   "x": 14,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_diesel_v12",
+   "x": 11,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_diesel_small",
+   "x": 9,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_assembler",
+   "x": 6,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_arc_furnace",
+   "x": 3,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_parts_shelf",
+   "x": 0,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_research_lab",
+   "x": 11,
+   "y": 3,
+   "z": 15
+  },
+  {
+   "id": "pp_pipe_cutter",
+   "x": 22,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_balloon",
+   "x": 0,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_balloon",
+   "x": 9,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_balloon",
+   "x": 19,
+   "y": -3,
+   "z": 30
+  }
+ ]
+}

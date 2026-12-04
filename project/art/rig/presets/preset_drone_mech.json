@@ -1,0 +1,89 @@
+{
+ "name": "Drone Mech",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_8",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_hatchback",
+   "x": 9,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_diesel_small",
+   "x": 7,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_crawler",
+   "x": 4,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_dmod_cargo",
+   "x": 2,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_dmod_repair",
+   "x": 0,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_dmod_drill",
+   "x": 5,
+   "y": 2,
+   "z": 15
+  },
+  {
+   "id": "pp_dmod_mg",
+   "x": 3,
+   "y": 2,
+   "z": 15
+  },
+  {
+   "id": "pp_dmod_rockets",
+   "x": 1,
+   "y": 2,
+   "z": 15
+  },
+  {
+   "id": "pp_dmod_light",
+   "x": 0,
+   "y": 2,
+   "z": 15
+  },
+  {
+   "id": "pp_wheel_mud",
+   "x": 0,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_mud",
+   "x": 7,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_mud",
+   "x": 15,
+   "y": -3,
+   "z": 30
+  }
+ ]
+}

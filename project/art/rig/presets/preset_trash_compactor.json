@@ -1,0 +1,95 @@
+{
+ "name": "Trash Compactor",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_10",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_6",
+   "x": 20,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_garbage",
+   "x": 14,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_engine_v8",
+   "x": 12,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_armor_gusset",
+   "x": 9,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_scrap_pile",
+   "x": 3,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_armor_tread",
+   "x": 0,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_flak",
+   "x": 11,
+   "y": 3,
+   "z": 15
+  },
+  {
+   "id": "pp_ram_cowcatcher",
+   "x": 26,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_trailer",
+   "x": 0,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_trailer",
+   "x": 6,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_trailer",
+   "x": 12,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_trailer",
+   "x": 18,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_trailer",
+   "x": 24,
+   "y": -2,
+   "z": 30
+  }
+ ]
+}

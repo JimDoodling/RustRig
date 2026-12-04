@@ -1,0 +1,3590 @@
+{
+ "source": "https://api.krea.ai/openapi.json",
+ "fetched": "2026-12-03",
+ "models": [
+  {
+   "id": "krea/krea-2/medium",
+   "name": "Krea 2 Medium",
+   "description": "Best for expressive illustrations.",
+   "required": [
+    "prompt",
+    "aspect_ratio",
+    "resolution"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string"
+    },
+    "seed": {
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "styles": {
+     "description": "Styles (typically LoRAs) to use for the generation",
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "strength": {
+        "type": "number",
+        "minimum": -2,
+        "maximum": 2
+       }
+      },
+      "required": [
+       "id",
+       "strength"
+      ]
+     }
+    },
+    "image_style_references": {
+     "description": "Image style references. (0 = no style influence, 1 = maximum). Default 0.5.",
+     "maxItems": 10,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "strength": {
+        "default": 0.5,
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "url": {
+        "type": "string",
+        "maxLength": 1024,
+        "format": "uri",
+        "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+       }
+      },
+      "required": [
+       "url"
+      ]
+     }
+    },
+    "aspect_ratio": {
+     "type": "string",
+     "enum": [
+      "1:1",
+      "4:3",
+      "3:2",
+      "16:9",
+      "2.35:1",
+      "4:5",
+      "3:4",
+      "2:3",
+      "9:16"
+     ],
+     "description": "Aspect ratio. One of: 1:1, 4:3, 3:2, 16:9, 2.35:1, 4:5, 3:4, 2:3, 9:16."
+    },
+    "resolution": {
+     "type": "string",
+     "enum": [
+      "1K"
+     ],
+     "description": "Resolution scale. One of: 1K."
+    },
+    "creativity": {
+     "default": "low",
+     "description": "Prompt expansion mode. `raw` disables prompt expansion; `low`, `medium`, and `high` control expansion strength. This does not affect the K2 Intensity, Complexity, or Movement slider LoRAs.",
+     "type": "string",
+     "enum": [
+      "raw",
+      "low",
+      "medium",
+      "high"
+     ]
+    },
+    "intensity": {
+     "default": 0,
+     "description": "K2 Intensity slider value from -100 to 100. Use 0 for neutral/no slider LoRA.",
+     "type": "integer",
+     "minimum": -100,
+     "maximum": 100
+    },
+    "complexity": {
+     "default": 0,
+     "description": "K2 Complexity slider value from -100 to 100. Use 0 for neutral/no slider LoRA.",
+     "type": "integer",
+     "minimum": -100,
+     "maximum": 100
+    },
+    "movement": {
+     "default": 0,
+     "description": "K2 Movement slider value from -100 to 100. Use 0 for neutral/no slider LoRA.",
+     "type": "integer",
+     "minimum": -100,
+     "maximum": 100
+    },
+    "moodboards": {
+     "description": "Moodboards to use for generation. Currently limited to one moodboard.",
+     "maxItems": 1,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+       },
+       "strength": {
+        "default": 0.23,
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       }
+      },
+      "required": [
+       "id"
+      ]
+     }
+    },
+    "image_url": {
+     "description": "Optional source image for image-to-image generation. When provided, generation starts from this image instead of pure noise. Control how much it changes with `strength`.",
+     "anyOf": [
+      {
+       "type": "string",
+       "maxLength": 1024,
+       "format": "uri",
+       "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "strength": {
+     "default": 0.99,
+     "description": "Denoising strength when `image_url` is provided. 0 keeps the input image, 1 fully replaces it (the input image is ignored). Has no effect without `image_url`. Default 0.99.",
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.03,
+     "dims": {
+      "k2BillingTier": "text-to-image"
+     }
+    },
+    {
+     "amount": 0.035,
+     "dims": {
+      "k2BillingTier": "srefs"
+     }
+    },
+    {
+     "amount": 0.04,
+     "dims": {
+      "k2BillingTier": "moodboards"
+     }
+    }
+   ]
+  },
+  {
+   "id": "krea/krea-2/large",
+   "name": "Krea 2 Large",
+   "description": "Best for expressive photorealism.",
+   "required": [
+    "prompt",
+    "aspect_ratio",
+    "resolution"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string"
+    },
+    "seed": {
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "styles": {
+     "description": "Styles (typically LoRAs) to use for the generation",
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "strength": {
+        "type": "number",
+        "minimum": -2,
+        "maximum": 2
+       }
+      },
+      "required": [
+       "id",
+       "strength"
+      ]
+     }
+    },
+    "image_style_references": {
+     "description": "Image style references. (0 = no style influence, 1 = maximum). Default 0.5.",
+     "maxItems": 10,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "strength": {
+        "default": 0.5,
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "url": {
+        "type": "string",
+        "maxLength": 1024,
+        "format": "uri",
+        "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+       }
+      },
+      "required": [
+       "url"
+      ]
+     }
+    },
+    "aspect_ratio": {
+     "type": "string",
+     "enum": [
+      "1:1",
+      "4:3",
+      "3:2",
+      "16:9",
+      "2.35:1",
+      "4:5",
+      "3:4",
+      "2:3",
+      "9:16"
+     ],
+     "description": "Aspect ratio. One of: 1:1, 4:3, 3:2, 16:9, 2.35:1, 4:5, 3:4, 2:3, 9:16."
+    },
+    "resolution": {
+     "type": "string",
+     "enum": [
+      "1K"
+     ],
+     "description": "Resolution scale. One of: 1K."
+    },
+    "creativity": {
+     "default": "low",
+     "description": "Prompt expansion mode. `raw` disables prompt expansion; `low`, `medium`, and `high` control expansion strength. This does not affect the K2 Intensity, Complexity, or Movement slider LoRAs.",
+     "type": "string",
+     "enum": [
+      "raw",
+      "low",
+      "medium",
+      "high"
+     ]
+    },
+    "intensity": {
+     "default": 0,
+     "description": "K2 Intensity slider value from -100 to 100. Use 0 for neutral/no slider LoRA.",
+     "type": "integer",
+     "minimum": -100,
+     "maximum": 100
+    },
+    "complexity": {
+     "default": 0,
+     "description": "K2 Complexity slider value from -100 to 100. Use 0 for neutral/no slider LoRA.",
+     "type": "integer",
+     "minimum": -100,
+     "maximum": 100
+    },
+    "movement": {
+     "default": 0,
+     "description": "K2 Movement slider value from -100 to 100. Use 0 for neutral/no slider LoRA.",
+     "type": "integer",
+     "minimum": -100,
+     "maximum": 100
+    },
+    "moodboards": {
+     "description": "Moodboards to use for generation. Currently limited to one moodboard.",
+     "maxItems": 1,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+       },
+       "strength": {
+        "default": 0.23,
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       }
+      },
+      "required": [
+       "id"
+      ]
+     }
+    },
+    "image_url": {
+     "description": "Optional source image for image-to-image generation. When provided, generation starts from this image instead of pure noise. Control how much it changes with `strength`.",
+     "anyOf": [
+      {
+       "type": "string",
+       "maxLength": 1024,
+       "format": "uri",
+       "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "strength": {
+     "default": 0.99,
+     "description": "Denoising strength when `image_url` is provided. 0 keeps the input image, 1 fully replaces it (the input image is ignored). Has no effect without `image_url`. Default 0.99.",
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.06,
+     "dims": {
+      "k2BillingTier": "text-to-image"
+     }
+    },
+    {
+     "amount": 0.065,
+     "dims": {
+      "k2BillingTier": "srefs"
+     }
+    },
+    {
+     "amount": 0.07,
+     "dims": {
+      "k2BillingTier": "moodboards"
+     }
+    }
+   ]
+  },
+  {
+   "id": "krea/krea-2/medium-turbo",
+   "name": "Krea 2 Turbo",
+   "description": "Fastest medium quality Krea 2 model.",
+   "required": [
+    "prompt",
+    "aspect_ratio",
+    "resolution"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string"
+    },
+    "seed": {
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "styles": {
+     "description": "Styles (typically LoRAs) to use for the generation",
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "strength": {
+        "type": "number",
+        "minimum": -2,
+        "maximum": 2
+       }
+      },
+      "required": [
+       "id",
+       "strength"
+      ]
+     }
+    },
+    "image_style_references": {
+     "description": "Image style references. (0 = no style influence, 1 = maximum). Default 0.5.",
+     "maxItems": 10,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "strength": {
+        "default": 0.5,
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "url": {
+        "type": "string",
+        "maxLength": 1024,
+        "format": "uri",
+        "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+       }
+      },
+      "required": [
+       "url"
+      ]
+     }
+    },
+    "aspect_ratio": {
+     "type": "string",
+     "enum": [
+      "1:1",
+      "4:3",
+      "3:2",
+      "16:9",
+      "2.35:1",
+      "4:5",
+      "3:4",
+      "2:3",
+      "9:16"
+     ],
+     "description": "Aspect ratio. One of: 1:1, 4:3, 3:2, 16:9, 2.35:1, 4:5, 3:4, 2:3, 9:16."
+    },
+    "resolution": {
+     "type": "string",
+     "enum": [
+      "1K"
+     ],
+     "description": "Resolution scale. One of: 1K."
+    },
+    "creativity": {
+     "default": "low",
+     "description": "Prompt expansion mode. `raw` disables prompt expansion; `low`, `medium`, and `high` control expansion strength. This does not affect the K2 Intensity, Complexity, or Movement slider LoRAs.",
+     "type": "string",
+     "enum": [
+      "raw",
+      "low",
+      "medium",
+      "high"
+     ]
+    },
+    "intensity": {
+     "default": 0,
+     "description": "K2 Intensity slider value from -100 to 100. Use 0 for neutral/no slider LoRA.",
+     "type": "integer",
+     "minimum": -100,
+     "maximum": 100
+    },
+    "complexity": {
+     "default": 0,
+     "description": "K2 Complexity slider value from -100 to 100. Use 0 for neutral/no slider LoRA.",
+     "type": "integer",
+     "minimum": -100,
+     "maximum": 100
+    },
+    "movement": {
+     "default": 0,
+     "description": "K2 Movement slider value from -100 to 100. Use 0 for neutral/no slider LoRA.",
+     "type": "integer",
+     "minimum": -100,
+     "maximum": 100
+    },
+    "moodboards": {
+     "description": "Moodboards to use for generation. Currently limited to one moodboard.",
+     "maxItems": 1,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+       },
+       "strength": {
+        "default": 0.23,
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       }
+      },
+      "required": [
+       "id"
+      ]
+     }
+    },
+    "image_url": {
+     "description": "Optional source image for image-to-image generation. When provided, generation starts from this image instead of pure noise. Control how much it changes with `strength`.",
+     "anyOf": [
+      {
+       "type": "string",
+       "maxLength": 1024,
+       "format": "uri",
+       "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "strength": {
+     "default": 0.99,
+     "description": "Denoising strength when `image_url` is provided. 0 keeps the input image, 1 fully replaces it (the input image is ignored). Has no effect without `image_url`. Default 0.99.",
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.015,
+     "dims": {
+      "k2BillingTier": "text-to-image"
+     }
+    },
+    {
+     "amount": 0.0175,
+     "dims": {
+      "k2BillingTier": "srefs"
+     }
+    },
+    {
+     "amount": 0.02,
+     "dims": {
+      "k2BillingTier": "moodboards"
+     }
+    }
+   ]
+  },
+  {
+   "id": "krea/krea-3",
+   "name": "Krea 3",
+   "description": "Generate and edit images with Krea 3.",
+   "required": [],
+   "properties": {
+    "prompt": {
+     "example": "A red fox curled up in fresh snow at golden hour",
+     "type": "string"
+    },
+    "thinking_mode": {
+     "type": "string",
+     "enum": [
+      "fast",
+      "high"
+     ]
+    },
+    "image_urls": {
+     "description": "Reference image URLs to use for the generation",
+     "maxItems": 8,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 1024,
+      "format": "uri",
+      "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+     }
+    },
+    "regions": {
+     "description": "Regions to edit, marked as boxes on the image_urls references. Boxes on the first image mark where edits happen; boxes on the other images mark source objects to draw from. Refer to a region as @label (or @1, @2, \u2026 by position) in the prompt or in another region note.",
+     "maxItems": 24,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "label": {
+        "description": "Name used to refer to the region as @label in the prompt and region notes. It replaces the region's number: without a label, refer to the region by its 1-based position (@1, @2, \u2026).",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+       },
+       "x": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "description": "Left edge of the box, normalized to [0, 1]."
+       },
+       "y": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "description": "Top edge of the box, normalized to [0, 1]."
+       },
+       "width": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 1,
+        "description": "Box width, normalized to [0, 1]."
+       },
+       "height": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 1,
+        "description": "Box height, normalized to [0, 1]."
+       },
+       "note": {
+        "default": "",
+        "type": "string",
+        "maxLength": 600,
+        "description": "What to do with this region. Takes precedence over the prompt for its box."
+       },
+       "image_idx": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991,
+        "description": "0-based index of the image_urls entry this box is marked on."
+       }
+      },
+      "required": [
+       "x",
+       "y",
+       "width",
+       "height",
+       "image_idx"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "resolution": {
+     "example": "2K",
+     "type": "string",
+     "enum": [
+      "1K",
+      "2K",
+      "4K"
+     ]
+    },
+    "width": {
+     "type": "integer",
+     "exclusiveMinimum": 0,
+     "maximum": 4096
+    },
+    "height": {
+     "type": "integer",
+     "exclusiveMinimum": 0,
+     "maximum": 4096
+    },
+    "aspect_ratio": {
+     "type": "string",
+     "enum": [
+      "1:1",
+      "4:5",
+      "3:4",
+      "2:3",
+      "9:16",
+      "5:4",
+      "4:3",
+      "3:2",
+      "16:9",
+      "21:9"
+     ]
+    },
+    "seed": {
+     "type": "number"
+    },
+    "regional_edit": {
+     "type": "boolean"
+    }
+   },
+   "pricing": []
+  },
+  {
+   "id": "ideogram/ideogram-4.5",
+   "name": "Ideogram 4.5",
+   "description": "Generate images or edit source images with prompts and up to five image references. Very low quality requires an image. Set preserve_source_size to keep the first source image dimensions; aspect_ratio and resolution are then ignored.",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 10000
+    },
+    "seed": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 2147483647
+    },
+    "quality": {
+     "default": "high",
+     "type": "string",
+     "enum": [
+      "very_low",
+      "low",
+      "medium",
+      "high"
+     ]
+    },
+    "preserve_source_size": {
+     "default": false,
+     "type": "boolean"
+    },
+    "skip_prompt_expansion": {
+     "default": false,
+     "type": "boolean"
+    },
+    "aspect_ratio": {
+     "default": "1:1",
+     "type": "string",
+     "enum": [
+      "1:1",
+      "4:3",
+      "3:2",
+      "16:9",
+      "2.4:1",
+      "4:5",
+      "2:3",
+      "9:16"
+     ],
+     "description": "Aspect ratio. One of: 1:1, 4:3, 3:2, 16:9, 2.4:1, 4:5, 2:3, 9:16."
+    },
+    "resolution": {
+     "default": "2K",
+     "type": "string",
+     "enum": [
+      "2K"
+     ],
+     "description": "Resolution scale. One of: 2K."
+    },
+    "image_urls": {
+     "description": "Up to five source or reference images for prompt-based editing. Omit for text-to-image generation.",
+     "maxItems": 5,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 1024,
+      "format": "uri",
+      "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+     }
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.008,
+     "dims": {
+      "quality": "very_low",
+      "hasBaseImage": false
+     }
+    },
+    {
+     "amount": 0.008,
+     "dims": {
+      "quality": "very_low",
+      "hasBaseImage": true
+     }
+    },
+    {
+     "amount": 0.03,
+     "dims": {
+      "quality": "low",
+      "hasBaseImage": false
+     }
+    },
+    {
+     "amount": 0.03,
+     "dims": {
+      "quality": "low",
+      "hasBaseImage": true
+     }
+    },
+    {
+     "amount": 0.06,
+     "dims": {
+      "quality": "medium",
+      "hasBaseImage": false
+     }
+    },
+    {
+     "amount": 0.06,
+     "dims": {
+      "quality": "medium",
+      "hasBaseImage": true
+     }
+    },
+    {
+     "amount": 0.1,
+     "dims": {
+      "quality": "high",
+      "hasBaseImage": false
+     }
+    },
+    {
+     "amount": 0.22,
+     "dims": {
+      "quality": "high",
+      "hasBaseImage": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "ideogram/ideogram-4.6",
+   "name": "Ideogram 4.6",
+   "description": "Generate images at 2K or 4K, or edit source images with prompts and up to five image references. Set preserve_source_size to keep the first source image dimensions; aspect_ratio and resolution are then ignored.",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 10000
+    },
+    "seed": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 2147483647
+    },
+    "quality": {
+     "default": "high",
+     "type": "string",
+     "enum": [
+      "very_low",
+      "low",
+      "medium",
+      "high"
+     ]
+    },
+    "preserve_source_size": {
+     "default": false,
+     "type": "boolean"
+    },
+    "skip_prompt_expansion": {
+     "default": false,
+     "type": "boolean"
+    },
+    "aspect_ratio": {
+     "default": "1:1",
+     "type": "string",
+     "enum": [
+      "1:1",
+      "4:3",
+      "3:2",
+      "16:9",
+      "2.4:1",
+      "4:5",
+      "2:3",
+      "9:16"
+     ],
+     "description": "Aspect ratio. One of: 1:1, 4:3, 3:2, 16:9, 2.4:1, 4:5, 2:3, 9:16."
+    },
+    "resolution": {
+     "default": "2K",
+     "type": "string",
+     "enum": [
+      "2K",
+      "4K"
+     ],
+     "description": "Resolution scale. One of: 2K, 4K."
+    },
+    "image_urls": {
+     "description": "Up to five source or reference images for prompt-based editing. Omit for text-to-image generation.",
+     "maxItems": 5,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 1024,
+      "format": "uri",
+      "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+     }
+    }
+   },
+   "pricing": []
+  },
+  {
+   "id": "bfl/flux-1-dev",
+   "name": "Flux.1 Dev",
+   "description": "Fast model. Best for LoRAs.",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "maxLength": 1800
+    },
+    "seed": {
+     "default": 831670287,
+     "type": "number"
+    },
+    "steps": {
+     "default": 25,
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "width": {
+     "default": 1024,
+     "type": "number",
+     "minimum": 512,
+     "maximum": 2368
+    },
+    "height": {
+     "default": 1024,
+     "type": "number",
+     "minimum": 512,
+     "maximum": 2368
+    },
+    "image_url": {
+     "anyOf": [
+      {
+       "type": "string",
+       "maxLength": 1024,
+       "format": "uri",
+       "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "styles": {
+     "description": "Styles (typically LoRAs) to use for the generation",
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "strength": {
+        "type": "number",
+        "minimum": -2,
+        "maximum": 2
+       }
+      },
+      "required": [
+       "id",
+       "strength"
+      ]
+     }
+    },
+    "strength": {
+     "description": "Denoising strength when an input image is provided. 0 keeps the input image, 1 fully replaces it.",
+     "default": 1,
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "guidance_scale": {
+     "description": "Classifier-free guidance scale. Higher values follow the prompt more strictly. Default 3.0.",
+     "default": 3,
+     "type": "number",
+     "minimum": 0,
+     "maximum": 24
+    },
+    "style_images": {
+     "description": "Image prompts to use for the generation",
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "strength": {
+        "type": "number",
+        "minimum": -2,
+        "maximum": 2
+       },
+       "url": {
+        "type": "string",
+        "maxLength": 1024,
+        "format": "uri",
+        "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+       }
+      },
+      "required": [
+       "strength"
+      ]
+     }
+    },
+    "image_style_references": {
+     "description": "Style references to use for the generation",
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "strength": {
+        "type": "number",
+        "minimum": -2,
+        "maximum": 2
+       },
+       "url": {
+        "type": "string",
+        "maxLength": 1024,
+        "format": "uri",
+        "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+       }
+      },
+      "required": [
+       "strength"
+      ]
+     }
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.007,
+     "dims": {}
+    }
+   ]
+  },
+  {
+   "id": "bfl/flux-1-kontext-dev",
+   "name": "Flux Kontext Dev",
+   "description": "Frontier model designed for image editing, optimized for Krea",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1
+    },
+    "seed": {
+     "default": 1337,
+     "type": "number"
+    },
+    "steps": {
+     "default": 28,
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "width": {
+     "default": 1024,
+     "type": "number",
+     "minimum": 512,
+     "maximum": 8192
+    },
+    "height": {
+     "default": 1024,
+     "type": "number",
+     "minimum": 512,
+     "maximum": 8192
+    },
+    "image_url": {
+     "anyOf": [
+      {
+       "type": "string",
+       "maxLength": 1024,
+       "format": "uri",
+       "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "guidance_scale": {
+     "description": "Classifier-free guidance scale. Higher values follow the prompt more strictly. Default 3.0.",
+     "default": 3,
+     "type": "number",
+     "minimum": 0,
+     "maximum": 24
+    },
+    "style_images": {
+     "description": "Image prompts to use for the generation",
+     "maxItems": 1,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "strength": {
+        "type": "number",
+        "minimum": -2,
+        "maximum": 2
+       },
+       "url": {
+        "type": "string",
+        "maxLength": 1024,
+        "format": "uri",
+        "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+       }
+      },
+      "required": [
+       "strength"
+      ]
+     }
+    },
+    "strength": {
+     "description": "Denoising strength when an input image is provided. 0 keeps the input image, 1 fully replaces it.",
+     "default": 1,
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.02,
+     "dims": {}
+    }
+   ]
+  },
+  {
+   "id": "google/nano-banana-pro",
+   "name": "Nano Banana Pro",
+   "description": "World's most intelligent model.",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 3
+    },
+    "width": {
+     "description": "Width of the generated image.",
+     "type": "number"
+    },
+    "height": {
+     "description": "Height of the generated image.",
+     "type": "number"
+    },
+    "image_urls": {
+     "description": "Image prompts to use for the generation.",
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 1024,
+      "format": "uri",
+      "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+     }
+    },
+    "aspect_ratio": {
+     "type": "string",
+     "enum": [
+      "21:9",
+      "1:1",
+      "4:3",
+      "3:2",
+      "2:3",
+      "5:4",
+      "4:5",
+      "3:4",
+      "16:9",
+      "9:16"
+     ]
+    },
+    "resolution": {
+     "default": "1K",
+     "type": "string",
+     "enum": [
+      "1K",
+      "2K",
+      "4K"
+     ]
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.15,
+     "dims": {
+      "resolution": "1K"
+     }
+    },
+    {
+     "amount": 0.15,
+     "dims": {
+      "resolution": "2K"
+     }
+    },
+    {
+     "amount": 0.3,
+     "dims": {
+      "resolution": "4K"
+     }
+    }
+   ]
+  },
+  {
+   "id": "google/nano-banana-2",
+   "name": "Nano Banana 2",
+   "description": "Cheaper quality version of Nano Banana.",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 3
+    },
+    "width": {
+     "description": "Width of the generated image.",
+     "type": "number"
+    },
+    "height": {
+     "description": "Height of the generated image.",
+     "type": "number"
+    },
+    "image_urls": {
+     "description": "Image prompts to use for the generation.",
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 1024,
+      "format": "uri",
+      "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+     }
+    },
+    "aspect_ratio": {
+     "type": "string",
+     "enum": [
+      "4:1",
+      "21:9",
+      "1:1",
+      "4:3",
+      "3:2",
+      "2:3",
+      "5:4",
+      "4:5",
+      "3:4",
+      "16:9",
+      "9:16",
+      "1:4",
+      "1:8"
+     ]
+    },
+    "resolution": {
+     "default": "1K",
+     "type": "string",
+     "enum": [
+      "1K",
+      "2K",
+      "4K"
+     ]
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.08,
+     "dims": {
+      "resolution": "1K"
+     }
+    },
+    {
+     "amount": 0.12,
+     "dims": {
+      "resolution": "2K"
+     }
+    },
+    {
+     "amount": 0.16,
+     "dims": {
+      "resolution": "4K"
+     }
+    }
+   ]
+  },
+  {
+   "id": "google/nano-banana-2.1",
+   "name": "Nano Banana 2.1",
+   "description": "Google's latest image model. Pro-level quality at Flash speed.",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 3
+    },
+    "width": {
+     "description": "Width of the generated image.",
+     "type": "number"
+    },
+    "height": {
+     "description": "Height of the generated image.",
+     "type": "number"
+    },
+    "image_urls": {
+     "description": "Image prompts to use for the generation.",
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 1024,
+      "format": "uri",
+      "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+     }
+    },
+    "aspect_ratio": {
+     "type": "string",
+     "enum": [
+      "4:1",
+      "21:9",
+      "1:1",
+      "4:3",
+      "3:2",
+      "2:3",
+      "5:4",
+      "4:5",
+      "3:4",
+      "16:9",
+      "9:16",
+      "1:4",
+      "1:8"
+     ]
+    },
+    "resolution": {
+     "default": "1K",
+     "type": "string",
+     "enum": [
+      "1K",
+      "2K",
+      "4K"
+     ]
+    },
+    "thinking_level": {
+     "default": "medium",
+     "type": "string",
+     "enum": [
+      "minimal",
+      "medium",
+      "high"
+     ]
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.045,
+     "dims": {
+      "resolution": "1K"
+     }
+    },
+    {
+     "amount": 0.06,
+     "dims": {
+      "resolution": "2K"
+     }
+    },
+    {
+     "amount": 0.12,
+     "dims": {
+      "resolution": "4K"
+     }
+    }
+   ]
+  },
+  {
+   "id": "google/nano-banana-flash-lite",
+   "name": "Nano Banana 2 Lite",
+   "description": "Fast Google image model.",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1
+    },
+    "width": {
+     "description": "Width of the generated image.",
+     "type": "number"
+    },
+    "height": {
+     "description": "Height of the generated image.",
+     "type": "number"
+    },
+    "image_urls": {
+     "description": "Image prompts to use for the generation.",
+     "maxItems": 14,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 1024,
+      "format": "uri",
+      "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+     }
+    },
+    "aspect_ratio": {
+     "type": "string",
+     "enum": [
+      "21:9",
+      "1:1",
+      "4:3",
+      "3:2",
+      "2:3",
+      "5:4",
+      "4:5",
+      "3:4",
+      "16:9",
+      "9:16"
+     ]
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.034,
+     "dims": {}
+    }
+   ]
+  },
+  {
+   "id": "google/nano-banana",
+   "name": "Nano Banana",
+   "description": "Most versatile intelligent model.",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1
+    },
+    "width": {
+     "description": "Width of the generated image.",
+     "type": "number"
+    },
+    "height": {
+     "description": "Height of the generated image.",
+     "type": "number"
+    },
+    "image_urls": {
+     "description": "Image prompts to use for the generation.",
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 1024,
+      "format": "uri",
+      "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+     }
+    },
+    "aspect_ratio": {
+     "type": "string",
+     "enum": [
+      "21:9",
+      "1:1",
+      "4:3",
+      "3:2",
+      "2:3",
+      "5:4",
+      "4:5",
+      "3:4",
+      "16:9",
+      "9:16"
+     ]
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.0429,
+     "dims": {}
+    }
+   ]
+  },
+  {
+   "id": "bfl/flux-1.1-pro",
+   "name": "Flux 1.1 Pro",
+   "description": "Advanced yet efficent model from BFL.",
+   "required": [
+    "prompt",
+    "width",
+    "height"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1
+    },
+    "width": {
+     "type": "number",
+     "minimum": 256,
+     "maximum": 1440
+    },
+    "height": {
+     "type": "number",
+     "minimum": 256,
+     "maximum": 1440
+    },
+    "seed": {
+     "default": 1337,
+     "type": "number"
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.04,
+     "dims": {}
+    }
+   ]
+  },
+  {
+   "id": "bfl/flux-1.1-pro-ultra",
+   "name": "Flux 1.1 Pro Ultra",
+   "description": "BFL's highest quality text to image model.",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1
+    },
+    "width": {
+     "default": 1024,
+     "type": "number",
+     "minimum": 512,
+     "maximum": 8192
+    },
+    "height": {
+     "default": 1024,
+     "type": "number",
+     "minimum": 512,
+     "maximum": 8192
+    },
+    "seed": {
+     "default": 1337,
+     "type": "number"
+    },
+    "raw": {
+     "default": true,
+     "type": "boolean"
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.06,
+     "dims": {}
+    }
+   ]
+  },
+  {
+   "id": "ideogram/ideogram-3",
+   "name": "Ideogram 3.0",
+   "description": "Highly aesthetic, general-purpose model.",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1
+    },
+    "width": {
+     "default": 1024,
+     "type": "number",
+     "minimum": 512,
+     "maximum": 8192
+    },
+    "height": {
+     "default": 1024,
+     "type": "number",
+     "minimum": 512,
+     "maximum": 8192
+    },
+    "seed": {
+     "default": 1337,
+     "type": "number"
+    },
+    "character_reference_images": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 1024,
+      "format": "uri",
+      "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+     }
+    },
+    "style_images": {
+     "description": "Image prompts to use for the generation",
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "strength": {
+        "type": "number",
+        "minimum": -2,
+        "maximum": 2
+       },
+       "url": {
+        "type": "string",
+        "maxLength": 1024,
+        "format": "uri",
+        "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+       }
+      },
+      "required": [
+       "strength"
+      ]
+     }
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.06,
+     "dims": {
+      "hasCharacterRefs": false
+     }
+    },
+    {
+     "amount": 0.15,
+     "dims": {
+      "hasCharacterRefs": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "runway/gen-4-image",
+   "name": "Runway Gen-4 Image",
+   "description": "Cinematic image model with references.",
+   "required": [
+    "prompt",
+    "reference_images"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 1000
+    },
+    "width": {
+     "default": 1024,
+     "type": "number",
+     "minimum": 512,
+     "maximum": 8192
+    },
+    "height": {
+     "default": 1024,
+     "type": "number",
+     "minimum": 512,
+     "maximum": 8192
+    },
+    "seed": {
+     "default": 1337,
+     "type": "number"
+    },
+    "reference_images": {
+     "minItems": 1,
+     "maxItems": 3,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "url": {
+        "type": "string",
+        "maxLength": 1024,
+        "format": "uri",
+        "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+       },
+       "tag": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 16,
+        "pattern": "^[a-z][a-z0-9_]+$"
+       }
+      },
+      "required": [
+       "url",
+       "tag"
+      ]
+     }
+    }
+   },
+   "pricing": []
+  },
+  {
+   "id": "openai/gpt-image-2",
+   "name": "ChatGPT 2",
+   "description": "Smart powerful model for editing.",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1
+    },
+    "quality": {
+     "default": "high",
+     "type": "string",
+     "enum": [
+      "low",
+      "medium",
+      "high",
+      "auto"
+     ]
+    },
+    "image_urls": {
+     "description": "Image prompts to use for the generation.",
+     "maxItems": 10,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 1024,
+      "format": "uri",
+      "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+     }
+    },
+    "width": {
+     "description": "Width of the generated image in pixels.",
+     "type": "number"
+    },
+    "height": {
+     "description": "Height of the generated image in pixels.",
+     "type": "number"
+    },
+    "aspect_ratio": {
+     "type": "string",
+     "enum": [
+      "16:9",
+      "2:1",
+      "3:2",
+      "4:3",
+      "1:1",
+      "3:4",
+      "2:3",
+      "1:2",
+      "9:16"
+     ],
+     "description": "Aspect ratio. One of: 16:9, 2:1, 3:2, 4:3, 1:1, 3:4, 2:3, 1:2, 9:16."
+    },
+    "resolution": {
+     "type": "string",
+     "enum": [
+      "1K",
+      "2K",
+      "4K"
+     ],
+     "description": "Resolution scale. One of: 1K, 2K, 4K."
+    }
+   },
+   "pricing": []
+  },
+  {
+   "id": "openai/gpt-image-2.5-flare",
+   "name": "GPT Image 2.5 Flare",
+   "description": "GPT Image 2.5 with transparent background support.",
+   "required": [
+    "prompt",
+    "aspect_ratio",
+    "resolution"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1
+    },
+    "quality": {
+     "default": "high",
+     "type": "string",
+     "enum": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+     ]
+    },
+    "image_urls": {
+     "description": "Image prompts to use for the generation.",
+     "maxItems": 10,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 1024,
+      "format": "uri",
+      "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+     }
+    },
+    "aspect_ratio": {
+     "type": "string",
+     "enum": [
+      "16:9",
+      "2:1",
+      "3:2",
+      "4:3",
+      "1:1",
+      "3:4",
+      "2:3",
+      "1:2",
+      "9:16"
+     ],
+     "description": "Aspect ratio. One of: 16:9, 2:1, 3:2, 4:3, 1:1, 3:4, 2:3, 1:2, 9:16."
+    },
+    "resolution": {
+     "type": "string",
+     "enum": [
+      "1K",
+      "2K",
+      "4K"
+     ],
+     "description": "Resolution scale. One of: 1K, 2K, 4K."
+    },
+    "background": {
+     "description": "Background of the generated image. `transparent` returns a cutout and requires PNG output.",
+     "type": "string",
+     "enum": [
+      "transparent",
+      "opaque",
+      "auto"
+     ]
+    }
+   },
+   "pricing": []
+  },
+  {
+   "id": "openai/gpt-image-2.5-sunburst",
+   "name": "GPT Image 2.5 Sunburst",
+   "description": "GPT Image 2.5, optimized for speed.",
+   "required": [
+    "prompt",
+    "aspect_ratio",
+    "resolution"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1
+    },
+    "quality": {
+     "default": "high",
+     "type": "string",
+     "enum": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+     ]
+    },
+    "image_urls": {
+     "description": "Image prompts to use for the generation.",
+     "maxItems": 10,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 1024,
+      "format": "uri",
+      "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+     }
+    },
+    "aspect_ratio": {
+     "type": "string",
+     "enum": [
+      "16:9",
+      "2:1",
+      "3:2",
+      "4:3",
+      "1:1",
+      "3:4",
+      "2:3",
+      "1:2",
+      "9:16"
+     ],
+     "description": "Aspect ratio. One of: 16:9, 2:1, 3:2, 4:3, 1:1, 3:4, 2:3, 1:2, 9:16."
+    },
+    "resolution": {
+     "type": "string",
+     "enum": [
+      "1K",
+      "2K",
+      "4K"
+     ],
+     "description": "Resolution scale. One of: 1K, 2K, 4K."
+    }
+   },
+   "pricing": []
+  },
+  {
+   "id": "openai/gpt-image-2.6-flare",
+   "name": "GPT Image 2.6 Flare",
+   "description": "GPT Image 2.6 with transparent background support.",
+   "required": [
+    "prompt",
+    "aspect_ratio",
+    "resolution"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1
+    },
+    "quality": {
+     "default": "high",
+     "type": "string",
+     "enum": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+     ]
+    },
+    "image_urls": {
+     "description": "Image prompts to use for the generation.",
+     "maxItems": 10,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 1024,
+      "format": "uri",
+      "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+     }
+    },
+    "aspect_ratio": {
+     "type": "string",
+     "enum": [
+      "16:9",
+      "2:1",
+      "3:2",
+      "4:3",
+      "1:1",
+      "3:4",
+      "2:3",
+      "1:2",
+      "9:16"
+     ],
+     "description": "Aspect ratio. One of: 16:9, 2:1, 3:2, 4:3, 1:1, 3:4, 2:3, 1:2, 9:16."
+    },
+    "resolution": {
+     "type": "string",
+     "enum": [
+      "1K",
+      "2K",
+      "4K"
+     ],
+     "description": "Resolution scale. One of: 1K, 2K, 4K."
+    },
+    "background": {
+     "description": "Background of the generated image. `transparent` returns a cutout and requires PNG output.",
+     "type": "string",
+     "enum": [
+      "transparent",
+      "opaque",
+      "auto"
+     ]
+    },
+    "output_format": {
+     "description": "File format of the result: `png` (default), `svg` for a sanitized vector document, or `gif` for a looping animation. SVG and GIF support text-to-image only, so they cannot be combined with `image_urls`.",
+     "type": "string",
+     "enum": [
+      "png",
+      "svg",
+      "gif"
+     ]
+    },
+    "frame_count": {
+     "description": "GIF only: number of frames, 2\u201316 (default 9). The aspect ratio sets each frame's shape; frames are scaled to at most 960 px on the longest edge so the animation fits the model's size limits, and `resolution` does not apply.",
+     "type": "integer",
+     "minimum": 2,
+     "maximum": 16
+    },
+    "frame_duration_ms": {
+     "description": "GIF only: milliseconds each frame shows, 20\u20132000, rounded to 10 (default 200).",
+     "type": "integer",
+     "minimum": 20,
+     "maximum": 2000
+    }
+   },
+   "pricing": []
+  },
+  {
+   "id": "openai/gpt-image-2.6-sunburst",
+   "name": "GPT Image 2.6 Sunburst",
+   "description": "GPT Image 2.6, optimized for speed.",
+   "required": [
+    "prompt",
+    "aspect_ratio",
+    "resolution"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1
+    },
+    "quality": {
+     "default": "high",
+     "type": "string",
+     "enum": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+     ]
+    },
+    "image_urls": {
+     "description": "Image prompts to use for the generation.",
+     "maxItems": 10,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 1024,
+      "format": "uri",
+      "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+     }
+    },
+    "aspect_ratio": {
+     "type": "string",
+     "enum": [
+      "16:9",
+      "2:1",
+      "3:2",
+      "4:3",
+      "1:1",
+      "3:4",
+      "2:3",
+      "1:2",
+      "9:16"
+     ],
+     "description": "Aspect ratio. One of: 16:9, 2:1, 3:2, 4:3, 1:1, 3:4, 2:3, 1:2, 9:16."
+    },
+    "resolution": {
+     "type": "string",
+     "enum": [
+      "1K",
+      "2K",
+      "4K"
+     ],
+     "description": "Resolution scale. One of: 1K, 2K, 4K."
+    },
+    "output_format": {
+     "description": "File format of the result: `png` (default), `svg` for a sanitized vector document, or `gif` for a looping animation. SVG and GIF support text-to-image only, so they cannot be combined with `image_urls`.",
+     "type": "string",
+     "enum": [
+      "png",
+      "svg",
+      "gif"
+     ]
+    },
+    "frame_count": {
+     "description": "GIF only: number of frames, 2\u201316 (default 9). The aspect ratio sets each frame's shape; frames are scaled to at most 960 px on the longest edge so the animation fits the model's size limits, and `resolution` does not apply.",
+     "type": "integer",
+     "minimum": 2,
+     "maximum": 16
+    },
+    "frame_duration_ms": {
+     "description": "GIF only: milliseconds each frame shows, 20\u20132000, rounded to 10 (default 200).",
+     "type": "integer",
+     "minimum": 20,
+     "maximum": 2000
+    }
+   },
+   "pricing": []
+  },
+  {
+   "id": "xai/grok-imagine-2",
+   "name": "Grok Imagine 2.0",
+   "description": "xAI's image model with selectable quality and 2K output.",
+   "required": [
+    "prompt",
+    "aspect_ratio",
+    "resolution"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 4000
+    },
+    "quality": {
+     "default": "medium",
+     "type": "string",
+     "enum": [
+      "low",
+      "medium"
+     ]
+    },
+    "aspect_ratio": {
+     "type": "string",
+     "enum": [
+      "2:1",
+      "20:9",
+      "19.5:9",
+      "16:9",
+      "3:2",
+      "4:3",
+      "1:1",
+      "3:4",
+      "2:3",
+      "9:16",
+      "9:19.5",
+      "9:20",
+      "1:2"
+     ],
+     "description": "Aspect ratio. One of: 2:1, 20:9, 19.5:9, 16:9, 3:2, 4:3, 1:1, 3:4, 2:3, 9:16, 9:19.5, 9:20, 1:2."
+    },
+    "resolution": {
+     "type": "string",
+     "enum": [
+      "1K",
+      "2K"
+     ],
+     "description": "Resolution scale. One of: 1K, 2K."
+    },
+    "style_images": {
+     "description": "Image prompts to use for the generation",
+     "maxItems": 3,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "strength": {
+        "type": "number",
+        "minimum": -2,
+        "maximum": 2
+       },
+       "url": {
+        "type": "string",
+        "maxLength": 1024,
+        "format": "uri",
+        "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+       }
+      },
+      "required": [
+       "strength"
+      ]
+     }
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.04,
+     "dims": {
+      "quality": "low",
+      "resolution": "1K",
+      "referenceImageCount": 0
+     }
+    },
+    {
+     "amount": 0.05,
+     "dims": {
+      "quality": "low",
+      "resolution": "1K",
+      "referenceImageCount": 1
+     }
+    },
+    {
+     "amount": 0.06,
+     "dims": {
+      "quality": "low",
+      "resolution": "1K",
+      "referenceImageCount": 2
+     }
+    },
+    {
+     "amount": 0.06,
+     "dims": {
+      "quality": "low",
+      "resolution": "2K",
+      "referenceImageCount": 0
+     }
+    },
+    {
+     "amount": 0.06,
+     "dims": {
+      "quality": "medium",
+      "resolution": "1K",
+      "referenceImageCount": 0
+     }
+    },
+    {
+     "amount": 0.07,
+     "dims": {
+      "quality": "low",
+      "resolution": "1K",
+      "referenceImageCount": 3
+     }
+    },
+    {
+     "amount": 0.07,
+     "dims": {
+      "quality": "low",
+      "resolution": "2K",
+      "referenceImageCount": 1
+     }
+    },
+    {
+     "amount": 0.07,
+     "dims": {
+      "quality": "medium",
+      "resolution": "1K",
+      "referenceImageCount": 1
+     }
+    },
+    {
+     "amount": 0.08,
+     "dims": {
+      "quality": "low",
+      "resolution": "2K",
+      "referenceImageCount": 2
+     }
+    },
+    {
+     "amount": 0.08,
+     "dims": {
+      "quality": "medium",
+      "resolution": "1K",
+      "referenceImageCount": 2
+     }
+    },
+    {
+     "amount": 0.08,
+     "dims": {
+      "quality": "medium",
+      "resolution": "2K",
+      "referenceImageCount": 0
+     }
+    },
+    {
+     "amount": 0.09,
+     "dims": {
+      "quality": "low",
+      "resolution": "2K",
+      "referenceImageCount": 3
+     }
+    },
+    {
+     "amount": 0.09,
+     "dims": {
+      "quality": "medium",
+      "resolution": "1K",
+      "referenceImageCount": 3
+     }
+    },
+    {
+     "amount": 0.09,
+     "dims": {
+      "quality": "medium",
+      "resolution": "2K",
+      "referenceImageCount": 1
+     }
+    },
+    {
+     "amount": 0.1,
+     "dims": {
+      "quality": "medium",
+      "resolution": "2K",
+      "referenceImageCount": 2
+     }
+    },
+    {
+     "amount": 0.11,
+     "dims": {
+      "quality": "medium",
+      "resolution": "2K",
+      "referenceImageCount": 3
+     }
+    }
+   ]
+  },
+  {
+   "id": "xai/grok-imagine-2-edit",
+   "name": "Grok Imagine 2.0",
+   "description": "xAI's image editing model with natural language edit instructions",
+   "required": [
+    "prompt",
+    "image_urls"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 4000
+    },
+    "quality": {
+     "default": "medium",
+     "type": "string",
+     "enum": [
+      "low",
+      "medium"
+     ]
+    },
+    "resolution": {
+     "default": "1K",
+     "type": "string",
+     "enum": [
+      "1K",
+      "2K"
+     ]
+    },
+    "image_urls": {
+     "minItems": 1,
+     "maxItems": 3,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 1024,
+      "format": "uri",
+      "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+     }
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.05,
+     "dims": {
+      "quality": "low",
+      "resolution": "1K",
+      "referenceImageCount": 1
+     }
+    },
+    {
+     "amount": 0.06,
+     "dims": {
+      "quality": "low",
+      "resolution": "1K",
+      "referenceImageCount": 2
+     }
+    },
+    {
+     "amount": 0.07,
+     "dims": {
+      "quality": "low",
+      "resolution": "1K",
+      "referenceImageCount": 3
+     }
+    },
+    {
+     "amount": 0.07,
+     "dims": {
+      "quality": "low",
+      "resolution": "2K",
+      "referenceImageCount": 1
+     }
+    },
+    {
+     "amount": 0.07,
+     "dims": {
+      "quality": "medium",
+      "resolution": "1K",
+      "referenceImageCount": 1
+     }
+    },
+    {
+     "amount": 0.08,
+     "dims": {
+      "quality": "low",
+      "resolution": "2K",
+      "referenceImageCount": 2
+     }
+    },
+    {
+     "amount": 0.08,
+     "dims": {
+      "quality": "medium",
+      "resolution": "1K",
+      "referenceImageCount": 2
+     }
+    },
+    {
+     "amount": 0.09,
+     "dims": {
+      "quality": "low",
+      "resolution": "2K",
+      "referenceImageCount": 3
+     }
+    },
+    {
+     "amount": 0.09,
+     "dims": {
+      "quality": "medium",
+      "resolution": "1K",
+      "referenceImageCount": 3
+     }
+    },
+    {
+     "amount": 0.09,
+     "dims": {
+      "quality": "medium",
+      "resolution": "2K",
+      "referenceImageCount": 1
+     }
+    },
+    {
+     "amount": 0.1,
+     "dims": {
+      "quality": "medium",
+      "resolution": "2K",
+      "referenceImageCount": 2
+     }
+    },
+    {
+     "amount": 0.11,
+     "dims": {
+      "quality": "medium",
+      "resolution": "2K",
+      "referenceImageCount": 3
+     }
+    }
+   ]
+  },
+  {
+   "id": "meta/muse-image",
+   "name": "Muse Image",
+   "description": "Meta\u2019s agentic image model \u2014 it reasons about the prompt, pulls references from the web, and verifies the render before returning it.",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1
+    },
+    "aspect_ratio": {
+     "type": "string",
+     "enum": [
+      "21:9",
+      "16:9",
+      "4:3",
+      "3:2",
+      "1:1",
+      "2:3",
+      "3:4",
+      "9:16",
+      "9:21"
+     ]
+    },
+    "style_images": {
+     "description": "Image prompts to use for the generation",
+     "maxItems": 10,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "strength": {
+        "type": "number",
+        "minimum": -2,
+        "maximum": 2
+       },
+       "url": {
+        "type": "string",
+        "maxLength": 1024,
+        "format": "uri",
+        "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+       }
+      },
+      "required": [
+       "strength"
+      ]
+     }
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.01,
+     "dims": {}
+    }
+   ]
+  },
+  {
+   "id": "alibaba/qwen-image-3",
+   "name": "Qwen Image 3",
+   "description": "Dense layouts with small, legible text.",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 18000
+    },
+    "width": {
+     "default": 1024,
+     "type": "integer",
+     "minimum": 512,
+     "maximum": 2048
+    },
+    "height": {
+     "default": 1024,
+     "type": "integer",
+     "minimum": 512,
+     "maximum": 2048
+    },
+    "seed": {
+     "default": 1337,
+     "type": "number"
+    },
+    "style_images": {
+     "description": "Image prompts to use for the generation",
+     "maxItems": 3,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "strength": {
+        "type": "number",
+        "minimum": -2,
+        "maximum": 2
+       },
+       "url": {
+        "type": "string",
+        "maxLength": 1024,
+        "format": "uri",
+        "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+       }
+      },
+      "required": [
+       "strength"
+      ]
+     }
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.04,
+     "dims": {
+      "resolutionTier": "1k"
+     }
+    },
+    {
+     "amount": 0.075,
+     "dims": {
+      "resolutionTier": "2k"
+     }
+    }
+   ]
+  },
+  {
+   "id": "alibaba/qwen-image-2.1",
+   "name": "Qwen Image 2.1",
+   "description": "Transparent assets and identity-safe edits.",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1
+    },
+    "width": {
+     "default": 1024,
+     "type": "integer",
+     "minimum": 512,
+     "maximum": 2048
+    },
+    "height": {
+     "default": 1024,
+     "type": "integer",
+     "minimum": 512,
+     "maximum": 2048
+    },
+    "seed": {
+     "default": 1337,
+     "type": "number"
+    },
+    "style_images": {
+     "description": "Image prompts to use for the generation",
+     "maxItems": 3,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "strength": {
+        "type": "number",
+        "minimum": -2,
+        "maximum": 2
+       },
+       "url": {
+        "type": "string",
+        "maxLength": 1024,
+        "format": "uri",
+        "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+       }
+      },
+      "required": [
+       "strength"
+      ]
+     }
+    },
+    "background": {
+     "description": "Background of the generated image. `transparent` returns a cutout.",
+     "type": "string",
+     "enum": [
+      "transparent",
+      "opaque",
+      "auto"
+     ]
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.04,
+     "dims": {}
+    }
+   ]
+  },
+  {
+   "id": "luma/uni-1",
+   "name": "Luma UNI-1",
+   "description": "Reasoning image model for prompt-faithful text to image.",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 6000
+    },
+    "width": {
+     "default": 1024,
+     "type": "number",
+     "minimum": 512,
+     "maximum": 8192
+    },
+    "height": {
+     "default": 1024,
+     "type": "number",
+     "minimum": 512,
+     "maximum": 8192
+    },
+    "mode": {
+     "default": "standard",
+     "type": "string",
+     "enum": [
+      "standard",
+      "max"
+     ]
+    },
+    "style": {
+     "default": "auto",
+     "type": "string",
+     "enum": [
+      "auto",
+      "manga"
+     ]
+    },
+    "output_format": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "png",
+        "jpeg"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "web_search": {
+     "default": false,
+     "type": "boolean"
+    },
+    "style_images": {
+     "description": "Image prompts to use for the generation",
+     "maxItems": 9,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "strength": {
+        "type": "number",
+        "minimum": -2,
+        "maximum": 2
+       },
+       "url": {
+        "type": "string",
+        "maxLength": 1024,
+        "format": "uri",
+        "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+       }
+      },
+      "required": [
+       "strength"
+      ]
+     }
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.0404,
+     "dims": {
+      "mode": "standard",
+      "referenceImageCount": 0
+     }
+    },
+    {
+     "amount": 0.0434,
+     "dims": {
+      "mode": "standard",
+      "referenceImageCount": 1
+     }
+    },
+    {
+     "amount": 0.0464,
+     "dims": {
+      "mode": "standard",
+      "referenceImageCount": 2
+     }
+    },
+    {
+     "amount": 0.0494,
+     "dims": {
+      "mode": "standard",
+      "referenceImageCount": 3
+     }
+    },
+    {
+     "amount": 0.0524,
+     "dims": {
+      "mode": "standard",
+      "referenceImageCount": 4
+     }
+    },
+    {
+     "amount": 0.0554,
+     "dims": {
+      "mode": "standard",
+      "referenceImageCount": 5
+     }
+    },
+    {
+     "amount": 0.0584,
+     "dims": {
+      "mode": "standard",
+      "referenceImageCount": 6
+     }
+    },
+    {
+     "amount": 0.0614,
+     "dims": {
+      "mode": "standard",
+      "referenceImageCount": 7
+     }
+    },
+    {
+     "amount": 0.0644,
+     "dims": {
+      "mode": "standard",
+      "referenceImageCount": 8
+     }
+    },
+    {
+     "amount": 0.0674,
+     "dims": {
+      "mode": "standard",
+      "referenceImageCount": 9
+     }
+    },
+    {
+     "amount": 0.1,
+     "dims": {
+      "mode": "max",
+      "referenceImageCount": 0
+     }
+    },
+    {
+     "amount": 0.103,
+     "dims": {
+      "mode": "max",
+      "referenceImageCount": 1
+     }
+    },
+    {
+     "amount": 0.106,
+     "dims": {
+      "mode": "max",
+      "referenceImageCount": 2
+     }
+    },
+    {
+     "amount": 0.109,
+     "dims": {
+      "mode": "max",
+      "referenceImageCount": 3
+     }
+    },
+    {
+     "amount": 0.112,
+     "dims": {
+      "mode": "max",
+      "referenceImageCount": 4
+     }
+    },
+    {
+     "amount": 0.115,
+     "dims": {
+      "mode": "max",
+      "referenceImageCount": 5
+     }
+    },
+    {
+     "amount": 0.118,
+     "dims": {
+      "mode": "max",
+      "referenceImageCount": 6
+     }
+    },
+    {
+     "amount": 0.121,
+     "dims": {
+      "mode": "max",
+      "referenceImageCount": 7
+     }
+    },
+    {
+     "amount": 0.124,
+     "dims": {
+      "mode": "max",
+      "referenceImageCount": 8
+     }
+    },
+    {
+     "amount": 0.127,
+     "dims": {
+      "mode": "max",
+      "referenceImageCount": 9
+     }
+    }
+   ]
+  },
+  {
+   "id": "recraft/recraft-v4.1-flash",
+   "name": "Recraft V4.1 Flash",
+   "description": "Recraft\u2019s fast tier for raster art, illustration, and photography.",
+   "required": [
+    "prompt",
+    "aspect_ratio",
+    "resolution"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1
+    },
+    "aspect_ratio": {
+     "type": "string",
+     "enum": [
+      "1:1",
+      "4:3",
+      "3:2",
+      "16:9",
+      "3:4",
+      "2:3",
+      "9:16"
+     ],
+     "description": "Aspect ratio. One of: 1:1, 4:3, 3:2, 16:9, 3:4, 2:3, 9:16."
+    },
+    "resolution": {
+     "type": "string",
+     "enum": [
+      "1K"
+     ],
+     "description": "Resolution scale. One of: 1K."
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.007,
+     "dims": {}
+    }
+   ]
+  },
+  {
+   "id": "bytedance/seedream-4",
+   "name": "Seedream 4",
+   "description": "New high quality model for photorealism and text rendering",
+   "required": [
+    "prompt",
+    "width",
+    "height"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1
+    },
+    "width": {
+     "type": "number",
+     "maximum": 4096
+    },
+    "height": {
+     "type": "number",
+     "maximum": 4096
+    },
+    "seed": {
+     "default": 1337,
+     "type": "number"
+    },
+    "style_images": {
+     "description": "Image prompts to use for the generation",
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "strength": {
+        "type": "number",
+        "minimum": -2,
+        "maximum": 2
+       },
+       "url": {
+        "type": "string",
+        "maxLength": 1024,
+        "format": "uri",
+        "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+       }
+      },
+      "required": [
+       "strength"
+      ]
+     }
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.03,
+     "dims": {}
+    }
+   ]
+  },
+  {
+   "id": "bytedance/seedream-5-lite",
+   "name": "Seedream 5 Lite",
+   "description": "Medium quality model with reasoning and web search.",
+   "required": [
+    "prompt",
+    "width",
+    "height"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1
+    },
+    "width": {
+     "type": "number",
+     "maximum": 4096
+    },
+    "height": {
+     "type": "number",
+     "maximum": 4096
+    },
+    "seed": {
+     "default": 1337,
+     "type": "number"
+    },
+    "style_images": {
+     "description": "Image prompts to use for the generation",
+     "maxItems": 14,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "strength": {
+        "type": "number",
+        "minimum": -2,
+        "maximum": 2
+       },
+       "url": {
+        "type": "string",
+        "maxLength": 1024,
+        "format": "uri",
+        "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+       }
+      },
+      "required": [
+       "strength"
+      ]
+     }
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.035,
+     "dims": {}
+    }
+   ]
+  },
+  {
+   "id": "bytedance/seedream-5-pro",
+   "name": "Seedream 5 Pro",
+   "description": "Highest quality model with precise editing control.",
+   "required": [
+    "prompt",
+    "width",
+    "height"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1
+    },
+    "width": {
+     "type": "number",
+     "maximum": 4096
+    },
+    "height": {
+     "type": "number",
+     "maximum": 4096
+    },
+    "seed": {
+     "default": 1337,
+     "type": "number"
+    },
+    "style_images": {
+     "description": "Image prompts to use for the generation",
+     "maxItems": 10,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "strength": {
+        "type": "number",
+        "minimum": -2,
+        "maximum": 2
+       },
+       "url": {
+        "type": "string",
+        "maxLength": 1024,
+        "format": "uri",
+        "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+       }
+      },
+      "required": [
+       "strength"
+      ]
+     }
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.045,
+     "dims": {
+      "resolutionTier": "1.5k",
+      "referenceImageCount": 0
+     }
+    },
+    {
+     "amount": 0.045,
+     "dims": {
+      "resolutionTier": "1.5k",
+      "referenceImageCount": 1
+     }
+    },
+    {
+     "amount": 0.048,
+     "dims": {
+      "resolutionTier": "1.5k",
+      "referenceImageCount": 2
+     }
+    },
+    {
+     "amount": 0.051,
+     "dims": {
+      "resolutionTier": "1.5k",
+      "referenceImageCount": 3
+     }
+    },
+    {
+     "amount": 0.054,
+     "dims": {
+      "resolutionTier": "1.5k",
+      "referenceImageCount": 4
+     }
+    },
+    {
+     "amount": 0.057,
+     "dims": {
+      "resolutionTier": "1.5k",
+      "referenceImageCount": 5
+     }
+    },
+    {
+     "amount": 0.06,
+     "dims": {
+      "resolutionTier": "1.5k",
+      "referenceImageCount": 6
+     }
+    },
+    {
+     "amount": 0.063,
+     "dims": {
+      "resolutionTier": "1.5k",
+      "referenceImageCount": 7
+     }
+    },
+    {
+     "amount": 0.066,
+     "dims": {
+      "resolutionTier": "1.5k",
+      "referenceImageCount": 8
+     }
+    },
+    {
+     "amount": 0.069,
+     "dims": {
+      "resolutionTier": "1.5k",
+      "referenceImageCount": 9
+     }
+    },
+    {
+     "amount": 0.072,
+     "dims": {
+      "resolutionTier": "1.5k",
+      "referenceImageCount": 10
+     }
+    },
+    {
+     "amount": 0.09,
+     "dims": {
+      "resolutionTier": "2k",
+      "referenceImageCount": 0
+     }
+    },
+    {
+     "amount": 0.09,
+     "dims": {
+      "resolutionTier": "2k",
+      "referenceImageCount": 1
+     }
+    },
+    {
+     "amount": 0.093,
+     "dims": {
+      "resolutionTier": "2k",
+      "referenceImageCount": 2
+     }
+    },
+    {
+     "amount": 0.096,
+     "dims": {
+      "resolutionTier": "2k",
+      "referenceImageCount": 3
+     }
+    },
+    {
+     "amount": 0.099,
+     "dims": {
+      "resolutionTier": "2k",
+      "referenceImageCount": 4
+     }
+    },
+    {
+     "amount": 0.102,
+     "dims": {
+      "resolutionTier": "2k",
+      "referenceImageCount": 5
+     }
+    },
+    {
+     "amount": 0.105,
+     "dims": {
+      "resolutionTier": "2k",
+      "referenceImageCount": 6
+     }
+    },
+    {
+     "amount": 0.108,
+     "dims": {
+      "resolutionTier": "2k",
+      "referenceImageCount": 7
+     }
+    },
+    {
+     "amount": 0.111,
+     "dims": {
+      "resolutionTier": "2k",
+      "referenceImageCount": 8
+     }
+    },
+    {
+     "amount": 0.114,
+     "dims": {
+      "resolutionTier": "2k",
+      "referenceImageCount": 9
+     }
+    },
+    {
+     "amount": 0.117,
+     "dims": {
+      "resolutionTier": "2k",
+      "referenceImageCount": 10
+     }
+    }
+   ]
+  },
+  {
+   "id": "kling/kling-4-image",
+   "name": "Kling Image 4.0",
+   "description": "Up to 8K images from Kling with image references.",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1
+    },
+    "aspect_ratio": {
+     "default": "auto",
+     "type": "string",
+     "enum": [
+      "21:9",
+      "16:9",
+      "3:2",
+      "4:3",
+      "1:1",
+      "3:4",
+      "2:3",
+      "9:16",
+      "auto"
+     ]
+    },
+    "resolution": {
+     "default": "2k",
+     "type": "string",
+     "enum": [
+      "2k",
+      "4k",
+      "8k"
+     ]
+    },
+    "image_urls": {
+     "description": "Image prompts to use for the generation.",
+     "maxItems": 10,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 1024,
+      "format": "uri",
+      "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+     }
+    }
+   },
+   "pricing": []
+  },
+  {
+   "id": "qwen/2512",
+   "name": "Qwen Image 2512",
+   "description": "Affordable medium quality model.",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1
+    },
+    "negative_prompt": {
+     "default": "",
+     "type": "string"
+    },
+    "width": {
+     "default": 1024,
+     "type": "number",
+     "minimum": 256,
+     "maximum": 4096
+    },
+    "height": {
+     "default": 1024,
+     "type": "number",
+     "minimum": 256,
+     "maximum": 4096
+    },
+    "num_inference_steps": {
+     "default": 28,
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 50
+    },
+    "cfg_scale": {
+     "default": 4,
+     "type": "number"
+    },
+    "seed": {
+     "default": 1337,
+     "type": "number"
+    },
+    "styles": {
+     "maxItems": 3,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "strength": {
+        "type": "number",
+        "minimum": -2,
+        "maximum": 2
+       }
+      },
+      "required": [
+       "id",
+       "strength"
+      ]
+     }
+    }
+   },
+   "pricing": []
+  },
+  {
+   "id": "z-image/z-image",
+   "name": "Z Image",
+   "description": "Fastest model. Realistic, low diversity.",
+   "required": [
+    "prompt",
+    "aspect_ratio",
+    "resolution"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1
+    },
+    "seed": {
+     "default": 1337,
+     "type": "number"
+    },
+    "denoising_strength": {
+     "default": 0.6,
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "styles": {
+     "maxItems": 3,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "strength": {
+        "type": "number",
+        "minimum": -2,
+        "maximum": 2
+       }
+      },
+      "required": [
+       "id",
+       "strength"
+      ]
+     }
+    },
+    "skip_prompt_expansion": {
+     "default": false,
+     "type": "boolean"
+    },
+    "aspect_ratio": {
+     "type": "string",
+     "enum": [
+      "1:1",
+      "4:3",
+      "2:3",
+      "16:9",
+      "9:16"
+     ],
+     "description": "Aspect ratio. One of: 1:1, 4:3, 2:3, 16:9, 9:16."
+    },
+    "resolution": {
+     "type": "string",
+     "enum": [
+      "1K"
+     ],
+     "description": "Resolution scale. One of: 1K."
+    },
+    "image_url": {
+     "anyOf": [
+      {
+       "type": "string",
+       "maxLength": 1024,
+       "format": "uri",
+       "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "style_images": {
+     "description": "Image prompts to use for the generation",
+     "maxItems": 1,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "strength": {
+        "type": "number",
+        "minimum": -2,
+        "maximum": 2
+       },
+       "url": {
+        "type": "string",
+        "maxLength": 1024,
+        "format": "uri",
+        "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+       }
+      },
+      "required": [
+       "strength"
+      ]
+     }
+    }
+   },
+   "pricing": []
+  },
+  {
+   "id": "ideogram/ideogram-4.5-precise",
+   "name": "Ideogram 4.5 Precise",
+   "description": "Precisely edit an image while preserving its resolution and surrounding details. Supports optional masks and reference images. Use generate_image with this model for both masked and unmasked edits.",
+   "required": [
+    "prompt",
+    "image_url"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 10000
+    },
+    "seed": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 2147483647
+    },
+    "quality": {
+     "default": "high",
+     "type": "string",
+     "enum": [
+      "very_low",
+      "low",
+      "medium",
+      "high"
+     ]
+    },
+    "image_url": {
+     "type": "string",
+     "maxLength": 1024,
+     "format": "uri",
+     "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+    },
+    "mask_url": {
+     "description": "Optional mask matching the source dimensions: white selects the region to edit, black preserves it. Leave part of the image unselected.",
+     "type": "string",
+     "maxLength": 1024,
+     "format": "uri"
+    },
+    "reference_images": {
+     "default": [],
+     "description": "Up to four reference images without a mask, or three when mask_url is supplied. The source image is passed separately as image_url.",
+     "maxItems": 4,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 1024,
+      "format": "uri",
+      "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+     }
+    }
+   },
+   "pricing": [
+    {
+     "amount": 0.008,
+     "dims": {
+      "quality": "very_low"
+     }
+    },
+    {
+     "amount": 0.03,
+     "dims": {
+      "quality": "low"
+     }
+    },
+    {
+     "amount": 0.06,
+     "dims": {
+      "quality": "medium"
+     }
+    },
+    {
+     "amount": 0.22,
+     "dims": {
+      "quality": "high"
+     }
+    }
+   ]
+  },
+  {
+   "id": "ideogram/ideogram-4.6-precise",
+   "name": "Ideogram 4.6 Precise",
+   "description": "Precisely edit an image up to 4096 \u00d7 4096 pixels while preserving its resolution and surrounding details. Supports optional masks and reference images.",
+   "required": [
+    "prompt",
+    "image_url"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 10000
+    },
+    "seed": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 2147483647
+    },
+    "quality": {
+     "default": "high",
+     "type": "string",
+     "enum": [
+      "very_low",
+      "low",
+      "medium",
+      "high"
+     ]
+    },
+    "image_url": {
+     "type": "string",
+     "maxLength": 1024,
+     "format": "uri",
+     "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+    },
+    "mask_url": {
+     "description": "Optional mask matching the source dimensions: white selects the region to edit, black preserves it. Leave part of the image unselected.",
+     "type": "string",
+     "maxLength": 1024,
+     "format": "uri"
+    },
+    "reference_images": {
+     "default": [],
+     "description": "Up to four reference images without a mask, or three when mask_url is supplied. The source image is passed separately as image_url.",
+     "maxItems": 4,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 1024,
+      "format": "uri",
+      "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+     }
+    }
+   },
+   "pricing": []
+  },
+  {
+   "id": "bytedance/seededit",
+   "name": "SeedEdit",
+   "description": "New frontier model designed for image editing",
+   "required": [
+    "prompt",
+    "image_url"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1
+    },
+    "seed": {
+     "default": 1337,
+     "type": "number"
+    },
+    "image_url": {
+     "type": "string",
+     "maxLength": 1024,
+     "format": "uri",
+     "description": "Can be an external URL, base64 data URI, or uploaded asset URL."
+    }
+   },
+   "pricing": []
+  }
+ ]
+}

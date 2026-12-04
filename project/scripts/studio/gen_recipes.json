@@ -1,0 +1,361 @@
+{
+ "style": "flat hand-painted 2D game art with soft cel shading and clean dark outlines, worn post-apocalyptic look, muted rust, sand, dust, leather and gunmetal palette",
+ "recipes": [
+  {
+   "id": "parts",
+   "name": "Parts sheet",
+   "about": "Vehicle parts laid out on one sheet, side view, all facing right, same scale, on white (our Turbo parts-sheet recipe). About 20 parts a sheet, 12 or fewer for big bodies. Cut with Key out, then Split pieces. Keep white or very pale items off a white sheet: their paint keys out with the background.",
+   "background": "white",
+   "model": "krea/krea-2/medium-turbo",
+   "params": {
+    "aspect_ratio": "16:9",
+    "resolution": "1K",
+    "creativity": "medium"
+   },
+   "fields": [
+    {
+     "key": "items",
+     "label": "Parts (one a line)",
+     "kind": "list",
+     "default": "rusty V8 engine block with exposed pipes\nheavy steel front ram with spikes\nroof-mounted searchlight on a bracket\njerry can rack with three cans\nlarge off-road tyre on a steel rim"
+    },
+    {
+     "key": "extra",
+     "label": "Extra notes",
+     "kind": "text",
+     "default": ""
+    }
+   ],
+   "template": "Game asset sprite sheet for a 2D side-scrolling game: {count} separate vehicle parts, each shown once, arranged in a loose grid with wide even gaps so no two parts touch: {items_numbered}. Flat side view, every part facing right, all drawn at the same scale, a wide empty margin around the sheet, plain pure white background. {style}. {extra} No text, no labels, no ground shadows."
+  },
+  {
+   "id": "bodies",
+   "name": "Cabs and bodies sheet",
+   "about": "Big vehicle bodies, shells and cabs (12 or fewer a sheet), side view facing right, on white. Windows stay pure white so they can be glazed dark later.",
+   "background": "white",
+   "model": "krea/krea-2/medium-turbo",
+   "params": {
+    "aspect_ratio": "16:9",
+    "resolution": "1K",
+    "creativity": "medium"
+   },
+   "fields": [
+    {
+     "key": "items",
+     "label": "Bodies (one a line)",
+     "kind": "list",
+     "default": "a rusted four-door sedan body shell with mesh over the windows\nan armoured pickup cab with bolted plates\na tall cab-over truck cabin in faded yellow"
+    },
+    {
+     "key": "extra",
+     "label": "Extra notes",
+     "kind": "text",
+     "default": ""
+    }
+   ],
+   "template": "Game asset sprite sheet for a 2D side-scrolling game: {count} separate vehicle body shells, each shown once, with empty wheel arches showing the background through them, arranged in rows with wide gaps so no two touch: {items_numbered}. Flat side view, every body facing right, all at the same scale, windows left pure white, a wide empty margin, plain pure white background. {style}. {extra} No text, no labels, no ground shadows."
+  },
+  {
+   "id": "people",
+   "name": "People sheet",
+   "about": "Many different characters standing on one sheet, full body, same scale, feet on one line, on flat magenta (people are 1.44 m in game; no walk cycles). Cut with Key out, then Split people.",
+   "background": "magenta",
+   "model": "krea/krea-2/medium-turbo",
+   "params": {
+    "aspect_ratio": "16:9",
+    "resolution": "1K",
+    "creativity": "low"
+   },
+   "fields": [
+    {
+     "key": "items",
+     "label": "Characters (one a line)",
+     "kind": "list",
+     "default": "a wiry mechanic in oil-stained overalls holding a wrench\na trader in a long dust coat with a backpack of goods\nan old scavenger with goggles and a walking stick\na young raider with a red scarf and patched leather jacket"
+    },
+    {
+     "key": "pose",
+     "label": "Pose",
+     "kind": "choice",
+     "options": [
+      "standing relaxed",
+      "idle, shifting weight",
+      "gesturing while talking",
+      "working with tools",
+      "sitting on a crate"
+     ],
+     "default": "standing relaxed"
+    },
+    {
+     "key": "view",
+     "label": "View",
+     "kind": "choice",
+     "options": [
+      "side view facing right",
+      "three-quarter view facing right",
+      "front view"
+     ],
+     "default": "side view facing right"
+    },
+    {
+     "key": "extra",
+     "label": "Extra notes",
+     "kind": "text",
+     "default": ""
+    }
+   ],
+   "template": "Character reference sheet for a 2D side-scrolling game: {count} different wasteland survivors in one row, full body, {view}, {pose}, every figure separate with wide empty gaps between them, all adults of similar height at the same scale, each figure about 80% of the image height, feet on one level line: {items_numbered}. {style}. Dusty practical clothes. {extra} Perfectly flat solid magenta background (#FF00FF) everywhere, no ground, no shadows, no text."
+  },
+  {
+   "id": "backdrop",
+   "name": "Backdrop layer",
+   "about": "One parallax layer (far, mid or near) a picture, 2.35:1, on flat magenta, with see-through gaps. Make all of a theme's layers with the same style and palette (the theme keeps one seed). Avoid pink, rose or violet palettes: they key out with the magenta. Cut & install puts it straight into art/backdrop.",
+   "background": "magenta",
+   "model": "krea/krea-2/medium-turbo",
+   "params": {
+    "aspect_ratio": "2.35:1",
+    "resolution": "1K",
+    "creativity": "low"
+   },
+   "fields": [
+    {
+     "key": "theme",
+     "label": "Theme name",
+     "kind": "text",
+     "default": "newtheme"
+    },
+    {
+     "key": "layer",
+     "label": "Layer",
+     "kind": "choice",
+     "options": [
+      "far",
+      "mid",
+      "near"
+     ],
+     "default": "far"
+    },
+    {
+     "key": "subject",
+     "label": "What is in it",
+     "kind": "text",
+     "default": "distant flat-topped mesas and buttes"
+    },
+    {
+     "key": "palette",
+     "label": "Palette",
+     "kind": "text",
+     "default": "dusty orange, sand and slate blue"
+    },
+    {
+     "key": "light",
+     "label": "Light",
+     "kind": "text",
+     "default": "warm dusk rim light"
+    }
+   ],
+   "templates": {
+    "far": "2D side-scrolling game background layer, far distance: a long panoramic silhouette of {subject}, a seamless horizontal panorama that continues off both the left and right edges with nothing cut in half at the edges, soft hazy {palette} tones with a {light}, the whole band sits in the lower half, {style}, isolated on a perfectly flat solid magenta background (#FF00FF) everywhere else, no sky, no clouds, no ground, no text",
+    "mid": "2D side-scrolling game background layer, middle distance: a row of {subject}, a seamless horizontal panorama that continues off both the left and right edges with nothing cut in half at the edges, with clear see-through gaps between them and under any arches, {palette} with a {light} on the edges, standing along the bottom edge, {style}, isolated on a perfectly flat solid magenta background (#FF00FF) that shows through every gap, no sky, no ground plane, no text",
+    "near": "2D side-scrolling game background layer, near foreground: a low ridge of {subject}, a seamless horizontal panorama that continues off both the left and right edges with nothing cut in half at the edges, ragged edges, {palette} with a {light}, the band hugs the bottom edge and is low, {style}, isolated on a perfectly flat solid magenta background (#FF00FF) above and in every gap, no sky, no text"
+   }
+  },
+  {
+   "id": "foreground",
+   "name": "Foreground / scenery sheet",
+   "about": "Separate scenery elements (trees, grass clumps, vines, rocks) with wide gaps, on magenta. Key out, then Split pieces (it cuts at the gaps between columns, for rows of trees whose leaves touch).",
+   "background": "magenta",
+   "model": "krea/krea-2/medium-turbo",
+   "params": {
+    "aspect_ratio": "16:9",
+    "resolution": "1K",
+    "creativity": "low"
+   },
+   "fields": [
+    {
+     "key": "items",
+     "label": "Elements (one a line)",
+     "kind": "list",
+     "default": "a dark twisted dead tree\na clump of dry desert grass\na ragged bush with thorns\na cluster of reeds"
+    },
+    {
+     "key": "extra",
+     "label": "Extra notes",
+     "kind": "text",
+     "default": ""
+    }
+   ],
+   "template": "Asset sheet for a 2D side-scrolling game: {count} separate scenery elements standing in a row with wide empty gaps between them, side view, same scale: {items_numbered}. {style}. {extra} Isolated on a perfectly flat solid magenta background (#FF00FF) everywhere, including between branches, no ground, no shadows, no text."
+  },
+  {
+   "id": "world",
+   "name": "World assets sheet",
+   "about": "Buildings, outpost pieces, trader stalls, animals, props: separate, side view, same scale, on white. Keep white or very pale items off a white sheet: their paint keys out with the background.",
+   "background": "white",
+   "model": "krea/krea-2/medium-turbo",
+   "params": {
+    "aspect_ratio": "16:9",
+    "resolution": "1K",
+    "creativity": "medium"
+   },
+   "fields": [
+    {
+     "key": "items",
+     "label": "Assets (one a line)",
+     "kind": "list",
+     "default": "a scrap-metal watchtower\na trader's stall with a canvas awning\na stack of fuel drums\na rusted water tank on stilts"
+    },
+    {
+     "key": "extra",
+     "label": "Extra notes",
+     "kind": "text",
+     "default": ""
+    }
+   ],
+   "template": "Asset sheet for a 2D side-scrolling game: {count} separate world assets, each shown once, side elevation, all at the same scale, laid out in rows with wide gaps between them: {items_numbered}. {style}. {extra} Plain pure white background, a wide empty margin, no text, no labels, no ground shadows."
+  },
+  {
+   "id": "wheels",
+   "name": "Wheels and tyres sheet",
+   "about": "Wheels, tyres and rims seen straight from the side (perfect circles), on white. Key out, then Split pieces. Keep white or very pale items off a white sheet: their paint keys out with the background.",
+   "background": "white",
+   "model": "krea/krea-2/medium-turbo",
+   "params": {
+    "aspect_ratio": "16:9",
+    "resolution": "1K",
+    "creativity": "medium"
+   },
+   "fields": [
+    {
+     "key": "items",
+     "label": "Wheels (one a line)",
+     "kind": "list",
+     "default": "a chunky off-road tyre on a dented steel rim\na bald road tyre on a rusty hub with lug nuts\na spiked armoured wheel\na small spare wheel with a patched tyre"
+    },
+    {
+     "key": "extra",
+     "label": "Extra notes",
+     "kind": "text",
+     "default": ""
+    }
+   ],
+   "template": "Game asset sprite sheet for a 2D side-scrolling game: {count} separate vehicle wheels, each shown once, seen straight from the side as perfect circles, arranged in a row with wide even gaps so no two touch: {items_numbered}. All at the same scale, a wide empty margin, plain pure white background. {style}. {extra} No text, no labels, no ground shadows, no perspective."
+  },
+  {
+   "id": "ground",
+   "name": "Ground / road strip",
+   "about": "A long side-on strip of ground or road surface that tiles left to right, on magenta above. Key out it with Key out background; it wraps like a backdrop layer.",
+   "background": "magenta",
+   "model": "krea/krea-2/medium-turbo",
+   "params": {
+    "aspect_ratio": "2.35:1",
+    "resolution": "1K",
+    "creativity": "low"
+   },
+   "fields": [
+    {
+     "key": "subject",
+     "label": "Surface",
+     "kind": "text",
+     "default": "a cracked asphalt road with sand drifting over its edges"
+    },
+    {
+     "key": "extra",
+     "label": "Extra notes",
+     "kind": "text",
+     "default": ""
+    }
+   ],
+   "template": "Flat stylised 2D game sprite on a perfectly flat solid magenta (#FF00FF) background: a long horizontal ground strip of {subject}, seen exactly side-on like a cut-away, running across the whole width along the bottom edge and filling only the bottom third, continuing seamlessly off the left and right edges, its top edge slightly uneven. {style}. {extra} Everything above the strip is empty flat magenta: no sky, no dunes, no hills, no scenery, no horizon, no objects, no text."
+  },
+  {
+   "id": "icons",
+   "name": "UI icons sheet",
+   "about": "Flat game UI icons in a grid, same size, on white. Key out, then Split pieces. Keep white or very pale items off a white sheet: their paint keys out with the background.",
+   "background": "white",
+   "model": "krea/krea-2/medium-turbo",
+   "params": {
+    "aspect_ratio": "1:1",
+    "resolution": "1K",
+    "creativity": "medium"
+   },
+   "fields": [
+    {
+     "key": "items",
+     "label": "Icons (one a line)",
+     "kind": "list",
+     "default": "a fuel can\na wrench\na tyre\na scrap metal pile\na water drop\na bullet"
+    },
+    {
+     "key": "extra",
+     "label": "Extra notes",
+     "kind": "text",
+     "default": ""
+    }
+   ],
+   "template": "Game UI icon sheet: {count} separate icons, each shown once, in a neat grid with wide even gaps, each icon the same size, bold readable silhouettes with clean dark outlines: {items_numbered}. {style}. {extra} Plain pure white background, no text, no labels, no frames, no shadows."
+  },
+  {
+   "id": "variant",
+   "name": "Variant of a picture",
+   "about": "Starts from a picture of ours (Base picture below) and changes it: rust, damage, a repaint. Strength: low keeps more of the original. Key out the result as usual.",
+   "background": "",
+   "base": true,
+   "model": "krea/krea-2/medium-turbo",
+   "params": {
+    "aspect_ratio": "16:9",
+    "resolution": "1K",
+    "creativity": "low",
+    "strength": 0.55
+   },
+   "fields": [
+    {
+     "key": "subject",
+     "label": "What it shows",
+     "kind": "text",
+     "default": "vehicle part"
+    },
+    {
+     "key": "change",
+     "label": "Change",
+     "kind": "choice",
+     "options": [
+      "heavily rusted and battle damaged",
+      "riddled with bullet holes and scorch marks",
+      "repainted in faded military olive",
+      "covered in desert dust and grime",
+      "patched with mismatched scrap plates"
+     ],
+     "default": "heavily rusted and battle damaged"
+    },
+    {
+     "key": "extra",
+     "label": "Extra notes",
+     "kind": "text",
+     "default": ""
+    }
+   ],
+   "template": "The same {subject} as in the picture, the same shape, outline, view, framing and background colour, but {change}. {style}. {extra} No text."
+  },
+  {
+   "id": "custom",
+   "name": "Custom prompt",
+   "about": "Write the whole prompt yourself. {style} puts in the house style words.",
+   "background": "",
+   "model": "krea/krea-2/medium-turbo",
+   "params": {
+    "aspect_ratio": "16:9",
+    "resolution": "1K"
+   },
+   "fields": [
+    {
+     "key": "prompt",
+     "label": "Prompt",
+     "kind": "list",
+     "default": "A 2D game asset of ... {style}, plain pure white background, no text."
+    }
+   ],
+   "template": "{prompt}"
+  }
+ ]
+}

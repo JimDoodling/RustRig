@@ -1,0 +1,2230 @@
+{
+"parts": [
+{
+"id": "wheel_road_r25",
+"art": "skins/wheel_road_r25.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "wheel_road_r50",
+"art": "skins/wheel_road_r50.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "wheel_road_r75",
+"art": "skins/wheel_road_r75.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "wheel_road_r150",
+"art": "skins/wheel_road_r150.png",
+"w": 6,
+"h": 6
+},
+{
+"id": "wheel_road_r100",
+"art": "skins/wheel_road_r100.png",
+"w": 4,
+"h": 4
+},
+{
+"id": "wheel_road_r200",
+"art": "skins/wheel_road_r200.png",
+"w": 8,
+"h": 8
+},
+{
+"id": "wheel_road_r300",
+"art": "skins/wheel_road_r300.png",
+"w": 12,
+"h": 12
+},
+{
+"id": "wheel_offroad_r25",
+"art": "skins/wheel_offroad_r25.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "wheel_offroad_r50",
+"art": "skins/wheel_offroad_r50.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "wheel_offroad_r75",
+"art": "skins/wheel_offroad_r75.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "wheel_offroad_r150",
+"art": "skins/wheel_offroad_r150.png",
+"w": 6,
+"h": 6
+},
+{
+"id": "wheel_offroad_r100",
+"art": "skins/wheel_offroad_r100.png",
+"w": 4,
+"h": 4
+},
+{
+"id": "wheel_offroad_r200",
+"art": "skins/wheel_offroad_r200.png",
+"w": 8,
+"h": 8
+},
+{
+"id": "wheel_offroad_r300",
+"art": "skins/wheel_offroad_r300.png",
+"w": 12,
+"h": 12
+},
+{
+"id": "wheel_spiked_r25",
+"art": "skins/wheel_spiked_r25.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "wheel_spiked_r50",
+"art": "skins/wheel_spiked_r50.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "wheel_spiked_r75",
+"art": "skins/wheel_spiked_r75.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "wheel_spiked_r150",
+"art": "skins/wheel_spiked_r150.png",
+"w": 6,
+"h": 6
+},
+{
+"id": "wheel_spiked_r100",
+"art": "skins/wheel_spiked_r100.png",
+"w": 4,
+"h": 4
+},
+{
+"id": "wheel_spiked_r200",
+"art": "skins/wheel_spiked_r200.png",
+"w": 8,
+"h": 8
+},
+{
+"id": "wheel_spiked_r300",
+"art": "skins/wheel_spiked_r300.png",
+"w": 12,
+"h": 12
+},
+{
+"id": "wheel_balloon_r25",
+"art": "skins/wheel_balloon_r25.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "wheel_balloon_r50",
+"art": "skins/wheel_balloon_r50.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "wheel_balloon_r75",
+"art": "skins/wheel_balloon_r75.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "wheel_balloon_r150",
+"art": "skins/wheel_balloon_r150.png",
+"w": 6,
+"h": 6
+},
+{
+"id": "wheel_balloon_r100",
+"art": "skins/wheel_balloon_r100.png",
+"w": 4,
+"h": 4
+},
+{
+"id": "wheel_balloon_r200",
+"art": "skins/wheel_balloon_r200.png",
+"w": 8,
+"h": 8
+},
+{
+"id": "wheel_balloon_r300",
+"art": "skins/wheel_balloon_r300.png",
+"w": 12,
+"h": 12
+},
+{
+"id": "wheel_airless_r25",
+"art": "skins/wheel_airless_r25.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "wheel_airless_r50",
+"art": "skins/wheel_airless_r50.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "wheel_airless_r75",
+"art": "skins/wheel_airless_r75.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "wheel_airless_r150",
+"art": "skins/wheel_airless_r150.png",
+"w": 6,
+"h": 6
+},
+{
+"id": "wheel_airless_r100",
+"art": "skins/wheel_airless_r100.png",
+"w": 4,
+"h": 4
+},
+{
+"id": "wheel_airless_r200",
+"art": "skins/wheel_airless_r200.png",
+"w": 8,
+"h": 8
+},
+{
+"id": "wheel_airless_r300",
+"art": "skins/wheel_airless_r300.png",
+"w": 12,
+"h": 12
+},
+{
+"id": "wheel_mesh_r50",
+"art": "skins/wheel_mesh_r50.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "wheel_mesh_r75",
+"art": "skins/wheel_mesh_r75.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "wheel_mesh_r150",
+"art": "skins/wheel_mesh_r150.png",
+"w": 6,
+"h": 6
+},
+{
+"id": "wheel_mesh_r100",
+"art": "skins/wheel_mesh_r100.png",
+"w": 4,
+"h": 4
+},
+{
+"id": "wheel_mesh_r200",
+"art": "skins/wheel_mesh_r200.png",
+"w": 8,
+"h": 8
+},
+{
+"id": "srb_m_alloy",
+"art": "skins/srb_m_alloy.png",
+"w": 2,
+"h": 8
+},
+{
+"id": "srb_l_alloy",
+"art": "skins/srb_l_alloy.png",
+"w": 4,
+"h": 16
+},
+{
+"id": "srb_s_composite",
+"art": "skins/srb_s_composite.png",
+"w": 1,
+"h": 4
+},
+{
+"id": "srb_m_composite",
+"art": "skins/srb_m_composite.png",
+"w": 2,
+"h": 8
+},
+{
+"id": "srb_l_composite",
+"art": "skins/srb_l_composite.png",
+"w": 4,
+"h": 16
+},
+{
+"id": "rocket_kerolox_m",
+"art": "skins/rocket_kerolox_m.png",
+"w": 4,
+"h": 6
+},
+{
+"id": "rocket_kerolox_l",
+"art": "skins/rocket_kerolox_l.png",
+"w": 6,
+"h": 9
+},
+{
+"id": "rocket_hydrolox_m",
+"art": "skins/rocket_hydrolox_m.png",
+"w": 4,
+"h": 6
+},
+{
+"id": "rocket_hydrolox_l",
+"art": "skins/rocket_hydrolox_l.png",
+"w": 6,
+"h": 9
+},
+{
+"id": "rocket_methalox_m",
+"art": "skins/rocket_methalox_m.png",
+"w": 4,
+"h": 6
+},
+{
+"id": "rocket_methalox_l",
+"art": "skins/rocket_methalox_l.png",
+"w": 6,
+"h": 9
+},
+{
+"id": "fusion_torch",
+"art": "skins/fusion_torch.png",
+"w": 4,
+"h": 10
+},
+{
+"id": "turbofan_l_alloy",
+"art": "skins/turbofan_l_alloy.png",
+"w": 8,
+"h": 4
+},
+{
+"id": "turbofan_m_composite",
+"art": "skins/turbofan_m_composite.png",
+"w": 5,
+"h": 3
+},
+{
+"id": "turbofan_l_composite",
+"art": "skins/turbofan_l_composite.png",
+"w": 8,
+"h": 4
+},
+{
+"id": "turbofan_m_exotic",
+"art": "skins/turbofan_m_exotic.png",
+"w": 5,
+"h": 3
+},
+{
+"id": "turbofan_l_exotic",
+"art": "skins/turbofan_l_exotic.png",
+"w": 8,
+"h": 4
+},
+{
+"id": "afterburner_jet_alloy",
+"art": "skins/afterburner_jet_alloy.png",
+"w": 9,
+"h": 3
+},
+{
+"id": "afterburner_jet_composite",
+"art": "skins/afterburner_jet_composite.png",
+"w": 9,
+"h": 3
+},
+{
+"id": "turbojet_s_alloy",
+"art": "skins/turbojet_s_alloy.png",
+"w": 3,
+"h": 1
+},
+{
+"id": "turbojet_l_alloy",
+"art": "skins/turbojet_l_alloy.png",
+"w": 8,
+"h": 3
+},
+{
+"id": "turbojet_s_composite",
+"art": "skins/turbojet_s_composite.png",
+"w": 3,
+"h": 1
+},
+{
+"id": "turbojet_m_composite",
+"art": "skins/turbojet_m_composite.png",
+"w": 5,
+"h": 2
+},
+{
+"id": "turbojet_l_composite",
+"art": "skins/turbojet_l_composite.png",
+"w": 8,
+"h": 3
+},
+{
+"id": "turbojet_s_exotic",
+"art": "skins/turbojet_s_exotic.png",
+"w": 3,
+"h": 1
+},
+{
+"id": "turbojet_m_exotic",
+"art": "skins/turbojet_m_exotic.png",
+"w": 5,
+"h": 2
+},
+{
+"id": "turbojet_l_exotic",
+"art": "skins/turbojet_l_exotic.png",
+"w": 8,
+"h": 3
+},
+{
+"id": "rocket_vacuum_m",
+"art": "skins/rocket_vacuum_m.png",
+"w": 4,
+"h": 6
+},
+{
+"id": "bogie_s_steel",
+"art": "skins/bogie_s_steel.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "bogie_m_steel",
+"art": "skins/bogie_m_steel.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "bogie_l_steel",
+"art": "skins/bogie_l_steel.png",
+"w": 6,
+"h": 3
+},
+{
+"id": "bogie_s_alloy",
+"art": "skins/bogie_s_alloy.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "bogie_m_alloy",
+"art": "skins/bogie_m_alloy.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "bogie_l_alloy",
+"art": "skins/bogie_l_alloy.png",
+"w": 6,
+"h": 3
+},
+{
+"id": "bogie_s_composite",
+"art": "skins/bogie_s_composite.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "bogie_m_composite",
+"art": "skins/bogie_m_composite.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "bogie_l_composite",
+"art": "skins/bogie_l_composite.png",
+"w": 6,
+"h": 3
+},
+{
+"id": "wheel_rail_r25",
+"art": "skins/wheel_rail_r25.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "wheel_rail_r50",
+"art": "skins/wheel_rail_r50.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "wheel_rail_r75",
+"art": "skins/wheel_rail_r75.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "wheel_rail_r100",
+"art": "skins/wheel_rail_r100.png",
+"w": 4,
+"h": 4
+},
+{
+"id": "sprocket_s_steel",
+"art": "skins/sprocket_s_steel.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "sprocket_m_steel",
+"art": "skins/sprocket_m_steel.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "sprocket_l_steel",
+"art": "skins/sprocket_l_steel.png",
+"w": 4,
+"h": 4
+},
+{
+"id": "sprocket_s_alloy",
+"art": "skins/sprocket_s_alloy.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "sprocket_m_alloy",
+"art": "skins/sprocket_m_alloy.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "sprocket_l_alloy",
+"art": "skins/sprocket_l_alloy.png",
+"w": 4,
+"h": 4
+},
+{
+"id": "sprocket_s_composite",
+"art": "skins/sprocket_s_composite.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "sprocket_m_composite",
+"art": "skins/sprocket_m_composite.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "sprocket_l_composite",
+"art": "skins/sprocket_l_composite.png",
+"w": 4,
+"h": 4
+},
+{
+"id": "sprocket_s_exotic",
+"art": "skins/sprocket_s_exotic.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "sprocket_m_exotic",
+"art": "skins/sprocket_m_exotic.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "sprocket_l_exotic",
+"art": "skins/sprocket_l_exotic.png",
+"w": 4,
+"h": 4
+},
+{
+"id": "ramjet_composite",
+"art": "skins/ramjet_composite.png",
+"w": 8,
+"h": 2
+},
+{
+"id": "ramjet_exotic",
+"art": "skins/ramjet_exotic.png",
+"w": 8,
+"h": 2
+},
+{
+"id": "ion_thruster_s",
+"art": "skins/ion_thruster_s.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "ion_thruster_l",
+"art": "skins/ion_thruster_l.png",
+"w": 6,
+"h": 2
+},
+{
+"id": "ducted_fan_s_alloy",
+"art": "skins/ducted_fan_s_alloy.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "ducted_fan_l_alloy",
+"art": "skins/ducted_fan_l_alloy.png",
+"w": 5,
+"h": 2
+},
+{
+"id": "ducted_fan_s_composite",
+"art": "skins/ducted_fan_s_composite.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "ducted_fan_m_composite",
+"art": "skins/ducted_fan_m_composite.png",
+"w": 3,
+"h": 2
+},
+{
+"id": "ducted_fan_l_composite",
+"art": "skins/ducted_fan_l_composite.png",
+"w": 5,
+"h": 2
+},
+{
+"id": "ducted_fan_s_exotic",
+"art": "skins/ducted_fan_s_exotic.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "ducted_fan_m_exotic",
+"art": "skins/ducted_fan_m_exotic.png",
+"w": 3,
+"h": 2
+},
+{
+"id": "ducted_fan_l_exotic",
+"art": "skins/ducted_fan_l_exotic.png",
+"w": 5,
+"h": 2
+},
+{
+"id": "hub_motor_s_steel",
+"art": "skins/hub_motor_s_steel.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "hub_motor_m_steel",
+"art": "skins/hub_motor_m_steel.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "hub_motor_l_steel",
+"art": "skins/hub_motor_l_steel.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "hub_motor_xl_steel",
+"art": "skins/hub_motor_xl_steel.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "hub_motor_s_alloy",
+"art": "skins/hub_motor_s_alloy.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "hub_motor_m_alloy",
+"art": "skins/hub_motor_m_alloy.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "hub_motor_l_alloy",
+"art": "skins/hub_motor_l_alloy.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "hub_motor_xl_alloy",
+"art": "skins/hub_motor_xl_alloy.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "hub_motor_s_composite",
+"art": "skins/hub_motor_s_composite.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "hub_motor_m_composite",
+"art": "skins/hub_motor_m_composite.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "hub_motor_l_composite",
+"art": "skins/hub_motor_l_composite.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "hub_motor_xl_composite",
+"art": "skins/hub_motor_xl_composite.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "hub_motor_s_exotic",
+"art": "skins/hub_motor_s_exotic.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "hub_motor_m_exotic",
+"art": "skins/hub_motor_m_exotic.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "hub_motor_l_exotic",
+"art": "skins/hub_motor_l_exotic.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "hub_motor_xl_exotic",
+"art": "skins/hub_motor_xl_exotic.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "buoyancy_s_scrap",
+"art": "skins/buoyancy_s_scrap.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "buoyancy_m_scrap",
+"art": "skins/buoyancy_m_scrap.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "buoyancy_s_steel",
+"art": "skins/buoyancy_s_steel.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "buoyancy_m_steel",
+"art": "skins/buoyancy_m_steel.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "buoyancy_l_steel",
+"art": "skins/buoyancy_l_steel.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "buoyancy_s_alloy",
+"art": "skins/buoyancy_s_alloy.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "buoyancy_m_alloy",
+"art": "skins/buoyancy_m_alloy.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "buoyancy_l_alloy",
+"art": "skins/buoyancy_l_alloy.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "buoyancy_s_composite",
+"art": "skins/buoyancy_s_composite.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "buoyancy_m_composite",
+"art": "skins/buoyancy_m_composite.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "buoyancy_l_composite",
+"art": "skins/buoyancy_l_composite.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "hover_air_cushion_s_alloy",
+"art": "skins/hover_air_cushion_s_alloy.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "hover_air_cushion_l_alloy",
+"art": "skins/hover_air_cushion_l_alloy.png",
+"w": 6,
+"h": 1
+},
+{
+"id": "hover_air_cushion_s_composite",
+"art": "skins/hover_air_cushion_s_composite.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "hover_air_cushion_m_composite",
+"art": "skins/hover_air_cushion_m_composite.png",
+"w": 4,
+"h": 1
+},
+{
+"id": "hover_air_cushion_l_composite",
+"art": "skins/hover_air_cushion_l_composite.png",
+"w": 6,
+"h": 1
+},
+{
+"id": "hover_maglev_s_composite",
+"art": "skins/hover_maglev_s_composite.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "hover_maglev_m_composite",
+"art": "skins/hover_maglev_m_composite.png",
+"w": 4,
+"h": 1
+},
+{
+"id": "hover_maglev_l_composite",
+"art": "skins/hover_maglev_l_composite.png",
+"w": 6,
+"h": 1
+},
+{
+"id": "hover_grav_s_exotic",
+"art": "skins/hover_grav_s_exotic.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "hover_grav_m_exotic",
+"art": "skins/hover_grav_m_exotic.png",
+"w": 4,
+"h": 1
+},
+{
+"id": "hover_grav_l_exotic",
+"art": "skins/hover_grav_l_exotic.png",
+"w": 6,
+"h": 1
+},
+{
+"id": "wheel_salvage_r25",
+"art": "skins/wheel_salvage_r25.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "fusion_reactor_l",
+"art": "skins/fusion_reactor_l.png",
+"w": 9,
+"h": 9
+},
+{
+"id": "fission_reactor_l",
+"art": "skins/fission_reactor_l.png",
+"w": 6,
+"h": 6
+},
+{
+"id": "cryo_tank_s",
+"art": "skins/cryo_tank_s.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "cryo_tank_m",
+"art": "skins/cryo_tank_m.png",
+"w": 2,
+"h": 4
+},
+{
+"id": "cryo_tank_l",
+"art": "skins/cryo_tank_l.png",
+"w": 4,
+"h": 8
+},
+{
+"id": "diesel_engine_s_steel",
+"art": "skins/diesel_engine_s_steel.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "diesel_engine_xl_steel",
+"art": "skins/diesel_engine_xl_steel.png",
+"w": 6,
+"h": 4
+},
+{
+"id": "diesel_engine_s_alloy",
+"art": "skins/diesel_engine_s_alloy.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "diesel_engine_m_alloy",
+"art": "skins/diesel_engine_m_alloy.png",
+"w": 3,
+"h": 2
+},
+{
+"id": "diesel_engine_l_alloy",
+"art": "skins/diesel_engine_l_alloy.png",
+"w": 4,
+"h": 3
+},
+{
+"id": "diesel_engine_xl_alloy",
+"art": "skins/diesel_engine_xl_alloy.png",
+"w": 6,
+"h": 4
+},
+{
+"id": "turbine_genset_m",
+"art": "skins/turbine_genset_m.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "turbine_genset_l",
+"art": "skins/turbine_genset_l.png",
+"w": 6,
+"h": 3
+},
+{
+"id": "rtg_l",
+"art": "skins/rtg_l.png",
+"w": 3,
+"h": 6
+},
+{
+"id": "steam_engine_s",
+"art": "skins/steam_engine_s.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "steam_engine_l",
+"art": "skins/steam_engine_l.png",
+"w": 4,
+"h": 3
+},
+{
+"id": "gas_turbine_s_alloy",
+"art": "skins/gas_turbine_s_alloy.png",
+"w": 3,
+"h": 1
+},
+{
+"id": "gas_turbine_m_alloy",
+"art": "skins/gas_turbine_m_alloy.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "gas_turbine_l_alloy",
+"art": "skins/gas_turbine_l_alloy.png",
+"w": 6,
+"h": 2
+},
+{
+"id": "gas_turbine_s_composite",
+"art": "skins/gas_turbine_s_composite.png",
+"w": 3,
+"h": 1
+},
+{
+"id": "gas_turbine_m_composite",
+"art": "skins/gas_turbine_m_composite.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "gas_turbine_l_composite",
+"art": "skins/gas_turbine_l_composite.png",
+"w": 6,
+"h": 2
+},
+{
+"id": "diesel_genset_m",
+"art": "skins/diesel_genset_m.png",
+"w": 3,
+"h": 2
+},
+{
+"id": "diesel_genset_l",
+"art": "skins/diesel_genset_l.png",
+"w": 4,
+"h": 3
+},
+{
+"id": "e_motor_s_steel",
+"art": "skins/e_motor_s_steel.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "e_motor_xl_steel",
+"art": "skins/e_motor_xl_steel.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "e_motor_s_alloy",
+"art": "skins/e_motor_s_alloy.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "e_motor_m_alloy",
+"art": "skins/e_motor_m_alloy.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "e_motor_l_alloy",
+"art": "skins/e_motor_l_alloy.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "e_motor_xl_alloy",
+"art": "skins/e_motor_xl_alloy.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "e_motor_s_composite",
+"art": "skins/e_motor_s_composite.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "e_motor_m_composite",
+"art": "skins/e_motor_m_composite.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "e_motor_l_composite",
+"art": "skins/e_motor_l_composite.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "e_motor_xl_composite",
+"art": "skins/e_motor_xl_composite.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "e_motor_s_exotic",
+"art": "skins/e_motor_s_exotic.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "e_motor_m_exotic",
+"art": "skins/e_motor_m_exotic.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "e_motor_l_exotic",
+"art": "skins/e_motor_l_exotic.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "e_motor_xl_exotic",
+"art": "skins/e_motor_xl_exotic.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "battery_s_salvaged",
+"art": "skins/battery_s_salvaged.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "battery_l_salvaged",
+"art": "skins/battery_l_salvaged.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "battery_xl_salvaged",
+"art": "skins/battery_xl_salvaged.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "battery_s_acid",
+"art": "skins/battery_s_acid.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "battery_m_acid",
+"art": "skins/battery_m_acid.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "battery_l_acid",
+"art": "skins/battery_l_acid.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "battery_xl_acid",
+"art": "skins/battery_xl_acid.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "battery_s_lithium",
+"art": "skins/battery_s_lithium.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "battery_m_lithium",
+"art": "skins/battery_m_lithium.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "battery_l_lithium",
+"art": "skins/battery_l_lithium.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "battery_xl_lithium",
+"art": "skins/battery_xl_lithium.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "battery_s_solid_state",
+"art": "skins/battery_s_solid_state.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "battery_m_solid_state",
+"art": "skins/battery_m_solid_state.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "battery_l_solid_state",
+"art": "skins/battery_l_solid_state.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "battery_xl_solid_state",
+"art": "skins/battery_xl_solid_state.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "battery_s_exotic",
+"art": "skins/battery_s_exotic.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "battery_m_exotic",
+"art": "skins/battery_m_exotic.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "battery_l_exotic",
+"art": "skins/battery_l_exotic.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "battery_xl_exotic",
+"art": "skins/battery_xl_exotic.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "solar_s_alloy",
+"art": "skins/solar_s_alloy.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "solar_l_alloy",
+"art": "skins/solar_l_alloy.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "solar_s_composite",
+"art": "skins/solar_s_composite.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "solar_m_composite",
+"art": "skins/solar_m_composite.png",
+"w": 4,
+"h": 1
+},
+{
+"id": "solar_l_composite",
+"art": "skins/solar_l_composite.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "solar_s_exotic",
+"art": "skins/solar_s_exotic.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "solar_m_exotic",
+"art": "skins/solar_m_exotic.png",
+"w": 4,
+"h": 1
+},
+{
+"id": "solar_l_exotic",
+"art": "skins/solar_l_exotic.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "fuel_tank_l_scrap",
+"art": "skins/fuel_tank_l_scrap.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "fuel_tank_s_steel",
+"art": "skins/fuel_tank_s_steel.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "fuel_tank_m_steel",
+"art": "skins/fuel_tank_m_steel.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "fuel_tank_l_steel",
+"art": "skins/fuel_tank_l_steel.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "fuel_tank_s_alloy",
+"art": "skins/fuel_tank_s_alloy.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "fuel_tank_m_alloy",
+"art": "skins/fuel_tank_m_alloy.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "fuel_tank_l_alloy",
+"art": "skins/fuel_tank_l_alloy.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "alternator_m",
+"art": "skins/alternator_m.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "solar_array_m",
+"art": "skins/solar_array_m.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "solar_array_l",
+"art": "skins/solar_array_l.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "zero_point_core",
+"art": "skins/zero_point_core.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "capacitor_bank_s_composite",
+"art": "skins/capacitor_bank_s_composite.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "capacitor_bank_l_composite",
+"art": "skins/capacitor_bank_l_composite.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "capacitor_bank_s_exotic",
+"art": "skins/capacitor_bank_s_exotic.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "capacitor_bank_l_exotic",
+"art": "skins/capacitor_bank_l_exotic.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "refinery_mk2",
+"art": "skins/refinery_mk2.png",
+"w": 4,
+"h": 4
+},
+{
+"id": "exotic_forge_mk1",
+"art": "skins/exotic_forge_mk1.png",
+"w": 4,
+"h": 4
+},
+{
+"id": "hopper_s_scrap",
+"art": "skins/hopper_s_scrap.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "hopper_l_scrap",
+"art": "skins/hopper_l_scrap.png",
+"w": 4,
+"h": 4
+},
+{
+"id": "hopper_s_steel",
+"art": "skins/hopper_s_steel.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "hopper_m_steel",
+"art": "skins/hopper_m_steel.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "hopper_l_steel",
+"art": "skins/hopper_l_steel.png",
+"w": 4,
+"h": 4
+},
+{
+"id": "hopper_s_alloy",
+"art": "skins/hopper_s_alloy.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "hopper_m_alloy",
+"art": "skins/hopper_m_alloy.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "hopper_l_alloy",
+"art": "skins/hopper_l_alloy.png",
+"w": 4,
+"h": 4
+},
+{
+"id": "fluid_tank_m_steel",
+"art": "skins/fluid_tank_m_steel.png",
+"w": 2,
+"h": 4
+},
+{
+"id": "fluid_tank_s_alloy",
+"art": "skins/fluid_tank_s_alloy.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "fluid_tank_m_alloy",
+"art": "skins/fluid_tank_m_alloy.png",
+"w": 2,
+"h": 4
+},
+{
+"id": "fluid_tank_l_alloy",
+"art": "skins/fluid_tank_l_alloy.png",
+"w": 4,
+"h": 4
+},
+{
+"id": "crate_s_steel",
+"art": "skins/crate_s_steel.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "crate_m_steel",
+"art": "skins/crate_m_steel.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "crate_l_steel",
+"art": "skins/crate_l_steel.png",
+"w": 4,
+"h": 3
+},
+{
+"id": "crate_s_alloy",
+"art": "skins/crate_s_alloy.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "crate_m_alloy",
+"art": "skins/crate_m_alloy.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "crate_l_alloy",
+"art": "skins/crate_l_alloy.png",
+"w": 4,
+"h": 3
+},
+{
+"id": "crate_s_composite",
+"art": "skins/crate_s_composite.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "crate_m_composite",
+"art": "skins/crate_m_composite.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "crate_l_composite",
+"art": "skins/crate_l_composite.png",
+"w": 4,
+"h": 3
+},
+{
+"id": "crusher_mk2",
+"art": "skins/crusher_mk2.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "crusher_mk3",
+"art": "skins/crusher_mk3.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "smelter_mk2",
+"art": "skins/smelter_mk2.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "smelter_mk3",
+"art": "skins/smelter_mk3.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "assembler_mk2",
+"art": "skins/assembler_mk2.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "assembler_mk3",
+"art": "skins/assembler_mk3.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "chem_plant_mk2",
+"art": "skins/chem_plant_mk2.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "arc_furnace_mk2",
+"art": "skins/arc_furnace_mk2.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "fab_mk2",
+"art": "skins/fab_mk2.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "cryo_plant_mk1",
+"art": "skins/cryo_plant_mk1.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "cryo_plant_mk2",
+"art": "skins/cryo_plant_mk2.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "press_mk2",
+"art": "skins/press_mk2.png",
+"w": 3,
+"h": 2
+},
+{
+"id": "electrolyzer_mk1",
+"art": "skins/electrolyzer_mk1.png",
+"w": 3,
+"h": 2
+},
+{
+"id": "electrolyzer_mk2",
+"art": "skins/electrolyzer_mk2.png",
+"w": 3,
+"h": 2
+},
+{
+"id": "research_lab_mk2",
+"art": "skins/research_lab_mk2.png",
+"w": 3,
+"h": 2
+},
+{
+"id": "research_lab_mk3",
+"art": "skins/research_lab_mk3.png",
+"w": 3,
+"h": 2
+},
+{
+"id": "water_pump",
+"art": "skins/water_pump.png",
+"w": 2,
+"h": 3
+},
+{
+"id": "brine_pump",
+"art": "skins/brine_pump.png",
+"w": 2,
+"h": 3
+},
+{
+"id": "ramp_l_scrap",
+"art": "skins/ramp_l_scrap.png",
+"w": 8,
+"h": 2
+},
+{
+"id": "ramp_s_steel",
+"art": "skins/ramp_s_steel.png",
+"w": 4,
+"h": 1
+},
+{
+"id": "ramp_l_steel",
+"art": "skins/ramp_l_steel.png",
+"w": 8,
+"h": 2
+},
+{
+"id": "ramp_s_alloy",
+"art": "skins/ramp_s_alloy.png",
+"w": 4,
+"h": 1
+},
+{
+"id": "ramp_l_alloy",
+"art": "skins/ramp_l_alloy.png",
+"w": 8,
+"h": 2
+},
+{
+"id": "dozer_blade_m_scrap",
+"art": "skins/dozer_blade_m_scrap.png",
+"w": 1,
+"h": 5
+},
+{
+"id": "dozer_blade_l_scrap",
+"art": "skins/dozer_blade_l_scrap.png",
+"w": 2,
+"h": 8
+},
+{
+"id": "dozer_blade_s_steel",
+"art": "skins/dozer_blade_s_steel.png",
+"w": 1,
+"h": 3
+},
+{
+"id": "dozer_blade_m_steel",
+"art": "skins/dozer_blade_m_steel.png",
+"w": 1,
+"h": 5
+},
+{
+"id": "dozer_blade_l_steel",
+"art": "skins/dozer_blade_l_steel.png",
+"w": 2,
+"h": 8
+},
+{
+"id": "dozer_blade_s_alloy",
+"art": "skins/dozer_blade_s_alloy.png",
+"w": 1,
+"h": 3
+},
+{
+"id": "dozer_blade_m_alloy",
+"art": "skins/dozer_blade_m_alloy.png",
+"w": 1,
+"h": 5
+},
+{
+"id": "dozer_blade_l_alloy",
+"art": "skins/dozer_blade_l_alloy.png",
+"w": 2,
+"h": 8
+},
+{
+"id": "winch_l_scrap",
+"art": "skins/winch_l_scrap.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "winch_s_steel",
+"art": "skins/winch_s_steel.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "winch_m_steel",
+"art": "skins/winch_m_steel.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "winch_l_steel",
+"art": "skins/winch_l_steel.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "winch_s_alloy",
+"art": "skins/winch_s_alloy.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "winch_m_alloy",
+"art": "skins/winch_m_alloy.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "winch_l_alloy",
+"art": "skins/winch_l_alloy.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "winch_s_composite",
+"art": "skins/winch_s_composite.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "winch_m_composite",
+"art": "skins/winch_m_composite.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "winch_l_composite",
+"art": "skins/winch_l_composite.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "mining_laser_m_composite",
+"art": "skins/mining_laser_m_composite.png",
+"w": 3,
+"h": 1
+},
+{
+"id": "mining_laser_l_composite",
+"art": "skins/mining_laser_l_composite.png",
+"w": 5,
+"h": 1
+},
+{
+"id": "mining_laser_s_exotic",
+"art": "skins/mining_laser_s_exotic.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "mining_laser_m_exotic",
+"art": "skins/mining_laser_m_exotic.png",
+"w": 3,
+"h": 1
+},
+{
+"id": "mining_laser_l_exotic",
+"art": "skins/mining_laser_l_exotic.png",
+"w": 5,
+"h": 1
+},
+{
+"id": "magnet_s_steel",
+"art": "skins/magnet_s_steel.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "magnet_m_steel",
+"art": "skins/magnet_m_steel.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "magnet_l_steel",
+"art": "skins/magnet_l_steel.png",
+"w": 3,
+"h": 1
+},
+{
+"id": "magnet_s_alloy",
+"art": "skins/magnet_s_alloy.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "magnet_m_alloy",
+"art": "skins/magnet_m_alloy.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "magnet_l_alloy",
+"art": "skins/magnet_l_alloy.png",
+"w": 3,
+"h": 1
+},
+{
+"id": "magnet_s_composite",
+"art": "skins/magnet_s_composite.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "magnet_m_composite",
+"art": "skins/magnet_m_composite.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "magnet_l_composite",
+"art": "skins/magnet_l_composite.png",
+"w": 3,
+"h": 1
+},
+{
+"id": "crew_hab_s",
+"art": "skins/crew_hab_s.png",
+"w": 4,
+"h": 3
+},
+{
+"id": "crew_hab_l",
+"art": "skins/crew_hab_l.png",
+"w": 8,
+"h": 4
+},
+{
+"id": "crew_lander_capsule",
+"art": "skins/crew_lander_capsule.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "crew_command_module",
+"art": "skins/crew_command_module.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "crew_life_support_s",
+"art": "skins/crew_life_support_s.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "crew_life_support_l",
+"art": "skins/crew_life_support_l.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "crew_cab_s",
+"art": "skins/crew_cab_s.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "crew_cab_l",
+"art": "skins/crew_cab_l.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "crew_crew_quarters",
+"art": "skins/crew_crew_quarters.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "crew_observation_dome",
+"art": "skins/crew_observation_dome.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "crew_aero_cockpit",
+"art": "skins/crew_aero_cockpit.png",
+"w": 3,
+"h": 2
+},
+{
+"id": "crew_pressurized_cockpit",
+"art": "skins/crew_pressurized_cockpit.png",
+"w": 3,
+"h": 2
+},
+{
+"id": "crew_airlock",
+"art": "skins/crew_airlock.png",
+"w": 2,
+"h": 3
+},
+{
+"id": "crew_armored_cockpit_rha",
+"art": "skins/crew_armored_cockpit_rha.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "crew_armored_cockpit_ceramic",
+"art": "skins/crew_armored_cockpit_ceramic.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "crew_escape_pod",
+"art": "skins/crew_escape_pod.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "drone_dock_l",
+"art": "skins/drone_dock_l.png",
+"w": 6,
+"h": 4
+},
+{
+"id": "drone_frame_heavy_lift",
+"art": "skins/drone_frame_heavy_lift.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "drone_frame_walker",
+"art": "skins/drone_frame_walker.png",
+"w": 2,
+"h": 2
+},
+{
+"id": "drone_frame_quad_m",
+"art": "skins/drone_frame_quad_m.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "drone_frame_hover",
+"art": "skins/drone_frame_hover.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "drone_frame_aquatic",
+"art": "skins/drone_frame_aquatic.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "drone_frame_grav",
+"art": "skins/drone_frame_grav.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "drone_frame_crawler_s",
+"art": "skins/drone_frame_crawler_s.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "drone_mod_heavy_drill",
+"art": "skins/drone_mod_heavy_drill.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "drone_mod_mining_laser",
+"art": "skins/drone_mod_mining_laser.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "drone_mod_cargo_l",
+"art": "skins/drone_mod_cargo_l.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "drone_mod_scanner",
+"art": "skins/drone_mod_scanner.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "drone_mod_tow_cable",
+"art": "skins/drone_mod_tow_cable.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "drone_mod_welder",
+"art": "skins/drone_mod_welder.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "drone_mod_fire_suppressor",
+"art": "skins/drone_mod_fire_suppressor.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "drone_mod_solar_wing",
+"art": "skins/drone_mod_solar_wing.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "drone_brain_mk2",
+"art": "skins/drone_brain_mk2.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "drone_brain_mk3",
+"art": "skins/drone_brain_mk3.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "drone_brain_mk4",
+"art": "skins/drone_brain_mk4.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "drone_battery_s",
+"art": "skins/drone_battery_s.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "drone_battery_l",
+"art": "skins/drone_battery_l.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "gyro_s",
+"art": "skins/gyro_s.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "gyro_l",
+"art": "skins/gyro_l.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "radar_oth",
+"art": "skins/radar_oth.png",
+"w": 4,
+"h": 2
+},
+{
+"id": "radar_l",
+"art": "skins/radar_l.png",
+"w": 3,
+"h": 2
+},
+{
+"id": "light_bar_s",
+"art": "skins/light_bar_s.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "radio_s",
+"art": "skins/radio_s.png",
+"w": 1,
+"h": 2
+},
+{
+"id": "light_fog",
+"art": "skins/light_fog.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "lidar_l",
+"art": "skins/lidar_l.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "gpr_s",
+"art": "skins/gpr_s.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "controller_mk1",
+"art": "skins/controller_mk1.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "controller_mk2",
+"art": "skins/controller_mk2.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "controller_mk3",
+"art": "skins/controller_mk3.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "shield_s",
+"art": "skins/shield_s.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "shield_l",
+"art": "skins/shield_l.png",
+"w": 3,
+"h": 3
+},
+{
+"id": "docking_clamp_s_alloy",
+"art": "skins/docking_clamp_s_alloy.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "docking_clamp_l_alloy",
+"art": "skins/docking_clamp_l_alloy.png",
+"w": 6,
+"h": 1
+},
+{
+"id": "docking_clamp_s_composite",
+"art": "skins/docking_clamp_s_composite.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "docking_clamp_l_composite",
+"art": "skins/docking_clamp_l_composite.png",
+"w": 6,
+"h": 1
+},
+{
+"id": "docking_clamp_s_exotic",
+"art": "skins/docking_clamp_s_exotic.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "docking_clamp_l_exotic",
+"art": "skins/docking_clamp_l_exotic.png",
+"w": 6,
+"h": 1
+},
+{
+"id": "decoupler_mechanical_s",
+"art": "skins/decoupler_mechanical_s.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "decoupler_mechanical_l",
+"art": "skins/decoupler_mechanical_l.png",
+"w": 6,
+"h": 1
+},
+{
+"id": "decoupler_explosive_s",
+"art": "skins/decoupler_explosive_s.png",
+"w": 2,
+"h": 1
+},
+{
+"id": "decoupler_explosive_l",
+"art": "skins/decoupler_explosive_l.png",
+"w": 6,
+"h": 1
+},
+{
+"id": "tow_hitch_s_scrap",
+"art": "skins/tow_hitch_s_scrap.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "tow_hitch_l_scrap",
+"art": "skins/tow_hitch_l_scrap.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "tow_hitch_s_steel",
+"art": "skins/tow_hitch_s_steel.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "tow_hitch_l_steel",
+"art": "skins/tow_hitch_l_steel.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "tow_hitch_s_alloy",
+"art": "skins/tow_hitch_s_alloy.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "tow_hitch_l_alloy",
+"art": "skins/tow_hitch_l_alloy.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "rail_coupler_steel",
+"art": "skins/rail_coupler_steel.png",
+"w": 1,
+"h": 1
+},
+{
+"id": "rail_coupler_alloy",
+"art": "skins/rail_coupler_alloy.png",
+"w": 1,
+"h": 1
+}
+]
+}

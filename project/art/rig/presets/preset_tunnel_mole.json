@@ -1,0 +1,65 @@
+{
+ "name": "Tunnel Mole",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_4",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_armored_box",
+   "x": 5,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_diesel_v12",
+   "x": 2,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_gearbox",
+   "x": 0,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_tractor_beam",
+   "x": 0,
+   "y": 2,
+   "z": 15
+  },
+  {
+   "id": "pp_tbm_head",
+   "x": 14,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_electromagnet",
+   "x": -3,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_monster",
+   "x": 0,
+   "y": -4,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_monster",
+   "x": 10,
+   "y": -4,
+   "z": 30
+  }
+ ]
+}

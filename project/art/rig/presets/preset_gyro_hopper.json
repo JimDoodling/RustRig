@@ -1,0 +1,89 @@
+{
+ "name": "Gyro Hopper",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_10",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_orange_jeep",
+   "x": 14,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_diesel_small",
+   "x": 12,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_turbofan",
+   "x": 9,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_rotor_blade",
+   "x": 1,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_wing_flap",
+   "x": 5,
+   "y": 2,
+   "z": 15
+  },
+  {
+   "id": "pp_lander_leg",
+   "x": 3,
+   "y": 2,
+   "z": 15
+  },
+  {
+   "id": "pp_prop4",
+   "x": -2,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_knobby",
+   "x": 0,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_knobby",
+   "x": 4,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_knobby",
+   "x": 9,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_knobby",
+   "x": 13,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_knobby",
+   "x": 18,
+   "y": -2,
+   "z": 30
+  }
+ ]
+}

@@ -1,0 +1,220 @@
+{
+ "outpost": {
+  "watchtower": {
+   "file": "outpost/watchtower.png",
+   "w": 278,
+   "h": 270
+  },
+  "radar": {
+   "file": "outpost/radar.png",
+   "w": 213,
+   "h": 278
+  },
+  "shack": {
+   "file": "outpost/shack.png",
+   "w": 284,
+   "h": 180
+  },
+  "gate": {
+   "file": "outpost/gate.png",
+   "w": 266,
+   "h": 174
+  },
+  "gun_nest": {
+   "file": "outpost/gun_nest.png",
+   "w": 268,
+   "h": 134
+  },
+  "drone_pad": {
+   "file": "outpost/drone_pad.png",
+   "w": 274,
+   "h": 142
+  },
+  "wall": {
+   "file": "outpost/wall.png",
+   "w": 280,
+   "h": 148
+  },
+  "antenna": {
+   "file": "outpost/antenna.png",
+   "w": 283,
+   "h": 191
+  },
+  "fuel_tanks": {
+   "file": "outpost/fuel_tanks.png",
+   "w": 266,
+   "h": 175
+  },
+  "generator": {
+   "file": "outpost/generator.png",
+   "w": 269,
+   "h": 165
+  },
+  "banner": {
+   "file": "outpost/banner.png",
+   "w": 229,
+   "h": 212
+  },
+  "barricade": {
+   "file": "outpost/barricade.png",
+   "w": 272,
+   "h": 92
+  }
+ },
+ "trade": {
+  "shop": {
+   "file": "trade/shop.png",
+   "w": 332,
+   "h": 192
+  },
+  "stall": {
+   "file": "trade/stall.png",
+   "w": 281,
+   "h": 155
+  },
+  "water_tower": {
+   "file": "trade/water_tower.png",
+   "w": 161,
+   "h": 219
+  },
+  "fuel_pump": {
+   "file": "trade/fuel_pump.png",
+   "w": 291,
+   "h": 207
+  },
+  "containers": {
+   "file": "trade/containers.png",
+   "w": 333,
+   "h": 208
+  },
+  "parts_rack": {
+   "file": "trade/parts_rack.png",
+   "w": 204,
+   "h": 150
+  },
+  "crane": {
+   "file": "trade/crane.png",
+   "w": 220,
+   "h": 204
+  },
+  "lamp": {
+   "file": "trade/lamp.png",
+   "w": 123,
+   "h": 198
+  },
+  "sign": {
+   "file": "trade/sign.png",
+   "w": 137,
+   "h": 161
+  },
+  "crates": {
+   "file": "trade/crates.png",
+   "w": 254,
+   "h": 119
+  },
+  "ramp": {
+   "file": "trade/ramp.png",
+   "w": 458,
+   "h": 57
+  },
+  "windmill": {
+   "file": "trade/windmill.png",
+   "w": 174,
+   "h": 293
+  }
+ },
+ "caravan": {
+  "box_truck": {
+   "file": "caravan/box_truck.png",
+   "w": 302,
+   "h": 173
+  },
+  "wagon": {
+   "file": "caravan/wagon.png",
+   "w": 274,
+   "h": 151
+  },
+  "tanker": {
+   "file": "caravan/tanker.png",
+   "w": 331,
+   "h": 127
+  },
+  "flatbed": {
+   "file": "caravan/flatbed.png",
+   "w": 374,
+   "h": 123
+  },
+  "bus_market": {
+   "file": "caravan/bus_market.png",
+   "w": 395,
+   "h": 178
+  },
+  "pickup": {
+   "file": "caravan/pickup.png",
+   "w": 261,
+   "h": 118
+  },
+  "workshop_van": {
+   "file": "caravan/workshop_van.png",
+   "w": 289,
+   "h": 144
+  },
+  "escort": {
+   "file": "caravan/escort.png",
+   "w": 306,
+   "h": 138
+  }
+ },
+ "wild": {
+  "boar": {
+   "file": "wild/boar.png",
+   "w": 399,
+   "h": 260
+  },
+  "scorpion": {
+   "file": "wild/scorpion.png",
+   "w": 331,
+   "h": 280
+  },
+  "wolf": {
+   "file": "wild/wolf.png",
+   "w": 340,
+   "h": 193
+  },
+  "vulture": {
+   "file": "wild/vulture.png",
+   "w": 339,
+   "h": 260
+  },
+  "ox": {
+   "file": "wild/ox.png",
+   "w": 486,
+   "h": 275
+  },
+  "dog": {
+   "file": "wild/dog.png",
+   "w": 330,
+   "h": 234
+  },
+  "beetle": {
+   "file": "wild/beetle.png",
+   "w": 437,
+   "h": 215
+  },
+  "snake": {
+   "file": "wild/snake.png",
+   "w": 386,
+   "h": 232
+  },
+  "rat": {
+   "file": "wild/rat.png",
+   "w": 546,
+   "h": 248
+  },
+  "lizard": {
+   "file": "wild/lizard.png",
+   "w": 639,
+   "h": 206
+  }
+ }
+}

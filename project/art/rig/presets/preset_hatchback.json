@@ -1,0 +1,47 @@
+{
+ "name": "Shopping Cart",
+ "parts": [
+  {
+   "id": "pp_frame_2",
+   "x": 2,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "chassis_1x1_scrap",
+   "x": 4,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_car_hatchback_engine",
+   "x": 5,
+   "y": 0,
+   "z": 4
+  },
+  {
+   "id": "pp_car_hatchback",
+   "x": 2,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_car_wheel_hubcap_offroad",
+   "x": 1,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_car_wheel_hubcap_offroad",
+   "x": 5,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_car_hatchback_roof_rack",
+   "x": 2,
+   "y": 2,
+   "z": 12
+  }
+ ]
+}

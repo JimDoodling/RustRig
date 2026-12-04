@@ -1,0 +1,71 @@
+{
+ "name": "Rocket Sled",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_6",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_red_sedan",
+   "x": 9,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_diesel_small",
+   "x": 7,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_booster",
+   "x": 1,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_wing_tapered",
+   "x": 4,
+   "y": 3,
+   "z": 15
+  },
+  {
+   "id": "pp_thruster",
+   "x": 2,
+   "y": 3,
+   "z": 15
+  },
+  {
+   "id": "pp_rocket_nozzle",
+   "x": -3,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_slick",
+   "x": 0,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_slick",
+   "x": 6,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_slick",
+   "x": 13,
+   "y": -3,
+   "z": 30
+  }
+ ]
+}

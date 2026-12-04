@@ -1,0 +1,77 @@
+{
+ "name": "Sky Junk",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_4",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_teal_jeep",
+   "x": 8,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_diesel_small",
+   "x": 6,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_ducted_fan",
+   "x": 4,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_turbojet",
+   "x": 1,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_wing",
+   "x": 2,
+   "y": 3,
+   "z": 15
+  },
+  {
+   "id": "pp_tail_fin",
+   "x": 6,
+   "y": 4,
+   "z": 15
+  },
+  {
+   "id": "pp_prop2",
+   "x": -2,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_balloon",
+   "x": 0,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_balloon",
+   "x": 5,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_balloon",
+   "x": 11,
+   "y": -3,
+   "z": 30
+  }
+ ]
+}

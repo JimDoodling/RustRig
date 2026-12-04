@@ -1,0 +1,65 @@
+{
+ "name": "Gun Wagon",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_8",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_police",
+   "x": 9,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_diesel_small",
+   "x": 7,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_seat_gunner",
+   "x": 5,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_seat_driver",
+   "x": 3,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_seat_open",
+   "x": 1,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_wheel_whitewall",
+   "x": 0,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_whitewall",
+   "x": 8,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_whitewall",
+   "x": 16,
+   "y": -2,
+   "z": 30
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "base": "",
+ "fields": {
+  "layer": "mid",
+  "light": "warm dusk rim light",
+  "palette": "dusty orange, sand and slate blue",
+  "subject": "distant rocks hills on mars",
+  "theme": "newtheme"
+ },
+ "job_id": "cf5e4291-0962-4475-b87b-aabff8b641ba",
+ "made": "2026-12-03T12:39:56",
+ "model": "krea/krea-2/medium-turbo",
+ "recipe": "backdrop",
+ "refs": [],
+ "request": {
+  "aspect_ratio": "2.35:1",
+  "creativity": "low",
+  "prompt": "2D side-scrolling game background layer, middle distance: a row of distant rocks hills on mars, a seamless horizontal panorama that continues off both the left and right edges with nothing cut in half at the edges, with clear see-through gaps between them and under any arches, dusty orange, sand and slate blue with a warm dusk rim light on the edges, standing along the bottom edge, flat hand-painted 2D game art with soft cel shading and clean dark outlines, worn post-apocalyptic look, muted rust, sand, dust, leather and gunmetal palette, isolated on a perfectly flat solid magenta background (#FF00FF) that shows through every gap, no sky, no ground plane, no text",
+  "resolution": "1K",
+  "seed": 1541394518
+ },
+ "style": "flat hand-painted 2D game art with soft cel shading and clean dark outlines, worn post-apocalyptic look, muted rust, sand, dust, leather and gunmetal palette",
+ "usd": 0.015
+}

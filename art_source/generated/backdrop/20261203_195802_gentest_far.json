@@ -1,0 +1,15 @@
+{
+ "recipe": "backdrop",
+ "fields": {
+  "theme": "gentest",
+  "layer": "far",
+  "subject": "distant flat-topped mesas and buttes",
+  "palette": "dusty orange, sand and slate blue",
+  "light": "warm dusk rim light"
+ },
+ "model": "krea/krea-2/medium-turbo",
+ "job_id": "d5eb75a9-7259-43e4-8043-7d4e9757223c",
+ "usd": null,
+ "note": "live test via the Krea connector (2 CU from the plan)",
+ "made": "2026-12-03T19:58:00"
+}

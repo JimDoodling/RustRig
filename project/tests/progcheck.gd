@@ -11,12 +11,17 @@ func _init():
 			have[id] = "world"
 	have["water"] = "pump(pipes_fluids)"
 	have["crude_oil"] = "pump(oil_refining)"
+	have["lithium_brine"] = "pump(salt flats)"
 	var classes := {"hand": true}
 	var problems := []
 	var order := []
 	var unsupported := {}
-	for round in 60:
-		var av: Array = res.available(2)
+	var max_era := 2
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--era="):
+			max_era = int(a.substr(6))
+	for round in 400:
+		var av: Array = res.available(max_era)
 		if av.is_empty():
 			break
 		var n: Dictionary = av[0]
@@ -70,7 +75,14 @@ func _init():
 				miss.append(k)
 		if miss.size() > 0:
 			recipe_blocked.append("%s: %s" % [rid, ", ".join(miss)])
-	print("PROG researched ", order.size(), " nodes in era 1-2")
+	# eras open in turn: a fresh game offers eras 1-2, era 3 once 60% of era 2 is done
+	var gate := Research.new()
+	var e0: int = gate.open_era()
+	var era2: Array = Catalog.nodes.keys().filter(func(id): return int(Catalog.nodes[id].era) == 2 and Catalog.nodes[id].get("world_unlock") == null)
+	for k in int(ceil(era2.size() * 0.6)):
+		gate.done[era2[k]] = true
+	print("PROG era gate: fresh game opens era %d, 60%% of era 2 opens era %d" % [e0, gate.open_era()])
+	print("PROG researched ", order.size(), " nodes in era 1-%d" % max_era)
 	print("PROG machine classes ", classes.keys())
 	print("PROG unsupported subfamilies (unlocked but no behaviour) ", unsupported)
 	print("PROG unbuildable parts ", unbuildable.size(), " ", unbuildable.slice(0, 25))

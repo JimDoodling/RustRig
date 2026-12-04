@@ -1,0 +1,12 @@
+{
+ "recipe": "wheels",
+ "fields": {
+  "items": "a chunky off-road tyre on a dented steel rim\na bald road tyre on a rusty hub with lug nuts\na spiked armoured wheel\na small spare wheel with a patched tyre",
+  "extra": ""
+ },
+ "model": "krea/krea-2/medium-turbo",
+ "job_id": "bfbaf71c-94d9-4a52-be89-6b62a59f7a6f",
+ "usd": null,
+ "note": "live test via the Krea connector (2 CU from the plan)",
+ "made": "2026-12-03T19:58:00"
+}

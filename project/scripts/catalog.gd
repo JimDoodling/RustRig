@@ -48,6 +48,467 @@ static func ensure() -> void:
 		raw[m.id] = m
 		if not items.has(m.id):
 			items[m.id] = {"id": m.id, "name": m.name, "kind": "raw"}
+	_retire_steam()
+	_add_starter_engine()
+	_add_gearboxes()
+	_add_chassis()
+	_add_cabs()
+	_add_art_parts()
+	_add_real_engines()
+	_add_base_modules()
+	_add_reclaim()
+	if parts.has("pp_spare_rack"):
+		parts.pp_spare_rack.mass_kg = 60.0   # a spare wheel on a bracket, not a quarter tonne
+
+## fight and loot: with mining off, every raw material the ground used to give is reclaimed from scrap metal instead:
+## metal ores at the smelter, minerals at the crusher, more scrap for the harder ones. So the whole production tree
+## (scrap -> metal -> machined parts) still works without a single ore vein.
+static func _add_reclaim() -> void:
+	for id in raw:
+		var m: Dictionary = raw[id]
+		if m.get("extraction", "") != "mine" or id in BASE_ROCK or id == "scrap_metal":
+			continue
+		var metal: bool = String(id).ends_with("_ore")
+		var n: int = clampi(int(round(1.0 + float(m.get("hardness", 3.0)) * 0.5)), 2, 6)
+		var rid: String = "reclaim_" + id
+		if recipes.has(rid):
+			continue
+		recipes[rid] = {"id": rid, "name": "Reclaim %s from scrap" % String(m.name), "category": "material",
+			"machine": "smelter" if metal else "crusher", "time_s": 4.0 + n, "power_kw": 0, "inputs": {"scrap_metal": n},
+			"outputs": {id: 1}, "unlock": [], "tier": 1}
+
+## parts the game no longer has, and what an old save's copy becomes
+const RETIRED := {"steam_engine_s": "diesel_engine_s_scrap", "steam_engine_l": "diesel_engine_l_scrap"}
+
+## no steam in the wasteland: the early engines are scrap diesels, salvaged internal-combustion engines that burn
+## diesel. They take the steam engines' place in the catalog, their recipes and the first power research, with the
+## same footprint, power, torque and fuel rate, so early play keeps its pace. Early diesel comes from a crude still
+## you can work by hand (rough diesel from coal, coke or wood); the refinery makes it properly later. The scrap coal
+## bunkers become scrap fuel tanks. The generated catalog files still list the steam engines; this swaps them out as
+## the catalog loads.
+static func _retire_steam() -> void:
+	for old in RETIRED:
+		var nid: String = RETIRED[old]
+		if not parts.has(old) or parts.has(nid):
+			continue
+		var p: Dictionary = parts[old].duplicate(true)
+		var sz := "S" if old.ends_with("_s") else "L"
+		p.id = nid
+		p.name = "Scrap Diesel Engine " + sz
+		p.description = "A salvaged diesel engine, rebuilt from scrap: rough to start and loud, but it runs on rough diesel from a hand still as well as refined diesel."
+		var st: Dictionary = p.get("stats", {}).duplicate(true)
+		st["fuel"] = "diesel"
+		st.erase("warmup_s")
+		st["max_rpm"] = 2000
+		p.stats = st
+		var orc := String(p.get("recipe", ""))
+		if recipes.has(orc):
+			var rc: Dictionary = recipes[orc].duplicate(true)
+			rc.id = "rcp_" + nid
+			rc.name = p.name
+			rc.outputs = {nid: 1}
+			recipes.erase(orc)
+			recipes[rc.id] = rc
+			p.recipe = rc.id
+		parts.erase(old)
+		parts[nid] = p
+	for n in nodes.values():
+		var ul: Array = n.get("unlocks_parts", [])
+		for i in ul.size():
+			if RETIRED.has(ul[i]):
+				ul[i] = RETIRED[ul[i]]
+		if n.get("id", "") == "steam_power":
+			n.name = "Scrap Diesels"
+			n.description = "Salvaged diesel engines, and a hand still that cooks rough diesel out of coal, coke or wood."
+	# the scrap coal bunkers hold diesel now
+	for tid in ["fuel_tank_s_scrap", "fuel_tank_m_scrap", "fuel_tank_l_scrap"]:
+		if parts.has(tid):
+			parts[tid].name = String(parts[tid].name).replace("Coal Bunker", "Fuel Tank")
+			var ts: Dictionary = parts[tid].get("stats", {}).duplicate(true)
+			ts["content"] = "diesel"
+			ts["unit"] = "L"
+			parts[tid].stats = ts
+			var rid := String(parts[tid].get("recipe", ""))
+			if recipes.has(rid):
+				recipes[rid].name = parts[tid].name
+	# the still: rough diesel from coal or coke (1 : 1) or wood (2 : 1), from the start, on the workbench (no part
+	# runs "hand" recipes, so as hand recipes these never ran: diesel had no renewable source before the cities)
+	for src in [["coal", 1], ["coke", 1], ["wood", 2]]:
+		var rid: String = "rough_diesel_" + src[0]
+		if not recipes.has(rid):
+			recipes[rid] = {"id": rid, "name": "Rough Diesel (from %s)" % src[0], "category": "intermediate", "machine": "workbench",
+				"time_s": 3.0, "power_kw": 0, "inputs": {src[0]: src[1]}, "outputs": {"diesel": 1}, "unlock": ["steam_power"], "tier": 1}
+
+## an old save's data with retired part ids turned into their replacements (parts, camp, stock, cargo, anything)
+static func migrate(v):
+	if v is String:
+		return RETIRED.get(v, v)
+	if v is Array:
+		var out := []
+		for e in v:
+			out.append(migrate(e))
+		return out
+	if v is Dictionary:
+		var d := {}
+		for k in v:
+			d[migrate(k) if k is String else k] = migrate(v[k])
+		return d
+	return v
+
+## painted rig parts (art/rig/warrig.json, exported by the parts-sheet pipeline): each clones a working part (its
+## role, physics and stats) and adds stats.art, the sprite VehicleView draws over stats.art_rect (cells, from the
+## footprint's corner, y up) instead of the part's procedural look
+const ART_RIGS := ["warrig", "interceptor", "busfort"]   # rig layouts in res://art/rig/<name>.json
+## standalone painted parts for building and build testing (the parts library exporter writes these)
+const ART_SKINS := "res://art/parts/skins.json"
+const ART_LIBRARY := "res://art/parts/library.json"
+static func _add_art_parts() -> void:
+	var rows := []
+	for rn in ART_RIGS:
+		var path := "res://art/rig/%s.json" % rn
+		if FileAccess.file_exists(path):
+			rows.append_array(_json(path).get("parts", []))
+	if FileAccess.file_exists(ART_LIBRARY):
+		for a in _json(ART_LIBRARY).get("parts", []):
+			var q: Dictionary = a.duplicate()
+			q["art_dir"] = "res://art/parts/"
+			rows.append(q)
+	# weapons split into a low mount, a gun that pivots and recoils, and a pivot hub (art/parts/weapon_rigs.json)
+	var wrigs: Dictionary = _json("res://art/parts/weapon_rigs.json") if FileAccess.file_exists("res://art/parts/weapon_rigs.json") else {}
+	for a in rows:
+		if parts.has(a.id) or not parts.has(a.base):
+			continue
+		var p: Dictionary = parts[a.base].duplicate(true)
+		p.id = a.id
+		p.name = a.name
+		p.footprint = {"w": int(a.w), "h": int(a.h)}
+		p.size = "%dx%d" % [int(a.w), int(a.h)]
+		# a row may set its own weight, armour and toughness (body panels are thin sheet metal, not armour plate)
+		for k in ["mass_kg", "armor", "hp"]:
+			if a.has(k):
+				p[k] = a[k]
+		var st: Dictionary = p.get("stats", {}).duplicate(true)
+		st["art"] = String(a.get("art_dir", "res://art/rig/")) + String(a.art)
+		st["art_rect"] = a.art_rect
+		for k in a.get("stats", {}):
+			st[k] = a.stats[k]
+		if wrigs.has(a.id):
+			var wr: Dictionary = wrigs[a.id]
+			st["gun_rig"] = {"mount": wr.mount, "gun": wr.gun, "pivot": wr.pivot, "hub": wr.hub,
+				"art_mount": "res://art/parts/" + String(wr.art_mount), "art_gun": "res://art/parts/" + String(wr.art_gun),
+				"art_hub": "res://art/parts/" + String(wr.art_hub)}
+		p.stats = st
+		p.description = "%s, a painted war-rig part that works like a %s." % [a.name, String(parts[a.base].name).to_lower()]
+		if recipes.has(p.get("recipe", "")):
+			var rc: Dictionary = recipes[p.recipe].duplicate(true)
+			rc.id = "rcp_" + a.id
+			rc.name = a.name
+			rc.outputs = {a.id: 1}
+			recipes[rc.id] = rc
+			p.recipe = rc.id
+		parts[a.id] = p
+	# painted skins for the catalog's own parts (art/parts/skins.json): the part keeps its footprint and behaviour and
+	# draws its painting, filling the footprint
+	if FileAccess.file_exists(ART_SKINS):
+		# a skin painted for a retired part goes to the part that took its place (the steam engines became the scrap
+		# diesels; the starter rig's worn-out diesel shares the small one's painting)
+		var alias := {"steam_engine_s": ["diesel_engine_s_scrap", "diesel_engine_xs_scrap"], "steam_engine_l": ["diesel_engine_l_scrap"]}
+		for sk in _json(ART_SKINS).get("parts", []):
+			for pid in alias.get(String(sk.id), [String(sk.id)]):
+				if not parts.has(pid):
+					continue
+				var st: Dictionary = parts[pid].get("stats", {}).duplicate(true)
+				if st.has("art"):
+					continue   # already painted some other way
+				st["art"] = "res://art/parts/" + String(sk.art)
+				st["art_rect"] = [0, 0, int(sk.w), int(sk.h)]
+				parts[pid].stats = st
+		# the steel engines and motors that never got a painting of their own borrow the alloy one of the same size,
+		# so no engine is left drawn as a plain box
+		for id in parts.keys():
+			var d: Dictionary = parts[id]
+			if String(d.get("subfamily", "")) not in ["engine", "emotor", "e_motor"] and not String(id).contains("engine") and not String(id).contains("e_motor"):
+				continue
+			if d.get("stats", {}).has("art") or not String(id).ends_with("_steel"):
+				continue
+			var sib: String = String(id).trim_suffix("_steel") + "_alloy"
+			if parts.has(sib) and parts[sib].get("stats", {}).has("art") and parts[sib].footprint == d.footprint:
+				var st2: Dictionary = d.get("stats", {}).duplicate(true)
+				st2["art"] = parts[sib].stats.art
+				st2["art_rect"] = parts[sib].stats.get("art_rect", [0, 0, int(d.footprint.w), int(d.footprint.h)])
+				d.stats = st2
+
+## chassis frames: long, light ladder frames that join on every cell, so a big rig starts from one piece and wheels
+## hang anywhere along the bottom. They live here, not in the generated catalog, so a regenerated catalog keeps them.
+## [id, name, w, h, tier, mass kg, hp, recipe inputs, machine, unlock]
+const CHASSIS := [
+	["chassis_1x1_scrap", "Scrap Chassis Section 1x1", 1, 1, 1, 15.0, 45, {"scrap_plate": 1}, "hand", ["scrapper_basics"]],
+	["chassis_2x1_scrap", "Scrap Chassis Section 2x1", 2, 1, 1, 30.0, 90, {"scrap_plate": 1, "bolts": 1}, "hand", ["scrapper_basics"]],
+	["chassis_2x2_steel", "Steel Chassis Section 2x2", 2, 2, 2, 70.0, 300, {"steel_plate": 2, "bolts": 1}, "workbench", ["steel_construction"]],
+	["chassis_6x1_scrap", "Scrap Chassis Frame 6x1", 6, 1, 1, 90.0, 260, {"scrap_plate": 3, "bolts": 2}, "hand", ["scrapper_basics"]],
+	["chassis_10x1_scrap", "Scrap Chassis Frame 10x1", 10, 1, 1, 150.0, 420, {"scrap_plate": 5, "bolts": 3}, "hand", ["scrapper_basics"]],
+	["chassis_6x2_steel", "Steel Chassis Frame 6x2", 6, 2, 2, 210.0, 900, {"steel_plate": 4, "bolts": 4}, "workbench", ["steel_construction"]],
+	["chassis_12x2_steel", "Steel Chassis Frame 12x2", 12, 2, 2, 400.0, 1700, {"steel_plate": 8, "bolts": 6}, "workbench", ["steel_construction"]],
+	# mobile-base platforms: long decks for a rig that has outgrown a truck
+	["chassis_16x2_alloy", "Alloy Platform Frame 16x2", 16, 2, 3, 520.0, 2600, {"steel_plate": 10, "alloy_plate": 4, "bolts": 8}, "workbench", ["alloy_construction"]],
+	["chassis_24x2_alloy", "Alloy Platform Frame 24x2", 24, 2, 3, 760.0, 3900, {"steel_plate": 14, "alloy_plate": 6, "bolts": 12}, "workbench", ["alloy_construction"]],
+	["chassis_8x4_composite", "Composite Base Deck 8x4", 8, 4, 4, 680.0, 4200, {"alloy_plate": 8, "composite_panel": 4, "bolts": 10}, "workbench", ["composite_construction"]],
+]
+## mobile-base modules: working parts cloned from a catalog part, painted with the trading-post art.
+## [id, name, base part, w, h, world art, sub override, extra stats, recipe inputs, machine, unlock]
+const BASE_MODULES := [
+	["module_market", "Market Module", "crate_l_alloy", 6, 4, "trade/shop", "market", {"market": true}, {"steel_plate": 12, "alloy_plate": 4, "copper_wire": 6}, "workbench", ["alloy_construction"]],
+	["module_fuel_depot", "Fuel Depot Module", "fuel_tank_l_alloy", 6, 4, "trade/fuel_pump", "", {}, {"steel_plate": 10, "alloy_plate": 2}, "workbench", ["alloy_construction"]],
+	["module_water_tower", "Water Tower Module", "fluid_tank_l_alloy", 4, 7, "trade/water_tower", "", {}, {"steel_plate": 10, "iron_rod": 6}, "workbench", ["alloy_construction"]],
+	["module_lookout", "Lookout Tower Module", "radar_l", 4, 6, "outpost/watchtower", "", {}, {"steel_plate": 8, "iron_rod": 8, "copper_wire": 6}, "workbench", ["composite_construction"]],
+	["module_crane", "Deck Crane Module", "crate_l_alloy", 6, 5, "trade/crane", "", {}, {"steel_plate": 12, "iron_rod": 8}, "workbench", ["alloy_construction"]],
+	["module_refinery", "Refinery Module", "refinery_mk2", 6, 4, "outpost/fuel_tanks", "", {}, {"steel_plate": 16, "alloy_plate": 4, "copper_wire": 8}, "workbench", ["alloy_construction"]],
+	["module_hangar", "Hangar Deck Module", "drone_dock_l", 8, 4, "outpost/drone_pad", "", {}, {"steel_plate": 14, "alloy_plate": 6, "copper_wire": 10}, "workbench", ["alloy_construction"]],
+]
+## crew cabs: wasteland vehicle fronts and cabins, painted art in art/cabs (VehicleView._draw_crew_cab); footprints match the art.
+## [id, name, w, h, tier, mass kg, hp, crew, recipe inputs, machine, unlock, style]
+const CABS := [
+	["cab_scout_cage", "Scout Roll Cage", 4, 2, 1, 60.0, 200, 1, {"scrap_metal": 8, "iron_rod": 3}, "hand", ["basic_controls"], "cage"],
+	["cab_rust_sedan", "Rusted Sedan Shell", 6, 2, 1, 260.0, 520, 3, {"scrap_plate": 8, "scrap_metal": 10}, "hand", ["basic_controls"], "sedan"],
+	["cab_scrap_truck", "Scrap Truck Cab", 3, 3, 1, 420.0, 760, 2, {"scrap_plate": 12, "iron_rod": 4, "bolts": 4}, "workbench", ["scrap_construction"], "truck"],
+	["cab_welded_van", "Welded Van Cab", 4, 3, 1, 380.0, 640, 3, {"scrap_plate": 12, "bolts": 4}, "workbench", ["scrap_construction"], "van"],
+	["cab_tractor", "Farm Tractor Cab", 3, 3, 2, 520.0, 820, 1, {"steel_plate": 8, "bolts": 4}, "workbench", ["steel_construction"], "tractor"],
+	["cab_armored_pickup", "Armoured Pickup Cab", 6, 2, 2, 480.0, 1100, 2, {"steel_plate": 10, "bolts": 6}, "workbench", ["crew_cabs"], "pickup"],
+	["cab_cabover", "Cab-Over Industrial Cab", 3, 4, 2, 700.0, 1300, 2, {"steel_plate": 14, "bolts": 6}, "workbench", ["crew_cabs"], "cabover"],
+	["cab_bus_front", "Armoured Bus Front", 8, 3, 2, 820.0, 1500, 6, {"steel_plate": 16, "bolts": 8}, "workbench", ["crew_cabs"], "bus"],
+	["cab_war_sleeper", "War-Rig Sleeper Cab", 6, 3, 2, 980.0, 1800, 3, {"steel_plate": 18, "bolts": 8}, "workbench", ["crew_cabs"], "sleeper"],
+	["cab_riot", "Riot Truck Cab", 6, 3, 2, 1200.0, 2600, 4, {"steel_plate": 16, "rha_plate": 6, "bolts": 8}, "workbench", ["rha_armor"], "riot"],
+	["cab_juggernaut", "Juggernaut Command Cab", 4, 4, 3, 2200.0, 4200, 4, {"steel_plate": 24, "rha_plate": 12, "bolts": 12}, "workbench", ["rha_armor"], "juggernaut"],
+	["cab_locomotive", "Locomotive Cab", 5, 4, 3, 2600.0, 4600, 3, {"steel_plate": 30, "bolts": 14}, "workbench", ["rha_armor"], "locomotive"],
+]
+## real engines from custom builds, with their real figures: [id, name, w, h, kW, Nm, redline rpm, kg, tier, kind, note].
+## Power sets how fast a rig can go for its weight, torque how hard it pulls (x the gearbox); a petrol engine revs high
+## and light, a diesel pulls low and heavy. Everything runs on the road's diesel (cans of whatever burns).
+const REAL_ENGINES := [
+	# tier 1: junkyard and farm engines, found from the start
+	["eng_flat4_16", "Air-Cooled Flat-Four 1.6L", 2, 2, 37.0, 108.0, 4600, 82.0, 1, "petrol", "50 hp. Light, simple, air-cooled: the dune buggy classic."],
+	["eng_vtwin_18", "Big V-Twin 1.8L", 2, 2, 67.0, 156.0, 5500, 110.0, 1, "petrol", "90 hp from a motorcycle twin: a buggy or a trike."],
+	["eng_flathead_v8", "Flathead V8 3.9L", 2, 2, 75.0, 244.0, 3800, 270.0, 1, "petrol", "100 hp. The first cheap V8 and the hot rod's start."],
+	["eng_slant6_37", "Slant-Six 3.7L", 2, 2, 108.0, 292.0, 4400, 230.0, 1, "petrol", "145 hp. Leaned-over inline six; it outlives everything."],
+	["eng_i6_49", "Truck Inline-Six 4.9L", 3, 2, 112.0, 353.0, 4000, 240.0, 1, "petrol", "150 hp. A long-stroke truck six: torque at walking pace."],
+	["eng_i4_td_39", "Four-Cylinder Turbo Diesel 3.9L", 2, 2, 78.0, 360.0, 2800, 340.0, 1, "diesel", "105 hp, 360 Nm. The swap that goes in everything."],
+	["eng_i5_d_30", "Five-Cylinder Diesel 3.0L", 2, 2, 92.0, 250.0, 4600, 250.0, 1, "diesel", "125 hp. Runs half a million km on anything."],
+	["eng_i6_d_42", "Inline-Six Diesel 4.2L", 3, 2, 96.0, 285.0, 4200, 300.0, 1, "diesel", "129 hp. The bush-wagon diesel: slow and unkillable."],
+	# tier 2: street V8s, truck diesels and the imports
+	["eng_lsv8_53", "Junkyard LS V8 5.3L", 2, 2, 213.0, 441.0, 6000, 210.0, 2, "petrol", "285 hp from a pick-up wreck: the cheapest power there is."],
+	["eng_sbv8_57", "Small-Block V8 5.7L", 2, 2, 261.0, 515.0, 5500, 260.0, 2, "petrol", "350 hp crate small-block."],
+	["eng_bbv8_74", "Big-Block V8 7.4L", 2, 2, 317.0, 678.0, 5500, 310.0, 2, "petrol", "425 hp, 678 Nm. Torque for a heavy truck."],
+	["eng_i6_tt_30", "Twin-Turbo Inline-Six 3.0L", 3, 3, 239.0, 427.0, 7000, 230.0, 2, "petrol", "320 hp stock and famous for taking far more."],
+	["eng_rotary_13", "Twin-Rotor Rotary 1.3L", 2, 2, 206.0, 314.0, 8000, 140.0, 2, "petrol", "276 hp from two spinning triangles: tiny, light, screams."],
+	["eng_i6_td_59", "Inline-Six Turbo Diesel 5.9L", 3, 2, 160.0, 597.0, 2900, 500.0, 2, "diesel", "215 hp, 597 Nm. The twelve-valve truck diesel."],
+	["eng_v8_td_66", "V8 Turbo Diesel 6.6L", 2, 2, 224.0, 705.0, 3200, 380.0, 2, "diesel", "300 hp, 705 Nm pick-up diesel."],
+	["eng_v8_td_73", "V8 Turbo Diesel 7.3L", 2, 2, 205.0, 712.0, 3300, 420.0, 2, "diesel", "275 hp, 712 Nm. Loud, slow to rev, pulls a house."],
+	["eng_v6_2s_52", "Two-Stroke V6 Diesel 5.2L", 2, 2, 205.0, 664.0, 2800, 680.0, 2, "diesel", "275 hp. The blown two-stroke from personnel carriers."],
+	# tier 3: built engines and big-rig diesels
+	["eng_ls3_62", "Crate LS V8 6.2L", 2, 2, 321.0, 575.0, 6600, 190.0, 3, "petrol", "430 hp in an aluminium block lighter than a four-cylinder diesel."],
+	["eng_hemi_70", "Hemi V8 7.0L", 2, 2, 317.0, 664.0, 6000, 350.0, 3, "petrol", "425 hp race hemi."],
+	["eng_blown_bb_88", "Roots-Blown Big-Block V8 8.8L", 2, 2, 597.0, 1017.0, 6500, 340.0, 3, "petrol", "800 hp: a 540 big-block under an 8-71 blower."],
+	["eng_2s_v8_121", "Two-Stroke Blown V8 Diesel 12.1L", 2, 2, 324.0, 1684.0, 2100, 1095.0, 3, "diesel", "435 hp, 1,684 Nm. Bus, truck and boat engine, and the blowers' donor."],
+	["eng_i6_d_150", "Big-Rig Inline-Six Diesel 15L", 3, 2, 354.0, 2237.0, 2100, 1300.0, 3, "diesel", "475 hp, 2,237 Nm. A highway tractor's heart."],
+	# tier 4: military and aero
+	["eng_tank_v8_18", "Tank V8 18L", 3, 2, 373.0, 1424.0, 2600, 667.0, 4, "petrol", "500 hp, 1,424 Nm. An aluminium quad-cam V8 cut down from an aero V12."],
+	["eng_radial9_16", "Nine-Cylinder Radial 15.9L", 2, 2, 343.0, 1365.0, 2400, 515.0, 4, "petrol", "460 hp air-cooled radial from aircraft and tanks."],
+	["eng_tank_v12_29", "Tank V12 Diesel 29L", 4, 2, 559.0, 2318.0, 2400, 2170.0, 4, "diesel", "750 hp, 2,318 Nm. Air-cooled, twin-turbo, built to push 50 tonnes."],
+	["eng_aero_v12_27", "Supercharged Aero V12 27L", 4, 2, 1111.0, 3537.0, 3000, 744.0, 4, "petrol", "1,490 hp. The fighter engine the rat-rodders dream of."],
+]
+## painted engines get a real engine's figures: [art part id, real engine id]
+const ENGINE_ART := {"pp_engine_v8": "eng_blown_bb_88", "art_engine": "eng_blown_bb_88", "art_ic_engine": "eng_blown_bb_88",
+	"art_bf_engine": "eng_2s_v8_121", "pp_diesel_small": "eng_i4_td_39", "pp_diesel_inline6": "eng_i6_td_59",
+	"pp_diesel_turbo": "eng_v8_td_73", "pp_bigblock": "eng_bbv8_74", "pp_diesel_v12": "eng_tank_v12_29", "pp_apc_rear_hull": "eng_v6_2s_52"}
+## the old scrap diesels, made real: [id, real engine id]
+const SCRAP_REAL := {"diesel_engine_s_scrap": "eng_i4_td_39", "diesel_engine_l_scrap": "eng_i6_td_59"}
+
+static func _engine_fig(p: Dictionary, e: Array) -> void:
+	p.power_kw = float(e[4])
+	p.mass_kg = float(e[7])
+	p.hp = maxi(int(p.get("hp", 0)), int(150.0 + float(e[7]) * 0.4))   # (a painted engine keeps its own toughness)
+	var st: Dictionary = p.get("stats", {}).duplicate(true)
+	st["torque_nm"] = float(e[5])
+	st["max_rpm"] = int(e[6])
+	st["fuel"] = "diesel"
+	# cans a minute at full throttle (a big engine drinks more, but not so much that an 800 hp rig is stranded)
+	st["fuel_kg_min"] = snappedf(0.5 + float(e[4]) / 500.0, 0.01)
+	st["fuel_l_min"] = st.fuel_kg_min
+	st["engine_kind"] = e[9]
+	p.stats = st
+
+## an engine's horsepower as the player reads it: from its kW, to the nearest 5 hp like a spec sheet (597 kW = 800 hp)
+static func hp_of(kw: float) -> int:
+	return roundi(kw * 1.341 / 5.0) * 5
+
+static func _real_row(id: String) -> Array:
+	for e in REAL_ENGINES:
+		if e[0] == id:
+			return e
+	return []
+
+static func _add_real_engines() -> void:
+	if not parts.has("diesel_engine_s_scrap"):
+		return
+	var base: Dictionary = parts["diesel_engine_s_scrap"]
+	var rcp: Dictionary = recipes.get(String(base.get("recipe", "")), {})
+	for e in REAL_ENGINES:
+		if parts.has(e[0]):
+			continue
+		var p: Dictionary = base.duplicate(true)
+		p.id = e[0]
+		p.name = e[1]
+		p.tier = int(e[8])
+		p.footprint = {"w": int(e[2]), "h": int(e[3])}
+		p.size = "%dx%d" % [int(e[2]), int(e[3])]
+		_engine_fig(p, e)
+		var art := "res://art/parts/%s.png" % e[0]
+		if ResourceLoader.exists(art):   # its painted side view (the Krea engine sheets), filling its footprint
+			p.stats["art"] = art
+			p.stats["art_rect"] = [0, 0, int(e[2]), int(e[3])]
+		var hp_txt := "%d hp (%d kW), %d Nm, %d rpm, %d kg, %s" % [hp_of(float(e[4])), int(e[4]), int(e[5]), int(e[6]), int(e[7]), e[9]]
+		p.description = "%s %s" % [e[10], hp_txt]
+		var t: int = int(e[8])
+		p.recipe = "rcp_" + String(e[0])
+		p.recipe_inputs = [{"scrap_plate": 4, "iron_gear": 2, "bolts": 3}, {"engine_block": 1, "iron_gear": 3, "bolts": 4},
+			{"engine_block": 2, "steel_plate": 4, "steel_gear": 2}, {"engine_block": 3, "steel_plate": 8, "bearing": 4}][clampi(t - 1, 0, 3)]
+		p.unlock = []
+		parts[p.id] = p
+		recipes[p.recipe] = {"id": p.recipe, "name": p.name, "category": "part", "machine": String(rcp.get("machine", "workbench")), "time_s": 4.0 + 4.0 * t,
+			"power_kw": 0, "inputs": p.recipe_inputs, "outputs": {p.id: 1}, "unlock": [], "tier": t}
+	for id in SCRAP_REAL:
+		if parts.has(id):
+			var kg: float = float(parts[id].get("mass_kg", 0.0))
+			_engine_fig(parts[id], _real_row(SCRAP_REAL[id]))
+			parts[id].mass_kg = maxf(kg, float(parts[id].mass_kg))   # scrap rebuilds: cast-iron junk with everything still bolted on
+	# a painted part may name its real engine itself (stats.real_engine: the car rigs' engines under the hood)
+	var named := ENGINE_ART.duplicate()
+	for id in parts:
+		var re := String(parts[id].get("stats", {}).get("real_engine", ""))
+		if re != "" and not _real_row(re).is_empty():
+			named[id] = re
+	for id in named:
+		if parts.has(id):
+			var e := _real_row(named[id])
+			_engine_fig(parts[id], e)
+			parts[id].name = String(parts[id].name).replace(" (scrap diesel)", "")
+			parts[id].description = "%s: works like the %s. %d hp, %d Nm." % [parts[id].name, String(e[1]), hp_of(float(e[4])), int(e[5])]
+	# the starter: a tired four-cylinder turbo diesel, down on power but still pulling
+	if parts.has("diesel_engine_xs_scrap"):
+		var w := _real_row("eng_i4_td_39").duplicate()
+		w[4] = 60.0
+		w[5] = 330.0
+		w[7] = 410.0   # dressed, with its bell housing and the rust
+		_engine_fig(parts["diesel_engine_xs_scrap"], w)
+		parts["diesel_engine_xs_scrap"].description = "The worn four-cylinder turbo diesel your rig came with: 80 hp and 330 Nm, tired but honest. Find a bigger engine in the wrecks."
+	# every other engine's description says its real horsepower too (the player reads hp; the sim keeps kW and N m)
+	for id in parts:
+		var q: Dictionary = parts[id]
+		if String(q.get("subfamily", "")) != "engine" or float(q.get("power_kw", 0.0)) <= 0.0:
+			continue
+		var dsc := String(q.get("description", ""))
+		if " hp" in dsc:
+			continue
+		var tq := float(q.get("stats", {}).get("torque_nm", 0.0))
+		var fig := "%d hp" % hp_of(float(q.power_kw))
+		if tq > 0.0:
+			fig += ", %d Nm" % roundi(tq)
+		q.description = (dsc.trim_suffix(".") + ". " if dsc != "" else "") + fig + "."
+
+## the starter rig's engine: a worn-out scrap diesel with well under half the torque of a rebuilt one, so a new rig
+## crawls rather than wheelies, and a better engine is the first real upgrade
+static func _add_starter_engine() -> void:
+	if not parts.has("diesel_engine_s_scrap"):
+		return
+	var p: Dictionary = parts["diesel_engine_s_scrap"].duplicate(true)
+	p.id = "diesel_engine_xs_scrap"
+	p.name = "Clapped-Out Diesel"
+	p.description = "The worn-out diesel your rig came with: it starts, it runs, it doesn't pull. A rebuilt scrap diesel (find one) gives well over twice the torque."
+	p.power_kw = int(float(p.get("power_kw", 25)) * 0.45)
+	p.mass_kg = float(p.get("mass_kg", 455.0)) * 0.9
+	p.hp = int(float(p.get("hp", 200)) * 0.8)
+	var st: Dictionary = p.get("stats", {}).duplicate(true)
+	st["torque_nm"] = float(st.get("torque_nm", 1000.0)) * 0.4
+	st["fuel_kg_min"] = float(st.get("fuel_kg_min", 1.0)) * 0.6
+	p.stats = st
+	p.recipe = "rcp_diesel_engine_xs_scrap"
+	p.recipe_inputs = {"scrap_plate": 4, "iron_gear": 2, "bolts": 2}
+	parts[p.id] = p
+	var base: Dictionary = recipes.get(String(parts["diesel_engine_s_scrap"].get("recipe", "")), {})
+	recipes[p.recipe] = {"id": p.recipe, "name": p.name, "category": "part", "machine": String(base.get("machine", "workbench")), "time_s": 4.0,
+		"power_kw": 0, "inputs": p.recipe_inputs, "outputs": {p.id: 1}, "unlock": p.get("unlock", []), "tier": 1}
+
+## gearboxes and the transfer case (DrivetrainProfile.GEARBOX_PARTS): drivetrain upgrades, built at the workbench
+static func _add_gearboxes() -> void:
+	for id in DrivetrainProfile.GEARBOX_PARTS:
+		var g: Dictionary = DrivetrainProfile.GEARBOX_PARTS[id]
+		var tc: bool = String(id).begins_with("transfer_case")
+		var st := {}
+		for k in ["gears", "reverse", "final_drive", "shift_time", "type", "transfer", "low_tq", "low_spd"]:
+			if g.has(k):
+				st[k] = g[k]
+		var p := {"id": id, "name": g.name, "description": g.desc, "family": "power", "subfamily": "transfer_case" if tc else "gearbox",
+			"tier": int(g.tier), "tier_name": ["", "Scrap", "Steel", "Alloy"][clampi(int(g.tier), 0, 3)], "footprint": {"w": 1, "h": 1},
+			"mass_kg": float(g.mass), "hp": 120, "armor": 3, "power_kw": 0.0, "stats": st, "recipe": "rcp_" + id,
+			"recipe_inputs": g.cost, "unlock": g.unlock}
+		parts[id] = p
+		recipes[p.recipe] = {"id": p.recipe, "name": p.name, "category": "part", "machine": "workbench", "time_s": 6.0,
+			"power_kw": 0, "inputs": g.cost, "outputs": {id: 1}, "unlock": g.unlock, "tier": int(g.tier)}
+
+static func _add_base_modules() -> void:
+	for m in BASE_MODULES:
+		if not parts.has(m[2]):
+			continue
+		var p: Dictionary = parts[m[2]].duplicate(true)
+		var id: String = m[0]
+		p.id = id
+		p.name = m[1]
+		p.footprint = {"w": int(m[3]), "h": int(m[4])}
+		p.size = "%dx%d" % [int(m[3]), int(m[4])]
+		p.family = "crew" if m[6] == "market" else p.family
+		if String(m[6]) != "":
+			p.subfamily = m[6]
+		p.mass_kg = float(p.get("mass_kg", 200.0)) * 2.0
+		p.hp = int(p.get("hp", 300)) * 2
+		var st: Dictionary = p.get("stats", {}).duplicate(true)
+		st["art"] = "res://art/world/" + String(m[5]) + ".png"
+		st["art_rect"] = [0, 0, int(m[3]), int(m[4])]
+		for k in m[7]:
+			st[k] = m[7][k]
+		p.stats = st
+		p.unlock = m[10].filter(func(n): return nodes.has(n))
+		p.recipe = "rcp_" + id
+		p.recipe_inputs = m[8]
+		p.description = "%s: a mobile-base module, %s." % [m[1], "built-in trading: press N anywhere to trade with your own market (better stock, buys salvage at 60%)" if m[6] == "market" else "it works like a " + String(parts[m[2]].name).to_lower()]
+		parts[id] = p
+		recipes["rcp_" + id] = {"id": "rcp_" + id, "name": m[1], "category": "part", "machine": m[9], "time_s": 4.0, "power_kw": 0,
+			"inputs": m[8], "outputs": {id: 1}, "unlock": p.unlock, "tier": int(p.get("tier", 3))}
+
+static func _add_cabs() -> void:
+	for c in CABS:
+		var id: String = c[0]
+		var unlock: Array = c[10].filter(func(n): return nodes.has(n))
+		parts[id] = {"id": id, "family": "crew", "subfamily": "cockpit", "name": c[1], "tier": c[4],
+			"tier_name": ["", "Scrap", "Steel", "Armoured"][c[4]], "size": "%dx%d" % [c[2], c[3]], "footprint": {"w": c[2], "h": c[3]},
+			"mass_kg": c[5], "hp": c[6], "armor": c[4] * 2, "power_kw": 0, "stats": {"crew": c[7], "style": c[11]},
+			"attach": {"N": "struct", "S": "struct", "E": "struct", "W": "struct"}, "channels": [], "recipe": "rcp_" + id,
+			"recipe_inputs": c[8], "unlock": unlock,
+			"description": "A %s for %d crew. Drive from it; anything joins on to it." % [c[1].to_lower(), c[7]]}
+		recipes["rcp_" + id] = {"id": "rcp_" + id, "name": c[1], "category": "part", "machine": c[9], "time_s": 4.0, "power_kw": 0,
+			"inputs": c[8], "outputs": {id: 1}, "unlock": unlock, "tier": c[4]}
+
+static func _add_chassis() -> void:
+	for c in CHASSIS:
+		var id: String = c[0]
+		var unlock: Array = c[9].filter(func(n): return nodes.has(n))
+		parts[id] = {"id": id, "family": "structural", "subfamily": "chassis", "name": c[1], "tier": c[4],
+			"tier_name": "Scrap" if c[4] == 1 else "Steel", "size": "%dx%d" % [c[2], c[3]], "footprint": {"w": c[2], "h": c[3]},
+			"mass_kg": c[5], "hp": c[6], "armor": c[4], "power_kw": 0, "stats": {"fill": 0.3},
+			"attach": {"N": "struct", "S": "axle", "E": "struct", "W": "struct"}, "channels": [], "recipe": "rcp_" + id,
+			"recipe_inputs": c[7], "unlock": unlock,
+			"description": "A %d-cell length of ladder frame. Sections end to end make one seamless frame; anything joins along it and wheels hang anywhere under it." % c[2]}
+		recipes["rcp_" + id] = {"id": "rcp_" + id, "name": c[1], "category": "part", "machine": c[8], "time_s": 2.0, "power_kw": 0,
+			"inputs": c[7], "outputs": {id: 1}, "unlock": unlock, "tier": c[4]}
 
 static func _json(path: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)

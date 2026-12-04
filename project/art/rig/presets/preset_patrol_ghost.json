@@ -1,0 +1,89 @@
+{
+ "name": "Patrol Ghost",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_10",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_police",
+   "x": 11,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_engine_v8",
+   "x": 9,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_armor_corner",
+   "x": 6,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_armor_perforated",
+   "x": 3,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_crate_wood",
+   "x": 1,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_recoilless",
+   "x": 7,
+   "y": 3,
+   "z": 15
+  },
+  {
+   "id": "pp_ram_spiked",
+   "x": 20,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_whitewall",
+   "x": 0,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_whitewall",
+   "x": 4,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_whitewall",
+   "x": 9,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_whitewall",
+   "x": 13,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_whitewall",
+   "x": 18,
+   "y": -2,
+   "z": 30
+  }
+ ]
+}

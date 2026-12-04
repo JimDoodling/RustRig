@@ -1,0 +1,83 @@
+{
+ "name": "Ore Train",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_10",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_tow_truck",
+   "x": 12,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_diesel_v12",
+   "x": 9,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_crusher",
+   "x": 6,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_ore_sorter",
+   "x": 3,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_conveyor_incline",
+   "x": 1,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_conveyor",
+   "x": 1,
+   "y": 2,
+   "z": 15
+  },
+  {
+   "id": "pp_bucket_wheel",
+   "x": 20,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_outrigger",
+   "x": -3,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_lugs",
+   "x": 0,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_lugs",
+   "x": 8,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_lugs",
+   "x": 17,
+   "y": -3,
+   "z": 30
+  }
+ ]
+}

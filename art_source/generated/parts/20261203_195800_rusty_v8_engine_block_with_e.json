@@ -1,0 +1,12 @@
+{
+ "recipe": "parts",
+ "fields": {
+  "items": "rusty V8 engine block with exposed pipes\nheavy steel front ram with spikes\nroof-mounted searchlight on a bracket\njerry can rack with three cans\nlarge off-road tyre on a steel rim",
+  "extra": ""
+ },
+ "model": "krea/krea-2/medium-turbo",
+ "job_id": "f9dab534-f75e-4bb6-b9ea-bef0fe166252",
+ "usd": null,
+ "note": "live test via the Krea connector (2 CU from the plan)",
+ "made": "2026-12-03T19:58:00"
+}

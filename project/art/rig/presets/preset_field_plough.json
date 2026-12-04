@@ -1,0 +1,77 @@
+{
+ "name": "Field Plough",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_4",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_red_tractor",
+   "x": 9,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_engine_v8",
+   "x": 7,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_water_tank",
+   "x": 3,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_armor_manhole",
+   "x": 1,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_beacon",
+   "x": 0,
+   "y": 1,
+   "z": 15
+  },
+  {
+   "id": "pp_mortar",
+   "x": 7,
+   "y": 3,
+   "z": 15
+  },
+  {
+   "id": "pp_snow_plough",
+   "x": 14,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_winch_big",
+   "x": -4,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_tractor",
+   "x": 0,
+   "y": -4,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_tractor",
+   "x": 10,
+   "y": -4,
+   "z": 30
+  }
+ ]
+}

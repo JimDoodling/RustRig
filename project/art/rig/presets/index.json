@@ -1,0 +1,144 @@
+{
+ "presets": [
+  {
+   "id": "preset_blacktop_brawler",
+   "json": "preset_blacktop_brawler.json",
+   "name": "Blacktop Brawler",
+   "parts": 5,
+   "thumb": "preset_blacktop_brawler.png"
+  },
+  {
+   "id": "preset_long_nose",
+   "json": "preset_long_nose.json",
+   "name": "Long Nose",
+   "parts": 6,
+   "thumb": "preset_long_nose.png"
+  },
+  {
+   "id": "preset_stilt_sedan",
+   "json": "preset_stilt_sedan.json",
+   "name": "Stilt Sedan",
+   "parts": 5,
+   "thumb": "preset_stilt_sedan.png"
+  },
+  {
+   "id": "preset_gravel_hatch",
+   "json": "preset_gravel_hatch.json",
+   "name": "Gravel Hatch",
+   "parts": 5,
+   "thumb": "preset_gravel_hatch.png"
+  },
+  {
+   "id": "preset_crawler_coupe",
+   "json": "preset_crawler_coupe.json",
+   "name": "Crawler Coupe",
+   "parts": 5,
+   "thumb": "preset_crawler_coupe.png"
+  },
+  {
+   "id": "preset_red_pickup",
+   "json": "preset_red_pickup.json",
+   "name": "Red Pickup",
+   "parts": 8,
+   "thumb": "preset_red_pickup.png"
+  },
+  {
+   "id": "preset_cash_box",
+   "json": "preset_cash_box.json",
+   "name": "Cash Box",
+   "parts": 9,
+   "thumb": "preset_cash_box.png"
+  },
+  {
+   "id": "preset_red_sedan",
+   "json": "preset_red_sedan.json",
+   "name": "Rust Bucket",
+   "parts": 6,
+   "thumb": "preset_red_sedan.png"
+  },
+  {
+   "id": "preset_blue_muscle",
+   "json": "preset_blue_muscle.json",
+   "name": "Blue Thunder",
+   "parts": 6,
+   "thumb": "preset_blue_muscle.png"
+  },
+  {
+   "id": "preset_orange_jeep",
+   "json": "preset_orange_jeep.json",
+   "name": "Dust Jeep",
+   "parts": 7,
+   "thumb": "preset_orange_jeep.png"
+  },
+  {
+   "id": "preset_teal_jeep",
+   "json": "preset_teal_jeep.json",
+   "name": "Teal Trail",
+   "parts": 8,
+   "thumb": "preset_teal_jeep.png"
+  },
+  {
+   "id": "preset_ambulance",
+   "json": "preset_ambulance.json",
+   "name": "Field Ambulance",
+   "parts": 6,
+   "thumb": "preset_ambulance.png"
+  },
+  {
+   "id": "preset_fire_truck",
+   "json": "preset_fire_truck.json",
+   "name": "Fire Engine",
+   "parts": 7,
+   "thumb": "preset_fire_truck.png"
+  },
+  {
+   "id": "preset_tow_truck",
+   "json": "preset_tow_truck.json",
+   "name": "Hook Truck",
+   "parts": 6,
+   "thumb": "preset_tow_truck.png"
+  },
+  {
+   "id": "preset_garbage",
+   "json": "preset_garbage.json",
+   "name": "Trash Hauler",
+   "parts": 7,
+   "thumb": "preset_garbage.png"
+  },
+  {
+   "id": "preset_police",
+   "json": "preset_police.json",
+   "name": "Old Cruiser",
+   "parts": 6,
+   "thumb": "preset_police.png"
+  },
+  {
+   "id": "preset_hatchback",
+   "json": "preset_hatchback.json",
+   "name": "Shopping Cart",
+   "parts": 7,
+   "thumb": "preset_hatchback.png"
+  },
+  {
+   "id": "preset_hearse",
+   "json": "preset_hearse.json",
+   "name": "Last Ride",
+   "parts": 7,
+   "thumb": "preset_hearse.png"
+  },
+  {
+   "id": "preset_ice_cream",
+   "json": "preset_ice_cream.json",
+   "name": "Sweet Tooth",
+   "parts": 7,
+   "thumb": "preset_ice_cream.png"
+  },
+  {
+   "id": "preset_orange_coupe",
+   "json": "preset_orange_coupe.json",
+   "name": "Rotary Rocket",
+   "parts": 5,
+   "thumb": "preset_orange_coupe.png"
+  }
+ ]
+}

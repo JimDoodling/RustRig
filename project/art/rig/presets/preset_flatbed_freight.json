@@ -1,0 +1,77 @@
+{
+ "name": "Flatbed Freight",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_6",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_orange_truck",
+   "x": 10,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_engine_v8",
+   "x": 8,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_bed_flat_long",
+   "x": 0,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_crate_stack",
+   "x": 3,
+   "y": 2,
+   "z": 15
+  },
+  {
+   "id": "pp_tyre_stack",
+   "x": 4,
+   "y": 5,
+   "z": 15
+  },
+  {
+   "id": "pp_ram_spiked",
+   "x": 16,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_bumper_hitch",
+   "x": -2,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_lugs",
+   "x": 0,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_lugs",
+   "x": 6,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_lugs",
+   "x": 13,
+   "y": -3,
+   "z": 30
+  }
+ ]
+}

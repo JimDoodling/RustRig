@@ -3,13 +3,13 @@ extends RefCounted
 ## Rig economy, matching the browser prototype's tuning: cargo with an ore capacity and a weight,
 ## the driver's backpack, fuel burned from coal, smelting, salvaged intact parts and the dump menu.
 
-const PACK_ORE_CAP := 8
+const PACK_ORE_CAP := 20   # enough stone for a smelter (20) in one trip
 const PACK_DIRT_CAP := 30
 const FUEL_PER_COAL := 12.0
 const SMELT_TIME := 4.0
 
 ## inventories hold catalog item ids (see Catalog); a missing key means zero
-var cargo := {"scrap_metal": 30, "scrap_plate": 8, "coal": 20, "bolts": 8, "iron_gear": 4, "iron_rod": 4, "ammo_mg": 6,
+var cargo := {"scrap_metal": 30, "scrap_plate": 8, "coal": 20, "diesel": 20, "bolts": 8, "iron_gear": 4, "iron_rod": 4, "ammo_mg": 6,
 	"iron_plate": 0, "iron_ore": 0, "copper_ore": 0, "gold_ore": 0}
 var pack := {"dirt": 0, "charges": 3}
 ## workshop gear: tool and rig upgrades that are not catalog parts, priced in catalog items and gated by research
@@ -20,6 +20,7 @@ const RECIPES := [
 	{"n": "Patch all rig parts", "cost": {"scrap_plate": 4, "bolts": 4}, "do": "repair_all", "unlock": ["scrapper_basics"]},
 ]
 var fuel := 100.0
+var weightless := false   # dev panel: cargo weighs nothing
 var stock: Array = []  # intact salvaged parts: {"t": type, "stars": 1..3}
 var smelt_t := 0.0
 var smelting := false
@@ -41,7 +42,7 @@ func dump_items() -> Array:
 
 ## rig capabilities derived from its part list (catalog roles and stats)
 func update_stats(parts: Array) -> void:
-	var s := {"engines": 0, "bays": 0, "batteries": 0, "cap": 20, "wheel_load": 0.0}
+	var s := {"engines": 0, "bays": 0, "batteries": 0, "cap": 80, "wheel_load": 0.0}   # the cab and bed carry 80 even with no crates
 	for p in parts:
 		var d := Parts.def(p.t)
 		match d.role:
@@ -61,6 +62,8 @@ func room() -> int:
 
 ## kg carried by the rig on top of its parts
 func cargo_mass() -> float:
+	if weightless:
+		return 0.0   # dev panel: the +500-of-everything test stock would otherwise weigh hundreds of tonnes
 	var m := 0.0
 	for k in cargo:
 		m += cargo[k] * (15.0 if Catalog.is_bulk(k) else (1.0 if Catalog.is_fluid(k) else 4.0))

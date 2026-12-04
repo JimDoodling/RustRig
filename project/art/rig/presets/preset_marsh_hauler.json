@@ -1,0 +1,59 @@
+{
+ "name": "Marsh Hauler",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_6",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_kei_truck",
+   "x": 8,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_diesel_small",
+   "x": 6,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_hover_skirt",
+   "x": 0,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_screw",
+   "x": -4,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_paddle",
+   "x": 0,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_paddle",
+   "x": 6,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_paddle",
+   "x": 13,
+   "y": -3,
+   "z": 30
+  }
+ ]
+}

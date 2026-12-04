@@ -1,0 +1,398 @@
+{
+ "pp_gatling": {
+  "mount": [
+   0.0,
+   0.0,
+   3.0,
+   0.4375
+  ],
+  "pivot": [
+   0.890625,
+   0.4375
+  ],
+  "gun": [
+   -0.890625,
+   -0.46875,
+   3.0,
+   2.0
+  ],
+  "hub": 0.328125,
+  "art_mount": "pp_gatling_mount.png",
+  "art_gun": "pp_gatling_gun.png",
+  "art_hub": "pp_gatling_hub.png"
+ },
+ "pp_twin_mg": {
+  "mount": [
+   0.0,
+   0.0,
+   3.0,
+   0.28125
+  ],
+  "pivot": [
+   1.0625,
+   0.28125
+  ],
+  "gun": [
+   -1.0625,
+   -0.3125,
+   3.0,
+   1.0
+  ],
+  "hub": 0.28125,
+  "art_mount": "pp_twin_mg_mount.png",
+  "art_gun": "pp_twin_mg_gun.png",
+  "art_hub": "pp_twin_mg_hub.png"
+ },
+ "pp_heavy_cannon": {
+  "mount": [
+   0.0,
+   0.0,
+   4.0,
+   0.28125
+  ],
+  "pivot": [
+   1.1875,
+   0.84375
+  ],
+  "gun": [
+   -1.1875,
+   -1.296875,
+   4.0,
+   2.0
+  ],
+  "hub": 0.234375,
+  "art_mount": "pp_heavy_cannon_mount.png",
+  "art_gun": "pp_heavy_cannon_gun.png",
+  "art_hub": "pp_heavy_cannon_hub.png"
+ },
+ "pp_grenade_launcher": {
+  "mount": [
+   0.0,
+   0.0,
+   3.0,
+   0.4375
+  ],
+  "pivot": [
+   1.046875,
+   0.4375
+  ],
+  "gun": [
+   -1.046875,
+   -0.375,
+   3.0,
+   2.0
+  ],
+  "hub": 0.625,
+  "art_mount": "pp_grenade_launcher_mount.png",
+  "art_gun": "pp_grenade_launcher_gun.png",
+  "art_hub": "pp_grenade_launcher_hub.png"
+ },
+ "pp_ballista": {
+  "mount": [
+   0.0,
+   0.0,
+   4.0,
+   0.40625
+  ],
+  "pivot": [
+   0.8125,
+   0.40625
+  ],
+  "gun": [
+   -0.8125,
+   -0.515625,
+   4.0,
+   2.0
+  ],
+  "hub": 0.40625,
+  "art_mount": "pp_ballista_mount.png",
+  "art_gun": "pp_ballista_gun.png",
+  "art_hub": "pp_ballista_hub.png"
+ },
+ "pp_spear_rack": {
+  "mount": [
+   0.0,
+   0.0,
+   3.0,
+   0.46875
+  ],
+  "pivot": [
+   0.921875,
+   0.46875
+  ],
+  "gun": [
+   -0.921875,
+   -0.53125,
+   3.0,
+   2.0
+  ],
+  "hub": 0.359375,
+  "art_mount": "pp_spear_rack_mount.png",
+  "art_gun": "pp_spear_rack_gun.png",
+  "art_hub": "pp_spear_rack_hub.png"
+ },
+ "pp_water_cannon": {
+  "mount": [
+   0.0,
+   0.0,
+   3.0,
+   0.46875
+  ],
+  "pivot": [
+   1.015625,
+   0.46875
+  ],
+  "gun": [
+   -1.015625,
+   -0.4375,
+   3.0,
+   2.0
+  ],
+  "hub": 0.328125,
+  "art_mount": "pp_water_cannon_mount.png",
+  "art_gun": "pp_water_cannon_gun.png",
+  "art_hub": "pp_water_cannon_hub.png"
+ },
+ "pp_flak": {
+  "mount": [
+   0.0,
+   0.0,
+   3.0,
+   0.40625
+  ],
+  "pivot": [
+   0.796875,
+   0.40625
+  ],
+  "gun": [
+   -0.796875,
+   -0.359375,
+   3.0,
+   2.0
+  ],
+  "hub": 0.328125,
+  "art_mount": "pp_flak_mount.png",
+  "art_gun": "pp_flak_gun.png",
+  "art_hub": "pp_flak_hub.png"
+ },
+ "pp_recoilless": {
+  "mount": [
+   0.0,
+   0.0,
+   4.0,
+   0.53125
+  ],
+  "pivot": [
+   1.625,
+   0.53125
+  ],
+  "gun": [
+   -1.625,
+   -0.828125,
+   4.0,
+   2.0
+  ],
+  "hub": 0.375,
+  "art_mount": "pp_recoilless_mount.png",
+  "art_gun": "pp_recoilless_gun.png",
+  "art_hub": "pp_recoilless_hub.png"
+ },
+ "pp_rocket_rail": {
+  "mount": [
+   0.0,
+   0.0,
+   4.0,
+   0.5
+  ],
+  "pivot": [
+   0.84375,
+   0.5
+  ],
+  "gun": [
+   -0.84375,
+   -0.671875,
+   4.0,
+   2.0
+  ],
+  "hub": 0.40625,
+  "art_mount": "pp_rocket_rail_mount.png",
+  "art_gun": "pp_rocket_rail_gun.png",
+  "art_hub": "pp_rocket_rail_hub.png"
+ },
+ "pp_long_cannon": {
+  "mount": [
+   0.0,
+   0.0,
+   5.0,
+   0.359375
+  ],
+  "pivot": [
+   1.28125,
+   0.359375
+  ],
+  "gun": [
+   -1.28125,
+   -0.5625,
+   5.0,
+   1.0
+  ],
+  "hub": 0.296875,
+  "art_mount": "pp_long_cannon_mount.png",
+  "art_gun": "pp_long_cannon_gun.png",
+  "art_hub": "pp_long_cannon_hub.png"
+ },
+ "pp_flamer_tank": {
+  "mount": [
+   0.0,
+   0.0,
+   4.0,
+   0.109375
+  ],
+  "pivot": [
+   0.734375,
+   0.109375
+  ],
+  "gun": [
+   -0.734375,
+   -0.21875,
+   4.0,
+   1.0
+  ],
+  "hub": 0.515625,
+  "art_mount": "pp_flamer_tank_mount.png",
+  "art_gun": "pp_flamer_tank_gun.png",
+  "art_hub": "pp_flamer_tank_hub.png"
+ },
+ "pp_laser_turret": {
+  "mount": [
+   0.0,
+   0.0,
+   1.0,
+   0.40625
+  ],
+  "pivot": [
+   0.375,
+   0.40625
+  ],
+  "gun": [
+   -0.375,
+   -0.546875,
+   1.0,
+   1.0
+  ],
+  "hub": 0.375,
+  "art_mount": "pp_laser_turret_mount.png",
+  "art_gun": "pp_laser_turret_gun.png",
+  "art_hub": "pp_laser_turret_hub.png"
+ },
+ "pp_laser_cannon": {
+  "mount": [
+   0.0,
+   0.0,
+   3.0,
+   0.25
+  ],
+  "pivot": [
+   0.96875,
+   0.25
+  ],
+  "gun": [
+   -0.96875,
+   -0.328125,
+   3.0,
+   1.0
+  ],
+  "hub": 0.40625,
+  "art_mount": "pp_laser_cannon_mount.png",
+  "art_gun": "pp_laser_cannon_gun.png",
+  "art_hub": "pp_laser_cannon_hub.png"
+ },
+ "pp_railgun": {
+  "mount": [
+   0.0,
+   0.0,
+   5.0,
+   0.359375
+  ],
+  "pivot": [
+   1.515625,
+   0.359375
+  ],
+  "gun": [
+   -1.515625,
+   -0.359375,
+   5.0,
+   2.0
+  ],
+  "hub": 0.5,
+  "art_mount": "pp_railgun_mount.png",
+  "art_gun": "pp_railgun_gun.png",
+  "art_hub": "pp_railgun_hub.png"
+ },
+ "pp_mg": {
+  "mount": [
+   0.0,
+   0.0,
+   2.0,
+   0.28125
+  ],
+  "pivot": [
+   0.890625,
+   0.28125
+  ],
+  "gun": [
+   -0.890625,
+   -0.265625,
+   2.0,
+   1.0
+  ],
+  "hub": 0.234375,
+  "art_mount": "pp_mg_mount.png",
+  "art_gun": "pp_mg_gun.png",
+  "art_hub": "pp_mg_hub.png"
+ },
+ "pp_cannon_turret": {
+  "mount": [
+   0.0,
+   0.0,
+   2.0,
+   0.109375
+  ],
+  "pivot": [
+   0.703125,
+   0.5625
+  ],
+  "gun": [
+   -0.703125,
+   -0.484375,
+   2.0,
+   1.0
+  ],
+  "hub": 0.1875,
+  "art_mount": "pp_cannon_turret_mount.png",
+  "art_gun": "pp_cannon_turret_gun.png",
+  "art_hub": "pp_cannon_turret_hub.png"
+ },
+ "pp_harpoon": {
+  "mount": [
+   0.0,
+   0.0,
+   2.0,
+   0.109375
+  ],
+  "pivot": [
+   0.515625,
+   0.109375
+  ],
+  "gun": [
+   -0.515625,
+   -0.046875,
+   2.0,
+   1.0
+  ],
+  "hub": 0.375,
+  "art_mount": "pp_harpoon_mount.png",
+  "art_gun": "pp_harpoon_gun.png",
+  "art_hub": "pp_harpoon_hub.png"
+ }
+}

@@ -1,0 +1,83 @@
+{
+ "name": "Muscle Mad",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_6",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_blue_muscle",
+   "x": 8,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_engine_v8",
+   "x": 6,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_armor_patch",
+   "x": 4,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_exhaust_cluster",
+   "x": 3,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_armor_slats",
+   "x": 1,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_blower_scoop",
+   "x": 0,
+   "y": 1,
+   "z": 15
+  },
+  {
+   "id": "pp_rocket_pod",
+   "x": 4,
+   "y": 2,
+   "z": 15
+  },
+  {
+   "id": "pp_ram_spiked",
+   "x": 16,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_slick",
+   "x": 0,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_slick",
+   "x": 6,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_slick",
+   "x": 13,
+   "y": -3,
+   "z": 30
+  }
+ ]
+}

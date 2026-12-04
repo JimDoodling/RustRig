@@ -1,0 +1,59 @@
+{
+ "name": "Dune Scoop",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_2",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_orange_jeep",
+   "x": 6,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_engine_v8",
+   "x": 4,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_toolbox",
+   "x": 1,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_twin_mg",
+   "x": 3,
+   "y": 3,
+   "z": 15
+  },
+  {
+   "id": "pp_scoop",
+   "x": 12,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_paddle",
+   "x": 0,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_paddle",
+   "x": 9,
+   "y": -3,
+   "z": 30
+  }
+ ]
+}

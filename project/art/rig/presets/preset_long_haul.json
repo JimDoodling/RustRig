@@ -1,0 +1,83 @@
+{
+ "name": "Long Haul",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_6",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_sleeper",
+   "x": 10,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_engine_v8",
+   "x": 8,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_tanker",
+   "x": 3,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_fuel_tank",
+   "x": 0,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_radar_dish",
+   "x": 8,
+   "y": 3,
+   "z": 15
+  },
+  {
+   "id": "pp_antenna",
+   "x": 2,
+   "y": 3,
+   "z": 15
+  },
+  {
+   "id": "pp_ram_cowcatcher",
+   "x": 16,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_bumper_hitch",
+   "x": -2,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_military",
+   "x": 0,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_military",
+   "x": 6,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_military",
+   "x": 13,
+   "y": -3,
+   "z": 30
+  }
+ ]
+}

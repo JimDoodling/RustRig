@@ -5,17 +5,18 @@ extends RefCounted
 ## Every logic part (gates, comparator, math, timer, counter, SR latch, delay, PID, key input, button panel) reads
 ## up to two sources and writes one output, which can drive an actuator channel, throttle, brake, thrusters,
 ## rotors or the gyros, or show on a display. Configured in the Logic panel (O); values are evaluated every frame
-## in build order, twice, so chains settle. Programmable controllers (IronScript) are not supported yet.
+## in build order, twice, so chains settle. Programmable controllers run IronScript (see below); the analog axis
+## input reads a gamepad stick, or the arrow keys without one.
 
 const SUPPORTED := ["gate_and", "gate_or", "gate_not", "gate_xor", "gate_nand", "gate_nor", "comparator", "math_unit",
 	"timer", "counter", "sr_latch", "delay", "pid_controller", "key_input", "button_panel", "display_s", "display_l",
-	"controller_mk1", "controller_mk2", "controller_mk3"]
+	"controller_mk1", "controller_mk2", "controller_mk3", "axis_input"]
 ## IronScript: a controller runs one expression over in0..in3 (Godot Expression syntax: + - * / < > == and or not,
 ## a if cond else b, min, max, abs, clamp, sin, cos, sqrt...), e.g. "1 if in0 > 3 and in1 < 0.5 else 0"
 const SLOTS := ["a", "b", "c", "d"]
 const CMP_OPS := ["<", "<=", "==", ">=", ">"]
 const MATH_OPS := ["+", "-", "*", "/", "min", "max", "abs", "clamp"]
-const TARGETS := ["none", "ch1", "ch2", "ch3", "ch4", "throttle", "brake", "thrust", "rotors", "gyro", "flap"]
+const TARGETS := ["none", "ch1", "ch2", "ch3", "ch4", "throttle", "brake", "thrust", "rotors", "gyro", "flap", "ballast"]
 
 var main
 var values := {}       # source key -> float
@@ -154,6 +155,13 @@ func _eval_part(i: int, dt: float) -> float:
 		"gate_nand": q = 0.0 if a > 0.5 and b > 0.5 else 1.0
 		"gate_nor": q = 0.0 if a > 0.5 or b > 0.5 else 1.0
 		"key_input", "button_panel": q = a
+		"axis_input":
+			# op 0: left stick X (arrow keys left/right), op 1: left stick Y (arrow keys up/down); deadzone from the catalog
+			var vert: bool = int(c.op) % 2 == 1
+			var v: float = Input.get_joy_axis(0, JOY_AXIS_LEFT_Y if vert else JOY_AXIS_LEFT_X) * (-1.0 if vert else 1.0)
+			if absf(v) < 0.1:
+				v = (float(Input.is_key_pressed(KEY_UP)) - float(Input.is_key_pressed(KEY_DOWN))) if vert else (float(Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_LEFT)))
+			q = v
 		"comparator":
 			match CMP_OPS[int(c.op) % CMP_OPS.size()]:
 				"<": q = 1.0 if a < b else 0.0

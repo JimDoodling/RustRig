@@ -1,0 +1,11 @@
+{
+ "recipe": "icons",
+ "fields": {
+  "items": "a fuel can\na wrench\na tyre\na scrap metal pile\na water drop\na bullet",
+  "extra": ""
+ },
+ "model": "krea/krea-2/medium-turbo",
+ "job_id": "cdf3e93b-2ab2-450e-b65a-458048420220",
+ "usd": null,
+ "note": "live test via the Krea connector (2 CU from the plan)"
+}

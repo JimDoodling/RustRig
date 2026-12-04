@@ -1,0 +1,77 @@
+{
+ "name": "Sedan Sled",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_2",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_red_sedan",
+   "x": 5,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_engine_v8",
+   "x": 3,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_oil_drum",
+   "x": 2,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_armor_riveted",
+   "x": 0,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_flamer",
+   "x": 0,
+   "y": 2,
+   "z": 15
+  },
+  {
+   "id": "pp_spikes",
+   "x": 12,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_muffler",
+   "x": -2,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_knobby",
+   "x": 0,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_knobby",
+   "x": 5,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_knobby",
+   "x": 10,
+   "y": -2,
+   "z": 30
+  }
+ ]
+}

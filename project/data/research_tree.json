@@ -321,12 +321,17 @@
    "unlocks_parts": [
     "decoupler_mechanical_s",
     "decoupler_mechanical_l",
+    "light_headlights",
+    "light_bar_s",
+    "light_bar_l",
+    "light_fog",
+    "light_pod",
     "key_input",
     "axis_input",
     "button_panel",
     "crew_open_seat"
    ],
-   "gates_parts_count": 6,
+   "gates_parts_count": 11,
    "unlocks_recipes": []
   },
   {

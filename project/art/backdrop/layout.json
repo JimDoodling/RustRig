@@ -1,0 +1,16 @@
+{
+ "mars": {
+  "far": {
+   "foot": 0.74,
+   "height": 0.541,
+   "x": 0,
+   "fill_below": false
+  },
+  "mid": {
+   "foot": 0.86,
+   "height": 0.42,
+   "x": 0,
+   "fill_below": false
+  }
+ }
+}

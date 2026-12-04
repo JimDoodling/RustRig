@@ -1,0 +1,107 @@
+{
+ "name": "Smelter Crawler",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_10",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_6",
+   "x": 20,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_dump_truck",
+   "x": 16,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_diesel_v12",
+   "x": 13,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_bigblock",
+   "x": 10,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_brick_smelter",
+   "x": 7,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_crucible",
+   "x": 4,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_forge",
+   "x": 1,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_cable_spools",
+   "x": 13,
+   "y": 3,
+   "z": 15
+  },
+  {
+   "id": "pp_rock_hammer",
+   "x": 26,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_anchor",
+   "x": -3,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_mud",
+   "x": 0,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_mud",
+   "x": 5,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_mud",
+   "x": 11,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_mud",
+   "x": 17,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_mud",
+   "x": 23,
+   "y": -3,
+   "z": 30
+  }
+ ]
+}

@@ -1,0 +1,65 @@
+{
+ "name": "Gear Hauler",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_6",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_red_pickup",
+   "x": 7,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_diesel_small",
+   "x": 5,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_gearbox",
+   "x": 3,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_transfer_case",
+   "x": 0,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_auger",
+   "x": 16,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_offroad",
+   "x": 0,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_offroad",
+   "x": 6,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_offroad",
+   "x": 13,
+   "y": -3,
+   "z": 30
+  }
+ ]
+}

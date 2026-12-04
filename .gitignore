@@ -1,10 +1,32 @@
+# Godot's import cache (rebuilt on first open; the *.import files next to assets ARE kept)
 project/.godot/
+
+# build outputs
+export/
 extension/build/
 *.os
 *.o
+*.obj
+*.sconsign*
+*.pdb
 thirdparty/godot-cpp/bin/
 thirdparty/godot-cpp/gen/
-tools/
+
+# downloaded tools: setup_windows.ps1 fetches the Godot 4.4.1 editor (too big for GitHub: 156 MB)
+tools/Godot_*.exe
+tools/export_templates/
+__pycache__/
+*.pyc
+
+# local review screenshots and videos in the top folder, and desktop shortcuts
+/*.png
+/*.mp4
+/*.gif
+/*.lnk
+!/AssetStudio.exe
 *.zip
-extension/build/
-*.sconsign*
+
+# local tool settings
+.claude/settings.local.json
+.vscode/
+.vs/

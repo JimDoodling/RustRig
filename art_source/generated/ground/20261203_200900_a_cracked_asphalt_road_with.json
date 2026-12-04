@@ -1,0 +1,11 @@
+{
+ "recipe": "ground",
+ "fields": {
+  "subject": "a cracked asphalt road with sand drifting over its edges",
+  "extra": ""
+ },
+ "model": "krea/krea-2/medium-turbo",
+ "job_id": "c8166d23-797e-42c5-bbbf-9ed3d9719d08",
+ "usd": null,
+ "note": "live test via the Krea connector (2 CU), second prompt"
+}

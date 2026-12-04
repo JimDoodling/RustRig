@@ -1,0 +1,47 @@
+{
+ "name": "Trench Digger",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_red_tractor",
+   "x": 5,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_diesel_small",
+   "x": 3,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_crate_wood",
+   "x": 1,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_trencher",
+   "x": 10,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_tractor",
+   "x": 0,
+   "y": -4,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_tractor",
+   "x": 6,
+   "y": -4,
+   "z": 30
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "recipe": "variant",
+ "fields": {
+  "subject": "vehicle wheels",
+  "change": "heavily rusted and battle damaged",
+  "extra": ""
+ },
+ "model": "krea/krea-2/medium-turbo",
+ "base": "E:/AI Projects/Claud/IRONROAD_project/ironroad/art_source/generated/wheels/20261203_195803_a_chunky_off_road_tyre_on_a.png",
+ "job_id": "94c1c256-81e8-475f-bf97-2f03af5b172e",
+ "usd": null,
+ "note": "live test via the Krea connector (2 CU)"
+}

@@ -1,0 +1,83 @@
+{
+ "name": "Crew Bus",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_10",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_4",
+   "x": 20,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_school_bus",
+   "x": 16,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_diesel_turbo",
+   "x": 13,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_bunk",
+   "x": 10,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_galley",
+   "x": 7,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_med_bay",
+   "x": 4,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_crew_workshop",
+   "x": 1,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_wheel_lugs",
+   "x": 0,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_lugs",
+   "x": 10,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_lugs",
+   "x": 15,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_lugs",
+   "x": 21,
+   "y": -3,
+   "z": 30
+  }
+ ]
+}

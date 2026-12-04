@@ -15,17 +15,19 @@ constexpr int CW = 32;          // cells per chunk (x)
 constexpr int ROWS = 320;       // cells per chunk (y), top row at y = TOP
 constexpr float TOP = 24.0f;
 
-enum Mat : uint8_t { AIR = 0, TOPSOIL = 1, DIRT = 2, SAND = 3, IRONSTONE = 4, BASALT = 5, BEDROCK = 6, DEEP = 7, BOULDER = 8,
-	COAL = 10, COPPER = 11, IRON = 12, GOLD = 13, CRYSTAL = 14 };
+enum Mat : uint8_t { AIR = 0, TOPSOIL = 1, DIRT = 2, SANDSTONE = 3, IRONSTONE = 4, BASALT = 5, BEDROCK = 6, DEEP = 7, BOULDER = 8,
+	MUD = 9, SAND = 10, SNOW = 11, CLAY = 12, GRAVEL = 13, LIMESTONE = 14, GRANITE = 15, SHALE = 16, TUFF = 17, SALT = 18, PERMAFROST = 19, ICE = 20, TAR = 21 };
 
-// materials: ids 1-9 are the rock layers (yield dirt or stone); ids from ORE_BASE are catalog resources,
+// materials: ids below ORE_BASE are the generated ground layers (yield dirt, sand, clay or stone); ids from ORE_BASE are catalog resources,
 // registered at runtime from the content database (see set_ore_table)
 struct MatInfo { std::string name; float hard; uint32_t col[3]; std::string item; };
-constexpr int ORE_BASE = 10;
+constexpr int ORE_BASE = 24;
+bool mat_loose(int m);       // sand, snow, mud, gravel: slump into holes, take ruts
+float mat_friction(int m);   // tyre grip on this ground
 const MatInfo &mat_info(int m);
 int mat_count();
 // Earth biomes, as bits for ore tables
-enum Biome { B_GRASSLAND, B_FOREST, B_JUNGLE, B_DESERT, B_SALT_FLATS, B_TUNDRA, B_MOUNTAINS, B_VOLCANIC, B_OCEAN_SHELF, B_DEEP_CRUST, B_WRECK_FIELDS, B_COUNT };
+enum Biome { B_GRASSLAND, B_FOREST, B_JUNGLE, B_DESERT, B_SALT_FLATS, B_TUNDRA, B_MOUNTAINS, B_VOLCANIC, B_OCEAN_SHELF, B_DEEP_CRUST, B_WRECK_FIELDS, B_HIGHWAY, B_TOWN, B_RUINS, B_COUNT };
 struct OreDef { int mat; float dmin, dmax; uint32_t biomes; float thresh, scale; int seed; };
 
 struct Chunk {
@@ -40,13 +42,44 @@ struct Chunk {
 
 class Terrain {
 public:
+	// shape userData on the ground's own segments (parts use 1.., raiders negative ids): the sim tells real ground from props by it
+	static inline void *const GROUND_TAG = (void *)(intptr_t)0x47524E44;
 	void init(b2WorldId world, int seed);
 	void clear();
 	float surface_h(float x) const;          // ground height (metres) at x
-	int zone_of(float x) const;              // 0 plains, 1 rolling, 2 rock garden, 3 badlands
+	int zone_of(float x) const;              // 0 plains, 1 rolling, 2 mountain, 3 badlands
 	Chunk &chunk(int cx);
 	int mat_at(int gx, int gy);              // 0 if empty
+	int raw_mat(int gx, int gy);             // the cell's material even where it is open (caves, dug holes)
+	int mat_at_point(float x, float y);
+	// soft ground: loose cells in the box fall into open cells below (after digging)
+	void settle(float x, float y, float rx, float ry);
+	// ruts (MudRunner-style soft ground): a loaded tyre presses the soft cells under it down, cell densities and all, so
+	// the ground itself takes the rut and keeps it. depth: how far below the column's first-pressed surface the tyre's
+	// foot should end up (the caller works it out from the ground, its wetness, the load, the tyre and the spin);
+	// step: the most it lowers any column this call. Each press churns the ground, and churned ground is softer and
+	// slicker next time over. Returns the rut depth under the tyre's centre now
+	float press(float x, float y, float r, float depth, float step, float churn_add, float ahead = 0);   // ahead: -1/+1, the way the tyre pushes (its front gives way, bulldozed flatter)
+	// thrown mud: scoop takes `cells` (a fraction of a cell) of soft ground off the top of the column at x, at or below
+	// y_from, and returns its material (0 where the top isn't soft); deposit puts it back where a clod lands
+	int scoop(float x, float y_from, float cells);
+	void deposit(float x, float y, float cells, int m);
+	float crater(float x, float y, float R, float depth, float tier, int *mat_out = nullptr);   // a blast's bowl or a bullet's pock (see terrain.cpp)
+	float churn_at(float x) const;           // 0..1: how churned up the ground at x is
+	float rut_depth(float x) const;          // how far the ground at x has been pressed down (m)
+	static bool mat_deform(int m);
+	float column_top_at(int gx, float y_from, int &gm) { return column_top(gx, y_from, gm); }           // mud, sand, snow and soil take ruts
+	void clear_ruts() { ruts_.clear(); }
+	// burned ground (wildfires): the top layer of the ground between x0 and x1 is drawn charred
+	void scorch(float x0, float x1);
+	bool scorched(float x) const;
+	std::vector<std::pair<float, float>> scorch_;
+	float wetness(float x) const;            // 0..1: how wet the ground is (tyres sink deeper in wet ground)
+	float weather_wet_ = 0;                  // 0..1: how soaked the ground is by rain (main sets it from the weather)
+	float hfield(float x) const;             // the generated height field (before overhang warp)
 	int density_at(int gx, int gy);
+	int sdensity_at(int gx, int gy);      // smoothed, for tracing the ground's edge
+	void smooth_grid(int x0, std::vector<int> &sd);   // a chunk's smoothed corner densities, in one pass
 	bool solid_at(float x, float y);
 	void cell_of(float x, float y, int &gx, int &gy) const { gx = (int)std::floor(x / CELL); gy = (int)std::floor((TOP - y) / CELL); }
 	static float cx_of(int gx) { return (gx + 0.5f) * CELL; }
@@ -64,11 +97,28 @@ public:
 	void add_cavity(float x, float cy, float rx, float ry);
 	float base_surface(float x) const { return raw_surface(x); }
 	int biome_of(float x) const;          // main biome at x
+	// lakes: smooth basins carved into the ground with a flat water surface; deterministic per seed
+	// x0..x1 is the carved basin; fx0..fx1 the water's reach, wider once digging opens channels below the water line
+	struct Lake { bool ok = false, frozen = false; float x0 = 0, x1 = 0, xc = 0, w = 0, depth = 0, level = 0, r0 = 0, r1 = 0, fx0 = 0, fx1 = 0; int rev = 0; };
+	static constexpr float LAKE_SLOT = 420.f;
+	const Lake &lake_in_slot(long s) const;
+	const Lake *lake_at(float x) const;   // the lake whose water reaches x, or null
+	const Lake *basin_at(float x) const;  // the lake whose carved basin holds x, or null
+	// after digging at x: let a nearby lake run into any open cells below its surface that connect to it
+	void flood_from(float x);
+	void flush_floods();                  // run the pending flood fills (at most a few a step)
+	std::vector<float> flood_pending_;
+	float water_level(float x) const;     // water surface height at x, or -1e9 where there is no water
 	bool wreck_field(float x) const;      // overlay band rich in scrap
 	void set_ores(const std::vector<OreDef> &ores) { ores_ = ores; }
 	// save games: raw cell data (material, density, reveal) of the chunks play has changed
 	std::vector<int> touched_chunks() const;
+	// forget the land behind x for good, dug or not (the world behind the frontier isn't kept): chunks wholly west of x
+	// are dropped with their dig damage, and regenerate fresh from the seed if the rig ever goes back. Returns how many
+	int forget_before(float x);
 	bool has_chunk(int cx) const { return chunks_.count(cx) > 0; }
+	static constexpr float EVICT_M = 1500.f;   // untouched chunks this far from every focus are dropped
+	int evict_tick_ = 0;
 	void ensure_chunk(int cx) { chunk(cx); }
 	void chunk_bytes(int cx, std::vector<uint8_t> &out);
 	void load_chunk_bytes(int cx, const uint8_t *data, size_t n);
@@ -90,14 +140,27 @@ private:
 	void build_body(Chunk &c);
 	void mark(int gx);
 	float raw_surface(float x) const;
+	float pre_surface(float x) const;     // the ground before lakes are carved in
+	float lake_offset(float x, float pre) const;
+	mutable std::unordered_map<long, Lake> lakes_;
 	int layer_mat(float x, float y, float d) const;
-	int layer_mat_mask(float x, float y, float d, uint32_t here) const;
+	int layer_mat_col(const Column &col, float y, float d) const;
+	float cell_density(const Column &col, float y) const;
+	float hcol(int gx) const;
+	float top_col(int gx) const;
+	float lean_amp(float x) const;
+	float lake_dist(float x, float far) const;
+	mutable std::unordered_map<int, float> tcache_;
+	std::vector<float> settle_;
+	struct Rut { float base = 0, top = 0, churn = 0; };   // the column's surface before any rut, now, and how churned it is
+	std::unordered_map<int, Rut> ruts_;
+	float column_top(int gx, float y_from, int &gm);      // the top of the solid at or below y_from (m, between cells), its material
 
 	b2WorldId world_{};
 	int seed_ = 1;
 	std::unordered_map<int, Chunk> chunks_;
 	std::unordered_map<int, std::unordered_map<int, float>> damage_; // gx -> gy -> accumulated dig damage
-	mutable std::unordered_map<int64_t, float> hcache_;
+	mutable std::unordered_map<int, float> hcache_;
 	struct Gate { float x, H; };
 	struct Cavity { float x, cy, rx, ry; };
 	std::vector<Gate> gates_;

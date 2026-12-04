@@ -1,0 +1,101 @@
+{
+ "name": "Cold Cart",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_10",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_4",
+   "x": 20,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_ice_cream",
+   "x": 13,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_generator",
+   "x": 10,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_armor_shield",
+   "x": 7,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_solar",
+   "x": 3,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_welder_cart",
+   "x": 0,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_beacon",
+   "x": 12,
+   "y": 3,
+   "z": 15
+  },
+  {
+   "id": "pp_mg",
+   "x": 10,
+   "y": 3,
+   "z": 15
+  },
+  {
+   "id": "pp_ram_cowcatcher",
+   "x": 24,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_solid",
+   "x": 0,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_solid",
+   "x": 5,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_solid",
+   "x": 11,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_solid",
+   "x": 16,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_solid",
+   "x": 22,
+   "y": -2,
+   "z": 30
+  }
+ ]
+}

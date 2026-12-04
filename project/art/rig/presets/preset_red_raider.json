@@ -1,0 +1,83 @@
+{
+ "name": "Red Raider",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_4",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_red_pickup",
+   "x": 5,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_engine_v8",
+   "x": 3,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_radiator",
+   "x": 2,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_jerry_can",
+   "x": 1,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_harpoon",
+   "x": 3,
+   "y": 3,
+   "z": 15
+  },
+  {
+   "id": "pp_exhaust_stack",
+   "x": 0,
+   "y": 1,
+   "z": 15
+  },
+  {
+   "id": "pp_ram_spiked",
+   "x": 14,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_mud_flap",
+   "x": -1,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_truck",
+   "x": 0,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_truck",
+   "x": 5,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_truck",
+   "x": 11,
+   "y": -3,
+   "z": 30
+  }
+ ]
+}

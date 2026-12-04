@@ -1,0 +1,12869 @@
+{
+ "px_per_cell": 64,
+ "parts": [
+  {
+   "id": "pp_cab_orange_truck",
+   "base": "cab_scrap_truck",
+   "w": 6,
+   "h": 3,
+   "art": "pp_cab_orange_truck.png",
+   "name": "Orange Truck Cab",
+   "art_rect": [
+    0,
+    -1,
+    6,
+    4
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cab_red_pickup",
+   "base": "cab_armored_pickup",
+   "w": 9,
+   "h": 2,
+   "art": "pp_cab_red_pickup.png",
+   "name": "Red Pickup",
+   "art_rect": [
+    0,
+    -1,
+    9,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cab_armored_box",
+   "base": "cab_riot",
+   "w": 9,
+   "h": 3,
+   "art": "pp_cab_armored_box.png",
+   "name": "Armoured Box Truck",
+   "art_rect": [
+    0,
+    -1,
+    9,
+    4
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cab_red_sedan",
+   "base": "cab_rust_sedan",
+   "w": 7,
+   "h": 1,
+   "art": "pp_cab_red_sedan.png",
+   "name": "Red Sedan Shell",
+   "art_rect": [
+    0,
+    -1,
+    7,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cab_blue_muscle",
+   "base": "cab_rust_sedan",
+   "w": 8,
+   "h": 1,
+   "art": "pp_cab_blue_muscle.png",
+   "name": "Blue Muscle-Car Shell",
+   "art_rect": [
+    0,
+    -1,
+    8,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cab_blue_van",
+   "base": "cab_welded_van",
+   "w": 5,
+   "h": 2,
+   "art": "pp_cab_blue_van.png",
+   "name": "Blue Van Front",
+   "art_rect": [
+    0,
+    -1,
+    5,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cab_orange_jeep",
+   "base": "cab_scout_cage",
+   "w": 6,
+   "h": 1,
+   "art": "pp_cab_orange_jeep.png",
+   "name": "Orange Jeep Tub",
+   "art_rect": [
+    0,
+    -1,
+    6,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cab_school_bus",
+   "base": "cab_bus_front",
+   "w": 8,
+   "h": 4,
+   "art": "pp_cab_school_bus.png",
+   "name": "School Bus Front",
+   "art_rect": [
+    0,
+    -1,
+    8,
+    5
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cab_red_tractor",
+   "base": "cab_tractor",
+   "w": 5,
+   "h": 2,
+   "art": "pp_cab_red_tractor.png",
+   "name": "Red Tractor Cab",
+   "art_rect": [
+    0,
+    -1,
+    5,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cab_teal_jeep",
+   "base": "cab_scout_cage",
+   "w": 6,
+   "h": 2,
+   "art": "pp_cab_teal_jeep.png",
+   "name": "Teal Jeep",
+   "art_rect": [
+    0,
+    -1,
+    6,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wheel_monster",
+   "base": "wheel_salvage_r100",
+   "w": 4,
+   "h": 4,
+   "art": "pp_wheel_monster.png",
+   "name": "Monster Tyre",
+   "art_rect": [
+    0,
+    0,
+    4,
+    4
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wheel_offroad",
+   "base": "wheel_salvage_r75",
+   "w": 3,
+   "h": 3,
+   "art": "pp_wheel_offroad.png",
+   "name": "Off-Road Tyre",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wheel_truck",
+   "base": "wheel_salvage_r75",
+   "w": 3,
+   "h": 3,
+   "art": "pp_wheel_truck.png",
+   "name": "Truck Tyre",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wheel_knobby",
+   "base": "wheel_salvage_r50",
+   "w": 2,
+   "h": 2,
+   "art": "pp_wheel_knobby.png",
+   "name": "Knobby Tyre",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wheel_small",
+   "base": "wheel_salvage_r50",
+   "w": 2,
+   "h": 2,
+   "art": "pp_wheel_small.png",
+   "name": "Small Tyre",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_frame_10",
+   "base": "chassis_10x1_scrap",
+   "w": 10,
+   "h": 1,
+   "art": "pp_frame_10.png",
+   "name": "Painted Ladder Frame 10",
+   "art_rect": [
+    0,
+    0,
+    10,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_frame_6",
+   "base": "chassis_6x1_scrap",
+   "w": 6,
+   "h": 1,
+   "art": "pp_frame_6.png",
+   "name": "Painted Ladder Frame 6",
+   "art_rect": [
+    0,
+    0,
+    6,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_frame_8",
+   "base": "chassis_6x1_scrap",
+   "w": 8,
+   "h": 1,
+   "art": "pp_frame_8.png",
+   "name": "Painted Ladder Frame 8",
+   "art_rect": [
+    0,
+    0,
+    8,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_frame_4",
+   "base": "chassis_6x1_scrap",
+   "w": 4,
+   "h": 1,
+   "art": "pp_frame_4.png",
+   "name": "Painted Ladder Frame 4",
+   "art_rect": [
+    0,
+    0,
+    4,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_frame_2",
+   "base": "chassis_2x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_frame_2.png",
+   "name": "Painted Ladder Frame 2",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_beam_i",
+   "base": "girder_4x1_steel",
+   "w": 4,
+   "h": 1,
+   "art": "pp_beam_i.png",
+   "name": "Steel I-Beam",
+   "art_rect": [
+    0,
+    0,
+    4,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_beam_lattice",
+   "base": "girder_4x1_steel",
+   "w": 4,
+   "h": 1,
+   "art": "pp_beam_lattice.png",
+   "name": "Lattice Girder",
+   "art_rect": [
+    0,
+    0,
+    4,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_armor_riveted",
+   "base": "armor_plate_2x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_armor_riveted.png",
+   "name": "Riveted Armour Plate",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_armor_slats",
+   "base": "armor_plate_2x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_armor_slats.png",
+   "name": "Slatted Armour Grille",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_armor_corrugated",
+   "base": "armor_plate_2x1_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_armor_corrugated.png",
+   "name": "Corrugated Sheet",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_armor_patch",
+   "base": "armor_plate_2x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_armor_patch.png",
+   "name": "Welded Scrap Patch",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_armor_spiked_wedge",
+   "base": "armor_wedge_2x2_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_armor_spiked_wedge.png",
+   "name": "Spiked Wedge",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_ram_spiked",
+   "base": "armor_slope_2x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_ram_spiked.png",
+   "name": "Spiked Ram",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_ram_cowcatcher",
+   "base": "armor_slope_2x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_ram_cowcatcher.png",
+   "name": "Cow-Catcher",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_bumper_hitch",
+   "base": "block_2x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_bumper_hitch.png",
+   "name": "Rear Bumper and Hitch",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_spikes",
+   "base": "armor_plate_2x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_spikes.png",
+   "name": "Spike Bundle",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_engine_v8",
+   "base": "diesel_engine_s_scrap",
+   "w": 2,
+   "h": 2,
+   "art": "pp_engine_v8.png",
+   "name": "Blower V8 (scrap diesel)",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {
+    "warmup_s": 0
+   }
+  },
+  {
+   "id": "pp_radiator",
+   "base": "block_2x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_radiator.png",
+   "name": "Radiator",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_fuel_tank",
+   "base": "fuel_tank_m_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_fuel_tank.png",
+   "name": "Cylinder Fuel Tank",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_jerry_can",
+   "base": "fuel_tank_s_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_jerry_can.png",
+   "name": "Jerry Can",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_oil_drum",
+   "base": "fuel_tank_s_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_oil_drum.png",
+   "name": "Oil Drum",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_exhaust_stack",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 3,
+   "art": "pp_exhaust_stack.png",
+   "name": "Exhaust Stack",
+   "art_rect": [
+    0,
+    0,
+    1,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_exhaust_cluster",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_exhaust_cluster.png",
+   "name": "Exhaust Cluster",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_blower_scoop",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_blower_scoop.png",
+   "name": "Blower Scoop",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_muffler",
+   "base": "block_2x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_muffler.png",
+   "name": "Muffler",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_mg",
+   "base": "mg_light",
+   "w": 2,
+   "h": 1,
+   "art": "pp_mg.png",
+   "name": "Pintle Machine Gun",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cannon_turret",
+   "base": "autocannon_20mm",
+   "w": 2,
+   "h": 1,
+   "art": "pp_cannon_turret.png",
+   "name": "Cannon Turret",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_harpoon",
+   "base": "mg_heavy",
+   "w": 2,
+   "h": 1,
+   "art": "pp_harpoon.png",
+   "name": "Harpoon Launcher",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_flamer",
+   "base": "flamer_s",
+   "w": 2,
+   "h": 1,
+   "art": "pp_flamer.png",
+   "name": "Flamethrower",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_rocket_pod",
+   "base": "mg_heavy",
+   "w": 2,
+   "h": 1,
+   "art": "pp_rocket_pod.png",
+   "name": "Rocket Pod",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_spare_rack",
+   "base": "block_2x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_spare_rack.png",
+   "name": "Spare Tyre Rack",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_roof_rack",
+   "base": "crate_s_scrap",
+   "w": 3,
+   "h": 1,
+   "art": "pp_roof_rack.png",
+   "name": "Roof Cargo Rack",
+   "art_rect": [
+    0,
+    0,
+    3,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_winch",
+   "base": "winch_s_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_winch.png",
+   "name": "Winch Drum",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_searchlight",
+   "base": "light_headlights",
+   "w": 1,
+   "h": 1,
+   "art": "pp_searchlight.png",
+   "name": "Searchlight",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_radio_mast",
+   "base": "radio_l",
+   "w": 1,
+   "h": 3,
+   "art": "pp_radio_mast.png",
+   "name": "Radio Mast",
+   "art_rect": [
+    0,
+    0,
+    1,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_crate_wood",
+   "base": "crate_m_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_crate_wood.png",
+   "name": "Wooden Crate",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_crate_rusty",
+   "base": "crate_m_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_crate_rusty.png",
+   "name": "Rusty Crate",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cab_sleeper",
+   "base": "cab_war_sleeper",
+   "w": 6,
+   "h": 5,
+   "art": "pp_cab_sleeper.png",
+   "name": "Sleeper Semi Cab",
+   "art_rect": [
+    0,
+    -1,
+    6,
+    6
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cab_ambulance",
+   "base": "cab_welded_van",
+   "w": 11,
+   "h": 4,
+   "art": "pp_cab_ambulance.png",
+   "name": "Box Ambulance",
+   "art_rect": [
+    0,
+    -1,
+    11,
+    5
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cab_fire_truck",
+   "base": "cab_riot",
+   "w": 11,
+   "h": 3,
+   "art": "pp_cab_fire_truck.png",
+   "name": "Fire Truck Crew Cab",
+   "art_rect": [
+    0,
+    -1,
+    11,
+    4
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cab_tow_truck",
+   "base": "cab_scrap_truck",
+   "w": 8,
+   "h": 3,
+   "art": "pp_cab_tow_truck.png",
+   "name": "Tow Truck Cab",
+   "art_rect": [
+    0,
+    -1,
+    8,
+    4
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cab_dump_truck",
+   "base": "cab_scrap_truck",
+   "w": 10,
+   "h": 3,
+   "art": "pp_cab_dump_truck.png",
+   "name": "Dump Truck Body",
+   "art_rect": [
+    0,
+    -1,
+    10,
+    4
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cab_garbage",
+   "base": "cab_cabover",
+   "w": 12,
+   "h": 4,
+   "art": "pp_cab_garbage.png",
+   "name": "Garbage Truck Body",
+   "art_rect": [
+    0,
+    -1,
+    12,
+    5
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cab_police",
+   "base": "cab_rust_sedan",
+   "w": 9,
+   "h": 1,
+   "art": "pp_cab_police.png",
+   "name": "Police Sedan Shell",
+   "art_rect": [
+    0,
+    -1,
+    9,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cab_hatchback",
+   "base": "cab_rust_sedan",
+   "w": 9,
+   "h": 2,
+   "art": "pp_cab_hatchback.png",
+   "name": "Hatchback Shell",
+   "art_rect": [
+    0,
+    -1,
+    9,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cab_hearse",
+   "base": "cab_rust_sedan",
+   "w": 12,
+   "h": 3,
+   "art": "pp_cab_hearse.png",
+   "name": "Hearse Shell",
+   "art_rect": [
+    0,
+    -1,
+    12,
+    4
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cab_ice_cream",
+   "base": "cab_welded_van",
+   "w": 11,
+   "h": 4,
+   "art": "pp_cab_ice_cream.png",
+   "name": "Ice-Cream Van",
+   "art_rect": [
+    0,
+    -1,
+    11,
+    5
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cab_kei_truck",
+   "base": "cab_scout_cage",
+   "w": 8,
+   "h": 3,
+   "art": "pp_cab_kei_truck.png",
+   "name": "Mini Flatbed Truck",
+   "art_rect": [
+    0,
+    -1,
+    8,
+    4
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cab_apc_front",
+   "base": "cab_riot",
+   "w": 4,
+   "h": 2,
+   "art": "pp_cab_apc_front.png",
+   "name": "APC Nose Cab",
+   "art_rect": [
+    0,
+    0,
+    4,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_apc_troop_bay",
+   "base": "crate_l_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_apc_troop_bay.png",
+   "name": "APC Troop Bay",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_apc_rear_hull",
+   "base": "diesel_engine_s_scrap",
+   "w": 4,
+   "h": 2,
+   "art": "pp_apc_rear_hull.png",
+   "name": "APC Engine Hull",
+   "art_rect": [
+    0,
+    0,
+    4,
+    2
+   ],
+   "stats": {
+    "warmup_s": 0
+   }
+  },
+  {
+   "id": "pp_bed_flat_long",
+   "base": "block_4x1_scrap",
+   "w": 8,
+   "h": 1,
+   "art": "pp_bed_flat_long.png",
+   "name": "Long Flatbed",
+   "art_rect": [
+    0,
+    0,
+    8,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_bed_flat_short",
+   "base": "block_4x1_scrap",
+   "w": 5,
+   "h": 1,
+   "art": "pp_bed_flat_short.png",
+   "name": "Short Flatbed",
+   "art_rect": [
+    0,
+    0,
+    5,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_bed_pickup",
+   "base": "crate_l_scrap",
+   "w": 5,
+   "h": 2,
+   "art": "pp_bed_pickup.png",
+   "name": "Pickup Bed",
+   "art_rect": [
+    0,
+    0,
+    5,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_bed_dump",
+   "base": "hopper_m_scrap",
+   "w": 7,
+   "h": 3,
+   "art": "pp_bed_dump.png",
+   "name": "Dump Bed",
+   "art_rect": [
+    0,
+    0,
+    7,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_bed_stake",
+   "base": "crate_l_scrap",
+   "w": 6,
+   "h": 3,
+   "art": "pp_bed_stake.png",
+   "name": "Stake-Side Bed",
+   "art_rect": [
+    0,
+    0,
+    6,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_container",
+   "base": "crate_l_scrap",
+   "w": 5,
+   "h": 3,
+   "art": "pp_container.png",
+   "name": "Short Shipping Container",
+   "art_rect": [
+    0,
+    0,
+    5,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_tanker",
+   "base": "fluid_tank_l_steel",
+   "w": 5,
+   "h": 3,
+   "art": "pp_tanker.png",
+   "name": "Tanker Barrel",
+   "art_rect": [
+    0,
+    0,
+    5,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cage_box",
+   "base": "crate_l_scrap",
+   "w": 5,
+   "h": 3,
+   "art": "pp_cage_box.png",
+   "name": "Steel Cage Box",
+   "art_rect": [
+    0,
+    0,
+    5,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_tarp_box",
+   "base": "crate_l_scrap",
+   "w": 6,
+   "h": 3,
+   "art": "pp_tarp_box.png",
+   "name": "Tarp Cargo Box",
+   "art_rect": [
+    0,
+    0,
+    6,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_ore_hopper",
+   "base": "hopper_m_scrap",
+   "w": 6,
+   "h": 3,
+   "art": "pp_ore_hopper.png",
+   "name": "Ore Hopper",
+   "art_rect": [
+    0,
+    0,
+    6,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_roll_cage",
+   "base": "block_2x1_scrap",
+   "w": 5,
+   "h": 3,
+   "art": "pp_roll_cage.png",
+   "name": "Roll Cage",
+   "art_rect": [
+    0,
+    0,
+    5,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_crane",
+   "base": "crane_boom_4_steel",
+   "w": 7,
+   "h": 4,
+   "art": "pp_crane.png",
+   "name": "Turntable Crane",
+   "art_rect": [
+    0,
+    0,
+    7,
+    4
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_tyre_stack",
+   "base": "armor_block_1x1_scrap",
+   "w": 4,
+   "h": 3,
+   "art": "pp_tyre_stack.png",
+   "name": "Tyre Stack Armour",
+   "art_rect": [
+    0,
+    0,
+    4,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_sandbags",
+   "base": "armor_plate_2x1_scrap",
+   "w": 6,
+   "h": 3,
+   "art": "pp_sandbags.png",
+   "name": "Sandbag Pile",
+   "art_rect": [
+    0,
+    0,
+    6,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_crate_stack",
+   "base": "crate_l_scrap",
+   "w": 5,
+   "h": 3,
+   "art": "pp_crate_stack.png",
+   "name": "Strapped Crate Stack",
+   "art_rect": [
+    0,
+    0,
+    5,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_toolbox",
+   "base": "crate_s_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_toolbox.png",
+   "name": "Toolbox",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_pallet",
+   "base": "block_4x1_scrap",
+   "w": 4,
+   "h": 1,
+   "art": "pp_pallet.png",
+   "name": "Wooden Pallet",
+   "art_rect": [
+    0,
+    0,
+    4,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_water_tank",
+   "base": "fluid_tank_s_steel",
+   "w": 4,
+   "h": 3,
+   "art": "pp_water_tank.png",
+   "name": "Water Tank",
+   "art_rect": [
+    0,
+    0,
+    4,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_gas_rack",
+   "base": "fuel_tank_m_scrap",
+   "w": 3,
+   "h": 3,
+   "art": "pp_gas_rack.png",
+   "name": "Gas Cylinder Rack",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_scrap_pile",
+   "base": "block_4x1_scrap",
+   "w": 6,
+   "h": 2,
+   "art": "pp_scrap_pile.png",
+   "name": "Scrap Ballast Pile",
+   "art_rect": [
+    0,
+    0,
+    6,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_armor_sloped",
+   "base": "armor_wedge_2x2_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_armor_sloped.png",
+   "name": "Sloped Armour Plate",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_armor_stepped",
+   "base": "armor_plate_2x1_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_armor_stepped.png",
+   "name": "Stepped Armour Block",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_armor_hexmesh",
+   "base": "armor_plate_2x1_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_armor_hexmesh.png",
+   "name": "Hex Mesh Panel",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_armor_car_door",
+   "base": "armor_plate_2x1_scrap",
+   "w": 3,
+   "h": 3,
+   "art": "pp_armor_car_door.png",
+   "name": "Car Door Armour",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_armor_hood",
+   "base": "armor_plate_2x1_scrap",
+   "w": 4,
+   "h": 1,
+   "art": "pp_armor_hood.png",
+   "name": "Car Hood Plate",
+   "art_rect": [
+    0,
+    0,
+    4,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_armor_skirt",
+   "base": "armor_plate_2x1_scrap",
+   "w": 4,
+   "h": 2,
+   "art": "pp_armor_skirt.png",
+   "name": "Riveted Side Skirt",
+   "art_rect": [
+    0,
+    0,
+    4,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_armor_shutter",
+   "base": "armor_plate_2x1_scrap",
+   "w": 3,
+   "h": 3,
+   "art": "pp_armor_shutter.png",
+   "name": "Roll-Up Shutter",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_armor_tread",
+   "base": "armor_plate_2x1_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_armor_tread.png",
+   "name": "Tyre-Tread Mat",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_spike_strip",
+   "base": "armor_plate_2x1_scrap",
+   "w": 4,
+   "h": 1,
+   "art": "pp_spike_strip.png",
+   "name": "Spike Strip",
+   "art_rect": [
+    0,
+    0,
+    4,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_armor_shield",
+   "base": "armor_plate_2x1_scrap",
+   "w": 3,
+   "h": 3,
+   "art": "pp_armor_shield.png",
+   "name": "Riot Shield Panel",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_armor_block",
+   "base": "armor_block_1x1_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_armor_block.png",
+   "name": "Thick Armour Block",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_armor_strip",
+   "base": "armor_plate_2x1_scrap",
+   "w": 4,
+   "h": 1,
+   "art": "pp_armor_strip.png",
+   "name": "Armour Strip",
+   "art_rect": [
+    0,
+    0,
+    4,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_armor_corner",
+   "base": "armor_wedge_2x2_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_armor_corner.png",
+   "name": "Corner Armour",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_armor_gusset",
+   "base": "armor_wedge_2x2_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_armor_gusset.png",
+   "name": "Gusset Plate",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_armor_perforated",
+   "base": "armor_plate_2x1_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_armor_perforated.png",
+   "name": "Perforated Plate",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_armor_sign",
+   "base": "armor_plate_2x1_scrap",
+   "w": 3,
+   "h": 3,
+   "art": "pp_armor_sign.png",
+   "name": "Road-Sign Plate",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_armor_manhole",
+   "base": "armor_plate_2x1_scrap",
+   "w": 2,
+   "h": 2,
+   "art": "pp_armor_manhole.png",
+   "name": "Manhole Cover",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_mud_flap",
+   "base": "armor_plate_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_mud_flap.png",
+   "name": "Mud Flap",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_gatling",
+   "base": "mg_heavy",
+   "w": 3,
+   "h": 2,
+   "art": "pp_gatling.png",
+   "name": "Rotary Gatling",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_twin_mg",
+   "base": "mg_light",
+   "w": 3,
+   "h": 1,
+   "art": "pp_twin_mg.png",
+   "name": "Twin Machine Gun",
+   "art_rect": [
+    0,
+    0,
+    3,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_heavy_cannon",
+   "base": "cannon_75mm",
+   "w": 4,
+   "h": 2,
+   "art": "pp_heavy_cannon.png",
+   "name": "Heavy Cannon Turret",
+   "art_rect": [
+    0,
+    0,
+    4,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_mortar",
+   "base": "mortar",
+   "w": 2,
+   "h": 2,
+   "art": "pp_mortar.png",
+   "name": "Mortar Tube",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_grenade_launcher",
+   "base": "autocannon_20mm",
+   "w": 3,
+   "h": 2,
+   "art": "pp_grenade_launcher.png",
+   "name": "Grenade Launcher",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_ballista",
+   "base": "mg_heavy",
+   "w": 4,
+   "h": 2,
+   "art": "pp_ballista.png",
+   "name": "Ballista",
+   "art_rect": [
+    0,
+    0,
+    4,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_saw_arm",
+   "base": "drill_s_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_saw_arm.png",
+   "name": "Buzz-Saw Arm",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_drill_ram",
+   "base": "drill_s_scrap",
+   "w": 4,
+   "h": 2,
+   "art": "pp_drill_ram.png",
+   "name": "Drill Ram",
+   "art_rect": [
+    0,
+    0,
+    4,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_spear_rack",
+   "base": "mg_heavy",
+   "w": 3,
+   "h": 2,
+   "art": "pp_spear_rack.png",
+   "name": "Spear Rack Launcher",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_water_cannon",
+   "base": "flamer_s",
+   "w": 3,
+   "h": 2,
+   "art": "pp_water_cannon.png",
+   "name": "Water Cannon",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_flak",
+   "base": "flak_40mm",
+   "w": 3,
+   "h": 2,
+   "art": "pp_flak.png",
+   "name": "Flak Gun",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_recoilless",
+   "base": "autocannon_30mm",
+   "w": 4,
+   "h": 2,
+   "art": "pp_recoilless.png",
+   "name": "Recoilless Rifle",
+   "art_rect": [
+    0,
+    0,
+    4,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_rocket_rail",
+   "base": "sam_launcher",
+   "w": 4,
+   "h": 2,
+   "art": "pp_rocket_rail.png",
+   "name": "Rocket Rail",
+   "art_rect": [
+    0,
+    0,
+    4,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_mine_dropper",
+   "base": "mine_layer",
+   "w": 2,
+   "h": 2,
+   "art": "pp_mine_dropper.png",
+   "name": "Mine Dropper",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_long_cannon",
+   "base": "autocannon_40mm",
+   "w": 5,
+   "h": 1,
+   "art": "pp_long_cannon.png",
+   "name": "Long Sniper Cannon",
+   "art_rect": [
+    0,
+    0,
+    5,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_flamer_tank",
+   "base": "flamer_l",
+   "w": 4,
+   "h": 1,
+   "art": "pp_flamer_tank.png",
+   "name": "Tank-Fed Flamethrower",
+   "art_rect": [
+    0,
+    0,
+    4,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_smoke_pots",
+   "base": "smoke_launcher",
+   "w": 2,
+   "h": 1,
+   "art": "pp_smoke_pots.png",
+   "name": "Smoke Launcher",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_radar_turret",
+   "base": "radar_s",
+   "w": 1,
+   "h": 1,
+   "art": "pp_radar_turret.png",
+   "name": "Small Radar Turret",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_boom_drill",
+   "base": "drill_s_scrap",
+   "w": 3,
+   "h": 1,
+   "art": "pp_boom_drill.png",
+   "name": "Boom Drill",
+   "art_rect": [
+    0,
+    0,
+    3,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_bucket_arm",
+   "base": "bucket_m_steel",
+   "w": 4,
+   "h": 2,
+   "art": "pp_bucket_arm.png",
+   "name": "Excavator Bucket Arm",
+   "art_rect": [
+    0,
+    0,
+    4,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_dozer_blade",
+   "base": "dozer_blade_s_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_dozer_blade.png",
+   "name": "Dozer Blade",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_snow_plough",
+   "base": "dozer_blade_s_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_snow_plough.png",
+   "name": "Plough Blade",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_scoop",
+   "base": "bucket_s_steel",
+   "w": 3,
+   "h": 1,
+   "art": "pp_scoop.png",
+   "name": "Scoop Shovel",
+   "art_rect": [
+    0,
+    0,
+    3,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_generator",
+   "base": "diesel_engine_s_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_generator.png",
+   "name": "Diesel Generator",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {
+    "warmup_s": 0
+   }
+  },
+  {
+   "id": "pp_battery_bank",
+   "base": "battery_m_salvaged",
+   "w": 3,
+   "h": 2,
+   "art": "pp_battery_bank.png",
+   "name": "Battery Bank",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_solar",
+   "base": "solar_m_alloy",
+   "w": 4,
+   "h": 2,
+   "art": "pp_solar.png",
+   "name": "Solar Panel Frame",
+   "art_rect": [
+    0,
+    0,
+    4,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_fluid_pump",
+   "base": "pipe_pump_steel",
+   "w": 3,
+   "h": 2,
+   "art": "pp_fluid_pump.png",
+   "name": "Fluid Pump",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_compressor",
+   "base": "atmo_compressor",
+   "w": 3,
+   "h": 3,
+   "art": "pp_compressor.png",
+   "name": "Air Compressor",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_radar_dish",
+   "base": "radar_m",
+   "w": 2,
+   "h": 3,
+   "art": "pp_radar_dish.png",
+   "name": "Radar Dish",
+   "art_rect": [
+    0,
+    0,
+    2,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_antenna",
+   "base": "radio_l",
+   "w": 1,
+   "h": 4,
+   "art": "pp_antenna.png",
+   "name": "Antenna Mast",
+   "art_rect": [
+    0,
+    0,
+    1,
+    4
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_spotlight_bar",
+   "base": "light_bar_l",
+   "w": 4,
+   "h": 1,
+   "art": "pp_spotlight_bar.png",
+   "name": "Spotlight Bar",
+   "art_rect": [
+    0,
+    0,
+    4,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_beacon",
+   "base": "light_pod",
+   "w": 1,
+   "h": 1,
+   "art": "pp_beacon.png",
+   "name": "Beacon Lamp",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_tow_boom",
+   "base": "crane_boom_4_steel",
+   "w": 4,
+   "h": 2,
+   "art": "pp_tow_boom.png",
+   "name": "Towing Boom",
+   "art_rect": [
+    0,
+    0,
+    4,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_winch_big",
+   "base": "winch_m_scrap",
+   "w": 4,
+   "h": 2,
+   "art": "pp_winch_big.png",
+   "name": "Heavy Winch",
+   "art_rect": [
+    0,
+    0,
+    4,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_welder_cart",
+   "base": "repair_welder_steel",
+   "w": 3,
+   "h": 3,
+   "art": "pp_welder_cart.png",
+   "name": "Welding Rig",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wheel_tractor",
+   "base": "wheel_salvage_r100",
+   "w": 4,
+   "h": 4,
+   "art": "pp_wheel_tractor.png",
+   "name": "Tractor Tyre",
+   "art_rect": [
+    0,
+    0,
+    4,
+    4
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wheel_paddle",
+   "base": "wheel_salvage_r75",
+   "w": 3,
+   "h": 3,
+   "art": "pp_wheel_paddle.png",
+   "name": "Sand Paddle Tyre",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wheel_chains",
+   "base": "wheel_salvage_r75",
+   "w": 3,
+   "h": 3,
+   "art": "pp_wheel_chains.png",
+   "name": "Chained Tyre",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wheel_slick",
+   "base": "wheel_salvage_r75",
+   "w": 3,
+   "h": 3,
+   "art": "pp_wheel_slick.png",
+   "name": "Bald Slick",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wheel_spiked",
+   "base": "wheel_salvage_r75",
+   "w": 3,
+   "h": 3,
+   "art": "pp_wheel_spiked.png",
+   "name": "Spiked Wheel",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wheel_rim",
+   "base": "wheel_salvage_r50",
+   "w": 2,
+   "h": 2,
+   "art": "pp_wheel_rim.png",
+   "name": "Bare Steel Rim",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wheel_lugs",
+   "base": "wheel_salvage_r75",
+   "w": 3,
+   "h": 3,
+   "art": "pp_wheel_lugs.png",
+   "name": "Deep-Lug Truck Tyre",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wheel_balloon",
+   "base": "wheel_salvage_r75",
+   "w": 3,
+   "h": 3,
+   "art": "pp_wheel_balloon.png",
+   "name": "Balloon Tyre",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wheel_military",
+   "base": "wheel_salvage_r75",
+   "w": 3,
+   "h": 3,
+   "art": "pp_wheel_military.png",
+   "name": "Run-Flat Military Wheel",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wheel_trailer",
+   "base": "wheel_salvage_r50",
+   "w": 2,
+   "h": 2,
+   "art": "pp_wheel_trailer.png",
+   "name": "Trailer Wheel",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wheel_mud",
+   "base": "wheel_salvage_r75",
+   "w": 3,
+   "h": 3,
+   "art": "pp_wheel_mud.png",
+   "name": "Mud Tyre",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wheel_solid",
+   "base": "wheel_salvage_r50",
+   "w": 2,
+   "h": 2,
+   "art": "pp_wheel_solid.png",
+   "name": "Solid Rubber Wheel",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wheel_hubcap",
+   "base": "wheel_salvage_r50",
+   "w": 2,
+   "h": 2,
+   "art": "pp_wheel_hubcap.png",
+   "name": "Hubcap Wheel",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wheel_wire",
+   "base": "wheel_salvage_r50",
+   "w": 2,
+   "h": 2,
+   "art": "pp_wheel_wire.png",
+   "name": "Wire-Spoke Wheel",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wheel_whitewall",
+   "base": "wheel_salvage_r50",
+   "w": 2,
+   "h": 2,
+   "art": "pp_wheel_whitewall.png",
+   "name": "Whitewall Tyre",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wheel_roadwheel",
+   "base": "wheel_salvage_r50",
+   "w": 2,
+   "h": 2,
+   "art": "pp_wheel_roadwheel.png",
+   "name": "Tank Road Wheel",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wheel_cart",
+   "base": "wheel_salvage_r50",
+   "w": 2,
+   "h": 2,
+   "art": "pp_wheel_cart.png",
+   "name": "Wooden Cart Wheel",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_workbench",
+   "base": "workbench_mk1",
+   "w": 3,
+   "h": 2,
+   "art": "pp_workbench.png",
+   "name": "Salvage Workbench",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_crusher",
+   "base": "crusher_mk1",
+   "w": 3,
+   "h": 2,
+   "art": "pp_crusher.png",
+   "name": "Jaw Crusher",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_brick_smelter",
+   "base": "smelter_mk1",
+   "w": 3,
+   "h": 3,
+   "art": "pp_brick_smelter.png",
+   "name": "Brick Smelter",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_press",
+   "base": "press_mk1",
+   "w": 3,
+   "h": 3,
+   "art": "pp_press.png",
+   "name": "Hydraulic Press",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_assembler",
+   "base": "assembler_mk1",
+   "w": 3,
+   "h": 3,
+   "art": "pp_assembler.png",
+   "name": "Assembler Cell",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_chem_plant",
+   "base": "chem_plant_mk1",
+   "w": 3,
+   "h": 2,
+   "art": "pp_chem_plant.png",
+   "name": "Chemical Plant",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_refinery",
+   "base": "refinery_mk1",
+   "w": 4,
+   "h": 4,
+   "art": "pp_refinery.png",
+   "name": "Still Refinery",
+   "art_rect": [
+    0,
+    0,
+    4,
+    4
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_research_lab",
+   "base": "research_lab_mk1",
+   "w": 3,
+   "h": 2,
+   "art": "pp_research_lab.png",
+   "name": "Research Cabinet",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_conveyor",
+   "base": "conveyor_straight_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_conveyor.png",
+   "name": "Belt Conveyor",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_conveyor_incline",
+   "base": "conveyor_incline_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_conveyor_incline.png",
+   "name": "Incline Conveyor",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_lathe",
+   "base": "fab_mk1",
+   "w": 3,
+   "h": 2,
+   "art": "pp_lathe.png",
+   "name": "Metal Lathe",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_ore_sorter",
+   "base": "centrifuge_mk1",
+   "w": 3,
+   "h": 2,
+   "art": "pp_ore_sorter.png",
+   "name": "Ore Sorting Screen",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_forge",
+   "base": "smelter_mk1",
+   "w": 3,
+   "h": 2,
+   "art": "pp_forge.png",
+   "name": "Forge and Anvil",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_crucible",
+   "base": "smelter_mk1",
+   "w": 3,
+   "h": 2,
+   "art": "pp_crucible.png",
+   "name": "Foundry Crucible",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_arc_furnace",
+   "base": "arc_furnace_mk1",
+   "w": 3,
+   "h": 3,
+   "art": "pp_arc_furnace.png",
+   "name": "Arc Furnace",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_weld_station",
+   "base": "workbench_mk1",
+   "w": 3,
+   "h": 2,
+   "art": "pp_weld_station.png",
+   "name": "Welding Station",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_pumpjack",
+   "base": "pumpjack",
+   "w": 3,
+   "h": 3,
+   "art": "pp_pumpjack.png",
+   "name": "Pump Jack",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cable_spools",
+   "base": "crate_m_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_cable_spools.png",
+   "name": "Cable Spool Rack",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_parts_shelf",
+   "base": "crate_l_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_parts_shelf.png",
+   "name": "Parts Shelf",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_inserter",
+   "base": "inserter_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_inserter.png",
+   "name": "Inserter Arm",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_diesel_small",
+   "base": "diesel_engine_s_scrap",
+   "w": 2,
+   "h": 2,
+   "art": "pp_diesel_small.png",
+   "name": "Small Diesel",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {
+    "warmup_s": 0
+   }
+  },
+  {
+   "id": "pp_diesel_inline6",
+   "base": "diesel_engine_m_steel",
+   "w": 3,
+   "h": 2,
+   "art": "pp_diesel_inline6.png",
+   "name": "Inline-Six Diesel",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {
+    "warmup_s": 0
+   }
+  },
+  {
+   "id": "pp_diesel_v12",
+   "base": "diesel_engine_l_steel",
+   "w": 3,
+   "h": 2,
+   "art": "pp_diesel_v12.png",
+   "name": "V12 Diesel",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {
+    "warmup_s": 0
+   }
+  },
+  {
+   "id": "pp_diesel_turbo",
+   "base": "diesel_engine_m_steel",
+   "w": 3,
+   "h": 2,
+   "art": "pp_diesel_turbo.png",
+   "name": "Turbo Diesel",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {
+    "warmup_s": 0
+   }
+  },
+  {
+   "id": "pp_bigblock",
+   "base": "diesel_engine_l_steel",
+   "w": 3,
+   "h": 3,
+   "art": "pp_bigblock.png",
+   "name": "Big-Block Truck Engine",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {
+    "warmup_s": 0
+   }
+  },
+  {
+   "id": "pp_emotor_s",
+   "base": "e_motor_m_steel",
+   "w": 2,
+   "h": 1,
+   "art": "pp_emotor_s.png",
+   "name": "Small Electric Motor",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_emotor_l",
+   "base": "e_motor_l_steel",
+   "w": 3,
+   "h": 2,
+   "art": "pp_emotor_l.png",
+   "name": "Large Electric Motor",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_alternator",
+   "base": "alternator_s",
+   "w": 1,
+   "h": 1,
+   "art": "pp_alternator.png",
+   "name": "Alternator",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_genset",
+   "base": "diesel_genset_s",
+   "w": 3,
+   "h": 2,
+   "art": "pp_genset.png",
+   "name": "Diesel Genset",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_gearbox",
+   "base": "block_2x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_gearbox.png",
+   "name": "Gearbox",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_capacitor",
+   "base": "capacitor_bank_l_alloy",
+   "w": 2,
+   "h": 1,
+   "art": "pp_capacitor.png",
+   "name": "Capacitor Bank",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_rtg",
+   "base": "rtg_s",
+   "w": 3,
+   "h": 2,
+   "art": "pp_rtg.png",
+   "name": "Radioisotope Generator",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_fission",
+   "base": "fission_reactor_m",
+   "w": 4,
+   "h": 2,
+   "art": "pp_fission.png",
+   "name": "Compact Fission Reactor",
+   "art_rect": [
+    0,
+    0,
+    4,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_fusion",
+   "base": "fusion_reactor_s",
+   "w": 4,
+   "h": 2,
+   "art": "pp_fusion.png",
+   "name": "Fusion Core",
+   "art_rect": [
+    0,
+    0,
+    4,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_fuel_cell",
+   "base": "capacitor_bank_l_alloy",
+   "w": 3,
+   "h": 2,
+   "art": "pp_fuel_cell.png",
+   "name": "Fuel Cell Stack",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_flywheel",
+   "base": "capacitor_bank_s_alloy",
+   "w": 2,
+   "h": 2,
+   "art": "pp_flywheel.png",
+   "name": "Flywheel Store",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_transformer",
+   "base": "battery_m_salvaged",
+   "w": 2,
+   "h": 2,
+   "art": "pp_transformer.png",
+   "name": "Transformer Box",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_transfer_case",
+   "base": "block_2x1_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_transfer_case.png",
+   "name": "Transfer Case",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_injection_pump",
+   "base": "block_2x1_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_injection_pump.png",
+   "name": "Injection Pump",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_excavator",
+   "base": "drill_s_scrap",
+   "w": 5,
+   "h": 3,
+   "art": "pp_excavator.png",
+   "name": "Excavator Arm",
+   "art_rect": [
+    0,
+    0,
+    5,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_bucket_wheel",
+   "base": "bucket_wheel_m_alloy",
+   "w": 3,
+   "h": 3,
+   "art": "pp_bucket_wheel.png",
+   "name": "Bucket Wheel",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_trencher",
+   "base": "drill_s_scrap",
+   "w": 4,
+   "h": 1,
+   "art": "pp_trencher.png",
+   "name": "Trencher Chain",
+   "art_rect": [
+    0,
+    0,
+    4,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_tbm_head",
+   "base": "tbm_head_2m_alloy",
+   "w": 2,
+   "h": 5,
+   "art": "pp_tbm_head.png",
+   "name": "Tunnel Cutter Head",
+   "art_rect": [
+    0,
+    0,
+    2,
+    5
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_mining_laser",
+   "base": "mining_laser_s_composite",
+   "w": 3,
+   "h": 1,
+   "art": "pp_mining_laser.png",
+   "name": "Mining Laser",
+   "art_rect": [
+    0,
+    0,
+    3,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_electromagnet",
+   "base": "winch_m_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_electromagnet.png",
+   "name": "Lifting Magnet",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_claw",
+   "base": "claw_m_steel",
+   "w": 3,
+   "h": 2,
+   "art": "pp_claw.png",
+   "name": "Grabber Claw",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_anchor",
+   "base": "anchor_s_steel",
+   "w": 3,
+   "h": 2,
+   "art": "pp_anchor.png",
+   "name": "Heavy Anchor",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_outrigger",
+   "base": "outrigger_s_steel",
+   "w": 3,
+   "h": 2,
+   "art": "pp_outrigger.png",
+   "name": "Outrigger Leg",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_ramp",
+   "base": "ramp_s_scrap",
+   "w": 4,
+   "h": 1,
+   "art": "pp_ramp.png",
+   "name": "Folding Ramp",
+   "art_rect": [
+    0,
+    0,
+    4,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_bridge",
+   "base": "bridge_8_steel",
+   "w": 5,
+   "h": 1,
+   "art": "pp_bridge.png",
+   "name": "Truss Bridge",
+   "art_rect": [
+    0,
+    0,
+    5,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_tractor_beam",
+   "base": "tractor_beam",
+   "w": 2,
+   "h": 2,
+   "art": "pp_tractor_beam.png",
+   "name": "Tractor Beam Projector",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_rock_hammer",
+   "base": "drill_s_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_rock_hammer.png",
+   "name": "Rock Breaker",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_auger",
+   "base": "drill_s_scrap",
+   "w": 4,
+   "h": 1,
+   "art": "pp_auger.png",
+   "name": "Auger Drill",
+   "art_rect": [
+    0,
+    0,
+    4,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_forklift",
+   "base": "block_2x1_scrap",
+   "w": 3,
+   "h": 3,
+   "art": "pp_forklift.png",
+   "name": "Forklift Mast",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_ripper",
+   "base": "bucket_s_steel",
+   "w": 3,
+   "h": 2,
+   "art": "pp_ripper.png",
+   "name": "Ripper Tooth",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_chainsaw",
+   "base": "drill_s_scrap",
+   "w": 5,
+   "h": 2,
+   "art": "pp_chainsaw.png",
+   "name": "Chainsaw Boom",
+   "art_rect": [
+    0,
+    0,
+    5,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_jack_stand",
+   "base": "outrigger_s_steel",
+   "w": 2,
+   "h": 3,
+   "art": "pp_jack_stand.png",
+   "name": "Jack Stand",
+   "art_rect": [
+    0,
+    0,
+    2,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_pipe_cutter",
+   "base": "claw_m_steel",
+   "w": 4,
+   "h": 2,
+   "art": "pp_pipe_cutter.png",
+   "name": "Pipe Cutter Arm",
+   "art_rect": [
+    0,
+    0,
+    4,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_cable_reel",
+   "base": "winch_m_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_cable_reel.png",
+   "name": "Cable Reel",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_prop2",
+   "base": "propeller_2m_scrap",
+   "w": 2,
+   "h": 4,
+   "art": "pp_prop2.png",
+   "name": "Two-Blade Propeller",
+   "art_rect": [
+    0,
+    0,
+    2,
+    4
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_prop4",
+   "base": "propeller_2m_scrap",
+   "w": 2,
+   "h": 3,
+   "art": "pp_prop4.png",
+   "name": "Four-Blade Propeller",
+   "art_rect": [
+    0,
+    0,
+    2,
+    3
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_rotor_blade",
+   "base": "rotor_4m_steel",
+   "w": 8,
+   "h": 1,
+   "art": "pp_rotor_blade.png",
+   "name": "Rotor Blade",
+   "art_rect": [
+    0,
+    0,
+    8,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_ducted_fan",
+   "base": "ducted_fan_m_alloy",
+   "w": 2,
+   "h": 2,
+   "art": "pp_ducted_fan.png",
+   "name": "Ducted Fan",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_turbojet",
+   "base": "turbojet_m_alloy",
+   "w": 3,
+   "h": 2,
+   "art": "pp_turbojet.png",
+   "name": "Turbojet",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_turbofan",
+   "base": "turbofan_m_alloy",
+   "w": 3,
+   "h": 2,
+   "art": "pp_turbofan.png",
+   "name": "Turbofan",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_rocket_nozzle",
+   "base": "rocket_kerolox_s",
+   "w": 3,
+   "h": 2,
+   "art": "pp_rocket_nozzle.png",
+   "name": "Rocket Engine",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_booster",
+   "base": "srb_s_alloy",
+   "w": 6,
+   "h": 2,
+   "art": "pp_booster.png",
+   "name": "Solid Rocket Booster",
+   "art_rect": [
+    0,
+    0,
+    6,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_thruster",
+   "base": "rcs_block",
+   "w": 2,
+   "h": 1,
+   "art": "pp_thruster.png",
+   "name": "Thruster Block",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wing",
+   "base": "wing_straight_4_steel",
+   "w": 6,
+   "h": 1,
+   "art": "pp_wing.png",
+   "name": "Straight Wing",
+   "art_rect": [
+    0,
+    0,
+    6,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wing_tapered",
+   "base": "wing_tapered_6_steel",
+   "w": 5,
+   "h": 2,
+   "art": "pp_wing_tapered.png",
+   "name": "Tapered Wing",
+   "art_rect": [
+    0,
+    0,
+    5,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_wing_flap",
+   "base": "wing_flap_2_steel",
+   "w": 4,
+   "h": 1,
+   "art": "pp_wing_flap.png",
+   "name": "Wing Flap",
+   "art_rect": [
+    0,
+    0,
+    4,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_hover_skirt",
+   "base": "hover_air_cushion_m_alloy",
+   "w": 6,
+   "h": 2,
+   "art": "pp_hover_skirt.png",
+   "name": "Hover Skirt",
+   "art_rect": [
+    0,
+    0,
+    6,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_ski",
+   "base": "ski_s_steel",
+   "w": 4,
+   "h": 2,
+   "art": "pp_ski.png",
+   "name": "Snow Ski",
+   "art_rect": [
+    0,
+    0,
+    4,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_paddle_wheel",
+   "base": "paddle_wheel_s_scrap",
+   "w": 3,
+   "h": 4,
+   "art": "pp_paddle_wheel.png",
+   "name": "Paddle Wheel",
+   "art_rect": [
+    0,
+    0,
+    3,
+    4
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_screw",
+   "base": "screw_s_steel",
+   "w": 4,
+   "h": 2,
+   "art": "pp_screw.png",
+   "name": "Boat Screw",
+   "art_rect": [
+    0,
+    0,
+    4,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_rudder",
+   "base": "rudder_steel",
+   "w": 2,
+   "h": 2,
+   "art": "pp_rudder.png",
+   "name": "Rudder",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_pontoon",
+   "base": "buoyancy_l_scrap",
+   "w": 6,
+   "h": 1,
+   "art": "pp_pontoon.png",
+   "name": "Pontoon Float",
+   "art_rect": [
+    0,
+    0,
+    6,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_lander_leg",
+   "base": "lander_leg_s",
+   "w": 2,
+   "h": 2,
+   "art": "pp_lander_leg.png",
+   "name": "Landing Leg",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_tail_fin",
+   "base": "wing_flap_2_steel",
+   "w": 2,
+   "h": 1,
+   "art": "pp_tail_fin.png",
+   "name": "Tail Fin",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_camera",
+   "base": "camera",
+   "w": 2,
+   "h": 2,
+   "art": "pp_camera.png",
+   "name": "Security Camera",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_thermal_cam",
+   "base": "thermal_camera",
+   "w": 2,
+   "h": 2,
+   "art": "pp_thermal_cam.png",
+   "name": "Thermal Camera",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_lidar",
+   "base": "lidar_s",
+   "w": 1,
+   "h": 1,
+   "art": "pp_lidar.png",
+   "name": "Lidar Unit",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_ground_radar",
+   "base": "gpr_l",
+   "w": 2,
+   "h": 2,
+   "art": "pp_ground_radar.png",
+   "name": "Ground Radar Scope",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_seismic",
+   "base": "seismic_sensor",
+   "w": 1,
+   "h": 1,
+   "art": "pp_seismic.png",
+   "name": "Seismic Spike",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_speed_sensor",
+   "base": "speed_sensor",
+   "w": 1,
+   "h": 1,
+   "art": "pp_speed_sensor.png",
+   "name": "Speed Sensor",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_tilt_sensor",
+   "base": "tilt_sensor",
+   "w": 1,
+   "h": 1,
+   "art": "pp_tilt_sensor.png",
+   "name": "Tilt Sensor",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_logic_box",
+   "base": "gate_and",
+   "w": 1,
+   "h": 1,
+   "art": "pp_logic_box.png",
+   "name": "Logic Box",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_button_panel",
+   "base": "button_panel",
+   "w": 2,
+   "h": 1,
+   "art": "pp_button_panel.png",
+   "name": "Control Panel",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_joystick",
+   "base": "axis_input",
+   "w": 1,
+   "h": 1,
+   "art": "pp_joystick.png",
+   "name": "Joystick",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_display_s",
+   "base": "display_s",
+   "w": 1,
+   "h": 1,
+   "art": "pp_display_s.png",
+   "name": "Small Display",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_display_l",
+   "base": "display_l",
+   "w": 2,
+   "h": 2,
+   "art": "pp_display_l.png",
+   "name": "Large Monitor",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_gyro",
+   "base": "gyro_m",
+   "w": 2,
+   "h": 2,
+   "art": "pp_gyro.png",
+   "name": "Gyro Stabiliser",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_bunk",
+   "base": "crew_bunk",
+   "w": 3,
+   "h": 2,
+   "art": "pp_bunk.png",
+   "name": "Bunk Module",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_galley",
+   "base": "crew_galley",
+   "w": 3,
+   "h": 2,
+   "art": "pp_galley.png",
+   "name": "Galley Module",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_med_bay",
+   "base": "crew_med_bay",
+   "w": 3,
+   "h": 1,
+   "art": "pp_med_bay.png",
+   "name": "Med Bay Cabinet",
+   "art_rect": [
+    0,
+    0,
+    3,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_crew_workshop",
+   "base": "crew_workshop",
+   "w": 3,
+   "h": 2,
+   "art": "pp_crew_workshop.png",
+   "name": "Workshop Module",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_quad_s",
+   "base": "drone_frame_quad_s",
+   "w": 2,
+   "h": 1,
+   "art": "pp_quad_s.png",
+   "name": "Small Quadcopter",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_quad_l",
+   "base": "drone_frame_quad_l",
+   "w": 3,
+   "h": 1,
+   "art": "pp_quad_l.png",
+   "name": "Large Quadcopter",
+   "art_rect": [
+    0,
+    0,
+    3,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_crawler",
+   "base": "drone_frame_crawler_m",
+   "w": 3,
+   "h": 1,
+   "art": "pp_crawler.png",
+   "name": "Crawler Drone",
+   "art_rect": [
+    0,
+    0,
+    3,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_drone_brain",
+   "base": "drone_brain_mk1",
+   "w": 2,
+   "h": 2,
+   "art": "pp_drone_brain.png",
+   "name": "Drone Brain Box",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_drone_relay",
+   "base": "drone_relay",
+   "w": 1,
+   "h": 2,
+   "art": "pp_drone_relay.png",
+   "name": "Drone Relay Mast",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_drone_pad",
+   "base": "drone_recharge_pad",
+   "w": 3,
+   "h": 1,
+   "art": "pp_drone_pad.png",
+   "name": "Drone Landing Pad",
+   "art_rect": [
+    0,
+    0,
+    3,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_drone_dock_s",
+   "base": "drone_dock_s",
+   "w": 3,
+   "h": 1,
+   "art": "pp_drone_dock_s.png",
+   "name": "Small Drone Hangar",
+   "art_rect": [
+    0,
+    0,
+    3,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_drone_dock_l",
+   "base": "drone_dock_m",
+   "w": 4,
+   "h": 2,
+   "art": "pp_drone_dock_l.png",
+   "name": "Large Drone Hangar",
+   "art_rect": [
+    0,
+    0,
+    4,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_dmod_repair",
+   "base": "drone_mod_repair_arm",
+   "w": 2,
+   "h": 1,
+   "art": "pp_dmod_repair.png",
+   "name": "Drone Repair Arm",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_dmod_drill",
+   "base": "drone_mod_mining_drill",
+   "w": 2,
+   "h": 1,
+   "art": "pp_dmod_drill.png",
+   "name": "Drone Drill",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_dmod_mg",
+   "base": "drone_mod_combat_mg",
+   "w": 2,
+   "h": 1,
+   "art": "pp_dmod_mg.png",
+   "name": "Drone Gun Pod",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_dmod_rockets",
+   "base": "drone_mod_rocket_pod",
+   "w": 2,
+   "h": 1,
+   "art": "pp_dmod_rockets.png",
+   "name": "Drone Rocket Pod",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_dmod_cargo",
+   "base": "drone_mod_cargo_s",
+   "w": 2,
+   "h": 1,
+   "art": "pp_dmod_cargo.png",
+   "name": "Drone Cargo Pod",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_dmod_light",
+   "base": "light_pod",
+   "w": 1,
+   "h": 1,
+   "art": "pp_dmod_light.png",
+   "name": "Drone Searchlight",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_laser_turret",
+   "base": "point_defense",
+   "w": 1,
+   "h": 1,
+   "art": "pp_laser_turret.png",
+   "name": "Point-Defence Laser",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_laser_cannon",
+   "base": "laser_m",
+   "w": 3,
+   "h": 1,
+   "art": "pp_laser_cannon.png",
+   "name": "Laser Cannon",
+   "art_rect": [
+    0,
+    0,
+    3,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_railgun",
+   "base": "railgun_m",
+   "w": 5,
+   "h": 2,
+   "art": "pp_railgun.png",
+   "name": "Railgun",
+   "art_rect": [
+    0,
+    0,
+    5,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_shield_dome",
+   "base": "shield_m",
+   "w": 3,
+   "h": 2,
+   "art": "pp_shield_dome.png",
+   "name": "Shield Dome",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_emp",
+   "base": "emp_projector",
+   "w": 2,
+   "h": 2,
+   "art": "pp_emp.png",
+   "name": "EMP Projector",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_panel_door_pickup_rust",
+   "base": "armor_plate_2x1_scrap",
+   "w": 2,
+   "h": 2,
+   "art": "pp_panel_door_pickup_rust.png",
+   "name": "Rusty Pickup Door",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_door_pickup_rust_win.png"
+   },
+   "mass_kg": 29.8,
+   "armor": 2,
+   "hp": 81
+  },
+  {
+   "id": "pp_panel_door_sedan_pair",
+   "base": "armor_plate_2x1_scrap",
+   "w": 4,
+   "h": 2,
+   "art": "pp_panel_door_sedan_pair.png",
+   "name": "Sedan Door Pair",
+   "art_rect": [
+    0,
+    0,
+    4,
+    2
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_door_sedan_pair_win.png"
+   },
+   "mass_kg": 54.5,
+   "armor": 2,
+   "hp": 149
+  },
+  {
+   "id": "pp_panel_door_sedan_rear",
+   "base": "armor_plate_2x1_scrap",
+   "w": 2,
+   "h": 2,
+   "art": "pp_panel_door_sedan_rear.png",
+   "name": "Sedan Rear Door",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_door_sedan_rear_win.png"
+   },
+   "mass_kg": 26.1,
+   "armor": 2,
+   "hp": 71
+  },
+  {
+   "id": "pp_panel_door_sedan_front",
+   "base": "armor_plate_2x1_scrap",
+   "w": 2,
+   "h": 2,
+   "art": "pp_panel_door_sedan_front.png",
+   "name": "Sedan Front Door",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_door_sedan_front_win.png"
+   },
+   "mass_kg": 28.2,
+   "armor": 2,
+   "hp": 77
+  },
+  {
+   "id": "pp_panel_door_police_rear",
+   "base": "armor_plate_2x1_scrap",
+   "w": 2,
+   "h": 2,
+   "art": "pp_panel_door_police_rear.png",
+   "name": "Police Car Rear Door",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_door_police_rear_win.png"
+   },
+   "mass_kg": 23.7,
+   "armor": 2,
+   "hp": 65
+  },
+  {
+   "id": "pp_panel_door_police_front",
+   "base": "armor_plate_2x1_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_panel_door_police_front.png",
+   "name": "Police Car Front Door",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_door_police_front_win.png"
+   },
+   "mass_kg": 38.2,
+   "armor": 2,
+   "hp": 104
+  },
+  {
+   "id": "pp_panel_door_van_rear_left",
+   "base": "armor_plate_2x1_scrap",
+   "w": 2,
+   "h": 3,
+   "art": "pp_panel_door_van_rear_left.png",
+   "name": "Van Rear Door (left)",
+   "art_rect": [
+    0,
+    0,
+    2,
+    3
+   ],
+   "stats": {
+    "body_panel": true
+   },
+   "mass_kg": 27.8,
+   "armor": 2,
+   "hp": 76
+  },
+  {
+   "id": "pp_panel_door_van_rear_right",
+   "base": "armor_plate_2x1_scrap",
+   "w": 2,
+   "h": 3,
+   "art": "pp_panel_door_van_rear_right.png",
+   "name": "Van Rear Door (right)",
+   "art_rect": [
+    0,
+    0,
+    2,
+    3
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_door_van_rear_right_win.png"
+   },
+   "mass_kg": 27.5,
+   "armor": 2,
+   "hp": 75
+  },
+  {
+   "id": "pp_panel_door_coupe_cream",
+   "base": "armor_plate_2x1_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_panel_door_coupe_cream.png",
+   "name": "Cream Coupe Door",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_door_coupe_cream_win.png"
+   },
+   "mass_kg": 37.7,
+   "armor": 2,
+   "hp": 103
+  },
+  {
+   "id": "pp_panel_door_semi_cab",
+   "base": "armor_plate_2x1_scrap",
+   "w": 4,
+   "h": 5,
+   "art": "pp_panel_door_semi_cab.png",
+   "name": "Semi Cab Door",
+   "art_rect": [
+    0,
+    0,
+    4,
+    5
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_door_semi_cab_win.png"
+   },
+   "mass_kg": 95.8,
+   "armor": 2,
+   "hp": 261
+  },
+  {
+   "id": "pp_panel_door_frame_stripped",
+   "base": "armor_plate_2x1_scrap",
+   "w": 2,
+   "h": 2,
+   "art": "pp_panel_door_frame_stripped.png",
+   "name": "Stripped Door Frame",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_door_frame_stripped_win.png"
+   },
+   "mass_kg": 28.0,
+   "armor": 2,
+   "hp": 76
+  },
+  {
+   "id": "pp_panel_door_military",
+   "base": "armor_plate_2x1_scrap",
+   "w": 2,
+   "h": 2,
+   "art": "pp_panel_door_military.png",
+   "name": "Military Truck Door",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_door_military_win.png"
+   },
+   "mass_kg": 29.6,
+   "armor": 2,
+   "hp": 81
+  },
+  {
+   "id": "pp_panel_door_van_white",
+   "base": "armor_plate_2x1_scrap",
+   "w": 3,
+   "h": 3,
+   "art": "pp_panel_door_van_white.png",
+   "name": "White Van Door",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_door_van_white_win.png"
+   },
+   "mass_kg": 43.9,
+   "armor": 2,
+   "hp": 120
+  },
+  {
+   "id": "pp_panel_door_olive",
+   "base": "armor_plate_2x1_scrap",
+   "w": 2,
+   "h": 2,
+   "art": "pp_panel_door_olive.png",
+   "name": "Olive Sedan Door",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_door_olive_win.png"
+   },
+   "mass_kg": 29.0,
+   "armor": 2,
+   "hp": 79
+  },
+  {
+   "id": "pp_panel_door_police_pair",
+   "base": "armor_plate_2x1_scrap",
+   "w": 5,
+   "h": 2,
+   "art": "pp_panel_door_police_pair.png",
+   "name": "Police Car Doors",
+   "art_rect": [
+    0,
+    0,
+    5,
+    2
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_door_police_pair_win.png"
+   },
+   "mass_kg": 61.9,
+   "armor": 2,
+   "hp": 169
+  },
+  {
+   "id": "pp_panel_door_wagon_wood",
+   "base": "armor_plate_2x1_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_panel_door_wagon_wood.png",
+   "name": "Woodgrain Wagon Door",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_door_wagon_wood_win.png"
+   },
+   "mass_kg": 42.0,
+   "armor": 2,
+   "hp": 114
+  },
+  {
+   "id": "pp_panel_door_taxi",
+   "base": "armor_plate_2x1_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_panel_door_taxi.png",
+   "name": "Taxi Door",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_door_taxi_win.png"
+   },
+   "mass_kg": 33.4,
+   "armor": 2,
+   "hp": 91
+  },
+  {
+   "id": "pp_panel_door_bus_folding",
+   "base": "armor_plate_2x1_scrap",
+   "w": 2,
+   "h": 3,
+   "art": "pp_panel_door_bus_folding.png",
+   "name": "Bus Folding Door",
+   "art_rect": [
+    0,
+    0,
+    2,
+    3
+   ],
+   "stats": {
+    "body_panel": true
+   },
+   "mass_kg": 33.7,
+   "armor": 2,
+   "hp": 92
+  },
+  {
+   "id": "pp_panel_door_rally",
+   "base": "armor_plate_2x1_scrap",
+   "w": 3,
+   "h": 3,
+   "art": "pp_panel_door_rally.png",
+   "name": "Rally Car Door",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_door_rally_win.png"
+   },
+   "mass_kg": 39.2,
+   "armor": 2,
+   "hp": 107
+  },
+  {
+   "id": "pp_panel_door_tractor",
+   "base": "armor_plate_2x1_scrap",
+   "w": 2,
+   "h": 3,
+   "art": "pp_panel_door_tractor.png",
+   "name": "Tractor Cab Door",
+   "art_rect": [
+    0,
+    0,
+    2,
+    3
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_door_tractor_win.png"
+   },
+   "mass_kg": 36.6,
+   "armor": 2,
+   "hp": 100
+  },
+  {
+   "id": "pp_panel_door_armored",
+   "base": "armor_plate_2x1_scrap",
+   "w": 3,
+   "h": 3,
+   "art": "pp_panel_door_armored.png",
+   "name": "Armoured Truck Door",
+   "art_rect": [
+    0,
+    0,
+    3,
+    3
+   ],
+   "stats": {
+    "body_panel": true
+   },
+   "mass_kg": 45.3,
+   "armor": 2,
+   "hp": 124
+  },
+  {
+   "id": "pp_panel_shell_sedan_red",
+   "base": "armor_plate_2x1_scrap",
+   "w": 7,
+   "h": 3,
+   "art": "pp_panel_shell_sedan_red.png",
+   "name": "Red Sedan Body Side",
+   "art_rect": [
+    0,
+    0,
+    7,
+    3
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_shell_sedan_red_win.png"
+   },
+   "mass_kg": 107.0,
+   "armor": 2,
+   "hp": 292
+  },
+  {
+   "id": "pp_panel_shell_sedan_rear",
+   "base": "armor_plate_2x1_scrap",
+   "w": 5,
+   "h": 3,
+   "art": "pp_panel_shell_sedan_rear.png",
+   "name": "Sedan Rear Half",
+   "art_rect": [
+    0,
+    0,
+    5,
+    3
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_shell_sedan_rear_win.png"
+   },
+   "mass_kg": 76.4,
+   "armor": 2,
+   "hp": 208
+  },
+  {
+   "id": "pp_panel_bed_pickup_rack",
+   "base": "armor_plate_2x1_scrap",
+   "w": 6,
+   "h": 3,
+   "art": "pp_panel_bed_pickup_rack.png",
+   "name": "Pickup Bed Side",
+   "art_rect": [
+    0,
+    0,
+    6,
+    3
+   ],
+   "stats": {
+    "body_panel": true
+   },
+   "mass_kg": 105.8,
+   "armor": 2,
+   "hp": 288
+  },
+  {
+   "id": "pp_panel_shell_fastback_teal",
+   "base": "armor_plate_2x1_scrap",
+   "w": 9,
+   "h": 2,
+   "art": "pp_panel_shell_fastback_teal.png",
+   "name": "Teal Fastback Body Side",
+   "art_rect": [
+    0,
+    0,
+    9,
+    2
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_shell_fastback_teal_win.png"
+   },
+   "mass_kg": 111.5,
+   "armor": 2,
+   "hp": 304
+  },
+  {
+   "id": "pp_panel_shell_hatch_cream",
+   "base": "armor_plate_2x1_scrap",
+   "w": 7,
+   "h": 3,
+   "art": "pp_panel_shell_hatch_cream.png",
+   "name": "Cream Hatchback Body Side",
+   "art_rect": [
+    0,
+    0,
+    7,
+    3
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_shell_hatch_cream_win.png"
+   },
+   "mass_kg": 100.9,
+   "armor": 2,
+   "hp": 275
+  },
+  {
+   "id": "pp_panel_shell_sedan_olive",
+   "base": "armor_plate_2x1_scrap",
+   "w": 6,
+   "h": 3,
+   "art": "pp_panel_shell_sedan_olive.png",
+   "name": "Olive Sedan Body Side",
+   "art_rect": [
+    0,
+    0,
+    6,
+    3
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_shell_sedan_olive_win.png"
+   },
+   "mass_kg": 87.4,
+   "armor": 2,
+   "hp": 238
+  },
+  {
+   "id": "pp_panel_shell_jeep_cab",
+   "base": "armor_plate_2x1_scrap",
+   "w": 5,
+   "h": 3,
+   "art": "pp_panel_shell_jeep_cab.png",
+   "name": "Jeep Cab Side",
+   "art_rect": [
+    0,
+    0,
+    5,
+    3
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_shell_jeep_cab_win.png"
+   },
+   "mass_kg": 91.5,
+   "armor": 2,
+   "hp": 250
+  },
+  {
+   "id": "pp_panel_shell_van",
+   "base": "armor_plate_2x1_scrap",
+   "w": 8,
+   "h": 3,
+   "art": "pp_panel_shell_van.png",
+   "name": "Panel Van Body Side",
+   "art_rect": [
+    0,
+    0,
+    8,
+    3
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_shell_van_win.png"
+   },
+   "mass_kg": 135.4,
+   "armor": 2,
+   "hp": 369
+  },
+  {
+   "id": "pp_panel_fender_truck_red",
+   "base": "armor_plate_2x1_scrap",
+   "w": 5,
+   "h": 3,
+   "art": "pp_panel_fender_truck_red.png",
+   "name": "Red Truck Fender",
+   "art_rect": [
+    0,
+    0,
+    5,
+    3
+   ],
+   "stats": {
+    "body_panel": true
+   },
+   "mass_kg": 77.8,
+   "armor": 2,
+   "hp": 212
+  },
+  {
+   "id": "pp_panel_shell_jeep_open",
+   "base": "armor_plate_2x1_scrap",
+   "w": 7,
+   "h": 3,
+   "art": "pp_panel_shell_jeep_open.png",
+   "name": "Open Jeep Tub",
+   "art_rect": [
+    0,
+    0,
+    7,
+    3
+   ],
+   "stats": {
+    "body_panel": true
+   },
+   "mass_kg": 125.1,
+   "armor": 2,
+   "hp": 341
+  },
+  {
+   "id": "pp_panel_fender_red_front",
+   "base": "armor_plate_2x1_scrap",
+   "w": 6,
+   "h": 3,
+   "art": "pp_panel_fender_red_front.png",
+   "name": "Red Front Quarter",
+   "art_rect": [
+    0,
+    0,
+    6,
+    3
+   ],
+   "stats": {
+    "body_panel": true
+   },
+   "mass_kg": 86.4,
+   "armor": 2,
+   "hp": 236
+  },
+  {
+   "id": "pp_panel_shell_coupe_teal",
+   "base": "armor_plate_2x1_scrap",
+   "w": 8,
+   "h": 3,
+   "art": "pp_panel_shell_coupe_teal.png",
+   "name": "Teal Coupe Body Side",
+   "art_rect": [
+    0,
+    0,
+    8,
+    3
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_shell_coupe_teal_win.png"
+   },
+   "mass_kg": 110.8,
+   "armor": 2,
+   "hp": 302
+  },
+  {
+   "id": "pp_panel_skirt_rocker",
+   "base": "armor_plate_2x1_scrap",
+   "w": 9,
+   "h": 3,
+   "art": "pp_panel_skirt_rocker.png",
+   "name": "Rocker Skirt",
+   "art_rect": [
+    0,
+    0,
+    9,
+    3
+   ],
+   "stats": {
+    "body_panel": true
+   },
+   "mass_kg": 121.4,
+   "armor": 2,
+   "hp": 331
+  },
+  {
+   "id": "pp_panel_panel_riveted",
+   "base": "armor_plate_2x1_scrap",
+   "w": 9,
+   "h": 3,
+   "art": "pp_panel_panel_riveted.png",
+   "name": "Riveted Side Panel",
+   "art_rect": [
+    0,
+    0,
+    9,
+    3
+   ],
+   "stats": {
+    "body_panel": true
+   },
+   "mass_kg": 156.2,
+   "armor": 2,
+   "hp": 426
+  },
+  {
+   "id": "pp_panel_panel_corrugated",
+   "base": "armor_plate_2x1_scrap",
+   "w": 8,
+   "h": 3,
+   "art": "pp_panel_panel_corrugated.png",
+   "name": "Corrugated Cargo Panel",
+   "art_rect": [
+    0,
+    0,
+    8,
+    3
+   ],
+   "stats": {
+    "body_panel": true
+   },
+   "mass_kg": 140.6,
+   "armor": 2,
+   "hp": 384
+  },
+  {
+   "id": "pp_panel_fender_sports_front",
+   "base": "armor_plate_2x1_scrap",
+   "w": 5,
+   "h": 3,
+   "art": "pp_panel_fender_sports_front.png",
+   "name": "Sports Car Front Quarter",
+   "art_rect": [
+    0,
+    0,
+    5,
+    3
+   ],
+   "stats": {
+    "body_panel": true
+   },
+   "mass_kg": 82.7,
+   "armor": 2,
+   "hp": 225
+  },
+  {
+   "id": "pp_panel_bed_pickup_side",
+   "base": "armor_plate_2x1_scrap",
+   "w": 5,
+   "h": 3,
+   "art": "pp_panel_bed_pickup_side.png",
+   "name": "Pickup Bed Quarter",
+   "art_rect": [
+    0,
+    0,
+    5,
+    3
+   ],
+   "stats": {
+    "body_panel": true
+   },
+   "mass_kg": 88.5,
+   "armor": 2,
+   "hp": 241
+  },
+  {
+   "id": "pp_panel_side_school_bus",
+   "base": "armor_plate_2x1_scrap",
+   "w": 14,
+   "h": 4,
+   "art": "pp_panel_side_school_bus.png",
+   "name": "School Bus Side",
+   "art_rect": [
+    0,
+    0,
+    14,
+    4
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_side_school_bus_win.png"
+   },
+   "mass_kg": 306.7,
+   "armor": 2,
+   "hp": 837
+  },
+  {
+   "id": "pp_panel_flare_wheel_arch",
+   "base": "armor_plate_2x1_scrap",
+   "w": 5,
+   "h": 3,
+   "art": "pp_panel_flare_wheel_arch.png",
+   "name": "Wheel Arch Flare",
+   "art_rect": [
+    0,
+    0,
+    5,
+    3
+   ],
+   "stats": {
+    "body_panel": true
+   },
+   "mass_kg": 79.3,
+   "armor": 2,
+   "hp": 216
+  },
+  {
+   "id": "pp_panel_side_box_cab",
+   "base": "armor_plate_2x1_scrap",
+   "w": 5,
+   "h": 3,
+   "art": "pp_panel_side_box_cab.png",
+   "name": "Box Truck Cab Side",
+   "art_rect": [
+    0,
+    0,
+    5,
+    3
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_side_box_cab_win.png"
+   },
+   "mass_kg": 80.6,
+   "armor": 2,
+   "hp": 220
+  },
+  {
+   "id": "pp_panel_fender_long_front",
+   "base": "armor_plate_2x1_scrap",
+   "w": 4,
+   "h": 2,
+   "art": "pp_panel_fender_long_front.png",
+   "name": "Long Front Fender",
+   "art_rect": [
+    0,
+    0,
+    4,
+    2
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_fender_long_front_win.png"
+   },
+   "mass_kg": 49.8,
+   "armor": 2,
+   "hp": 136
+  },
+  {
+   "id": "pp_panel_shell_sports_rear",
+   "base": "armor_plate_2x1_scrap",
+   "w": 5,
+   "h": 2,
+   "art": "pp_panel_shell_sports_rear.png",
+   "name": "Sports Car Rear Quarter",
+   "art_rect": [
+    0,
+    0,
+    5,
+    2
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_shell_sports_rear_win.png"
+   },
+   "mass_kg": 74.0,
+   "armor": 2,
+   "hp": 202
+  },
+  {
+   "id": "pp_panel_fender_truck_front",
+   "base": "armor_plate_2x1_scrap",
+   "w": 4,
+   "h": 3,
+   "art": "pp_panel_fender_truck_front.png",
+   "name": "Truck Front Clip",
+   "art_rect": [
+    0,
+    0,
+    4,
+    3
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_fender_truck_front_win.png"
+   },
+   "mass_kg": 64.4,
+   "armor": 2,
+   "hp": 176
+  },
+  {
+   "id": "pp_panel_shell_suv_long",
+   "base": "armor_plate_2x1_scrap",
+   "w": 9,
+   "h": 3,
+   "art": "pp_panel_shell_suv_long.png",
+   "name": "Long SUV Body Side",
+   "art_rect": [
+    0,
+    0,
+    9,
+    3
+   ],
+   "stats": {
+    "body_panel": true,
+    "window": "pp_panel_shell_suv_long_win.png"
+   },
+   "mass_kg": 125.0,
+   "armor": 2,
+   "hp": 341
+  },
+  {
+   "id": "pp_panel_quarter_plain",
+   "base": "armor_plate_2x1_scrap",
+   "w": 5,
+   "h": 2,
+   "art": "pp_panel_quarter_plain.png",
+   "name": "Plain Rear Quarter",
+   "art_rect": [
+    0,
+    0,
+    5,
+    2
+   ],
+   "stats": {
+    "body_panel": true
+   },
+   "mass_kg": 57.8,
+   "armor": 2,
+   "hp": 158
+  },
+  {
+   "id": "pp_panel_bed_flatbed_side",
+   "base": "armor_plate_2x1_scrap",
+   "w": 5,
+   "h": 3,
+   "art": "pp_panel_bed_flatbed_side.png",
+   "name": "Slatted Bed Side",
+   "art_rect": [
+    0,
+    0,
+    5,
+    3
+   ],
+   "stats": {
+    "body_panel": true
+   },
+   "mass_kg": 88.7,
+   "armor": 2,
+   "hp": 242
+  },
+  {
+   "id": "pp_seat_open",
+   "base": "crew_open_seat",
+   "w": 2,
+   "h": 2,
+   "art": "pp_seat_open.png",
+   "name": "Bucket Seat and Wheel",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {
+    "seat": true,
+    "seat_pose": "recline",
+    "seat_offset": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "pp_seat_driver",
+   "base": "crew_driver_seat",
+   "w": 2,
+   "h": 2,
+   "art": "pp_seat_driver.png",
+   "name": "Roll-Bar Driver Seat",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {
+    "seat": true,
+    "seat_pose": "recline",
+    "seat_offset": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "pp_seat_gunner",
+   "base": "crew_gunner_seat",
+   "w": 2,
+   "h": 2,
+   "art": "pp_seat_gunner.png",
+   "name": "Gunner Seat",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {
+    "seat": true,
+    "seat_pose": "upright",
+    "seat_offset": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "pp_ctl_wheel_truck",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_ctl_wheel_truck.png",
+   "name": "Truck Steering Wheel",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "controls": "wheel",
+    "size_m": [
+     0.434,
+     0.5
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 12.0,
+   "armor": 0,
+   "hp": 40
+  },
+  {
+   "id": "pp_ctl_wheel_column",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_ctl_wheel_column.png",
+   "name": "Column Steering Wheel",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "controls": "wheel",
+    "size_m": [
+     0.434,
+     0.5
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 12.0,
+   "armor": 0,
+   "hp": 40
+  },
+  {
+   "id": "pp_ctl_wheel_chain",
+   "base": "block_1x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_ctl_wheel_chain.png",
+   "name": "Chain Steering Wheel",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {
+    "controls": "wheel",
+    "size_m": [
+     0.506,
+     0.5
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 12.0,
+   "armor": 0,
+   "hp": 40
+  },
+  {
+   "id": "pp_ctl_wheel_ship",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_ctl_wheel_ship.png",
+   "name": "Ship's Wheel",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "controls": "wheel",
+    "size_m": [
+     0.489,
+     0.5
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 12.0,
+   "armor": 0,
+   "hp": 40
+  },
+  {
+   "id": "pp_ctl_wheel_rally",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_ctl_wheel_rally.png",
+   "name": "Rally Steering Wheel",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "controls": "wheel",
+    "size_m": [
+     0.494,
+     0.5
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 12.0,
+   "armor": 0,
+   "hp": 40
+  },
+  {
+   "id": "pp_ctl_levers_tank",
+   "base": "block_1x1_scrap",
+   "w": 2,
+   "h": 2,
+   "art": "pp_ctl_levers_tank.png",
+   "name": "Tank Steering Levers",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {
+    "controls": "levers",
+    "size_m": [
+     0.586,
+     0.6
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 12.0,
+   "armor": 0,
+   "hp": 40
+  },
+  {
+   "id": "pp_ctl_levers_dozer",
+   "base": "block_1x1_scrap",
+   "w": 2,
+   "h": 2,
+   "art": "pp_ctl_levers_dozer.png",
+   "name": "Dozer Steering Levers",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {
+    "controls": "levers",
+    "size_m": [
+     0.579,
+     0.6
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 12.0,
+   "armor": 0,
+   "hp": 40
+  },
+  {
+   "id": "pp_ctl_levers_tall",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_ctl_levers_tall.png",
+   "name": "Tall Steering Levers",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "controls": "levers",
+    "size_m": [
+     0.474,
+     0.6
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 12.0,
+   "armor": 0,
+   "hp": 40
+  },
+  {
+   "id": "pp_ctl_levers_box",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_ctl_levers_box.png",
+   "name": "Boxed Steering Levers",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "controls": "levers",
+    "size_m": [
+     0.454,
+     0.6
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 12.0,
+   "armor": 0,
+   "hp": 40
+  },
+  {
+   "id": "pp_ctl_levers_heavy",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_ctl_levers_heavy.png",
+   "name": "Heavy Steering Levers",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "controls": "levers",
+    "size_m": [
+     0.494,
+     0.6
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 12.0,
+   "armor": 0,
+   "hp": 40
+  },
+  {
+   "id": "pp_ctl_levers_steel",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_ctl_levers_steel.png",
+   "name": "Steel Steering Levers",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "controls": "levers",
+    "size_m": [
+     0.454,
+     0.6
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 12.0,
+   "armor": 0,
+   "hp": 40
+  },
+  {
+   "id": "pp_chair_gear_stick",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_chair_gear_stick.png",
+   "name": "Gear Stick",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.305,
+     0.5
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 4.0,
+   "armor": 0,
+   "hp": 30
+  },
+  {
+   "id": "pp_chair_throttle",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_chair_throttle.png",
+   "name": "Throttle Lever",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.258,
+     0.4
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 4.0,
+   "armor": 0,
+   "hp": 30
+  },
+  {
+   "id": "pp_chair_bucket",
+   "base": "block_1x1_scrap",
+   "w": 2,
+   "h": 2,
+   "art": "pp_chair_bucket.png",
+   "name": "Bucket Seat",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {
+    "seat": true,
+    "size_m": [
+     0.921,
+     0.95
+    ],
+    "weld_only": true,
+    "seat_pose": "recline",
+    "seat_offset": [
+     0,
+     0
+    ]
+   },
+   "mass_kg": 14.0,
+   "armor": 0,
+   "hp": 30
+  },
+  {
+   "id": "pp_chair_taped",
+   "base": "block_1x1_scrap",
+   "w": 3,
+   "h": 2,
+   "art": "pp_chair_taped.png",
+   "name": "Taped-Up Seat",
+   "art_rect": [
+    0,
+    0,
+    3,
+    2
+   ],
+   "stats": {
+    "seat": true,
+    "size_m": [
+     1.079,
+     0.9
+    ],
+    "weld_only": true,
+    "seat_pose": "recline",
+    "seat_offset": [
+     0,
+     0
+    ]
+   },
+   "mass_kg": 14.0,
+   "armor": 0,
+   "hp": 30
+  },
+  {
+   "id": "pp_chair_tractor",
+   "base": "block_1x1_scrap",
+   "w": 2,
+   "h": 2,
+   "art": "pp_chair_tractor.png",
+   "name": "Tractor Seat",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {
+    "seat": true,
+    "size_m": [
+     0.728,
+     0.8
+    ],
+    "weld_only": true,
+    "seat_pose": "recline",
+    "seat_offset": [
+     0,
+     0
+    ]
+   },
+   "mass_kg": 14.0,
+   "armor": 0,
+   "hp": 30
+  },
+  {
+   "id": "pp_chair_office",
+   "base": "block_1x1_scrap",
+   "w": 2,
+   "h": 2,
+   "art": "pp_chair_office.png",
+   "name": "Office Chair",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {
+    "seat": true,
+    "size_m": [
+     0.674,
+     1.0
+    ],
+    "weld_only": true,
+    "seat_pose": "upright",
+    "seat_offset": [
+     0,
+     0
+    ]
+   },
+   "mass_kg": 14.0,
+   "armor": 0,
+   "hp": 30
+  },
+  {
+   "id": "pp_chair_camp",
+   "base": "block_1x1_scrap",
+   "w": 2,
+   "h": 2,
+   "art": "pp_chair_camp.png",
+   "name": "Camp Chair",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {
+    "seat": true,
+    "size_m": [
+     0.74,
+     0.9
+    ],
+    "weld_only": true,
+    "seat_pose": "upright",
+    "seat_offset": [
+     0,
+     0
+    ]
+   },
+   "mass_kg": 14.0,
+   "armor": 0,
+   "hp": 30
+  },
+  {
+   "id": "pp_chair_kitchen",
+   "base": "block_1x1_scrap",
+   "w": 2,
+   "h": 2,
+   "art": "pp_chair_kitchen.png",
+   "name": "Kitchen Chair",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {
+    "seat": true,
+    "size_m": [
+     0.507,
+     0.95
+    ],
+    "weld_only": true,
+    "seat_pose": "upright",
+    "seat_offset": [
+     0,
+     0
+    ]
+   },
+   "mass_kg": 14.0,
+   "armor": 0,
+   "hp": 30
+  },
+  {
+   "id": "pp_chair_bucket_dark",
+   "base": "block_1x1_scrap",
+   "w": 2,
+   "h": 2,
+   "art": "pp_chair_bucket_dark.png",
+   "name": "Dark Bucket Seat",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {
+    "seat": true,
+    "size_m": [
+     0.924,
+     0.95
+    ],
+    "weld_only": true,
+    "seat_pose": "recline",
+    "seat_offset": [
+     0,
+     0
+    ]
+   },
+   "mass_kg": 14.0,
+   "armor": 0,
+   "hp": 30
+  },
+  {
+   "id": "pp_chair_stool",
+   "base": "block_1x1_scrap",
+   "w": 2,
+   "h": 2,
+   "art": "pp_chair_stool.png",
+   "name": "Bar Stool",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {
+    "seat": true,
+    "size_m": [
+     0.523,
+     0.75
+    ],
+    "weld_only": true,
+    "seat_pose": "upright",
+    "seat_offset": [
+     0,
+     0
+    ]
+   },
+   "mass_kg": 14.0,
+   "armor": 0,
+   "hp": 30
+  },
+  {
+   "id": "pp_chair_bus",
+   "base": "block_1x1_scrap",
+   "w": 2,
+   "h": 2,
+   "art": "pp_chair_bus.png",
+   "name": "Bus Seat",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {
+    "seat": true,
+    "size_m": [
+     0.963,
+     1.0
+    ],
+    "weld_only": true,
+    "seat_pose": "upright",
+    "seat_offset": [
+     0,
+     0
+    ]
+   },
+   "mass_kg": 14.0,
+   "armor": 0,
+   "hp": 30
+  },
+  {
+   "id": "pp_chair_crate_red",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_chair_crate_red.png",
+   "name": "Red Milk Crate",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "seat": true,
+    "size_m": [
+     0.381,
+     0.33
+    ],
+    "weld_only": true,
+    "seat_pose": "upright",
+    "seat_offset": [
+     0,
+     0
+    ]
+   },
+   "mass_kg": 14.0,
+   "armor": 0,
+   "hp": 30
+  },
+  {
+   "id": "pp_chair_crate_blue",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_chair_crate_blue.png",
+   "name": "Blue Milk Crate",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "seat": true,
+    "size_m": [
+     0.384,
+     0.33
+    ],
+    "weld_only": true,
+    "seat_pose": "upright",
+    "seat_offset": [
+     0,
+     0
+    ]
+   },
+   "mass_kg": 14.0,
+   "armor": 0,
+   "hp": 30
+  },
+  {
+   "id": "pp_chair_crate_yellow",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_chair_crate_yellow.png",
+   "name": "Yellow Milk Crate",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "seat": true,
+    "size_m": [
+     0.381,
+     0.33
+    ],
+    "weld_only": true,
+    "seat_pose": "upright",
+    "seat_offset": [
+     0,
+     0
+    ]
+   },
+   "mass_kg": 14.0,
+   "armor": 0,
+   "hp": 30
+  },
+  {
+   "id": "pp_chair_crate_cushion",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_chair_crate_cushion.png",
+   "name": "Milk Crate with Cushion",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "seat": true,
+    "size_m": [
+     0.488,
+     0.42
+    ],
+    "weld_only": true,
+    "seat_pose": "upright",
+    "seat_offset": [
+     0,
+     0
+    ]
+   },
+   "mass_kg": 14.0,
+   "armor": 0,
+   "hp": 30
+  },
+  {
+   "id": "pp_bits_1_0",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_0.png",
+   "name": "Odds and Ends 1",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.353,
+     0.458
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_1",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_1.png",
+   "name": "Odds and Ends 2",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.353,
+     0.458
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_2",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_2.png",
+   "name": "Odds and Ends 3",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.284,
+     0.5
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_3",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 3,
+   "art": "pp_bits_1_3.png",
+   "name": "Odds and Ends 4",
+   "art_rect": [
+    0,
+    0,
+    1,
+    3
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.216,
+     1.021
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_4",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_4.png",
+   "name": "Odds and Ends 5",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.305,
+     0.426
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_5",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_5.png",
+   "name": "Odds and Ends 6",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.326,
+     0.437
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_6",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_6.png",
+   "name": "Odds and Ends 7",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.474,
+     0.368
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_7",
+   "base": "block_1x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_bits_1_7.png",
+   "name": "Odds and Ends 8",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.579,
+     0.495
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_8",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_8.png",
+   "name": "Odds and Ends 9",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.468,
+     0.484
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_9",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_1_9.png",
+   "name": "Odds and Ends 10",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.174,
+     0.516
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_10",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_1_10.png",
+   "name": "Odds and Ends 11",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.242,
+     0.547
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_11",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_1_11.png",
+   "name": "Odds and Ends 12",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.163,
+     0.511
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_12",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_1_12.png",
+   "name": "Odds and Ends 13",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.095,
+     0.505
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_13",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 3,
+   "art": "pp_bits_1_13.png",
+   "name": "Odds and Ends 14",
+   "art_rect": [
+    0,
+    0,
+    1,
+    3
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.316,
+     1.016
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_14",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_1_14.png",
+   "name": "Odds and Ends 15",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.095,
+     0.505
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_15",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_1_15.png",
+   "name": "Odds and Ends 16",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.089,
+     0.516
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_16",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_1_16.png",
+   "name": "Odds and Ends 17",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.095,
+     0.511
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_17",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_1_17.png",
+   "name": "Odds and Ends 18",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.089,
+     0.505
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_18",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 3,
+   "art": "pp_bits_1_18.png",
+   "name": "Odds and Ends 19",
+   "art_rect": [
+    0,
+    0,
+    1,
+    3
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.247,
+     1.016
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_19",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_1_19.png",
+   "name": "Odds and Ends 20",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.095,
+     0.511
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_20",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_1_20.png",
+   "name": "Odds and Ends 21",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.089,
+     0.505
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_21",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_21.png",
+   "name": "Odds and Ends 22",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.358,
+     0.458
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_22",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_22.png",
+   "name": "Odds and Ends 23",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.295,
+     0.437
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_23",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_23.png",
+   "name": "Odds and Ends 24",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.295,
+     0.495
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_24",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_24.png",
+   "name": "Odds and Ends 25",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.321,
+     0.442
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_25",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_25.png",
+   "name": "Odds and Ends 26",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.274,
+     0.474
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_26",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_26.png",
+   "name": "Odds and Ends 27",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.474,
+     0.374
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_27",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_27.png",
+   "name": "Odds and Ends 28",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.447,
+     0.337
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_28",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_28.png",
+   "name": "Odds and Ends 29",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.463,
+     0.474
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_29",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_29.png",
+   "name": "Odds and Ends 30",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.405,
+     0.484
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_30",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_30.png",
+   "name": "Odds and Ends 31",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.405,
+     0.489
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_31",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_31.png",
+   "name": "Odds and Ends 32",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.458,
+     0.474
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_32",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 4,
+   "art": "pp_bits_1_32.png",
+   "name": "Odds and Ends 33",
+   "art_rect": [
+    0,
+    0,
+    1,
+    4
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.321,
+     1.532
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_33",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_33.png",
+   "name": "Odds and Ends 34",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.426,
+     0.453
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_34",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_34.png",
+   "name": "Odds and Ends 35",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.363,
+     0.426
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_35",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_35.png",
+   "name": "Odds and Ends 36",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.347,
+     0.384
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_36",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_36.png",
+   "name": "Odds and Ends 37",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.389,
+     0.432
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_37",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_37.png",
+   "name": "Odds and Ends 38",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.416,
+     0.442
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_38",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_38.png",
+   "name": "Odds and Ends 39",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.326,
+     0.463
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_39",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_39.png",
+   "name": "Odds and Ends 40",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.489,
+     0.395
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_40",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_40.png",
+   "name": "Odds and Ends 41",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.495,
+     0.368
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_41",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_41.png",
+   "name": "Odds and Ends 42",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.363,
+     0.495
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_42",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_42.png",
+   "name": "Odds and Ends 43",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.374,
+     0.474
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_43",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_43.png",
+   "name": "Odds and Ends 44",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.442,
+     0.389
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_44",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_44.png",
+   "name": "Odds and Ends 45",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.421,
+     0.442
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_45",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_45.png",
+   "name": "Odds and Ends 46",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.432,
+     0.332
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_46",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_46.png",
+   "name": "Odds and Ends 47",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.247,
+     0.489
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_47",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_47.png",
+   "name": "Odds and Ends 48",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.411,
+     0.458
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_48",
+   "base": "block_1x1_scrap",
+   "w": 4,
+   "h": 1,
+   "art": "pp_bits_1_48.png",
+   "name": "Odds and Ends 49",
+   "art_rect": [
+    0,
+    0,
+    4,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     1.884,
+     0.453
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_49",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_49.png",
+   "name": "Odds and Ends 50",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.421,
+     0.353
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_50",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_50.png",
+   "name": "Odds and Ends 51",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.342,
+     0.484
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_51",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_51.png",
+   "name": "Odds and Ends 52",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.432,
+     0.342
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_52",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_52.png",
+   "name": "Odds and Ends 53",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.453,
+     0.305
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_53",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_53.png",
+   "name": "Odds and Ends 54",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.426,
+     0.242
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_54",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_54.png",
+   "name": "Odds and Ends 55",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.426,
+     0.242
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_55",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_55.png",
+   "name": "Odds and Ends 56",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.332,
+     0.484
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_56",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_56.png",
+   "name": "Odds and Ends 57",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.242,
+     0.474
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_57",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_57.png",
+   "name": "Odds and Ends 58",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.379,
+     0.279
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_58",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_58.png",
+   "name": "Odds and Ends 59",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.474,
+     0.279
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_59",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_59.png",
+   "name": "Odds and Ends 60",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.411,
+     0.426
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_60",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_60.png",
+   "name": "Odds and Ends 61",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.384,
+     0.405
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_61",
+   "base": "block_1x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_bits_1_61.png",
+   "name": "Odds and Ends 62",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.879,
+     0.421
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_62",
+   "base": "block_1x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_bits_1_62.png",
+   "name": "Odds and Ends 63",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.516,
+     0.163
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_63",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_63.png",
+   "name": "Odds and Ends 64",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.437,
+     0.316
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_64",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_64.png",
+   "name": "Odds and Ends 65",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.426,
+     0.237
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_65",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_65.png",
+   "name": "Odds and Ends 66",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.416,
+     0.232
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_66",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_66.png",
+   "name": "Odds and Ends 67",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.421,
+     0.221
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_67",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_1_67.png",
+   "name": "Odds and Ends 68",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.374,
+     0.532
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_68",
+   "base": "block_1x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_bits_1_68.png",
+   "name": "Odds and Ends 69",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.758,
+     0.484
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_69",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_69.png",
+   "name": "Odds and Ends 70",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.321,
+     0.458
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_70",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_70.png",
+   "name": "Odds and Ends 71",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.384,
+     0.284
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_71",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 3,
+   "art": "pp_bits_1_71.png",
+   "name": "Odds and Ends 72",
+   "art_rect": [
+    0,
+    0,
+    1,
+    3
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.411,
+     1.042
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_72",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_72.png",
+   "name": "Odds and Ends 73",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.468,
+     0.484
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_73",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_73.png",
+   "name": "Odds and Ends 74",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.326,
+     0.358
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_74",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_74.png",
+   "name": "Odds and Ends 75",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.379,
+     0.374
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_75",
+   "base": "block_1x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_bits_1_75.png",
+   "name": "Odds and Ends 76",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.921,
+     0.353
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_76",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_76.png",
+   "name": "Odds and Ends 77",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.468,
+     0.242
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_77",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_77.png",
+   "name": "Odds and Ends 78",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.479,
+     0.232
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_78",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_78.png",
+   "name": "Odds and Ends 79",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.474,
+     0.247
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_79",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_79.png",
+   "name": "Odds and Ends 80",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.437,
+     0.421
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_80",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_80.png",
+   "name": "Odds and Ends 81",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.432,
+     0.432
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_82",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_82.png",
+   "name": "Odds and Ends 82",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.316,
+     0.489
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_83",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_83.png",
+   "name": "Odds and Ends 83",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.468,
+     0.489
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_84",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 3,
+   "art": "pp_bits_1_84.png",
+   "name": "Odds and Ends 84",
+   "art_rect": [
+    0,
+    0,
+    1,
+    3
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.453,
+     1.5
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_85",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_85.png",
+   "name": "Odds and Ends 85",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.489,
+     0.474
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_86",
+   "base": "block_1x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_bits_1_86.png",
+   "name": "Odds and Ends 86",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.537,
+     0.479
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_87",
+   "base": "block_1x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_bits_1_87.png",
+   "name": "Odds and Ends 87",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.511,
+     0.332
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_88",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_88.png",
+   "name": "Odds and Ends 88",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.458,
+     0.195
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_89",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_89.png",
+   "name": "Odds and Ends 89",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.347,
+     0.332
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_90",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_90.png",
+   "name": "Odds and Ends 90",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.474,
+     0.326
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_91",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_91.png",
+   "name": "Odds and Ends 91",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.316,
+     0.284
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_92",
+   "base": "block_1x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_bits_1_92.png",
+   "name": "Odds and Ends 92",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.542,
+     0.3
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_93",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_93.png",
+   "name": "Odds and Ends 93",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.426,
+     0.458
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_94",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_1_94.png",
+   "name": "Odds and Ends 94",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.432,
+     0.589
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_95",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_1_95.png",
+   "name": "Odds and Ends 95",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.389,
+     0.526
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_96",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_96.png",
+   "name": "Odds and Ends 96",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.405,
+     0.411
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_97",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_97.png",
+   "name": "Odds and Ends 97",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.479,
+     0.258
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_98",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_98.png",
+   "name": "Odds and Ends 98",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.468,
+     0.237
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_99",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_99.png",
+   "name": "Odds and Ends 99",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.463,
+     0.237
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_100",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_100.png",
+   "name": "Odds and Ends 100",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.411,
+     0.458
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_101",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_101.png",
+   "name": "Odds and Ends 101",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.437,
+     0.479
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_102",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_102.png",
+   "name": "Odds and Ends 102",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.384,
+     0.479
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_103",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_1_103.png",
+   "name": "Odds and Ends 103",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.332,
+     0.563
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_104",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_1_104.png",
+   "name": "Odds and Ends 104",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.5,
+     0.974
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_105",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_105.png",
+   "name": "Odds and Ends 105",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.447,
+     0.458
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_106",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_106.png",
+   "name": "Odds and Ends 106",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.432,
+     0.332
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_107",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_107.png",
+   "name": "Odds and Ends 107",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.374,
+     0.458
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_108",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_108.png",
+   "name": "Odds and Ends 108",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.289,
+     0.474
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_109",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_1_109.png",
+   "name": "Odds and Ends 109",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.079,
+     0.921
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_110",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_1_110.png",
+   "name": "Odds and Ends 110",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.079,
+     0.921
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_111",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_111.png",
+   "name": "Odds and Ends 111",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.463,
+     0.368
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_1_112",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_1_112.png",
+   "name": "Odds and Ends 112",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.453,
+     0.368
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_0",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_0.png",
+   "name": "Odds and Ends 113",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.388,
+     0.146
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_1",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_1.png",
+   "name": "Odds and Ends 114",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.281,
+     0.162
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_2",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_2.png",
+   "name": "Odds and Ends 115",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.223,
+     0.208
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_3",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_3.png",
+   "name": "Odds and Ends 116",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.219,
+     0.204
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_4",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_4.png",
+   "name": "Odds and Ends 117",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.162,
+     0.208
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_5",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_5.png",
+   "name": "Odds and Ends 118",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.212,
+     0.208
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_6",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_6.png",
+   "name": "Odds and Ends 119",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.162,
+     0.208
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_7",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_7.png",
+   "name": "Odds and Ends 120",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.212,
+     0.154
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_8",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_8.png",
+   "name": "Odds and Ends 121",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.25,
+     0.158
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_9",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_9.png",
+   "name": "Odds and Ends 122",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.35,
+     0.192
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_10",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_10.png",
+   "name": "Odds and Ends 123",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.192,
+     0.215
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_11",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_11.png",
+   "name": "Odds and Ends 124",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.162,
+     0.212
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_12",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_12.png",
+   "name": "Odds and Ends 125",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.196,
+     0.196
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_13",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_13.png",
+   "name": "Odds and Ends 126",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.204,
+     0.2
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_14",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_14.png",
+   "name": "Odds and Ends 127",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.204,
+     0.2
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_15",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_15.png",
+   "name": "Odds and Ends 128",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.185,
+     0.208
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_16",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_16.png",
+   "name": "Odds and Ends 129",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.15,
+     0.208
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_17",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_17.png",
+   "name": "Odds and Ends 130",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.127,
+     0.212
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_18",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_18.png",
+   "name": "Odds and Ends 131",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.135,
+     0.212
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_19",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_19.png",
+   "name": "Odds and Ends 132",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.392,
+     0.165
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_20",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_20.png",
+   "name": "Odds and Ends 133",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.123,
+     0.204
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_21",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_21.png",
+   "name": "Odds and Ends 134",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.123,
+     0.204
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_22",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_22.png",
+   "name": "Odds and Ends 135",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.123,
+     0.204
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_23",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_23.png",
+   "name": "Odds and Ends 136",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.162,
+     0.119
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_24",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_24.png",
+   "name": "Odds and Ends 137",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.146,
+     0.188
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_27",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_27.png",
+   "name": "Odds and Ends 138",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.135,
+     0.185
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_29",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_29.png",
+   "name": "Odds and Ends 139",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.142,
+     0.227
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_30",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_30.png",
+   "name": "Odds and Ends 140",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.123,
+     0.227
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_31",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_31.png",
+   "name": "Odds and Ends 141",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.138,
+     0.227
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_35",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_35.png",
+   "name": "Odds and Ends 142",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.281,
+     0.204
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_37",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_37.png",
+   "name": "Odds and Ends 143",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.2,
+     0.208
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_40",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_40.png",
+   "name": "Odds and Ends 144",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.181,
+     0.242
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_41",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_41.png",
+   "name": "Odds and Ends 145",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.123,
+     0.238
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_42",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_42.png",
+   "name": "Odds and Ends 146",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.081,
+     0.277
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_44",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_44.png",
+   "name": "Odds and Ends 147",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.165,
+     0.292
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_47",
+   "base": "block_1x1_scrap",
+   "w": 7,
+   "h": 1,
+   "art": "pp_bits_2_47.png",
+   "name": "Odds and Ends 148",
+   "art_rect": [
+    0,
+    0,
+    7,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     3.381,
+     0.319
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_54",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_54.png",
+   "name": "Odds and Ends 149",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.154,
+     0.231
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_55",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_55.png",
+   "name": "Odds and Ends 150",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.15,
+     0.231
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_56",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_56.png",
+   "name": "Odds and Ends 151",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.154,
+     0.231
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_57",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_57.png",
+   "name": "Odds and Ends 152",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.15,
+     0.231
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_58",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_58.png",
+   "name": "Odds and Ends 153",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.308,
+     0.2
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_59",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_59.png",
+   "name": "Odds and Ends 154",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.242,
+     0.208
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_60",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_60.png",
+   "name": "Odds and Ends 155",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.312,
+     0.2
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_61",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_61.png",
+   "name": "Odds and Ends 156",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.25,
+     0.204
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_62",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_62.png",
+   "name": "Odds and Ends 157",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.308,
+     0.2
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_63",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_63.png",
+   "name": "Odds and Ends 158",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.262,
+     0.235
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_64",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_64.png",
+   "name": "Odds and Ends 159",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.392,
+     0.25
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_65",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_65.png",
+   "name": "Odds and Ends 160",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.315,
+     0.227
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_66",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_66.png",
+   "name": "Odds and Ends 161",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.323,
+     0.223
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_67",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_67.png",
+   "name": "Odds and Ends 162",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.369,
+     0.192
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_68",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_68.png",
+   "name": "Odds and Ends 163",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.362,
+     0.242
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_69",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_69.png",
+   "name": "Odds and Ends 164",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.373,
+     0.254
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_70",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_70.png",
+   "name": "Odds and Ends 165",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.238,
+     0.327
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_71",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_71.png",
+   "name": "Odds and Ends 166",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.312,
+     0.354
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_72",
+   "base": "block_1x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_bits_2_72.png",
+   "name": "Odds and Ends 167",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.623,
+     0.362
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_73",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_73.png",
+   "name": "Odds and Ends 168",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.262,
+     0.362
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_74",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_74.png",
+   "name": "Odds and Ends 169",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.215,
+     0.312
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_75",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_75.png",
+   "name": "Odds and Ends 170",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.331,
+     0.4
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_76",
+   "base": "block_1x1_scrap",
+   "w": 2,
+   "h": 2,
+   "art": "pp_bits_2_76.png",
+   "name": "Odds and Ends 171",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.642,
+     0.558
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_77",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_77.png",
+   "name": "Odds and Ends 172",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.458,
+     0.246
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_78",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_78.png",
+   "name": "Odds and Ends 173",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.373,
+     0.238
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_79",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_79.png",
+   "name": "Odds and Ends 174",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.477,
+     0.262
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_80",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_80.png",
+   "name": "Odds and Ends 175",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.377,
+     0.254
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_81",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_2_81.png",
+   "name": "Odds and Ends 176",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.085,
+     0.715
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_82",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_2_82.png",
+   "name": "Odds and Ends 177",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.038,
+     0.927
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_83",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_2_83.png",
+   "name": "Odds and Ends 178",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.262,
+     0.888
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_84",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_2_84.png",
+   "name": "Odds and Ends 179",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.192,
+     0.935
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_85",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_2_85.png",
+   "name": "Odds and Ends 180",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.265,
+     0.896
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_86",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_2_86.png",
+   "name": "Odds and Ends 181",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.104,
+     0.915
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_87",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_2_87.png",
+   "name": "Odds and Ends 182",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.227,
+     0.946
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_88",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_2_88.png",
+   "name": "Odds and Ends 183",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.05,
+     0.938
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_89",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_2_89.png",
+   "name": "Odds and Ends 184",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.123,
+     0.919
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_90",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_2_90.png",
+   "name": "Odds and Ends 185",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.262,
+     0.904
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_91",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_2_91.png",
+   "name": "Odds and Ends 186",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.331,
+     0.869
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_92",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_bits_2_92.png",
+   "name": "Odds and Ends 187",
+   "art_rect": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.096,
+     0.919
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_93",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_93.png",
+   "name": "Odds and Ends 188",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.242,
+     0.238
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_94",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_94.png",
+   "name": "Odds and Ends 189",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.192,
+     0.238
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_95",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_95.png",
+   "name": "Odds and Ends 190",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.285,
+     0.242
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_96",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_96.png",
+   "name": "Odds and Ends 191",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.277,
+     0.204
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_97",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_97.png",
+   "name": "Odds and Ends 192",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.296,
+     0.265
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_98",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_98.png",
+   "name": "Odds and Ends 193",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.481,
+     0.096
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_99",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_99.png",
+   "name": "Odds and Ends 194",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.408,
+     0.096
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_100",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_100.png",
+   "name": "Odds and Ends 195",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.146,
+     0.265
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_101",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_101.png",
+   "name": "Odds and Ends 196",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.115,
+     0.181
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_102",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_102.png",
+   "name": "Odds and Ends 197",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.35,
+     0.238
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_103",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_103.png",
+   "name": "Odds and Ends 198",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.227,
+     0.25
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_104",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_104.png",
+   "name": "Odds and Ends 199",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.154,
+     0.242
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_105",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_105.png",
+   "name": "Odds and Ends 200",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.415,
+     0.208
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_106",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_106.png",
+   "name": "Odds and Ends 201",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.146,
+     0.25
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_107",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_107.png",
+   "name": "Odds and Ends 202",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.223,
+     0.192
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_108",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_108.png",
+   "name": "Odds and Ends 203",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.215,
+     0.242
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_109",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_109.png",
+   "name": "Odds and Ends 204",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.235,
+     0.231
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_110",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_110.png",
+   "name": "Odds and Ends 205",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.335,
+     0.242
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_111",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_111.png",
+   "name": "Odds and Ends 206",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.419,
+     0.173
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_112",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_112.png",
+   "name": "Odds and Ends 207",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.438,
+     0.192
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_113",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_113.png",
+   "name": "Odds and Ends 208",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.108,
+     0.131
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_114",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_114.png",
+   "name": "Odds and Ends 209",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.112,
+     0.185
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_115",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_115.png",
+   "name": "Odds and Ends 210",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.204,
+     0.269
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_116",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_116.png",
+   "name": "Odds and Ends 211",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.162,
+     0.154
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_117",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_117.png",
+   "name": "Odds and Ends 212",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.181,
+     0.25
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_118",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_118.png",
+   "name": "Odds and Ends 213",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.119,
+     0.188
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_119",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_119.png",
+   "name": "Odds and Ends 214",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.242,
+     0.192
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_120",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_120.png",
+   "name": "Odds and Ends 215",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.323,
+     0.2
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_121",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_121.png",
+   "name": "Odds and Ends 216",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.231,
+     0.262
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_122",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_122.png",
+   "name": "Odds and Ends 217",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.346,
+     0.204
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_123",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_123.png",
+   "name": "Odds and Ends 218",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.288,
+     0.231
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_124",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_124.png",
+   "name": "Odds and Ends 219",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.281,
+     0.212
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_125",
+   "base": "block_1x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_bits_2_125.png",
+   "name": "Odds and Ends 220",
+   "art_rect": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.608,
+     0.215
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_126",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_126.png",
+   "name": "Odds and Ends 221",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.119,
+     0.173
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_127",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_127.png",
+   "name": "Odds and Ends 222",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.235,
+     0.108
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_128",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_128.png",
+   "name": "Odds and Ends 223",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.235,
+     0.108
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_129",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_129.png",
+   "name": "Odds and Ends 224",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.335,
+     0.2
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_130",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_130.png",
+   "name": "Odds and Ends 225",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.323,
+     0.127
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_131",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_131.png",
+   "name": "Odds and Ends 226",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.296,
+     0.162
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_132",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_132.png",
+   "name": "Odds and Ends 227",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.154,
+     0.246
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_133",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_133.png",
+   "name": "Odds and Ends 228",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.119,
+     0.185
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_134",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_134.png",
+   "name": "Odds and Ends 229",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.115,
+     0.185
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_153",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_153.png",
+   "name": "Odds and Ends 230",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.431,
+     0.204
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_154",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_154.png",
+   "name": "Odds and Ends 231",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.331,
+     0.2
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_155",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_155.png",
+   "name": "Odds and Ends 232",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.288,
+     0.246
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_156",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_156.png",
+   "name": "Odds and Ends 233",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.269,
+     0.212
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_bits_2_157",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_bits_2_157.png",
+   "name": "Odds and Ends 234",
+   "art_rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "stats": {
+    "clutter": true,
+    "size_m": [
+     0.154,
+     0.269
+    ],
+    "weld_only": true
+   },
+   "mass_kg": 2.0,
+   "armor": 0,
+   "hp": 10
+  },
+  {
+   "id": "pp_car_widebody",
+   "base": "cab_rust_sedan",
+   "w": 1,
+   "h": 1,
+   "art": "pp_car_widebody.png",
+   "name": "Widebody Coupe Shell",
+   "art_rect": [
+    -2.574,
+    -1.61,
+    6.822,
+    2.016
+   ],
+   "stats": {
+    "seat": true,
+    "seat_pose": "upright",
+    "seat_layer": "behind",
+    "seat_offset": [
+     0,
+     -0.25
+    ]
+   }
+  },
+  {
+   "id": "pp_car_widebody_engine",
+   "base": "diesel_engine_s_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "eng_ls3_62.png",
+   "name": "Widebody Coupe Engine",
+   "art_rect": [
+    0,
+    0.1,
+    2,
+    0.8
+   ],
+   "stats": {
+    "warmup_s": 0,
+    "real_engine": "eng_ls3_62"
+   }
+  },
+  {
+   "id": "pp_car_wheel_knobby_offroad",
+   "base": "wheel_offroad_r50",
+   "w": 2,
+   "h": 2,
+   "art": "pp_wheel_knobby.png",
+   "name": "Knobby Tyre (offroad)",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_blown_fastback",
+   "base": "cab_rust_sedan",
+   "w": 2,
+   "h": 1,
+   "art": "pp_car_blown_fastback.png",
+   "name": "Blown Fastback Shell",
+   "art_rect": [
+    -1.836,
+    -2.175,
+    8.356,
+    2.161
+   ],
+   "stats": {
+    "seat": true,
+    "seat_pose": "upright",
+    "seat_layer": "behind",
+    "seat_offset": [
+     0,
+     -0.25
+    ]
+   }
+  },
+  {
+   "id": "pp_car_blown_fastback_engine",
+   "base": "diesel_engine_s_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "eng_blown_bb_88.png",
+   "name": "Blown Fastback Engine",
+   "art_rect": [
+    0,
+    0.1,
+    2,
+    0.8
+   ],
+   "stats": {
+    "warmup_s": 0,
+    "real_engine": "eng_blown_bb_88"
+   }
+  },
+  {
+   "id": "pp_car_wheel_small_offroad",
+   "base": "wheel_offroad_r50",
+   "w": 2,
+   "h": 2,
+   "art": "pp_wheel_small.png",
+   "name": "Small Tyre (offroad)",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_navy_sedan",
+   "base": "cab_rust_sedan",
+   "w": 2,
+   "h": 1,
+   "art": "pp_car_navy_sedan.png",
+   "name": "Four-Door Sedan Shell",
+   "art_rect": [
+    -1.543,
+    -1.464,
+    6.664,
+    1.988
+   ],
+   "stats": {
+    "seat": true,
+    "seat_pose": "upright",
+    "seat_layer": "behind",
+    "seat_offset": [
+     0,
+     -0.25
+    ]
+   }
+  },
+  {
+   "id": "pp_car_navy_sedan_engine",
+   "base": "diesel_engine_s_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "eng_sbv8_57.png",
+   "name": "Four-Door Sedan Engine",
+   "art_rect": [
+    0,
+    0.1,
+    2,
+    0.8
+   ],
+   "stats": {
+    "warmup_s": 0,
+    "real_engine": "eng_sbv8_57"
+   }
+  },
+  {
+   "id": "pp_car_rally_hatch",
+   "base": "cab_rust_sedan",
+   "w": 2,
+   "h": 1,
+   "art": "pp_car_rally_hatch.png",
+   "name": "Rally Hatch Shell",
+   "art_rect": [
+    -1.304,
+    -2.032,
+    6.68,
+    2.958
+   ],
+   "stats": {
+    "seat": true,
+    "seat_pose": "upright",
+    "seat_layer": "behind",
+    "seat_offset": [
+     0,
+     -0.25
+    ]
+   }
+  },
+  {
+   "id": "pp_car_rally_hatch_engine",
+   "base": "diesel_engine_s_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "eng_i6_tt_30.png",
+   "name": "Rally Hatch Engine",
+   "art_rect": [
+    0,
+    0.1,
+    2,
+    0.8
+   ],
+   "stats": {
+    "warmup_s": 0,
+    "real_engine": "eng_i6_tt_30"
+   }
+  },
+  {
+   "id": "pp_car_armour_fastback",
+   "base": "cab_rust_sedan",
+   "w": 3,
+   "h": 1,
+   "art": "pp_car_armour_fastback.png",
+   "name": "Armoured Fastback Shell",
+   "art_rect": [
+    -1.845,
+    -1.15,
+    7.968,
+    2.607
+   ],
+   "stats": {
+    "seat": true,
+    "seat_pose": "upright",
+    "seat_layer": "behind",
+    "seat_offset": [
+     0,
+     -0.25
+    ]
+   }
+  },
+  {
+   "id": "pp_car_armour_fastback_engine",
+   "base": "diesel_engine_s_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "eng_i6_d_42.png",
+   "name": "Armoured Fastback Engine",
+   "art_rect": [
+    0,
+    0.1,
+    2,
+    0.8
+   ],
+   "stats": {
+    "warmup_s": 0,
+    "real_engine": "eng_i6_td_59"
+   }
+  },
+  {
+   "id": "pp_car_red_pickup",
+   "base": "cab_armored_pickup",
+   "w": 1,
+   "h": 1,
+   "art": "pp_car_red_pickup.png",
+   "name": "Red Pickup Body",
+   "art_rect": [
+    -3.855,
+    -1.76,
+    8.065,
+    2.688
+   ],
+   "stats": {
+    "seat": true,
+    "seat_pose": "upright",
+    "seat_layer": "behind",
+    "seat_offset": [
+     0,
+     -0.25
+    ]
+   }
+  },
+  {
+   "id": "pp_car_red_pickup_engine",
+   "base": "diesel_engine_s_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "eng_sbv8_57.png",
+   "name": "Red Pickup Body",
+   "art_rect": [
+    0,
+    0.1,
+    2,
+    0.8
+   ],
+   "stats": {
+    "warmup_s": 0,
+    "real_engine": "eng_sbv8_57"
+   }
+  },
+  {
+   "id": "pp_car_wheel_knobby_airless",
+   "base": "wheel_airless_r50",
+   "w": 2,
+   "h": 2,
+   "art": "pp_wheel_knobby.png",
+   "name": "Knobby Tyre (airless)",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_red_pickup_spotlight_bar",
+   "base": "light_bar_l",
+   "w": 4,
+   "h": 1,
+   "art": "pp_spotlight_bar.png",
+   "name": "Spotlight Bar",
+   "art_rect": [
+    0,
+    -1.15,
+    4,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_red_pickup_ram_spiked",
+   "base": "armor_slope_2x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_ram_spiked.png",
+   "name": "Spiked Ram",
+   "art_rect": [
+    0,
+    0.0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_armored_box",
+   "base": "cab_riot",
+   "w": 6,
+   "h": 2,
+   "art": "pp_car_armored_box.png",
+   "name": "Armoured Box Truck Body",
+   "art_rect": [
+    -0.095,
+    -2.22,
+    9.524,
+    4.233
+   ],
+   "stats": {
+    "seat": true,
+    "seat_pose": "upright",
+    "seat_layer": "behind",
+    "seat_offset": [
+     0,
+     -0.25
+    ]
+   }
+  },
+  {
+   "id": "pp_car_armored_box_engine",
+   "base": "diesel_engine_s_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "eng_v8_td_73.png",
+   "name": "Armoured Box Truck Body",
+   "art_rect": [
+    0,
+    0.1,
+    2,
+    0.8
+   ],
+   "stats": {
+    "warmup_s": 0,
+    "real_engine": "eng_v8_td_73"
+   }
+  },
+  {
+   "id": "pp_car_wheel_solid_airless",
+   "base": "wheel_airless_r50",
+   "w": 2,
+   "h": 2,
+   "art": "pp_wheel_solid.png",
+   "name": "Solid Rubber Wheel (airless)",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_armored_box_searchlight",
+   "base": "light_headlights",
+   "w": 1,
+   "h": 1,
+   "art": "pp_searchlight.png",
+   "name": "Searchlight",
+   "art_rect": [
+    0,
+    -0.169,
+    1,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_armored_box_ram_cowcatcher",
+   "base": "armor_slope_2x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_ram_cowcatcher.png",
+   "name": "Cow-Catcher",
+   "art_rect": [
+    0,
+    0.0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_red_sedan",
+   "base": "cab_rust_sedan",
+   "w": 2,
+   "h": 1,
+   "art": "pp_car_red_sedan.png",
+   "name": "Red Sedan Body",
+   "art_rect": [
+    -1.467,
+    -2.117,
+    6.667,
+    1.905
+   ],
+   "stats": {
+    "seat": true,
+    "seat_pose": "upright",
+    "seat_layer": "behind",
+    "seat_offset": [
+     0,
+     -0.25
+    ]
+   }
+  },
+  {
+   "id": "pp_car_red_sedan_engine",
+   "base": "diesel_engine_s_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "eng_slant6_37.png",
+   "name": "Red Sedan Body",
+   "art_rect": [
+    0,
+    0.1,
+    2,
+    0.8
+   ],
+   "stats": {
+    "warmup_s": 0,
+    "real_engine": "eng_slant6_37"
+   }
+  },
+  {
+   "id": "pp_car_wheel_hubcap_offroad",
+   "base": "wheel_offroad_r50",
+   "w": 2,
+   "h": 2,
+   "art": "pp_wheel_hubcap.png",
+   "name": "Hubcap Wheel (offroad)",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_red_sedan_roof_rack",
+   "base": "crate_s_scrap",
+   "w": 3,
+   "h": 1,
+   "art": "pp_roof_rack.png",
+   "name": "Roof Cargo Rack",
+   "art_rect": [
+    0,
+    -1.718,
+    3,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_blue_muscle",
+   "base": "cab_rust_sedan",
+   "w": 2,
+   "h": 1,
+   "art": "pp_car_blue_muscle.png",
+   "name": "Blue Muscle Body",
+   "art_rect": [
+    -1.559,
+    -2.077,
+    6.78,
+    1.695
+   ],
+   "stats": {
+    "seat": true,
+    "seat_pose": "upright",
+    "seat_layer": "behind",
+    "seat_offset": [
+     0,
+     -0.25
+    ]
+   }
+  },
+  {
+   "id": "pp_car_blue_muscle_engine",
+   "base": "diesel_engine_s_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "eng_hemi_70.png",
+   "name": "Blue Muscle Body",
+   "art_rect": [
+    0,
+    0.1,
+    2,
+    0.8
+   ],
+   "stats": {
+    "warmup_s": 0,
+    "real_engine": "eng_hemi_70"
+   }
+  },
+  {
+   "id": "pp_car_wheel_whitewall_balloon",
+   "base": "wheel_balloon_r50",
+   "w": 2,
+   "h": 2,
+   "art": "pp_wheel_whitewall.png",
+   "name": "Whitewall Tyre (balloon)",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_blue_muscle_blower_scoop",
+   "base": "block_1x1_scrap",
+   "w": 1,
+   "h": 1,
+   "art": "pp_blower_scoop.png",
+   "name": "Blower Scoop",
+   "art_rect": [
+    0,
+    -0.991,
+    1,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_orange_jeep",
+   "base": "cab_scout_cage",
+   "w": 2,
+   "h": 1,
+   "art": "pp_car_orange_jeep.png",
+   "name": "Orange Jeep Tub",
+   "art_rect": [
+    -0.0,
+    -1.928,
+    5.882,
+    1.961
+   ],
+   "stats": {
+    "seat": true,
+    "seat_pose": "upright",
+    "seat_layer": "behind",
+    "seat_offset": [
+     0,
+     -0.25
+    ]
+   }
+  },
+  {
+   "id": "pp_car_orange_jeep_engine",
+   "base": "diesel_engine_s_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "eng_i6_49.png",
+   "name": "Orange Jeep Tub",
+   "art_rect": [
+    0,
+    0.1,
+    2,
+    0.8
+   ],
+   "stats": {
+    "warmup_s": 0,
+    "real_engine": "eng_i6_49"
+   }
+  },
+  {
+   "id": "pp_car_orange_jeep_jerry_can",
+   "base": "fuel_tank_s_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_jerry_can.png",
+   "name": "Jerry Can",
+   "art_rect": [
+    0,
+    0.0,
+    1,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_teal_jeep",
+   "base": "cab_scout_cage",
+   "w": 1,
+   "h": 1,
+   "art": "pp_car_teal_jeep.png",
+   "name": "Teal Jeep Body",
+   "art_rect": [
+    -0.0,
+    -2.085,
+    5.882,
+    2.941
+   ],
+   "stats": {
+    "seat": true,
+    "seat_pose": "upright",
+    "seat_layer": "behind",
+    "seat_offset": [
+     0,
+     -0.25
+    ]
+   }
+  },
+  {
+   "id": "pp_car_teal_jeep_engine",
+   "base": "diesel_engine_s_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "eng_i4_td_39.png",
+   "name": "Teal Jeep Body",
+   "art_rect": [
+    0,
+    0.1,
+    2,
+    0.8
+   ],
+   "stats": {
+    "warmup_s": 0,
+    "real_engine": "eng_i4_td_39"
+   }
+  },
+  {
+   "id": "pp_car_wheel_knobby_balloon",
+   "base": "wheel_balloon_r50",
+   "w": 2,
+   "h": 2,
+   "art": "pp_wheel_knobby.png",
+   "name": "Knobby Tyre (balloon)",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_teal_jeep_ram_spiked",
+   "base": "armor_slope_2x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_ram_spiked.png",
+   "name": "Spiked Ram",
+   "art_rect": [
+    0,
+    0.0,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_teal_jeep_jerry_can",
+   "base": "fuel_tank_s_scrap",
+   "w": 1,
+   "h": 2,
+   "art": "pp_jerry_can.png",
+   "name": "Jerry Can",
+   "art_rect": [
+    0,
+    0.0,
+    1,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_ambulance",
+   "base": "cab_welded_van",
+   "w": 6,
+   "h": 2,
+   "art": "pp_car_ambulance.png",
+   "name": "Box Ambulance Body",
+   "art_rect": [
+    -1.214,
+    -2.221,
+    10.714,
+    4.87
+   ],
+   "stats": {
+    "seat": true,
+    "seat_pose": "upright",
+    "seat_layer": "behind",
+    "seat_offset": [
+     0,
+     -0.25
+    ]
+   }
+  },
+  {
+   "id": "pp_car_ambulance_engine",
+   "base": "diesel_engine_s_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "eng_v8_td_66.png",
+   "name": "Box Ambulance Body",
+   "art_rect": [
+    0,
+    0.1,
+    2,
+    0.8
+   ],
+   "stats": {
+    "warmup_s": 0,
+    "real_engine": "eng_v8_td_66"
+   }
+  },
+  {
+   "id": "pp_car_wheel_rim_balloon",
+   "base": "wheel_balloon_r50",
+   "w": 2,
+   "h": 2,
+   "art": "pp_wheel_rim.png",
+   "name": "Bare Steel Rim (balloon)",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_ambulance_searchlight",
+   "base": "light_headlights",
+   "w": 1,
+   "h": 1,
+   "art": "pp_searchlight.png",
+   "name": "Searchlight",
+   "art_rect": [
+    0,
+    0.649,
+    1,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_fire_truck",
+   "base": "cab_riot",
+   "w": 11,
+   "h": 1,
+   "art": "pp_car_fire_truck.png",
+   "name": "Fire Truck Body",
+   "art_rect": [
+    -0.5,
+    -2.223,
+    14.0,
+    5.091
+   ],
+   "stats": {
+    "seat": true,
+    "seat_pose": "upright",
+    "seat_layer": "behind",
+    "seat_offset": [
+     0,
+     -0.25
+    ]
+   }
+  },
+  {
+   "id": "pp_car_fire_truck_engine",
+   "base": "diesel_engine_s_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "eng_i6_d_150.png",
+   "name": "Fire Truck Body",
+   "art_rect": [
+    0,
+    0.1,
+    2,
+    0.8
+   ],
+   "stats": {
+    "warmup_s": 0,
+    "real_engine": "eng_i6_d_150"
+   }
+  },
+  {
+   "id": "pp_car_wheel_rim_airless",
+   "base": "wheel_airless_r50",
+   "w": 2,
+   "h": 2,
+   "art": "pp_wheel_rim.png",
+   "name": "Bare Steel Rim (airless)",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_tow_truck",
+   "base": "cab_scrap_truck",
+   "w": 1,
+   "h": 2,
+   "art": "pp_car_tow_truck.png",
+   "name": "Tow Truck Body",
+   "art_rect": [
+    -6.296,
+    -2.154,
+    9.259,
+    4.63
+   ],
+   "stats": {
+    "seat": true,
+    "seat_pose": "upright",
+    "seat_layer": "behind",
+    "seat_offset": [
+     0,
+     -0.25
+    ]
+   }
+  },
+  {
+   "id": "pp_car_tow_truck_engine",
+   "base": "diesel_engine_s_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "eng_i6_d_42.png",
+   "name": "Tow Truck Body",
+   "art_rect": [
+    0,
+    0.1,
+    2,
+    0.8
+   ],
+   "stats": {
+    "warmup_s": 0,
+    "real_engine": "eng_i6_d_42"
+   }
+  },
+  {
+   "id": "pp_car_garbage",
+   "base": "cab_cabover",
+   "w": 10,
+   "h": 1,
+   "art": "pp_car_garbage.png",
+   "name": "Garbage Truck Body",
+   "art_rect": [
+    -1.32,
+    -2.117,
+    14.0,
+    5.833
+   ],
+   "stats": {
+    "seat": true,
+    "seat_pose": "upright",
+    "seat_layer": "behind",
+    "seat_offset": [
+     0,
+     -0.25
+    ]
+   }
+  },
+  {
+   "id": "pp_car_garbage_engine",
+   "base": "diesel_engine_s_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "eng_i6_d_150.png",
+   "name": "Garbage Truck Body",
+   "art_rect": [
+    0,
+    0.1,
+    2,
+    0.8
+   ],
+   "stats": {
+    "warmup_s": 0,
+    "real_engine": "eng_i6_d_150"
+   }
+  },
+  {
+   "id": "pp_car_police",
+   "base": "cab_rust_sedan",
+   "w": 2,
+   "h": 1,
+   "art": "pp_car_police.png",
+   "name": "Police Sedan Body",
+   "art_rect": [
+    -1.443,
+    -1.96,
+    6.557,
+    1.457
+   ],
+   "stats": {
+    "seat": true,
+    "seat_pose": "upright",
+    "seat_layer": "behind",
+    "seat_offset": [
+     0,
+     -0.25
+    ]
+   }
+  },
+  {
+   "id": "pp_car_police_engine",
+   "base": "diesel_engine_s_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "eng_lsv8_53.png",
+   "name": "Police Sedan Body",
+   "art_rect": [
+    0,
+    0.1,
+    2,
+    0.8
+   ],
+   "stats": {
+    "warmup_s": 0,
+    "real_engine": "eng_lsv8_53"
+   }
+  },
+  {
+   "id": "pp_car_police_searchlight",
+   "base": "light_headlights",
+   "w": 1,
+   "h": 1,
+   "art": "pp_searchlight.png",
+   "name": "Searchlight",
+   "art_rect": [
+    0,
+    -1.503,
+    1,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_hatchback",
+   "base": "cab_rust_sedan",
+   "w": 3,
+   "h": 1,
+   "art": "pp_car_hatchback.png",
+   "name": "Hatchback Body",
+   "art_rect": [
+    -0.923,
+    -2.159,
+    6.154,
+    2.051
+   ],
+   "stats": {
+    "seat": true,
+    "seat_pose": "upright",
+    "seat_layer": "behind",
+    "seat_offset": [
+     0,
+     -0.25
+    ]
+   }
+  },
+  {
+   "id": "pp_car_hatchback_engine",
+   "base": "diesel_engine_s_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "eng_i5_d_30.png",
+   "name": "Hatchback Body",
+   "art_rect": [
+    0,
+    0.1,
+    2,
+    0.8
+   ],
+   "stats": {
+    "warmup_s": 0,
+    "real_engine": "eng_i5_d_30"
+   }
+  },
+  {
+   "id": "pp_car_hatchback_roof_rack",
+   "base": "crate_s_scrap",
+   "w": 3,
+   "h": 1,
+   "art": "pp_roof_rack.png",
+   "name": "Roof Cargo Rack",
+   "art_rect": [
+    0,
+    -1.247,
+    3,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_hearse",
+   "base": "cab_rust_sedan",
+   "w": 4,
+   "h": 1,
+   "art": "pp_car_hearse.png",
+   "name": "Hearse Body",
+   "art_rect": [
+    -0.587,
+    -2.194,
+    7.937,
+    2.646
+   ],
+   "stats": {
+    "seat": true,
+    "seat_pose": "upright",
+    "seat_layer": "behind",
+    "seat_offset": [
+     0,
+     -0.25
+    ]
+   }
+  },
+  {
+   "id": "pp_car_hearse_engine",
+   "base": "diesel_engine_s_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "eng_bbv8_74.png",
+   "name": "Hearse Body",
+   "art_rect": [
+    0,
+    0.1,
+    2,
+    0.8
+   ],
+   "stats": {
+    "warmup_s": 0,
+    "real_engine": "eng_bbv8_74"
+   }
+  },
+  {
+   "id": "pp_car_wheel_whitewall_offroad",
+   "base": "wheel_offroad_r50",
+   "w": 2,
+   "h": 2,
+   "art": "pp_wheel_whitewall.png",
+   "name": "Whitewall Tyre (offroad)",
+   "art_rect": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_hearse_rocket_pod",
+   "base": "mg_heavy",
+   "w": 2,
+   "h": 1,
+   "art": "pp_rocket_pod.png",
+   "name": "Rocket Pod",
+   "art_rect": [
+    0,
+    -0.548,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_ice_cream",
+   "base": "cab_welded_van",
+   "w": 5,
+   "h": 1,
+   "art": "pp_car_ice_cream.png",
+   "name": "Ice-Cream Van Body",
+   "art_rect": [
+    -0.397,
+    -1.868,
+    7.353,
+    3.342
+   ],
+   "stats": {
+    "seat": true,
+    "seat_pose": "upright",
+    "seat_layer": "behind",
+    "seat_offset": [
+     0,
+     -0.25
+    ]
+   }
+  },
+  {
+   "id": "pp_car_ice_cream_engine",
+   "base": "diesel_engine_s_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "eng_i6_d_42.png",
+   "name": "Ice-Cream Van Body",
+   "art_rect": [
+    0,
+    0.1,
+    2,
+    0.8
+   ],
+   "stats": {
+    "warmup_s": 0,
+    "real_engine": "eng_i6_d_42"
+   }
+  },
+  {
+   "id": "pp_car_ice_cream_spare_rack",
+   "base": "block_2x1_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "pp_spare_rack.png",
+   "name": "Spare Tyre Rack",
+   "art_rect": [
+    0,
+    0.474,
+    2,
+    1
+   ],
+   "stats": {}
+  },
+  {
+   "id": "pp_car_orange_coupe",
+   "base": "cab_rust_sedan",
+   "w": 1,
+   "h": 1,
+   "art": "pp_car_orange_coupe.png",
+   "name": "Orange Coupe Shell",
+   "art_rect": [
+    -2.475,
+    -2.105,
+    6.557,
+    1.86
+   ],
+   "stats": {
+    "seat": true,
+    "seat_pose": "upright",
+    "seat_layer": "behind",
+    "seat_offset": [
+     0,
+     -0.25
+    ]
+   }
+  },
+  {
+   "id": "pp_car_orange_coupe_engine",
+   "base": "diesel_engine_s_scrap",
+   "w": 2,
+   "h": 1,
+   "art": "eng_rotary_13.png",
+   "name": "Orange Coupe Engine",
+   "art_rect": [
+    0,
+    0.1,
+    2,
+    0.8
+   ],
+   "stats": {
+    "warmup_s": 0,
+    "real_engine": "eng_rotary_13"
+   }
+  }
+ ]
+}

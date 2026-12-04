@@ -1,0 +1,20 @@
+{
+ "base": "",
+ "fields": {
+  "extra": "",
+  "items": "muscle car engines mad max post apocalyptic with lots of chrome and wiring, blower powerful, flat 2d facing right"
+ },
+ "job_id": "d2a14c9f-64f3-460b-abd7-fee14b64dc3a",
+ "made": "2026-12-03T20:23:19",
+ "model": "krea/krea-2/medium-turbo",
+ "recipe": "parts",
+ "refs": [],
+ "request": {
+  "aspect_ratio": "16:9",
+  "creativity": "medium",
+  "prompt": "Game asset sprite sheet for a 2D side-scrolling game: 1 separate vehicle parts, each shown once, arranged in a loose grid with wide even gaps so no two parts touch: muscle car engines mad max post apocalyptic with lots of chrome and wiring, blower powerful, flat 2d facing right. Flat side view, every part facing right, all drawn at the same scale, a wide empty margin around the sheet, plain pure white background. Flat hand-painted 2D game art with soft cel shading and clean dark outlines, worn post-apocalyptic look, muted rust, sand, dust, leather and gunmetal palette. No text, no labels, no ground shadows.",
+  "resolution": "1K"
+ },
+ "style": "flat hand-painted 2D game art with soft cel shading and clean dark outlines, worn post-apocalyptic look, muted rust, sand, dust, leather and gunmetal palette",
+ "usd": 0.015
+}

@@ -1,0 +1,83 @@
+{
+ "name": "Tarp Runner",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_10",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_2",
+   "x": 20,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_blue_van",
+   "x": 17,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_engine_v8",
+   "x": 15,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_armor_hexmesh",
+   "x": 12,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_bed_flat_short",
+   "x": 7,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_tarp_box",
+   "x": 1,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_searchlight",
+   "x": 0,
+   "y": 1,
+   "z": 15
+  },
+  {
+   "id": "pp_armor_spiked_wedge",
+   "x": 22,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_offroad",
+   "x": 0,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_offroad",
+   "x": 9,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_offroad",
+   "x": 19,
+   "y": -3,
+   "z": 30
+  }
+ ]
+}

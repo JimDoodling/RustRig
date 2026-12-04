@@ -1,0 +1,59 @@
+{
+ "name": "Bridge Layer",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_4",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_red_tractor",
+   "x": 9,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_diesel_inline6",
+   "x": 6,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_bridge",
+   "x": 1,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_ramp",
+   "x": 14,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_lugs",
+   "x": 0,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_lugs",
+   "x": 5,
+   "y": -3,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_lugs",
+   "x": 11,
+   "y": -3,
+   "z": 30
+  }
+ ]
+}

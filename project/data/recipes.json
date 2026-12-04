@@ -116,10 +116,11 @@
   },
   {
    "id": "ammo_mg",
-   "name": "Ammo Mg",
+   "name": "MG Ammo",
    "kind": "ammo",
    "produced_by": [
-    "ammo_mg"
+    "ammo_mg",
+    "ammo_mg_scrap"
    ]
   },
   {
@@ -1733,7 +1734,7 @@
   },
   {
    "id": "ammo_mg",
-   "name": "Ammo Mg",
+   "name": "MG Ammo",
    "category": "ammo",
    "machine": "workbench",
    "time_s": 4,
@@ -1742,6 +1743,25 @@
     "iron_plate": 1,
     "copper_ingot": 1,
     "gunpowder": 2
+   },
+   "outputs": {
+    "ammo_mg": 1
+   },
+   "unlock": [
+    "scrap_weapons"
+   ],
+   "tier": 1
+  },
+  {
+   "id": "ammo_mg_scrap",
+   "name": "MG Ammo (from scrap)",
+   "category": "ammo",
+   "machine": "workbench",
+   "time_s": 6,
+   "power_kw": 0,
+   "inputs": {
+    "scrap_metal": 4,
+    "coal": 1
    },
    "outputs": {
     "ammo_mg": 1
@@ -21696,6 +21716,105 @@
     "exotic_construction"
    ],
    "tier": 6
+  },
+  {
+   "id": "rcp_light_headlights",
+   "name": "Headlight Pair",
+   "category": "part",
+   "machine": "workbench",
+   "time_s": 3.2,
+   "power_kw": 0,
+   "inputs": {
+    "scrap_plate": 1,
+    "iron_rod": 1,
+    "copper_wire": 1
+   },
+   "outputs": {
+    "light_headlights": 1
+   },
+   "unlock": [
+    "basic_controls"
+   ],
+   "tier": 1
+  },
+  {
+   "id": "rcp_light_bar_s",
+   "name": "LED Light Bar S",
+   "category": "part",
+   "machine": "workbench",
+   "time_s": 3.6,
+   "power_kw": 0,
+   "inputs": {
+    "scrap_plate": 1,
+    "iron_rod": 1,
+    "copper_wire": 2
+   },
+   "outputs": {
+    "light_bar_s": 1
+   },
+   "unlock": [
+    "basic_controls"
+   ],
+   "tier": 1
+  },
+  {
+   "id": "rcp_light_bar_l",
+   "name": "LED Light Bar L",
+   "category": "part",
+   "machine": "workbench",
+   "time_s": 4.8,
+   "power_kw": 0,
+   "inputs": {
+    "scrap_plate": 2,
+    "iron_rod": 2,
+    "copper_wire": 3
+   },
+   "outputs": {
+    "light_bar_l": 1
+   },
+   "unlock": [
+    "basic_controls"
+   ],
+   "tier": 1
+  },
+  {
+   "id": "rcp_light_fog",
+   "name": "Fog Light",
+   "category": "part",
+   "machine": "workbench",
+   "time_s": 2.8,
+   "power_kw": 0,
+   "inputs": {
+    "scrap_plate": 1,
+    "copper_wire": 1
+   },
+   "outputs": {
+    "light_fog": 1
+   },
+   "unlock": [
+    "basic_controls"
+   ],
+   "tier": 1
+  },
+  {
+   "id": "rcp_light_pod",
+   "name": "Auxiliary Pod",
+   "category": "part",
+   "machine": "workbench",
+   "time_s": 3.2,
+   "power_kw": 0,
+   "inputs": {
+    "scrap_plate": 1,
+    "iron_rod": 1,
+    "copper_wire": 1
+   },
+   "outputs": {
+    "light_pod": 1
+   },
+   "unlock": [
+    "basic_controls"
+   ],
+   "tier": 1
   },
   {
    "id": "rcp_lidar_s",

@@ -1,0 +1,10 @@
+{
+ "note": "Driver sprites rendered from art_source/driver/driver.blend (ortho side view, faces +x). Frames are 256x256; the rig's root (between the feet, on the ground) is at pixel (128, 234.7). 1.75 m rig rendered at 106.67 px/m; in game the driver is 1.44 m, so one pixel is 0.0077143 m.",
+ "size": 256,
+ "origin": [128.0, 234.67],
+ "m_per_px": 0.0077143,
+ "states": {"idle": 8, "walk": 8, "run": 8, "air": 5, "land": 3, "climb": 8, "swim": 8, "tread": 8, "die": 10, "aim": 13},
+ "aim_angles": {"from": -1.2, "step": 0.2},
+ "aimwalk_angles": [-0.8, -0.4, 0.0, 0.4, 0.8],
+ "air_up": [1.0, 0.5, 0.0, -0.5, -1.0]
+}

@@ -1,0 +1,53 @@
+{
+ "name": "Red Pickup",
+ "parts": [
+  {
+   "id": "pp_frame_4",
+   "x": 1,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "chassis_1x1_scrap",
+   "x": 5,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_car_red_pickup_engine",
+   "x": 6,
+   "y": 0,
+   "z": 4
+  },
+  {
+   "id": "pp_car_red_pickup",
+   "x": 4,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_car_wheel_knobby_airless",
+   "x": 1,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_car_wheel_knobby_airless",
+   "x": 6,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_car_red_pickup_spotlight_bar",
+   "x": 2,
+   "y": 2,
+   "z": 12
+  },
+  {
+   "id": "pp_car_red_pickup_ram_spiked",
+   "x": 8,
+   "y": 0,
+   "z": 8
+  }
+ ]
+}

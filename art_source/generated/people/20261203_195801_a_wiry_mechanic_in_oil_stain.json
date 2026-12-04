@@ -1,0 +1,14 @@
+{
+ "recipe": "people",
+ "fields": {
+  "items": "a wiry mechanic in oil-stained overalls holding a wrench\na trader in a long dust coat with a backpack of goods\nan old scavenger with goggles and a walking stick\na young raider with a red scarf and patched leather jacket",
+  "pose": "standing relaxed",
+  "view": "side view facing right",
+  "extra": ""
+ },
+ "model": "krea/krea-2/medium-turbo",
+ "job_id": "ee377d49-25da-47f0-b76f-cff07da01846",
+ "usd": null,
+ "note": "live test via the Krea connector (2 CU from the plan)",
+ "made": "2026-12-03T19:58:00"
+}

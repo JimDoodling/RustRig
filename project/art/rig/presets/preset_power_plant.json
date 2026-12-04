@@ -1,0 +1,125 @@
+{
+ "name": "Power Plant",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_10",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_10",
+   "x": 20,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_2",
+   "x": 30,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_garbage",
+   "x": 20,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_diesel_v12",
+   "x": 17,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_diesel_v12",
+   "x": 14,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_diesel_small",
+   "x": 12,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_genset",
+   "x": 9,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_fission",
+   "x": 5,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_rtg",
+   "x": 2,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_transformer",
+   "x": 0,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_capacitor",
+   "x": 18,
+   "y": 3,
+   "z": 15
+  },
+  {
+   "id": "pp_flywheel",
+   "x": 16,
+   "y": 3,
+   "z": 15
+  },
+  {
+   "id": "pp_ram_spiked",
+   "x": 32,
+   "y": 0,
+   "z": 2
+  },
+  {
+   "id": "pp_wheel_trailer",
+   "x": 0,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_trailer",
+   "x": 7,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_trailer",
+   "x": 15,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_trailer",
+   "x": 22,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_trailer",
+   "x": 30,
+   "y": -2,
+   "z": 30
+  }
+ ]
+}

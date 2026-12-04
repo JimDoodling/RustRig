@@ -1,0 +1,241 @@
+{
+ "beetle": {
+  "size": [
+   437,
+   215
+  ],
+  "mode": "ripple",
+  "legs": [],
+  "body": "",
+  "belly": 127
+ },
+ "boar": {
+  "size": [
+   399,
+   260
+  ],
+  "mode": "legs",
+  "legs": [
+   {
+    "file": "boar_leg0.png",
+    "x": 35,
+    "y": 193,
+    "w": 45,
+    "h": 65,
+    "px": 58.5,
+    "py": 205.0,
+    "front": false,
+    "phase": 0.0,
+    "far": false
+   },
+   {
+    "file": "boar_leg1.png",
+    "x": 76,
+    "y": 193,
+    "w": 37,
+    "h": 56,
+    "px": 87.0,
+    "py": 205.0,
+    "front": false,
+    "phase": 0.5,
+    "far": true
+   },
+   {
+    "file": "boar_leg2.png",
+    "x": 193,
+    "y": 193,
+    "w": 63,
+    "h": 67,
+    "px": 221.0,
+    "py": 205.0,
+    "front": true,
+    "phase": 0.5,
+    "far": false
+   }
+  ],
+  "belly": 205,
+  "body": "boar_body.png"
+ },
+ "dog": {
+  "size": [
+   330,
+   234
+  ],
+  "mode": "legs",
+  "legs": [
+   {
+    "file": "dog_leg0.png",
+    "x": 66,
+    "y": 128,
+    "w": 38,
+    "h": 102,
+    "px": 93.5,
+    "py": 147.0,
+    "front": false,
+    "phase": 0.0,
+    "far": false
+   },
+   {
+    "file": "dog_leg1.png",
+    "x": 98,
+    "y": 128,
+    "w": 50,
+    "h": 95,
+    "px": 122.0,
+    "py": 147.0,
+    "front": false,
+    "phase": 0.5,
+    "far": true
+   },
+   {
+    "file": "dog_leg2.png",
+    "x": 192,
+    "y": 128,
+    "w": 56,
+    "h": 106,
+    "px": 216.5,
+    "py": 147.0,
+    "front": true,
+    "phase": 0.5,
+    "far": false
+   }
+  ],
+  "belly": 147,
+  "body": "dog_body.png"
+ },
+ "lizard": {
+  "size": [
+   639,
+   206
+  ],
+  "mode": "ripple",
+  "legs": [],
+  "body": "",
+  "belly": 158
+ },
+ "ox": {
+  "size": [
+   486,
+   275
+  ],
+  "mode": "legs",
+  "legs": [
+   {
+    "file": "ox_leg0.png",
+    "x": 13,
+    "y": 184,
+    "w": 52,
+    "h": 87,
+    "px": 39.0,
+    "py": 200.0,
+    "front": false,
+    "phase": 0.0,
+    "far": false
+   },
+   {
+    "file": "ox_leg1.png",
+    "x": 59,
+    "y": 184,
+    "w": 52,
+    "h": 81,
+    "px": 81.0,
+    "py": 200.0,
+    "front": false,
+    "phase": 0.5,
+    "far": true
+   },
+   {
+    "file": "ox_leg2.png",
+    "x": 201,
+    "y": 184,
+    "w": 74,
+    "h": 91,
+    "px": 238.0,
+    "py": 200.0,
+    "front": true,
+    "phase": 0.5,
+    "far": false
+   }
+  ],
+  "belly": 200,
+  "body": "ox_body.png"
+ },
+ "rat": {
+  "size": [
+   546,
+   248
+  ],
+  "mode": "ripple",
+  "legs": [],
+  "body": "",
+  "belly": 214
+ },
+ "scorpion": {
+  "size": [
+   331,
+   280
+  ],
+  "mode": "ripple",
+  "legs": [],
+  "body": "",
+  "belly": 234
+ },
+ "snake": {
+  "size": [
+   386,
+   232
+  ],
+  "mode": "slither",
+  "legs": [],
+  "body": ""
+ },
+ "vulture": {
+  "size": [
+   339,
+   260
+  ],
+  "mode": "wings",
+  "legs": [],
+  "body": "",
+  "wing": {
+   "y": 116,
+   "px": 144.05555555555554,
+   "py": 116.0
+  }
+ },
+ "wolf": {
+  "size": [
+   340,
+   193
+  ],
+  "mode": "legs",
+  "legs": [
+   {
+    "file": "wolf_leg0.png",
+    "x": 54,
+    "y": 114,
+    "w": 47,
+    "h": 76,
+    "px": 77.5,
+    "py": 128.0,
+    "front": false,
+    "phase": 0.0,
+    "far": false
+   },
+   {
+    "file": "wolf_leg1.png",
+    "x": 173,
+    "y": 114,
+    "w": 45,
+    "h": 79,
+    "px": 187.5,
+    "py": 128.0,
+    "front": true,
+    "phase": 0.5,
+    "far": false
+   }
+  ],
+  "belly": 128,
+  "body": "wolf_body.png"
+ }
+}

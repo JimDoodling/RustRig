@@ -14,11 +14,16 @@ if (-not (Test-Path $godot)) {
     $zipName = "Godot_v4.4.1-stable_win64.exe.zip"
     $zip = Join-Path $tools $zipName
     Write-Host "Downloading Godot 4.4.1..."
-    Invoke-WebRequest "$base/$zipName" -OutFile $zip
-    $sums = (Invoke-WebRequest "$base/SHA512-SUMS.txt").Content -split "`n"
-    $want = ($sums | Where-Object { $_ -match [regex]::Escape($zipName) }) -split "\s+" | Select-Object -First 1
+    $ProgressPreference = "SilentlyContinue"   # the progress bar slows Invoke-WebRequest down a lot in PowerShell 5.1
+    Invoke-WebRequest "$base/$zipName" -OutFile $zip -UseBasicParsing
+    # GitHub serves the sums file as application/octet-stream, so .Content is a byte array: decode it to text first
+    $content = (Invoke-WebRequest "$base/SHA512-SUMS.txt" -UseBasicParsing).Content
+    if ($content -is [byte[]]) { $content = [System.Text.Encoding]::UTF8.GetString($content) }
+    $line = $content -split "`r?`n" | Where-Object { $_ -match "\s$([regex]::Escape($zipName))\s*$" } | Select-Object -First 1
+    if (-not $line) { Remove-Item $zip; throw "No SHA-512 entry for $zipName in SHA512-SUMS.txt" }
+    $want = ($line.Trim() -split "\s+")[0].ToLower()
     $got = (Get-FileHash $zip -Algorithm SHA512).Hash.ToLower()
-    if ($got -ne $want.ToLower()) { throw "Godot download checksum mismatch" }
+    if ($got -ne $want) { Remove-Item $zip; throw "Godot download checksum mismatch" }
     Expand-Archive $zip -DestinationPath $tools -Force
     Remove-Item $zip
 }

@@ -1,0 +1,89 @@
+{
+ "name": "Mini Mule",
+ "parts": [
+  {
+   "id": "pp_frame_10",
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_10",
+   "x": 10,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_frame_2",
+   "x": 20,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "id": "pp_cab_kei_truck",
+   "x": 14,
+   "y": 1,
+   "z": 10
+  },
+  {
+   "id": "pp_engine_v8",
+   "x": 12,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_armor_car_door",
+   "x": 9,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_bed_pickup",
+   "x": 4,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_pallet",
+   "x": 0,
+   "y": 1,
+   "z": 5
+  },
+  {
+   "id": "pp_crate_rusty",
+   "x": 2,
+   "y": 2,
+   "z": 15
+  },
+  {
+   "id": "pp_wheel_cart",
+   "x": 0,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_cart",
+   "x": 5,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_cart",
+   "x": 10,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_cart",
+   "x": 15,
+   "y": -2,
+   "z": 30
+  },
+  {
+   "id": "pp_wheel_cart",
+   "x": 20,
+   "y": -2,
+   "z": 30
+  }
+ ]
+}
