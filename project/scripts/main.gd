@@ -3441,6 +3441,21 @@ func _on_painted_body(local: Vector2) -> bool:
 			return true
 	return false
 
+## the part under rig-local cell coords `local`: its grid cells, or else its painting where that stands taller than
+## its footprint (a car body's cab, roof and bonnet are all grabbable). -1: none
+func _part_under(local: Vector2) -> int:
+	var i: int = _part_at(int(round(local.x)), int(round(local.y)))
+	if i >= 0:
+		return i
+	for k in range(parts.size() - 1, -1, -1):
+		var d := Parts.def(String(parts[k].t))
+		if not d.stats.has("art_rect") or int(parts[k].get("rot", 0)) != 0:
+			continue
+		var ar: Array = d.stats.art_rect
+		if Rect2(float(parts[k].x) + float(ar[0]), float(parts[k].y) + float(ar[1]), float(ar[2]), float(ar[3])).grow(0.5).has_point(local):
+			return k
+	return -1
+
 ## where a weld panel goes: centred on the cursor, off the grid, at weld_angle. It must sit over the rig: its centre
 ## within a cell of a part, so it is welded to something
 func _weld_ghost(st: Dictionary, t: String) -> Dictionary:
@@ -3750,7 +3765,7 @@ func _lift_part_at_cursor() -> bool:
 		_rebuild()
 		hud.toast("Picked up %s: click where it goes (R turns it)" % Parts.def(wd.t).name)
 		return true
-	var i: int = _part_at(int(round(local.x / PG)), int(round(local.y / PG)))
+	var i: int = _part_under(local / PG)
 	if i < 0:
 		return false
 	if (dev_no_snap and not Parts.grid_only(String(parts[i].t))) or (not snap_on and not Parts.grid_only(String(parts[i].t)) and i != Parts.root_part(parts)):
@@ -4932,14 +4947,14 @@ func _remove_part() -> void:
 			_rebuild()
 		hud.toast("Took off the weld part %s: it is in your parts inventory" % wname)
 		return
-	var i: int = _part_at(int(round(local.x / PG)), int(round(local.y / PG)))
+	var i: int = _part_under(local / PG)
 	# a cab or seat comes off like any part now (steering wheels and levers drive the rig, not the cab)
 	if i < 0:
 		return
 	var rest: Array = parts.duplicate()
-	rest.remove_at(i)
-	if not Parts.connected_ok(rest):
-		hud.toast("That would split the vehicle")
+	rest.remove_at(i)   # what it held up hangs loose until it's joined on again, or falls when you drive (LooseParts)
+	if rest.is_empty():
+		hud.toast("That's the last part of the rig: it stays")
 		return
 	var d: Dictionary = Parts.def(parts[i].t)
 	var ent := stock_ent(parts[i].t, parts[i].hp_left, d.hp)
