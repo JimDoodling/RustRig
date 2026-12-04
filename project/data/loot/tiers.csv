@@ -1,0 +1,7 @@
+tier,from_km,weight,notes
+1,0,60,"scrap: from the start"
+2,1.5,24,"salvaged and early steel"
+3,5,10,"steel"
+4,10,4,"alloy"
+5,16,1.5,"composite"
+6,22,0.5,"past the terminus"

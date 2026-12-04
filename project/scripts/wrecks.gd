@@ -11,43 +11,53 @@ const SALVAGE_POOL := {
 	"outpost": ["mg_light", "autocannon_20mm", "armor_block_1x1_scrap", "diesel_engine_s_scrap", "battery_m_salvaged", "winch_s_scrap", "radar_s"],
 	"cache": ["wheel_salvage_r75", "wheel_salvage_r100", "winch_m_scrap", "radar_s", "diesel_engine_s_scrap", "fuel_tank_m_scrap", "battery_m_salvaged", "mg_light", "gpr_s"],
 }
+## the chance a find holds a part, by kind: now from the loot table (data/loot/sources.csv, part_chance)
 const PART_CHANCE := {"field": 0.3, "raider": 0.5, "outpost": 0.7, "cache": 0.9, "warlord": 1.0}
-## fight and loot: a found part can be anything in the catalog the road has reached, rarer the higher its tier (the
-## start of the rarity table). Tiers open with distance: tier 2 from 1.5 km, 3 from 5 km, 4 from 10 km, 5 from 16 km.
-const TIER_WEIGHT := {1: 60.0, 2: 24.0, 3: 10.0, 4: 4.0, 5: 1.5, 6: 0.5}
-const TIER_FROM_M := {1: 0.0, 2: 1500.0, 3: 5000.0, 4: 10000.0, 5: 16000.0, 6: 22000.0}
-static var _loot_pool := {}   # max tier -> [[part id, cumulative weight]]
+static func part_chance(kind: String) -> float:
+	return LootTable.src(kind, "part_chance", float(PART_CHANCE.get(kind, 0.08)))
+## fight and loot: a found part can be anything in the catalog the road has reached, rarer the higher its tier. The
+## numbers live in the loot table (data/loot/*.csv, LootTable): each tier's from_km and weight, each part's tier,
+## weight multiplier, own from_km and allowed sources
+static var _loot_pool := {}   # pool key -> [[part id, cumulative weight]]; source "" pools are keyed by an int
+static var _src_pool := {}    # "source:key" -> the same, for parts limited to some sources
 
 ## a random part for loot at road distance x, picked with u in 0..1: catalog parts that can be made (have a recipe)
-## and have a working role, weighted by their tier's rarity
+## and have a working role, weighted by the loot table. `source` (a sources.csv name) leaves out parts the sheet
+## keeps to other sources
 const DECOR_SHARE := 0.1
-static func roll_part(x: float, u: float) -> String:
-	var mt := 1
-	for t in TIER_FROM_M:
-		if absf(x) >= TIER_FROM_M[t]:
-			mt = maxi(mt, t)
-	if not _loot_pool.has(mt):
+static func roll_part(x: float, u: float, source := "") -> String:
+	var ax := absf(x)
+	var key := 0
+	for th in LootTable.thresholds():
+		if ax >= float(th):
+			key += 1
+	var pools: Dictionary = _loot_pool if source == "" else _src_pool
+	var pk = key if source == "" else "%s:%d" % [source, key]
+	if not pools.has(pk):
 		Catalog.ensure()
 		var list := []
 		var acc := 0.0
 		for id in Catalog.parts:
 			var d := Parts.def(id)
-			var tier := int(d.get("tier", 1))
-			if d.get("role", "") == "" or tier > mt or not Catalog.recipes.has(String(Catalog.parts[id].get("recipe", ""))):
+			if d.get("role", "") == "" or not Catalog.recipes.has(String(Catalog.parts[id].get("recipe", ""))):
 				continue
 			if d.w * d.h > 16 or String(id).begins_with("art_") or d.get("role", "") == "cockpit":
 				continue
 			if Research.always_known(String(id)):
 				continue
+			var tier: int = LootTable.part_tier(String(id), int(d.get("tier", 1)))
+			if ax < LootTable.part_from_m(String(id), tier) or not LootTable.allowed(String(id), source):
+				continue
 			# decor, seats and fancy controls are finds too, but there are hundreds of them: each weighs a tenth of
-			# a working part, so together they are a fair share of the rolls, not most of them
-			var wgt: float = float(TIER_WEIGHT.get(tier, 0.2))
-			if Parts.is_decor(String(id)) or Parts.is_controls(String(id)):
-				wgt *= DECOR_SHARE
+			# a working part by default, so together they are a fair share of the rolls, not most of them
+			var dx: float = DECOR_SHARE if Parts.is_decor(String(id)) or Parts.is_controls(String(id)) else 1.0
+			var wgt: float = LootTable.part_weight(String(id), tier, dx)
+			if wgt <= 0.0:
+				continue
 			acc += wgt
 			list.append([id, acc])
-		_loot_pool[mt] = list
-	var pool: Array = _loot_pool[mt]
+		pools[pk] = list
+	var pool: Array = pools[pk]
 	if pool.is_empty():
 		return "block_1x1_scrap"
 	var target: float = u * float(pool[-1][1])
@@ -130,13 +140,13 @@ func make_wreck(x: float, kind: String, n: int) -> Dictionary:
 	if kind == "outpost" and r.call(4) < 0.5:
 		mats["gold_ore"] = 1
 	# finding parts is how you learn them (reverse engineering), so the wrecks near the start always hold one
-	if r.call(5) < PART_CHANCE.get(kind, 0.08) or (kind == "field" and absf(x) < 700.0):
-		parts.append({"t": roll_part(x, r.call(6)), "stars": 1 + int(floor(r.call(7) * r.call(8) * 3.0))})
-		if kind in ["outpost", "cache"] and r.call(26) < 0.4:
-			parts.append({"t": roll_part(x + 4000.0, r.call(27)), "stars": 1 + int(r.call(28) * 2.5)})   # a better find
+	if r.call(5) < part_chance(kind) or (kind == "field" and absf(x) < 700.0):
+		parts.append({"t": roll_part(x, r.call(6), kind), "stars": 1 + int(floor(r.call(7) * r.call(8) * 3.0))})
+		if r.call(26) < LootTable.src(kind, "better_chance", 0.4 if kind in ["outpost", "cache"] else 0.0):
+			parts.append({"t": roll_part(x + LootTable.src(kind, "better_km", 4.0) * 1000.0, r.call(27), kind), "stars": 1 + int(r.call(28) * 2.5)})   # a better find
 	if kind == "warlord":
-		for q in 2:
-			parts.append({"t": roll_part(x + 6000.0, r.call(20 + q)), "stars": 2 + int(r.call(22 + q) * 1.99)})
+		for q in int(LootTable.src(kind, "extra_parts", 2.0)):
+			parts.append({"t": roll_part(x + 6000.0, r.call(20 + q), kind), "stars": 2 + int(r.call(22 + q) * 1.99)})
 	return {"x": x, "y": null, "kind": kind, "parts": parts, "mats": mats}
 
 var tree_next_x := 20.0
@@ -200,7 +210,11 @@ func ensure(x: float) -> void:
 	while next_x < x + 300.0:
 		# wreck fields (the sim's scrap-rich bands) are thick with wrecks; elsewhere they lie at random, scattered gaps
 		var field: bool = sim.is_wreck_field(next_x)
-		if h1(next_x, 990) < (0.9 if field else 0.5):
+		if absf(next_x) > 300.0 and h1(next_x, 995) < LootTable.src("derelict", "spawn_chance", 0.06):
+			# now and then a rig left behind on the road (Derelicts): abandoned, or burnt out
+			var dstate: String = LootTable.pick({"abandoned": LootTable.src("derelict", "abandon", 60.0), "burnt": LootTable.src("derelict", "burnt", 40.0)}, h1(next_x, 996))
+			list.append(Derelicts.make(self, next_x, dstate, "road", 0.35 + 0.4 * h1(next_x, 997)))
+		elif h1(next_x, 990) < (0.9 if field else 0.5):
 			# now and then a salvage cache instead of a plain wreck: rich pickings, found at random
 			var cache: bool = absf(next_x) > 400.0 and h1(next_x, 993) < 0.07
 			list.append(make_wreck(next_x, "cache" if cache else "field", (3 if cache else 1) + int(floor(h1(next_x, 991) * 3.0))))
@@ -334,6 +348,8 @@ func _draw_body() -> void:
 			y = 0.0
 		else:
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if w.kind == "derelict":
+			continue   # an abandoned rig: drawn as a rig (Derelicts)
 		if w.kind == "tree" or w.kind == "rubber_tree":
 			# generated trees (art/world/journey): a pine, an oak or a birch per tree, sized a little at random
 			var tnames: Array = ["tree_0", "tree_1", "tree_2", "tree_3"] if w.kind == "tree" else ["tree_1"]

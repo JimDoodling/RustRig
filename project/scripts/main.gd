@@ -61,6 +61,7 @@ var sim_wheel_t := {}         # sim part index -> part id, for free-placed (weld
 var sim_wheel_w := {}         # sim part index -> that wheel's weld dict (its draw order)
 var part_body: Array = []     # parts index -> rig body (multi-body rigs with joints)
 var wrecks: Wrecks
+var derelicts: Derelicts
 var combat: Combat
 var player_hp := 100.0
 var ref_pos := Vector2.ZERO
@@ -277,6 +278,9 @@ func _ready() -> void:
 	wrecks = Wrecks.new()
 	wrecks.sim = sim
 	world_root.add_child(wrecks)
+	derelicts = Derelicts.new()   # abandoned rigs: drawn as rigs, taken over with E (derelicts.gd)
+	derelicts.main = self
+	world_root.add_child(derelicts)
 	combat = Combat.new()
 	combat._raider_art()     # the painted raider sprites, loaded up front for the same reason
 	combat.main = self
@@ -585,6 +589,7 @@ func _process(delta: float) -> void:
 	_pileup_scavengers(st)
 	var _t_wrecks := Time.get_ticks_usec()
 	wrecks.sync(st.com)
+	derelicts.tick(delta, ref_pos)
 	prof_add("wrecks", Time.get_ticks_usec() - _t_wrecks)
 	wrecks.queue_redraw()
 
@@ -1177,6 +1182,8 @@ func _toggle_foot() -> void:
 		hud.toast("On foot: E to board when close, hold F to salvage")
 	elif mode == "foot":
 		var ps: Dictionary = sim.player_state()
+		if derelicts.take_over():
+			return   # beside an abandoned rig: you take it over (Derelicts)
 		if not near_rig(Vector2(ps.pos), 1.6):
 			hud.toast("Too far from the rig: walk up alongside it (or climb it, W) and press E")
 			return
@@ -2390,6 +2397,8 @@ func _salvage_tick(dt: float, holding: bool) -> void:
 				road_log.count("salvaged")
 	else:
 		var it: Dictionary = w.parts.pop_back()
+		if w.kind == "derelict":
+			Derelicts.part_taken(w, it)   # off the abandoned rig's layout too
 		econ.stock.append(it)
 		road_log.count("salvaged")
 		part_found(String(it.t), int(it.get("stars", 1)))

@@ -788,9 +788,22 @@ func kill_raider(r: Dictionary, loot: bool) -> void:
 		main.hud.toast("The stolen salvage spills from the scavenger's wreck")
 	if loot:
 		main.road_log.count("raiders")
-		flashes.append([r.pos, 1.2, 0.4])
-		main.hud.toast("Raider buggy destroyed: wreck left to salvage")
-		main.wrecks.list.append(main.wrecks.make_wreck(r.pos.x, "raider", 1 + rng.randi_range(0, 1)))
+		# beaten, the buggy explodes, sits and burns, or its crew bails and leaves it (weights: data/loot/sources.csv)
+		match Derelicts.raider_fate(rng.randf()):
+			"burn":
+				flashes.append([r.pos, 0.8, 0.3])
+				main.wrecks.list.append(Derelicts.make(main.wrecks, r.pos.x, "burning", "raider", 0.5))
+				main.hud.toast("Raider buggy knocked out: it's burning (strip it once the fire dies)")
+			"abandon":
+				main.wrecks.list.append(Derelicts.make(main.wrecks, r.pos.x, "abandoned", "raider", 0.65))
+				main.hud.toast("The raiders bailed out and ran: their buggy's yours (on foot: E takes it over, hold F strips it)", 5.0)
+			_:
+				flashes.append([r.pos, 2.0, 0.5])
+				sim.explode(r.pos, 3.0, 18.0)
+				if main.sfx != null:
+					main.sfx.play_at("boom", r.pos, main.cam_m(), 0.8, 0.08)
+				main.hud.toast("Raider buggy exploded: wreck left to salvage")
+				main.wrecks.list.append(main.wrecks.make_wreck(r.pos.x, "raider", 1 + rng.randi_range(0, 1)))
 
 ## a buggy charging in fast: the recorded approach, started so its loudest (3.2 s in) lands as the buggy reaches you
 ## (or the rig). Once per run; it can charge again once it has backed off 30 m

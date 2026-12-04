@@ -274,7 +274,17 @@ func refresh(main, st: Dictionary) -> void:
 		var txt := what + " · " + inside + (" + something intact" if w.parts.size() > 0 else "")
 		if w.kind == "section":
 			txt = "PARKED SECTION · %d parts · L docks it (needs a clamp)" % w.get("section", w.parts).size()
-		var sp: Vector2 = main.world_to_screen(Vector2(w.x, main.wrecks.wreck_y(w) + 1.4))
+		var lift := 1.4
+		if w.kind == "derelict":
+			# an abandoned rig: what state it's in and what you can do with it
+			var dr: Array = w.rig.parts
+			lift = Derelicts.bounds(dr).size.y + 0.6 if not dr.is_empty() else 1.4
+			match String(w.state):
+				"burning": txt = "BURNING RIG · wait for the fire to die"
+				"burnt": txt = "BURNT-OUT RIG · %d parts left to strip" % w.parts.size()
+				"parked": txt = "YOUR OLD RIG · E beside it to drive it again · hold F to strip it"
+				_: txt = ("ABANDONED RAIDER BUGGY" if w.get("src", "") == "raider" else "ABANDONED RIG") + (" · E to take it over · hold F to strip it" if Derelicts.drivable(dr) else " · stripped: hold F for the rest")
+		var sp: Vector2 = main.world_to_screen(Vector2(w.x, main.wrecks.wreck_y(w) + lift))
 		labels.append([sp, txt, Color("ffd080")])
 		if main.mode == "foot" and main.wrecks.nearest(ref) == w:
 			labels.append([sp + Vector2(0, -20), ("Hold F to chop" if w.kind.ends_with("tree") else "Hold F to salvage") + (" %d%%" % int(main.salvage_t / Wrecks.SALVAGE_TIME * 100) if main.salvage_t > 0 else ""), Color("6fe06f"), true])

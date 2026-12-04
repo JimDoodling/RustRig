@@ -60,6 +60,9 @@ var layer_body := -1        # >= 0: this node is a static layer for that body
 ## draws each cab's windscreen and clips its own child, the "driver" layer, which draws the seated driver and the glass
 ## sheen and wire mesh over him. Armoured cabs have no windscreen mask, so nobody shows.
 var cab_role := ""          # "mask" | "driver" for those two helper nodes
+var still := false          # a rig standing in the world with no sim behind it (an abandoned rig, Derelicts): `parts`
+                            # and `welds` drawn level where state.pos puts the layout's origin; `tint` darkens a burnt one
+var tint := Color.WHITE
 var _cab_mask = null
 var _cab_driver = null
 var _wheel_mask = null       # the tyres are drawn by a helper over the rig's parts, clipped by this mask at the ground line
@@ -83,6 +86,9 @@ func _process(delta: float) -> void:
 	_fx_step(delta)
 
 func _draw() -> void:
+	if still:
+		_draw_still()
+		return
 	if layer_body >= 0:
 		_draw_layer()
 		return
@@ -283,6 +289,41 @@ func _draw_front() -> void:
 
 ## build-menu thumbnails (BuildPanel): each part drawn at `s` pixels per metre with its footprint's bottom-left at
 ## `origin` (pixels, y down), y flipped so it looks as it does on the rig
+## a still rig (Derelicts): every part in its draw order, level at state.pos, its wheels at rest and its welds
+func _draw_still() -> void:
+	if state.is_empty():
+		return
+	var pos: Vector2 = state.pos
+	rig_occ = Parts.occupancy(parts)
+	var items := []
+	for i in parts.size():
+		items.append([Parts.zof(parts[i], false), 0, i])
+	for k in welds.size():
+		items.append([Parts.zof(welds[k], true), 1, k])
+	items.sort_custom(func(a, b): return a[0] < b[0])
+	for it in items:
+		if it[1] == 1:
+			var wd: Dictionary = welds[it[2]]
+			var dw := Parts.def(String(wd.t))
+			if dw.has("wheel_r"):
+				var wc: Vector2 = pos + Vector2(float(wd.x), float(wd.y)) * PG
+				_dxf(Vector2.ZERO, 0.0, Vector2.ONE)
+				_draw_wheel(wc, 0.0, float(dw.wheel_r), 0.0, -PI * 0.5, 0.0, _wheel_style(String(wd.t)))
+			else:
+				_draw_weld(wd, pos, 0.0, tint.a)
+			continue
+		var p: Dictionary = parts[it[2]]
+		var d := Parts.def(String(p.t))
+		var r: Rect2 = Parts.rig_rect(p)
+		_dxf(pos, 0.0, Vector2.ONE)
+		if d.has("wheel_r") and d.role != "track":
+			_draw_wheel(r.get_center(), 0.0, minf(float(d.wheel_r), minf(r.size.x, r.size.y) * 0.5), 0.0, -PI * 0.5, 0.0, _wheel_style(String(p.t)))
+			continue
+		if bool(p.get("flip", false)):
+			_flip_xf(p, r)
+		_draw_part_rect(p, r, tint.a)
+	_dxf(Vector2.ZERO, 0.0, Vector2.ONE)
+
 func _draw_thumbs() -> void:
 	for th in thumbs:
 		var p := {"t": th.t, "x": 0, "y": 0, "rot": 0}

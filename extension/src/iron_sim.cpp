@@ -309,6 +309,8 @@ int IronSim::spawn_raider(Vector2 at, float size) {
 	b2BodyDef bd = b2DefaultBodyDef(); bd.type = b2_dynamicBody; bd.position = {at.x, at.y}; bd.angularDamping = 1.2f;
 	r.chassis = b2CreateBody(world_, &bd);
 	b2ShapeDef sd = b2DefaultShapeDef(); sd.density = 260; sd.material.friction = .5f; sd.filter.groupIndex = -2; sd.filter.categoryBits = CAT_ENEMY;
+	// raider buggies and the rig drive past each other: they never touch (bullets, rams and blasts still hit)
+	sd.filter.maskBits = ~CAT_VEHICLE;
 	sd.userData = (void *)(intptr_t)(-r.id);
 	b2Vec2 pts[5] = {{-1, -.25f}, {1, -.25f}, {1.25f, .05f}, {.3f, .42f}, {-.95f, .35f}};
 	for (auto &q : pts) q = b2MulSV(size, q);
@@ -317,7 +319,7 @@ int IronSim::spawn_raider(Vector2 at, float size) {
 		float ox = (k ? .78f : -.78f) * size;
 		b2BodyDef wd = b2DefaultBodyDef(); wd.type = b2_dynamicBody; wd.position = {at.x + ox, at.y - .5f * size}; wd.angularDamping = .05f;
 		r.wheel[k] = b2CreateBody(world_, &wd);
-		b2ShapeDef ws = b2DefaultShapeDef(); ws.density = 200; ws.material.friction = 1.6f; ws.filter.groupIndex = -2; ws.filter.categoryBits = CAT_ENEMY; ws.userData = sd.userData;
+		b2ShapeDef ws = b2DefaultShapeDef(); ws.density = 200; ws.material.friction = 1.6f; ws.filter.groupIndex = -2; ws.filter.categoryBits = CAT_ENEMY; ws.filter.maskBits = ~CAT_VEHICLE; ws.userData = sd.userData;
 		b2Circle c{{0, 0}, .38f * size}; b2CreateCircleShape(r.wheel[k], &ws, &c);
 		b2WheelJointDef jd = b2DefaultWheelJointDef(); jd.base.bodyIdA = r.chassis; jd.base.bodyIdB = r.wheel[k];
 		jd.base.localFrameA.p = {ox, -.5f * size}; jd.base.localFrameA.q = b2MakeRot((float)M_PI / 2); jd.base.localFrameB.q = b2MakeRot((float)M_PI / 2);

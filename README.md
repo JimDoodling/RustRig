@@ -104,6 +104,26 @@ Menus take the d-pad or stick, with A to choose and B to go back.
 - Armoured raider **warlords** guard 5, 10 and 15 km and the approach to the terminus.
 - Deserts raise sandstorms that spoil enemy aim, mountains drop rockfalls, and volcanic ground has hot vents.
 
+**Raiders and abandoned rigs.** Raider buggies drive straight past the rig without touching it: they ram and shoot,
+but the two never collide. A beaten raider either explodes into a wreck, sits and burns, or is abandoned by its crew.
+Further up the road you also come across rigs that were left behind, either intact or burnt out.
+- **Abandoned:** walk up on foot and press E to take it over. You drive it away, and you can keep it and build on it.
+  Your old rig stays parked where it was; walk back to it and press E to swap back. Your cargo goes with you, not with
+  the rig. Loot in its boot goes into your parts inventory.
+- **Burning:** too hot to touch for about 25 s, then it is burnt out.
+- **Burnt out:** nothing left to drive. Some parts are gone, and the rest are badly damaged.
+- Hold F beside any of them to strip it, one part at a time, starting with the boot. Strip too much and it won't drive.
+
+**The loot table** is a set of spreadsheets in `project/data/loot/`. Open them in Excel and save them as CSV:
+- `tiers.csv`: when each tier of part starts to drop (`from_km`) and how common it is (`weight`).
+- `sources.csv`: one row per kind of find (field wreck, raider, outpost, cache, warlord, abandoned rig). Each row
+  sets the chance it holds a part and the chance of a better one. The raider row sets how often a beaten raider
+  explodes, burns or is abandoned. The derelict row sets how often abandoned rigs appear, and how many are burnt out.
+- `parts.csv`: every part that can drop. Each part has a tier, a `weight_x` multiplier (0 means it never drops), an
+  optional `from_km` of its own, and the sources it may come from (blank means any; separate several with `;`).
+After editing, run `tests/_loot_report.gd` to write `report_by_km.csv`. It lists each tier's share and the most
+likely drops at 0 to 22 km. `tests/_loot_csv.gd` adds new catalog parts to `parts.csv` and keeps your edits.
+
 **After the terminus** the road goes on: a marker every 5 km pays out, and warlords keep coming, each tougher than the
 last. Or start **New Game+** from the menu. It gives a new world, keeps your research and your rig, and makes enemies
 tougher by half per level.
