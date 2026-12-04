@@ -118,6 +118,10 @@ func _save_cfg() -> void:
 func _min_h() -> float:
 	return tile_y + TILE_H + DETAIL_H
 
+## the tallest it goes: all the room above the toolbar (more rows of parts the taller it is)
+func _max_h() -> float:
+	return maxf(_default_h(), get_viewport_rect().size.y - Toolbar.H - 74.0)
+
 func _default_h() -> float:
 	return tile_y + (TILE_H if big else 2.0 * TILE_H + TILE_GAP) + DETAIL_H
 
@@ -137,7 +141,7 @@ func _process(_dt: float) -> void:
 	pw = clampf(pw, MIN_W, maxf(MIN_W, vp.x - 8.0))
 	_layout()
 	var h := ph if ph > 0.0 else _default_h()
-	h = clampf(h, _min_h(), maxf(_default_h(), vp.y * 0.45))   # never so tall the rig can't sit clear of it
+	h = clampf(h, _min_h(), _max_h())
 	size = Vector2(pw, h)
 	if docked:
 		position = Vector2(floor((vp.x - pw) / 2.0), vp.y - h - 40.0 - Toolbar.H - 34.0)   # above the toolbar, clear of its rail
@@ -278,7 +282,7 @@ func _gui_input(event: InputEvent) -> void:
 				docked = false
 				free_pos = position
 			pw = clampf(_drag_start.x + d.x, MIN_W, maxf(MIN_W, vp.x - position.x))
-			ph = clampf(_drag_start.y + d.y, _min_h(), maxf(_default_h(), vp.y - position.y))
+			ph = clampf(_drag_start.y + d.y, _min_h(), _max_h())
 		accept_event()
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
