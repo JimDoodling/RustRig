@@ -12004,7 +12004,8 @@
     2,
     1
    ],
-   "stats": {}
+   "stats": {},
+   "mass_kg": 70.0
   },
   {
    "id": "pp_car_armored_box",
@@ -12090,7 +12091,8 @@
     2,
     1
    ],
-   "stats": {}
+   "stats": {},
+   "mass_kg": 120.0
   },
   {
    "id": "pp_car_red_sedan",
@@ -12252,10 +12254,12 @@
     "seat_pose": "upright",
     "seat_layer": "behind",
     "seat_offset": [
-     0,
+     0.15,
      -0.25
-    ]
-   }
+    ],
+    "seat_open": true
+   },
+   "mass_kg": 140.0
   },
   {
    "id": "pp_car_orange_jeep_engine",
@@ -12308,10 +12312,12 @@
     "seat_pose": "upright",
     "seat_layer": "behind",
     "seat_offset": [
-     0,
+     0.4,
      -0.25
-    ]
-   }
+    ],
+    "seat_open": true
+   },
+   "mass_kg": 140.0
   },
   {
    "id": "pp_car_teal_jeep_engine",
@@ -12359,7 +12365,8 @@
     2,
     1
    ],
-   "stats": {}
+   "stats": {},
+   "mass_kg": 70.0
   },
   {
    "id": "pp_car_teal_jeep_jerry_can",

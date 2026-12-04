@@ -5448,8 +5448,14 @@ func driver_z() -> float:
 		return Parts.zof(parts[driver_seat], false) + 0.5
 	return Parts.Z_WELD - 0.5 if driver_behind else Parts.Z_DRIVER
 
+## (an open-topped painted car body, stats.seat_open, counts too: its art is one painting with no driver in it, so he
+## is drawn live here, behind it when its seat_layer is "behind", his top half showing over its sides. Closed painted
+## bodies leave him out: their windows are painted solid)
 func _grid_seat_driver() -> bool:
-	return driver_seat >= 0 and driver_seat < parts.size() and "_seat" in String(parts[driver_seat].t)
+	if driver_seat < 0 or driver_seat >= parts.size():
+		return false
+	var t := String(parts[driver_seat].t)
+	return "_seat" in t or Parts.seat_info(t).open
 
 func _draw_items(items: Array, bodies: Array, pos: Vector2, ang: float) -> void:
 	for it in items:

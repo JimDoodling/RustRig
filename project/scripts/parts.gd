@@ -91,7 +91,8 @@ static func is_decor(t: String) -> bool:
 
 ## how an item seats the driver, from its own data (editable per item in the Asset Studio's Seat box):
 ## {seat: bool, pose: "upright"|"recline", offset: Vector2 m (nudges where the hips sit), behind: bool (the driver is
-## drawn behind the seat's art, stats.seat_layer "behind", for seats whose sides wrap round him)}. Without the keys: a crew
+## drawn behind the seat's art, stats.seat_layer "behind", for seats whose sides wrap round him), open: bool (a painted
+## open-topped car body, stats.seat_open, that shows him sat in it: a jeep tub)}. Without the keys: a crew
 ## cockpit or seat is a seat; crates, stools, chairs and open seats sit upright, bucket seats and cabs recline
 static func seat_info(t: String) -> Dictionary:
 	var d := def(t)
@@ -101,7 +102,8 @@ static func seat_info(t: String) -> Dictionary:
 	var pose := String(st.get("seat_pose", "upright" if up else "recline"))
 	var off = st.get("seat_offset", [0, 0])
 	var o := Vector2(float(off[0]), float(off[1])) if off is Array and off.size() == 2 else Vector2.ZERO
-	return {"seat": is_seat, "pose": pose, "offset": o, "behind": String(st.get("seat_layer", "front")) == "behind"}
+	return {"seat": is_seat, "pose": pose, "offset": o, "behind": String(st.get("seat_layer", "front")) == "behind",
+		"open": bool(st.get("seat_open", false)) and st.has("art")}
 
 ## weld-on only (body panels, steering, seats, clutter): never a grid part, so not in the grid tabs
 ## parts whose physics is built from grid cells (a track's road wheels along its footprint, joints and pistons
