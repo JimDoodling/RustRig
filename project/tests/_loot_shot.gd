@@ -1,5 +1,5 @@
 extends SceneTree
-## dev: the Asset Studio's Loot mode (F6): sheets loaded, preview at 12 km for raiders, an edit shows unsaved and
+## dev: the Asset Studio's Loot mode (F6): sheets loaded, preview for raiders (a better find), an edit shows unsaved and
 ## moves the preview, Reload drops it. -- --out=<png>
 var s: Control
 var f := 0
@@ -13,7 +13,7 @@ func _process(_d: float) -> bool:
 	f += 1
 	if f == 10:
 		s._set_mode(3)
-		s.loot.km.value = 12.0
+		s.loot.better.button_pressed = true
 		for i in s.loot.src_pick.item_count:
 			if s.loot.src_pick.get_item_text(i) == "raider": s.loot.src_pick.select(i)
 		s.loot._preview()

@@ -3183,7 +3183,7 @@ func _build_view_for(cat: int) -> void:
 		build_cat = cat
 
 func _build_in_view(t: String, d: Dictionary) -> bool:
-	if d.role == "":
+	if d.role == "" or not Parts.art_signed(t):   # unticked in the Asset Studio: not offered
 		return false
 	if build_query != "":
 		var q := build_query.to_lower()

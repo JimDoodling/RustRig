@@ -2,12 +2,13 @@ class_name StudioLootPanel
 extends HSplitContainer
 ## The Asset Studio's Loot mode: the game's loot table (data/loot/*.csv, LootTable) edited in place, with what it
 ## means shown live.
-##   Left:   TIERS (when each tier starts dropping and how common it is) and SOURCES (each kind of find: its chance of
+## Loot doesn't depend on how far along the road you are: every tier can drop anywhere, better ones just rarely.
+##   Left:   TIERS (how common each tier is) and SOURCES (each kind of find: its chance of
 ##           holding a part, a better part, extra parts, a beaten raider's fate, abandoned rigs on the road)
-##   Middle: PARTS, every part that can drop: tier, weight multiplier (0 = never), its own start distance, which
+##   Middle: PARTS, every part that can drop: tier, weight multiplier (0 = never), which
 ##           sources it comes from, notes. Search and filter; pick several rows to set them together
-##   Right:  DROP PREVIEW at a distance along the road, for a source: each tier's share of the finds and the most
-##           likely parts, worked out from the table as it stands now (saved or not)
+##   Right:  DROP PREVIEW for a source: each tier's share of the finds (a plain find, or a better one: the rarest of
+##           a few rolls) and the most likely parts, worked out from the table as it stands now (saved or not)
 ## Save writes the three sheets (a .bak of each the first time); Reload throws away unsaved edits. The sheets are
 ## still plain CSV: Excel edits show up here after Reload.
 
@@ -15,14 +16,13 @@ const SHEETS := {"tiers": "tiers.csv", "sources": "sources.csv", "parts": "parts
 ## what each column means (tooltips on the column titles)
 const TIPS := {
 	"tier": "The part's tier: 1 scrap, 2 salvaged, 3 steel, 4 alloy, 5 composite, 6 past the terminus",
-	"from_km": "How far along the road (km) it starts dropping. Blank: the tier's own distance",
 	"weight": "How common the tier is against the others (only the ratios matter)",
 	"weight_x": "Multiplies the tier's weight for this part: 1 normal, 0.1 rare, 0 never drops, 2 twice as common",
 	"sources": "Which sources it can come from, split by ; (blank: any). E.g. raider;cache",
 	"part_chance": "The chance a find of this kind holds a part (0 to 1)",
-	"better_chance": "The chance of a second, better part (rolled as if this many km further on: better_km)",
-	"better_km": "How much further on (km) the better part is rolled",
-	"extra_parts": "Extra parts rolled 6 km further on (warlords)",
+	"better_chance": "The chance of a second, better part",
+	"better_rolls": "A better part rolls this many times and keeps the rarest (1 = no better than a plain find)",
+	"extra_parts": "Extra parts, each a better find (warlords)",
 	"explode": "A beaten raider: weight for blowing up (a wreck to salvage)",
 	"burn": "A beaten raider: weight for sitting and burning (strip it once the fire dies)",
 	"abandon": "A beaten raider or a rig found on the road: weight for being left intact (E takes it over)",
@@ -46,8 +46,7 @@ var cat_pick: OptionButton
 var only_changed: CheckBox
 var count_lbl: Label
 var dirty_lbl: Label
-var km: HSlider
-var km_lbl: Label
+var better: CheckBox
 var src_pick: OptionButton
 var share_box: VBoxContainer
 var top_list: ItemList
@@ -170,12 +169,12 @@ func _build() -> void:
 	bar.add_child(studio._btn("Open folder", func(): OS.shell_open(ProjectSettings.globalize_path(LootTable.DIR)), "Open data/loot in Explorer (edit the CSVs in Excel)"))
 	dirty_lbl = studio._caption("saved", studio.C_FAINT); bar.add_child(dirty_lbl)
 	var tb: VBoxContainer = studio._section(left, "Tiers", "When each tier of part starts dropping, and how common it is against the others")
-	tier_tree = _tree([["Tier", "tier", -54], ["From km", "from_km", -80], ["Weight", "weight", -70], ["Notes", "notes", 1]])
+	tier_tree = _tree([["Tier", "tier", -54], ["Weight", "weight", -70], ["Notes", "notes", 1]])
 	tier_tree.custom_minimum_size.y = 190
 	tier_tree.item_edited.connect(_on_tier_edited)
 	tb.add_child(tier_tree)
 	var sb: VBoxContainer = studio._section(left, "Sources", "Each kind of find. Hover a column title for what it does")
-	src_tree = _tree([["Source", "source", -84], ["Part", "part_chance", -54], ["Better", "better_chance", -58], ["+km", "better_km", -46],
+	src_tree = _tree([["Source", "source", -84], ["Part", "part_chance", -54], ["Better", "better_chance", -58], ["Rolls", "better_rolls", -52],
 		["Extra", "extra_parts", -50], ["Expl", "explode", -48], ["Burn", "burn", -48], ["Aband", "abandon", -56], ["Burnt", "burnt", -54], ["Spawn", "spawn_chance", -58], ["Boot", "trunk_parts", -48]])
 	src_tree.item_edited.connect(_on_src_edited)
 	src_tree.custom_minimum_size.y = 230
@@ -195,7 +194,7 @@ func _build() -> void:
 	only_changed = studio._check("Changed", false, func(_on): _fill_parts(), "Only parts you've changed since the last save"); fl.add_child(only_changed)
 	count_lbl = studio._caption("", studio.C_FAINT); fl.add_child(count_lbl)
 	part_tree = _tree([["Part", "name", 3], ["Category", "category", -110], ["Tier", "tier", -50], ["Weight ×", "weight_x", -78],
-		["From km", "from_km", -76], ["Sources", "sources", 1], ["Notes", "notes", 2]])
+		["Sources", "sources", 1], ["Notes", "notes", 2]])
 	part_tree.select_mode = Tree.SELECT_MULTI
 	part_tree.item_edited.connect(_on_part_edited)
 	part_tree.column_title_clicked.connect(_on_sort)
@@ -213,15 +212,13 @@ func _build() -> void:
 	batch.add_child(studio._btn("Never drops", func(): _batch("weight_x", "0"), "Weight 0 for the selected parts", false, true))
 	# ---- right: the preview ----
 	var right := VBoxContainer.new(); right.custom_minimum_size.x = 330; rest.add_child(right)
-	var vb: VBoxContainer = studio._section(right, "Drop preview", "What a find holds at this distance, from the table as it stands (saved or not)")
-	var kr := HBoxContainer.new(); vb.add_child(kr)
-	km_lbl = studio._caption("0 km", studio.C_TEXT, 15); km_lbl.custom_minimum_size.x = 64; kr.add_child(km_lbl)
-	km = HSlider.new(); km.min_value = 0; km.max_value = 30; km.step = 0.5; km.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	km.focus_mode = Control.FOCUS_NONE; km.value_changed.connect(func(_v): _preview()); kr.add_child(km)
+	var vb: VBoxContainer = studio._section(right, "Drop preview", "What a find holds, anywhere on the road, from the table as it stands (saved or not)")
 	var sr := HBoxContainer.new(); vb.add_child(sr)
 	sr.add_child(studio._caption("Source"))
 	src_pick = OptionButton.new(); src_pick.focus_mode = Control.FOCUS_NONE; src_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	src_pick.item_selected.connect(func(_i): _preview()); sr.add_child(src_pick)
+	better = studio._check("Better find", false, func(_on): _preview(), "The tier shares of a better find: the source's better_rolls rolls, the rarest kept")
+	vb.add_child(better)
 	share_box = VBoxContainer.new(); vb.add_child(share_box)
 	var tl: VBoxContainer = studio._section(right, "Most likely parts", "The parts a roll gives most often here (double-click: find it in the table)")
 	tl.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -237,7 +234,7 @@ func _fill_tiers() -> void:
 	for r in sheets.tiers.rows:
 		var it := tier_tree.create_item(root)
 		it.set_metadata(0, r)
-		var cols := ["tier", "from_km", "weight", "notes"]
+		var cols := ["tier", "weight", "notes"]
 		for i in cols.size():
 			it.set_text(i, String(r.get(cols[i], "")))
 			it.set_editable(i, i > 0)
@@ -252,10 +249,10 @@ func _on_tier_edited() -> void:
 	var it := tier_tree.get_edited()
 	var c := tier_tree.get_edited_column()
 	var r: Dictionary = it.get_metadata(0)
-	r[["tier", "from_km", "weight", "notes"][c]] = it.get_text(c).strip_edges()
+	r[["tier", "weight", "notes"][c]] = it.get_text(c).strip_edges()
 	_changed()
 
-const SRC_COLS := ["source", "part_chance", "better_chance", "better_km", "extra_parts", "explode", "burn", "abandon", "burnt", "spawn_chance", "trunk_parts"]
+const SRC_COLS := ["source", "part_chance", "better_chance", "better_rolls", "extra_parts", "explode", "burn", "abandon", "burnt", "spawn_chance", "trunk_parts"]
 func _fill_sources() -> void:
 	_filling = true
 	src_tree.clear()
@@ -305,10 +302,10 @@ func _fill_filters() -> void:
 	for c in cl:
 		cat_pick.add_item(String(c))
 
-const PART_COLS := ["name", "category", "tier", "weight_x", "from_km", "sources", "notes"]
+const PART_COLS := ["name", "category", "tier", "weight_x", "sources", "notes"]
 func _row_changed(r: Dictionary) -> bool:
 	var o: Dictionary = _orig.get(String(r.id), {})
-	for k in ["tier", "weight_x", "from_km", "sources", "notes"]:
+	for k in ["tier", "weight_x", "sources", "notes"]:
 		if String(o.get(k, "")) != String(r.get(k, "")):
 			return true
 	return false
@@ -325,7 +322,7 @@ func _fill_parts() -> void:
 	var rows: Array = sheets.parts.rows
 	if _sort_col != "":
 		rows = rows.duplicate()
-		var num := _sort_col in ["tier", "weight_x", "from_km"]
+		var num := _sort_col in ["tier", "weight_x"]
 		var col := _sort_col
 		var desc := _sort_desc
 		rows.sort_custom(func(a, b):
@@ -408,10 +405,8 @@ func _changed() -> void:
 func _preview() -> void:
 	if top_list == null or not sheets.has("parts"):
 		return
-	var x: float = km.value * 1000.0
-	km_lbl.text = "%.1f km" % km.value
 	var source := "" if src_pick.selected <= 0 else src_pick.get_item_text(src_pick.selected)
-	var pool: Array = Wrecks.loot_pool(x, source)
+	var pool: Array = Wrecks.loot_pool(source)
 	var total: float = float(pool[-1][1]) if not pool.is_empty() else 0.0
 	var by_tier := {}
 	var items := []
@@ -428,9 +423,13 @@ func _preview() -> void:
 	if source != "":
 		var pc: float = LootTable.src(source, "part_chance", Wrecks.PART_CHANCE.get(source, 0.08))
 		share_box.add_child(studio._caption("A %s holds a part %d%% of the time" % [source, int(round(pc * 100.0))], studio.C_DIM, 13, true))
-	share_box.add_child(studio._caption("%d parts can drop here" % pool.size(), studio.C_FAINT, 13))
+	var rolls: int = maxi(1, int(LootTable.src(source, "better_rolls", 3.0))) if better.button_pressed else 1
+	share_box.add_child(studio._caption("%d parts can drop%s" % [pool.size(), (" · better find: the rarest of %d rolls" % rolls) if better.button_pressed else ""], studio.C_FAINT, 13))
+	var below := 0.0   # the chance one roll is this tier or lower
 	for t in range(1, 7):
-		var share: float = float(by_tier.get(t, 0.0)) / maxf(total, 0.0001)
+		var p1: float = float(by_tier.get(t, 0.0)) / maxf(total, 0.0001)
+		var share: float = pow(below + p1, rolls) - pow(below, rolls)   # the best of `rolls` is tier t
+		below += p1
 		var row := HBoxContainer.new(); share_box.add_child(row)
 		var l: Label = studio._caption("Tier %d %s" % [t, TIER_NAMES[t]], TIER_COLORS[t - 1], 13); l.custom_minimum_size.x = 130; row.add_child(l)
 		var bar := ProgressBar.new(); bar.min_value = 0; bar.max_value = 100; bar.value = share * 100.0; bar.show_percentage = false
@@ -439,7 +438,7 @@ func _preview() -> void:
 		var bgs := StyleBoxFlat.new(); bgs.bg_color = studio.C_INPUT; bgs.set_corner_radius_all(2)
 		bar.add_theme_stylebox_override("fill", fill); bar.add_theme_stylebox_override("background", bgs)
 		row.add_child(bar)
-		var pl: Label = studio._caption("%.1f%%" % (share * 100.0) if share > 0.0 else "-", studio.C_TEXT, 13); pl.custom_minimum_size.x = 54
+		var pl: Label = studio._caption(("%.1f%%" % (share * 100.0)) + ("  1 in %d" % roundi(1.0 / share) if share > 0.0 and share < 0.5 else "") if share > 0.0 else "-", studio.C_TEXT, 13); pl.custom_minimum_size.x = 120
 		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; row.add_child(pl)
 	items.sort_custom(func(a, b): return a[0] > b[0])
 	top_list.clear()

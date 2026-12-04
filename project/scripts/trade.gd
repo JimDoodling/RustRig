@@ -146,7 +146,8 @@ static func sell_price(id: String) -> int:
 func _roll_stock(x: float, seed_a: int, seed_b: int, n: int, boost: float) -> Array:
 	var out := []
 	for i in n:
-		var id: String = Wrecks.roll_part(x + boost, Wrecks.h1(seed_a * 31 + i, seed_b))
+		var u := Wrecks.h1(seed_a * 31 + i, seed_b)
+		var id: String = Wrecks.roll_better(u) if boost > 0.0 else Wrecks.roll_part(x, u)   # a richer shop: better finds
 		out.append({"t": id, "price": price(id)})
 	return out
 

@@ -65,7 +65,7 @@ func _lay_stash(i: int) -> void:
 	var w: Dictionary = main.wrecks.make_wreck(sx, "cache", 8)
 	for k in w.mats:
 		w.mats[k] = int(w.mats[k]) * 2
-	w.parts.append({"t": Wrecks.roll_part(sx + 8000.0, Wrecks.h1(sx, 2101)), "stars": 3})
+	w.parts.append({"t": Wrecks.roll_better(Wrecks.h1(sx, 2101)), "stars": 3})
 	w["story"] = id
 	main.wrecks.list.append(w)
 

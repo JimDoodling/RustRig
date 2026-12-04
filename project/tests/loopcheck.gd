@@ -37,8 +37,6 @@ func _process(_d: float) -> bool:
 	print("LOOT parts %d by tier %s" % [parts_seen, tiers])
 	_check(parts_seen > 60, "raiders drop parts often enough (%d of 400)" % parts_seen)
 	_check(tiers.size() >= 2 and int(tiers.get(1, 0)) > int(tiers.get(3, 0)), "found parts span tiers, common ones most")
-	var near := Wrecks.roll_part(100.0, 0.99)
-	_check(int(Parts.def(near).get("tier", 1)) == 1, "near the start only tier 1 parts turn up (%s)" % near)
 	# reclaim recipes for every mined raw material
 	var missing := []
 	for id in Catalog.raw:

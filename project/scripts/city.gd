@@ -152,7 +152,7 @@ func _sieges(dt: float, rx: float) -> void:
 		if won:
 			friends[siege] = true
 			_stock.clear()
-			var gift: String = Wrecks.roll_part(city_x(siege) + 8000.0, randf())
+			var gift: String = Wrecks.roll_better(randf())
 			main.econ.stock.append({"t": gift, "stars": 3})
 			main.part_found(gift, 3)
 			main.econ.cargo[Trade.CURRENCY] = int(main.econ.cargo.get(Trade.CURRENCY, 0)) + 150

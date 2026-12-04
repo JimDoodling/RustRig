@@ -1,7 +1,7 @@
-source,part_chance,better_chance,better_km,extra_parts,explode,burn,abandon,spawn_chance,trunk_parts,burnt,notes
-field,0.3,0,4,0,,,,,,,"plain wrecks along the road (the first 700 m always hold a part)"
-raider,0.5,0,4,0,35,30,35,,1,,"a beaten raider buggy: explode / burn / abandoned are weights. An abandoned one can be driven, stripped or built on; trunk_parts = loot in its boot"
-outpost,0.7,0.4,4,0,,,,,,,"raider outposts; better_chance rolls a second part as if better_km further on"
-cache,0.9,0.4,4,0,,,,,,,"salvage caches"
-warlord,1,0,6,2,,,,,,,"warlord war rigs: extra_parts are rolled 6 km further on"
-derelict,1,0.15,3,0,,,60,0.06,2,40,"abandoned rigs found on the road: spawn_chance per wreck slot (past 300 m); abandon / burnt are weights; trunk_parts = loot inside"
+source,part_chance,better_chance,better_rolls,extra_parts,explode,burn,abandon,spawn_chance,trunk_parts,burnt,notes
+field,0.3,0,3,0,,,,,,,plain wrecks along the road (the first 700 m always hold a part)
+raider,0.5,0,3,0,35,30,35,,1,,"a beaten raider buggy: explode / burn / abandoned are weights. An abandoned one can be driven, stripped or built on; trunk_parts = loot in its boot"
+outpost,0.7,0.4,3,0,,,,,,,"raider outposts; better_chance: a second, better part (better_rolls rolls, the rarest kept)"
+cache,0.9,0.4,3,0,,,,,,,salvage caches
+warlord,1,0,3,2,,,,,,,"warlord war rigs: extra_parts are better finds (better_rolls rolls each, the rarest kept)"
+derelict,1,0.15,3,0,,,60,0.06,2,40,abandoned rigs found on the road: spawn_chance per wreck slot (past 300 m); abandon / burnt are weights; trunk_parts = loot inside

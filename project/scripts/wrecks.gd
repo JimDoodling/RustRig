@@ -25,8 +25,8 @@ static var _src_pool := {}    # "source:key" -> the same, for parts limited to s
 ## and have a working role, weighted by the loot table. `source` (a sources.csv name) leaves out parts the sheet
 ## keeps to other sources
 const DECOR_SHARE := 0.1
-static func roll_part(x: float, u: float, source := "") -> String:
-	var pool := loot_pool(x, source)
+static func roll_part(_x: float, u: float, source := "") -> String:
+	var pool := loot_pool(source)
 	if pool.is_empty():
 		return "block_1x1_scrap"
 	var target: float = u * float(pool[-1][1])
@@ -35,16 +35,25 @@ static func roll_part(x: float, u: float, source := "") -> String:
 			return String(e[0])
 	return String(pool[-1][0])
 
-## the loot table's pick list at road distance x for a source: [[part id, cumulative weight]] (the Studio's Loot page
-## reads chances off it)
-static func loot_pool(x: float, source := "") -> Array:
-	var ax := absf(x)
-	var key := 0
-	for th in LootTable.thresholds():
-		if ax >= float(th):
-			key += 1
+## a better find: better_rolls rolls (the source's, else 3) and the rarest kept (highest tier, then the least common)
+static func roll_better(u: float, source := "") -> String:
+	var n := maxi(1, int(LootTable.src(source, "better_rolls", 3.0)))
+	var best := ""
+	var best_k := []
+	for k in n:
+		var t := roll_part(0.0, u if k == 0 else h1(u * 1000.0 + float(k) * 7.31, 9901), source)
+		var tier: int = LootTable.part_tier(t, int(Parts.def(t).get("tier", 1)))
+		var key := [tier, -LootTable.part_weight(t, tier, 1.0)]
+		if best == "" or key > best_k:
+			best = t
+			best_k = key
+	return best
+
+## the loot table's pick list for a source ("" any): [[part id, cumulative weight]]. Where along the road doesn't
+## matter (the Studio's Loot page reads chances off it)
+static func loot_pool(source := "") -> Array:
 	var pools: Dictionary = _loot_pool if source == "" else _src_pool
-	var pk = key if source == "" else "%s:%d" % [source, key]
+	var pk = 0 if source == "" else source
 	if not pools.has(pk):
 		Catalog.ensure()
 		var list := []
@@ -58,7 +67,7 @@ static func loot_pool(x: float, source := "") -> Array:
 			if Research.always_known(String(id)):
 				continue
 			var tier: int = LootTable.part_tier(String(id), int(d.get("tier", 1)))
-			if ax < LootTable.part_from_m(String(id), tier) or not LootTable.allowed(String(id), source):
+			if not LootTable.allowed(String(id), source) or not Parts.art_signed(String(id)):   # unticked in the Studio
 				continue
 			# decor, seats and fancy controls are finds too, but there are hundreds of them: each weighs a tenth of
 			# a working part by default, so together they are a fair share of the rolls, not most of them
@@ -153,10 +162,10 @@ func make_wreck(x: float, kind: String, n: int) -> Dictionary:
 	if r.call(5) < part_chance(kind) or (kind == "field" and absf(x) < 700.0):
 		parts.append({"t": roll_part(x, r.call(6), kind), "stars": 1 + int(floor(r.call(7) * r.call(8) * 3.0))})
 		if r.call(26) < LootTable.src(kind, "better_chance", 0.4 if kind in ["outpost", "cache"] else 0.0):
-			parts.append({"t": roll_part(x + LootTable.src(kind, "better_km", 4.0) * 1000.0, r.call(27), kind), "stars": 1 + int(r.call(28) * 2.5)})   # a better find
+			parts.append({"t": roll_better(r.call(27), kind), "stars": 1 + int(r.call(28) * 2.5)})   # a better find
 	if kind == "warlord":
 		for q in int(LootTable.src(kind, "extra_parts", 2.0)):
-			parts.append({"t": roll_part(x + 6000.0, r.call(20 + q), kind), "stars": 2 + int(r.call(22 + q) * 1.99)})
+			parts.append({"t": roll_better(r.call(20 + q), kind), "stars": 2 + int(r.call(22 + q) * 1.99)})
 	return {"x": x, "y": null, "kind": kind, "parts": parts, "mats": mats}
 
 var tree_next_x := 20.0

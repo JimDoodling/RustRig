@@ -77,7 +77,7 @@ static func make(wrecks, x: float, state: String, src: String, cond: float = 0.6
 	for k in int(LootTable.src(row, "trunk_parts", 1.0)):
 		trunk.append({"t": Wrecks.roll_part(x, Wrecks.h1(x + k, 7702), row), "stars": 1 + int(Wrecks.h1(x + k, 7703) * 2.2)})
 	if Wrecks.h1(x, 7704) < LootTable.src(row, "better_chance", 0.0):
-		trunk.append({"t": Wrecks.roll_part(x + LootTable.src(row, "better_km", 3.0) * 1000.0, Wrecks.h1(x, 7705), row), "stars": 2})
+		trunk.append({"t": Wrecks.roll_better(Wrecks.h1(x, 7705), row), "stars": 2})
 	w["trunk"] = trunk
 	_restock(w)
 	if state == "burning":

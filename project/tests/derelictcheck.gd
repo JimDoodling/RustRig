@@ -24,11 +24,25 @@ func _process(_d: float) -> bool:
 		main.dev_teleport(400.0)
 	if f == 60:
 		LootTable.reload()
-		_check(int(LootTable.counts().tiers) >= 6 and is_equal_approx(LootTable.tier_from_m(3), 5000.0), "the tier sheet is read (tier 3 from %.0f m)" % LootTable.tier_from_m(3))
+		_check(int(LootTable.counts().tiers) >= 6 and LootTable.tier_weight(1) > LootTable.tier_weight(6), "the tier sheet is read (tier 1 weighs %.1f, tier 6 %.1f)" % [LootTable.tier_weight(1), LootTable.tier_weight(6)])
 		_check(LootTable.src("raider", "abandon", -1.0) > 0.0 and LootTable.src("derelict", "spawn_chance", -1.0) > 0.0, "the sources sheet is read")
 		_check(int(LootTable.counts().parts) > 100, "the parts sheet is read (%d parts)" % int(LootTable.counts().parts))
-		var t: String = Wrecks.roll_part(100.0, 0.5, "raider")
-		_check(LootTable.part_tier(t, 1) <= 1, "near the start a find is tier 1 (%s)" % t)
+		# loot doesn't depend on distance: any tier can drop at the start, the better ones rarely; a better find
+		# (the rarest of a few rolls) runs to higher tiers than a plain one
+		var tier_n := {}
+		var plain := 0.0
+		var better := 0.0
+		for k in 600:
+			var u := Wrecks.h1(float(k), 4242)
+			var a: String = Wrecks.roll_part(100.0, u, "raider")
+			var ta: int = LootTable.part_tier(a, int(Parts.def(a).get("tier", 1)))
+			tier_n[ta] = int(tier_n.get(ta, 0)) + 1
+			plain += ta
+			var b: String = Wrecks.roll_better(u, "raider")
+			better += LootTable.part_tier(b, int(Parts.def(b).get("tier", 1)))
+		_check(tier_n.size() >= 4 and int(tier_n.get(1, 0)) > int(tier_n.get(3, 0)) and int(tier_n.get(3, 0)) > int(tier_n.get(5, 0)), "every tier can drop near the start, rarer the better (%s)" % tier_n)
+		_check(Wrecks.roll_part(100.0, 0.37, "raider") == Wrecks.roll_part(25000.0, 0.37, "raider"), "where along the road doesn't change the roll")
+		_check(better > plain * 1.15, "a better find runs to higher tiers (mean %.2f vs %.2f)" % [better / 600.0, plain / 600.0])
 		# a raider buggy dropped right on the rig: they don't collide, so the rig isn't thrown about
 		var st: Dictionary = main.sim.vehicle_state()
 		x0 = st.pos.x

@@ -116,6 +116,20 @@ static func weld_touch(a: String, b: String) -> float:
 	var sb: Vector2 = weld_size(b)
 	return (maxf(sa.x, sa.y) + maxf(sb.x, sb.y)) * 0.5 + 0.6
 
+## the part's painted art is signed off in the Asset Studio (or it has none): an unticked part doesn't drop as loot and
+## isn't offered in the build menu (its art loads blank in the game)
+static func art_signed(t: String) -> bool:
+	var st: Dictionary = def(t).get("stats", {})
+	for k in ["art"]:
+		if st.has(k) and not Signoff.signed(String(st[k])):
+			return false
+	var g = st.get("gun_rig", null)
+	if g is Dictionary:
+		for k in ["art_mount", "art_gun", "art_hub"]:
+			if g.has(k) and not Signoff.signed(String(g[k])):
+				return false
+	return true
+
 static func weld_only(t: String) -> bool:
 	var st: Dictionary = def(t).get("stats", {})
 	return st.get("weld_only", false) or st.get("body_panel", false)
