@@ -7,6 +7,17 @@ extends Node2D
 var main = null
 const INK := Color("1a110b")
 
+## the heavy-duty automatic bolted to the back of every engine on a tube frame (Blender: art_source/v8_engine,
+## build_trans.py and trans_sprite.py). Its box and output yoke are in the engine sprite's own pixels (128 = the
+## engine's width), from the renders that line its bellhousing up with each modelled big-block; any other engine
+## takes the big-block's fit.
+const TRANS_TEX := preload("res://art/parts/trans_th400.png")
+const TRANS_FIT := {
+	"eng_bbv8_74": {"box": [-122.71, 52.91, 150.93, 78.61], "yoke": [-122.71, 96.25]},
+	"eng_blown_bbv8_74": {"box": [-96.05, 63.46, 129.08, 66.91], "yoke": [-96.05, 100.37]},
+}
+const ENGINE_PX := 128.0
+
 func _process(_dt: float) -> void:
 	queue_redraw()
 
@@ -18,11 +29,43 @@ func _draw() -> void:
 	if st.is_empty():
 		return
 	if not f.get("tubes", []).is_empty():
+		_draw_transmissions(st)
 		draw_set_transform(Vector2(st.get("pos", Vector2.ZERO)), float(st.get("angle", 0.0)), Vector2.ONE)
 		draw_tubes(self, f)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_draw_driveline(st, f)
 	_draw_suspension(st, f)   # the arms and coilovers outboard of the cage, inboard of the tyres
+
+static func _trans_fit(t: String) -> Dictionary:
+	return TRANS_FIT.get(t, TRANS_FIT.eng_bbv8_74)
+
+## where an engine weld's transmission output yoke is, rig-local metres
+static func trans_yoke(wd: Dictionary) -> Vector2:
+	var sz: Vector2 = Parts.weld_size(String(wd.t)) * Parts.PG
+	var y: Array = _trans_fit(String(wd.t)).yoke
+	var l := Vector2((-0.5 + float(y[0]) / ENGINE_PX) * sz.x, (0.5 - float(y[1]) / ENGINE_PX) * sz.y)
+	if wd.get("flip", false):
+		l.x = -l.x
+	return Parts.mount_center(wd) + l.rotated(deg_to_rad(float(wd.get("a", 0.0))))
+
+## each engine's transmission, bolted to its bellhousing face, behind the cage tubes
+func _draw_transmissions(st: Dictionary) -> void:
+	var pos: Vector2 = st.get("pos", Vector2.ZERO)
+	var ang: float = float(st.get("angle", 0.0))
+	for wd in main.welds:
+		if not FrameRig.is_engine(String(wd.t)):
+			continue
+		var sz: Vector2 = Parts.weld_size(String(wd.t)) * Parts.PG
+		var b: Array = _trans_fit(String(wd.t)).box
+		var c: Vector2 = Parts.mount_center(wd)
+		draw_set_transform_matrix(Transform2D(ang + deg_to_rad(float(wd.get("a", 0.0))), Vector2(-1.0 if wd.get("flip", false) else 1.0, 1.0), 0.0, pos + c.rotated(ang)))
+		var x0 := (-0.5 + float(b[0]) / ENGINE_PX) * sz.x
+		var top := (0.5 - float(b[1]) / ENGINE_PX) * sz.y
+		var w := float(b[2]) / ENGINE_PX * sz.x
+		var h := float(b[3]) / ENGINE_PX * sz.y
+		# (the way the rig view draws its art: a negative height stands the texture the right way up in y-up metres)
+		draw_texture_rect(TRANS_TEX, Rect2(Vector2(x0, top - h), Vector2(w, -h)), false)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 ## the frame onto ci, already in rig-local metres: an inked outline, the tube, a light strip along its top (round
 ## stock catching the light), and a weld gusset at every point
@@ -108,7 +151,7 @@ static func draw_shock(ci: CanvasItem, low: Vector2, top: Vector2, cd: Dictionar
 
 ## the driveline, built like the real thing: each run is a turning steel prop shaft (its seam and balance weight roll
 ## round as it spins, so you can see it turn), with a turning U-joint (two yokes and the spider cross) at every bend,
-## a gearbox's bell housing and tailshaft at the engine, a chain-case transfer case where a run branches, and a diff
+## the transmission's output yoke at the engine end, a chain-case transfer case where a run branches, and a diff
 ## pumpkin with its pinion snout at the hub. Everything that spins turns with the wheel it drives (times the axle
 ## ratio); the last shaft follows the hub up and down. Runs whose engine doesn't reach every wheel are drawn rusty.
 const AXLE_RATIO := 4.1
@@ -162,13 +205,16 @@ func _draw_driveline(st: Dictionary, f: Dictionary) -> void:
 		var wk := FrameRig.wheel_hub_at(main.welds, pts[-1])
 		if hub_now.has(wk):
 			wpts[-1] = hub_now[wk][0]
-		var from_engine: bool = not bool(runs[i].get("branch", false)) and FrameRig.engine_at(main.welds, pts[0]) >= 0
+		var ek: int = -1 if bool(runs[i].get("branch", false)) else FrameRig.engine_at(main.welds, pts[0])
+		var from_engine: bool = ek >= 0
+		if from_engine:
+			wpts[0] = pos + trans_yoke(main.welds[ek]).rotated(ang)   # the shaft comes off the transmission's tail
 		# the shaft ends stop short of the cases and joints they go into
 		for k in range(1, wpts.size()):
 			var a: Vector2 = wpts[k - 1]
 			var b: Vector2 = wpts[k]
 			var u: Vector2 = (b - a).normalized()
-			var a_in := 0.07 if k > 1 else (0.42 if from_engine else 0.12)
+			var a_in := 0.07 if k > 1 else (0.03 if from_engine else 0.12)
 			var b_in := 0.07 if k < wpts.size() - 1 else 0.2
 			if a.distance_to(b) > a_in + b_in + 0.05:
 				_shaft(a + u * a_in, b - u * b_in, ph + float(k) * 0.9, steel, k == 1 and from_engine)
@@ -177,7 +223,7 @@ func _draw_driveline(st: Dictionary, f: Dictionary) -> void:
 		_diff(wpts[-1], (Vector2(wpts[-2]) - Vector2(wpts[-1])).normalized(), ph, live)
 		var u0: Vector2 = (Vector2(wpts[1]) - Vector2(wpts[0])).normalized()
 		if from_engine:
-			_gearbox(wpts[0], u0, ph, live)
+			_flange(wpts[0] + u0 * 0.02, u0, ph, steel)
 		elif bool(runs[i].get("branch", false)):
 			_tcase(wpts[0], u0, ph, live)
 
@@ -250,24 +296,6 @@ func _flange(p: Vector2, u: Vector2, ph: float, steel: Color, r := 0.055) -> voi
 		var a := ph + float(k) * TAU / 3.0
 		if cos(a) > 0.0:   # the bolts on the near face
 			draw_circle(p + n * r * 0.7 * sin(a), 0.01, INK)
-
-## the gearbox on the engine's back: a ribbed bell housing tapering to the tailshaft, and the output flange turning
-func _gearbox(p: Vector2, u: Vector2, ph: float, live: bool) -> void:
-	var n := Vector2(-u.y, u.x)
-	var cast := Color("5b6063") if live else Color("5a4a40")
-	var bell := PackedVector2Array([p - n * 0.16, p + n * 0.16, p + u * 0.2 + n * 0.09, p + u * 0.34 + n * 0.05,
-		p + u * 0.34 - n * 0.05, p + u * 0.2 - n * 0.09])
-	draw_colored_polygon(bell, INK)
-	var inner := PackedVector2Array()
-	var c := (p + u * 0.17)
-	for q in bell:
-		inner.append(c + (q - c) * 0.84)
-	draw_colored_polygon(inner, cast)
-	for t: float in [0.07, 0.13, 0.19]:   # cast ribs
-		var w := 0.15 - t * 0.35
-		draw_line(p + u * t - n * w, p + u * t + n * w, cast.darkened(0.3), 0.012)
-	draw_line(p + u * 0.04 + n * 0.1, p + u * 0.24 + n * 0.06, cast.lightened(0.3), 0.012)
-	_flange(p + u * 0.37, u, ph, cast.lightened(0.15))
 
 ## a transfer case where a run branches: a chain case standing across the shaft (input on top, output below), the
 ## branch's output flange turning
