@@ -1,0 +1,100 @@
+// Soils and a rig for the native tests. The soils are the published Bekker values the game data also uses
+// (Wong, Theory of Ground Vehicles, table of terrain values); the rig is a plain two-axle buggy.
+#pragma once
+#include "../src/world/sim.h"
+
+#include <cmath>
+
+namespace fixtures {
+
+inline std::vector<rr::SoilMaterial> soils() {
+	std::vector<rr::SoilMaterial> out(4);
+	rr::SoilMaterial &rock = out[0];
+	rock.id = "rock";
+	rock.rigid = true;
+	rock.rubber_mu = 0.85;
+	rr::SoilMaterial &sand = out[1];
+	sand.id = "dry_sand";
+	sand.n = 1.1;
+	sand.kc = 0.99e3;
+	sand.kphi = 1528.43e3;
+	sand.cohesion = 1.04e3;
+	sand.tan_phi = std::tan(28.0 * M_PI / 180.0);
+	sand.shear_k = 0.025;
+	sand.rubber_mu = 0.9;
+	sand.repose_tan = std::tan(33.0 * M_PI / 180.0);
+	sand.tread_fill = 0.5;
+	rr::SoilMaterial &hard = out[2];
+	hard.id = "lean_clay_22";
+	hard.n = 0.2;
+	hard.kc = 16.43e3;
+	hard.kphi = 1724.69e3;
+	hard.cohesion = 68.95e3;
+	hard.tan_phi = std::tan(20.0 * M_PI / 180.0);
+	hard.shear_k = 0.006;
+	hard.rubber_mu = 0.75;
+	hard.repose_tan = std::tan(75.0 * M_PI / 180.0);
+	hard.tread_fill = 0.02;
+	rr::SoilMaterial &mud = out[3];
+	mud.id = "heavy_clay_40";
+	mud.n = 0.11;
+	mud.kc = 1.84e3;
+	mud.kphi = 103.27e3;
+	mud.cohesion = 20.69e3;
+	mud.tan_phi = std::tan(6.0 * M_PI / 180.0);
+	mud.shear_k = 0.01;
+	mud.rubber_mu = 0.35;
+	mud.repose_tan = std::tan(45.0 * M_PI / 180.0);
+	mud.tread_fill = 0.3;
+	return out;
+}
+
+// Flat or sloping ground of one soil from column lo to hi. slope is rise over run.
+inline void fill(rr::Ground &g, int chunk_lo, int chunk_hi, uint8_t material, double slope = 0.0) {
+	for (int c = chunk_lo; c <= chunk_hi; c++) {
+		std::vector<rr::Column> cols(rr::kChunkColumns);
+		for (int k = 0; k < rr::kChunkColumns; k++) {
+			const double x = (double(c) * rr::kChunkColumns + k) * rr::kColumnWidth;
+			cols[k].top = slope * x;
+			cols[k].count = 1;
+			cols[k].layers[0] = { material, 0.0f, 0.0f };
+		}
+		g.set_chunk(c, cols);
+	}
+}
+
+inline rr::RigSpec buggy() {
+	rr::RigSpec r;
+	// a simple ladder of tubes, 3.6 m long
+	r.tubes.push_back({ { -1.9, 0.0 }, { 1.9, 0.0 }, 0.022, 6.0 });
+	r.tubes.push_back({ { -1.9, 0.6 }, { 1.9, 0.6 }, 0.022, 6.0 });
+	r.tubes.push_back({ { -1.9, 0.0 }, { -1.9, 0.6 }, 0.022, 6.0 });
+	r.tubes.push_back({ { 1.9, 0.0 }, { 1.9, 0.6 }, 0.022, 6.0 });
+	r.masses.push_back({ { -0.9, 0.35 }, 400.0, 40.0 }); // engine and gearbox
+	r.masses.push_back({ { 0.3, 0.3 }, 400.0, 60.0 });   // crew, tank, body
+	for (int k = 0; k < 2; k++) {
+		const double s = k == 0 ? -1.0 : 1.0; // rear, front
+		rr::StationSpec st;
+		st.hub = { s * 1.5, -0.45 };
+		st.arm_pivot = { s * 0.6, -0.1 };
+		st.shock_top = { s * 1.35, 0.6 };
+		st.shock_on_arm = 0.8;
+		st.handbrake = k == 0;
+		st.coilover.free_length = 1.1;
+		st.coilover.max_length = 1.05;
+		st.coilover.min_length = 0.65;
+		st.coilover.spring_rate = 25e3;
+		r.stations.push_back(st);
+	}
+	rr::DrivelineSpec &d = r.driveline;
+	d.engine.torque.points = { { 80, 540 }, { 157, 600 }, { 209, 640 }, { 262, 665 }, { 314, 678 }, { 366, 678 }, { 419, 650 }, { 471, 600 }, { 524, 530 }, { 576, 440 } };
+	d.converter.capacity.points = { { 0.0, 8.0 }, { 0.4, 8.3 }, { 0.6, 8.8 }, { 0.8, 10.4 }, { 0.9, 13.2 } };
+	d.converter.torque_ratio.points = { { 0.0, 2.1 }, { 0.4, 1.6 }, { 0.6, 1.35 }, { 0.8, 1.1 }, { 0.9, 1.0 } };
+	d.gearbox.upshift.points = { { 0.0, 190 }, { 1.0, 480 } };
+	d.gearbox.downshift.points = { { 0.0, 120 }, { 1.0, 330 } };
+	d.axles.resize(2);
+	d.axles[1].part_time = true;
+	return r;
+}
+
+} // namespace fixtures

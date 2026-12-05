@@ -34,3 +34,12 @@ __pycache__/
 # MSVC import libraries written beside the sim core DLL (not needed to run)
 project/bin/*.exp
 project/bin/*.lib
+
+# the rebuild (rebuild/): build outputs and Godot's import cache
+rebuild/core/build/
+rebuild/game/.godot/
+rebuild/game/bin/*.so
+rebuild/game/bin/*.dll
+rebuild/game/bin/*.exp
+rebuild/game/bin/*.lib
+rebuild/export/

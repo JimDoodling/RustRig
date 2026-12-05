@@ -1,0 +1,242 @@
+#include "ground.h"
+
+#include <algorithm>
+
+namespace rr {
+
+namespace {
+const double kLooseSink = 0.005;  // m: a top layer pressed less than this still counts as loose
+const double kGone = 1e-5;        // m: a layer thinner than this is gone
+const double kSlumpSpeed = 0.5;   // m/s: how fast a failing face can drop
+const int kSlumpIdleSteps = 30;   // steps with nothing moving before a stretch is left alone
+const int64_t kJoinGap = 16;      // columns: disturbed stretches this close are handled as one
+
+// The raw edits. They change one column and nothing else.
+double press_raw(Column &c, double dh) {
+	if (c.count == 0 || dh <= 0.0) return 0.0;
+	Layer &l = c.layers[0];
+	double take = dh;
+	if (c.count > 1) take = std::min(dh, double(l.thickness));
+	c.top -= take;
+	l.sink += float(take);
+	if (c.count > 1) {
+		l.thickness -= float(take);
+		if (l.thickness < kGone) {
+			for (int k = 1; k < c.count; k++) c.layers[k - 1] = c.layers[k];
+			c.count--;
+		}
+	}
+	return take;
+}
+
+double lower_raw(Column &c, double dh, const std::vector<SoilMaterial> &soils, std::vector<Removed> *out) {
+	double left = dh;
+	while (left > 0.0 && c.count > 0) {
+		Layer &l = c.layers[0];
+		if (soils[l.material].rigid) break;
+		double take = left;
+		if (c.count > 1) take = std::min(left, double(l.thickness));
+		c.top -= take;
+		left -= take;
+		if (out && take > 0.0) out->push_back({ l.material, take });
+		if (c.count > 1) {
+			l.thickness -= float(take);
+			if (l.thickness < kGone) {
+				for (int k = 1; k < c.count; k++) c.layers[k - 1] = c.layers[k];
+				c.count--;
+			}
+		}
+	}
+	return dh - left;
+}
+
+void deposit_raw(Column &c, uint8_t material, double dh) {
+	if (dh <= 0.0 || c.count == 0) return;
+	Layer &l = c.layers[0];
+	if (l.material == material && l.sink < kLooseSink) {
+		if (c.count > 1) l.thickness += float(dh);
+		c.top += dh;
+		return;
+	}
+	if (c.count == kMaxLayers) {
+		// No room for another layer: the two on top become one, as the thicker of them.
+		Layer &a = c.layers[0], &b = c.layers[1];
+		Layer merged = a.thickness >= b.thickness ? a : b;
+		merged.thickness = a.thickness + b.thickness;
+		c.layers[1] = merged;
+		for (int k = 1; k < c.count; k++) c.layers[k - 1] = c.layers[k];
+		c.count--;
+	}
+	for (int k = c.count; k > 0; k--) c.layers[k] = c.layers[k - 1];
+	c.layers[0] = { material, float(dh), 0.0f };
+	c.count++;
+	c.top += dh;
+}
+} // namespace
+
+void Ground::set_chunk(int chunk, const std::vector<Column> &columns) {
+	Chunk &c = chunks_[chunk];
+	c.columns = columns;
+	c.columns.resize(kChunkColumns);
+	c.version++;
+	c.changed = true;
+}
+
+void Ground::drop_chunk(int chunk) {
+	chunks_.erase(chunk);
+	const int64_t lo = int64_t(chunk) * kChunkColumns, hi = lo + kChunkColumns - 1;
+	active_.erase(std::remove_if(active_.begin(), active_.end(), [&](const Active &a) { return a.hi >= lo && a.lo <= hi; }), active_.end());
+}
+
+const Column *Ground::chunk_columns(int chunk) const {
+	auto it = chunks_.find(chunk);
+	return it == chunks_.end() ? nullptr : it->second.columns.data();
+}
+
+uint32_t Ground::chunk_version(int chunk) const {
+	auto it = chunks_.find(chunk);
+	return it == chunks_.end() ? 0 : it->second.version;
+}
+
+std::vector<int> Ground::take_changed() {
+	std::vector<int> out;
+	for (auto &kv : chunks_) {
+		if (kv.second.changed) {
+			out.push_back(kv.first);
+			kv.second.changed = false;
+		}
+	}
+	std::sort(out.begin(), out.end());
+	return out;
+}
+
+Column *Ground::at(int64_t column) {
+	const int ci = chunk_of(column);
+	auto it = chunks_.find(ci);
+	if (it == chunks_.end()) return nullptr;
+	return &it->second.columns[size_t(column - int64_t(ci) * kChunkColumns)];
+}
+
+const Column *Ground::at(int64_t column) const {
+	return const_cast<Ground *>(this)->at(column);
+}
+
+bool Ground::height(double x, double &out) const {
+	const int64_t i = column_at(x);
+	const Column *a = at(i), *b = at(i + 1);
+	if (!a || !b) return false;
+	const double t = x / kColumnWidth - double(i);
+	out = a->top + (b->top - a->top) * t;
+	return true;
+}
+
+uint8_t Ground::top_material(int64_t column) const {
+	const Column *c = at(column);
+	return c && c->count > 0 ? c->layers[0].material : 0;
+}
+
+void Ground::touch(int64_t column) {
+	auto it = chunks_.find(chunk_of(column));
+	if (it != chunks_.end()) {
+		it->second.version++;
+		it->second.changed = true;
+	}
+	for (Active &a : active_) {
+		if (column >= a.lo - kJoinGap && column <= a.hi + kJoinGap) {
+			a.lo = std::min(a.lo, column);
+			a.hi = std::max(a.hi, column);
+			a.idle = 0;
+			return;
+		}
+	}
+	active_.push_back({ column, column, 0 });
+}
+
+double Ground::press(int64_t column, double dh) {
+	Column *c = at(column);
+	if (!c) return 0.0;
+	const double done = press_raw(*c, dh);
+	if (done > 0.0) touch(column);
+	return done;
+}
+
+double Ground::lower(int64_t column, double dh, std::vector<Removed> *out) {
+	Column *c = at(column);
+	if (!c) return 0.0;
+	const double done = lower_raw(*c, dh, soils_, out);
+	if (done > 0.0) touch(column);
+	return done;
+}
+
+void Ground::deposit(int64_t column, uint8_t material, double dh) {
+	Column *c = at(column);
+	if (!c || dh <= 0.0) return;
+	deposit_raw(*c, material, dh);
+	touch(column);
+}
+
+void Ground::slump(double dt) {
+	if (active_.empty()) return;
+	const double max_move = kSlumpSpeed * dt;
+	std::vector<Removed> moved_soil;
+	sweep_right_ = !sweep_right_;
+
+	for (Active &a : active_) {
+		bool moved = false;
+		const int64_t lo = a.lo - 2, hi = a.hi + 1;
+		for (int64_t s = 0; s <= hi - lo; s++) {
+			const int64_t i = sweep_right_ ? lo + s : hi - s;
+			Column *p = at(i), *q = at(i + 1);
+			if (!p || !q || p->count == 0 || q->count == 0) continue;
+			const double diff = p->top - q->top;
+			Column *from = diff > 0.0 ? p : q, *to = diff > 0.0 ? q : p;
+			const SoilMaterial &m = soils_[from->layers[0].material];
+			if (m.rigid) continue;
+			const double excess = std::fabs(diff) - kColumnWidth * m.repose_tan;
+			if (excess <= 1e-4) continue;
+			moved_soil.clear();
+			lower_raw(*from, std::min(0.25 * excess, max_move), soils_, &moved_soil);
+			for (const Removed &r : moved_soil) deposit_raw(*to, r.material, r.height);
+			if (!moved_soil.empty()) {
+				moved = true;
+				for (int64_t k : { i, i + 1 }) {
+					auto it = chunks_.find(chunk_of(k));
+					if (it != chunks_.end()) {
+						it->second.version++;
+						it->second.changed = true;
+					}
+				}
+			}
+		}
+		if (moved) {
+			a.lo -= 2;
+			a.hi += 2;
+			a.idle = 0;
+		} else {
+			a.idle++;
+		}
+	}
+
+	// Drop the stretches that have come to rest, and join the ones that have grown into each other.
+	active_.erase(std::remove_if(active_.begin(), active_.end(), [](const Active &a) { return a.idle > kSlumpIdleSteps; }), active_.end());
+	std::sort(active_.begin(), active_.end(), [](const Active &x, const Active &y) { return x.lo < y.lo; });
+	std::vector<Active> joined;
+	for (const Active &a : active_) {
+		if (!joined.empty() && a.lo <= joined.back().hi + kJoinGap) {
+			joined.back().hi = std::max(joined.back().hi, a.hi);
+			joined.back().idle = std::min(joined.back().idle, a.idle);
+		} else {
+			joined.push_back(a);
+		}
+	}
+	active_.swap(joined);
+}
+
+double Ground::water_level(double x) const {
+	double level = -1e9;
+	for (const Water &w : water_)
+		if (x >= w.x0 && x <= w.x1) level = std::max(level, w.level);
+	return level;
+}
+
+} // namespace rr

@@ -1,0 +1,61 @@
+// A rig in the physics world: the frame as one rigid body, each wheel station as a swinging arm and a wheel,
+// held up by coilovers and driven through the driveline. Box2D carries the bodies and hinges; the springs,
+// the tyres and the drive torque are forces worked out here and handed to it every step.
+#pragma once
+#include "rig_spec.h"
+
+#include "box2d/box2d.h"
+
+namespace rr {
+
+struct RigControls {
+	DriveControls drive;
+	double brake = 0.0;     // 0..1 on every station's brakes
+	bool handbrake = false; // full brake on the stations that have one
+};
+
+class Rig {
+public:
+	struct Station {
+		b2BodyId arm = b2_nullBodyId, wheel = b2_nullBodyId;
+		b2JointId axle = b2_nullJointId;
+		Vec2 shock_on_arm;       // the coilover's bottom eye, in the arm's frame
+		TyreState tyre_state;
+		TyreForces tyre;         // last step's tyre forces
+		double shock_length = 0.0;
+		double shock_force = 0.0; // N, pushing its eyes apart
+		double drive_torque = 0.0; // N m on the wheels, forward positive
+		double wheel_speed = 0.0;  // rad/s on the hub, forward positive
+		double submerged = 0.0;    // 0..1 of the wheel's height under water
+	};
+
+	void build(b2WorldId world, const RigSpec &spec, double x, double y);
+	void destroy();
+	bool exists() const { return B2_IS_NON_NULL(chassis_); }
+
+	// Work out every force on the rig for one physics step of dt and apply it. Call just before the world steps.
+	void apply_forces(Ground &ground, double dt);
+
+	const RigSpec &spec() const { return spec_; }
+	b2BodyId chassis() const { return chassis_; }
+	const std::vector<Station> &stations() const { return stations_; }
+	double mass() const { return mass_; }          // kg, everything
+	Vec2 centre_of_mass() const { return com_; }   // of the frame and what is bolted to it, rig frame
+	double forward_speed() const;                  // m/s along the rig's own nose
+
+	RigControls controls;
+	Driveline driveline;
+
+private:
+	RigSpec spec_;
+	b2BodyId chassis_ = b2_nullBodyId;
+	std::vector<Station> stations_;
+	std::vector<double> wheel_speeds_, torques_;
+	double mass_ = 0.0;
+	Vec2 com_;
+};
+
+// Collision groups: the ground stops the frame and the arms. Wheels meet the ground through the tyre model.
+constexpr uint64_t kGroundBit = 1, kFrameBit = 2, kWheelBit = 4;
+
+} // namespace rr

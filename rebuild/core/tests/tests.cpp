@@ -1,0 +1,329 @@
+// Native physics tests. Each test builds a small world, runs it and checks a physical fact.
+#include "fixtures.h"
+
+#include <cstdio>
+#include <cstring>
+#include <functional>
+#include <string>
+
+using namespace rr;
+
+static int g_failed = 0;
+static bool g_verbose = false;
+#define CHECK(cond, ...)                                  \
+	do {                                                  \
+		if (!(cond)) {                                    \
+			g_failed++;                                   \
+			std::printf("    FAIL %s:%d  %s\n      ", __FILE__, __LINE__, #cond); \
+			std::printf(__VA_ARGS__);                     \
+			std::printf("\n");                            \
+		}                                                 \
+	} while (0)
+#define NOTE(...)            \
+	do {                     \
+		if (g_verbose) {     \
+			std::printf("    "); \
+			std::printf(__VA_ARGS__); \
+			std::printf("\n"); \
+		}                    \
+	} while (0)
+
+static double chassis_x(const Sim &s) { return double(b2Body_GetPosition(s.rig.chassis()).x); }
+static double chassis_y(const Sim &s) { return double(b2Body_GetPosition(s.rig.chassis()).y); }
+static double chassis_angle(const Sim &s) { return b2Rot_GetAngle(b2Body_GetRotation(s.rig.chassis())); }
+static double total_load(const Sim &s) {
+	double n = 0.0;
+	for (const auto &st : s.rig.stations()) n += st.tyre.fy;
+	return n;
+}
+
+// ---------------------------------------------------------------- soil
+static void test_soil_bookkeeping() {
+	Ground g;
+	g.set_materials(fixtures::soils());
+	fixtures::fill(g, 0, 0, 2);
+	g.deposit(10, 1, 0.2); // 20 cm of loose sand on hardpack
+	CHECK(std::fabs(g.at(10)->top - 0.2) < 1e-9, "top %.4f", g.at(10)->top);
+	CHECK(g.at(10)->count == 2 && g.top_material(10) == 1, "layers %d", g.at(10)->count);
+	g.press(10, 0.05);
+	CHECK(std::fabs(g.at(10)->top - 0.15) < 1e-6 && std::fabs(g.at(10)->layers[0].sink - 0.05) < 1e-6, "pressed top %.4f sink %.4f", g.at(10)->top, g.at(10)->layers[0].sink);
+	std::vector<Removed> out;
+	const double took = g.lower(10, 0.5, &out);
+	CHECK(std::fabs(took - 0.5) < 1e-6 && out.size() == 2, "took %.4f in %zu pieces", took, out.size());
+	CHECK(g.at(10)->count == 1 && g.top_material(10) == 2, "sand should be gone");
+	// rock does not come off
+	Ground r;
+	r.set_materials(fixtures::soils());
+	fixtures::fill(r, 0, 0, 0);
+	CHECK(r.lower(5, 0.1, nullptr) == 0.0, "rock was dug");
+}
+
+static void test_pile_slumps_to_repose() {
+	Ground g;
+	g.set_materials(fixtures::soils());
+	fixtures::fill(g, 0, 0, 0);
+	for (int i = 95; i <= 105; i++) g.deposit(i, 1, 1.0); // a 1 m block of sand on rock
+	double before = 0.0;
+	for (int i = 0; i < kChunkColumns; i++) before += g.at(i)->top;
+	for (int k = 0; k < 120 * 20; k++) g.slump(kStep);
+	double after = 0.0, steepest = 0.0, peak = 0.0;
+	for (int i = 0; i < kChunkColumns; i++) {
+		after += g.at(i)->top;
+		peak = std::max(peak, g.at(i)->top);
+		if (i > 0) steepest = std::max(steepest, std::fabs(g.at(i)->top - g.at(i - 1)->top) / kColumnWidth);
+	}
+	NOTE("pile: peak %.3f m, steepest face %.1f deg", peak, std::atan(steepest) * 180 / M_PI);
+	CHECK(std::fabs(after - before) < 1e-6, "sand was lost or made: %.6f -> %.6f", before, after);
+	CHECK(std::atan(steepest) * 180 / M_PI < 34.0, "face still at %.1f deg", std::atan(steepest) * 180 / M_PI);
+	CHECK(peak < 0.75 && peak > 0.3, "peak %.3f", peak);
+}
+
+// ---------------------------------------------------------------- tyre
+// Hold a wheel at a height over the ground for a moment and return the vertical force on it.
+static double tyre_force_at(Ground &g, const TyreSpec &t, double y, TyreState &st) {
+	WheelMotion w;
+	w.x = 6.4;
+	w.y = y;
+	TyreForces f;
+	for (int k = 0; k < 400; k++) f = tyre_step(g, t, st, w, kStep / kSubsteps);
+	return f.fy;
+}
+
+static void test_tyre_stiffness_on_rock() {
+	Ground g;
+	g.set_materials(fixtures::soils());
+	fixtures::fill(g, 0, 0, 0);
+	TyreSpec t;
+	t.count = 1;
+	// find the deflection that carries the rated load, then the slope there
+	double lo = 0.0, hi = 0.1;
+	for (int k = 0; k < 40; k++) {
+		TyreState st;
+		const double mid = 0.5 * (lo + hi);
+		if (tyre_force_at(g, t, t.radius - mid, st) < t.rated_load) lo = mid; else hi = mid;
+	}
+	TyreState a, b;
+	const double k = (tyre_force_at(g, t, t.radius - hi - 0.0005, a) - tyre_force_at(g, t, t.radius - hi + 0.0005, b)) / 0.001;
+	NOTE("rated load at %.1f mm deflection, stiffness %.0f N/m (spec %.0f)", hi * 1000, k, t.vertical_stiffness);
+	CHECK(std::fabs(k - t.vertical_stiffness) / t.vertical_stiffness < 0.05, "stiffness %.0f vs %.0f", k, t.vertical_stiffness);
+}
+
+static void test_tyre_sinks_in_sand_and_less_the_second_time() {
+	Ground g;
+	g.set_materials(fixtures::soils());
+	fixtures::fill(g, 0, 0, 1);
+	TyreSpec t;
+	t.count = 1;
+	// lower the wheel until the sand carries 3.7 kN
+	double lo = 0.0, hi = 0.4, sink = 0.0;
+	for (int k = 0; k < 30; k++) {
+		Ground trial = g;
+		TyreState st;
+		const double mid = 0.5 * (lo + hi);
+		if (tyre_force_at(trial, t, t.radius - mid, st) < 3700.0) lo = mid; else hi = mid;
+		sink = -trial.at(128)->top;
+	}
+	NOTE("3.7 kN on dry sand: axle drops %.1f mm, rut %.1f mm deep", hi * 1000, sink * 1000);
+	CHECK(sink > 0.01 && sink < 0.12, "rut %.3f m", sink);
+	// the same load again in the same rut goes no deeper
+	TyreState st;
+	tyre_force_at(g, t, t.radius - hi, st);
+	const double first = -g.at(128)->top;
+	tyre_force_at(g, t, t.radius - hi, st);
+	CHECK(std::fabs(-g.at(128)->top - first) < 1e-4, "rut deepened on the second pass: %.4f -> %.4f", first, -g.at(128)->top);
+}
+
+// ---------------------------------------------------------------- driveline
+static void test_converter_stall() {
+	const RigSpec r = fixtures::buggy();
+	Driveline d;
+	d.set_spec(r.driveline);
+	DriveControls c;
+	c.throttle = 1.0;
+	c.selector = Selector::Drive;
+	std::vector<double> wheels(2, 0.0), torques;
+	// hold the wheels still at full throttle: the engine settles at the converter's stall speed
+	for (int k = 0; k < 480 * 4; k++) {
+		d.step(c, wheels, kStep / kSubsteps, torques);
+		d.output_speed = 0.0;
+	}
+	const double rpm = d.engine.speed * 60 / (2 * M_PI);
+	NOTE("stall speed %.0f rpm, engine torque %.0f N m", rpm, d.engine.torque_out);
+	CHECK(rpm > 1700 && rpm < 2400, "stall at %.0f rpm", rpm);
+	// in neutral at idle the engine sits at its idle speed
+	Driveline n;
+	n.set_spec(r.driveline);
+	DriveControls idle;
+	for (int k = 0; k < 480 * 5; k++) n.step(idle, wheels, kStep / kSubsteps, torques);
+	CHECK(std::fabs(n.engine.speed - r.driveline.engine.idle) < 4.0, "idle %.1f rad/s", n.engine.speed);
+	CHECK(torques[0] == 0.0 || std::fabs(torques[0]) < 1.0, "torque in neutral %.2f", torques[0]);
+}
+
+// ---------------------------------------------------------------- whole rig
+static void make_world(Sim &s, uint8_t soil, double slope = 0.0, int lo = -8, int hi = 40) {
+	s.ground.set_materials(fixtures::soils());
+	fixtures::fill(s.ground, lo, hi, soil, slope);
+}
+
+static void test_rig_settles_and_carries_its_weight() {
+	Sim s;
+	make_world(s, 0);
+	s.place_rig(fixtures::buggy(), 5.0);
+	s.rig.controls.handbrake = true;
+	s.step_fixed(120 * 4);
+	const b2Vec2 v = b2Body_GetLinearVelocity(s.rig.chassis());
+	const double weight = s.rig.mass() * 9.81;
+	NOTE("at rest: y %.3f, pitch %.2f deg, tyre load %.0f N of %.0f N, shocks %.3f / %.3f m", chassis_y(s), chassis_angle(s) * 180 / M_PI, total_load(s), weight,
+			s.rig.stations()[0].shock_length, s.rig.stations()[1].shock_length);
+	CHECK(std::hypot(v.x, v.y) < 0.01, "still moving at %.4f m/s", std::hypot(v.x, v.y));
+	CHECK(std::fabs(total_load(s) - weight) / weight < 0.01, "tyres carry %.0f N, rig weighs %.0f N", total_load(s), weight);
+	CHECK(std::fabs(chassis_x(s) - 5.0) < 0.02, "crept to %.3f", chassis_x(s));
+}
+
+static void test_rig_holds_on_a_slope_with_the_handbrake() {
+	Sim s;
+	make_world(s, 0, std::tan(15.0 * M_PI / 180.0));
+	s.place_rig(fixtures::buggy(), 5.0);
+	s.rig.controls.brake = 1.0;
+	s.step_fixed(120 * 3);
+	const double x0 = chassis_x(s);
+	s.step_fixed(120 * 6);
+	NOTE("on 15 deg with brakes: moved %.4f m in 6 s", chassis_x(s) - x0);
+	CHECK(std::fabs(chassis_x(s) - x0) < 0.01, "slid %.4f m", chassis_x(s) - x0);
+}
+
+static void test_no_drive_no_motion() {
+	Sim s;
+	make_world(s, 2);
+	s.place_rig(fixtures::buggy(), 5.0);
+	s.rig.controls.drive.throttle = 1.0;
+	s.rig.controls.drive.selector = Selector::Neutral;
+	s.step_fixed(120 * 5);
+	CHECK(std::fabs(chassis_x(s) - 5.0) < 0.05, "moved to %.3f in neutral", chassis_x(s));
+	CHECK(s.rig.driveline.engine.speed > 500.0, "engine should be on its limiter, at %.0f rad/s", s.rig.driveline.engine.speed);
+}
+
+static void test_climbs_30_degrees_of_rock() {
+	Sim s;
+	make_world(s, 0, std::tan(30.0 * M_PI / 180.0), -4, 20);
+	s.place_rig(fixtures::buggy(), 5.0);
+	s.rig.controls.drive.selector = Selector::First;
+	s.rig.controls.drive.low_range = true;
+	s.rig.controls.drive.four_wheel_drive = true;
+	s.rig.controls.drive.throttle = 0.5;
+	s.step_fixed(120 * 8);
+	NOTE("30 deg rock, 4LO, half throttle: climbed %.1f m along, speed %.2f m/s", chassis_x(s) - 5.0, s.rig.forward_speed());
+	CHECK(chassis_x(s) > 12.0, "only reached %.2f", chassis_x(s));
+	// two wheel drive cannot: the front goes light and the rears spin or it stalls on grip
+	Sim t;
+	make_world(t, 0, std::tan(40.0 * M_PI / 180.0), -4, 20);
+	t.place_rig(fixtures::buggy(), 5.0);
+	t.rig.controls.drive.selector = Selector::First;
+	t.rig.controls.drive.low_range = true;
+	t.rig.controls.drive.throttle = 0.5;
+	t.step_fixed(120 * 8);
+	NOTE("40 deg rock: went to %.2f (rubber gives out at %.1f deg)", chassis_x(t), std::atan(0.85) * 180 / M_PI);
+	CHECK(chassis_x(t) < 5.5, "climbed a slope steeper than its tyres can hold: %.2f", chassis_x(t));
+}
+
+static void test_flat_out_on_hardpack() {
+	Sim s;
+	make_world(s, 2, 0.0, -2, 200);
+	s.place_rig(fixtures::buggy(), 5.0);
+	s.rig.controls.drive.selector = Selector::Drive;
+	s.rig.controls.drive.throttle = 1.0;
+	double t60 = -1.0;
+	int top_gear = 0;
+	for (int k = 0; k < 120 * 25 && chassis_x(s) < 2400.0; k++) {
+		s.step_fixed(1);
+		top_gear = std::max(top_gear, s.rig.driveline.gear);
+		if (t60 < 0 && s.rig.forward_speed() > 26.8) t60 = s.time();
+	}
+	NOTE("flat out: 0-97 km/h in %.1f s, %.0f km/h after %.0f s, top gear %d, engine %.0f rpm", t60, s.rig.forward_speed() * 3.6, s.time(), top_gear, s.rig.driveline.engine.speed * 9.549);
+	CHECK(top_gear == 3, "never reached top gear (%d)", top_gear);
+	CHECK(t60 > 3.0 && t60 < 9.0, "0-97 km/h took %.1f s", t60);
+	CHECK(s.rig.forward_speed() > 30.0 && s.rig.forward_speed() < 62.0, "speed %.1f m/s", s.rig.forward_speed());
+}
+
+static void test_wheelspin_digs_in_sand() {
+	// full throttle from rest in two wheel drive: the rear wheels dig holes
+	Sim hard;
+	make_world(hard, 1);
+	hard.place_rig(fixtures::buggy(), 5.0);
+	hard.step_fixed(120 * 2);
+	hard.rig.controls.drive.selector = Selector::First;
+	hard.rig.controls.drive.four_wheel_drive = false;
+	hard.rig.controls.drive.throttle = 1.0;
+	double thrown = 0.0;
+	for (int k = 0; k < 120 * 4; k++) {
+		hard.step_fixed(1);
+		for (const Throw &t : hard.take_throws()) thrown += t.area;
+	}
+	const double dug = hard.rig.stations()[0].tyre.sinkage;
+	NOTE("sand, 2WD flat out 4 s: went %.1f m, rear ruts %.0f mm, threw %.3f m2 of sand", chassis_x(hard) - 5.0, dug * 1000, thrown);
+	CHECK(thrown > 0.02, "threw only %.4f m2", thrown);
+	// a light foot in four wheel drive just drives away
+	Sim soft;
+	make_world(soft, 1);
+	soft.place_rig(fixtures::buggy(), 5.0);
+	soft.step_fixed(120 * 2);
+	soft.rig.controls.drive.selector = Selector::Drive;
+	soft.rig.controls.drive.throttle = 0.25;
+	soft.step_fixed(120 * 6);
+	NOTE("sand, 4WD quarter throttle 6 s: went %.1f m at %.1f m/s, ruts %.0f mm", chassis_x(soft) - 5.0, soft.rig.forward_speed(), soft.rig.stations()[1].tyre.sinkage * 1000);
+	CHECK(chassis_x(soft) - 5.0 > 15.0, "only went %.2f m", chassis_x(soft) - 5.0);
+}
+
+static void test_same_inputs_same_result() {
+	double xs[2], ys[2];
+	for (int run = 0; run < 2; run++) {
+		Sim s;
+		make_world(s, 1);
+		s.place_rig(fixtures::buggy(), 5.0);
+		s.rig.controls.drive.selector = Selector::Drive;
+		for (int k = 0; k < 120 * 6; k++) {
+			s.rig.controls.drive.throttle = (k / 60) % 2 ? 1.0 : 0.3;
+			s.step_fixed(1);
+		}
+		xs[run] = chassis_x(s);
+		ys[run] = s.ground.at(Ground::column_at(xs[run]) - 40)->top;
+	}
+	CHECK(xs[0] == xs[1] && ys[0] == ys[1], "runs differ: %.9f vs %.9f, %.9f vs %.9f", xs[0], xs[1], ys[0], ys[1]);
+}
+
+int main(int argc, char **argv) {
+	struct Test {
+		const char *name;
+		std::function<void()> run;
+	};
+	const Test tests[] = {
+		{ "soil bookkeeping", test_soil_bookkeeping },
+		{ "a pile slumps to its angle of repose", test_pile_slumps_to_repose },
+		{ "tyre stiffness on rock matches its spec", test_tyre_stiffness_on_rock },
+		{ "tyre sinks in sand, and no further on a second pass", test_tyre_sinks_in_sand_and_less_the_second_time },
+		{ "torque converter stall and idle", test_converter_stall },
+		{ "rig settles and carries its weight", test_rig_settles_and_carries_its_weight },
+		{ "rig holds on a slope with the brakes on", test_rig_holds_on_a_slope_with_the_handbrake },
+		{ "no drive, no motion", test_no_drive_no_motion },
+		{ "climbs 30 degrees of rock, not 40", test_climbs_30_degrees_of_rock },
+		{ "flat out on hardpack", test_flat_out_on_hardpack },
+		{ "wheelspin digs in sand, a light foot drives away", test_wheelspin_digs_in_sand },
+		{ "same inputs, same result", test_same_inputs_same_result },
+	};
+	const char *filter = nullptr;
+	for (int k = 1; k < argc; k++) {
+		if (!std::strcmp(argv[k], "-v")) g_verbose = true;
+		else filter = argv[k];
+	}
+	int ran = 0;
+	for (const Test &t : tests) {
+		if (filter && !std::strstr(t.name, filter)) continue;
+		const int before = g_failed;
+		std::printf("%s\n", t.name);
+		t.run();
+		std::printf("  %s\n", g_failed == before ? "ok" : "FAILED");
+		ran++;
+	}
+	std::printf("\n%d tests, %d failed checks\n", ran, g_failed);
+	return g_failed ? 1 : 0;
+}

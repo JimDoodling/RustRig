@@ -1,0 +1,194 @@
+#include "rig.h"
+
+#include <cmath>
+
+namespace rr {
+
+namespace {
+const double kAirDensity = 1.2; // kg/m3
+
+b2Vec2 v2(double x, double y) { return { float(x), float(y) }; }
+b2Pos pos(double x, double y) {
+	b2Pos p;
+	p.x = x;
+	p.y = y;
+	return p;
+}
+} // namespace
+
+void Rig::build(b2WorldId world, const RigSpec &spec, double x, double y) {
+	destroy();
+	spec_ = spec;
+	driveline.set_spec(spec.driveline);
+
+	// ---- the frame: every tube a solid bar, every mounted part a lump at its place ----
+	double m = 0.0, mx = 0.0, my = 0.0;
+	for (const TubeSpec &t : spec.tubes) {
+		const double len = std::hypot(t.b.x - t.a.x, t.b.y - t.a.y), tm = len * t.kg_per_m;
+		m += tm;
+		mx += tm * 0.5 * (t.a.x + t.b.x);
+		my += tm * 0.5 * (t.a.y + t.b.y);
+	}
+	for (const MountedMass &p : spec.masses) {
+		m += p.mass;
+		mx += p.mass * p.at.x;
+		my += p.mass * p.at.y;
+	}
+	com_ = { mx / m, my / m };
+	double inertia = 0.0;
+	for (const TubeSpec &t : spec.tubes) {
+		const double len = std::hypot(t.b.x - t.a.x, t.b.y - t.a.y), tm = len * t.kg_per_m;
+		const double cx = 0.5 * (t.a.x + t.b.x) - com_.x, cy = 0.5 * (t.a.y + t.b.y) - com_.y;
+		inertia += tm * len * len / 12.0 + tm * (cx * cx + cy * cy);
+	}
+	for (const MountedMass &p : spec.masses) {
+		const double cx = p.at.x - com_.x, cy = p.at.y - com_.y;
+		inertia += p.inertia + p.mass * (cx * cx + cy * cy);
+	}
+
+	b2BodyDef bd = b2DefaultBodyDef();
+	bd.type = b2_dynamicBody;
+	bd.position = pos(x, y);
+	bd.enableSleep = false;
+	chassis_ = b2CreateBody(world, &bd);
+	b2ShapeDef frame_shape = b2DefaultShapeDef();
+	frame_shape.density = 0.0f;
+	frame_shape.updateBodyMass = false;
+	frame_shape.material.friction = 0.6f;
+	frame_shape.filter.categoryBits = kFrameBit;
+	frame_shape.filter.maskBits = kGroundBit;
+	for (const TubeSpec &t : spec.tubes) {
+		b2Capsule cap = { v2(t.a.x, t.a.y), v2(t.b.x, t.b.y), float(t.radius) };
+		b2CreateCapsuleShape(chassis_, &frame_shape, &cap);
+	}
+	b2Body_SetMassData(chassis_, { float(m), v2(com_.x, com_.y), float(inertia) });
+	mass_ = m;
+
+	// ---- wheel stations ----
+	b2ShapeDef wheel_shape = b2DefaultShapeDef();
+	wheel_shape.density = 0.0f;
+	wheel_shape.updateBodyMass = false;
+	wheel_shape.filter.categoryBits = kWheelBit;
+	wheel_shape.filter.maskBits = 0; // the tyre model is the wheel's only contact with the ground
+	stations_.clear();
+	for (const StationSpec &s : spec.stations) {
+		Station st;
+		const double ax = s.hub.x - s.arm_pivot.x, ay = s.hub.y - s.arm_pivot.y, arm_len = std::hypot(ax, ay);
+
+		bd.position = pos(x + s.arm_pivot.x, y + s.arm_pivot.y);
+		st.arm = b2CreateBody(world, &bd);
+		b2Capsule arm_cap = { v2(0, 0), v2(ax, ay), 0.03f };
+		b2CreateCapsuleShape(st.arm, &frame_shape, &arm_cap);
+		b2Body_SetMassData(st.arm, { float(s.arm_mass), v2(0.5 * ax, 0.5 * ay), float(s.arm_mass * arm_len * arm_len / 12.0) });
+		st.shock_on_arm = { ax * s.shock_on_arm, ay * s.shock_on_arm };
+
+		bd.position = pos(x + s.hub.x, y + s.hub.y);
+		st.wheel = b2CreateBody(world, &bd);
+		b2Circle disc = { v2(0, 0), float(s.tyre.radius) };
+		b2CreateCircleShape(st.wheel, &wheel_shape, &disc);
+		b2Body_SetMassData(st.wheel, { float(s.tyre.mass * s.tyre.count), v2(0, 0), float(s.tyre.inertia * s.tyre.count) });
+
+		b2RevoluteJointDef pivot = b2DefaultRevoluteJointDef();
+		pivot.base.bodyIdA = chassis_;
+		pivot.base.bodyIdB = st.arm;
+		pivot.base.localFrameA.p = v2(s.arm_pivot.x, s.arm_pivot.y);
+		pivot.base.localFrameB.p = v2(0, 0);
+		b2CreateRevoluteJoint(world, &pivot);
+
+		b2RevoluteJointDef axle = b2DefaultRevoluteJointDef();
+		axle.base.bodyIdA = st.arm;
+		axle.base.bodyIdB = st.wheel;
+		axle.base.localFrameA.p = v2(ax, ay);
+		axle.base.localFrameB.p = v2(0, 0);
+		axle.enableMotor = true; // the brake: a motor asked to hold the wheel still, with only as much torque as the pedal gives it
+		axle.motorSpeed = 0.0f;
+		axle.maxMotorTorque = 0.0f;
+		st.axle = b2CreateRevoluteJoint(world, &axle);
+
+		mass_ += s.arm_mass + s.tyre.mass * s.tyre.count;
+		stations_.push_back(st);
+	}
+	wheel_speeds_.assign(stations_.size(), 0.0);
+	torques_.assign(stations_.size(), 0.0);
+}
+
+void Rig::destroy() {
+	if (!exists()) return;
+	for (Station &s : stations_) {
+		b2DestroyBody(s.wheel);
+		b2DestroyBody(s.arm);
+	}
+	b2DestroyBody(chassis_);
+	chassis_ = b2_nullBodyId;
+	stations_.clear();
+}
+
+double Rig::forward_speed() const {
+	if (!exists()) return 0.0;
+	const b2Vec2 v = b2Body_GetLinearVelocity(chassis_);
+	const b2Rot q = b2Body_GetRotation(chassis_);
+	return v.x * q.c + v.y * q.s;
+}
+
+void Rig::apply_forces(Ground &ground, double dt) {
+	if (!exists()) return;
+
+	// The driveline is told how fast the wheels turn on their hubs and answers with torque.
+	for (size_t i = 0; i < stations_.size(); i++) {
+		Station &st = stations_[i];
+		st.wheel_speed = -double(b2Body_GetAngularVelocity(st.wheel) - b2Body_GetAngularVelocity(st.arm));
+		wheel_speeds_[i] = st.wheel_speed;
+	}
+	driveline.step(controls.drive, wheel_speeds_, dt, torques_);
+
+	for (size_t i = 0; i < stations_.size(); i++) {
+		Station &st = stations_[i];
+		const StationSpec &ss = spec_.stations[i];
+
+		// drive torque turns the wheel and twists the arm the other way
+		st.drive_torque = i < torques_.size() ? torques_[i] : 0.0;
+		b2Body_ApplyTorque(st.wheel, float(-st.drive_torque), true);
+		b2Body_ApplyTorque(st.arm, float(st.drive_torque), true);
+
+		const double brake = std::max(controls.brake, (controls.handbrake && ss.handbrake) ? 1.0 : 0.0);
+		b2RevoluteJoint_SetMaxMotorTorque(st.axle, float(brake * ss.brake_torque));
+
+		// coilover: spring, damper, bump stop and top-out between its two eyes
+		const CoiloverSpec &co = ss.coilover;
+		const b2Pos top = b2Body_GetWorldPoint(chassis_, v2(ss.shock_top.x, ss.shock_top.y));
+		const b2Pos bottom = b2Body_GetWorldPoint(st.arm, v2(st.shock_on_arm.x, st.shock_on_arm.y));
+		const double lx = double(top.x) - double(bottom.x), ly = double(top.y) - double(bottom.y);
+		const double length = std::max(1e-6, std::hypot(lx, ly));
+		const double ux = lx / length, uy = ly / length;
+		const b2Vec2 vt = b2Body_GetWorldPointVelocity(chassis_, top), vb = b2Body_GetWorldPointVelocity(st.arm, bottom);
+		const double rate = (vt.x - vb.x) * ux + (vt.y - vb.y) * uy; // m/s, lengthening positive
+		double force = std::max(0.0, co.spring_rate * (co.free_length - length));
+		force -= (rate < 0.0 ? co.damping_bump : co.damping_rebound) * rate;
+		const double into_stop = co.min_length + co.bump_stop_length - length;
+		if (into_stop > 0.0) force += co.bump_stop_rate * into_stop;
+		if (length > co.max_length) force -= co.bump_stop_rate * (length - co.max_length);
+		force *= co.count;
+		st.shock_length = length;
+		st.shock_force = force;
+		b2Body_ApplyForce(chassis_, v2(force * ux, force * uy), top, true);
+		b2Body_ApplyForce(st.arm, v2(-force * ux, -force * uy), bottom, true);
+
+		// tyre on the ground, and water if it is standing in any
+		const b2Pos c = b2Body_GetPosition(st.wheel);
+		const b2Vec2 v = b2Body_GetLinearVelocity(st.wheel);
+		const WheelMotion motion = { double(c.x), double(c.y), v.x, v.y, b2Body_GetAngularVelocity(st.wheel) };
+		st.tyre = tyre_step(ground, ss.tyre, st.tyre_state, motion, dt);
+		double wx, wy;
+		wheel_water_forces(ground, ss.tyre, motion, wx, wy, st.submerged);
+		b2Body_ApplyForceToCenter(st.wheel, v2(st.tyre.fx + wx, st.tyre.fy + wy), true);
+		b2Body_ApplyTorque(st.wheel, float(st.tyre.torque), true);
+	}
+
+	// air
+	const b2Vec2 v = b2Body_GetLinearVelocity(chassis_);
+	const double speed = std::hypot(v.x, v.y);
+	const double drag = 0.5 * kAirDensity * spec_.drag_area * speed;
+	b2Body_ApplyForceToCenter(chassis_, v2(-drag * v.x, -drag * v.y), true);
+}
+
+} // namespace rr

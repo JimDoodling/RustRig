@@ -1,0 +1,64 @@
+// The one class Godot sees. It hands the world to scripts as plain numbers: ground chunks in, a rig
+// description in, controls in; positions, readings and changed ground out. Everything is in SI units, and
+// positions are 64-bit so the world can be hundreds of kilometres long.
+#pragma once
+#include "../world/sim.h"
+
+#include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/core/binder_common.hpp>
+#include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/packed_byte_array.hpp>
+#include <godot_cpp/variant/packed_float32_array.hpp>
+#include <godot_cpp/variant/packed_float64_array.hpp>
+#include <godot_cpp/variant/packed_int32_array.hpp>
+
+#include <memory>
+
+class RigSim : public godot::RefCounted {
+	GDCLASS(RigSim, godot::RefCounted)
+
+public:
+	enum Selector { SELECT_REVERSE, SELECT_NEUTRAL, SELECT_DRIVE, SELECT_SECOND, SELECT_FIRST };
+
+	RigSim();
+
+	// ground
+	void set_soils(const godot::Array &soils);
+	void set_ground_chunk(int chunk, const godot::PackedFloat64Array &tops, const godot::PackedByteArray &materials, const godot::PackedFloat32Array &thicknesses);
+	void drop_ground_chunk(int chunk);
+	bool has_ground_chunk(int chunk) const;
+	double ground_height(double x) const;
+	void add_water(double x0, double x1, double level);
+	void clear_water();
+	godot::PackedInt32Array take_changed_chunks();
+	godot::Dictionary chunk_pixels(int chunk) const;
+
+	// rig
+	void place_rig(const godot::Dictionary &spec, double x);
+	bool has_rig() const;
+	void set_drive(double throttle, double brake, bool handbrake);
+	void set_selector(int selector);
+	void set_low_range(bool low);
+	void set_four_wheel_drive(bool on);
+	godot::PackedFloat64Array rig_bodies() const;
+	godot::Dictionary rig_readings() const;
+
+	// time
+	void step(double delta);
+	void step_fixed(int steps);
+	double time() const;
+	godot::Array take_throws();
+
+	static int chunk_columns() { return rr::kChunkColumns; }
+	static double column_width() { return rr::kColumnWidth; }
+	static int max_layers() { return rr::kMaxLayers; }
+
+protected:
+	static void _bind_methods();
+
+private:
+	std::unique_ptr<rr::Sim> sim_;
+};
+
+VARIANT_ENUM_CAST(RigSim::Selector);

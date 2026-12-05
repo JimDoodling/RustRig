@@ -1,0 +1,418 @@
+#include "rig_sim.h"
+
+#include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/variant/string.hpp>
+#include <godot_cpp/variant/utility_functions.hpp>
+#include <godot_cpp/variant/vector2.hpp>
+
+#include <cmath>
+#include <limits>
+
+using namespace godot;
+
+namespace {
+
+double num(const Dictionary &d, const char *key, double fallback) {
+	return d.has(key) ? double(d[key]) : fallback;
+}
+
+rr::Vec2 vec(const Dictionary &d, const char *key) {
+	const Vector2 v = d.get(key, Vector2());
+	return { v.x, v.y };
+}
+
+rr::Curve curve(const Dictionary &d, const char *key) {
+	rr::Curve c;
+	const Array points = d.get(key, Array());
+	for (int k = 0; k < points.size(); k++) {
+		const Array p = points[k];
+		if (p.size() >= 2) c.points.push_back({ double(p[0]), double(p[1]) });
+	}
+	return c;
+}
+
+rr::TyreSpec tyre_spec(const Dictionary &d) {
+	rr::TyreSpec t;
+	t.radius = num(d, "radius", t.radius);
+	t.width = num(d, "width", t.width);
+	t.count = int(num(d, "count", t.count));
+	t.vertical_stiffness = num(d, "vertical_stiffness", t.vertical_stiffness);
+	t.rated_load = num(d, "rated_load", t.rated_load);
+	t.loss_factor = num(d, "loss_factor", t.loss_factor);
+	t.sidewall = num(d, "sidewall", t.sidewall);
+	t.rim_radius = num(d, "rim_radius", t.rim_radius);
+	t.lug_depth = num(d, "lug_depth", t.lug_depth);
+	t.lug_void = num(d, "lug_void", t.lug_void);
+	t.mass = num(d, "mass", t.mass);
+	t.inertia = num(d, "inertia", t.inertia);
+	return t;
+}
+
+rr::CoiloverSpec coilover_spec(const Dictionary &d) {
+	rr::CoiloverSpec c;
+	c.count = int(num(d, "count", c.count));
+	c.spring_rate = num(d, "spring_rate", c.spring_rate);
+	c.free_length = num(d, "free_length", c.free_length);
+	c.max_length = num(d, "max_length", c.max_length);
+	c.min_length = num(d, "min_length", c.min_length);
+	c.damping_bump = num(d, "damping_bump", c.damping_bump);
+	c.damping_rebound = num(d, "damping_rebound", c.damping_rebound);
+	c.bump_stop_length = num(d, "bump_stop_length", c.bump_stop_length);
+	c.bump_stop_rate = num(d, "bump_stop_rate", c.bump_stop_rate);
+	return c;
+}
+
+rr::DrivelineSpec driveline_spec(const Dictionary &d) {
+	rr::DrivelineSpec out;
+	const Dictionary e = d.get("engine", Dictionary());
+	out.engine.torque = curve(e, "torque");
+	out.engine.friction_static = num(e, "friction_static", out.engine.friction_static);
+	out.engine.friction_per_rad = num(e, "friction_per_rad", out.engine.friction_per_rad);
+	out.engine.inertia = num(e, "inertia", out.engine.inertia);
+	out.engine.idle = num(e, "idle", out.engine.idle);
+	out.engine.redline = num(e, "redline", out.engine.redline);
+
+	const Dictionary c = d.get("converter", Dictionary());
+	out.converter.capacity = curve(c, "capacity");
+	out.converter.torque_ratio = curve(c, "torque_ratio");
+	out.converter.coupling_ratio = num(c, "coupling_ratio", out.converter.coupling_ratio);
+
+	const Dictionary g = d.get("gearbox", Dictionary());
+	const Array ratios = g.get("ratios", Array());
+	if (!ratios.is_empty()) {
+		out.gearbox.ratios.clear();
+		for (int k = 0; k < ratios.size(); k++) out.gearbox.ratios.push_back(double(ratios[k]));
+	}
+	out.gearbox.reverse = num(g, "reverse", out.gearbox.reverse);
+	out.gearbox.efficiency = num(g, "efficiency", out.gearbox.efficiency);
+	out.gearbox.shift_time = num(g, "shift_time", out.gearbox.shift_time);
+	out.gearbox.shift_gap = num(g, "shift_gap", out.gearbox.shift_gap);
+	out.gearbox.input_inertia = num(g, "input_inertia", out.gearbox.input_inertia);
+	out.gearbox.output_inertia = num(g, "output_inertia", out.gearbox.output_inertia);
+	out.gearbox.upshift = curve(g, "upshift");
+	out.gearbox.downshift = curve(g, "downshift");
+
+	const Dictionary t = d.get("transfer", Dictionary());
+	out.transfer.high = num(t, "high", out.transfer.high);
+	out.transfer.low = num(t, "low", out.transfer.low);
+	out.transfer.shift_time = num(t, "shift_time", out.transfer.shift_time);
+
+	const Array axles = d.get("axles", Array());
+	for (int k = 0; k < axles.size(); k++) {
+		const Dictionary a = axles[k];
+		rr::AxleDriveSpec axle;
+		axle.final_drive = num(a, "final_drive", axle.final_drive);
+		axle.shaft_stiffness = num(a, "shaft_stiffness", axle.shaft_stiffness);
+		axle.shaft_damping = num(a, "shaft_damping", axle.shaft_damping);
+		axle.part_time = bool(a.get("part_time", false));
+		out.axles.push_back(axle);
+	}
+	return out;
+}
+
+rr::RigSpec rig_spec(const Dictionary &d) {
+	rr::RigSpec out;
+	const Array tubes = d.get("tubes", Array());
+	for (int k = 0; k < tubes.size(); k++) {
+		const Dictionary t = tubes[k];
+		out.tubes.push_back({ vec(t, "a"), vec(t, "b"), num(t, "radius", 0.022), num(t, "kg_per_m", 3.0) });
+	}
+	const Array masses = d.get("masses", Array());
+	for (int k = 0; k < masses.size(); k++) {
+		const Dictionary m = masses[k];
+		out.masses.push_back({ vec(m, "at"), num(m, "mass", 0.0), num(m, "inertia", 0.0) });
+	}
+	const Array stations = d.get("stations", Array());
+	for (int k = 0; k < stations.size(); k++) {
+		const Dictionary s = stations[k];
+		rr::StationSpec st;
+		st.hub = vec(s, "hub");
+		st.arm_pivot = vec(s, "arm_pivot");
+		st.shock_top = vec(s, "shock_top");
+		st.shock_on_arm = num(s, "shock_on_arm", st.shock_on_arm);
+		st.arm_mass = num(s, "arm_mass", st.arm_mass);
+		st.brake_torque = num(s, "brake_torque", st.brake_torque);
+		st.handbrake = bool(s.get("handbrake", false));
+		st.tyre = tyre_spec(s.get("tyre", Dictionary()));
+		st.coilover = coilover_spec(s.get("coilover", Dictionary()));
+		out.stations.push_back(st);
+	}
+	out.driveline = driveline_spec(d.get("driveline", Dictionary()));
+	out.drag_area = num(d, "drag_area", out.drag_area);
+	return out;
+}
+
+} // namespace
+
+RigSim::RigSim() :
+		sim_(new rr::Sim()) {}
+
+void RigSim::set_soils(const Array &soils) {
+	std::vector<rr::SoilMaterial> out;
+	for (int k = 0; k < soils.size(); k++) {
+		const Dictionary d = soils[k];
+		rr::SoilMaterial m;
+		m.id = String(d.get("id", "")).utf8().get_data();
+		m.rigid = bool(d.get("rigid", false));
+		m.n = num(d, "n", m.n);
+		m.kc = num(d, "kc", m.kc);
+		m.kphi = num(d, "kphi", m.kphi);
+		m.cohesion = num(d, "cohesion", m.cohesion);
+		m.tan_phi = num(d, "tan_phi", m.tan_phi);
+		m.shear_k = num(d, "shear_k", m.shear_k);
+		m.rubber_mu = num(d, "rubber_mu", m.rubber_mu);
+		m.repose_tan = num(d, "repose_tan", m.repose_tan);
+		m.tread_fill = num(d, "tread_fill", m.tread_fill);
+		m.density = num(d, "density", m.density);
+		out.push_back(m);
+	}
+	sim_->ground.set_materials(out);
+}
+
+void RigSim::set_ground_chunk(int chunk, const PackedFloat64Array &tops, const PackedByteArray &materials, const PackedFloat32Array &thicknesses) {
+	const int n = rr::kChunkColumns, layers = rr::kMaxLayers;
+	if (tops.size() != n || materials.size() != n * layers || thicknesses.size() != n * layers) {
+		UtilityFunctions::push_error("RigSim.set_ground_chunk: wrong array sizes");
+		return;
+	}
+	const int soil_count = int(sim_->ground.materials().size());
+	std::vector<rr::Column> cols(n);
+	for (int k = 0; k < n; k++) {
+		rr::Column &c = cols[k];
+		c.top = tops[k];
+		c.count = 0;
+		for (int l = 0; l < layers; l++) {
+			const int m = materials[k * layers + l];
+			if (m == 255) break;
+			if (m >= soil_count) {
+				UtilityFunctions::push_error("RigSim.set_ground_chunk: unknown soil ", m);
+				return;
+			}
+			c.layers[c.count++] = { uint8_t(m), thicknesses[k * layers + l], 0.0f };
+		}
+		if (c.count == 0) {
+			UtilityFunctions::push_error("RigSim.set_ground_chunk: a column has no soil");
+			return;
+		}
+	}
+	sim_->ground.set_chunk(chunk, cols);
+}
+
+void RigSim::drop_ground_chunk(int chunk) {
+	sim_->ground.drop_chunk(chunk);
+}
+
+bool RigSim::has_ground_chunk(int chunk) const {
+	return sim_->ground.has_chunk(chunk);
+}
+
+double RigSim::ground_height(double x) const {
+	double h = 0.0;
+	return sim_->ground.height(x, h) ? h : std::numeric_limits<double>::quiet_NaN();
+}
+
+void RigSim::add_water(double x0, double x1, double level) {
+	sim_->ground.add_water({ x0, x1, level });
+}
+
+void RigSim::clear_water() {
+	sim_->ground.clear_water();
+}
+
+PackedInt32Array RigSim::take_changed_chunks() {
+	PackedInt32Array out;
+	for (int c : sim_->ground.take_changed()) out.push_back(c);
+	return out;
+}
+
+// One chunk as a small float image for the ground shader: a column per pixel across (plus the first column of
+// the next chunk, so neighbours join), a layer per row. Each pixel is
+//   R: the height of that layer's top, in metres above "base"   G: its soil   B: how far it is pressed   A: 1 if it exists
+Dictionary RigSim::chunk_pixels(int chunk) const {
+	Dictionary out;
+	const rr::Ground &g = sim_->ground;
+	if (!g.has_chunk(chunk)) return out;
+	const int n = rr::kChunkColumns, layers = rr::kMaxLayers, w = n + 1;
+	const int64_t first = int64_t(chunk) * n;
+	const double base = g.at(first)->top;
+	PackedByteArray bytes;
+	bytes.resize(w * layers * 4 * sizeof(float));
+	float *px = reinterpret_cast<float *>(bytes.ptrw());
+	double lowest = 1e18, highest = -1e18;
+	for (int k = 0; k < w; k++) {
+		const rr::Column *c = g.at(first + k);
+		if (!c) c = g.at(first + k - 1);
+		double top = c->top;
+		lowest = std::min(lowest, top);
+		highest = std::max(highest, top);
+		for (int l = 0; l < layers; l++) {
+			float *p = px + (l * w + k) * 4;
+			if (l < c->count) {
+				p[0] = float(top - base);
+				p[1] = float(c->layers[l].material);
+				p[2] = c->layers[l].sink;
+				p[3] = 1.0f;
+				top -= c->layers[l].thickness;
+			} else {
+				p[0] = -1e6f;
+				p[1] = p[2] = p[3] = 0.0f;
+			}
+		}
+	}
+	out["data"] = bytes;
+	out["width"] = w;
+	out["height"] = layers;
+	out["base"] = base;
+	out["lowest"] = lowest;
+	out["highest"] = highest;
+	return out;
+}
+
+void RigSim::place_rig(const Dictionary &spec, double x) {
+	const rr::RigSpec r = rig_spec(spec);
+	if (r.tubes.empty() || r.stations.empty() || r.driveline.axles.size() != r.stations.size() || r.driveline.engine.torque.points.empty()) {
+		UtilityFunctions::push_error("RigSim.place_rig: the rig needs tubes, wheel stations, an engine and one driveline axle entry per station");
+		return;
+	}
+	sim_->place_rig(r, x);
+}
+
+bool RigSim::has_rig() const {
+	return sim_->rig.exists();
+}
+
+void RigSim::set_drive(double throttle, double brake, bool handbrake) {
+	sim_->rig.controls.drive.throttle = std::max(0.0, std::min(1.0, throttle));
+	sim_->rig.controls.brake = std::max(0.0, std::min(1.0, brake));
+	sim_->rig.controls.handbrake = handbrake;
+}
+
+void RigSim::set_selector(int selector) {
+	sim_->rig.controls.drive.selector = rr::Selector(std::max(0, std::min(4, selector)));
+}
+
+void RigSim::set_low_range(bool low) {
+	sim_->rig.controls.drive.low_range = low;
+}
+
+void RigSim::set_four_wheel_drive(bool on) {
+	sim_->rig.controls.drive.four_wheel_drive = on;
+}
+
+// Where everything is: frame x, y, angle, then for each wheel station
+//   arm x, y, angle,  wheel x, y, angle,  coilover bottom eye x, y,  coilover top eye x, y
+PackedFloat64Array RigSim::rig_bodies() const {
+	PackedFloat64Array out;
+	const rr::Rig &rig = sim_->rig;
+	if (!rig.exists()) return out;
+	auto put = [&out](b2BodyId body) {
+		const b2Pos p = b2Body_GetPosition(body);
+		out.push_back(double(p.x));
+		out.push_back(double(p.y));
+		out.push_back(b2Rot_GetAngle(b2Body_GetRotation(body)));
+	};
+	put(rig.chassis());
+	for (size_t i = 0; i < rig.stations().size(); i++) {
+		const rr::Rig::Station &st = rig.stations()[i];
+		const rr::StationSpec &ss = rig.spec().stations[i];
+		put(st.arm);
+		put(st.wheel);
+		const b2Pos bottom = b2Body_GetWorldPoint(st.arm, { float(st.shock_on_arm.x), float(st.shock_on_arm.y) });
+		const b2Pos top = b2Body_GetWorldPoint(rig.chassis(), { float(ss.shock_top.x), float(ss.shock_top.y) });
+		out.push_back(double(bottom.x));
+		out.push_back(double(bottom.y));
+		out.push_back(double(top.x));
+		out.push_back(double(top.y));
+	}
+	return out;
+}
+
+Dictionary RigSim::rig_readings() const {
+	Dictionary out;
+	const rr::Rig &rig = sim_->rig;
+	if (!rig.exists()) return out;
+	const rr::Driveline &d = rig.driveline;
+	out["speed"] = rig.forward_speed();
+	out["mass"] = rig.mass();
+	out["engine_speed"] = d.engine.speed;
+	out["engine_torque"] = d.engine.torque_out;
+	out["turbine_speed"] = d.turbine_speed;
+	out["gear"] = d.gear;
+	out["gear_ratio"] = d.ratio;
+	out["transfer_ratio"] = d.transfer_ratio;
+	Array stations;
+	for (const rr::Rig::Station &st : rig.stations()) {
+		Dictionary s;
+		s["load"] = st.tyre.load;
+		s["slip_speed"] = st.tyre.slip_speed;
+		s["sinkage"] = st.tyre.sinkage;
+		s["contact_length"] = st.tyre.contact_length;
+		s["soil"] = st.tyre.material;
+		s["drive_torque"] = st.drive_torque;
+		s["wheel_speed"] = st.wheel_speed;
+		s["shock_length"] = st.shock_length;
+		s["shock_force"] = st.shock_force;
+		s["submerged"] = st.submerged;
+		stations.push_back(s);
+	}
+	out["stations"] = stations;
+	return out;
+}
+
+void RigSim::step(double delta) {
+	sim_->step(delta);
+}
+
+void RigSim::step_fixed(int steps) {
+	sim_->step_fixed(steps);
+}
+
+double RigSim::time() const {
+	return sim_->time();
+}
+
+Array RigSim::take_throws() {
+	Array out;
+	for (const rr::Throw &t : sim_->take_throws()) {
+		Dictionary d;
+		d["x"] = t.x;
+		d["y"] = t.y;
+		d["speed"] = t.speed;
+		d["area"] = t.area;
+		d["soil"] = t.material;
+		out.push_back(d);
+	}
+	return out;
+}
+
+void RigSim::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("set_soils", "soils"), &RigSim::set_soils);
+	ClassDB::bind_method(D_METHOD("set_ground_chunk", "chunk", "tops", "materials", "thicknesses"), &RigSim::set_ground_chunk);
+	ClassDB::bind_method(D_METHOD("drop_ground_chunk", "chunk"), &RigSim::drop_ground_chunk);
+	ClassDB::bind_method(D_METHOD("has_ground_chunk", "chunk"), &RigSim::has_ground_chunk);
+	ClassDB::bind_method(D_METHOD("ground_height", "x"), &RigSim::ground_height);
+	ClassDB::bind_method(D_METHOD("add_water", "x0", "x1", "level"), &RigSim::add_water);
+	ClassDB::bind_method(D_METHOD("clear_water"), &RigSim::clear_water);
+	ClassDB::bind_method(D_METHOD("take_changed_chunks"), &RigSim::take_changed_chunks);
+	ClassDB::bind_method(D_METHOD("chunk_pixels", "chunk"), &RigSim::chunk_pixels);
+	ClassDB::bind_method(D_METHOD("place_rig", "spec", "x"), &RigSim::place_rig);
+	ClassDB::bind_method(D_METHOD("has_rig"), &RigSim::has_rig);
+	ClassDB::bind_method(D_METHOD("set_drive", "throttle", "brake", "handbrake"), &RigSim::set_drive);
+	ClassDB::bind_method(D_METHOD("set_selector", "selector"), &RigSim::set_selector);
+	ClassDB::bind_method(D_METHOD("set_low_range", "low"), &RigSim::set_low_range);
+	ClassDB::bind_method(D_METHOD("set_four_wheel_drive", "on"), &RigSim::set_four_wheel_drive);
+	ClassDB::bind_method(D_METHOD("rig_bodies"), &RigSim::rig_bodies);
+	ClassDB::bind_method(D_METHOD("rig_readings"), &RigSim::rig_readings);
+	ClassDB::bind_method(D_METHOD("step", "delta"), &RigSim::step);
+	ClassDB::bind_method(D_METHOD("step_fixed", "steps"), &RigSim::step_fixed);
+	ClassDB::bind_method(D_METHOD("time"), &RigSim::time);
+	ClassDB::bind_method(D_METHOD("take_throws"), &RigSim::take_throws);
+	ClassDB::bind_static_method("RigSim", D_METHOD("chunk_columns"), &RigSim::chunk_columns);
+	ClassDB::bind_static_method("RigSim", D_METHOD("column_width"), &RigSim::column_width);
+	ClassDB::bind_static_method("RigSim", D_METHOD("max_layers"), &RigSim::max_layers);
+	BIND_ENUM_CONSTANT(SELECT_REVERSE);
+	BIND_ENUM_CONSTANT(SELECT_NEUTRAL);
+	BIND_ENUM_CONSTANT(SELECT_DRIVE);
+	BIND_ENUM_CONSTANT(SELECT_SECOND);
+	BIND_ENUM_CONSTANT(SELECT_FIRST);
+}

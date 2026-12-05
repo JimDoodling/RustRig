@@ -1,0 +1,100 @@
+// The ground: a row of narrow columns, each a stack of soil layers. Tyres press it, dig it and pile it;
+// loose faces slump. Heights are at column nodes (x = index * kColumnWidth) and the surface runs straight
+// between neighbouring nodes.
+#pragma once
+#include "soil_material.h"
+
+#include <cstdint>
+#include <unordered_map>
+#include <vector>
+
+namespace rr {
+
+constexpr double kColumnWidth = 0.05; // m
+constexpr int kChunkColumns = 256;    // 12.8 m of ground per chunk
+constexpr int kMaxLayers = 4;
+
+struct Layer {
+	uint8_t material = 0;
+	float thickness = 0.0f; // m; ignored for a column's lowest layer, which goes on down
+	float sink = 0.0f;      // m this layer has already been pressed down (its place on the Bekker curve)
+};
+
+struct Column {
+	double top = 0.0;  // m, height of the surface here
+	uint8_t count = 0; // layers in use, top first
+	Layer layers[kMaxLayers];
+};
+
+// What came off the top of a column.
+struct Removed {
+	uint8_t material = 0;
+	double height = 0.0;
+};
+
+struct Water {
+	double x0 = 0.0, x1 = 0.0; // m
+	double level = 0.0;        // m, height of the surface
+};
+
+class Ground {
+public:
+	void set_materials(const std::vector<SoilMaterial> &soils) { soils_ = soils; }
+	const std::vector<SoilMaterial> &materials() const { return soils_; }
+	const SoilMaterial &material(uint8_t id) const { return soils_[id]; }
+
+	// ---- chunks ----
+	static int chunk_of(int64_t column) { return int(column >= 0 ? column / kChunkColumns : -((-column - 1) / kChunkColumns) - 1); }
+	void set_chunk(int chunk, const std::vector<Column> &columns);
+	void drop_chunk(int chunk);
+	bool has_chunk(int chunk) const { return chunks_.count(chunk) != 0; }
+	const Column *chunk_columns(int chunk) const;
+	uint32_t chunk_version(int chunk) const;
+	// Chunks changed since the last call (for whoever draws or collides with them).
+	std::vector<int> take_changed();
+
+	// ---- columns ----
+	Column *at(int64_t column);
+	const Column *at(int64_t column) const;
+	static int64_t column_at(double x) { return int64_t(std::floor(x / kColumnWidth)); }
+	// Surface height at x, straight between the two nodes around it. False where no ground is loaded.
+	bool height(double x, double &out) const;
+	uint8_t top_material(int64_t column) const;
+
+	// Press the top of a column down by dh: the soil packs (or squeezes out sideways). Returns what was pressed.
+	double press(int64_t column, double dh);
+	// Take dh off the top of a column and say what came off. Rock does not come off.
+	double lower(int64_t column, double dh, std::vector<Removed> *out);
+	// Put loose soil on top of a column.
+	void deposit(int64_t column, uint8_t material, double dh);
+
+	// Let faces steeper than their soil's angle of repose run downhill. Call once per physics step.
+	void slump(double dt);
+
+	// ---- water ----
+	void add_water(const Water &w) { water_.push_back(w); }
+	void clear_water() { water_.clear(); }
+	const std::vector<Water> &water() const { return water_; }
+	// Height of the water surface over x, or a very low number where there is none.
+	double water_level(double x) const;
+
+private:
+	struct Chunk {
+		std::vector<Column> columns;
+		uint32_t version = 1;
+		bool changed = true;
+	};
+	struct Active { // a stretch of columns that may still be slumping
+		int64_t lo, hi;
+		int idle;
+	};
+	void touch(int64_t column);
+
+	std::vector<SoilMaterial> soils_;
+	std::unordered_map<int, Chunk> chunks_;
+	std::vector<Active> active_;
+	std::vector<Water> water_;
+	bool sweep_right_ = true;
+};
+
+} // namespace rr

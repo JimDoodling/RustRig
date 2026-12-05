@@ -1,0 +1,57 @@
+// The physics world: the ground, one rig, and the clock. It advances in fixed steps of 1/120 s, each made of
+// four smaller ones, so the same inputs always give the same result whatever the frame rate.
+#pragma once
+#include "../rig/rig.h"
+#include "../soil/ground.h"
+
+#include <unordered_map>
+#include <vector>
+
+namespace rr {
+
+constexpr double kStep = 1.0 / 120.0;
+constexpr int kSubsteps = 4;
+
+struct Throw { // soil a tyre flung out
+	double x = 0.0, y = 0.0;
+	double speed = 0.0; // m/s, signed (+x)
+	double area = 0.0;  // m2 side-on
+	int material = 0;
+};
+
+class Sim {
+public:
+	Sim();
+	~Sim();
+	Sim(const Sim &) = delete;
+	Sim &operator=(const Sim &) = delete;
+
+	Ground ground;
+	Rig rig;
+
+	// Stand a rig on the ground with its origin over x, wheels just clear of the surface.
+	void place_rig(const RigSpec &spec, double x);
+	// Advance by dt seconds of real time (whole fixed steps; the remainder is carried over).
+	void step(double dt);
+	// Advance by exactly n fixed steps.
+	void step_fixed(int n);
+	double time() const { return steps_ * kStep; }
+	std::vector<Throw> take_throws();
+
+private:
+	void fixed_step();
+	void sync_ground_collision();
+
+	struct Collider {
+		b2BodyId body = b2_nullBodyId;
+		uint32_t version = 0;
+		int64_t built_at = 0;
+	};
+	b2WorldId world_;
+	std::unordered_map<int, Collider> colliders_;
+	std::vector<Throw> throws_;
+	double carry_ = 0.0;
+	int64_t steps_ = 0;
+};
+
+} // namespace rr
