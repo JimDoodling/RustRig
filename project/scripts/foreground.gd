@@ -266,8 +266,8 @@ func _motes(kind: String, biome: String) -> void:
 		for k in 34:
 			var p: Vector2 = _air_spot(k, 21, box, 1.08, 0.08, 0.4, 3.5) + Vector2(sin(_t * 0.5 + k) * 14.0, 0)
 			var blink: float = 0.5 + 0.5 * sin(_t * (1.5 + _hash(k, 23) * 2.0) + k)
-			draw_circle(p, 2.2, Color(1.0, 0.92, 0.45, a * blink * 0.9))
-			draw_circle(p, 6.0, Color(1.0, 0.85, 0.3, a * blink * 0.18))
+			FastDraw.circle(self, p, 2.2, Color(1.0, 0.92, 0.45, a * blink * 0.9))
+			FastDraw.circle(self, p, 6.0, Color(1.0, 0.85, 0.3, a * blink * 0.18))
 		return
 	match kind:
 		"dust":
@@ -277,8 +277,8 @@ func _motes(kind: String, biome: String) -> void:
 				# sizes and strengths vary a lot, and each grain is soft, so they read as blown dust, not dead pixels
 				var r: float = 0.7 + 2.6 * _hash(k, 35) * _hash(k, 37)
 				var al: float = (0.1 + 0.22 * _hash(k, 36)) * (1.0 - dkn * 0.7) * (0.6 + 0.4 * sin(_t * 0.9 + k))
-				draw_circle(p, r * 2.6, Color(1.0, 0.9, 0.72, al * 0.22))
-				draw_circle(p, r, Color(1.0, 0.9, 0.72, al))
+				FastDraw.circle(self, p, r * 2.6, Color(1.0, 0.9, 0.72, al * 0.22))
+				FastDraw.circle(self, p, r, Color(1.0, 0.9, 0.72, al))
 		"ash":
 			for k in 40:
 				var p: Vector2 = _air_spot(k, 61, box, 1.1, 0.5, 0.5, 8.0)
@@ -288,13 +288,13 @@ func _motes(kind: String, biome: String) -> void:
 			if dkn < 0.4:
 				for k in 26:
 					var p: Vector2 = _air_spot(k, 71, box, 1.08, 0.5, 0.8, 5.0)
-					draw_circle(p, 1.6, Color(1.0, 1.0, 0.94, 0.55 * (1.0 - dkn)))
-					draw_circle(p, 3.6, Color(1.0, 1.0, 0.94, 0.12 * (1.0 - dkn)))
+					FastDraw.circle(self, p, 1.6, Color(1.0, 1.0, 0.94, 0.55 * (1.0 - dkn)))
+					FastDraw.circle(self, p, 3.6, Color(1.0, 1.0, 0.94, 0.12 * (1.0 - dkn)))
 		"snow":
 			for k in 60:
 				var p: Vector2 = _air_spot(k, 81, box, 1.1, 0.7, 0.0, 9.0)
 				p.y += fposmod(_t * 26.0 + _hash(k, 84) * 400.0, 400.0) - 200.0
-				draw_circle(p, 1.3 + _hash(k, 85), Color(0.96, 0.97, 1.0, 0.7))
+				FastDraw.circle(self, p, 1.3 + _hash(k, 85), Color(0.96, 0.97, 1.0, 0.7))
 
 ## leaves drifting down and along on the wind, turning as they go
 func _leaves(biome: String) -> void:

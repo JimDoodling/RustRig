@@ -298,11 +298,11 @@ func draw(ci: CanvasItem, bullets: Array, puff: Texture2D) -> void:
 			P_DEBRIS:
 				var c: Color = f[7]
 				c.a = minf(1.0, (f[3] - f[2]) * 4.0)
-				ci.draw_circle(f[0], f[4], c)
+				FastDraw.circle(ci, f[0], f[4], c)
 			P_DROP:
 				var c: Color = f[7]
 				c.a *= 1.0 - k
-				ci.draw_circle(f[0], lerpf(f[4], f[5], k), c)
+				FastDraw.circle(ci, f[0], lerpf(f[4], f[5], k), c)
 			P_SPARK:
 				var c: Color = f[7]
 				c.a = 1.0 - k
@@ -321,7 +321,7 @@ func draw(ci: CanvasItem, bullets: Array, puff: Texture2D) -> void:
 		if f[6] == P_FLAME:
 			var c := Color(1.0, 0.9, 0.55).lerp(Color(0.9, 0.3, 0.05), k)
 			c.a = 0.9 * (1.0 - k)
-			ci.draw_circle(f[0], lerpf(f[4], f[5], k), c)
+			FastDraw.circle(ci, f[0], lerpf(f[4], f[5], k), c)
 		elif f[6] == P_FLASH:
 			_draw_flash(ci, f[0], Vector2(f[1]), lerpf(f[4], f[5], k), f[7], 1.0 - k)
 
@@ -334,18 +334,18 @@ func _draw_flash(ci: CanvasItem, at: Vector2, dir: Vector2, s: float, col: Color
 			var sd := Vector2.from_angle(k * TAU / 7.0 + s * 3.0)
 			var sn := sd.orthogonal()
 			ci.draw_colored_polygon(PackedVector2Array([at + sn * s * 0.18, at + sd * s * 1.4, at - sn * s * 0.18]), c)
-		ci.draw_circle(at, s * 0.6, Color(1, 1, 0.9, 0.95 * a))
+		FastDraw.circle(ci, at, s * 0.6, Color(1, 1, 0.9, 0.95 * a))
 		return
 	var n := dir.orthogonal()
 	ci.draw_colored_polygon(PackedVector2Array([at + n * s * 0.35, at + dir * s * 2.2, at - n * s * 0.35]), c)
 	ci.draw_colored_polygon(PackedVector2Array([at, at + (dir * 1.2 + n * 0.7) * s, at + dir * s * 0.4]), c)
 	ci.draw_colored_polygon(PackedVector2Array([at, at + (dir * 1.2 - n * 0.7) * s, at + dir * s * 0.4]), c)
-	ci.draw_circle(at + dir * s * 0.3, s * 0.45, Color(1, 1, 0.9, 0.95 * a))
+	FastDraw.circle(ci, at + dir * s * 0.3, s * 0.45, Color(1, 1, 0.9, 0.95 * a))
 
 func _draw_round(ci: CanvasItem, b: Dictionary, puff: Texture2D) -> void:
 	if b.get("bomb", false):
-		ci.draw_circle(b.pos, 0.16, Color("2a2a2a"))
-		ci.draw_circle(b.pos + Vector2(0.05, 0.05), 0.04, Color(1, 1, 1, 0.25))
+		FastDraw.circle(ci, b.pos, 0.16, Color("2a2a2a"))
+		FastDraw.circle(ci, b.pos + Vector2(0.05, 0.05), 0.04, Color(1, 1, 1, 0.25))
 		return
 	var L: Dictionary = look(String(b.get("look", "enemy" if not b.get("own", true) else "tracer")))
 	var v: Vector2 = b.vel
@@ -360,7 +360,7 @@ func _draw_round(ci: CanvasItem, b: Dictionary, puff: Texture2D) -> void:
 			g.a = 0.35
 			ci.draw_line(p, tail, g, r * 4.0)
 			ci.draw_line(p, tail.lerp(p, 0.3), L.col, r * 2.0)
-			ci.draw_circle(p, r * 1.2, Color(1, 1, 0.95))
+			FastDraw.circle(ci, p, r * 1.2, Color(1, 1, 0.95))
 		"shell":
 			var tail: Vector2 = p - v * float(L.len)
 			var g := gl
@@ -368,12 +368,12 @@ func _draw_round(ci: CanvasItem, b: Dictionary, puff: Texture2D) -> void:
 			ci.draw_line(p - d * r, tail, g, r * 1.6)
 			var n := d.orthogonal() * r * 0.75
 			ci.draw_colored_polygon(PackedVector2Array([p + d * r * 1.6, p + d * r * 0.4 + n, p - d * r * 1.2 + n, p - d * r * 1.2 - n, p + d * r * 0.4 - n]), L.col)
-			ci.draw_circle(p - d * r * 1.2, r * 0.5, gl)
+			FastDraw.circle(ci, p - d * r * 1.2, r * 0.5, gl)
 		"grenade":
-			ci.draw_circle(p, r, L.col)
+			FastDraw.circle(ci, p, r, L.col)
 			var sp: Vector2 = Vector2.from_angle(float(b.get("life", 0.0)) * 25.0) * r * 0.8
 			ci.draw_line(p - sp, p + sp, Color(0.2, 0.22, 0.14), r * 0.4)
-			ci.draw_circle(p - d * r * 0.9, r * 0.3, Color(gl, 0.7))
+			FastDraw.circle(ci, p - d * r * 0.9, r * 0.3, Color(gl, 0.7))
 		"bolt", "harpoon":
 			var Lm: float = float(L.L)
 			var head: Vector2 = p
@@ -402,7 +402,7 @@ func _draw_round(ci: CanvasItem, b: Dictionary, puff: Texture2D) -> void:
 			ci.draw_colored_polygon(PackedVector2Array([tail + d * r * 1.5 - n, tail - n * 2.0 - d * r * 0.5, tail - n]), Color("6a6a60"))
 			var fl: float = 0.7 + 0.3 * sin(float(b.get("life", 0.0)) * 90.0)
 			ci.draw_colored_polygon(PackedVector2Array([tail + n * 0.8, tail - d * r * 7.0 * fl, tail - n * 0.8]), Color(1.0, 0.7, 0.25, 0.9))
-			ci.draw_circle(tail - d * r, r * 0.9, Color(1, 1, 0.85))
+			FastDraw.circle(ci, tail - d * r, r * 0.9, Color(1, 1, 0.85))
 		"beam":
 			var Lm: float = float(L.L)
 			var tail: Vector2 = p - d * Lm
@@ -419,7 +419,7 @@ func _draw_round(ci: CanvasItem, b: Dictionary, puff: Texture2D) -> void:
 			g.a = 0.35
 			ci.draw_line(p, tail, g, r * 4.0)
 			ci.draw_line(p, tail.lerp(p, 0.5), L.col, r * 1.4)
-			ci.draw_circle(p, r * 1.6, Color(1, 1, 1))
+			FastDraw.circle(ci, p, r * 1.6, Color(1, 1, 1))
 		"flame":
 			var age: float = 1.0 - clampf(float(b.life) / 0.6, 0.0, 1.0)
 			var rad: float = r * (1.0 + age * 3.0)
@@ -431,5 +431,5 @@ func _draw_round(ci: CanvasItem, b: Dictionary, puff: Texture2D) -> void:
 			ci.draw_line(p, p - v * 0.03, Color(0.7, 0.85, 1.0, 0.45), r * 1.4)
 			for k in 4:
 				var q: Vector2 = p - v * 0.012 * k
-				ci.draw_circle(q, r * (1.0 - k * 0.15), Color(0.75, 0.88, 1.0, 0.8 - k * 0.15))
-			ci.draw_circle(p, r * 0.5, Color(1, 1, 1, 0.8))
+				FastDraw.circle(ci, q, r * (1.0 - k * 0.15), Color(0.75, 0.88, 1.0, 0.8 - k * 0.15))
+			FastDraw.circle(ci, p, r * 0.5, Color(1, 1, 1, 0.8))

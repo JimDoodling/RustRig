@@ -150,9 +150,9 @@ func _draw_body() -> void:
 		draw_line(inner0, tip, INK, 0.085)
 		draw_line(inner0, tip, Color("3a3d40"), 0.055)
 		draw_line(inner0, tip, Color(1, 1, 1, 0.12), 0.015)
-		draw_circle(tip, 0.075, INK)
-		draw_circle(tip, 0.055, Color("4a4e52"))
-		draw_circle(tip, 0.02, Color("8a8f93"))
+		FastDraw.circle(self, tip, 0.075, INK)
+		FastDraw.circle(self, tip, 0.055, Color("4a4e52"))
+		FastDraw.circle(self, tip, 0.02, Color("8a8f93"))
 		_crane_piece("boom_y_l" if left else "boom_y", mast, yend)
 		# hanging straight down in the world from the pulley: the motor, the drive shaft as deep as the auger has gone,
 		# and the auger itself, its flights mirrored back and forth as it spins
@@ -191,7 +191,7 @@ func _draw_body() -> void:
 			var c := Color("e2b030") if w.pull > 0.05 else Color("8a8070")
 			draw_line(w.origin, w.anchor, INK, 0.07)
 			draw_line(w.origin, w.anchor, c, 0.035)
-			draw_circle(w.anchor, 0.12, Color("c8a040"))
+			FastDraw.circle(self, w.anchor, 0.12, Color("c8a040"))
 		if wi == winch_sel and state.get("winches", []).size() > 1:
 			draw_arc(w.origin, 0.4, 0, TAU, 20, Color(0.37, 0.94, 0.88, 0.7), 0.04)
 		wi += 1
@@ -240,7 +240,7 @@ func _draw_body() -> void:
 		var c := Color(0.37, 0.94, 0.88, 0.45) if ghost.ok else Color(1, 0.3, 0.25, 0.45)
 		var r := Rect2((ghost.x + float(ghost.get("fx", 0.0))) * PG - .25, (ghost.y + float(ghost.get("fy", 0.0))) * PG - .25, ghost.w * PG, ghost.h * PG)
 		if d.has("wheel_r"):
-			draw_circle(r.get_center(), d.wheel_r, c)
+			FastDraw.circle(self, r.get_center(), d.wheel_r, c)
 		else:
 			draw_rect(r, c)
 			if d.get("stats", {}).has("art"):
@@ -287,7 +287,7 @@ func _draw_front() -> void:
 	# centre of mass marker in build mode
 	if build_mode:
 		var com: Vector2 = state.com
-		draw_circle(com, 0.22, Color.WHITE)
+		FastDraw.circle(self, com, 0.22, Color.WHITE)
 		draw_arc(com, 0.22, 0, TAU, 24, INK, 0.04)
 		draw_rect(Rect2(com.x, com.y, 0.22, 0.22).abs(), INK)
 		draw_rect(Rect2(com.x - 0.22, com.y - 0.22, 0.22, 0.22), INK)
@@ -355,8 +355,8 @@ func _rnd(p: Dictionary, k: int) -> float:
 	return v - floorf(v)
 
 func _rivet(at: Vector2, c: Color) -> void:
-	draw_circle(at, 0.026, c.darkened(0.45))
-	draw_circle(at + Vector2(-0.006, 0.007), 0.014, c.lightened(0.3))
+	FastDraw.circle(self, at, 0.026, c.darkened(0.45))
+	FastDraw.circle(self, at + Vector2(-0.006, 0.007), 0.014, c.lightened(0.3))
 
 ## surface finish of a box part (y up): top light and bottom shade, panel seams on the 0.5 m grid, corner rivets,
 ## grime flecks, scorch marks as it takes damage, and a bevel (light upper-left edges, dark lower-right)
@@ -413,7 +413,7 @@ func _surface(b: Rect2, c: Color, p: Dictionary, health: float) -> void:
 		for k in 1 + int((0.75 - health) * 6.0):
 			var sp := b.position + Vector2(_rnd(p, k + 200) * b.size.x, _rnd(p, k + 250) * b.size.y)
 			var sr: float = minf(b.size.x, b.size.y) * (0.12 + _rnd(p, k + 300) * 0.18)
-			draw_circle(sp, sr, Color(0.08, 0.04, 0.02, (0.75 - health) * 0.5 * a))
+			FastDraw.circle(self, sp, sr, Color(0.08, 0.04, 0.02, (0.75 - health) * 0.5 * a))
 	# corner rivets: small square dots in one call
 	if minf(b.size.x, b.size.y) >= 0.2:
 		var ins := 0.07
@@ -684,7 +684,7 @@ func _draw_part_rect(p: Dictionary, r: Rect2, alpha: float, on_rig := true) -> v
 			if detail:
 				_draw_fuel_tank(r, String(p.t))
 				return
-			draw_circle(r.get_center(), minf(w, h) * .36, Color("5a2a1e"))
+			FastDraw.circle(self, r.get_center(), minf(w, h) * .36, Color("5a2a1e"))
 		"storage":
 			if detail and String(p.t).begins_with("crate_"):
 				_draw_crate(r, String(p.t))
@@ -708,13 +708,13 @@ func _draw_part_rect(p: Dictionary, r: Rect2, alpha: float, on_rig := true) -> v
 		"lab":
 			draw_rect(Rect2(x + .1, y + .1, w - .2, h - .2), Color("20303a"))
 			for k in 3:
-				draw_circle(Vector2(x + w * (.25 + k * .25), y + h * .55), .08, Color(.4, .9, 1, .5 + .4 * sin(t * 2.0 + k)))
+				FastDraw.circle(self, Vector2(x + w * (.25 + k * .25), y + h * .55), .08, Color(.4, .9, 1, .5 + .4 * sin(t * 2.0 + k)))
 		"winch":
-			draw_circle(r.get_center(), minf(w, h) * .34, Color("3a2e1e"))
+			FastDraw.circle(self, r.get_center(), minf(w, h) * .34, Color("3a2e1e"))
 			draw_arc(r.get_center(), minf(w, h) * .24, 0, TAU, 16, Color("c8a040"), .04)
 		"drill":
 			draw_rect(Rect2(x + .04, y + .04, w - .08, h - .08), Color("3a3634"))
-			draw_circle(Vector2(x + .2, y + h * .5), .07, Color("d9a520"))
+			FastDraw.circle(self, Vector2(x + .2, y + h * .5), .07, Color("d9a520"))
 		"light":
 			_draw_lamp(r, d, p)
 		"solar":
@@ -736,7 +736,7 @@ func _draw_part_rect(p: Dictionary, r: Rect2, alpha: float, on_rig := true) -> v
 				_draw_sensor(r, p.t)
 		"dronebay":
 			draw_rect(Rect2(x + .05, y + h * .6, w - .1, h * .3), Color("2a3036"))
-			draw_circle(Vector2(x + w - .1, y + h * .25), .05, Color("6fe06f") if drone_docked else Color("5fc8ff"))
+			FastDraw.circle(self, Vector2(x + w - .1, y + h * .25), .05, Color("6fe06f") if drone_docked else Color("5fc8ff"))
 		"weapon":
 			var cc := Vector2(x + w * .5, y + h * Parts.gun_pivot_h(String(p.t))) + Parts.gun_pivot_offset(d.stats)
 			var aim: float = p.get("aim", 0.0)
@@ -751,9 +751,9 @@ func _draw_part_rect(p: Dictionary, r: Rect2, alpha: float, on_rig := true) -> v
 					_draw_gun(g)
 			else:
 				draw_line(cc, cc + Vector2.from_angle(aim) * blen, INK, 0.16 if big else 0.09)
-				draw_circle(cc, .17 if big else .13, Color("2e3134"))
+				FastDraw.circle(self, cc, .17 if big else .13, Color("2e3134"))
 				if firing:
-					draw_circle(cc + Vector2.from_angle(aim) * (blen + .12), .14, Color(1, .85, .4, .9))
+					FastDraw.circle(self, cc + Vector2.from_angle(aim) * (blen + .12), .14, Color(1, .85, .4, .9))
 		"digger":
 			if d.get("dozer", false):
 				if detail:
@@ -769,8 +769,8 @@ func _draw_part_rect(p: Dictionary, r: Rect2, alpha: float, on_rig := true) -> v
 				_draw_hitch(r)
 				return
 			var cc := r.get_center()
-			draw_circle(cc, minf(w, h) * .32, Color("3a3d40"))
-			draw_circle(cc, minf(w, h) * .14, Color("c8a040") if p.get("on", false) else Color("8a8a8a"))
+			FastDraw.circle(self, cc, minf(w, h) * .32, Color("3a3d40"))
+			FastDraw.circle(self, cc, minf(w, h) * .14, Color("c8a040") if p.get("on", false) else Color("8a8a8a"))
 		"thruster":
 			if thrusting:
 				var dir := Vector2.from_angle(-p.get("rot", 0) * PI / 2)
@@ -876,12 +876,12 @@ func _draw_driveshaft(a: Vector2, b: Vector2, sw: float, rail_y: float, ph := 0.
 		_shaft_run(a, m - d * sw * 0.9, sw, true, ph)
 		_shaft_run(m + d * sw * 0.9, b, sw, false, ph + 1.3)
 		# the bearing in its ribbed rubber boot
-		draw_circle(m, sw * 1.0, INK)
-		draw_circle(m, sw * 0.85, Color("1c1c1c"))
+		FastDraw.circle(self, m, sw * 1.0, INK)
+		FastDraw.circle(self, m, sw * 0.85, Color("1c1c1c"))
 		for k in 4:
 			var o := d * sw * (-0.6 + k * 0.4)
 			draw_line(m + o - n * sw * 0.75, m + o + n * sw * 0.75, Color("3a3a3a"), sw * 0.12)
-		draw_circle(m, sw * 0.35, Color("6e7478"))
+		FastDraw.circle(self, m, sw * 0.35, Color("6e7478"))
 		return
 	_shaft_run(a, b, sw, true, ph)
 
@@ -936,7 +936,7 @@ func _shaft_run(a: Vector2, b: Vector2, sw: float, slip: bool, ph := 0.0) -> voi
 	for q in 3:
 		var sp := _round(ph + 0.9 + q * 2.3)
 		if sp.y > 0.05:
-			draw_circle(t0.lerp(t1, 0.2 + q * 0.27) + n * sw * 0.36 * sp.x, sw * 0.11, Color(0.5, 0.25, 0.1, 0.5 * sp.y))
+			FastDraw.circle(self, t0.lerp(t1, 0.2 + q * 0.27) + n * sw * 0.36 * sp.x, sw * 0.11, Color(0.5, 0.25, 0.1, 0.5 * sp.y))
 	# U-joints: a yoke with two ears gripping a cross, its bearing caps showing, at both ends
 	for e in [[a, d], [b, -d]]:
 		var c: Vector2 = e[0] + e[1] * yoke * 0.55
@@ -954,9 +954,9 @@ func _shaft_run(a: Vector2, b: Vector2, sw: float, slip: bool, ph := 0.0) -> voi
 			var near: float = (cp[0] + 1.0) * 0.5
 			var ear: Vector2 = c + n * float(cp[1]) * sw * 0.55
 			draw_line(c, ear, Color("8e9498").darkened(0.5 * (1.0 - near)), sw * 0.14)   # the cross arm
-			draw_circle(ear, sw * (0.22 + 0.1 * near), INK)
-			draw_circle(ear, sw * (0.15 + 0.08 * near), Color("6e7478").darkened(0.45 * (1.0 - near)))   # bearing cap
-		draw_circle(c, sw * 0.16, Color("2a2c2e"))
+			FastDraw.circle(self, ear, sw * (0.22 + 0.1 * near), INK)
+			FastDraw.circle(self, ear, sw * (0.15 + 0.08 * near), Color("6e7478").darkened(0.45 * (1.0 - near)))   # bearing cap
+		FastDraw.circle(self, c, sw * 0.16, Color("2a2c2e"))
 
 ## under the deck, behind the parts: a ladder-frame rail along the wheelbase, a gearbox, prop shafts with U-joints to
 ## differentials at each (live, moving) hub, and a strapped fuel tank and an air tank between the axles
@@ -1106,12 +1106,12 @@ func _draw_underbody() -> void:
 	for d in diffs:
 		var c: Vector2 = d[0]
 		var rr: float = d[1]                                             # a small pumpkin on the interconnect
-		draw_circle(c, rr + 0.03, INK)
-		draw_circle(c, rr, Color("3a3d40"))                               # differential housing
-		draw_circle(c, rr * 0.68, Color("4a4e52"))                        # cover plate
+		FastDraw.circle(self, c, rr + 0.03, INK)
+		FastDraw.circle(self, c, rr, Color("3a3d40"))                               # differential housing
+		FastDraw.circle(self, c, rr * 0.68, Color("4a4e52"))                        # cover plate
 		for k in 8:
-			draw_circle(c + Vector2.from_angle(TAU * k / 8.0) * rr * 0.8, rr * 0.07, Color("8a8f92"))   # cover bolts
-		draw_circle(c + Vector2(-rr * 0.25, rr * 0.25), rr * 0.25, Color(1, 1, 1, 0.08))
+			FastDraw.circle(self, c + Vector2.from_angle(TAU * k / 8.0) * rr * 0.8, rr * 0.07, Color("8a8f92"))   # cover bolts
+		FastDraw.circle(self, c + Vector2(-rr * 0.25, rr * 0.25), rr * 0.25, Color(1, 1, 1, 0.08))
 	# the chassis layer over the driveline: frame rail along the wheelbase and the gearbox hung from it
 	draw_rect(rail, FRAME)
 	draw_rect(Rect2(rail.position.x, rail.end.y - 0.025, rail.size.x, 0.025), FRAME.lightened(0.18))   # top flange
@@ -1144,8 +1144,8 @@ func _draw_underbody() -> void:
 		var tl := minf(0.8, gap * 0.35)
 		var tank := Rect2(xm + 0.2, rail.position.y - 0.32, tl, 0.2)
 		draw_rect(Rect2(tank.position.x + 0.1, tank.position.y, tank.size.x - 0.2, tank.size.y), Color("4f5a3a"))
-		draw_circle(Vector2(tank.position.x + 0.1, tank.get_center().y), 0.1, Color("4f5a3a"))
-		draw_circle(Vector2(tank.end.x - 0.1, tank.get_center().y), 0.1, Color("4f5a3a"))
+		FastDraw.circle(self, Vector2(tank.position.x + 0.1, tank.get_center().y), 0.1, Color("4f5a3a"))
+		FastDraw.circle(self, Vector2(tank.end.x - 0.1, tank.get_center().y), 0.1, Color("4f5a3a"))
 		draw_rect(Rect2(tank.position.x + 0.05, tank.end.y - 0.04, tank.size.x - 0.1, 0.03), Color(1, 1, 1, 0.1))
 		_ml(PackedVector2Array([Vector2(tank.position.x + tl * 0.3, tank.position.y - 0.01), Vector2(tank.position.x + tl * 0.3, rail.position.y), Vector2(tank.position.x + tl * 0.7, tank.position.y - 0.01), Vector2(tank.position.x + tl * 0.7, rail.position.y)]), Color("2a2c2e"), 0.025)
 		var ax := xm - 0.2 - 0.32
@@ -1272,7 +1272,7 @@ func _module_vessel(x0: float, x1: float, y0: float, y1: float, cone_to: float, 
 	var hw := (x1 - x0) * 0.5
 	_poly(PackedVector2Array([Vector2(x0, y0), Vector2(x1, y0), Vector2(cx + 0.03, cone_to), Vector2(cx - 0.03, cone_to)]), c.darkened(0.15))
 	draw_rect(Rect2(x0, y0, x1 - x0, y1 - y0), c)
-	draw_circle(Vector2(cx, y1), hw, c)
+	FastDraw.circle(self, Vector2(cx, y1), hw, c)
 	draw_rect(Rect2(x0, y0, hw * 0.35, y1 - y0), Color(1, 1, 1, 0.12))                     # sheen
 	draw_rect(Rect2(x1 - hw * 0.3, y0, hw * 0.3, y1 - y0), Color(0, 0, 0, 0.15))
 	draw_line(Vector2(cx, cone_to), Vector2(cx, cone_to - 0.08), c.darkened(0.4), 0.04)       # outlet
@@ -1309,9 +1309,9 @@ func _furnace(r: Rect2, base: float, top: float, H: float, w: float, cls: String
 		hot = Color("ff8a2a").lerp(Color("ffd27a"), 0.5 + 0.5 * sin(t * 7.0) * sin(t * 2.3))
 		if cls == "exotic_forge":
 			hot = Color("b070ff").lerp(Color("e0c0ff"), 0.5 + 0.5 * sin(t * 5.0))
-		draw_circle(Vector2((vx0 + vx1) * 0.5, (vy0 + vy1) * 0.5), (vx1 - vx0) * 0.75, Color(hot, 0.18))
+		FastDraw.circle(self, Vector2((vx0 + vx1) * 0.5, (vy0 + vy1) * 0.5), (vx1 - vx0) * 0.75, Color(hot, 0.18))
 	draw_rect(Rect2(vx0, vy0, vx1 - vx0, vy1 - vy0), hot.darkened(0.25))
-	draw_circle(Vector2((vx0 + vx1) * 0.5, vy1), (vx1 - vx0) * 0.5, hot.darkened(0.25))
+	FastDraw.circle(self, Vector2((vx0 + vx1) * 0.5, vy1), (vx1 - vx0) * 0.5, hot.darkened(0.25))
 	draw_rect(Rect2(vx0 + (vx1 - vx0) * 0.15, vy0 + 0.04, (vx1 - vx0) * 0.7, vy1 - vy0 - 0.04), hot)
 	var shell := PackedVector2Array()
 	for k in range(1, 5):
@@ -1331,7 +1331,7 @@ func _furnace(r: Rect2, base: float, top: float, H: float, w: float, cls: String
 			var ex := vx0 + (vx1 - vx0) * (0.25 + k * 0.25)
 			el.append_array([Vector2(ex, top + 0.1), Vector2(ex, vy1 - 0.05)])
 			if running:
-				draw_circle(Vector2(ex, vy1 - 0.05), 0.05, Color(1, 0.95, 0.8, 0.8))
+				FastDraw.circle(self, Vector2(ex, vy1 - 0.05), 0.05, Color(1, 0.95, 0.8, 0.8))
 		_ml(el, Color("7a7f83"), 0.05)
 
 ## crushers: a rotary drum mill on yellow roller pedestals: shell, end cap, riding rings, a girth gear whose teeth and
@@ -1345,12 +1345,12 @@ func _drum_mill(r: Rect2, base: float, top: float, H: float, w: float, running: 
 	for px in [x0 + L * 0.22, x0 + L * 0.72]:
 		draw_rect(Rect2(px - w * 0.08, base, w * 0.16, cy - R * 0.55 - base), CRANE_YELLOW)
 		draw_rect(Rect2(px - w * 0.08, base, w * 0.16, 0.03), CRANE_YELLOW.darkened(0.35))
-		draw_circle(Vector2(px, cy - R * 0.62), R * 0.18, Color("3a3d40"))
+		FastDraw.circle(self, Vector2(px, cy - R * 0.62), R * 0.18, Color("3a3d40"))
 	draw_rect(Rect2(x0, cy - R, L, 2.0 * R), Color("aeb3b7"))                             # shell
 	draw_rect(Rect2(x0, cy + R * 0.45, L, R * 0.4), Color(1, 1, 1, 0.18))
 	draw_rect(Rect2(x0, cy - R, L, R * 0.45), Color(0, 0, 0, 0.18))
-	draw_circle(Vector2(x0, cy), R, Color("9aa0a4"))                                     # end cap
-	draw_circle(Vector2(x0, cy), R * 0.35, Color("6a7074"))
+	FastDraw.circle(self, Vector2(x0, cy), R, Color("9aa0a4"))                                     # end cap
+	FastDraw.circle(self, Vector2(x0, cy), R * 0.35, Color("6a7074"))
 	var ph := t * 1.6 if running else 0.0
 	var lifters := PackedVector2Array()
 	for k in 6:
@@ -1374,7 +1374,7 @@ func _drum_mill(r: Rect2, base: float, top: float, H: float, w: float, running: 
 	var mh := cy - R - base - 0.02
 	if mh > 0.05:
 		draw_rect(Rect2(gx + 0.08, base, 0.16, mh), Color("3a5a8a"))                         # drive motor
-		draw_circle(Vector2(gx + 0.16, base + mh * 0.6), 0.025, Color(1, 0.3, 0.2) if running else Color("5a2020"))
+		FastDraw.circle(self, Vector2(gx + 0.16, base + mh * 0.6), 0.025, Color(1, 0.3, 0.2) if running else Color("5a2020"))
 	_poly(PackedVector2Array([Vector2(x1 - 0.05, cy + R * 0.3), Vector2(r.end.x - 0.02, cy + R * 0.3), Vector2(r.end.x + 0.04, top), Vector2(x1 - 0.12, top)]), Color("5a5f63"))   # feed hopper
 
 ## refineries and process plants: a braced frame holding a vessel with a conical bottom (two for the refinery), pipes
@@ -1392,7 +1392,7 @@ func _tower(r: Rect2, base: float, top: float, H: float, w: float, cls: String, 
 	if cls == "refinery":
 		_module_vessel(r.position.x + w * 0.64, r.position.x + w * 0.84, base + H * 0.3, base + H * 0.95, base + H * 0.12, col.darkened(0.1))
 	_ml(PackedVector2Array([Vector2(vx1, base + H * 0.7), Vector2(r.end.x - 0.06, base + H * 0.7), Vector2(r.end.x - 0.06, base + H * 0.7), Vector2(r.end.x - 0.06, base + 0.05), Vector2(vx0, base + H * 0.5), Vector2(r.position.x + 0.06, base + H * 0.5)]), Color("6a7074"), 0.035)
-	draw_circle(Vector2(vx0 + 0.06, base + H * 0.62), 0.025, Color(0.4, 1, 0.5) if running else Color("2a4a2a"))
+	FastDraw.circle(self, Vector2(vx0 + 0.06, base + H * 0.62), 0.025, Color(0.4, 1, 0.5) if running else Color("2a4a2a"))
 
 ## electrolyzers: a ribbed cell block with electrode columns and blinking cell lamps under a yellow gantry crane whose
 ## trolley travels while running
@@ -1411,7 +1411,7 @@ func _cell_house(r: Rect2, base: float, H: float, w: float, running: bool) -> vo
 		var ex := r.position.x + 0.12 + k * (w - 0.24) / maxf(1.0, n - 1)
 		el.append_array([Vector2(ex, cell_top), Vector2(ex, base + H * 0.78)])
 		var lit := running and int(t * 3.0 + k) % 2 == 0
-		draw_circle(Vector2(ex, cell_top - 0.06), 0.02, Color(1, 0.3, 0.2) if lit else Color("5a2020"))
+		FastDraw.circle(self, Vector2(ex, cell_top - 0.06), 0.02, Color(1, 0.3, 0.2) if lit else Color("5a2020"))
 	_ml(el, Color("8a8f93"), 0.055)
 	var gy := base + H * 0.92
 	_ml(PackedVector2Array([Vector2(r.position.x + 0.04, base), Vector2(r.position.x + 0.04, gy), Vector2(r.end.x - 0.04, base), Vector2(r.end.x - 0.04, gy)]), CRANE_YELLOW.darkened(0.15), 0.04)
@@ -1430,7 +1430,7 @@ func _gantry(r: Rect2, base: float, top: float, H: float, w: float, running: boo
 	draw_rect(Rect2(r.position.x + w * 0.36, ram, w * 0.28, H * 0.12), Color("5a5f63"))   # working head
 	draw_line(Vector2(r.position.x + w * 0.5, ram + H * 0.12), Vector2(r.position.x + w * 0.5, top), Color("8a8f93"), 0.04)
 	draw_line(Vector2(r.position.x + 0.02, top), Vector2(r.end.x - 0.02, top), CRANE_YELLOW, 0.06)
-	draw_circle(Vector2(r.position.x + w * 0.5, base + 0.12), 0.025, Color(0.4, 1, 0.5) if running else Color("2a4a2a"))
+	FastDraw.circle(self, Vector2(r.position.x + w * 0.5, base + 0.12), 0.025, Color(0.4, 1, 0.5) if running else Color("2a4a2a"))
 
 ## a dozer blade drawn as a heavy plow (rectangle `r`, y up, the blade on the +x side): a curved rusty mouldboard,
 ## concave to the front, with a lit top lip and rust streaks; a back spine with ribs and push arms towards the mount;
@@ -1526,8 +1526,8 @@ func _draw_grapple(r: Rect2, closed: bool) -> void:
 			var nv := Vector2(-dirv.y, dirv.x) * k * 0.035
 			_poly(PackedVector2Array([a + nv, a - nv, b + dirv * k * 0.06]), Color("a8acaf"))   # steel tip
 	for pv in pins:
-		draw_circle(pv, k * 0.045, Color("6a7074"))
-		draw_circle(pv, k * 0.02, dark)
+		FastDraw.circle(self, pv, k * 0.045, Color("6a7074"))
+		FastDraw.circle(self, pv, k * 0.02, dark)
 
 # ---------------- batteries ----------------
 ## a battery drawn by chemistry (rectangle `b`, y up): salvaged ones a steel-framed crate of cells with straps and a
@@ -1582,8 +1582,8 @@ func _draw_battery(b: Rect2, t_id: String) -> void:
 		draw_rect(Rect2(x + w * 0.3, b.end.y, w * 0.4, 0.035), Color("2a2c2e"))              # carry handle
 		draw_line(Vector2(x + w * 0.3, b.end.y), Vector2(x + w * 0.3, b.end.y + 0.035), Color("2a2c2e"), 0.02)
 		draw_line(Vector2(x + w * 0.7, b.end.y), Vector2(x + w * 0.7, b.end.y + 0.035), Color("2a2c2e"), 0.02)
-		draw_circle(Vector2(x + 0.06, b.end.y + 0.012), 0.022, red)                         # terminal posts
-		draw_circle(Vector2(b.end.x - 0.06, b.end.y + 0.012), 0.022, Color("3a3a3a"))
+		FastDraw.circle(self, Vector2(x + 0.06, b.end.y + 0.012), 0.022, red)                         # terminal posts
+		FastDraw.circle(self, Vector2(b.end.x - 0.06, b.end.y + 0.012), 0.022, Color("3a3a3a"))
 		var panel := Rect2(x + w * 0.18, y + h * 0.18, w * 0.64, h * 0.5)
 		draw_rect(panel, Color("232528"))
 		draw_rect(Rect2(panel.position.x + 0.03, panel.end.y - 0.07, minf(0.12, panel.size.x * 0.4), 0.04), Color("2f6f6a"))   # charge display
@@ -1666,11 +1666,11 @@ func _draw_lamp_fwd(r: Rect2, d: Dictionary, p: Dictionary) -> void:
 		draw_rect(Rect2(r.position.x + 0.05, cy - 0.1, r.size.x - 0.1, 0.2), house)
 		for k in 2:
 			var lc := Vector2(r.position.x + r.size.x * (0.3 + k * 0.4), cy)
-			draw_circle(lc, 0.075, house.lightened(0.1))
-			draw_circle(lc, 0.058, lit)
+			FastDraw.circle(self, lc, 0.075, house.lightened(0.1))
+			FastDraw.circle(self, lc, 0.058, lit)
 	elif t_id == "light_fog":
-		draw_circle(Vector2(r.get_center().x, cy), 0.11, house)
-		draw_circle(Vector2(r.get_center().x, cy), 0.085, lit)
+		FastDraw.circle(self, Vector2(r.get_center().x, cy), 0.11, house)
+		FastDraw.circle(self, Vector2(r.get_center().x, cy), 0.085, lit)
 		draw_line(Vector2(r.get_center().x, r.position.y + 0.06), Vector2(r.get_center().x, cy - 0.1), house, 0.035)
 	else:
 		draw_rect(Rect2(r.get_center().x - 0.11, cy - 0.1, 0.22, 0.2), house)
@@ -1691,11 +1691,11 @@ func _draw_sensor(r: Rect2, t_id: String) -> void:
 		draw_rect(Rect2(cx - R * 0.8, base, R * 1.6, 0.1), white.darkened(0.08))           # pedestal
 		draw_rect(Rect2(cx - R * 0.8, base + 0.05, R * 1.6, 0.025), Color("5a5f63"))       # grey band
 		var hc := Vector2(cx, base + 0.1 + R)
-		draw_circle(hc, R, white)
-		draw_circle(hc + Vector2(-R * 0.3, R * 0.3), R * 0.45, Color(1, 1, 1, 0.35))          # sheen
+		FastDraw.circle(self, hc, R, white)
+		FastDraw.circle(self, hc + Vector2(-R * 0.3, R * 0.3), R * 0.45, Color(1, 1, 1, 0.35))          # sheen
 		var pan := sin(t * 0.7) * R * 0.55
 		draw_rect(Rect2(hc.x + pan - R * 0.28, hc.y - R * 0.22, R * 0.56, R * 0.44), Color("1c2a30"))   # lens window
-		draw_circle(Vector2(hc.x + pan, hc.y), R * 0.12, Color("3f8f8a"))
+		FastDraw.circle(self, Vector2(hc.x + pan, hc.y), R * 0.12, Color("3f8f8a"))
 		return
 	if t_id == "radar_s" or t_id == "radar_m":
 		var dw := w * 0.86
@@ -1715,8 +1715,8 @@ func _draw_sensor(r: Rect2, t_id: String) -> void:
 			var a := PI * k / 16.0
 			dome.append(Vector2(cx + cos(a) * dw * 0.5, band.end.y + sin(a) * dh))
 		_poly(dome, white)
-		draw_circle(Vector2(cx - dw * 0.18, band.end.y + dh * 0.55), dh * 0.3, Color(1, 1, 1, 0.4))
-		draw_circle(Vector2(cx + dw * 0.3, band.end.y + 0.02), 0.018, Color(0.4, 1, 0.5))       # status light
+		FastDraw.circle(self, Vector2(cx - dw * 0.18, band.end.y + dh * 0.55), dh * 0.3, Color(1, 1, 1, 0.4))
+		FastDraw.circle(self, Vector2(cx + dw * 0.3, band.end.y + 0.02), 0.018, Color(0.4, 1, 0.5))       # status light
 		return
 	# phased array: pedestal drum and yoke, a tilted armoured panel whose apparent width follows its turn
 	var ph := t * 0.6
@@ -1812,7 +1812,7 @@ func _draw_coilover(top: Vector2, hub: Vector2, r: float, knuckle := true) -> vo
 	if knuckle:
 		_poly(PackedVector2Array([hub - px * r * .32 - ax * r * .2, hub + px * r * .32 - ax * r * .2, hub + px * r * .18 + ax * r * .55, hub - px * r * .18 + ax * r * .55]), Color("3b3f42"))
 	else:
-		draw_circle(hub, 0.05, Color("2a2d30"))   # an eye bolted to the link
+		FastDraw.circle(self, hub, 0.05, Color("2a2d30"))   # an eye bolted to the link
 	draw_line(hub, body_top, Color("1f2224"), 0.13)          # damper body
 	draw_line(hub + px * 0.035, body_top + px * 0.035, Color(1, 1, 1, 0.12), 0.02)
 	draw_line(body_top, top, Color("c9d0d4"), 0.04)           # piston rod
@@ -1974,7 +1974,7 @@ func _wheel_tread(c: Vector2, a: float, r: float, down: float, flat: float, styl
 				var dv := Vector2.from_angle(an)
 				tread.append_array([c + dv * r * .9 * kk, c + dv * r * 1.0 * kk])
 			_ml(tread, Color("33302d"), r * .08)
-			draw_circle(c, r * .85, Color("151515"))
+			FastDraw.circle(self, c, r * .85, Color("151515"))
 			var cells := PackedVector2Array()
 			for k in 16:
 				var a0: float = a + k * TAU / 16
@@ -2001,7 +2001,7 @@ func _wheel_rim(c: Vector2, a: float, r: float, rim_f: float, body_a: float, sty
 	var rr := r * rim_f
 	match style:
 		"salvage":
-			draw_circle(c, rr, Color("6a2a1e"))
+			FastDraw.circle(self, c, rr, Color("6a2a1e"))
 			draw_arc(c, rr * .92, 0, TAU, 20, Color("4a1c14"), r * .04)
 			var holes := PackedVector2Array()
 			for k in 4:
@@ -2011,75 +2011,75 @@ func _wheel_rim(c: Vector2, a: float, r: float, rim_f: float, body_a: float, sty
 			_hex(c, r * .14, a, Color("c8a040"))                                          # big hub nut
 			_hex(c, r * .07, a, Color("8a6a20"))
 		"offroad":
-			draw_circle(c, rr, Color("d8a020"))
-			draw_circle(c, rr * .7, Color("c08e18"))
+			FastDraw.circle(self, c, rr, Color("d8a020"))
+			FastDraw.circle(self, c, rr * .7, Color("c08e18"))
 			var bolts := PackedVector2Array()
 			for k in 16:
 				var bp := c + Vector2.from_angle(a + k * TAU / 16) * rr * .82
 				bolts.append_array([bp - Vector2(r * .018, 0), bp + Vector2(r * .018, 0)])
 			_ml(bolts, Color("3a3020"), r * .035)
-			draw_circle(c, rr * .32, Color("a07810"))
-			draw_circle(c, rr * .14, Color("3a3020"))
+			FastDraw.circle(self, c, rr * .32, Color("a07810"))
+			FastDraw.circle(self, c, rr * .14, Color("3a3020"))
 			draw_arc(c, rr, PI * 0.5, PI * 1.0, 10, Color(1, 1, 1, 0.25), r * .04)
 		"spiked":
-			draw_circle(c, rr, Color("5a5f63"))
+			FastDraw.circle(self, c, rr, Color("5a5f63"))
 			var holes := PackedVector2Array()
 			for k in 8:
 				var hp := c + Vector2.from_angle(a + k * TAU / 8) * rr * .62
 				holes.append_array([hp - Vector2(r * .035, 0), hp + Vector2(r * .035, 0)])
 			_ml(holes, Color("1e1e1e"), r * .07)
-			draw_circle(c, rr * .3, Color("8a9094"))
-			draw_circle(c, rr * .12, Color("2a2c2e"))
+			FastDraw.circle(self, c, rr * .3, Color("8a9094"))
+			FastDraw.circle(self, c, rr * .12, Color("2a2c2e"))
 		"balloon":
-			draw_circle(c, rr, Color("d8dcdf"))
-			draw_circle(c, rr * .86, Color("b8bdc1"))
+			FastDraw.circle(self, c, rr, Color("d8dcdf"))
+			FastDraw.circle(self, c, rr * .86, Color("b8bdc1"))
 			var holes := PackedVector2Array()
 			for k in 10:
 				var hp := c + Vector2.from_angle(a + k * TAU / 10) * rr * .66
 				holes.append_array([hp - Vector2(r * .025, 0), hp + Vector2(r * .025, 0)])
 			_ml(holes, Color("1e1e1e"), r * .06)
-			draw_circle(c, rr * .38, Color("2a2c2e"))
+			FastDraw.circle(self, c, rr * .38, Color("2a2c2e"))
 			draw_arc(c, rr * .9, PI * 0.5, PI * 1.0, 10, Color(1, 1, 1, 0.5), r * .03)
 		"mesh":
-			draw_circle(c, rr * .5, Color("8a9094"))
+			FastDraw.circle(self, c, rr * .5, Color("8a9094"))
 			var sp := PackedVector2Array()
 			for k in 8:
 				var dv := Vector2.from_angle(a + k * TAU / 8)
 				sp.append_array([c + dv * rr * .45, c + dv * r * .58])
 			_ml(sp, Color("6a7074"), r * .04)
-			draw_circle(c, rr * .2, Color("c8a040"))
+			FastDraw.circle(self, c, rr * .2, Color("c8a040"))
 		"airless":
-			draw_circle(c, r * .42, Color("2a2c2e"))
+			FastDraw.circle(self, c, r * .42, Color("2a2c2e"))
 			var lugs := PackedVector2Array()
 			for k in 6:
 				var bp := c + Vector2.from_angle(a + k * TAU / 6) * r * .25
 				lugs.append_array([bp - Vector2(r * .025, 0), bp + Vector2(r * .025, 0)])
 			_ml(lugs, Color("8a9094"), r * .05)
-			draw_circle(c, r * .12, Color("e07020"))
+			FastDraw.circle(self, c, r * .12, Color("e07020"))
 		"hub_steel", "hub_alloy", "hub_composite":
 			var rim_col := Color("1e1e1e") if style == "hub_steel" else (Color("c3c8cc") if style == "hub_alloy" else Color("141414"))
-			draw_circle(c, rr, rim_col)
+			FastDraw.circle(self, c, rr, rim_col)
 			if style == "hub_composite":
 				var sp := PackedVector2Array()
 				for k in 12:
 					var dv := Vector2.from_angle(a + k * TAU / 12)
 					sp.append_array([c + dv * rr * .35, c + dv * rr * .92])
 				_ml(sp, Color("2e2e2e"), r * .05)
-			draw_circle(c, rr * .62, Color("3a5a7a"))                                       # motor drum
+			FastDraw.circle(self, c, rr * .62, Color("3a5a7a"))                                       # motor drum
 			var fins := PackedVector2Array()
 			for k in 12:
 				var dv := Vector2.from_angle(a + k * TAU / 12)
 				fins.append_array([c + dv * rr * .4, c + dv * rr * .6])
 			_ml(fins, Color("2a4058"), r * .03)
-			draw_circle(c, rr * .3, Color("c8281e") if style == "hub_composite" else Color("8a9094"))
+			FastDraw.circle(self, c, rr * .3, Color("c8281e") if style == "hub_composite" else Color("8a9094"))
 			draw_arc(c, rr * .7, body_a + PI * 1.1, body_a + PI * 1.4, 6, Color("e07020"), r * .04)   # power cable
 		_:
 			# road wheels: drilled disc, caliper and an alloy split-spoke rim
-			draw_circle(c, rr, Color("7d8488"))
+			FastDraw.circle(self, c, rr, Color("7d8488"))
 			if detail:
-				draw_circle(c, r * .47, Color("9aa0a4"))
+				FastDraw.circle(self, c, r * .47, Color("9aa0a4"))
 				draw_arc(c, r * .47, 0, TAU, 24, Color("5f6569"), r * .03)
-				draw_circle(c, r * .27, Color("6c7276"))
+				FastDraw.circle(self, c, r * .27, Color("6c7276"))
 				var holes := PackedVector2Array()
 				for k in 10:
 					var hp := c + Vector2.from_angle(a + k * TAU / 10) * r * 0.37
@@ -2094,7 +2094,7 @@ func _wheel_rim(c: Vector2, a: float, r: float, rim_f: float, body_a: float, sty
 					var dv := Vector2.from_angle(a + k * TAU / 5 + off)
 					spokes.append_array([c + dv * r * .12, c + dv * r * .48])
 			_ml(spokes, Color("c3c8cc") if style == "road" else Color("33383a"), r * (.05 if style == "road" else .08))
-			draw_circle(c, r * .14, Color("c3c8cc") if style == "road" else Color("c8a040"))
+			FastDraw.circle(self, c, r * .14, Color("c3c8cc") if style == "road" else Color("c8a040"))
 			if detail:
 				draw_arc(c, r * .5, PI * 0.5, PI * 1.0, 10, Color(1, 1, 1, 0.22), r * .05)
 				draw_arc(c, r * .5, PI * 1.5, PI * 2.0, 10, Color(0, 0, 0, 0.3), r * .05)
@@ -2106,17 +2106,17 @@ func _wheel_rim(c: Vector2, a: float, r: float, rim_f: float, body_a: float, sty
 
 ## a flanged steel rail wheel: tread ring, a raised flange, a dished web with lightening holes and an axle box
 func _draw_rail_wheel(c: Vector2, a: float, r: float) -> void:
-	draw_circle(c, r * 1.06, Color("4a4e52"))                                             # flange
-	draw_circle(c, r, Color("6a7074"))
+	FastDraw.circle(self, c, r * 1.06, Color("4a4e52"))                                             # flange
+	FastDraw.circle(self, c, r, Color("6a7074"))
 	draw_arc(c, r * .97, 0, TAU, 32, Color("b8bcc0"), r * .05)                           # polished tread
-	draw_circle(c, r * .78, Color("5a5f63"))
+	FastDraw.circle(self, c, r * .78, Color("5a5f63"))
 	var holes := PackedVector2Array()
 	for k in 6:
 		var hp := c + Vector2.from_angle(a + k * TAU / 6) * r * .5
 		holes.append_array([hp - Vector2(r * .07, 0), hp + Vector2(r * .07, 0)])
 	_ml(holes, Color("2a2c2e"), r * .14)
-	draw_circle(c, r * .22, Color("3a3e41"))
-	draw_circle(c, r * .1, Color("c8a040"))
+	FastDraw.circle(self, c, r * .22, Color("3a3e41"))
+	FastDraw.circle(self, c, r * .1, Color("c8a040"))
 	draw_arc(c, r * 1.06, 0, TAU, 36, INK, 0.035)
 
 ## a hexagon nut of circumradius `s` at `c`, turned by `a`
@@ -2124,6 +2124,11 @@ func _draw_rail_wheel(c: Vector2, a: float, r: float) -> void:
 ## precision) is drawn as a triangle fan from its first point instead of failing with an error every frame
 func _poly(pts: PackedVector2Array, col: Color) -> void:
 	if pts.size() < 3:
+		return
+	# triangles and convex quads go down as one primitive: draw_colored_polygon would triangulate them and build
+	# (and next frame free) a vertex buffer for each, and _poly is called a few hundred times a frame
+	if pts.size() == 3 or (pts.size() == 4 and _convex4(pts)):
+		draw_primitive(pts, PackedColorArray([col]), PackedVector2Array())
 		return
 	if pts.size() > 3 and Geometry2D.triangulate_polygon(pts).is_empty():
 		var idx := PackedInt32Array()
@@ -2135,6 +2140,14 @@ func _poly(pts: PackedVector2Array, col: Color) -> void:
 		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, cols)
 		return
 	draw_colored_polygon(pts, col)
+
+## four points that make a convex quad (all corners turn the same way): two fan triangles from the first cover it
+static func _convex4(q: PackedVector2Array) -> bool:
+	var c0: float = (q[1] - q[0]).cross(q[2] - q[1])
+	var c1: float = (q[2] - q[1]).cross(q[3] - q[2])
+	var c2: float = (q[3] - q[2]).cross(q[0] - q[3])
+	var c3: float = (q[0] - q[3]).cross(q[1] - q[0])
+	return (c0 > 0.0 and c1 > 0.0 and c2 > 0.0 and c3 > 0.0) or (c0 < 0.0 and c1 < 0.0 and c2 < 0.0 and c3 < 0.0)
 
 func _hex(c: Vector2, s: float, a: float, col: Color) -> void:
 	var pts := PackedVector2Array()
@@ -2478,13 +2491,13 @@ func _draw_fx() -> void:
 		if f[6] == FX_DEBRIS:
 			var c: Color = f[7]
 			c.a = minf(1.0, (f[3] - f[2]) * 4.0)
-			draw_circle(f[0], f[4], c)
+			FastDraw.circle(self, f[0], f[4], c)
 	for f in _fx:
 		if f[6] == FX_FLAME:
 			var k: float = f[2] / f[3]
 			var c := Color(1.0, 0.92, 0.6).lerp(Color(0.95, 0.42, 0.12), k)
 			c.a = 0.9 * (1.0 - k)
-			draw_circle(f[0], lerpf(f[4], f[5], k), c)
+			FastDraw.circle(self, f[0], lerpf(f[4], f[5], k), c)
 
 # ---------------- power plants ----------------
 ## engines, motors and generators by type (rectangle `b`, y up): diesels (the scrap ones included) a block with valve cover, turbo, intake and a fan with belt; gas turbines a nacelle
@@ -2507,8 +2520,8 @@ func _draw_powerplant(b: Rect2, p: Dictionary) -> void:
 			fins.append_array([Vector2(fx, blk.end.y + 0.01), Vector2(fx, blk.end.y + h * 0.13)])
 			fx += 0.06
 		_ml(fins, Color("5a1a14"), 0.015)
-		draw_circle(Vector2(blk.end.x - 0.06, blk.position.y + h * 0.25), minf(0.09, h * 0.18), Color("6a6f73"))   # turbo
-		draw_circle(Vector2(blk.position.x + 0.08, blk.position.y + h * 0.3), minf(0.1, h * 0.2), Color("2a2a2a"))  # fan
+		FastDraw.circle(self, Vector2(blk.end.x - 0.06, blk.position.y + h * 0.25), minf(0.09, h * 0.18), Color("6a6f73"))   # turbo
+		FastDraw.circle(self, Vector2(blk.position.x + 0.08, blk.position.y + h * 0.3), minf(0.1, h * 0.2), Color("2a2a2a"))  # fan
 		draw_line(Vector2(blk.position.x + 0.08, blk.position.y + h * 0.3), Vector2(blk.position.x + 0.08, blk.position.y + h * 0.3) + Vector2.from_angle(t * 20.0 * eload) * minf(0.09, h * 0.18), Color("8a8f93"), 0.02)
 		if "genset" in id:
 			var alt := Rect2(blk.end.x + 0.02, y + 0.06, b.end.x - blk.end.x - 0.06, h * 0.55)
@@ -2533,7 +2546,7 @@ func _draw_powerplant(b: Rect2, p: Dictionary) -> void:
 			rings.append_array([Vector2(rx, cy - rr), Vector2(rx, cy + rr)])
 		_ml(rings, Color("6a7074"), 0.02)
 		if eload > 0.05:
-			draw_circle(Vector2(x + w * 0.97, cy), rr * 0.5, Color(1.0, 0.6, 0.25, 0.35 * eload))
+			FastDraw.circle(self, Vector2(x + w * 0.97, cy), rr * 0.5, Color(1.0, 0.6, 0.25, 0.35 * eload))
 		draw_rect(Rect2(x + w * 0.3, y + 0.03, w * 0.4, cy - rr - y - 0.03), Color("3a3e41"))              # mount
 	else:
 		# electric motors and alternators: a finned drum with an end bell, terminal box and cables
@@ -2581,7 +2594,7 @@ func _draw_fuel_tank(b: Rect2, id: String) -> void:
 		draw_line(Vector2(x + 0.03, b.end.y - 0.05), Vector2(b.end.x - 0.03, b.end.y - 0.05), Color("6a6460"), 0.03)
 	elif "cryogenic" in id:
 		draw_rect(Rect2(x + 0.05, y + 0.06, w - 0.1, h - 0.1), Color("dfe6ea"))
-		draw_circle(Vector2(b.get_center().x, b.end.y - 0.04), (w - 0.1) * 0.5, Color("dfe6ea"))
+		FastDraw.circle(self, Vector2(b.get_center().x, b.end.y - 0.04), (w - 0.1) * 0.5, Color("dfe6ea"))
 		draw_rect(Rect2(x + 0.05, y + 0.06, (w - 0.1) * 0.25, h - 0.1), Color(1, 1, 1, 0.3))
 		var frost := PackedVector2Array()
 		for k in 5:
@@ -2595,8 +2608,8 @@ func _draw_fuel_tank(b: Rect2, id: String) -> void:
 		var rr := minf(h * 0.4, 0.45)
 		var tank := Rect2(x + 0.06 + rr * 0.3, cy - rr, w - 0.12 - rr * 0.6, 2.0 * rr)
 		draw_rect(tank, Color("8a3a2a"))
-		draw_circle(Vector2(tank.position.x, cy), rr, Color("8a3a2a"))
-		draw_circle(Vector2(tank.end.x, cy), rr, Color("8a3a2a"))
+		FastDraw.circle(self, Vector2(tank.position.x, cy), rr, Color("8a3a2a"))
+		FastDraw.circle(self, Vector2(tank.end.x, cy), rr, Color("8a3a2a"))
 		draw_rect(Rect2(tank.position.x, cy + rr * 0.35, tank.size.x, rr * 0.3), Color(1, 1, 1, 0.12))
 		draw_rect(Rect2(tank.position.x, cy - rr * 0.15, tank.size.x, rr * 0.2), Color("d8a020"))         # hazard band
 		var straps := PackedVector2Array()
@@ -2654,8 +2667,8 @@ func _draw_sl(r: Rect2, id: String) -> void:
 				c + Vector2(-q - 0.03, -q - 0.03), c + Vector2(-q + 0.03, -q + 0.03), c + Vector2(-q - 0.03, -q + 0.03), c + Vector2(-q + 0.03, -q - 0.03),   # x
 				c + Vector2(q - 0.04, -q), c + Vector2(q + 0.04, -q)])                                                                              # ÷ bar
 			_ml(g, Color("ffb347"), 0.014)
-			draw_circle(c + Vector2(q, -q + 0.025), 0.01, Color("ffb347"))
-			draw_circle(c + Vector2(q, -q - 0.025), 0.01, Color("ffb347"))
+			FastDraw.circle(self, c + Vector2(q, -q + 0.025), 0.01, Color("ffb347"))
+			FastDraw.circle(self, c + Vector2(q, -q - 0.025), 0.01, Color("ffb347"))
 		"pid_controller":
 			var b := _sl_box(Rect2(x + 0.05, y + 0.08, w - 0.1, h - 0.16), Color("1e2226"))
 			_sl_pins(b, 2, 1)
@@ -2669,8 +2682,8 @@ func _draw_sl(r: Rect2, id: String) -> void:
 			draw_polyline(tr, ink, 0.008)
 		"timer":
 			draw_rect(Rect2(c.x - 0.03, c.y + w * 0.36, 0.06, 0.05), Color("8a9094"))                   # crown
-			draw_circle(c, w * 0.38, Color("3a4a8a"))
-			draw_circle(c, w * 0.32, Color("eef0f2"))
+			FastDraw.circle(self, c, w * 0.38, Color("3a4a8a"))
+			FastDraw.circle(self, c, w * 0.32, Color("eef0f2"))
 			var ticks := PackedVector2Array()
 			for k in 12:
 				var dv := Vector2.from_angle(k * TAU / 12.0)
@@ -2678,7 +2691,7 @@ func _draw_sl(r: Rect2, id: String) -> void:
 			_ml(ticks, Color("2a2c2e"), 0.01)
 			draw_line(c, c + Vector2.from_angle(PI * 0.5 - t * 1.0) * w * 0.28, Color("c8281e"), 0.014)
 			draw_line(c, c + Vector2.from_angle(PI * 0.5 - t * 0.08) * w * 0.18, Color("2a2c2e"), 0.018)
-			draw_circle(c, 0.015, Color("2a2c2e"))
+			FastDraw.circle(self, c, 0.015, Color("2a2c2e"))
 		"counter", "item_counter":
 			var b := _sl_box(Rect2(x + 0.05, y + 0.08, w - 0.1, h - 0.16), Color("1e2226"))
 			if id == "item_counter":
@@ -2688,8 +2701,8 @@ func _draw_sl(r: Rect2, id: String) -> void:
 			var n := int(t * 2.0) % 100
 			_seg_digit(Vector2(disp.position.x + disp.size.x * 0.3, disp.get_center().y), 0.08, n / 10, Color("ffb347"))
 			_seg_digit(Vector2(disp.position.x + disp.size.x * 0.7, disp.get_center().y), 0.08, n % 10, Color("ffb347"))
-			draw_circle(Vector2(b.position.x + b.size.x * 0.3, b.position.y + 0.07), 0.03, Color("c8281e"))
-			draw_circle(Vector2(b.position.x + b.size.x * 0.7, b.position.y + 0.07), 0.03, Color("3a9a3a"))
+			FastDraw.circle(self, Vector2(b.position.x + b.size.x * 0.3, b.position.y + 0.07), 0.03, Color("c8281e"))
+			FastDraw.circle(self, Vector2(b.position.x + b.size.x * 0.7, b.position.y + 0.07), 0.03, Color("3a9a3a"))
 		"delay":
 			var b := Rect2(x + 0.08, y + 0.15, w - 0.16, h - 0.3)
 			draw_rect(b, Color("c8a040"))                                                           # gold box
@@ -2705,8 +2718,8 @@ func _draw_sl(r: Rect2, id: String) -> void:
 			for k in 9:
 				var kp := Vector2(b.position.x + 0.07 + (k % 3) * 0.06, b.position.y + 0.07 + (k / 3) * 0.055)
 				draw_rect(Rect2(kp - Vector2(0.02, 0.018), Vector2(0.04, 0.036)), Color("e8e8e2"))
-			draw_circle(Vector2(b.end.x - 0.08, b.position.y + 0.14), 0.03, Color("c8281e"))
-			draw_circle(Vector2(b.end.x - 0.08, b.position.y + 0.06), 0.025, Color("2f5fc0"))
+			FastDraw.circle(self, Vector2(b.end.x - 0.08, b.position.y + 0.14), 0.03, Color("c8281e"))
+			FastDraw.circle(self, Vector2(b.end.x - 0.08, b.position.y + 0.06), 0.025, Color("2f5fc0"))
 		"controller_mk2":
 			_poly(PackedVector2Array([Vector2(x + 0.1, y + 0.04), Vector2(r.end.x - 0.06, y + 0.04), Vector2(r.end.x - 0.1, y + 0.12), Vector2(x + 0.14, y + 0.12)]), Color("1a1a1a"))   # stand
 			var b := _sl_box(Rect2(x + 0.04, y + 0.1, w - 0.08, h - 0.2), Color("141414"))
@@ -2727,7 +2740,7 @@ func _draw_sl(r: Rect2, id: String) -> void:
 			draw_rect(Rect2(c.x - 0.08, c.y - 0.02, 0.16, 0.12), Color("141414"))                 # main chip
 			draw_rect(Rect2(b.position.x + 0.05, c.y + 0.02, 0.06, 0.06), Color("141414"))
 			for k in 3:
-				draw_circle(Vector2(b.end.x - 0.05, b.end.y - 0.05 - k * 0.04), 0.012, Color(0.3, 1.0, 0.3) if int(t * 3.0 + k) % 2 == 0 else Color("2a4a2a"))
+				FastDraw.circle(self, Vector2(b.end.x - 0.05, b.end.y - 0.05 - k * 0.04), 0.012, Color(0.3, 1.0, 0.3) if int(t * 3.0 + k) % 2 == 0 else Color("2a4a2a"))
 		"key_input":
 			var b := _sl_box(Rect2(x + 0.03, y + 0.12, w - 0.06, h * 0.45), Color("2a2c30"))
 			var keys := PackedVector2Array()
@@ -2746,19 +2759,19 @@ func _draw_sl(r: Rect2, id: String) -> void:
 			draw_rect(Rect2(c.x - 0.1, b.end.y, 0.2, 0.06), Color("1e1f21"))                      # gimbal housing
 			var tip := Vector2(c.x + 0.06 * sin(t * 1.3), b.end.y + 0.2)
 			draw_line(Vector2(c.x, b.end.y + 0.04), tip, Color("2a2c2e"), 0.03)
-			draw_circle(tip, 0.05, Color("1a1a1a"))                                              # thumb cap
+			FastDraw.circle(self, tip, 0.05, Color("1a1a1a"))                                              # thumb cap
 			draw_arc(tip, 0.035, 0, TAU, 10, Color("3a3c40"), 0.01)
 		"button_panel":
 			var b := _sl_box(Rect2(x + 0.04, y + 0.08, w - 0.08, h - 0.16), Color("3a3e44"))
 			var bc := [Color("c8281e"), Color("e0b020"), Color("3a9a3a"), Color("2f5fc0")]
 			for k in 4:
 				var bp := Vector2(b.position.x + 0.1 + k * (b.size.x - 0.3) / 3.0, c.y + 0.03)
-				draw_circle(bp, 0.045, Color("1a1a1a"))
-				draw_circle(bp, 0.035, bc[k])
+				FastDraw.circle(self, bp, 0.045, Color("1a1a1a"))
+				FastDraw.circle(self, bp, 0.035, bc[k])
 			for k in 2:
 				var sp := Vector2(b.end.x - 0.08 - k * 0.06, b.position.y + 0.06)
 				draw_line(sp, sp + Vector2(0.02, 0.05), Color("d0d4d7"), 0.015)                    # toggles
-				draw_circle(sp, 0.018, Color("1a1a1a"))
+				FastDraw.circle(self, sp, 0.018, Color("1a1a1a"))
 		"display_s", "display_l":
 			var b := Rect2(x + 0.04, y + 0.08, w - 0.08, h - 0.12)
 			draw_rect(b, Color("1a1a1c"))
@@ -2784,8 +2797,8 @@ func _draw_sl(r: Rect2, id: String) -> void:
 			draw_polyline(PackedVector2Array([Vector2(c.x, y + 0.37), Vector2(c.x + 0.05, r.end.y - 0.04), Vector2(r.end.x - 0.03, r.end.y - 0.08)]), Color("1a1a1a"), 0.018)
 		"altimeter":
 			draw_rect(Rect2(x + 0.05, y + 0.05, w - 0.1, h - 0.1), Color("1a1a1a"))
-			draw_circle(c, w * 0.38, Color("2a2c2e"))
-			draw_circle(c, w * 0.34, Color("101010"))
+			FastDraw.circle(self, c, w * 0.38, Color("2a2c2e"))
+			FastDraw.circle(self, c, w * 0.34, Color("101010"))
 			var ticks := PackedVector2Array()
 			for k in 10:
 				var dv := Vector2.from_angle(PI * 0.5 - k * TAU / 10.0)
@@ -2804,7 +2817,7 @@ func _draw_sl(r: Rect2, id: String) -> void:
 			var b := _sl_box(Rect2(x + 0.06, y + 0.1, w - 0.12, h - 0.25), Color("2f5fc0"))
 			var vial := Rect2(c.x - 0.13, c.y - 0.03, 0.26, 0.06)
 			draw_rect(vial, Color("d8f0a0"))
-			draw_circle(Vector2(c.x + 0.08 * sin(t * 0.7), c.y), 0.022, Color(1, 1, 1, 0.9))       # bubble
+			FastDraw.circle(self, Vector2(c.x + 0.08 * sin(t * 0.7), c.y), 0.022, Color(1, 1, 1, 0.9))       # bubble
 			draw_rect(vial, Color("1a1a1a"), false, 0.008)
 			draw_polyline(PackedVector2Array([Vector2(b.end.x - 0.04, b.position.y), Vector2(b.end.x, y + 0.03), Vector2(r.end.x - 0.02, y + 0.03)]), Color("1a1a1a"), 0.015)
 		"proximity_s":
@@ -2848,8 +2861,8 @@ func _draw_sl(r: Rect2, id: String) -> void:
 			draw_rect(hb, body)                                                                    # housing
 			draw_rect(Rect2(hb.position.x - 0.02, hb.end.y, hb.size.x + 0.06, 0.03), body.darkened(0.1))   # sun shield
 			draw_rect(Rect2(hb.end.x, hb.position.y + 0.02, 0.05, hb.size.y - 0.04), Color("1a1a1a"))   # lens bezel
-			draw_circle(Vector2(hb.end.x + 0.025, hb.get_center().y), 0.035, Color("101820"))
-			draw_circle(Vector2(hb.end.x + 0.03, hb.get_center().y + 0.012), 0.01, Color(1, 1, 1, 0.5))
+			FastDraw.circle(self, Vector2(hb.end.x + 0.025, hb.get_center().y), 0.035, Color("101820"))
+			FastDraw.circle(self, Vector2(hb.end.x + 0.03, hb.get_center().y + 0.012), 0.01, Color(1, 1, 1, 0.5))
 			if id == "thermal_camera":
 				var grad := [Color("2a1a6a"), Color("c8281e"), Color("ffb347"), Color("fff0a0")]
 				for k in 4:
@@ -2862,8 +2875,8 @@ func _draw_sl(r: Rect2, id: String) -> void:
 			if big:
 				for f: float in [0.15, 0.6]:
 					var wc := Vector2(x + 0.06 + w * f, y + 0.08)
-					draw_circle(wc, 0.07, Color("1a1a1a"))
-					draw_circle(wc, 0.03, Color("8a9094"))
+					FastDraw.circle(self, wc, 0.07, Color("1a1a1a"))
+					FastDraw.circle(self, wc, 0.03, Color("8a9094"))
 				draw_line(Vector2(cart.end.x, cart.end.y), Vector2(r.end.x - 0.04, r.end.y - 0.04), Color("2a2c2e"), 0.03)   # push handle
 				draw_rect(Rect2(r.end.x - 0.18, r.end.y - 0.2, 0.12, 0.09), Color("1a1a1a"))      # screen
 				draw_rect(Rect2(r.end.x - 0.17, r.end.y - 0.19, 0.1, 0.07), Color("2a5a7a"))
@@ -2897,7 +2910,7 @@ func _draw_sl(r: Rect2, id: String) -> void:
 				var f := k / 8.0
 				whip.append(Vector2(c.x + sway * f * f, lerpf(y + 0.29, r.end.y - 0.05, f)))
 			draw_polyline(whip, Color("1a1a1a"), 0.012)
-			draw_circle(whip[8], 0.018, Color("e07020"))
+			FastDraw.circle(self, whip[8], 0.018, Color("e07020"))
 		"gyro_s", "gyro_m":
 			var b := Rect2(x + 0.06, y + 0.06, w - 0.12, (h - 0.12) * (0.7 if id == "gyro_s" else 0.75))
 			draw_rect(b, Color("e8eaec"))                                                         # white IMU box
@@ -2919,10 +2932,10 @@ func _draw_sl(r: Rect2, id: String) -> void:
 			draw_arc(gc, R * 0.62, 0, TAU, 28, Color("3a3c40"), 0.045)                              # inner ring
 			_ml(PackedVector2Array([gc + Vector2(0, -R * 0.62 * absf(cos(sp * 1.3))), gc + Vector2(0, R * 0.62 * absf(cos(sp * 1.3)))]), Color("4a4c50"), 0.04)
 			for m: Vector2 in [gc + Vector2(R, 0), gc + Vector2(-R, 0), gc + Vector2(0, R * 0.62)]:
-				draw_circle(m, 0.07, Color("141414"))                                                # gimbal motors
-				draw_circle(m, 0.03, Color("8a9094"))
-			draw_circle(gc, 0.09, Color("2a2c2e"))
-			draw_circle(gc, 0.05, Color("5fc8ff"))
+				FastDraw.circle(self, m, 0.07, Color("141414"))                                                # gimbal motors
+				FastDraw.circle(self, m, 0.03, Color("8a9094"))
+			FastDraw.circle(self, gc, 0.09, Color("2a2c2e"))
+			FastDraw.circle(self, gc, 0.05, Color("5fc8ff"))
 
 ## a small potted module box with a raised edge and corner screws; returns the face rectangle
 func _sl_box(b: Rect2, col: Color) -> Rect2:
@@ -2949,7 +2962,7 @@ func _sl_pins(b: Rect2, n_in: int, n_out: int) -> void:
 ## a status LED that blinks at `rate` Hz
 func _sl_led(at: Vector2, rate: float) -> void:
 	var on := int(t * rate * 2.0) % 2 == 0
-	draw_circle(at, 0.016, Color(0.3, 1.0, 0.35) if on else Color("1e3a1e"))
+	FastDraw.circle(self, at, 0.016, Color(0.3, 1.0, 0.35) if on else Color("1e3a1e"))
 
 ## a logic gate symbol (and, or, not, xor, nand, nor) of half-size `s` centred at `c`
 func _gate_symbol(c: Vector2, s: float, kind: String, col: Color) -> void:
@@ -3038,7 +3051,7 @@ func _draw_drone_part(r: Rect2, id: String) -> void:
 				var knee := Vector2(c.x + s * 0.32, y + h * 0.32)
 				var ft := Vector2(c.x + s * 0.24, y + 0.03)
 				draw_polyline(PackedVector2Array([hip, knee, ft]), Color("e8eaec"), 0.04)              # articulated legs
-				draw_circle(knee, 0.03, Color("2a2c2e"))
+				FastDraw.circle(self, knee, 0.03, Color("2a2c2e"))
 				draw_line(ft - Vector2(0.06, 0), ft + Vector2(0.06, 0), Color("1a1a1a"), 0.03)
 		"drone_frame_grav":
 			_quad_side(Vector2(c.x, y + h * 0.5), w * 0.42, Color("1a1a1a"), Color("c8281e"), 1, w * 0.12)
@@ -3054,21 +3067,21 @@ func _draw_drone_part(r: Rect2, id: String) -> void:
 				cx += 0.08
 			_ml(cage, Color("9aa0a4"), 0.01)                                                         # prop cage lattice
 			draw_rect(Rect2(c.x - 0.08, b.position.y - 0.02, 0.16, b.size.y + 0.04), Color("1a1a1a"))   # body
-			draw_circle(Vector2(c.x + 0.05, c.y), 0.02, Color("101820"))
+			FastDraw.circle(self, Vector2(c.x + 0.05, c.y), 0.02, Color("101820"))
 		"drone_frame_aquatic":
 			_quad_side(Vector2(c.x, y + h * 0.62), w * 0.42, Color("e8eaec"), Color("2a2c2e"), 0, w * 0.13)
 			for s: float in [-1.0, 1.0]:
 				var fp := Vector2(c.x + s * w * 0.3, y + 0.08)
 				draw_line(Vector2(fp.x, y + h * 0.58), fp, Color("8a9094"), 0.02)
 				draw_rect(Rect2(fp.x - 0.12, fp.y - 0.05, 0.24, 0.08), Color("e8a020"))              # floats
-				draw_circle(Vector2(fp.x + 0.12, fp.y - 0.01), 0.04, Color("e8a020"))
-			draw_circle(Vector2(c.x, y + h * 0.46), 0.05, Color("dfe4e8"))                             # camera ball
-			draw_circle(Vector2(c.x + 0.02, y + h * 0.46), 0.02, Color("101820"))
+				FastDraw.circle(self, Vector2(fp.x + 0.12, fp.y - 0.01), 0.04, Color("e8a020"))
+			FastDraw.circle(self, Vector2(c.x, y + h * 0.46), 0.05, Color("dfe4e8"))                             # camera ball
+			FastDraw.circle(self, Vector2(c.x + 0.02, y + h * 0.46), 0.02, Color("101820"))
 		"drone_frame_crawler_s", "drone_frame_crawler_m":
 			var tr := Rect2(x + 0.04, y + 0.03, w - 0.08, h * 0.42)
 			draw_rect(tr.grow_individual(-tr.size.y * 0.5, 0, -tr.size.y * 0.5, 0), Color("1a1a1a"))
-			draw_circle(Vector2(tr.position.x + tr.size.y * 0.5, tr.get_center().y), tr.size.y * 0.5, Color("1a1a1a"))
-			draw_circle(Vector2(tr.end.x - tr.size.y * 0.5, tr.get_center().y), tr.size.y * 0.5, Color("1a1a1a"))
+			FastDraw.circle(self, Vector2(tr.position.x + tr.size.y * 0.5, tr.get_center().y), tr.size.y * 0.5, Color("1a1a1a"))
+			FastDraw.circle(self, Vector2(tr.end.x - tr.size.y * 0.5, tr.get_center().y), tr.size.y * 0.5, Color("1a1a1a"))
 			var lugs := PackedVector2Array()
 			var lx := tr.position.x + 0.03
 			while lx < tr.end.x - 0.02:
@@ -3078,8 +3091,8 @@ func _draw_drone_part(r: Rect2, id: String) -> void:
 			var n := 3 if id.ends_with("_s") else 5
 			for k in n:
 				var wc := Vector2(lerpf(tr.position.x + tr.size.y * 0.5, tr.end.x - tr.size.y * 0.5, float(k) / (n - 1)), tr.get_center().y)
-				draw_circle(wc, tr.size.y * 0.32, Color("8a9094"))
-				draw_circle(wc, tr.size.y * 0.12, Color("2a2c2e"))
+				FastDraw.circle(self, wc, tr.size.y * 0.32, Color("8a9094"))
+				FastDraw.circle(self, wc, tr.size.y * 0.12, Color("2a2c2e"))
 			draw_rect(Rect2(x + 0.08, tr.end.y, w - 0.16, h * 0.14), Color("b8bdc1"))               # alloy deck
 			draw_rect(Rect2(x + 0.08, tr.end.y + h * 0.1, w - 0.16, h * 0.04), Color("d8dcdf"))
 			draw_rect(Rect2(c.x - 0.06, tr.end.y + h * 0.14, 0.12, h * 0.12), Color("2a2c2e"))       # electronics box
@@ -3090,7 +3103,7 @@ func _draw_drone_part(r: Rect2, id: String) -> void:
 			var tip := Vector2(r.end.x - 0.08, y + 0.3)
 			draw_polyline(PackedVector2Array([j1, j2, tip]), Color("e8eaec"), 0.05)
 			for j: Vector2 in [j1, j2]:
-				draw_circle(j, 0.035, Color("2a2c2e"))
+				FastDraw.circle(self, j, 0.035, Color("2a2c2e"))
 			var op := 0.02 + 0.015 * sin(t * 3.0)
 			draw_line(tip, tip + Vector2(0.06, op + 0.02), Color("5a5f63"), 0.02)                   # gripper
 			draw_line(tip, tip + Vector2(0.06, -op - 0.02), Color("5a5f63"), 0.02)
@@ -3124,7 +3137,7 @@ func _draw_drone_part(r: Rect2, id: String) -> void:
 				fins.append_array([Vector2(fx, c.y - 0.1), Vector2(fx, c.y + 0.1)])
 			_ml(fins, Color("1e2226"), 0.015)
 			draw_rect(Rect2(x + 0.06 + w * 0.55, c.y - 0.04, 0.1, 0.08), Color("1a1a1a"))
-			draw_circle(Vector2(x + 0.06 + w * 0.55 + 0.1, c.y), 0.03, Color(1.0, 0.35, 0.2, 0.6 + 0.4 * sin(t * 5.0)))
+			FastDraw.circle(self, Vector2(x + 0.06 + w * 0.55 + 0.1, c.y), 0.03, Color(1.0, 0.35, 0.2, 0.6 + 0.4 * sin(t * 5.0)))
 		"drone_mod_combat_mg":
 			draw_line(Vector2(x + 0.08, c.y + 0.02), Vector2(r.end.x - 0.03, c.y + 0.02), Color("1a1a1a"), 0.025)   # barrel
 			draw_rect(Rect2(x + 0.06, c.y - 0.03, w * 0.4, 0.1), Color("2a2c2e"))                    # receiver
@@ -3147,8 +3160,8 @@ func _draw_drone_part(r: Rect2, id: String) -> void:
 		"drone_mod_cargo_l":
 			var b := Rect2(x + 0.04, y + 0.1, w - 0.08, h * 0.55)
 			draw_rect(b.grow_individual(-0.05, 0, -0.05, 0), Color("3a3e41"))
-			draw_circle(Vector2(b.position.x + 0.05, b.get_center().y), b.size.y * 0.5, Color("3a3e41"))
-			draw_circle(Vector2(b.end.x - 0.05, b.get_center().y), b.size.y * 0.5, Color("3a3e41"))
+			FastDraw.circle(self, Vector2(b.position.x + 0.05, b.get_center().y), b.size.y * 0.5, Color("3a3e41"))
+			FastDraw.circle(self, Vector2(b.end.x - 0.05, b.get_center().y), b.size.y * 0.5, Color("3a3e41"))
 			draw_rect(Rect2(b.position.x, b.get_center().y - 0.01, b.size.x, 0.02), Color("1a1a1a"))   # seam
 			for f: float in [0.3, 0.7]:
 				draw_line(Vector2(b.position.x + b.size.x * f, b.position.y - 0.02), Vector2(b.position.x + b.size.x * f, b.end.y + 0.02), Color("1a1a1a"), 0.025)   # straps
@@ -3160,24 +3173,24 @@ func _draw_drone_part(r: Rect2, id: String) -> void:
 		"drone_mod_tow_cable":
 			var dc := Vector2(c.x, c.y + 0.04)
 			draw_rect(Rect2(dc.x - 0.15, y + 0.05, 0.3, 0.05), Color("3a3e41"))
-			draw_circle(dc, 0.13, Color("5a5f63"))                                                  # drum flanges
-			draw_circle(dc, 0.1, Color("c8281e"))                                                   # red cable wraps
+			FastDraw.circle(self, dc, 0.13, Color("5a5f63"))                                                  # drum flanges
+			FastDraw.circle(self, dc, 0.1, Color("c8281e"))                                                   # red cable wraps
 			var wraps := PackedVector2Array()
 			for k in 5:
 				wraps.append_array([dc + Vector2(-0.1, -0.08 + k * 0.04), dc + Vector2(0.1, -0.06 + k * 0.04)])
 			_ml(wraps, Color("8a1d16"), 0.008)
-			draw_circle(dc, 0.035, Color("2a2c2e"))
+			FastDraw.circle(self, dc, 0.035, Color("2a2c2e"))
 			draw_line(dc + Vector2(0.1, -0.05), Vector2(dc.x + 0.12, y + 0.12), Color("c8281e"), 0.015)
 			draw_arc(Vector2(dc.x + 0.12, y + 0.09), 0.03, 0, PI * 1.5, 8, Color("8a9094"), 0.014)   # hook
 		"drone_mod_welder":
 			draw_rect(Rect2(x + 0.06, y + 0.04, 0.1, h * 0.7), Color("2a5aa8"))                      # gas bottle
-			draw_circle(Vector2(x + 0.11, y + 0.04 + h * 0.7), 0.05, Color("2a5aa8"))
+			FastDraw.circle(self, Vector2(x + 0.11, y + 0.04 + h * 0.7), 0.05, Color("2a5aa8"))
 			draw_rect(Rect2(x + 0.09, y + h * 0.78, 0.04, 0.05), Color("8a9094"))                     # valve
 			draw_polyline(PackedVector2Array([Vector2(x + 0.13, y + h * 0.8), Vector2(c.x + 0.06, y + h * 0.7), Vector2(r.end.x - 0.1, y + h * 0.4)]), Color("1a1a1a"), 0.015)   # hose
 			draw_line(Vector2(r.end.x - 0.1, y + h * 0.4), Vector2(r.end.x - 0.04, y + h * 0.22), Color("5a5f63"), 0.03)   # torch
 			var arc_on := int(t * 8.0) % 3 != 0
 			if arc_on:
-				draw_circle(Vector2(r.end.x - 0.04, y + h * 0.2), 0.03, Color(0.7, 0.9, 1.0, 0.85))
+				FastDraw.circle(self, Vector2(r.end.x - 0.04, y + h * 0.2), 0.03, Color(0.7, 0.9, 1.0, 0.85))
 		"drone_mod_fire_suppressor":
 			var b := Rect2(c.x - 0.09, y + 0.06, 0.18, h * 0.72)
 			draw_rect(b, Color("d0d4d7"))                                                          # canister
@@ -3217,7 +3230,7 @@ func _draw_drone_part(r: Rect2, id: String) -> void:
 			_ml(traces, Color(0, 0, 0, 0.2), 0.006)
 			draw_rect(Rect2(c.x - 0.07, c.y - 0.07, 0.14, 0.14), Color("141414"))
 			if gold:
-				draw_circle(c, 0.035, Color(0.4, 0.9, 1.0, 0.6 + 0.4 * sin(t * 3.0)))
+				FastDraw.circle(self, c, 0.035, Color(0.4, 0.9, 1.0, 0.6 + 0.4 * sin(t * 3.0)))
 			else:
 				var wires := [Color("c8281e"), Color("e0c040"), Color("2f5fc0")]
 				for k in 3:
@@ -3234,7 +3247,7 @@ func _draw_drone_part(r: Rect2, id: String) -> void:
 			draw_rect(b, Color("e8eaec"))
 			draw_rect(Rect2(b.position.x, b.end.y - 0.06, b.size.x, 0.06), Color("2a2c2e"))
 			for k in 4:
-				draw_circle(Vector2(b.position.x + 0.05 + k * 0.035, b.position.y + 0.06), 0.01, Color(0.3, 1.0, 0.4) if k < 3 else Color("1e3a1e"))   # charge LEDs
+				FastDraw.circle(self, Vector2(b.position.x + 0.05 + k * 0.035, b.position.y + 0.06), 0.01, Color(0.3, 1.0, 0.4) if k < 3 else Color("1e3a1e"))   # charge LEDs
 			draw_rect(Rect2(b.position.x + 0.04, b.position.y + 0.12, b.size.x - 0.08, b.size.y * 0.35), Color("b8bdc1"))
 		"drone_dock_s", "drone_dock_m", "drone_dock_l":
 			var base := Rect2(x + 0.05, y + 0.03, w - 0.1, h * 0.42)
@@ -3246,7 +3259,7 @@ func _draw_drone_part(r: Rect2, id: String) -> void:
 				_poly(PackedVector2Array([hinge, hinge + Vector2(s * 0.04, 0), hinge + Vector2(s * 0.22, -0.18), hinge + Vector2(s * 0.18, -0.2)]), Color("d8dcdf"))   # open clamshell lids
 				draw_line(Vector2(c.x + s * base.size.x * 0.35, base.position.y + 0.1), Vector2(c.x + s * base.size.x * 0.48, base.end.y + 0.12), Color("2a2c2e"), 0.035)   # gimbal arms
 			draw_rect(Rect2(c.x - base.size.x * 0.3, base.end.y, base.size.x * 0.6, 0.03), Color("3a3e41"))   # landing pad
-			draw_circle(Vector2(base.end.x - 0.08, base.position.y + 0.1), 0.03, Color("6fe06f") if drone_docked else Color("5fc8ff"))
+			FastDraw.circle(self, Vector2(base.end.x - 0.08, base.position.y + 0.1), 0.03, Color("6fe06f") if drone_docked else Color("5fc8ff"))
 		"drone_recharge_pad":
 			draw_rect(Rect2(x + 0.04, y + 0.03, w - 0.08, 0.1), Color("c8a878"))                       # deck
 			draw_rect(Rect2(x + 0.08, y + 0.13, w - 0.16, 0.03), Color("e8eaec"))                     # pad
@@ -3319,8 +3332,8 @@ func _draw_room(r: Rect2, id: String) -> void:
 			draw_rect(Rect2(b.position.x + rr * 0.5, b.end.y - b.size.y * 0.3, b.size.x - rr, b.size.y * 0.1), Color(1, 1, 1, 0.3))
 			var px := b.position.x + rr * 0.5 + 0.55
 			while px < b.end.x - rr * 0.5 - 0.2:
-				draw_circle(Vector2(px, b.get_center().y + 0.05), 0.13, Color("6a7074"))           # portholes
-				draw_circle(Vector2(px, b.get_center().y + 0.05), 0.1, Color(1.0, 0.85, 0.55) if lamps_on else Color("2a3a4a"))
+				FastDraw.circle(self, Vector2(px, b.get_center().y + 0.05), 0.13, Color("6a7074"))           # portholes
+				FastDraw.circle(self, Vector2(px, b.get_center().y + 0.05), 0.1, Color(1.0, 0.85, 0.55) if lamps_on else Color("2a3a4a"))
 				px += 1.0
 			for f: float in [0.2, 0.8]:
 				draw_line(Vector2(x + w * f, y + 0.03), Vector2(x + w * f, b.position.y + 0.05), Color("8a9094"), 0.06)   # legs
@@ -3338,17 +3351,17 @@ func _draw_room(r: Rect2, id: String) -> void:
 			_ml(hz, Color("1a1a1a"), 0.04)                                                       # hazard sill
 			var hc := Vector2(b.get_center().x, b.get_center().y + 0.08)
 			var hr := minf(b.size.x, b.size.y) * 0.38
-			draw_circle(hc, hr + 0.05, Color("3a3e41"))
-			draw_circle(hc, hr, Color("8a9094"))                                                 # hatch
+			FastDraw.circle(self, hc, hr + 0.05, Color("3a3e41"))
+			FastDraw.circle(self, hc, hr, Color("8a9094"))                                                 # hatch
 			draw_arc(hc, hr * 0.85, 0, TAU, 24, Color("5a5f63"), 0.03)
-			draw_circle(hc + Vector2(0, hr * 0.45), hr * 0.22, Color("2a3a4a"))                  # hatch window
+			FastDraw.circle(self, hc + Vector2(0, hr * 0.45), hr * 0.22, Color("2a3a4a"))                  # hatch window
 			draw_arc(hc, hr * 0.32, 0, TAU, 16, Color("c8281e"), 0.035)                         # wheel
 			var sp := PackedVector2Array()
 			for k in 4:
 				var dv := Vector2.from_angle(k * PI * 0.5 + 0.4)
 				sp.append_array([hc, hc + dv * hr * 0.32])
 			_ml(sp, Color("c8281e"), 0.025)
-			draw_circle(Vector2(b.end.x - 0.1, b.end.y - 0.1), 0.035, Color(0.3, 1.0, 0.35) if int(t) % 2 == 0 else Color(1.0, 0.3, 0.2))
+			FastDraw.circle(self, Vector2(b.end.x - 0.1, b.end.y - 0.1), 0.035, Color(0.3, 1.0, 0.35) if int(t) % 2 == 0 else Color(1.0, 0.3, 0.2))
 		"crew_observation_dome":
 			draw_rect(Rect2(x + 0.05, y + 0.04, w - 0.1, h * 0.35), steel)                       # drum base
 			draw_rect(Rect2(x + 0.05, y + 0.04 + h * 0.33, w - 0.1, 0.04), Color("8a9094"))
@@ -3376,8 +3389,8 @@ func _draw_room(r: Rect2, id: String) -> void:
 			_poly(pts, Color("e8eaec"))                                             # capsule cone
 			draw_line(pts[3], pts[2], Color("8a9094"), 0.06)
 			draw_rect(Rect2(c.x - w * 0.42, y + 0.03, w * 0.84, 0.06), Color("3a2a20"))           # heat shield
-			draw_circle(Vector2(c.x, c.y + 0.05), 0.12, Color("6a7074"))
-			draw_circle(Vector2(c.x, c.y + 0.05), 0.09, Color("2a3a4a"))                          # hatch window
+			FastDraw.circle(self, Vector2(c.x, c.y + 0.05), 0.12, Color("6a7074"))
+			FastDraw.circle(self, Vector2(c.x, c.y + 0.05), 0.09, Color("2a3a4a"))                          # hatch window
 			draw_rect(Rect2(c.x - w * 0.3, c.y - 0.2, w * 0.6, 0.04), Color("e07020"))             # stripe
 			for s: float in [-1.0, 1.0]:
 				draw_rect(Rect2(c.x + s * w * 0.3 - 0.03, c.y + 0.15, 0.06, 0.06), Color("3a3e41"))   # thrusters
@@ -3393,7 +3406,7 @@ func _draw_room(r: Rect2, id: String) -> void:
 			var sc := Rect2(r.end.x - w * 0.42, fl, w * 0.34, h * 0.6)
 			draw_rect(sc, Color("8a9094"))                                                       # scrubber unit
 			var fc := Vector2(sc.get_center().x, sc.end.y - sc.size.y * 0.32)
-			draw_circle(fc, sc.size.x * 0.32, Color("2a2c2e"))
+			FastDraw.circle(self, fc, sc.size.x * 0.32, Color("2a2c2e"))
 			for k in 3:
 				var dv := Vector2.from_angle(t * 6.0 + k * TAU / 3.0)
 				draw_line(fc, fc + dv * sc.size.x * 0.28, Color("8a9094"), 0.04)                  # fan
@@ -3424,7 +3437,7 @@ func _draw_room(r: Rect2, id: String) -> void:
 					draw_line(Vector2(lk.get_center().x, lk.position.y + 0.04), Vector2(lk.get_center().x, lk.end.y - 0.04), Color("3a4a3a"), 0.01)
 					draw_rect(Rect2(r.end.x - w * 0.2, fl + h * 0.3, w * 0.16, 0.04), Color("5a3a22"))   # desk
 					draw_line(Vector2(r.end.x - w * 0.08, fl + h * 0.34), Vector2(r.end.x - w * 0.1, fl + h * 0.5), Color("2a2c2e"), 0.015)   # lamp
-					draw_circle(Vector2(r.end.x - w * 0.1, fl + h * 0.5), 0.04, Color(1.0, 0.85, 0.5))
+					FastDraw.circle(self, Vector2(r.end.x - w * 0.1, fl + h * 0.5), 0.04, Color(1.0, 0.85, 0.5))
 				"crew_galley":
 					draw_rect(Rect2(x + 0.1, fl, w - 0.2, h * 0.32), Color("b8bdc1"))            # base cabinets
 					var dl := PackedVector2Array()
@@ -3434,7 +3447,7 @@ func _draw_room(r: Rect2, id: String) -> void:
 					_ml(dl, Color("6a7074"), 0.01)
 					draw_rect(Rect2(x + 0.08, fl + h * 0.32, w - 0.16, 0.04), Color("d8dcdf"))   # worktop
 					draw_rect(Rect2(x + 0.2, fl + h * 0.36, 0.25, 0.03), Color("1a1a1a"))         # stove
-					draw_circle(Vector2(x + 0.32, fl + h * 0.4 + 0.05), 0.06, Color("6a7074"))   # pot
+					FastDraw.circle(self, Vector2(x + 0.32, fl + h * 0.4 + 0.05), 0.06, Color("6a7074"))   # pot
 					_poly(PackedVector2Array([Vector2(x + 0.14, r.end.y - 0.2), Vector2(x + 0.52, r.end.y - 0.2), Vector2(x + 0.44, r.end.y - 0.32), Vector2(x + 0.22, r.end.y - 0.32)]), Color("a8adb1"))   # hood
 					draw_rect(Rect2(r.end.x - w * 0.45, r.end.y - 0.32, w * 0.35, 0.03), Color("8a9094"))   # shelf
 					for k in 3:
@@ -3529,8 +3542,8 @@ func _draw_industry(r: Rect2, id: String, p: Dictionary) -> bool:
 		_ml(legs, mc.darkened(0.3), 0.04)
 		draw_line(Vector2(x0, ty), Vector2(x1, ty), Color("1a1a1a"), rr * 2.0)                       # belt
 		for e: float in [x0, x1]:
-			draw_circle(Vector2(e, ty), rr, Color("1a1a1a"))
-			draw_circle(Vector2(e, ty), rr * 0.6, Color("8a9094"))                                   # rollers
+			FastDraw.circle(self, Vector2(e, ty), rr, Color("1a1a1a"))
+			FastDraw.circle(self, Vector2(e, ty), rr * 0.6, Color("8a9094"))                                   # rollers
 			draw_line(Vector2(e, ty), Vector2(e, ty) + Vector2.from_angle(-t * 6.0) * rr * 0.55, Color("3a3e41"), 0.015)
 		var cleats := PackedVector2Array()
 		var span := x1 - x0
@@ -3560,7 +3573,7 @@ func _draw_industry(r: Rect2, id: String, p: Dictionary) -> bool:
 		_ml(cleats, Color("3a3a3a"), 0.025)
 		draw_line(a - nv * 0.1, b - nv * 0.1, mc, 0.03)                                               # rail
 		for e: Vector2 in [a, b]:
-			draw_circle(e, 0.07, Color("8a9094"))
+			FastDraw.circle(self, e, 0.07, Color("8a9094"))
 		return true
 	if id.begins_with("conveyor_lift"):
 		var cs := Rect2(c.x - w * 0.3, y + 0.15, w * 0.6, h - 0.35)
@@ -3573,7 +3586,7 @@ func _draw_industry(r: Rect2, id: String, p: Dictionary) -> bool:
 			bk.append_array([Vector2(win.position.x + 0.03, by), Vector2(win.end.x - 0.03, by)])
 		_ml(bk, Color("d8a020"), 0.05)                                                                    # buckets rising
 		draw_rect(Rect2(cs.position.x - 0.04, cs.end.y, cs.size.x + 0.08, 0.14), mc.darkened(0.15))      # head
-		draw_circle(Vector2(c.x, cs.end.y + 0.07), 0.05, Color("3a3e41"))
+		FastDraw.circle(self, Vector2(c.x, cs.end.y + 0.07), 0.05, Color("3a3e41"))
 		_poly(PackedVector2Array([Vector2(cs.end.x, cs.end.y + 0.08), Vector2(r.end.x - 0.02, cs.end.y - 0.04), Vector2(r.end.x - 0.02, cs.end.y - 0.12), Vector2(cs.end.x, cs.end.y)]), mc.darkened(0.1))   # spout
 		draw_rect(Rect2(cs.position.x - 0.04, y + 0.03, cs.size.x + 0.08, 0.14), mc.darkened(0.15))     # boot
 		return true
@@ -3593,10 +3606,10 @@ func _draw_industry(r: Rect2, id: String, p: Dictionary) -> bool:
 		var el := sh + Vector2.from_angle(PI * 0.5 + sw * 0.5) * h * 0.4
 		var wr := el + Vector2.from_angle(-0.2 - sw) * w * 0.35
 		var arm := Color("e07020") if mat != "scrap" else Color("8a5a2a")
-		draw_circle(sh, 0.07, arm.darkened(0.2))
+		FastDraw.circle(self, sh, 0.07, arm.darkened(0.2))
 		draw_line(sh, el, arm, 0.07)
 		draw_line(el, wr, arm, 0.05)
-		draw_circle(el, 0.045, Color("2a2c2e"))
+		FastDraw.circle(self, el, 0.045, Color("2a2c2e"))
 		draw_line(wr, wr + Vector2(0.03, -0.06), Color("5a5f63"), 0.02)                                  # gripper
 		draw_line(wr, wr + Vector2(-0.03, -0.06), Color("5a5f63"), 0.02)
 		return true
@@ -3620,7 +3633,7 @@ func _draw_industry(r: Rect2, id: String, p: Dictionary) -> bool:
 		elif id.begins_with("pipe_junction"):
 			draw_line(Vector2(x, c.y), Vector2(r.end.x, c.y), pc, pr * 2.0)
 			draw_line(Vector2(c.x, c.y), Vector2(c.x, y), pc, pr * 2.0)
-			draw_circle(c, pr * 1.3, pc.darkened(0.1))
+			FastDraw.circle(self, c, pr * 1.3, pc.darkened(0.1))
 			_flange(Vector2(x + 0.03, c.y), pr, pc, true)
 			_flange(Vector2(r.end.x - 0.03, c.y), pr, pc, true)
 			_flange(Vector2(c.x, y + 0.03), pr, pc, false)
@@ -3631,7 +3644,7 @@ func _draw_industry(r: Rect2, id: String, p: Dictionary) -> bool:
 			draw_line(Vector2(c.x, y + 0.33), Vector2(c.x, y + 0.4), Color("b8bcc0"), 0.02)                   # stem
 			var hw := Color("c8281e") if mat == "steel" else Color("2f5fc0")
 			draw_line(Vector2(c.x - 0.12, y + 0.41), Vector2(c.x + 0.12, y + 0.41), hw, 0.04)                # handwheel
-			draw_circle(Vector2(c.x, y + 0.41), 0.025, hw.darkened(0.2))
+			FastDraw.circle(self, Vector2(c.x, y + 0.41), 0.025, hw.darkened(0.2))
 			for fx: float in [c.x - 0.1, c.x + 0.1]:
 				_flange(Vector2(fx, y + 0.15), pr, pc, true)
 		else:
@@ -3661,15 +3674,15 @@ func _draw_industry(r: Rect2, id: String, p: Dictionary) -> bool:
 			draw_line(head + dirv * 0.08, Vector2(head.x + 0.08, y + 0.04), Color("8a9094"), 0.015)           # polished rod
 			var crank := Vector2(tail.x + 0.02, y + 0.2)
 			draw_line(tail, crank + Vector2.from_angle(t * 1.6 if pumping else 0.0) * 0.12, Color("3a3e41"), 0.03)   # pitman
-			draw_circle(crank, 0.12, Color("c8281e"))                                                       # counterweight
-			draw_circle(crank, 0.03, Color("2a2c2e"))
+			FastDraw.circle(self, crank, 0.12, Color("c8281e"))                                                       # counterweight
+			FastDraw.circle(self, crank, 0.03, Color("2a2c2e"))
 			draw_rect(Rect2(x + 0.04, y + 0.07, 0.14, 0.12), Color("3a6a3a"))                                 # motor
-			draw_circle(post, 0.035, Color("8a9094"))
+			FastDraw.circle(self, post, 0.035, Color("8a9094"))
 		"water_pump":
 			draw_rect(Rect2(x + 0.04, y + 0.02, w - 0.08, 0.06), Color("3a3e41"))                            # base
 			var vc := Vector2(c.x - 0.08, y + 0.3)
-			draw_circle(vc, 0.2, Color("8a9094"))                                                            # volute
-			draw_circle(vc, 0.12, Color("6a7074"))
+			FastDraw.circle(self, vc, 0.2, Color("8a9094"))                                                            # volute
+			FastDraw.circle(self, vc, 0.12, Color("6a7074"))
 			for k in 6:
 				draw_line(vc, vc + Vector2.from_angle(k * TAU / 6.0 + (t * 8.0 if p.get("pumping", "") != "" else 0.0)) * 0.1, Color("3a3e41"), 0.02)   # impeller
 			draw_rect(Rect2(vc.x - 0.05, vc.y + 0.18, 0.1, 0.25), Color("8a9094"))                             # discharge
@@ -3691,7 +3704,7 @@ func _draw_industry(r: Rect2, id: String, p: Dictionary) -> bool:
 			draw_rect(b, Color("3a8a4a"))                                                                    # cabinet
 			draw_rect(Rect2(b.position.x, b.end.y - 0.04, b.size.x, 0.04), Color("4a9a5a"))
 			var gc := Vector2(b.position.x + b.size.x * 0.32, b.get_center().y)
-			draw_circle(gc, b.size.y * 0.3, Color("1a1a1a"))                                                   # fan grille
+			FastDraw.circle(self, gc, b.size.y * 0.3, Color("1a1a1a"))                                                   # fan grille
 			for k in 4:
 				draw_line(gc, gc + Vector2.from_angle(t * 5.0 + k * PI * 0.5) * b.size.y * 0.26, Color("5a5f63"), 0.03)
 			draw_arc(gc, b.size.y * 0.3, 0, TAU, 20, Color("2a2c2e"), 0.02)
@@ -3699,8 +3712,8 @@ func _draw_industry(r: Rect2, id: String, p: Dictionary) -> bool:
 			_sl_led(Vector2(b.end.x - b.size.x * 0.2, b.position.y + b.size.y * 0.5), 1.0)
 			var tk := Rect2(x + 0.12, b.end.y, w * 0.5, h * 0.22)
 			draw_rect(tk, Color("c8ccd0"))                                                                   # air receiver
-			draw_circle(Vector2(tk.end.x, tk.get_center().y), tk.size.y * 0.5, Color("c8ccd0"))
-			draw_circle(Vector2(tk.position.x + 0.1, tk.end.y + 0.04), 0.04, Color("e8e8e2"))                  # gauge
+			FastDraw.circle(self, Vector2(tk.end.x, tk.get_center().y), tk.size.y * 0.5, Color("c8ccd0"))
+			FastDraw.circle(self, Vector2(tk.position.x + 0.1, tk.end.y + 0.04), 0.04, Color("e8e8e2"))                  # gauge
 		"workbench_mk1", "research_lab_mk1", "research_lab_mk2", "research_lab_mk3":
 			_draw_container_room(r, id)
 		_:
@@ -3711,12 +3724,12 @@ func _draw_industry(r: Rect2, id: String, p: Dictionary) -> bool:
 func _flange(at: Vector2, pr: float, col: Color, horiz: bool) -> void:
 	if horiz:
 		draw_rect(Rect2(at.x - 0.02, at.y - pr * 1.5, 0.04, pr * 3.0), col.darkened(0.2))
-		draw_circle(at + Vector2(0, pr * 1.2), 0.012, Color("2a2c2e"))
-		draw_circle(at - Vector2(0, pr * 1.2), 0.012, Color("2a2c2e"))
+		FastDraw.circle(self, at + Vector2(0, pr * 1.2), 0.012, Color("2a2c2e"))
+		FastDraw.circle(self, at - Vector2(0, pr * 1.2), 0.012, Color("2a2c2e"))
 	else:
 		draw_rect(Rect2(at.x - pr * 1.5, at.y - 0.02, pr * 3.0, 0.04), col.darkened(0.2))
-		draw_circle(at + Vector2(pr * 1.2, 0), 0.012, Color("2a2c2e"))
-		draw_circle(at - Vector2(pr * 1.2, 0), 0.012, Color("2a2c2e"))
+		FastDraw.circle(self, at + Vector2(pr * 1.2, 0), 0.012, Color("2a2c2e"))
+		FastDraw.circle(self, at - Vector2(pr * 1.2, 0), 0.012, Color("2a2c2e"))
 
 # ---------------- tools and joints ----------------
 const TJ_DRAWN := ["hinge", "rotator", "piston", "hydraulic_cylinder", "suspension_strut", "spring", "rope", "chain", "docking_clamp",
@@ -3760,7 +3773,7 @@ func _draw_tj(r: Rect2, d: Dictionary, id: String, p: Dictionary) -> void:
 				var sp := c + q * s
 				sc.append_array([sp - Vector2(s * 0.03, 0), sp + Vector2(s * 0.03, 0)])
 			_ml(sc, Color("3a3e41"), s * 0.05)
-			draw_circle(c, s * 0.06, Color("c8a040") if p.get("on", false) else Color("6a6a6a"))
+			FastDraw.circle(self, c, s * 0.06, Color("c8a040") if p.get("on", false) else Color("6a6a6a"))
 		"rotator":
 			if id.begins_with("rotator_l"):
 				var ry := c.y
@@ -3781,25 +3794,25 @@ func _draw_tj(r: Rect2, d: Dictionary, id: String, p: Dictionary) -> void:
 			else:
 				var s := minf(w, h)
 				var dc := Vector2(x + s * 0.5, c.y)
-				draw_circle(dc, s * 0.4, mc)                                                                # slew disc
+				FastDraw.circle(self, dc, s * 0.4, mc)                                                                # slew disc
 				var bc := PackedVector2Array()
 				for k in 8:
 					var bp := dc + Vector2.from_angle(k * TAU / 8.0 + t * (1.0 if p.get("on", false) else 0.0)) * s * 0.3
 					bc.append_array([bp - Vector2(s * 0.025, 0), bp + Vector2(s * 0.025, 0)])
 				_ml(bc, Color("2a2c2e"), s * 0.05)
-				draw_circle(dc, s * 0.14, mc.darkened(0.3))
+				FastDraw.circle(self, dc, s * 0.14, mc.darkened(0.3))
 				if w > h:
 					draw_rect(Rect2(dc.x + s * 0.35, c.y - s * 0.18, w - s * 0.9, s * 0.36), Color("2a2c2e"))   # drive motor
-				draw_circle(dc, s * 0.05, Color("c8a040") if p.get("on", false) else Color("6a6a6a"))
+				FastDraw.circle(self, dc, s * 0.05, Color("c8a040") if p.get("on", false) else Color("6a6a6a"))
 		"piston":
 			var body := Color("b8bdc1") if mat != "composite" else Color("2a2c30")
 			_leg_bar(a, a + ax * L * 0.6, hw * 0.28, body)                                                  # actuator tube
 			_leg_bar(a + ax * L * 0.55, b, hw * 0.1, Color("e0e4e6"))                                       # rod
 			draw_rect(Rect2((a + nv * hw * 0.32 - Vector2(hw * 0.22, hw * 0.22)), Vector2(hw * 0.44, hw * 0.44)), Color("1e1f21"))   # motor box
 			draw_line(a + nv * hw * 0.32, a + nv * hw * 0.32 + ax * L * 0.35, Color("2a2c2e"), hw * 0.3)   # motor housing along the tube
-			draw_circle(a, hw * 0.16, Color("3a3e41"))                                                      # clevis eyes
-			draw_circle(b, hw * 0.16, Color("3a3e41"))
-			draw_circle(b, hw * 0.06, Color("8a9094"))
+			FastDraw.circle(self, a, hw * 0.16, Color("3a3e41"))                                                      # clevis eyes
+			FastDraw.circle(self, b, hw * 0.16, Color("3a3e41"))
+			FastDraw.circle(self, b, hw * 0.06, Color("8a9094"))
 		"hydraulic_cylinder":
 			var red := Color("b8341e") if mat in ["steel", "scrap"] else (Color("d8cfb8") if mat == "alloy" else mc)
 			_leg_bar(a, a + ax * L * 0.62, hw * 0.34, red)                                                  # barrel
@@ -3809,9 +3822,9 @@ func _draw_tj(r: Rect2, d: Dictionary, id: String, p: Dictionary) -> void:
 				draw_line(a + ax * (u - 0.03) - nv * hw * 0.42, a + ax * (u - 0.03) + nv * hw * 0.42, red.darkened(0.3), 0.06)   # end caps
 			for u: float in [0.12, L * 0.5]:
 				draw_rect(Rect2(a + ax * u + nv * hw * 0.34 - Vector2(0.025, 0.025), Vector2(0.05, 0.05)), Color("c8a040"))   # hose ports
-			draw_circle(a, hw * 0.22, Color("3a3e41"))
-			draw_circle(b, hw * 0.2, Color("3a3e41"))
-			draw_circle(b, hw * 0.08, Color("8a9094"))
+			FastDraw.circle(self, a, hw * 0.22, Color("3a3e41"))
+			FastDraw.circle(self, b, hw * 0.2, Color("3a3e41"))
+			FastDraw.circle(self, b, hw * 0.08, Color("8a9094"))
 		"suspension_strut":
 			_leg_bar(a, a + ax * L * 0.55, hw * 0.16, Color("1e1f21"))                                     # damper body
 			_leg_bar(a + ax * L * 0.5, b, hw * 0.07, Color("d0d4d7"))                                       # shaft
@@ -3823,7 +3836,7 @@ func _draw_tj(r: Rect2, d: Dictionary, id: String, p: Dictionary) -> void:
 			draw_polyline(coil, Color("3a6aa8") if mat != "scrap" else Color("8a5a2a"), hw * 0.09)           # coil spring
 			draw_line(b - nv * hw * 0.45, b + nv * hw * 0.45, Color("8a9094"), 0.04)                         # top mount
 			draw_line(a + ax * L * 0.2 - nv * hw * 0.45, a + ax * L * 0.2 + nv * hw * 0.45, Color("8a9094"), 0.03)
-			draw_circle(a, hw * 0.16, Color("3a3e41"))
+			FastDraw.circle(self, a, hw * 0.16, Color("3a3e41"))
 		"spring":
 			var stiff := "stiff" in id
 			var soft := "soft" in id
@@ -3851,10 +3864,10 @@ func _draw_tj(r: Rect2, d: Dictionary, id: String, p: Dictionary) -> void:
 			else:
 				var spool := "steel" in id
 				if spool:
-					draw_circle(c, s * 0.4, Color("3a3e41"))                                                 # cable drum
+					FastDraw.circle(self, c, s * 0.4, Color("3a3e41"))                                                 # cable drum
 					for k in 4:
 						draw_arc(c, s * (0.18 + k * 0.05), 0, TAU, 18, col.lightened(0.1 * (k % 2)), s * 0.04)
-					draw_circle(c, s * 0.12, Color("2a2c2e"))
+					FastDraw.circle(self, c, s * 0.12, Color("2a2c2e"))
 				else:
 					for k in 4:
 						draw_arc(c + Vector2((k - 1.5) * s * 0.04, 0), s * (0.3 - k * 0.02), 0, TAU, 18, col.darkened(0.08 * k), s * 0.06)   # rope hank
@@ -3908,8 +3921,8 @@ func _draw_tj(r: Rect2, d: Dictionary, id: String, p: Dictionary) -> void:
 			_leg_bar(a + ax * L * 0.12 + nv * hw * 0.55, bend + nv * hw * 0.5, hw * 0.16, Color("3a3e41"))   # boom ram
 			_leg_bar(bend + nv * hw * 0.5 - (bend - a).normalized() * 0.15, bend + nv * hw * 0.5, hw * 0.07, Color("e0e4e6"))
 			for e: Vector2 in [a, bend + nv * hw * 0.2, b]:
-				draw_circle(e, hw * 0.25, Color("2a2c2e"))
-				draw_circle(e, hw * 0.1, Color("8a9094"))
+				FastDraw.circle(self, e, hw * 0.25, Color("2a2c2e"))
+				FastDraw.circle(self, e, hw * 0.1, Color("8a9094"))
 		"excavator_bucket":
 			var col := Color("c8281e") if mat == "steel" else (Color("d8a020") if mat == "alloy" else Color("2a2c30"))
 			var pts := PackedVector2Array([Vector2(x + 0.06, r.end.y - 0.05), Vector2(r.end.x - w * 0.2, r.end.y - 0.05), Vector2(r.end.x - 0.06, y + h * 0.45), Vector2(r.end.x - w * 0.25, y + 0.06), Vector2(x + w * 0.2, y + 0.06)])
@@ -3919,8 +3932,8 @@ func _draw_tj(r: Rect2, d: Dictionary, id: String, p: Dictionary) -> void:
 			for k in 4:
 				var tx := x + w * 0.24 + k * (w * 0.5) / 3.0
 				_poly(PackedVector2Array([Vector2(tx - 0.04, y + 0.08), Vector2(tx + 0.04, y + 0.08), Vector2(tx + 0.01, y - 0.04)]), Color("8a9094"))   # teeth
-			draw_circle(Vector2(x + w * 0.3, r.end.y - 0.1), 0.05, Color("2a2c2e"))                          # pin ears
-			draw_circle(Vector2(x + w * 0.55, r.end.y - 0.1), 0.05, Color("2a2c2e"))
+			FastDraw.circle(self, Vector2(x + w * 0.3, r.end.y - 0.1), 0.05, Color("2a2c2e"))                          # pin ears
+			FastDraw.circle(self, Vector2(x + w * 0.55, r.end.y - 0.1), 0.05, Color("2a2c2e"))
 		"digging_beam":
 			_leg_bar(a, b, hw * 0.3, mc)                                                                      # beam
 			var teeth := PackedVector2Array()
@@ -3930,8 +3943,8 @@ func _draw_tj(r: Rect2, d: Dictionary, id: String, p: Dictionary) -> void:
 				teeth.append_array([q + nv * hw * 0.3, q + nv * hw * 0.55, q - nv * hw * 0.3, q - nv * hw * 0.55])
 				u += 0.2
 			_ml(teeth, Color("2a2c2e"), 0.035)                                                                # digging chain
-			draw_circle(a, hw * 0.4, Color("3a3e41"))                                                         # drive sprocket
-			draw_circle(b, hw * 0.32, Color("3a3e41"))
+			FastDraw.circle(self, a, hw * 0.4, Color("3a3e41"))                                                         # drive sprocket
+			FastDraw.circle(self, b, hw * 0.32, Color("3a3e41"))
 		"bucket_wheel":
 			var R := minf(w, h) * 0.44
 			var sp := t * 0.6
@@ -3945,7 +3958,7 @@ func _draw_tj(r: Rect2, d: Dictionary, id: String, p: Dictionary) -> void:
 				var bp := c + Vector2.from_angle(an) * R
 				var dv := Vector2.from_angle(an)
 				_poly(PackedVector2Array([bp - dv.orthogonal() * R * 0.14, bp + dv * R * 0.12 - dv.orthogonal() * R * 0.1, bp + dv * R * 0.12 + dv.orthogonal() * R * 0.12, bp + dv.orthogonal() * R * 0.12]), Color("c8a040"))   # buckets
-			draw_circle(c, R * 0.15, Color("3a3e41"))
+			FastDraw.circle(self, c, R * 0.15, Color("3a3e41"))
 		"mining_laser":
 			_leg_bar(a, a + ax * L * 0.7, hw * 0.45, Color("2a2c30"))                                        # housing
 			var fins := PackedVector2Array()
@@ -3956,8 +3969,8 @@ func _draw_tj(r: Rect2, d: Dictionary, id: String, p: Dictionary) -> void:
 			_ml(fins, Color("141414"), 0.02)
 			_leg_bar(a + ax * L * 0.7, b - ax * 0.05, hw * 0.25, Color("5a5f63"))                          # lens barrel
 			var glow := 0.6 + 0.4 * sin(t * 6.0)
-			draw_circle(b - ax * 0.05, hw * 0.2, Color(1.0, 0.3, 0.2, glow))
-			draw_circle(a + ax * L * 0.35 + nv * hw * 0.2, hw * 0.08, Color(1.0, 0.3, 0.2, glow))           # status light
+			FastDraw.circle(self, b - ax * 0.05, hw * 0.2, Color(1.0, 0.3, 0.2, glow))
+			FastDraw.circle(self, a + ax * L * 0.35 + nv * hw * 0.2, hw * 0.08, Color(1.0, 0.3, 0.2, glow))           # status light
 		"tunnel_boring_head":
 			var sh := Rect2(x + 0.04, y + 0.04, w * 0.62, h - 0.08)
 			draw_rect(sh, Color("d8a020") if mat != "exotic" else Color("3aa8a0"))                           # shield
@@ -3981,21 +3994,21 @@ func _draw_tj(r: Rect2, d: Dictionary, id: String, p: Dictionary) -> void:
 			draw_rect(Rect2(c.x - s * 0.42, y + 0.04, s * 0.84, s * 0.12), mc.darkened(0.2))                # frame
 			for sx: float in [-0.36, 0.36]:
 				draw_rect(Rect2(c.x + s * sx - s * 0.04, y + 0.04, s * 0.08, s * 0.7), mc)                   # side plates
-			draw_circle(dc, s * 0.3, Color("2a2c2e"))                                                        # drum
+			FastDraw.circle(self, dc, s * 0.3, Color("2a2c2e"))                                                        # drum
 			var wraps := PackedVector2Array()
 			for k in 5:
 				wraps.append_array([dc + Vector2(-s * 0.28, -s * 0.2 + k * s * 0.1), dc + Vector2(s * 0.28, -s * 0.16 + k * s * 0.1)])
 			_ml(wraps, Color("8a9094"), s * 0.03)                                                            # cable wraps
-			draw_circle(dc, s * 0.08, Color("3a3e41"))
+			FastDraw.circle(self, dc, s * 0.08, Color("3a3e41"))
 			var hnd := dc + Vector2.from_angle(-t * 2.0) * s * 0.22
 			draw_line(dc, hnd, Color("2a2c2e"), s * 0.05)                                                     # crank handle
-			draw_circle(hnd, s * 0.05, Color("1a1a1a"))
+			FastDraw.circle(self, hnd, s * 0.05, Color("1a1a1a"))
 		"crane":
 			if "hook" in id:
 				var blk := Rect2(c.x - w * 0.3, r.end.y - h * 0.45, w * 0.6, h * 0.4)
 				draw_rect(blk, yel)                                                                         # hook block
-				draw_circle(Vector2(c.x, blk.get_center().y + 0.02), blk.size.x * 0.32, Color("2a2c2e"))   # sheave
-				draw_circle(Vector2(c.x, blk.get_center().y + 0.02), blk.size.x * 0.12, Color("8a9094"))
+				FastDraw.circle(self, Vector2(c.x, blk.get_center().y + 0.02), blk.size.x * 0.32, Color("2a2c2e"))   # sheave
+				FastDraw.circle(self, Vector2(c.x, blk.get_center().y + 0.02), blk.size.x * 0.12, Color("8a9094"))
 				draw_line(Vector2(c.x, blk.position.y), Vector2(c.x, blk.position.y - 0.06), Color("3a3e41"), 0.04)
 				draw_arc(Vector2(c.x, blk.position.y - 0.12), 0.07, -PI * 0.1, PI * 1.25, 10, Color("2a2c2e"), 0.045)   # hook
 				draw_line(Vector2(c.x, r.end.y - 0.05), Vector2(c.x, blk.end.y), Color("8a9094"), 0.02)
@@ -4011,8 +4024,8 @@ func _draw_tj(r: Rect2, d: Dictionary, id: String, p: Dictionary) -> void:
 					up = not up
 					u = u2
 				_ml(lat, yel, 0.03)                                                                          # lattice boom
-				draw_circle(a, hw * 0.3, Color("2a2c2e"))
-				draw_circle(b, hw * 0.25, Color("3a3e41"))                                                    # head sheave
+				FastDraw.circle(self, a, hw * 0.3, Color("2a2c2e"))
+				FastDraw.circle(self, b, hw * 0.25, Color("3a3e41"))                                                    # head sheave
 		"magnet":
 			var s := minf(w, h)
 			var top := r.end.y - 0.06
@@ -4079,18 +4092,18 @@ func _draw_tj(r: Rect2, d: Dictionary, id: String, p: Dictionary) -> void:
 			var bx := Rect2(x + 0.05, y + 0.04, w * 0.45, h * 0.7)
 			draw_rect(bx, Color("2a5aa8"))                                                                   # welder unit
 			draw_rect(Rect2(bx.position.x + 0.04, bx.end.y - 0.12, bx.size.x - 0.08, 0.06), Color("1a1a1a"))
-			draw_circle(Vector2(bx.position.x + 0.08, bx.position.y + 0.1), 0.03, Color("d8a020"))
+			FastDraw.circle(self, Vector2(bx.position.x + 0.08, bx.position.y + 0.1), 0.03, Color("d8a020"))
 			draw_polyline(PackedVector2Array([Vector2(bx.end.x, bx.position.y + 0.1), Vector2(c.x + 0.15, y + 0.06), Vector2(r.end.x - 0.12, c.y)]), Color("1a1a1a"), 0.02)   # lead
 			draw_line(Vector2(r.end.x - 0.12, c.y), Vector2(r.end.x - 0.04, c.y - 0.08), Color("5a5f63"), 0.03)   # torch
 			if int(t * 8.0) % 3 != 0:
-				draw_circle(Vector2(r.end.x - 0.04, c.y - 0.09), 0.035, Color(0.7, 0.9, 1.0, 0.85))
+				FastDraw.circle(self, Vector2(r.end.x - 0.04, c.y - 0.09), 0.035, Color(0.7, 0.9, 1.0, 0.85))
 		"tractor_beam":
 			var hb := Rect2(x + 0.06, c.y - h * 0.25, w * 0.55, h * 0.5)
 			draw_rect(hb, Color("3a3e44"))                                                                   # projector housing
 			draw_rect(Rect2(hb.position.x, hb.end.y - 0.05, hb.size.x, 0.05), Color("5a5f63"))
 			var lc := Vector2(hb.end.x + 0.04, c.y)
-			draw_circle(lc, h * 0.2, Color("1a1a1a"))
-			draw_circle(lc, h * 0.14, Color(0.4, 0.75, 1.0, 0.7 + 0.3 * sin(t * 3.0)))                     # emitter lens
+			FastDraw.circle(self, lc, h * 0.2, Color("1a1a1a"))
+			FastDraw.circle(self, lc, h * 0.14, Color(0.4, 0.75, 1.0, 0.7 + 0.3 * sin(t * 3.0)))                     # emitter lens
 			_poly(PackedVector2Array([lc + Vector2(0, h * 0.12), lc - Vector2(0, h * 0.12), Vector2(r.end.x, c.y - h * 0.4), Vector2(r.end.x, c.y + h * 0.4)]), Color(0.4, 0.75, 1.0, 0.15))
 
 # ---------------- propulsion, wings, hover and water parts ----------------
@@ -4145,7 +4158,7 @@ func _draw_mob(r: Rect2, d: Dictionary, id: String, p: Dictionary) -> void:
 					var spin := 0.04 * sin(t * (60.0 if burn else 4.0) + k)
 					blades.append_array([c + f * (L * 0.8 + spin) + s * off, c + f * (L * 0.72 - spin) + s * off])
 				_ml(blades, Color("8a9094"), 0.03)                                                     # compressor face
-				draw_circle(c + f * L * 0.8, rr * 0.18, Color("3a3e41"))                              # spinner
+				FastDraw.circle(self, c + f * L * 0.8, rr * 0.18, Color("3a3e41"))                              # spinner
 			var rings := PackedVector2Array()
 			for k in 3:
 				var u := L * (0.45 - k * 0.35)
@@ -4174,7 +4187,7 @@ func _draw_mob(r: Rect2, d: Dictionary, id: String, p: Dictionary) -> void:
 				var v := sin(t * (50.0 if burn else 3.0) + k * 1.05) * rr * 0.85
 				bl.append_array([c + s * v + f * 0.04, c + s * v - f * 0.04])
 			_ml(bl, Color("1a1a1a"), 0.03)
-			draw_circle(c, rr * 0.2, Color("3a3e41"))                                               # motor hub
+			FastDraw.circle(self, c, rr * 0.2, Color("3a3e41"))                                               # motor hub
 			if mat == "exotic":
 				draw_line(c - f * L * 0.5 + s * rr * 0.7, c - f * L * 0.5 - s * rr * 0.7, Color(0.4, 0.9, 1.0, 0.6), 0.04)
 		"propeller":
@@ -4189,7 +4202,7 @@ func _draw_mob(r: Rect2, d: Dictionary, id: String, p: Dictionary) -> void:
 			draw_line(hub, hub - ax * len * k2, blade_col, 0.07)
 			if burn:
 				draw_line(hub + ax * len, hub - ax * len, Color(0.8, 0.8, 0.8, 0.25), 0.05)          # blur disc
-			draw_circle(hub, 0.08, Color("3a3e41"))
+			FastDraw.circle(self, hub, 0.08, Color("3a3e41"))
 			_poly(PackedVector2Array([hub + fdir * 0.14, hub + fdir.orthogonal() * 0.07, hub - fdir.orthogonal() * 0.07]), Color("c8281e"))   # spinner
 		"rocket":
 			if id.begins_with("srb"):
@@ -4226,7 +4239,7 @@ func _draw_mob(r: Rect2, d: Dictionary, id: String, p: Dictionary) -> void:
 					var u := L * (0.7 - k * 0.22)
 					rings.append_array([c + f * u + s * R * 0.9, c + f * u - s * R * 0.9])
 				_ml(rings, Color("c8a040"), 0.08)                                                     # magnet rings
-				draw_circle(c + f * L * 0.1, R * 0.35, Color(0.8, 0.5, 1.0, 0.5 + 0.3 * sin(t * 3.0)))   # plasma core
+				FastDraw.circle(self, c + f * L * 0.1, R * 0.35, Color(0.8, 0.5, 1.0, 0.5 + 0.3 * sin(t * 3.0)))   # plasma core
 				if burn:
 					_poly(PackedVector2Array([c - f * L * 0.75 + s * R * 0.6, c - f * L * 0.75 - s * R * 0.6, c - f * (L + 3.0)]), Color(0.75, 0.55, 1.0, 0.6))
 			else:
@@ -4234,7 +4247,7 @@ func _draw_mob(r: Rect2, d: Dictionary, id: String, p: Dictionary) -> void:
 				var vac := "vacuum" in id
 				var top := c + f * L * 0.85
 				draw_line(top, c + f * L * 0.3, Color("8a9094"), R * 0.55)                          # thrust frame / chamber
-				draw_circle(c + f * L * 0.55 + s * R * 0.4, R * 0.22, Color("5a5f63"))              # turbopump
+				FastDraw.circle(self, c + f * L * 0.55 + s * R * 0.4, R * 0.22, Color("5a5f63"))              # turbopump
 				_ml(PackedVector2Array([c + f * L * 0.75 - s * R * 0.35, c + f * L * 0.25 - s * R * 0.2, c + f * L * 0.75 + s * R * 0.4, c + f * L * 0.55 + s * R * 0.4]), Color("c8a040"), 0.03)   # feed pipes
 				var bell_w := R * (0.95 if vac else 0.75)
 				var bell := PackedVector2Array()
@@ -4259,7 +4272,7 @@ func _draw_mob(r: Rect2, d: Dictionary, id: String, p: Dictionary) -> void:
 			draw_line(hub - Vector2(span * absf(sin(spin)) * 0.6, 0), hub + Vector2(span * absf(sin(spin)) * 0.6, 0), mc, 0.04)
 			if rotor_on:
 				draw_line(hub - Vector2(span, 0), hub + Vector2(span, 0), Color(0.8, 0.8, 0.8, 0.2), 0.06)
-			draw_circle(hub, 0.07, Color("2a2c2e"))
+			FastDraw.circle(self, hub, 0.07, Color("2a2c2e"))
 		"wing":
 			var flap := "flap" in id
 			var taper := "tapered" in id
@@ -4281,7 +4294,7 @@ func _draw_mob(r: Rect2, d: Dictionary, id: String, p: Dictionary) -> void:
 			draw_polyline(af, Color(1, 1, 1, 0.18), 0.012)
 			if flap:
 				var hinge := lead + dirv * chord * 0.35
-				draw_circle(hinge, 0.03, Color("2a2c2e"))                                             # hinge line
+				FastDraw.circle(self, hinge, 0.03, Color("2a2c2e"))                                             # hinge line
 			else:
 				var ribs := PackedVector2Array()
 				for k in range(1, 4):
@@ -4316,15 +4329,15 @@ func _draw_mob(r: Rect2, d: Dictionary, id: String, p: Dictionary) -> void:
 			var col := Color("e8eaec") if mat in ["alloy", "composite"] else (Color("e07020") if mat == "steel" else Color("8a5a2a"))
 			var tb := Rect2(x + 0.06 + R * 0.5, c.y - R * 0.8, w - 0.12 - R, R * 1.6)
 			draw_rect(tb, col)                                                                     # float body
-			draw_circle(Vector2(tb.position.x, c.y), R * 0.8, col)
-			draw_circle(Vector2(tb.end.x, c.y), R * 0.8, col)
+			FastDraw.circle(self, Vector2(tb.position.x, c.y), R * 0.8, col)
+			FastDraw.circle(self, Vector2(tb.end.x, c.y), R * 0.8, col)
 			draw_rect(Rect2(tb.position.x, c.y + R * 0.25, tb.size.x, R * 0.2), Color(1, 1, 1, 0.25))
 			var straps := PackedVector2Array()
 			for f2: float in [0.25, 0.75]:
 				var sx := tb.position.x + tb.size.x * f2
 				straps.append_array([Vector2(sx, c.y - R * 0.8), Vector2(sx, c.y + R * 0.8)])
 			_ml(straps, Color("1a1a1a"), 0.04)
-			draw_circle(Vector2(tb.end.x + R * 0.5, c.y), 0.03, Color("8a9094"))                     # valve
+			FastDraw.circle(self, Vector2(tb.end.x + R * 0.5, c.y), 0.03, Color("8a9094"))                     # valve
 		"water_drive":
 			if id.begins_with("paddle_wheel"):
 				var R2 := minf(w, h) * 0.45
@@ -4336,7 +4349,7 @@ func _draw_mob(r: Rect2, d: Dictionary, id: String, p: Dictionary) -> void:
 					var dv := Vector2.from_angle(an)
 					draw_line(c + dv * R2 * 0.15, c + dv * R2 * 0.9, mc.darkened(0.15), 0.03)           # spokes
 					_poly(PackedVector2Array([c + dv * R2 * 0.7 + dv.orthogonal() * 0.06, c + dv * R2 * 1.02 + dv.orthogonal() * 0.06, c + dv * R2 * 1.02 - dv.orthogonal() * 0.06, c + dv * R2 * 0.7 - dv.orthogonal() * 0.06]), Color("6a4e30"))   # paddles
-				draw_circle(c, R2 * 0.14, Color("2a2c2e"))
+				FastDraw.circle(self, c, R2 * 0.14, Color("2a2c2e"))
 			elif id.begins_with("screw"):
 				var bot := Vector2(c.x, y + 0.2)
 				draw_line(Vector2(c.x, r.end.y - 0.04), bot, Color("b8bcc0"), 0.05)                     # shaft
@@ -4440,8 +4453,8 @@ func _draw_pow(r: Rect2, d: Dictionary, id: String) -> void:
 		var R := minf(w, h) * 0.42
 		var cc := Vector2(c.x, c.y + 0.02)
 		draw_rect(Rect2(x + 0.06, y + 0.02, w - 0.12, 0.08), Color("3a3e41"))                         # cryostat base
-		draw_circle(cc, R, Color("4a4e56"))                                                            # vacuum vessel
-		draw_circle(cc, R * 0.45, Color("2a2c30"))                                                     # central solenoid well
+		FastDraw.circle(self, cc, R, Color("4a4e56"))                                                            # vacuum vessel
+		FastDraw.circle(self, cc, R * 0.45, Color("2a2c30"))                                                     # central solenoid well
 		draw_arc(cc, R * 0.72, 0, TAU, 40, Color(0.8, 0.45, 1.0, 0.5 + 0.4 * pulse), R * 0.16)         # plasma band
 		draw_arc(cc, R * 0.72, 0, TAU, 40, Color(1.0, 0.85, 1.0, 0.6 * pulse), R * 0.05)
 		var coils := PackedVector2Array()
@@ -4449,32 +4462,32 @@ func _draw_pow(r: Rect2, d: Dictionary, id: String) -> void:
 			var dv := Vector2.from_angle(k * TAU / 12.0)
 			coils.append_array([cc + dv * R * 0.5, cc + dv * R * 1.02])
 		_ml(coils, Color("c8a040"), R * 0.1)                                                            # field coils
-		draw_circle(cc, R * 0.2, Color("8a9094"))
+		FastDraw.circle(self, cc, R * 0.2, Color("8a9094"))
 	else:
 		# zero-point core: gimbal cage round a glowing sphere
 		var R := minf(w, h) * 0.4
 		var cc := c
 		draw_rect(Rect2(x + 0.06, y + 0.02, w - 0.12, 0.08), Color("1a1c20"))
-		draw_circle(cc, R * 0.55, Color(0.3, 0.9, 1.0, 0.25 + 0.2 * pulse))
-		draw_circle(cc, R * 0.35, Color(0.7, 1.0, 1.0, 0.8))
+		FastDraw.circle(self, cc, R * 0.55, Color(0.3, 0.9, 1.0, 0.25 + 0.2 * pulse))
+		FastDraw.circle(self, cc, R * 0.35, Color(0.7, 1.0, 1.0, 0.8))
 		draw_arc(cc, R, 0, TAU, 32, Color("2a2c30"), R * 0.08)                                         # cage rings
 		draw_line(cc + Vector2(0, -R), cc + Vector2(0, R), Color("2a2c30"), R * 0.06)
 		var sp := t * 1.5
 		draw_line(cc - Vector2(R * absf(cos(sp)), 0), cc + Vector2(R * absf(cos(sp)), 0), Color("3a3e44"), R * 0.06)   # spinning gimbal
 		for m: Vector2 in [cc + Vector2(0, R), cc + Vector2(0, -R)]:
-			draw_circle(m, R * 0.1, Color("8a9094"))
+			FastDraw.circle(self, m, R * 0.1, Color("8a9094"))
 
 ## a radiation warning mark: three yellow blades round a dot on a black disc, radius `s`
 func _trefoil(c: Vector2, s: float) -> void:
-	draw_circle(c, s, Color("d8a020"))
+	FastDraw.circle(self, c, s, Color("d8a020"))
 	for k in 3:
 		var a0 := PI * 0.5 + k * TAU / 3.0
 		var pts := PackedVector2Array([c])
 		for q in 5:
 			pts.append(c + Vector2.from_angle(a0 - 0.5 + q * 0.25) * s * 0.85)
 		_poly(pts, Color("1a1a1a"))
-	draw_circle(c, s * 0.25, Color("d8a020"))
-	draw_circle(c, s * 0.15, Color("1a1a1a"))
+	FastDraw.circle(self, c, s * 0.25, Color("d8a020"))
+	FastDraw.circle(self, c, s * 0.15, Color("1a1a1a"))
 
 # ---------------- glass, girders and trusses ----------------
 ## see-through structure (rectangle `r`, y up, material colour `c`): windows are a framed pane of tinted glass with a
@@ -4515,7 +4528,7 @@ func _draw_frame_part(r: Rect2, d: Dictionary, id: String, c: Color) -> void:
 			draw_rect(Rect2(x, y + fl, w, h - fl * 2.0), c.darkened(0.3))                                # web
 			var hx := x + 0.25
 			while hx < r.end.x - 0.1:
-				draw_circle(Vector2(hx, r.get_center().y), (h - fl * 2.0) * 0.32, Color(0.05, 0.05, 0.05, 0.85))   # lightening holes
+				FastDraw.circle(self, Vector2(hx, r.get_center().y), (h - fl * 2.0) * 0.32, Color(0.05, 0.05, 0.05, 0.85))   # lightening holes
 				hx += 0.5
 			var riv := PackedVector2Array()
 			var rx := x + 0.06
@@ -4690,7 +4703,7 @@ func _draw_track(ws: Array, up: Vector2, mat: String, frame := PackedVector2Arra
 		var rr: float = dr[k]
 		var a: float = order[k].angle
 		if k == 0:
-			draw_circle(c, rr * 0.92, Color("4a4e44"))                                       # drive sprocket
+			FastDraw.circle(self, c, rr * 0.92, Color("4a4e44"))                                       # drive sprocket
 			var teeth := PackedVector2Array()
 			for t_i in 12:
 				var dv := Vector2.from_angle(a + t_i * TAU / 12.0)
@@ -4701,27 +4714,27 @@ func _draw_track(ws: Array, up: Vector2, mat: String, frame := PackedVector2Arra
 				var hp := c + Vector2.from_angle(a + t_i * TAU / 5.0) * rr * 0.5
 				holes.append_array([hp - Vector2(rr * 0.06, 0), hp + Vector2(rr * 0.06, 0)])
 			_ml(holes, Color("1a1a1a"), rr * 0.16)
-			draw_circle(c, rr * 0.2, Color("8a8f93"))
-			draw_circle(c, rr * 0.09, Color("2a2c2e"))
+			FastDraw.circle(self, c, rr * 0.2, Color("8a8f93"))
+			FastDraw.circle(self, c, rr * 0.09, Color("2a2c2e"))
 		else:
 			var idler := k == n - 1
-			draw_circle(c, rr, Color("1c1b1a") if not idler else Color("3a3e38"))           # rubber rim
-			draw_circle(c, rr * 0.82, Color("5a5f52"))                                       # steel disc
+			FastDraw.circle(self, c, rr, Color("1c1b1a") if not idler else Color("3a3e38"))           # rubber rim
+			FastDraw.circle(self, c, rr * 0.82, Color("5a5f52"))                                       # steel disc
 			var sp := PackedVector2Array()
 			for t_i in 6:
 				var dv := Vector2.from_angle(a + t_i * TAU / 6.0)
 				sp.append_array([c + dv * rr * 0.22, c + dv * rr * 0.72])
 			_ml(sp, Color("3a3e34"), rr * 0.1)
-			draw_circle(c, rr * 0.22, Color("8a8f93"))
-			draw_circle(c, rr * 0.1, Color("2a2c2e"))
+			FastDraw.circle(self, c, rr * 0.22, Color("8a8f93"))
+			FastDraw.circle(self, c, rr * 0.1, Color("2a2c2e"))
 			draw_arc(c, rr * 0.82, PI * 0.55, PI * 0.95, 8, Color(1, 1, 1, 0.12), rr * 0.06)
 	if n >= 3 and hull.size() >= 2:
 		var ha: Vector2 = hull[0]
 		var hb: Vector2 = hull[hull.size() - 1]
 		for f2: float in [0.33, 0.67]:
 			var rc := ha.lerp(hb, f2) - up * th * 1.6
-			draw_circle(rc, th * 1.05, Color("3a3e38"))                                      # return rollers
-			draw_circle(rc, th * 0.45, Color("8a8f93"))
+			FastDraw.circle(self, rc, th * 1.05, Color("3a3e38"))                                      # return rollers
+			FastDraw.circle(self, rc, th * 0.45, Color("8a8f93"))
 
 # ---------------- module frames and container rooms ----------------
 ## a steel container frame round a module (rectangle `r`): corner posts, top and bottom rails and corner castings, so
@@ -4788,8 +4801,8 @@ func _draw_container_room(r: Rect2, id: String) -> void:
 			var dy := chest.position.y + chest.size.y * (k + 0.5) / 4.0
 			dr.append_array([Vector2(chest.position.x + 0.01, dy), Vector2(chest.end.x - 0.01, dy)])
 		_ml(dr, Color("8a1d16"), 0.008)
-		draw_circle(Vector2(chest.position.x + 0.02, fl + 0.01), 0.012, Color("1a1a1a"))
-		draw_circle(Vector2(chest.end.x - 0.02, fl + 0.01), 0.012, Color("1a1a1a"))
+		FastDraw.circle(self, Vector2(chest.position.x + 0.02, fl + 0.01), 0.012, Color("1a1a1a"))
+		FastDraw.circle(self, Vector2(chest.end.x - 0.02, fl + 0.01), 0.012, Color("1a1a1a"))
 	else:
 		var mk := int(id.substr(id.length() - 1))
 		var bench := Rect2(wall.position.x + 0.05, fl + ih * 0.32, wall.size.x * 0.5, 0.035)
@@ -4813,11 +4826,11 @@ func _draw_container_room(r: Rect2, id: String) -> void:
 			var rk := Rect2(wall.end.x - wall.size.x * 0.22, fl, wall.size.x * 0.14, ih * 0.85)
 			draw_rect(rk, Color("1a1c1e"))                                                        # server rack
 			for k in 6:
-				draw_circle(Vector2(rk.position.x + 0.03, rk.position.y + 0.04 + k * rk.size.y / 6.0), 0.01, Color(0.3, 1.0, 0.4) if int(t * 3.0 + k) % 3 else Color("1e3a1e"))
+				FastDraw.circle(self, Vector2(rk.position.x + 0.03, rk.position.y + 0.04 + k * rk.size.y / 6.0), 0.01, Color(0.3, 1.0, 0.4) if int(t * 3.0 + k) % 3 else Color("1e3a1e"))
 		if mk == 3:
 			var oc := Vector2(wall.end.x - wall.size.x * 0.38, fl + ih * 0.55)
-			draw_circle(oc, 0.08, Color(0.4, 0.8, 1.0, 0.35 + 0.15 * sin(t * 2.0)))              # glowing sample
-			draw_circle(oc, 0.04, Color(0.8, 0.95, 1.0))
+			FastDraw.circle(self, oc, 0.08, Color(0.4, 0.8, 1.0, 0.35 + 0.15 * sin(t * 2.0)))              # glowing sample
+			FastDraw.circle(self, oc, 0.04, Color(0.8, 0.95, 1.0))
 	# hazard flashes on the top corners, then the frame
 	for hx: float in [x + 0.1, r.end.x - 0.28]:
 		var hz := Rect2(hx, r.end.y - 0.1, 0.18, 0.04)
@@ -4839,7 +4852,7 @@ func _draw_shield() -> void:
 		return
 	var rr: float = minf(float(shield.radius), 6.0)
 	var fl: float = float(shield.get("flash", 0.0))
-	draw_circle(com, rr, Color(0.35, 0.7, 1.0, 0.05 + 0.05 * frac + fl * 0.4))
+	FastDraw.circle(self, com, rr, Color(0.35, 0.7, 1.0, 0.05 + 0.05 * frac + fl * 0.4))
 	draw_arc(com, rr, 0, TAU, 48, Color(0.5, 0.85, 1.0, 0.25 + 0.35 * frac + fl), 0.05 + fl * 0.1)
 
 # ---------------- shield emitters and the EMP projector ----------------
@@ -4861,8 +4874,8 @@ func _draw_defence(r: Rect2, d: Dictionary) -> void:
 		for k in 6:
 			var dv := Vector2.from_angle(PI * 0.5 + (k - 2.5) * 0.45)
 			draw_line(oc + dv * orr * 1.1, oc + dv * orr * 1.7, Color("8a9094"), w * 0.05)                # emitter fins
-		draw_circle(oc, orr * 1.3, Color(0.35, 0.7, 1.0, 0.15 + 0.25 * frac))
-		draw_circle(oc, orr, Color(0.55, 0.85, 1.0, 0.5 + 0.5 * frac * (0.8 + 0.2 * sin(t * 4.0))))
+		FastDraw.circle(self, oc, orr * 1.3, Color(0.35, 0.7, 1.0, 0.15 + 0.25 * frac))
+		FastDraw.circle(self, oc, orr, Color(0.55, 0.85, 1.0, 0.5 + 0.5 * frac * (0.8 + 0.2 * sin(t * 4.0))))
 	else:
 		draw_rect(Rect2(x + 0.06, y + 0.03, w - 0.12, h * 0.25), Color("2a2c30"))                    # capacitor base
 		var caps := PackedVector2Array()
@@ -4880,7 +4893,7 @@ func _draw_defence(r: Rect2, d: Dictionary) -> void:
 		_ml(coil, Color("b8662e"), 0.025)                                                          # copper windings
 		var dc := Vector2(c.x, tw.end.y + 0.04)
 		draw_arc(dc + Vector2(0, h * 0.12), w * 0.36, PI * 1.15, PI * 1.85, 14, Color("8a9094"), 0.05)   # dish
-		draw_circle(dc + Vector2(0, h * 0.02), 0.05, Color(0.6, 0.85, 1.0, 0.6 + 0.4 * sin(t * 9.0)))
+		FastDraw.circle(self, dc + Vector2(0, h * 0.02), 0.05, Color(0.6, 0.85, 1.0, 0.6 + 0.4 * sin(t * 9.0)))
 		if int(t * 6.0) % 4 == 0:
 			draw_polyline(PackedVector2Array([dc, dc + Vector2(0.08, 0.06), dc + Vector2(0.02, 0.12), dc + Vector2(0.1, 0.18)]), Color(0.7, 0.9, 1.0, 0.8), 0.012)   # spark
 
@@ -5154,10 +5167,10 @@ func _cab_bust(wr: Rect2) -> void:
 	var sh := Rect2(head.x - s * 0.34, wr.position.y, s * 0.68, (head.y - hr * 0.6) - wr.position.y)
 	draw_rect(sh, Color("4a3a2a"))                                          # jacket
 	draw_rect(Rect2(sh.position.x, sh.end.y - s * 0.07, sh.size.x, s * 0.07), Color("7a5a3a"))   # scarf
-	draw_circle(head, hr, Color("b08a6a"))                                   # face
-	draw_circle(head + Vector2(0, hr * 0.25), hr * 1.02, Color("3a3a34"))    # helmet
+	FastDraw.circle(self, head, hr, Color("b08a6a"))                                   # face
+	FastDraw.circle(self, head + Vector2(0, hr * 0.25), hr * 1.02, Color("3a3a34"))    # helmet
 	draw_rect(Rect2(head.x - hr * 0.2, head.y - hr * 0.25, hr * 1.1, hr * 0.42), Color("2a2a26"))   # goggles band
-	draw_circle(head + Vector2(hr * 0.55, -hr * 0.05), hr * 0.22, Color("8ab0c0"))   # lens glint
+	FastDraw.circle(self, head + Vector2(hr * 0.55, -hr * 0.05), hr * 0.22, Color("8ab0c0"))   # lens glint
 	var wheel := Vector2(minf(wr.end.x - s * 0.12, head.x + s * 0.32), wr.position.y + s * 0.12)
 	draw_arc(wheel, s * 0.14, PI * 0.15, PI * 0.85, 8, Color("1a1816"), s * 0.05)   # steering wheel rim
 
@@ -5191,12 +5204,12 @@ func _cab_rust(r: Rect2, p: Dictionary, n: int) -> void:
 		var h := _rnd(p, 40 + k)
 		var c := _cp(r, 0.1 + h * 0.8, 0.15 + _rnd(p, 60 + k) * 0.6)
 		var rad := 0.05 + _rnd(p, 80 + k) * 0.1
-		draw_circle(c, rad, Color(0.45, 0.22, 0.1, 0.35))
-		draw_circle(c + Vector2(rad * 0.3, -rad * 0.2), rad * 0.5, Color(0.3, 0.14, 0.07, 0.35))
+		FastDraw.circle(self, c, rad, Color(0.45, 0.22, 0.1, 0.35))
+		FastDraw.circle(self, c + Vector2(rad * 0.3, -rad * 0.2), rad * 0.5, Color(0.3, 0.14, 0.07, 0.35))
 
 func _cab_rivets(r: Rect2, v: float, n: int) -> void:
 	for k in n:
-		draw_circle(_cp(r, (k + 0.5) / n, v), 0.018, Color(0, 0, 0, 0.45))
+		FastDraw.circle(self, _cp(r, (k + 0.5) / n, v), 0.018, Color(0, 0, 0, 0.45))
 
 func _cab_stack(r: Rect2, u: float, v0: float, v1: float) -> void:
 	var a := _cp(r, u, v0)
@@ -5207,8 +5220,8 @@ func _cab_stack(r: Rect2, u: float, v0: float, v1: float) -> void:
 
 func _cab_lamp(r: Rect2, u: float, v: float, s := 0.05) -> void:
 	var c := _cp(r, u, v)
-	draw_circle(c, s * 1.3, Color("2a2622"))
-	draw_circle(c, s, Color("e8d890") if lamps_on else Color("8a8270"))
+	FastDraw.circle(self, c, s * 1.3, Color("2a2622"))
+	FastDraw.circle(self, c, s, Color("e8d890") if lamps_on else Color("8a8270"))
 
 ## wheel wells: dark half-discs cut up into the body's bottom edge (the rig's own wheels sit below)
 func _cab_arches(r: Rect2, us: Array) -> void:
@@ -5376,8 +5389,8 @@ func _draw_crew_cab(r: Rect2, style: String, health: float, p: Dictionary) -> vo
 				draw_line(_cp(r, 0.05 + k * 0.24, 0.06), _cp(r, 0.05 + k * 0.24, 0.92), Color(0, 0, 0, 0.35), 0.025)   # plate seams
 			_cab_rivets(r, 0.55, 10)
 			draw_rect(Rect2(_cp(r, 0.3, 0.95), Vector2(r.size.x * 0.3, 0.06)), Color("2a2622"))          # light bar
-			draw_circle(_cp(r, 0.36, 0.99), 0.03, Color("b02020"))
-			draw_circle(_cp(r, 0.54, 0.99), 0.03, Color("2050b0"))
+			FastDraw.circle(self, _cp(r, 0.36, 0.99), 0.03, Color("b02020"))
+			FastDraw.circle(self, _cp(r, 0.54, 0.99), 0.03, Color("2050b0"))
 			seat = Rect2(_cp(r, 0.6, 0.35), Vector2(PG, PG))
 			_cab_arches(r, [0.8])
 		"juggernaut":
@@ -5459,7 +5472,7 @@ func _draw_frame(r: Rect2, d: Dictionary, health: float, open_w: bool, open_e: b
 		draw_rect(b, c)
 		draw_line(b.position + Vector2(0, b.size.y), b.end, c.lightened(0.18), 0.015)
 		for k in cells:
-			draw_circle(Vector2(r.position.x + (k + 0.5) * PG, b.get_center().y), b.size.y * 0.22, dark)   # lightening holes
+			FastDraw.circle(self, Vector2(r.position.x + (k + 0.5) * PG, b.get_center().y), b.size.y * 0.22, dark)   # lightening holes
 	# rails' outlines run along; only free ends are closed off
 	draw_line(Vector2(r.position.x, r.end.y), r.end, INK, 0.03)
 	draw_line(r.position, Vector2(r.end.x, r.position.y), INK, 0.03)
@@ -5474,7 +5487,7 @@ func _draw_frame(r: Rect2, d: Dictionary, health: float, open_w: bool, open_e: b
 		var bh := minf(r.size.y * 0.5, 0.2)
 		draw_rect(Rect2(minf(ex, ex - dirx * 0.1), r.get_center().y - bh * 0.5, 0.1, bh), Color("2a2622"))
 		for yy in [r.position.y + rail * 0.5, r.end.y - rail * 0.5]:
-			draw_circle(Vector2(ex + dirx * 0.06, yy), 0.025, Color("2a2c2e"))
+			FastDraw.circle(self, Vector2(ex + dirx * 0.06, yy), 0.025, Color("2a2c2e"))
 
 ## a part's draw layer (grid or weld): 0 back, 1 body, 2 front, 3 top
 static func lay(p: Dictionary) -> int:
@@ -5838,9 +5851,9 @@ func _draw_leg(lg: Dictionary, hip: Vector2, sole: Vector2, leg_len: float, righ
 	_draw_bone(low, knee, ankle, w)
 	var pal := _walker_palette(String(top.t).get_slice("_", String(top.t).get_slice_count("_") - 1))
 	_dxf(Vector2.ZERO, 0.0, Vector2.ONE)
-	draw_circle(knee, w * 0.32, pal[1])
-	draw_circle(knee, w * 0.24, pal[0])
-	draw_circle(knee, w * 0.1, Color("2a2c2e"))
+	FastDraw.circle(self, knee, w * 0.32, pal[1])
+	FastDraw.circle(self, knee, w * 0.24, pal[0])
+	FastDraw.circle(self, knee, w * 0.1, Color("2a2c2e"))
 	if lg.foot >= 0:
 		var fp: Dictionary = parts[lg.foot]
 		var fw: float = Parts.dims(fp).x * PG
@@ -5912,7 +5925,7 @@ func _draw_walker_part(r: Rect2, d: Dictionary, id: String, health: float) -> vo
 						var pts := PackedVector2Array([a + ax * u0 - nv * hw * 0.5, a + ax * u0 + nv * hw * 0.62, a + ax * u1 + nv * hw * 0.56, a + ax * u1 - nv * hw * 0.44])
 						_poly(pts, shell)                                         # armour plates
 						draw_line(pts[0], pts[1], shell.lightened(0.2), 0.012)
-						draw_circle(a + ax * (u0 + 0.06) + nv * hw * 0.3, 0.015, dark)
+						FastDraw.circle(self, a + ax * (u0 + 0.06) + nv * hw * 0.3, 0.015, dark)
 				_:
 					_leg_bar(a, b, hw * 0.4, Color("e4e8ec"))                                    # white shell
 					var glow := 0.6 + 0.4 * sin(t * 2.0)
@@ -5920,20 +5933,20 @@ func _draw_walker_part(r: Rect2, d: Dictionary, id: String, health: float) -> vo
 					draw_line(a + ax * 0.15 + nv * hw * 0.3, a + ax * L * 0.45 + nv * hw * 0.3, Color(1, 1, 1, 0.5), 0.012)
 					_leg_bar(b - ax * 0.12, b, hw * 0.32, Color("2a2c2e"))                      # dark cap
 			for e: Vector2 in [a, b]:
-				draw_circle(e, hw * 0.48, dark)                                                  # knuckles
-				draw_circle(e, hw * 0.4, shell if mat != "alloy" else Color("c3c8cc"))
-				draw_circle(e, hw * 0.16, Color("2a2c2e"))
+				FastDraw.circle(self, e, hw * 0.48, dark)                                                  # knuckles
+				FastDraw.circle(self, e, hw * 0.4, shell if mat != "alloy" else Color("c3c8cc"))
+				FastDraw.circle(self, e, hw * 0.16, Color("2a2c2e"))
 		"walker_joint":
 			var c := r.get_center()
 			var rr := minf(r.size.x, r.size.y) * 0.42
 			draw_rect(Rect2(c.x - rr * 0.8, r.position.y + 0.02, rr * 1.6, rr * 0.5), dark)         # mounting bracket
-			draw_circle(c, rr, shell)                                                            # housing
+			FastDraw.circle(self, c, rr, shell)                                                            # housing
 			var fins := PackedVector2Array()
 			for k in 16:
 				var dv := Vector2.from_angle(k * TAU / 16.0)
 				fins.append_array([c + dv * rr * 0.82, c + dv * rr * 1.04])
 			_ml(fins, dark, rr * 0.08)
-			draw_circle(c, rr * 0.72, Color("2a2c2e"))
+			FastDraw.circle(self, c, rr * 0.72, Color("2a2c2e"))
 			var coils := PackedVector2Array()
 			for k in 9:
 				var dv := Vector2.from_angle(k * TAU / 9.0 + 0.2)
@@ -5944,7 +5957,7 @@ func _draw_walker_part(r: Rect2, d: Dictionary, id: String, health: float) -> vo
 				var dv := Vector2.from_angle(k * TAU / 5.0)
 				spokes.append_array([c + dv * rr * 0.2, c + dv * rr * 0.7])
 			_ml(spokes, shell, rr * 0.12)                                                        # cover spokes
-			draw_circle(c, rr * 0.3, shell.lightened(0.15))                                       # output flange
+			FastDraw.circle(self, c, rr * 0.3, shell.lightened(0.15))                                       # output flange
 			var bolts := PackedVector2Array()
 			for k in 6:
 				var bp := c + Vector2.from_angle(k * TAU / 6.0) * rr * 0.22
@@ -5975,7 +5988,7 @@ func _draw_walker_part(r: Rect2, d: Dictionary, id: String, health: float) -> vo
 						var base := Vector2(r.get_center().x + 0.02 + k * 0.05, y0 + 0.12)
 						var tip := Vector2(r.end.x - 0.05 - (2 - k) * 0.08, y0 + 0.01)
 						draw_polyline(PackedVector2Array([base, base.lerp(tip, 0.5) + Vector2(0.03, 0.05), tip]), Color("3a3430"), 0.05)
-						draw_circle(tip, 0.02, Color("a8acaf"))
+						FastDraw.circle(self, tip, 0.02, Color("a8acaf"))
 					draw_polyline(PackedVector2Array([Vector2(r.get_center().x - 0.05, y0 + 0.12), Vector2(x + 0.1, y0 + 0.02)]), Color("3a3430"), 0.05)   # back spur
 				"foot_spiked":
 					draw_rect(Rect2(x + 0.06, y0 + 0.06, w - 0.12, 0.08), Color("3a3e41"))
@@ -6001,8 +6014,8 @@ func _draw_walker_part(r: Rect2, d: Dictionary, id: String, health: float) -> vo
 						tx += 0.05
 					_ml(tread, Color("2e2a27"), 0.012)
 			draw_line(Vector2(ankle.x, y0 + 0.1), ankle, Color("6a7074"), 0.06)                # ankle post
-			draw_circle(ankle, 0.06, Color("5a5f63"))
-			draw_circle(ankle, 0.025, Color("2a2c2e"))
+			FastDraw.circle(self, ankle, 0.06, Color("5a5f63"))
+			FastDraw.circle(self, ankle, 0.025, Color("2a2c2e"))
 		_:
 			# lander legs: telescoping shock strut on a crushable pad
 			var cx := r.get_center().x
@@ -6011,7 +6024,7 @@ func _draw_walker_part(r: Rect2, d: Dictionary, id: String, health: float) -> vo
 			draw_line(Vector2(cx, top), Vector2(cx, pad_y + r.size.y * 0.45), Color("c8ccd0"), 0.09)
 			draw_line(Vector2(cx, pad_y + r.size.y * 0.5), Vector2(cx, pad_y + 0.04), Color("e8eaec"), 0.05)
 			draw_rect(Rect2(cx - 0.06, pad_y + r.size.y * 0.42, 0.12, 0.06), Color("2a2c2e"))
-			draw_circle(Vector2(cx, top), 0.06, Color("6a7074"))
+			FastDraw.circle(self, Vector2(cx, top), 0.06, Color("6a7074"))
 			_poly(PackedVector2Array([Vector2(cx - 0.22, pad_y - 0.03), Vector2(cx + 0.22, pad_y - 0.03), Vector2(cx + 0.14, pad_y + 0.06), Vector2(cx - 0.14, pad_y + 0.06)]), Color("d8a020"))   # crush pad
 			draw_line(Vector2(cx - 0.2, pad_y - 0.01), Vector2(cx + 0.2, pad_y - 0.01), Color("8a6a20"), 0.015)
 
@@ -6029,8 +6042,8 @@ func _walker_palette(mat: String) -> Array:
 ## a rounded bar from `a` to `b` of half-width `hw`
 func _leg_bar(a: Vector2, b: Vector2, hw: float, col: Color) -> void:
 	draw_line(a, b, col, hw * 2.0)
-	draw_circle(a, hw, col)
-	draw_circle(b, hw, col)
+	FastDraw.circle(self, a, hw, col)
+	FastDraw.circle(self, b, hw, col)
 
 # ---------------- fluid tanks ----------------
 ## welded fluid tanks (rectangle `r`, y up), each from its reference set. Alloy S: an upright welded box with red-capped
@@ -6055,7 +6068,7 @@ func _draw_fluid_tank(r: Rect2, id: String) -> void:
 	if alloy and id.begins_with("fluid_tank_s"):
 		var tb := Rect2(cx - w * 0.28, y0 + 0.03, w * 0.56, hh * 0.78)
 		draw_rect(Rect2(tb.end.x - 0.02, y0 + 0.03, 0.1, 0.1), Color("b8bdc1"))
-		draw_circle(Vector2(tb.end.x + 0.04, y0 + 0.08), 0.016, Color("2a2c2e"))
+		FastDraw.circle(self, Vector2(tb.end.x + 0.04, y0 + 0.08), 0.016, Color("2a2c2e"))
 		_tank_shell(tb, sil, lite, dark)
 		_weld_bead(tb.position, Vector2(tb.position.x, tb.end.y), weld)
 		_weld_bead(Vector2(tb.end.x, tb.position.y), tb.end, weld)
@@ -6094,12 +6107,12 @@ func _draw_fluid_tank(r: Rect2, id: String) -> void:
 		draw_rect(tb.grow_individual(0, -rr, 0, -rr), sil)
 		draw_rect(tb.grow_individual(-rr, 0, -rr, 0), sil)
 		for q: Vector2 in [tb.position + Vector2(rr, rr), Vector2(tb.end.x - rr, tb.position.y + rr), Vector2(tb.position.x + rr, tb.end.y - rr), tb.end - Vector2(rr, rr)]:
-			draw_circle(q, rr, sil)
+			FastDraw.circle(self, q, rr, sil)
 		draw_rect(Rect2(tb.position.x + tb.size.x * 0.15, tb.position.y + 0.03, tb.size.x * 0.16, tb.size.y - 0.06), Color(lite, 0.55))
 		draw_rect(Rect2(tb.position.x + 0.04, tb.position.y, tb.size.x - 0.08, 0.08), Color(dark, 0.5))
 		for q: Vector2 in [tb.position + Vector2(0.07, 0.07), Vector2(tb.end.x - 0.07, tb.position.y + 0.07), Vector2(tb.position.x + 0.07, tb.end.y - 0.07), tb.end - Vector2(0.07, 0.07)]:
-			draw_circle(q, 0.03, Color("8a9094"))
-			draw_circle(q, 0.014, Color("3a3e41"))
+			FastDraw.circle(self, q, 0.03, Color("8a9094"))
+			FastDraw.circle(self, q, 0.014, Color("3a3e41"))
 		var crad := PackedVector2Array([Vector2(tb.position.x + 0.02, tb.position.y + tb.size.y * 0.2), Vector2(tb.position.x - 0.16, tb.position.y + tb.size.y * 0.3),
 			Vector2(tb.position.x - 0.2, tb.position.y + tb.size.y * 0.75), Vector2(tb.position.x + 0.02, tb.position.y + tb.size.y * 0.9)])
 		draw_polyline(crad, Color("161616"), 0.07)
@@ -6162,7 +6175,7 @@ func _draw_fluid_tank(r: Rect2, id: String) -> void:
 			_ml(corr, Color(1, 1, 1, 0.12), 0.006)
 			draw_rect(Rect2(tb.position.x, tb.position.y + tb.size.y * 0.62, tw, tb.size.y * 0.16), Color("3a68a8"))
 			_dome(Vector2(cx, tb.end.y), tw * 0.5, 0.2, ss, false)
-			draw_circle(Vector2(cx, tb.end.y + 0.2), 0.05, Color("d8dcdf"))
+			FastDraw.circle(self, Vector2(cx, tb.end.y + 0.2), 0.05, Color("d8dcdf"))
 
 ## a dished tank head: a half ellipse of half-width `a` and height `b` above (or below) `c`
 func _dome(c: Vector2, a: float, b: float, col: Color, down: bool) -> void:
@@ -6359,13 +6372,13 @@ func _draw_crate(r: Rect2, id: String) -> void:
 		draw_arc(Vector2(hasp.x, hasp.y + 0.02), 0.02, 0, PI, 6, Color("8a8070"), 0.01)
 		if sz == "s":
 			var gc := Vector2(b.end.x - 0.1, b.position.y + b.size.y * 0.35)
-			draw_circle(gc, 0.06, Color("6a5a3a"))
+			FastDraw.circle(self, gc, 0.06, Color("6a5a3a"))
 			var teeth := PackedVector2Array()
 			for k in 8:
 				var a := TAU * k / 8.0
 				teeth.append_array([gc + Vector2.from_angle(a) * 0.05, gc + Vector2.from_angle(a) * 0.08])
 			_ml(teeth, Color("6a5a3a"), 0.025)
-			draw_circle(gc, 0.02, Color("2a2420"))
+			FastDraw.circle(self, gc, 0.02, Color("2a2420"))
 			draw_line(Vector2(b.position.x + 0.05, b.position.y + 0.06), Vector2(b.position.x + 0.05, b.end.y - 0.1), Color("4a4440"), 0.035)
 		elif sz == "m":
 			var chain := PackedVector2Array()
@@ -6450,7 +6463,7 @@ func _draw_hopper(r: Rect2, id: String) -> void:
 			var fc := Vector2(feed.position.x - 0.06, feed.get_center().y)
 			draw_line(fc, fc + Vector2(-0.14, -0.08), Color("c8ccd0"), 0.03)                   # crank
 			draw_line(fc + Vector2(-0.14, -0.08), fc + Vector2(-0.14, -0.16), Color("1a1a1a"), 0.04)
-			draw_circle(fc, 0.04, Color("8a9094"))
+			FastDraw.circle(self, fc, 0.04, Color("8a9094"))
 			var pyr := PackedVector2Array([Vector2(feed.position.x + 0.04, feed.end.y), Vector2(feed.end.x - 0.04, feed.end.y), Vector2(r.end.x - 0.04, r.end.y - 0.04), Vector2(x + 0.04, r.end.y - 0.04)])
 			_poly(pyr, sil)
 			_poly(PackedVector2Array([pyr[0], Vector2(cx, feed.end.y), Vector2(cx, r.end.y - 0.04), pyr[3]]), Color(1, 1, 1, 0.15))
@@ -6520,8 +6533,8 @@ func _tilt_hopper(r: Rect2, col: Color, casters: bool, scrap: bool, label: bool,
 		for f: float in [0.2, 0.75]:
 			var wc := Vector2(x + w * f, y0 + 0.07)
 			draw_line(wc, wc + Vector2(0, 0.1), Color("3a3a3a"), 0.04)
-			draw_circle(wc, 0.07, Color("161616"))
-			draw_circle(wc, 0.03, Color("8a8f93"))
+			FastDraw.circle(self, wc, 0.07, Color("161616"))
+			FastDraw.circle(self, wc, 0.03, Color("8a8f93"))
 	else:
 		var skid := Rect2(x + w * 0.08, y0, w * 0.72, base_h * 0.5)
 		draw_rect(skid, col.darkened(0.25))
@@ -6533,13 +6546,13 @@ func _tilt_hopper(r: Rect2, col: Color, casters: bool, scrap: bool, label: bool,
 	var ytop := r.end.y - 0.04
 	var body := PackedVector2Array([Vector2(back, yb), Vector2(bot_end, yb), Vector2(r.end.x - 0.04, ytop), Vector2(back, ytop)])
 	var pc := Vector2(x + w * 0.45, yb + hh * 0.12)
-	draw_circle(pc, hh * 0.2, col.darkened(0.2))
+	FastDraw.circle(self, pc, hh * 0.2, col.darkened(0.2))
 	_poly(body, col)
 	_poly(PackedVector2Array([Vector2(back, yb), Vector2(back + w * 0.08, yb), Vector2(back + w * 0.08, ytop), Vector2(back, ytop)]), Color(1, 1, 1, 0.1))
 	draw_line(Vector2(bot_end, yb), Vector2(r.end.x - 0.04, ytop), col.darkened(0.3), 0.02)
 	draw_arc(pc, hh * 0.2, -PI * 0.1, PI * 1.1, 14, col.darkened(0.35), 0.03)
-	draw_circle(pc, 0.04, Color("2a2a2a"))
-	draw_circle(pc, 0.015, Color("8a8f93"))
+	FastDraw.circle(self, pc, 0.04, Color("2a2a2a"))
+	FastDraw.circle(self, pc, 0.015, Color("8a8f93"))
 	if junk:
 		_poly(PackedVector2Array([Vector2(back + w * 0.1, ytop - 0.02), Vector2(back + w * 0.3, ytop + 0.18), Vector2(back + w * 0.42, ytop + 0.12), Vector2(back + w * 0.3, ytop - 0.02)]), Color("b08a5a"))
 		draw_line(Vector2(back + w * 0.4, ytop - 0.02), Vector2(back + w * 0.62, ytop + 0.16), Color("2a2c2e"), 0.05)
@@ -6604,7 +6617,7 @@ func _draw_cannon(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool) 
 		Vector2(cc.x + fl * tw * 0.5, cc.y - 0.02), Vector2(cc.x + fl * tw * 0.3, cc.y + 0.18 * k), Vector2(cc.x - fl * tw * 0.45, cc.y + 0.18 * k), Vector2(cc.x - fl * tw * 0.6, cc.y)])
 	_poly(hull, Color("4a5034"))                                                             # turret, olive
 	draw_line(hull[3], hull[4], Color(1, 1, 1, 0.12), 0.02)
-	draw_circle(Vector2(cc.x - fl * tw * 0.15, cc.y + 0.2 * k), 0.06 * k, Color("3a3e30"))               # cupola
+	FastDraw.circle(self, Vector2(cc.x - fl * tw * 0.15, cc.y + 0.2 * k), 0.06 * k, Color("3a3e30"))               # cupola
 	_g_frame(cc, aim)
 	var L := blen + 0.3
 	_gline(Vector2(0.05, 0), Vector2(L, 0), Color("3a3e30"), 0.07 * k)                                     # barrel
@@ -6612,7 +6625,7 @@ func _draw_cannon(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool) 
 	_grect(Rect2(L - 0.04, -0.07 * k, 0.12 * k, 0.14 * k), Color("2a2c24"))                               # muzzle brake
 	_grect(Rect2(-0.08, -0.1 * k, 0.16, 0.2 * k), Color("3a4028"))                                         # mantlet
 	if firing:
-		draw_circle(_gp(Vector2(L + 0.25, 0)), 0.25 * k, Color(1, .85, .4, .9))
+		FastDraw.circle(self, _gp(Vector2(L + 0.25, 0)), 0.25 * k, Color(1, .85, .4, .9))
 	if _new_shot(r):
 		_fx_burst(_gp(Vector2(L + 0.1, 0)), _gp(Vector2(L + 1.0, 0)) - _gp(Vector2(L, 0)), 0.9 * k)
 
@@ -6628,7 +6641,7 @@ func _draw_flak_old(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool
 		_grect(Rect2(L - 0.05, off - 0.03, 0.07, 0.06), Color("1e1e1e"))
 	_grect(Rect2(-0.12, -0.16, 0.08, 0.32), Color("5a6048"))                                                # gun shield
 	if firing:
-		draw_circle(_gp(Vector2(L + 0.15, 0)), 0.14, Color(1, .85, .4, .9))
+		FastDraw.circle(self, _gp(Vector2(L + 0.15, 0)), 0.14, Color(1, .85, .4, .9))
 	if _new_shot(r):
 		_fx_burst(_gp(Vector2(L + 0.05, 0)), _gp(Vector2(L + 1.0, 0)) - _gp(Vector2(L, 0)), 0.4)
 
@@ -6638,7 +6651,7 @@ func _draw_flamer(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool) 
 	for k in 2:
 		var tx := r.position.x + 0.08 + k * 0.12
 		draw_rect(Rect2(tx, plinth_top, 0.09, cc.y - plinth_top + 0.06), Color("a02a20"))
-		draw_circle(Vector2(tx + 0.045, cc.y + 0.06), 0.045, Color("a02a20"))
+		FastDraw.circle(self, Vector2(tx + 0.045, cc.y + 0.06), 0.045, Color("a02a20"))
 		draw_rect(Rect2(tx + 0.02, plinth_top + 0.02, 0.02, cc.y - plinth_top), Color(1, 1, 1, 0.15))
 	draw_line(Vector2(r.position.x + 0.2, plinth_top + 0.1), cc, Color("1a1a1a"), 0.03)                    # hose
 	_g_frame(cc, aim)
@@ -6646,10 +6659,10 @@ func _draw_flamer(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool) 
 	_gline(Vector2(0.0, 0), Vector2(L, 0), Color("5a5048"), 0.05)
 	_gline(Vector2(L * 0.3, -0.04), Vector2(L * 0.85, -0.04), Color("8a8f93"), 0.02)                       # igniter line
 	_poly(PackedVector2Array([_gp(Vector2(L - 0.02, -0.03)), _gp(Vector2(L + 0.08, -0.05)), _gp(Vector2(L + 0.08, 0.05)), _gp(Vector2(L - 0.02, 0.03))]), Color("3a3430"))
-	draw_circle(_gp(Vector2(L + 0.1, -0.05)), 0.02 + 0.006 * sin(t * 13.0), Color(1, 0.6, 0.2, 0.9))       # pilot flame
+	FastDraw.circle(self, _gp(Vector2(L + 0.1, -0.05)), 0.02 + 0.006 * sin(t * 13.0), Color(1, 0.6, 0.2, 0.9))       # pilot flame
 	if firing:
 		for k in 5:
-			draw_circle(_gp(Vector2(L + 0.2 + k * 0.25, sin(t * 20.0 + k) * 0.05)), 0.08 + k * 0.05, Color(1.0, 0.5 + 0.08 * k, 0.15, 0.75 - k * 0.12))
+			FastDraw.circle(self, _gp(Vector2(L + 0.2 + k * 0.25, sin(t * 20.0 + k) * 0.05)), 0.08 + k * 0.05, Color(1.0, 0.5 + 0.08 * k, 0.15, 0.75 - k * 0.12))
 
 ## lasers: an emitter housing with cooling fins and a glowing lens, a power conduit to the mount
 func _draw_laser(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool, id: String) -> void:
@@ -6667,7 +6680,7 @@ func _draw_laser(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool, i
 	_ml(fins, Color("2a2e32"), 0.018)
 	_gline(Vector2(L - 0.12, 0), Vector2(L, 0), Color("1a1c1e"), 0.12)
 	var glow := 0.5 + 0.5 * sin(t * 4.0)
-	draw_circle(_gp(Vector2(L - 0.02, 0)), 0.04, lens_col.lerp(Color.WHITE, glow * 0.4))
+	FastDraw.circle(self, _gp(Vector2(L - 0.02, 0)), 0.04, lens_col.lerp(Color.WHITE, glow * 0.4))
 	if firing:
 		draw_line(_gp(Vector2(L, 0)), _gp(Vector2(L + 6.0, 0)), Color(lens_col, 0.8), 0.04)
 		draw_line(_gp(Vector2(L, 0)), _gp(Vector2(L + 6.0, 0)), Color(1, 1, 1, 0.8), 0.015)
@@ -6683,7 +6696,7 @@ func _draw_mortar(r: Rect2, firing: bool) -> void:
 	draw_line(mid, Vector2(mid.x + 0.18, r.position.y + 0.04), Color("2a2c24"), 0.03)                      # bipod
 	draw_line(mid, Vector2(mid.x + 0.08, r.position.y + 0.04), Color("2a2c24"), 0.03)
 	if firing:
-		draw_circle(muzzle + Vector2.from_angle(PI * 0.38) * 0.1, 0.12, Color(1, .85, .4, .9))
+		FastDraw.circle(self, muzzle + Vector2.from_angle(PI * 0.38) * 0.1, 0.12, Color(1, .85, .4, .9))
 
 ## smoke launcher: a block with a fan of four short discharger tubes
 func _draw_smoke_launcher(r: Rect2) -> void:
@@ -6692,7 +6705,7 @@ func _draw_smoke_launcher(r: Rect2) -> void:
 	for k in 4:
 		var a := PI * (0.3 + k * 0.13)
 		draw_line(c, c + Vector2.from_angle(a) * 0.22, Color("3a3e30"), 0.06)
-		draw_circle(c + Vector2.from_angle(a) * 0.22, 0.03, Color("1e1e1a"))
+		FastDraw.circle(self, c + Vector2.from_angle(a) * 0.22, 0.03, Color("1e1e1a"))
 
 ## enclosed cabs: a windscreen and door window (tinted glass over the driver) and a roof beacon
 func _draw_cab_glass(r: Rect2) -> void:
@@ -6707,7 +6720,7 @@ func _draw_cab_glass(r: Rect2) -> void:
 	draw_polyline(PackedVector2Array([Vector2(x + w * 0.1, y + 0.04), Vector2(x + w * 0.1, r.end.y - 0.04), Vector2(x + w * 0.5, r.end.y - 0.04), Vector2(x + w * 0.5, y + 0.04)]), Color(0, 0, 0, 0.35), 0.015)   # door
 	draw_line(Vector2(x + w * 0.42, y + h * 0.42), Vector2(x + w * 0.47, y + h * 0.42), Color("b8bcc0"), 0.02)   # handle
 	draw_line(Vector2(x + w * 0.55, y + h * 0.5), Vector2(x + w * 0.55, r.end.y - 0.06), Color(0, 0, 0, 0.4), 0.025)   # pillar
-	draw_circle(Vector2(x + w * 0.3, r.end.y + 0.03), 0.04, Color(1.0, 0.6, 0.15) if int(t * 2.0) % 2 == 0 else Color("6a4a20"))   # beacon
+	FastDraw.circle(self, Vector2(x + w * 0.3, r.end.y + 0.03), 0.04, Color(1.0, 0.6, 0.15) if int(t * 2.0) % 2 == 0 else Color("6a4a20"))   # beacon
 
 ## towed field guns, after the reference set: a split trail from the axle back to a spade, a gun cradle with recoil
 ## cylinders under the barrel, a breech block and (bigger calibres) a muzzle brake. 75 mm on spoked wooden wheels with
@@ -6726,7 +6739,7 @@ func _draw_field_gun(r: Rect2, cc: Vector2, aim: float, blen: float, firing: boo
 	draw_line(axle, spade, dark, 0.09 + big * 0.02)
 	draw_line(axle + Vector2(0, 0.03), spade + Vector2(fl * 0.05, 0.03), olive, 0.05 + big * 0.015)
 	_poly(PackedVector2Array([spade + Vector2(0, 0.05), spade + Vector2(-fl * 0.12, 0.05), spade + Vector2(-fl * 0.02, -0.05)]), dark)
-	draw_circle(spade + Vector2(fl * 0.25, 0.04), 0.03, Color("8a8f93"))                     # trail handle
+	FastDraw.circle(self, spade + Vector2(fl * 0.25, 0.04), 0.03, Color("8a8f93"))                     # trail handle
 	if big == 2:
 		_field_wheel(axle + Vector2(-fl * 0.12, 0.02), wr, 2, true)                          # far twin tyre
 	# the gun: cradle, recoil cylinders, barrel, breech
@@ -6749,10 +6762,10 @@ func _draw_field_gun(r: Rect2, cc: Vector2, aim: float, blen: float, firing: boo
 		var sh := cc + Vector2(fl * 0.16, 0.0)
 		_poly(PackedVector2Array([sh + Vector2(0, -wr - 0.05), sh + Vector2(fl * 0.06, -wr - 0.05), sh + Vector2(fl * 0.1, 0.3 + big * 0.05), sh + Vector2(fl * 0.04, 0.32 + big * 0.05)]), olive)
 		draw_line(sh + Vector2(fl * 0.03, 0.05), sh + Vector2(fl * 0.08, 0.05), Color("141410"), 0.03)
-	draw_circle(cc, 0.05 + big * 0.01, Color("3a3e30"))                                          # trunnion
+	FastDraw.circle(self, cc, 0.05 + big * 0.01, Color("3a3e30"))                                          # trunnion
 	_field_wheel(axle, wr, big, false)
 	if firing:
-		draw_circle(_gp(Vector2(L + 0.3, 0)), 0.25 + big * 0.08, Color(1, .85, .4, .9))
+		FastDraw.circle(self, _gp(Vector2(L + 0.3, 0)), 0.25 + big * 0.08, Color(1, .85, .4, .9))
 	if _new_shot(r):
 		_fx_burst(_gp(Vector2(L + 0.15, 0)), _gp(Vector2(L + 1.0, 0)) - _gp(Vector2(L, 0)), 0.8 + big * 0.3)
 
@@ -6767,23 +6780,23 @@ func _field_wheel(c: Vector2, wr: float, style: int, far: bool) -> void:
 			var dv := Vector2.from_angle(k * TAU / 12.0)
 			spokes.append_array([c + dv * wr * 0.15, c + dv * wr * 0.82])
 		_ml(spokes, Color("6a4e30") * Color(dim, dim, dim), wr * 0.07)
-		draw_circle(c, wr * 0.18, Color("3a3e30"))
-		draw_circle(c, wr * 0.08, Color("8a8f93"))
+		FastDraw.circle(self, c, wr * 0.18, Color("3a3e30"))
+		FastDraw.circle(self, c, wr * 0.08, Color("8a8f93"))
 	else:
-		draw_circle(c, wr, Color("141312") * Color(dim, dim, dim))
+		FastDraw.circle(self, c, wr, Color("141312") * Color(dim, dim, dim))
 		var lugs := PackedVector2Array()
 		for k in 14:
 			var dv := Vector2.from_angle(k * TAU / 14.0 + 0.1)
 			lugs.append_array([c + dv * wr * 0.86, c + dv * wr * 1.0])
 		_ml(lugs, Color("2a2724"), wr * 0.14)
-		draw_circle(c, wr * 0.55, Color("4a5034") * Color(dim, dim, dim))
-		draw_circle(c, wr * 0.45, Color("3a3e30") * Color(dim, dim, dim))
+		FastDraw.circle(self, c, wr * 0.55, Color("4a5034") * Color(dim, dim, dim))
+		FastDraw.circle(self, c, wr * 0.45, Color("3a3e30") * Color(dim, dim, dim))
 		var bolts := PackedVector2Array()
 		for k in 8:
 			var bp := c + Vector2.from_angle(k * TAU / 8.0) * wr * 0.32
 			bolts.append_array([bp - Vector2(wr * 0.025, 0), bp + Vector2(wr * 0.025, 0)])
 		_ml(bolts, Color("8a8f93"), wr * 0.05)
-		draw_circle(c, wr * 0.14, Color("5a5f50"))
+		FastDraw.circle(self, c, wr * 0.14, Color("5a5f50"))
 		if not far:
 			draw_arc(c, wr * 0.75, PI * 0.55, PI * 0.95, 8, Color(1, 1, 1, 0.08), wr * 0.2)
 
@@ -6814,9 +6827,9 @@ func _draw_flak(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool, id
 	_grect(Rect2(-0.5, -0.08, 0.24, 0.16), Color("3a3e30"))                                       # breech
 	_grect(Rect2(0.1, -0.32, 0.05, 0.6), grey.lightened(0.05))                                   # gun shield
 	_grect(Rect2(0.1, 0.05, 0.05, 0.04), Color("141410"))
-	draw_circle(cc, 0.06, Color("3a3e30"))
+	FastDraw.circle(self, cc, 0.06, Color("3a3e30"))
 	if firing:
-		draw_circle(_gp(Vector2(L + 0.3, 0)), 0.3, Color(1, .85, .4, .9))
+		FastDraw.circle(self, _gp(Vector2(L + 0.3, 0)), 0.3, Color(1, .85, .4, .9))
 	if _new_shot(r):
 		_fx_burst(_gp(Vector2(L + 0.1, 0)), _gp(Vector2(L + 1.0, 0)) - _gp(Vector2(L, 0)), 0.9)
 
@@ -6833,7 +6846,7 @@ func _draw_bofors(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool) 
 		draw_line(Vector2(cc.x + s * 0.12, pt + 0.12), seat, dark, 0.03)                       # seat arm
 		draw_rect(Rect2(seat.x - 0.07, seat.y, 0.14, 0.03), Color("2a2a26"))                    # seat
 		draw_line(seat + Vector2(s * 0.06, 0.03), seat + Vector2(s * 0.08, 0.14), Color("2a2a26"), 0.025)
-		draw_circle(Vector2(cc.x + s * 0.18, cc.y - 0.12), 0.04, Color("8a8f93"))            # handwheels
+		FastDraw.circle(self, Vector2(cc.x + s * 0.18, cc.y - 0.12), 0.04, Color("8a8f93"))            # handwheels
 	_g_frame(cc, aim)
 	var L := blen + 0.35
 	_gline(Vector2(0.0, 0.0), Vector2(L, 0.0), Color("3a3e30"), 0.04)                              # barrel
@@ -6842,13 +6855,13 @@ func _draw_bofors(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool) 
 	_grect(Rect2(-0.28, -0.08, 0.32, 0.16), olive.darkened(0.1))                                   # receiver
 	_grect(Rect2(-0.22, 0.08, 0.14, 0.04), Color("3a3e30"))                                        # loader
 	for k in 4:
-		draw_circle(_gp(Vector2(-0.19 + k * 0.03, 0.15 + k * 0.012)), 0.017, BRASS_RND)            # clip rounds
+		FastDraw.circle(self, _gp(Vector2(-0.19 + k * 0.03, 0.15 + k * 0.012)), 0.017, BRASS_RND)            # clip rounds
 	_gline(Vector2(0.15, 0.1), Vector2(0.15, 0.2), Color("2a2c2e"), 0.012)                         # ring sight post
 	draw_arc(_gp(Vector2(0.15, 0.26)), 0.07, 0, TAU, 16, Color("2a2c2e"), 0.01)
 	draw_line(_gp(Vector2(0.15, 0.19)), _gp(Vector2(0.15, 0.33)), Color("2a2c2e"), 0.006)
-	draw_circle(cc, 0.045, Color("3a3e30"))
+	FastDraw.circle(self, cc, 0.045, Color("3a3e30"))
 	if firing:
-		draw_circle(_gp(Vector2(L + 0.2, 0)), 0.16, Color(1, .85, .4, .9))
+		FastDraw.circle(self, _gp(Vector2(L + 0.2, 0)), 0.16, Color(1, .85, .4, .9))
 	if _new_shot(r):
 		_fx_burst(_gp(Vector2(L + 0.1, 0)), _gp(Vector2(L + 1.0, 0)) - _gp(Vector2(L, 0)), 0.45)
 
@@ -6866,16 +6879,16 @@ func _draw_rws(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool) -> 
 	var cam := Vector2(cc.x - fl * 0.1, cc.y + 0.22)
 	draw_rect(Rect2(cam.x - 0.1, cam.y - 0.07, 0.2, 0.14), Color("3a4030"))                        # sensor head
 	draw_rect(Rect2(cam.x + fl * 0.04 - 0.03, cam.y - 0.04, 0.06, 0.08), Color("101418"))
-	draw_circle(Vector2(cam.x + fl * 0.04, cam.y), 0.022, Color(0.3, 0.5, 0.6))
+	FastDraw.circle(self, Vector2(cam.x + fl * 0.04, cam.y), 0.022, Color(0.3, 0.5, 0.6))
 	draw_line(Vector2(cam.x, cam.y - 0.07), Vector2(cam.x, cc.y + 0.12), Color("2e3224"), 0.03)
 	_g_frame(cc, aim)
 	var L := blen + 0.3
 	_gline(Vector2(0.0, 0.0), Vector2(L, 0.0), Color("2e3224"), 0.045)
 	_grect(Rect2(L - 0.05, -0.03, 0.07, 0.06), Color("1e1e1a"))
 	_grect(Rect2(-0.08, -0.06, 0.18, 0.12), Color("3a4030"))                                       # mantlet
-	draw_circle(cc, 0.04, Color("2e3224"))
+	FastDraw.circle(self, cc, 0.04, Color("2e3224"))
 	if firing:
-		draw_circle(_gp(Vector2(L + 0.16, 0)), 0.14, Color(1, .85, .4, .9))
+		FastDraw.circle(self, _gp(Vector2(L + 0.16, 0)), 0.14, Color(1, .85, .4, .9))
 	if _new_shot(r):
 		_fx_burst(_gp(Vector2(L + 0.06, 0)), _gp(Vector2(L + 1.0, 0)) - _gp(Vector2(L, 0)), 0.35)
 
@@ -6895,11 +6908,11 @@ func _draw_lmg(cc: Vector2, aim: float, blen: float, base_y: float, firing: bool
 	_gline(Vector2(-0.08, 0.06), Vector2(-0.02, 0.06), Color("3a3d40"), 0.012)                     # carry handle
 	_gline(Vector2(-0.12, -0.005), Vector2(-0.32, -0.04), Color("5a3a22"), 0.05)                   # wooden stock
 	_gline(Vector2(-0.06, -0.04), Vector2(-0.08, -0.1), Color("5a3a22"), 0.025)                    # grip
-	draw_circle(cc, 0.03, GUN_GREY)
+	FastDraw.circle(self, cc, 0.03, GUN_GREY)
 	if _new_shot(Rect2(cc, Vector2.ONE)):
 		_fx_burst(_gp(Vector2(L + 0.04, 0.0)), _gp(Vector2(L + 1.0, 0.0)) - _gp(Vector2(L, 0.0)), 0.14)
 	if firing:
-		draw_circle(_gp(Vector2(L + 0.07, 0.0)), 0.07, Color(1, .85, .4, .9))
+		FastDraw.circle(self, _gp(Vector2(L + 0.07, 0.0)), 0.07, Color(1, .85, .4, .9))
 
 ## a low tripod under the heavy machine gun: three splayed legs with pad feet and a pintle head
 func _draw_tripod(cc: Vector2, base_y: float) -> void:
@@ -6909,7 +6922,7 @@ func _draw_tripod(cc: Vector2, base_y: float) -> void:
 	var feet := PackedVector2Array([Vector2(cc.x - 0.36, base_y + 0.04), Vector2(cc.x - 0.28, base_y + 0.04), Vector2(cc.x + 0.24, base_y + 0.04), Vector2(cc.x + 0.32, base_y + 0.04)])
 	_ml(feet, Color("1e1f20"), 0.03)
 	draw_line(Vector2(cc.x - 0.2, base_y + 0.2), Vector2(cc.x + 0.17, base_y + 0.2), Color("3a3d40"), 0.02)   # traverse bar
-	draw_circle(head, 0.04, GUN_GREY)
+	FastDraw.circle(self, head, 0.04, GUN_GREY)
 
 ## rocket pods on a pylon: a cylinder with end rings; 4 shots: four short tubes bundled; 8 shots: an open front showing
 ## the rocket noses; 16 shots: a long pod with an ogive nose fairing
@@ -6926,7 +6939,7 @@ func _draw_rocket_pod(r: Rect2, cc: Vector2, aim: float, firing: bool, id: Strin
 		for k in 4:
 			var oy := (k - 1.5) * 0.06
 			_gline(Vector2(-L * 0.4, oy), Vector2(L * 0.6, oy), col.darkened(0.1 * (k % 2)), 0.055)  # tube bundle
-			draw_circle(_gp(Vector2(L * 0.6, oy)), 0.026, Color("141414"))
+			FastDraw.circle(self, _gp(Vector2(L * 0.6, oy)), 0.026, Color("141414"))
 		_gline(Vector2(-L * 0.1, -R - 0.02), Vector2(-L * 0.1, R + 0.02), Color("2a2c2e"), 0.04)     # band clamps
 		_gline(Vector2(L * 0.35, -R - 0.02), Vector2(L * 0.35, R + 0.02), Color("2a2c2e"), 0.04)
 	else:
@@ -6934,7 +6947,7 @@ func _draw_rocket_pod(r: Rect2, cc: Vector2, aim: float, firing: bool, id: Strin
 		_grect(Rect2(-L * 0.45, R * 0.4, L, R * 0.3), Color(1, 1, 1, 0.12))
 		for f: float in [-0.35, 0.0, 0.35]:
 			_gline(Vector2(L * f, -R), Vector2(L * f, R), col.darkened(0.25), 0.02)               # bands
-		draw_circle(_gp(Vector2(-L * 0.45, 0)), R, col.darkened(0.2))                           # rear cap
+		FastDraw.circle(self, _gp(Vector2(-L * 0.45, 0)), R, col.darkened(0.2))                           # rear cap
 		if n == 8:
 			_grect(Rect2(L * 0.55, -R, 0.04, 2.0 * R), Color("1a1a1a"))                           # open front
 			for k in 3:
@@ -6947,7 +6960,7 @@ func _draw_rocket_pod(r: Rect2, cc: Vector2, aim: float, firing: bool, id: Strin
 				nose.append(_gp(Vector2(L * 0.55 + cos(a) * R * 1.6, sin(a) * R)))
 			_poly(nose, Color("8a8e90"))                                           # ogive fairing
 	if firing:
-		draw_circle(_gp(Vector2(-L * 0.5, 0)), 0.2, Color(1.0, 0.8, 0.4, 0.6))                    # back-blast
+		FastDraw.circle(self, _gp(Vector2(-L * 0.5, 0)), 0.2, Color(1.0, 0.8, 0.4, 0.6))                    # back-blast
 	if _new_shot(r):
 		_fx_burst(_gp(Vector2(L * 0.7, 0)), _gp(Vector2(L + 1.0, 0)) - _gp(Vector2(L, 0)), 0.6)
 
@@ -6973,9 +6986,9 @@ func _draw_sam(r: Rect2, cc: Vector2, aim: float, firing: bool) -> void:
 		_poly(PackedVector2Array([_gp(Vector2(L * 0.05, oy)), _gp(Vector2(L * 0.25, oy)), _gp(Vector2(L * 0.12, oy + 0.07))]), body.darkened(0.15))   # mid fins
 		_poly(PackedVector2Array([_gp(Vector2(-L * 0.4, oy)), _gp(Vector2(-L * 0.25, oy)), _gp(Vector2(-L * 0.4, oy + 0.08))]), body.darkened(0.15))   # tail fins
 		_gline(Vector2(L * 0.3, oy - 0.03), Vector2(L * 0.36, oy - 0.03), Color("c8281e"), 0.06)   # band
-	draw_circle(cc, 0.05, Color("2e3224"))
+	FastDraw.circle(self, cc, 0.05, Color("2e3224"))
 	if firing:
-		draw_circle(_gp(Vector2(-L * 0.45, 0.16)), 0.25, Color(1.0, 0.8, 0.4, 0.6))
+		FastDraw.circle(self, _gp(Vector2(-L * 0.45, 0.16)), 0.25, Color(1.0, 0.8, 0.4, 0.6))
 	if _new_shot(r):
 		_fx_burst(_gp(Vector2(L * 0.7, 0.16)), _gp(Vector2(L + 1.0, 0)) - _gp(Vector2(L, 0)), 0.8)
 
@@ -6989,12 +7002,12 @@ func _draw_pintle_mg(p: Dictionary, cc: Vector2, aim: float, blen: float, base_y
 		draw_line(Vector2(cc.x - 0.1, base_y + 0.04), Vector2(cc.x + 0.1, base_y + 0.04), GUNMETAL, 0.05)
 	_g_frame(cc, aim)
 	_grect(Rect2(-0.07, -0.16, 0.08, 0.12), Color("1c1c1e"))                        # brass-catcher bag
-	draw_circle(_gp(Vector2(-0.03, -0.16)), 0.04, Color("1c1c1e"))
+	FastDraw.circle(self, _gp(Vector2(-0.03, -0.16)), 0.04, Color("1c1c1e"))
 	_grect(Rect2(0.0, -0.17, 0.13, 0.12), AMMO_GREEN)                                # ammo can
 	_grect(Rect2(0.0, -0.065, 0.13, 0.015), AMMO_GREEN.lightened(0.15))              # lid
 	_gline(Vector2(0.04, -0.12), Vector2(0.09, -0.12), AMMO_GREEN.darkened(0.3), 0.012)   # handle
 	for k in 4:                                                                          # belt into the receiver
-		draw_circle(_gp(Vector2(0.03 + k * 0.02, -0.04 + k * 0.012)), 0.011, BRASS_RND)
+		FastDraw.circle(self, _gp(Vector2(0.03 + k * 0.02, -0.04 + k * 0.012)), 0.011, BRASS_RND)
 	_gline(Vector2(0.12, -0.03), Vector2(L * 0.78, -0.03), GUNMETAL, 0.018)         # gas tube
 	_gline(Vector2(0.12, 0.0), Vector2(L, 0.0), Color("1e1f20"), 0.028)             # barrel
 	_gline(Vector2(L - 0.06, 0.0), Vector2(L + 0.01, 0.0), Color("141516"), 0.042)  # flash hider
@@ -7005,11 +7018,11 @@ func _draw_pintle_mg(p: Dictionary, cc: Vector2, aim: float, blen: float, base_y
 	_gline(Vector2(-0.19, -0.05), Vector2(-0.19, 0.05), GUNMETAL, 0.02)             # spade grips
 	_gline(Vector2(-0.19, 0.04), Vector2(-0.24, 0.04), GUNMETAL, 0.024)
 	_gline(Vector2(-0.19, -0.04), Vector2(-0.24, -0.04), GUNMETAL, 0.024)
-	draw_circle(cc, 0.035, GUN_GREY)                                                  # cradle pivot
+	FastDraw.circle(self, cc, 0.035, GUN_GREY)                                                  # cradle pivot
 	if _new_shot(Rect2(cc, Vector2.ONE)):
 		_fx_burst(_gp(Vector2(L + 0.04, 0.0)), _gp(Vector2(L + 1.0, 0.0)) - _gp(Vector2(L, 0.0)), 0.18)
 	if firing:
-		draw_circle(_gp(Vector2(L + 0.08, 0.0)), 0.09, Color(1, .85, .4, .9))
+		FastDraw.circle(self, _gp(Vector2(L + 0.08, 0.0)), 0.09, Color(1, .85, .4, .9))
 
 ## a tube roll cage over an open seat (rig-local seat rectangle `r`, y up, facing +x): rear hoop, roof bar, an
 ## A-pillar sloping down to the front, a door bar, a rear brace and corner gussets, with a fire extinguisher clamped
@@ -7076,11 +7089,11 @@ func _draw_launcher(r: Rect2, cc: Vector2, aim: float, firing: bool) -> void:
 	_grect(Rect2(L - 0.03, -hh + 0.01, 0.04, hh * 1.5), Color("2a2e22"))                   # front face
 	for k in rows:
 		var ty := -hh + (k + 0.5) * (hh * 1.5) / rows + 0.01
-		draw_circle(_gp(Vector2(L + 0.005, ty)), 0.028, Color("8a8f7a"))
-		draw_circle(_gp(Vector2(L + 0.005, ty)), 0.02, Color("15170f"))
+		FastDraw.circle(self, _gp(Vector2(L + 0.005, ty)), 0.028, Color("8a8f7a"))
+		FastDraw.circle(self, _gp(Vector2(L + 0.005, ty)), 0.02, Color("15170f"))
 	if firing:
-		draw_circle(_gp(Vector2(L + 0.12, 0.0)), 0.12, Color(1, .8, .45, .85))
-		draw_circle(_gp(Vector2(back - 0.12, 0.0)), 0.1, Color(0.8, 0.78, 0.72, 0.5))   # back blast
+		FastDraw.circle(self, _gp(Vector2(L + 0.12, 0.0)), 0.12, Color(1, .8, .45, .85))
+		FastDraw.circle(self, _gp(Vector2(back - 0.12, 0.0)), 0.1, Color(0.8, 0.78, 0.72, 0.5))   # back blast
 	if _new_shot(r):
 		_fx_burst(_gp(Vector2(L + 0.05, 0.0)), _gp(Vector2(L + 1.0, 0.0)) - _gp(Vector2(L, 0.0)), 1.0)
 		_fx_burst(_gp(Vector2(back - 0.05, 0.0)), _gp(Vector2(back - 1.0, 0.0)) - _gp(Vector2(back, 0.0)), 0.55)
@@ -7141,8 +7154,8 @@ func _draw_railgun(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool)
 	_ml(coils, Color("b8281e"), 0.045)
 	_grect(Rect2(back - 0.05, -0.13, 0.05, 0.26), Color("3a3e41"))                                  # rear cap
 	_grect(Rect2(back, 0.07, 0.2 - back, 0.03), Color(1, 1, 1, 0.1))
-	draw_circle(cc, 0.05, Color("2e3134"))                                                           # trunnion
-	draw_circle(cc, 0.025, Color("8a8f93"))
+	FastDraw.circle(self, cc, 0.05, Color("2e3134"))                                                           # trunnion
+	FastDraw.circle(self, cc, 0.025, Color("8a8f93"))
 	if firing:
 		# arcs crackling along the rails and a hot flash at the muzzle
 		var arc := PackedVector2Array()
@@ -7153,8 +7166,8 @@ func _draw_railgun(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool)
 			ax += 0.08 + _rand() * 0.05
 			up = not up
 		draw_polyline(arc, Color(0.7, 0.9, 1.0, 0.85), 0.012)
-		draw_circle(_gp(Vector2(L + 0.25, 0.0)), 0.28, Color(1.0, 0.75, 0.85, 0.6))
-		draw_circle(_gp(Vector2(L + 0.2, 0.0)), 0.14, Color(1, 1, 0.95, 0.95))
+		FastDraw.circle(self, _gp(Vector2(L + 0.25, 0.0)), 0.28, Color(1.0, 0.75, 0.85, 0.6))
+		FastDraw.circle(self, _gp(Vector2(L + 0.2, 0.0)), 0.14, Color(1, 1, 0.95, 0.95))
 	if _new_shot(r):
 		_fx_burst(_gp(Vector2(L + 0.1, 0.0)), _gp(Vector2(L + 1.0, 0.0)) - _gp(Vector2(L, 0.0)), 1.5)
 
@@ -7172,14 +7185,14 @@ func _draw_rotary(p: Dictionary, r: Rect2, cc: Vector2, aim: float, blen: float,
 	# drum magazine (on the mount, not aimed): rim, face, radial ribs and a hub
 	var dc := Vector2(r.position.x + r.size.x * 0.22, r.position.y + r.size.y * 0.42)
 	var dr := r.size.y * 0.42
-	draw_circle(dc, dr, Color("4a4f53"))
-	draw_circle(dc, dr * 0.86, Color("5c6266"))
+	FastDraw.circle(self, dc, dr, Color("4a4f53"))
+	FastDraw.circle(self, dc, dr * 0.86, Color("5c6266"))
 	var ribs := PackedVector2Array()
 	for k in 8:
 		var dv := Vector2.from_angle(k * TAU / 8)
 		ribs.append_array([dc + dv * dr * 0.25, dc + dv * dr * 0.82])
 	_ml(ribs, Color("464b4f"), 0.012)
-	draw_circle(dc, dr * 0.22, Color("3a3e41"))
+	FastDraw.circle(self, dc, dr * 0.22, Color("3a3e41"))
 	# centre mount (traverses, doesn't elevate): base ring on the plinth, pedestal column, rear yoke plate
 	var plinth_top := r.position.y   # no plinth: the mount stands on the deck
 	draw_rect(Rect2(cc.x - 0.17, plinth_top, 0.34, 0.05), Color("3a3e41"))          # traverse base ring
@@ -7222,10 +7235,10 @@ func _draw_rotary(p: Dictionary, r: Rect2, cc: Vector2, aim: float, blen: float,
 	_grect(Rect2(-0.2, 0.05, 0.31, 0.035), GUN_GREY.lightened(0.12))
 	_grect(Rect2(-0.15, 0.085, 0.12, 0.05), Color("3a3e41"))                         # drive motor
 	_draw_yoke_plate(cc, plinth_top, Color("52585c"))                                  # near side of the yoke
-	draw_circle(cc, 0.055, Color("2e3134"))                                            # trunnion bolt
-	draw_circle(cc, 0.03, Color("6a7074"))
+	FastDraw.circle(self, cc, 0.055, Color("2e3134"))                                            # trunnion bolt
+	FastDraw.circle(self, cc, 0.03, Color("6a7074"))
 	if firing:
-		draw_circle(_gp(Vector2(L + 0.09, 0.0)), 0.11, Color(1, .85, .4, .9))
+		FastDraw.circle(self, _gp(Vector2(L + 0.09, 0.0)), 0.11, Color(1, .85, .4, .9))
 	if _new_shot(r):
 		_fx_burst(_gp(Vector2(L + 0.05, 0.0)), _gp(Vector2(L + 1.0, 0.0)) - _gp(Vector2(L, 0.0)), 0.25)
 
@@ -7275,7 +7288,7 @@ func _fig_poly(pts: PackedVector2Array, c: Color) -> void:
 func _fig_circle(at: Vector2, rad: float, c: Color, small := false) -> void:
 	if _fig_ink and small:
 		return
-	draw_circle(_fig_xf * at, (rad + (0.035 if _fig_ink else 0.0)) * _fig_xf.get_scale().y, Color(INK, _fig_tint.a) if _fig_ink else c * _fig_tint)
+	FastDraw.circle(self, _fig_xf * at, (rad + (0.035 if _fig_ink else 0.0)) * _fig_xf.get_scale().y, Color(INK, _fig_tint.a) if _fig_ink else c * _fig_tint)
 
 func _fig_line(a: Vector2, b: Vector2, c: Color, w: float, small := false) -> void:
 	if _fig_ink and small:
@@ -7566,7 +7579,7 @@ func _draw_debris() -> void:
 		if d.get("dust", false):
 			var c: Color = d.col
 			c.a = 0.22 * (1.0 - k)
-			draw_circle(Vector2(d.p) + Vector2(d.v) * age, float(d.s) * (1.0 + k * 2.5), c)
+			FastDraw.circle(self, Vector2(d.p) + Vector2(d.v) * age, float(d.s) * (1.0 + k * 2.5), c)
 			continue
 		var p: Vector2 = Vector2(d.p) + Vector2(d.v) * age + Vector2(0, -9.8) * 0.5 * age * age
 		var col: Color = d.col
@@ -7642,7 +7655,7 @@ func _draw_pick(ps: Dictionary) -> void:
 			draw_line(grip + bd * reach, grip + bd * (reach + PICK_LEN), Color(1, 1, 1, 0.12 - k * 0.035), 0.05)
 	# the arms: shoulder to the hands on the handle
 	draw_line(shoulder, grip, Color("4a4a3a"), 0.075)
-	draw_circle(grip, 0.04, Color("c8a080"))
+	FastDraw.circle(self, grip, 0.04, Color("c8a080"))
 	# the handle
 	draw_line(grip - dir * 0.08, end, ink, 0.06)
 	draw_line(grip - dir * 0.08, end, wood, 0.04)
@@ -8113,7 +8126,7 @@ func _draw_drone() -> void:
 	var p: Vector2 = drone.pos
 	if drone_beam != null:
 		draw_line(p, drone_beam, Color(1, .4, .2, .85), .07)
-		draw_circle(drone_beam, .14, Color(1, .8, .4, .7))
+		FastDraw.circle(self, drone_beam, .14, Color(1, .8, .4, .7))
 	if drone_rbeam != null:
 		draw_line(p, drone_rbeam, Color(.5, 1, .7, .85), .06)
 	draw_rect(Rect2(p.x - .3, p.y - .1, .6, .2), Color("d9a520"))
@@ -8121,7 +8134,7 @@ func _draw_drone() -> void:
 	var spin := .3 * absf(sin(t * 40.0))
 	for sx in [-.3, .3]:
 		draw_line(Vector2(p.x + sx - spin, p.y + .18), Vector2(p.x + sx + spin, p.y + .18), Color("2a2d30"), .05)
-	draw_circle(Vector2(p.x, p.y - .12), .06, Color("5fc8ff"))
+	FastDraw.circle(self, Vector2(p.x, p.y - .12), .06, Color("5fc8ff"))
 
 ## draw_multiline, skipping empty or odd point lists (the engine rejects those with an error)
 func _ml(pts: PackedVector2Array, c: Color, w: float) -> void:
@@ -8175,8 +8188,8 @@ func _draw_outriggers(g: Dictionary, e: float) -> void:
 		draw_line(mid - (end - root).normalized() * 0.04, end, INK, 0.11)
 		draw_line(mid - (end - root).normalized() * 0.04, end, Color("8a8f93"), 0.07) # inner leg, telescoping out
 		draw_line(root, mid, Color(1, 1, 1, 0.18), 0.02)
-		draw_circle(root, 0.06, INK)
-		draw_circle(root, 0.035, Color("8a8f93"))                                      # hinge pin
+		FastDraw.circle(self, root, 0.06, INK)
+		FastDraw.circle(self, root, 0.035, Color("8a8f93"))                                      # hinge pin
 		if e > 0.9:
 			draw_rect(Rect2(foot.x - 0.2, foot.y - 0.05, 0.4, 0.07), INK)
 			draw_rect(Rect2(foot.x - 0.18, foot.y - 0.04, 0.36, 0.05), Color("3a3d40"))  # foot pad
