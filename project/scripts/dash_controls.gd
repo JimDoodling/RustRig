@@ -35,6 +35,17 @@ const GATE_S := 0.62
 var main = null
 var _hits: Array = []   # [Rect2 in ctrl.png px, action]
 
+## what each control does, shown when the mouse rests on it
+const TIPS := {
+	"gear": "Gear shifter: the knob sits in the gear you're in. On MANUAL, click a slot to shift there (or use the up and down arrow keys). R is reverse: just hold A",
+	"auto": "AUTO / MANUAL: AUTO shifts gears for you. MANUAL lets you pick the gear yourself",
+	"park": "PARK / ROLL: PARK holds the rig still with the parking brake. ROLL lets it roll free",
+	"drive": "Drive knob, click to turn it. 2H: rear wheels driven. 4H: all wheels driven. 4L: all wheels in low range, slow but strong, for steep hills and mud (needs a transfer case and the rig almost stopped)",
+	"shock": "Shock screen: one bar per wheel for how hard its spring is working. Red means it's hitting the bump stops",
+	"lift": "Ride height: raise or lower the rig on its suspension. Higher clears rocks, lower is steadier",
+	"stiff": "Springs: click STIFF or SOFT, or scroll on the knob. Stiff springs carry heavy loads and lean less, soft ones soak up bumps",
+}
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	size = TEX.get_size() * S
@@ -63,6 +74,20 @@ func _gui_input(event: InputEvent) -> void:
 					act(a)
 				break
 		accept_event()
+
+## the description of the control under the mouse (Godot shows it as a tooltip when the mouse rests)
+func _get_tooltip(at: Vector2) -> String:
+	var p: Vector2 = at / S
+	for h in _hits:
+		if h[0].has_point(p):
+			var a: String = h[1]
+			for k in TIPS:
+				if a.begins_with(k):
+					return TIPS[k]
+	return ""
+
+func _make_custom_tooltip(for_text: String) -> Object:
+	return HudSkin.tooltip(for_text)
 
 ## a dash control, from a click: "gear:<n>" (0 = R), "auto", "park", "drive", "lift+", "lift-", "stiff+", "stiff-"
 func act(a: String) -> void:
@@ -166,6 +191,7 @@ func _draw_gear(font: Font, c: Vector2, gs: Dictionary, st: Dictionary) -> void:
 	_label(font, c + Vector2(58, -4), "R" if g == 0 else str(g), 34, AMBER if not gs.get("shifting", false) else TEXT, 50)
 	_label(font, c + Vector2(58, 18), "AUTO" if auto else "MANUAL", 15, TEXT, 60)
 	_label(font, c + Vector2(58, 34), "%d gears" % gears, 14, TEXT, 60)
+	_hits.append([Rect2(c - Vector2(95, 50), Vector2(190, 100)), "gear"])   # the rest of the plate, for its tooltip
 
 func _toggle(font: Font, c: Vector2, up: bool, top: String, bot: String, action: String, lamp: Color) -> void:
 	_tex(TOGGLE, c, 0.5, 0.0, not up)
@@ -210,6 +236,7 @@ func _draw_shock(font: Font, c: Vector2, st: Dictionary) -> void:
 			var hgt: float = inner.size.y * maxf(0.06, u)
 			draw_rect(Rect2(inner.position.x + k * bw + 2, inner.end.y - hgt, bw - 4, hgt), Color(col, 0.85))
 	_label(font, c + Vector2(0, 56), "SHOCK", 15, TEXT, 80)
+	_hits.append([Rect2(c - Vector2(60, 40), Vector2(120, 104)), "shock"])   # for its tooltip only: a click does nothing
 
 func _draw_height(font: Font, c: Vector2) -> void:
 	var lift: float = float(main.suspension.get("lift", 0.0))
@@ -230,6 +257,7 @@ func _draw_height(font: Font, c: Vector2) -> void:
 		HudSkin.button(self, br, false)
 		_label(font, br.position + Vector2(18, 23), "▲" if k == 0 else "▼", 17, TEXT, 36)
 		_hits.append([br, "lift+" if k == 0 else "lift-"])
+	_hits.append([Rect2(c - Vector2(95, 50), Vector2(190, 116)), "lift"])   # the rest of the plate, for its tooltip
 
 func _draw_stiff(font: Font, c: Vector2) -> void:
 	var v: float = float(main.suspension.get("stiff", 1.0))

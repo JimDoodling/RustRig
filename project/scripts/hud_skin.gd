@@ -32,3 +32,34 @@ static func button(ci: CanvasItem, r: Rect2, lit: bool, glow := Color(1.0, 0.65,
 		var inner := r.grow(-4.0)
 		ci.draw_rect(inner, Color(glow, 0.28))
 		ci.draw_rect(inner, Color(glow, 0.75), false, 1.0)
+
+## every plain Godot tooltip in the game (sliders, buttons...) in the same amber-edged dark box as tooltip() below
+static func style_tooltips() -> void:
+	var th: Theme = ThemeDB.get_default_theme()
+	th.set_stylebox("panel", "TooltipPanel", _tip_box())
+	th.set_color("font_color", "TooltipLabel", Color("f0e4cc"))
+	th.set_font_size("font_size", "TooltipLabel", 15)
+
+static func _tip_box() -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.07, 0.06, 0.05, 0.96)
+	sb.border_color = Color("ffb347")
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.set_content_margin_all(8)
+	return sb
+
+## a hover description, its text wrapped to a readable width (Godot's own tooltip is one long line). Return it from a
+## control's _make_custom_tooltip(); the box around it is style_tooltips()'s
+static func tooltip(text: String, width := 340.0) -> Control:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_color_override("font_color", Color("f0e4cc"))
+	l.add_theme_font_size_override("font_size", 15)
+	var longest := 0.0
+	for line in text.split("\n"):
+		longest = maxf(longest, ThemeDB.fallback_font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
+	if longest > width:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = width
+	return l

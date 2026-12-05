@@ -39,6 +39,39 @@ const ROWS := [
 	["susp_ride", "Ride height on the strut (m)", -0.5, 0.3, 0.01, -0.06, "Suspension"],
 	["gravity", "Gravity (m/s²)", 0.5, 30.0, 0.1, 9.8, "World"],
 ]
+## a longer explanation of each row, shown when the mouse rests on it
+const TIPS := {
+	"drv_vmul": "Multiplies every rig's top speed. Raise it to make everything faster",
+	"drv_vmax": "The hard speed limit: no rig goes faster than this, however strong its engine",
+	"drv_vmin": "The slowest a rig's top speed can be, even if it's badly underpowered",
+	"drv_roll": "How much the ground and tyres hold the rig back. Lower means more speed from the same engine",
+	"torque": "Multiplies the pulling power at the wheels. Higher climbs hills and pulls loads better",
+	"drv_curve": "0 gives the same power at all revs. 1 gives a strong peak in the middle and weak ends",
+	"drv_lug": "How much power is left when the engine is slow in a high gear. Lower makes the rig bog down, so you have to shift down",
+	"drv_idle": "How fast the engine turns at rest, as a share of its maximum",
+	"drv_limit": "The revs where the rev limiter starts to cut power, as a share of the redline",
+	"drv_limit_w": "How quickly the rev limiter cuts power once it starts. Small values cut hard",
+	"drv_coast": "How strongly the engine slows the rig when you let off the throttle",
+	"drv_g1": "First gear. A bigger number is a shorter gear: more pull, lower top speed",
+	"drv_g2": "Second gear. A bigger number is a shorter gear: more pull, lower top speed",
+	"drv_g3": "Third gear. A bigger number is a shorter gear: more pull, lower top speed",
+	"drv_g4": "Top gear. A bigger number is a shorter gear: more pull, lower top speed",
+	"drv_up": "On AUTO, shift up once the rig reaches this share of the gear's top speed",
+	"drv_down": "On AUTO, shift down once the rig drops below this share of the gear's top speed",
+	"drv_shift_t": "How long each gear change takes, with no drive to the wheels",
+	"drv_hold_up": "After shifting up, AUTO waits this long before shifting again",
+	"drv_hold_down": "After shifting down, AUTO waits this long before shifting again",
+	"drv_slip": "AUTO won't shift up while the wheels spin this much faster than the rig moves",
+	"drv_low_spd": "In 4L, the top speed of each gear is multiplied by this",
+	"drv_low_tq": "In 4L, the pulling power is multiplied by this",
+	"drv_bog": "In high range on sand or mud, the pulling power is multiplied by this. Lower makes 4L more worthwhile",
+	"drv_mud_drag": "How much mud holds the rig back",
+	"grip": "Multiplies how well the tyres hold the ground. Higher means less wheelspin and sliding",
+	"susp_hz": "How stiff the springs are. Higher is stiffer and bouncier, lower is softer and floatier",
+	"susp_zeta": "How quickly the shocks stop the bouncing. 0 bounces for ages, 1 settles at once without bouncing",
+	"susp_ride": "Where the rig rides on its struts, in metres",
+	"gravity": "How strongly everything falls. Earth is 9.8",
+}
 const KMH := ["drv_vmax", "drv_vmin"]   # shown in km/h, kept in m/s
 
 var main = null
@@ -68,6 +101,7 @@ func _ready() -> void:
 	top.add_child(title)
 	var all := Button.new()
 	all.text = "Reset all"
+	all.tooltip_text = "Put every number back to its default"
 	all.pressed.connect(_reset_all)
 	top.add_child(all)
 	var close := Button.new()
@@ -99,6 +133,9 @@ func _ready() -> void:
 		lab.text = r[1]
 		lab.add_theme_font_size_override("font_size", 12)
 		lab.add_theme_color_override("font_color", Color("e8dcc8"))
+		var tip: String = "%s\nDefault: %s" % [_wrap(TIPS.get(r[0], r[1])), str(r[5])]
+		lab.tooltip_text = tip
+		lab.mouse_filter = Control.MOUSE_FILTER_PASS   # a label ignores the mouse, so it would never show its tooltip
 		g.add_child(lab)
 		var row := HBoxContainer.new()
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -109,6 +146,7 @@ func _ready() -> void:
 		s.step = r[4]
 		s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		s.custom_minimum_size = Vector2(360, 20)
+		s.tooltip_text = tip
 		var k: String = r[0]
 		s.value_changed.connect(func(x): set_value(k, x, s))
 		row.add_child(s)
@@ -119,6 +157,7 @@ func _ready() -> void:
 		b.allow_greater = true
 		b.allow_lesser = true
 		b.custom_minimum_size = Vector2(110, 0)
+		b.tooltip_text = tip
 		b.value_changed.connect(func(x): set_value(k, x, b))
 		row.add_child(b)
 		var rs := Button.new()
@@ -130,6 +169,18 @@ func _ready() -> void:
 		_boxes[k] = b
 		for c in [s, b, b.get_line_edit()]:
 			_wheel_scrolls(c, sc)
+
+## Godot's tooltips are one long line: break a description into lines of about 60 letters
+static func _wrap(t: String, n := 60) -> String:
+	var out := ""
+	var line := ""
+	for w in t.split(" "):
+		if line != "" and line.length() + 1 + w.length() > n:
+			out += line + "\n"
+			line = w
+		else:
+			line = w if line == "" else line + " " + w
+	return out + line
 
 func toggle() -> void:
 	visible = not visible

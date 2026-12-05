@@ -41,10 +41,34 @@ const BUTTONS := [
 	["HELP", KEY_H, "help", "help_open", []],
 	["MENU", KEY_ESCAPE, "menu", "", []],
 ]
+## what each button does, shown when the mouse rests on it
+const TIPS := {
+	"BUILD": "Build mode: add, move and remove parts on your rig (or on the ground at camp)",
+	"MACHINES": "Machines: what your rig's and camp's machines are making, and their power",
+	"RESEARCH": "Research: unlock new parts and recipes",
+	"WORKSHOP": "Workshop: craft items, ammo and charges from what you carry",
+	"LOGIC": "Logic: wire up sensors, switches and parts so they act on their own",
+	"INVENTORY": "Inventory: everything you own, on the rig, in camp and in your pack",
+	"DRONE": "Launch or recall your drone and fly it",
+	"COMMAND": "Command mode: time slows down and the camera pulls back. Drag to select combat drones, right-click to order them",
+	"EXIT": "Climb out of the rig and walk around, or get back in",
+	"DRILL": "Swing the drill arm at the cursor (needs a drill on the rig)",
+	"WINCH": "Fire the winch at the cursor to hook a tree, rock, wreck or the ground. Again to let go (needs a winch)",
+	"LIGHTS": "Turn the rig's lights on or off",
+	"RECOVER": "Stuck or on your roof? Puts the rig back on its wheels",
+	"TURN": "Turn the rig around to face the other way",
+	"TO CAMP": "Tow the rig back to camp",
+	"ANCHOR": "Drop or raise the anchors and outriggers to hold the rig still (needs anchors)",
+	"SAVE": "Save the game",
+	"LOAD": "Load your last save",
+	"HELP": "Show all the keys and controls",
+	"MENU": "The menu: settings, save, load and quit",
+}
 const PANELS := ["prod_open", "research_open", "craft_open", "logic_open", "dump_open"]
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	HudSkin.style_tooltips()   # (the toolbar is always there, so the game's tooltips get their look here)
 
 func _process(_dt: float) -> void:
 	if main == null:
@@ -98,6 +122,22 @@ func _gui_input(event: InputEvent) -> void:
 			if _rects[i].has_point(event.position):
 				_press(i)
 	accept_event()
+
+## the description of the button under the mouse (Godot shows it as a tooltip when the mouse rests)
+func _get_tooltip(at: Vector2) -> String:
+	if main == null:
+		return ""
+	for i in _rects.size():
+		if _rects[i].has_point(at):
+			var b: Array = BUTTONS[i]
+			var tip: String = TIPS.get(b[0], "")
+			if not _usable(b):
+				tip += "\n(Not available right now)"
+			return tip
+	return ""
+
+func _make_custom_tooltip(for_text: String) -> Object:
+	return HudSkin.tooltip(for_text)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_MOUSE_EXIT:
