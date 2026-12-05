@@ -206,8 +206,7 @@ func _draw_body() -> void:
 		var c := Color(0.37, 0.94, 0.88, 0.45) if ghost.ok else Color(1, 0.3, 0.25, 0.45)
 		draw_rect(Rect2(ghost.x * PG, ghost.y * PG, ghost.w * PG, ghost.h * PG), c)
 	_draw_underbody()
-	_draw_struts()
-	_draw_legs()
+	_draw_legs()   # (the struts are drawn with the wheels, over the body: _draw_wheels)
 	# chassis parts
 	_dxf(pos, ang, Vector2.ONE)
 	if build_mode:
@@ -239,11 +238,17 @@ func _draw_body() -> void:
 	elif not ghost.is_empty() and ghost.target == "rig":
 		var d: Dictionary = Parts.def(ghost.t)
 		var c := Color(0.37, 0.94, 0.88, 0.45) if ghost.ok else Color(1, 0.3, 0.25, 0.45)
-		var r := Rect2(ghost.x * PG - .25, ghost.y * PG - .25, ghost.w * PG, ghost.h * PG)
+		var r := Rect2((ghost.x + float(ghost.get("fx", 0.0))) * PG - .25, (ghost.y + float(ghost.get("fy", 0.0))) * PG - .25, ghost.w * PG, ghost.h * PG)
 		if d.has("wheel_r"):
 			draw_circle(r.get_center(), d.wheel_r, c)
 		else:
 			draw_rect(r, c)
+			if d.get("stats", {}).has("art"):
+				# a painted part (a car body) shows its painting where it will go, not just its footprint
+				var gp := {"t": ghost.t, "x": ghost.x, "y": ghost.y, "rot": ghost.rot, "flip": ghost.get("flip", false), "hp_left": d.hp}
+				_flip_xf(gp, r)
+				_draw_part_rect(gp, r, 0.6, false)
+				_dxf(pos, ang, Vector2.ONE)
 	_dxf(Vector2.ZERO, 0, Vector2.ONE)
 	# tracks: a belt around each chain of road wheels
 	var belts := {}
@@ -532,11 +537,24 @@ func _draw_part_rect(p: Dictionary, r: Rect2, alpha: float, on_rig := true) -> v
 		var tex := _art(String(d.stats["art"]))
 		if tex != null:
 			# painted art over its art rect (cells from the footprint's corner; it may overhang, y up here)
-			var ar: Array = d.stats.get("art_rect", [0, 0, r.size.x / PG, r.size.y / PG])
-			var rr := Rect2(r.position + Vector2(float(ar[0]), float(ar[1])) * PG, Vector2(float(ar[2]), float(ar[3])) * PG)
+			# turned a quarter turn or more on the grid: the painting turns with it, about the footprint's centre
+			var qt: int = posmod(int(p.get("rot", 0)), 4)
+			var fr := r
+			if qt != 0:
+				var c0: Vector2 = r.get_center()
+				var us := Vector2(float(d.w), float(d.h)) * PG
+				fr = Rect2(c0 - us * 0.5, us)   # its footprint unturned
+			var ar: Array = d.stats.get("art_rect", [0, 0, fr.size.x / PG, fr.size.y / PG])
+			var rr := Rect2(fr.position + Vector2(float(ar[0]), float(ar[1])) * PG, Vector2(float(ar[2]), float(ar[3])) * PG)
 			var tint := Color.WHITE.lerp(Color(0.72, 0.42, 0.34), (1.0 - health) * 0.6)
 			tint.a = alpha
+			var keep := _xf
+			if qt != 0:
+				var c1: Vector2 = r.get_center()
+				draw_set_transform_matrix(_xf * Transform2D(-qt * PI / 2.0, c1) * Transform2D(0.0, -c1))
 			draw_texture_rect(tex, Rect2(rr.position, Vector2(rr.size.x, -rr.size.y)), false, tint)
+			if qt != 0:
+				draw_set_transform_matrix(keep)
 			return
 	c = c.lerp(Color("5a1e14"), (1.0 - health) * 0.7)
 	c.a = alpha * (0.45 if d.get("sensor", false) else 1.0)
@@ -955,6 +973,13 @@ func _draw_struts() -> void:
 			# the sim reports the mount 0.35 m above the wheel part's centre
 			var reach: float = (wp.y + Parts.dims(wp).y) * PG - (Parts.center(wp).y + 0.35)
 			top = w.mount + Vector2(0, reach).rotated(a)
+		elif src < 0:
+			# a free-placed wheel: its struts reach up to the underside of whatever is over it (a car body's painting,
+			# a frame, a free part), so they show between the tyre and the body as they did on grid wheels
+			var hub: Vector2 = (Vector2(w.pos) - Vector2(state.pos)).rotated(-ang)
+			var under := _underside_over(hub, float(w.r))
+			if under < INF:
+				top = w.pos + Vector2(0, under - hub.y).rotated(ang)
 		if detail:
 			# the coilover stands upright: straight up the chassis' vertical from the hub to the frame, so its spring
 			# squeezes and stretches with the real suspension travel right above the wheel
@@ -976,6 +1001,26 @@ func _draw_struts() -> void:
 		else:
 			draw_line(top, w.pos, Color("2a2d30"), 0.12)
 			draw_line(top, w.pos, Color("e2b030"), 0.05)
+
+## the lowest underside (rig-local m, y up) of the rig's parts over the hub at `hub` with tyre radius `r`: grid
+## parts by their painting, free parts by their size. INF when nothing is over it
+func _underside_over(hub: Vector2, r: float) -> float:
+	var best := INF
+	for p in parts:
+		if Parts.is_wheel(String(p.t)):
+			continue
+		var rr: Rect2 = Parts.drawn_rect(p)
+		if hub.x > rr.position.x and hub.x < rr.end.x and rr.position.y > hub.y + r * 0.5:
+			best = minf(best, rr.position.y)
+	for wd in welds:
+		var d: Dictionary = Parts.def(String(wd.t))
+		if d.has("wheel_r") or not Parts.live_weld(wd):
+			continue
+		var c: Vector2 = Parts.mount_center(wd)
+		var hs: Vector2 = Parts.weld_size(String(wd.t)) * PG * 0.5
+		if hub.x > c.x - hs.x and hub.x < c.x + hs.x and c.y - hs.y > hub.y + r * 0.5:
+			best = minf(best, c.y - hs.y)
+	return best
 
 func _draw_underbody() -> void:
 	if not detail:
@@ -4937,6 +4982,9 @@ func _draw_wheel_mask() -> void:
 func _draw_wheels() -> void:
 	if state.is_empty():
 		return
+	# the suspension struts, over the rig's parts and under the tyres: drawn with the body, a painted car body (which
+	# hangs down over the wheel arches) hid them
+	_draw_struts()
 	var belts := {}
 	for w in state.wheels:
 		var src: int = sim_src[w.part] if w.part < sim_src.size() else -1
@@ -5513,7 +5561,7 @@ func _behind_rects() -> Array:
 	var out := []
 	for p in parts:
 		if p.get("z", null) != null and Parts.zof(p, false) < Parts.Z_GRID:
-			var r: Rect2 = Parts.rig_rect(p)
+			var r: Rect2 = Parts.drawn_rect(p)
 			if Parts.is_wheel(String(p.t)):
 				var wr: float = float(Parts.def(String(p.t)).get("wheel_r", 0.4))
 				r = Rect2(Parts.center(p) - Vector2(wr, wr), Vector2(wr, wr) * 2.0)
@@ -5570,7 +5618,7 @@ func _sync_layers(bodies: Array, pos: Vector2, ang: float) -> void:
 	for i in parts.size():
 		if Parts.is_wheel(parts[i].t) or not _is_static(i):
 			continue
-		var pr: Rect2 = Parts.rig_rect(parts[i])
+		var pr: Rect2 = Parts.drawn_rect(parts[i])
 		if low.any(func(r: Rect2) -> bool: return r.intersects(pr)):
 			continue
 		_static[i] = true

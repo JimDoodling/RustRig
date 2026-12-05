@@ -13,7 +13,7 @@ var _vals := {}
 const DEFS := [   # key, label, min, max, step, readout format
 	["stiff", "STIFF", 0.4, 2.5, 0.05, "%.2fx"],
 	["damp", "DAMP", 0.4, 2.5, 0.05, "%.2fx"],
-	["lift", "RIDE", -0.12, 0.12, 0.01, "%+.2fm"],
+	["lift", "RIDE", -0.12, 0.4, 0.01, "%+.2fm"],
 ]
 # palette: oil, rust, dust, steel
 const OIL := Color("17120e")

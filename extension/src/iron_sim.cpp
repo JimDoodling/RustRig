@@ -647,7 +647,7 @@ Dictionary IronSim::gearbox_state() const {
 }
 
 void IronSim::set_rig_suspension(float stiff, float damp, float lift) {
-	RIG_STIFF = clampf_(stiff, .3f, 3.f); RIG_DAMP = clampf_(damp, .3f, 3.f); RIG_LIFT = clampf_(lift, -.15f, .15f);
+	RIG_STIFF = clampf_(stiff, .3f, 3.f); RIG_DAMP = clampf_(damp, .3f, 3.f); RIG_LIFT = clampf_(lift, -.15f, .4f);   // up to 0.4 m higher: the struts stand visibly taller
 	tune_springs();
 }
 

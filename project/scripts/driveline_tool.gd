@@ -3,8 +3,9 @@ extends Node2D
 ## Build mode: the rig's driveline, as a bar across the rig with a grip on its back end. Click the grip (or the bar,
 ## once it's selected) to select it; drag to move it up or down (it is saved with the rig in drivetrain.line; the
 ## drawn shafts run along it). Selected, it pops up buttons: Connect wheels (then click wheels to connect or
-## disconnect them: only connected wheels take the drive, the rest roll free), Auto height, Done. The buttons sit low
-## in the middle of the screen, over the toolbar, clear of the rig.
+## disconnect them: only connected wheels take the drive, the rest roll free), Auto height, Done. The buttons are
+## always up in build mode, docked on the left side of the screen, clear of the rig (the grip is often hidden behind
+## a painted body, and a popup by it sat over the wheels you click).
 ## Wheels can go anywhere on the rig (on its roof too, so a rig that rolls over still has driven wheels to drive on).
 ## A child of the VehicleView, so it draws in its metres (y up).
 
@@ -14,6 +15,8 @@ var connecting := false
 var _drag := false
 var _pop: PanelContainer
 var _btn_connect: Button
+var _btn_done: Button
+var _susp := {}   # suspension key -> [slider, readout label, format]
 var _line_cache := [0, 0.0]   # [parts hash, auto height]
 
 const AMBER := Color("ffb347")
@@ -78,12 +81,19 @@ func _process(_dt: float) -> void:
 	main.vehicle_view.driveline_h = float(main.drivetrain.get("line", INF))
 	if not _active() and (selected or connecting):
 		_deselect()
+	if _active() and _pop == null:
+		_build_popup()
+	if _pop != null:
+		_pop.visible = _active()
 	if _pop != null and _pop.visible:
-		# docked low in the middle, just over the toolbar (on the ground under the rig): by the grip it sat over the
-		# wheels you click, and the top of the screen has the build window
+		# docked on the left side of the screen, halfway down (under the stats panel): always in view, off the rig and its wheels
 		var vp: Vector2 = get_viewport().get_visible_rect().size
-		_pop.position = Vector2(floor((vp.x - _pop.size.x) / 2.0), vp.y - Toolbar.H - _pop.size.y - 40.0)
+		_pop.position = Vector2(12.0, floor(vp.y * 0.5 - _pop.size.y * 0.5))
 		_btn_connect.text = "Connecting: click wheels" if connecting else "Connect wheels"
+		_sync_susp()
+		if _btn_done.visible != (selected or connecting):
+			_btn_done.visible = selected or connecting
+			_pop.reset_size()   # shrink back when Done goes away
 	queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -125,16 +135,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _select() -> void:
 	selected = true
-	if _pop == null:
-		_build_popup()
-	_pop.visible = true
 
 func _deselect() -> void:
 	selected = false
 	connecting = false
 	_drag = false
-	if _pop != null:
-		_pop.visible = false
 
 func _build_popup() -> void:
 	_pop = PanelContainer.new()
@@ -147,17 +152,20 @@ func _build_popup() -> void:
 	var v := VBoxContainer.new()
 	_pop.add_child(v)
 	var l := Label.new()
-	l.text = "DRIVELINE  (drag to move)"
+	l.text = "DRIVELINE"
+	l.tooltip_text = "Drag the grip on the rig's back end to move the driveline up or down"
+	l.mouse_filter = Control.MOUSE_FILTER_PASS
 	l.add_theme_color_override("font_color", AMBER)
 	l.add_theme_font_size_override("font_size", 12)
 	v.add_child(l)
-	var h := HBoxContainer.new()
+	var h := VBoxContainer.new()
 	v.add_child(h)
 	_btn_connect = Button.new()
 	_btn_connect.text = "Connect wheels"
 	_btn_connect.tooltip_text = "Then click wheels to connect them to the driveline (they take the drive) or disconnect them (they roll free)"
 	_btn_connect.pressed.connect(func():
 		connecting = not connecting
+		selected = selected or connecting   # show the wheels' links while connecting
 		if connecting:
 			main.hud.toast("Click wheels to connect or disconnect them. Right click or Esc when done", 4.0))
 	h.add_child(_btn_connect)
@@ -166,13 +174,61 @@ func _build_popup() -> void:
 	auto.tooltip_text = "Back under the chassis's lowest part"
 	auto.pressed.connect(func(): main.drivetrain.erase("line"))
 	h.add_child(auto)
-	var done := Button.new()
-	done.text = "Done"
-	done.pressed.connect(_deselect)
-	h.add_child(done)
-	for b in [_btn_connect, auto, done]:
+	_btn_done = Button.new()
+	_btn_done.text = "Done"
+	_btn_done.pressed.connect(_deselect)
+	h.add_child(_btn_done)
+	for b in [_btn_connect, auto, _btn_done]:
 		b.focus_mode = Control.FOCUS_NONE
+	# the suspension, set here too (the same values as the gauge cluster: main.suspension, saved with the game)
+	var sl := Label.new()
+	sl.text = "SUSPENSION"
+	sl.add_theme_color_override("font_color", AMBER)
+	sl.add_theme_font_size_override("font_size", 12)
+	v.add_child(sl)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	v.add_child(grid)
+	for d in [["stiff", "Stiff", 0.4, 2.5, 0.05, "%.2fx", "How hard the springs are: stiffer rolls and sags less, softer soaks up bumps"],
+			["damp", "Damp", 0.4, 2.5, 0.05, "%.2fx", "How fast the bounce dies away"],
+			["lift", "Ride", -0.12, 0.4, 0.01, "%+.2fm", "Ride height: the wheels hang lower (more clearance) or tuck up"]]:
+		var nl := Label.new()
+		nl.text = d[1]
+		nl.tooltip_text = d[6]
+		nl.mouse_filter = Control.MOUSE_FILTER_PASS
+		grid.add_child(nl)
+		var s := HSlider.new()
+		s.min_value = d[2]
+		s.max_value = d[3]
+		s.step = d[4]
+		s.custom_minimum_size = Vector2(72, 0)
+		s.focus_mode = Control.FOCUS_NONE
+		s.tooltip_text = d[6]
+		var key: String = d[0]
+		s.value_changed.connect(func(val: float): _set_susp(key, val))
+		grid.add_child(s)
+		var rl := Label.new()
+		rl.custom_minimum_size = Vector2(48, 0)
+		grid.add_child(rl)
+		_susp[key] = [s, rl, d[5]]
+	_sync_susp()
 	main.build_panel.get_parent().add_child(_pop)
+
+func _set_susp(k: String, v: float) -> void:
+	if main.susp_widget != null:
+		main.susp_widget.set_value(k, v)   # clamps, applies to the sim and keeps the gauge cluster in step
+	else:
+		main.suspension[k] = v
+		main.apply_suspension()
+	_sync_susp()
+
+## the sliders show the current suspension (it can be changed on the gauge cluster too)
+func _sync_susp() -> void:
+	for k in _susp:
+		var e: Array = _susp[k]
+		var v: float = float(main.suspension.get(k, 0.0 if k == "lift" else 1.0))
+		e[0].set_value_no_signal(v)
+		e[1].text = String(e[2]) % v
 
 func _draw() -> void:
 	if not _active():
