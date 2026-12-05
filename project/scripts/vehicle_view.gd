@@ -567,24 +567,24 @@ func _draw_part_rect(p: Dictionary, r: Rect2, alpha: float, on_rig := true) -> v
 		body = Parts.half_slab(r, Parts.half_side(p, rig_occ)) if on_rig else Rect2(r.position, Vector2(r.size.x, r.size.y * 0.5))
 	if detail and d.sub == "coupler":
 		body = Rect2(r.get_center() - Vector2(0.01, 0.01), Vector2(0.02, 0.02))   # the hitch hardware is the part
+	# no slab, strip or plinth under a part: what a part stands on is drawn by the part itself (a lamp's bracket, a
+	# tank's feet, a gun's pedestal) and the rest of its cell stays empty, like the painted parts
+	var no_slab := false
 	if detail and d.sub == "grabber":
-		body = Rect2(Vector2(r.position.x + r.size.x * 0.3, r.end.y - 0.05), Vector2(r.size.x * 0.4, 0.05))   # mounting plate
+		no_slab = true
 	if d.role == "light":
-		body = Rect2(r.position, Vector2(r.size.x, 0.06))
+		no_slab = true
 	if detail and (d.role == "fuel_tank" or d.role == "fluid_tank" or d.role == "solar" or String(p.t).begins_with("crate_") or String(p.t).begins_with("hopper_") or d.role == "smoke"):
-		body = Rect2(r.position, Vector2(r.size.x, 0.05))                   # a base strip; the tank or panel stands on it                   # a mounting strip; the lamp sits on it
+		no_slab = true
 	if detail and d.get("dozer", false):
 		body = Rect2(r.position + Vector2(0, r.size.y * 0.38), Vector2(r.size.x * 0.4, r.size.y * 0.24))   # mount block for the push arms
 	if detail and (d.sub == "radar" or d.sub == "lidar"):
-		body = Rect2(r.position, Vector2(r.size.x, 0.08))                  # a low mount plate; the sensor stands on it
+		no_slab = true
 	if detail and d.role == "machine" and _module_style(d) != "":
-		body = Rect2(r.position, Vector2(r.size.x, 0.08))                  # the frame's floor deck; the module stands in its frame
+		no_slab = true
 		c = Color("4a4e52")
 	if detail and d.role == "weapon" and d.sub in DETAILED_GUNS:
-		body = Rect2(r.position, Vector2(r.size.x, r.size.y * 0.3))   # a low mounting plinth; the gun stands on it
-		if String(p.t) == "mg_light":
-			# the light machine gun has no plinth: its pintle stands on a small foot plate, welded to what's under it
-			body = Rect2(Vector2(r.position.x + r.size.x * 0.5 - 0.16, r.position.y), Vector2(0.32, 0.05))
+		no_slab = true   # the gun's own pedestal, tripod or mount stands straight on what's under it
 	if detail and d.sub in ["conveyor", "pipe", "inserter", "extractor"] or detail and (String(p.t) == "workbench_mk1" or String(p.t).begins_with("research_lab")):
 		if _draw_industry(r, String(p.t), p):
 			return
@@ -624,9 +624,10 @@ func _draw_part_rect(p: Dictionary, r: Rect2, alpha: float, on_rig := true) -> v
 	if detail and d.sub in ["leg_segment", "walker_joint", "foot", "lander_leg"]:
 		_draw_walker_part(r, d, String(p.t), health)
 		return
-	draw_rect(body, c)
-	if detail:
-		_surface(body, c, p, health)
+	if not no_slab:
+		draw_rect(body, c)
+		if detail:
+			_surface(body, c, p, health)
 	var x: float = r.position.x
 	var y: float = r.position.y
 	var w: float = r.size.x
@@ -774,7 +775,8 @@ func _draw_part_rect(p: Dictionary, r: Rect2, alpha: float, on_rig := true) -> v
 			draw_rect(Rect2(x + .1, y + .1, .06, h - .2), Color(.4, .7, 1, .6))
 		"hover":
 			draw_rect(Rect2(x + .05, y, w - .1, .1), Color(.4, .9, 1, .5 + .3 * sin(t * 6.0)))
-	draw_rect(body, INK, false, 0.035)
+	if not no_slab:
+		draw_rect(body, INK, false, 0.035)
 
 # ---------------- chassis: ladder frame, driveline, tanks, fenders ----------------
 const FRAME := Color("3b3f42")
@@ -4339,12 +4341,11 @@ func _draw_pow(r: Rect2, d: Dictionary, id: String) -> void:
 	var pulse := 0.5 + 0.5 * sin(t * 2.5)
 	if d.sub == "capacitor":
 		var exotic := id.ends_with("_exotic")
-		draw_rect(Rect2(x + 0.04, y + 0.03, w - 0.08, 0.06), Color("3a3e41"))                        # frame rail
 		var n := maxi(2, int((w - 0.08) / 0.2))
 		var cw := (w - 0.12) / n
 		for k in n:
 			var cx := x + 0.06 + k * cw
-			var can := Rect2(cx, y + 0.09, cw - 0.04, h * 0.62)
+			var can := Rect2(cx, y + 0.03, cw - 0.04, h * 0.62)   # the cans stand straight on the deck (no frame rail)
 			draw_rect(can, Color("c3c8cc") if not id.ends_with("_composite") else Color("2a2c30"))   # capacitor can
 			draw_rect(Rect2(can.position.x + 0.01, can.position.y, 0.02, can.size.y), Color(1, 1, 1, 0.3))
 			for bx: float in [can.position.x + can.size.x * 0.3, can.position.x + can.size.x * 0.7]:
@@ -4352,7 +4353,7 @@ func _draw_pow(r: Rect2, d: Dictionary, id: String) -> void:
 				draw_rect(Rect2(bx - 0.02, can.end.y + 0.06, 0.04, 0.015), Color("c8a040"))
 			if exotic:
 				draw_rect(Rect2(can.position.x, can.position.y + can.size.y * 0.4, can.size.x, 0.03), Color(0.4, 0.9, 1.0, 0.4 + 0.5 * pulse))
-		draw_line(Vector2(x + 0.06, y + 0.09 + h * 0.62 + 0.07), Vector2(r.end.x - 0.06, y + 0.09 + h * 0.62 + 0.07), Color("c8a040"), 0.012)   # bus bar
+		draw_line(Vector2(x + 0.06, y + 0.03 + h * 0.62 + 0.07), Vector2(r.end.x - 0.06, y + 0.03 + h * 0.62 + 0.07), Color("c8a040"), 0.012)   # bus bar
 	elif id.begins_with("rtg"):
 		var cy := y + 0.06
 		var body := Rect2(c.x - w * 0.22, cy, w * 0.44, h - 0.14)
@@ -4806,8 +4807,7 @@ func _draw_defence(r: Rect2, d: Dictionary) -> void:
 		var frac: float = 0.3
 		if not shield.is_empty() and float(shield.get("max", 0.0)) > 0.0:
 			frac = clampf(float(shield.hp) / float(shield.max), 0.0, 1.0)
-		draw_rect(Rect2(x + 0.06, y + 0.03, w - 0.12, h * 0.2), Color("3a3e44"))                    # base
-		draw_line(Vector2(c.x, y + h * 0.2), Vector2(c.x, y + h * 0.55), Color("5a5f63"), w * 0.12)   # pylon
+		draw_line(Vector2(c.x, y), Vector2(c.x, y + h * 0.55), Color("5a5f63"), w * 0.12)   # pylon, straight off the deck (no base slab)
 		var oc := Vector2(c.x, y + h * 0.68)
 		var orr := minf(w, h) * 0.2
 		for k in 6:
@@ -6496,7 +6496,7 @@ func _draw_solar(b: Rect2) -> void:
 ## fume extractor and a muzzle brake
 func _draw_cannon(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool) -> void:
 	var k := clampf(r.size.y, 0.5, 1.0)
-	var plinth_top := r.position.y + r.size.y * 0.3
+	var plinth_top := r.position.y   # no plinth: the mount stands on the deck
 	var fl := -1.0 if cos(aim) < 0.0 else 1.0
 	var tw := minf(r.size.x * 0.45, 1.6)
 	draw_rect(Rect2(cc.x - tw * 0.55, plinth_top, tw * 1.1, 0.06), Color("2e3134"))                        # turret ring
@@ -6518,7 +6518,7 @@ func _draw_cannon(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool) 
 
 ## flak: a shielded mount with twin barrels and recoil springs
 func _draw_flak_old(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool) -> void:
-	var plinth_top := r.position.y + r.size.y * 0.3
+	var plinth_top := r.position.y   # no plinth: the mount stands on the deck
 	draw_rect(Rect2(cc.x - 0.25, plinth_top, 0.5, cc.y - plinth_top - 0.03), Color("4a4e52"))           # mount
 	_g_frame(cc, aim)
 	var L := blen + 0.25
@@ -6534,7 +6534,7 @@ func _draw_flak_old(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool
 
 ## flamers: twin red fuel tanks on the mount, a hose to a nozzle with a flared tip and a pilot flame
 func _draw_flamer(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool) -> void:
-	var plinth_top := r.position.y + r.size.y * 0.3
+	var plinth_top := r.position.y   # no plinth: the mount stands on the deck
 	for k in 2:
 		var tx := r.position.x + 0.08 + k * 0.12
 		draw_rect(Rect2(tx, plinth_top, 0.09, cc.y - plinth_top + 0.06), Color("a02a20"))
@@ -6553,7 +6553,7 @@ func _draw_flamer(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool) 
 
 ## lasers: an emitter housing with cooling fins and a glowing lens, a power conduit to the mount
 func _draw_laser(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool, id: String) -> void:
-	var plinth_top := r.position.y + r.size.y * 0.3
+	var plinth_top := r.position.y   # no plinth: the mount stands on the deck
 	draw_rect(Rect2(cc.x - 0.08, plinth_top, 0.16, cc.y - plinth_top), Color("3a3e41"))
 	_g_frame(cc, aim)
 	var L := maxf(0.5, blen * 0.8)
@@ -6615,7 +6615,7 @@ func _draw_cab_glass(r: Rect2) -> void:
 ## The carriage faces the aim side; the gun elevates in its cradle.
 func _draw_field_gun(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool, id: String) -> void:
 	var big := 0 if "75" in id else (1 if "105" in id else 2)
-	var pt := r.position.y + r.size.y * 0.3
+	var pt := r.position.y   # no plinth: the mount stands on the deck
 	var fl := -1.0 if cos(aim) < 0.0 else 1.0
 	var olive := Color("4a5034")
 	var dark := Color("2e3224")
@@ -6693,7 +6693,7 @@ func _draw_flak(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool, id
 	if not "88" in id:
 		_draw_bofors(r, cc, aim, blen, firing)
 		return
-	var pt := r.position.y + r.size.y * 0.3
+	var pt := r.position.y   # no plinth: the mount stands on the deck
 	var grey := Color("5a6048")
 	var dark := Color("2e3226")
 	# platform and outriggers to jack pads
@@ -6723,7 +6723,7 @@ func _draw_flak(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool, id
 ## a Bofors-style 40 mm mount: a round platform, two gunner seats either side of the pedestal, a long barrel with a
 ## conical flash hider and a cooling jacket, a four-round clip in the loader on top, and a ring sight
 func _draw_bofors(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool) -> void:
-	var pt := r.position.y + r.size.y * 0.3
+	var pt := r.position.y   # no plinth: the mount stands on the deck
 	var olive := Color("4a5034")
 	var dark := Color("2e3224")
 	draw_rect(Rect2(cc.x - 0.45, pt, 0.9, 0.06), dark)                                            # platform
@@ -6755,7 +6755,7 @@ func _draw_bofors(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool) 
 ## a remote weapon station (30 mm): an armoured box turret on its ring, a sensor head with a camera window on the side,
 ## the gun in a mantlet with an ammo box on the far side
 func _draw_rws(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool) -> void:
-	var pt := r.position.y + r.size.y * 0.3
+	var pt := r.position.y   # no plinth: the mount stands on the deck
 	var olive := Color("566040")
 	var fl := -1.0 if cos(aim) < 0.0 else 1.0
 	draw_rect(Rect2(cc.x - 0.34, pt, 0.68, 0.05), Color("2e3224"))                                 # ring
@@ -6814,7 +6814,7 @@ func _draw_tripod(cc: Vector2, base_y: float) -> void:
 ## rocket pods on a pylon: a cylinder with end rings; 4 shots: four short tubes bundled; 8 shots: an open front showing
 ## the rocket noses; 16 shots: a long pod with an ogive nose fairing
 func _draw_rocket_pod(r: Rect2, cc: Vector2, aim: float, firing: bool, id: String) -> void:
-	var pt := r.position.y + r.size.y * 0.3
+	var pt := r.position.y   # no plinth: the mount stands on the deck
 	draw_line(Vector2(cc.x, pt), cc, Color("3a3e41"), 0.08)                                        # pylon
 	draw_rect(Rect2(cc.x - 0.15, pt, 0.3, 0.05), Color("2a2c2e"))
 	_g_frame(cc, aim)
@@ -6854,7 +6854,7 @@ func _draw_rocket_pod(r: Rect2, cc: Vector2, aim: float, firing: bool, id: Strin
 ## a guided missile launcher: a turntable with a small tracking radar, a launcher beam and three missiles on their
 ## rails (one behind), each with a pointed nose, mid-body and tail fins
 func _draw_sam(r: Rect2, cc: Vector2, aim: float, firing: bool) -> void:
-	var pt := r.position.y + r.size.y * 0.3
+	var pt := r.position.y   # no plinth: the mount stands on the deck
 	var olive := Color("566040")
 	draw_rect(Rect2(cc.x - 0.4, pt, 0.8, 0.06), Color("2e3224"))                                   # turntable
 	_poly(PackedVector2Array([Vector2(cc.x - 0.22, pt + 0.06), Vector2(cc.x + 0.22, pt + 0.06), Vector2(cc.x + 0.1, cc.y - 0.04), Vector2(cc.x - 0.1, cc.y - 0.04)]), olive)
@@ -6955,7 +6955,7 @@ func _draw_launcher(r: Rect2, cc: Vector2, aim: float, firing: bool) -> void:
 	var back := -maxf(0.18, r.size.x * 0.3)
 	var olive := Color("5e6a3d")
 	# mount arm with a small damper from the plinth up to the pivot (not aimed)
-	var foot := Vector2(cc.x - 0.05, r.position.y + r.size.y * 0.3)
+	var foot := Vector2(cc.x - 0.05, r.position.y)
 	draw_line(foot, cc, Color("4a5232"), 0.08)
 	draw_line(foot + Vector2(0.09, 0), cc + Vector2(0.06, -0.06), Color("2a2c2e"), 0.03)
 	var coil := PackedVector2Array()
@@ -6998,7 +6998,7 @@ func _draw_yoke_plate(cc: Vector2, plinth_top: float, c: Color) -> void:
 ## bands with a heavy bundle of power cables sagging down to the plinth; the barrel as two parallel rails held by
 ## spacer clamps; a layered composite muzzle cap. Firing throws a plasma blast at the muzzle and arcs along the rails.
 func _draw_railgun(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool) -> void:
-	var plinth_top := r.position.y + r.size.y * 0.3
+	var plinth_top := r.position.y   # no plinth: the mount stands on the deck
 	var L := blen + 0.3
 	var back := -minf(0.6, r.size.x * 0.18)
 	# pedestal (traverses, doesn't elevate)
@@ -7081,7 +7081,7 @@ func _draw_rotary(p: Dictionary, r: Rect2, cc: Vector2, aim: float, blen: float,
 	_ml(ribs, Color("464b4f"), 0.012)
 	draw_circle(dc, dr * 0.22, Color("3a3e41"))
 	# centre mount (traverses, doesn't elevate): base ring on the plinth, pedestal column, rear yoke plate
-	var plinth_top := r.position.y + r.size.y * 0.3
+	var plinth_top := r.position.y   # no plinth: the mount stands on the deck
 	draw_rect(Rect2(cc.x - 0.17, plinth_top, 0.34, 0.05), Color("3a3e41"))          # traverse base ring
 	draw_rect(Rect2(cc.x - 0.17, plinth_top + 0.04, 0.34, 0.012), Color(1, 1, 1, 0.12))
 	draw_rect(Rect2(cc.x - 0.06, plinth_top + 0.05, 0.12, cc.y - plinth_top - 0.05), Color("464b4f"))   # pedestal
