@@ -27,6 +27,17 @@ func _process(_d: float) -> bool:
 		_key(KEY_B)
 	if f == 60:
 		_check(main.mode == "build", "B goes into build mode")
+		# the driveline's buttons (Connect wheels) are always up in build mode, docked on the screen's left side
+		var tool = null
+		for c in main.vehicle_view.get_children():
+			if c is DrivelineTool:
+				tool = c
+		var pop: Control = tool._pop if tool != null else null
+		var vr: Rect2 = main.get_viewport().get_visible_rect()
+		_check(pop != null and pop.visible and vr.encloses(pop.get_global_rect()) and pop.get_global_rect().position.x < 40.0, "Connect wheels is up on the left side of the screen (%s)" % (pop.get_global_rect() if pop != null else "none"))
+		tool._btn_connect.pressed.emit()
+		_check(tool.connecting, "and its button starts connecting wheels")
+		tool._deselect()
 		var wt := ""
 		for p in main.parts:
 			if Parts.def(String(p.t)).role == "wheel":
