@@ -135,13 +135,12 @@ func _profile_height(x: float) -> float:
 static func _bottom(bottom: Variant, x: float) -> float:
 	if bottom is Array:
 		var points: Array = bottom
-		if x <= points[0][0]:
-			return points[0][1]
+		if x < points[0][0] or x > points.back()[0]:
+			return INF  # the layer only exists over the stretch its bottom line covers
 		for i in range(1, points.size()):
 			if x <= points[i][0]:
 				var t: float = (x - points[i - 1][0]) / (points[i][0] - points[i - 1][0])
 				return lerpf(points[i - 1][1], points[i][1], t)
-		return points.back()[1]
 	return bottom
 
 

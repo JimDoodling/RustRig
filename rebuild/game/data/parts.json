@@ -86,7 +86,7 @@
 		"driver": {
 			"name": "Driver",
 			"mass": 80, "size": [0.5, 1.0],
-			"sprite": { "file": "driver_sit.png", "px_per_m": 126, "pivot": [140, 125] }
+			"sprite": { "file": "driver_sit.png", "px_per_m": 140, "pivot": [140, 125] }
 		},
 		"fuel_cell_60": {
 			"name": "60 litre fuel cell, full",
