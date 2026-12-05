@@ -21,6 +21,7 @@ func _draw() -> void:
 		draw_set_transform(Vector2(st.get("pos", Vector2.ZERO)), float(st.get("angle", 0.0)), Vector2.ONE)
 		draw_tubes(self, f)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_driveline(st, f)
 	_draw_suspension(st, f)   # the arms and coilovers outboard of the cage, inboard of the tyres
 
 ## the frame onto ci, already in rig-local metres: an inked outline, the tube, a light strip along its top (round
@@ -104,3 +105,57 @@ static func draw_shock(ci: CanvasItem, low: Vector2, top: Vector2, cd: Dictionar
 		prev = q
 	ci.draw_circle(low, 0.045, INK)
 	ci.draw_circle(top, 0.045, INK)
+
+## the driveline: each run's shaft from the engine (its gearbox there) or a transfer case, a U-joint at every bend,
+## and a diff at the hub, whose end follows the wheel up and down. Runs whose engine doesn't reach every wheel are
+## drawn rusty dark
+func _draw_driveline(st: Dictionary, f: Dictionary) -> void:
+	var runs: Array = f.get("drive", [])
+	if runs.is_empty():
+		return
+	var pos: Vector2 = st.get("pos", Vector2.ZERO)
+	var ang: float = float(st.get("angle", 0.0))
+	var hub_now := {}   # wheel weld -> its hub (world) now
+	for w in st.get("wheels", []):
+		var wd = main.sim_wheel_w.get(int(w.part), null)
+		if wd != null:
+			hub_now[main.welds.find(wd)] = Vector2(w.pos)
+	var ds: Dictionary = FrameRig.drive_state(f, main.welds)
+	for i in runs.size():
+		var pts: Array = runs[i].pts
+		if pts.size() < 2:
+			continue
+		var live: bool = int(ds.root[i]) >= 0 and ds.engines.has(int(ds.root[i]))
+		var wpts := []
+		for p in pts:
+			wpts.append(pos + Vector2(p).rotated(ang))
+		var wk := FrameRig.wheel_hub_at(main.welds, pts[-1])
+		if hub_now.has(wk):
+			wpts[-1] = hub_now[wk]
+		var shaft := Color("8d9194") if live else Color("5a4a3e")
+		for k in range(1, wpts.size()):
+			draw_line(wpts[k - 1], wpts[k], INK, 0.085)
+			draw_line(wpts[k - 1], wpts[k], shaft, 0.05)
+			draw_line(wpts[k - 1], wpts[k], shaft.lightened(0.35), 0.014)
+		for k in range(1, wpts.size() - 1):   # U-joints
+			_ujoint(wpts[k], (Vector2(wpts[k + 1]) - Vector2(wpts[k - 1])).angle(), shaft)
+		_box(wpts[-1], 0.13, Color("3b3d3f"))   # diff
+		draw_circle(wpts[-1], 0.08, Color("55585b"))
+		if bool(runs[i].get("branch", false)):
+			_box(wpts[0], 0.15, Color("44474a"))   # transfer case
+		elif FrameRig.engine_at(main.welds, pts[0]) >= 0:
+			var d: Vector2 = (Vector2(wpts[1]) - Vector2(wpts[0])).normalized()
+			_box(Vector2(wpts[0]) + d * 0.18, 0.14, Color("4b4f52"))   # gearbox on the engine
+
+func _ujoint(p: Vector2, a: float, col: Color) -> void:
+	draw_set_transform(p, a, Vector2.ONE)
+	draw_rect(Rect2(-0.06, -0.06, 0.12, 0.12), INK)
+	draw_rect(Rect2(-0.045, -0.045, 0.09, 0.09), col.darkened(0.2))
+	draw_line(Vector2(-0.045, 0), Vector2(0.045, 0), INK, 0.015)
+	draw_line(Vector2(0, -0.045), Vector2(0, 0.045), INK, 0.015)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _box(p: Vector2, h: float, col: Color) -> void:
+	draw_rect(Rect2(p - Vector2(h, h), Vector2(h, h) * 2.0), INK)
+	draw_rect(Rect2(p - Vector2(h, h) * 0.8, Vector2(h, h) * 1.6), col)
+	draw_line(p - Vector2(h * 0.8, h * 0.2), p + Vector2(h * 0.8, -h * 0.2), col.lightened(0.25), 0.02)

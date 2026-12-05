@@ -91,6 +91,133 @@ static func on_tube(f: Dictionary, p: Vector2, r := MOUNT_R) -> Array:
 	var e := ends(f, f.tubes[int(nt[1])])
 	return [Geometry2D.get_closest_point_to_segment(p, e[0], e[1]), true]
 
+# ---------------- the driveline ----------------
+## Runs of shaft (main.frame.drive): each a list of points, clicked from the engine (or from a point on another run,
+## through a transfer case) to a wheel's hub; every click between is a bend with a U-joint, and a diff sits at the
+## hub. An engine only drives once its runs reach every wheel on the rig. {"pts": [Vector2, ...]}, rig-local metres
+const SHAFT_COST := {"iron_rod": 1}                  # a metre of shaft
+const UJOINT_COST := {"iron_gear": 1}
+const TCASE_COST := {"iron_gear": 2, "bolts": 2}
+const DIFF_COST := {"iron_gear": 2, "bolts": 1}
+const LINE_R := 0.12      # m: a click this close to a run starts a branch on it
+
+static func _add_cost(out: Dictionary, c: Dictionary, n := 1) -> void:
+	for k in c:
+		out[k] = int(out.get(k, 0)) + int(c[k]) * n
+
+static func run_len(pts: Array) -> float:
+	var l := 0.0
+	for i in range(1, pts.size()):
+		l += Vector2(pts[i - 1]).distance_to(pts[i])
+	return l
+
+## a run's parts: its shaft by the metre, a U-joint per bend, a diff at the wheel, and a transfer case if it branches
+## off another run
+static func run_cost(pts: Array, branch: bool) -> Dictionary:
+	var out := {}
+	_add_cost(out, SHAFT_COST, maxi(1, ceili(run_len(pts) - 0.001)))
+	_add_cost(out, UJOINT_COST, maxi(0, pts.size() - 2))
+	_add_cost(out, DIFF_COST)
+	if branch:
+		_add_cost(out, TCASE_COST)
+	return out
+
+static func drive_cost(f: Dictionary) -> Dictionary:
+	var out := {}
+	var runs: Array = f.get("drive", [])
+	for r in runs:
+		_add_cost(out, run_cost(r.pts, bool(r.get("branch", false))))
+	return out
+
+static func is_engine(t: String) -> bool:
+	return Parts.def(t).get("role", "") == "engine"
+
+static func engines_in(welds: Array) -> Array:
+	var out := []
+	for k in welds.size():
+		if is_engine(String(welds[k].t)):
+			out.append(k)
+	return out
+
+## the engine weld whose body covers p (its painting's box, a little grown), -1 if none
+static func engine_at(welds: Array, p: Vector2) -> int:
+	for k in welds.size():
+		var t := String(welds[k].t)
+		if not is_engine(t):
+			continue
+		var sz: Vector2 = Parts.weld_size(t) * Parts.PG
+		var c: Vector2 = Parts.mount_center(welds[k])
+		if Rect2(c - sz * 0.5, sz).grow(0.1).has_point(p):
+			return k
+	return -1
+
+## the wheel weld whose hub is at p (within `r`), -1 if none
+static func wheel_hub_at(welds: Array, p: Vector2, r := 0.15) -> int:
+	for k in welds.size():
+		if Parts.def(String(welds[k].t)).get("role", "") == "wheel" and Parts.mount_center(welds[k]).distance_to(p) <= r:
+			return k
+	return -1
+
+## the nearest point on any run to p within r: [point, run index], or [p, -1]
+static func on_line(f: Dictionary, p: Vector2, r := LINE_R) -> Array:
+	var best := r
+	var out := [p, -1]
+	var runs: Array = f.get("drive", [])
+	for i in runs.size():
+		var pts: Array = runs[i].pts
+		for j in range(1, pts.size()):
+			var q: Vector2 = Geometry2D.get_closest_point_to_segment(p, pts[j - 1], pts[j])
+			if q.distance_to(p) <= best:
+				best = q.distance_to(p)
+				out = [q, i]
+	return out
+
+## what the driveline drives: {"engines": {weld index: true} for engines whose runs reach every wheel, "wheels":
+## {weld index: true} for wheels those engines drive, "reach": {engine: [wheels]}, "root": [engine per run, -1 none]}
+static func drive_state(f: Dictionary, welds: Array) -> Dictionary:
+	var runs: Array = f.get("drive", [])
+	var root := []
+	root.resize(runs.size())
+	root.fill(-1)
+	for i in runs.size():
+		if not runs[i].pts.is_empty():
+			root[i] = engine_at(welds, runs[i].pts[0])
+	# branches take their engine from the run they start on (repeat: a branch may start on a branch)
+	for _pass in runs.size():
+		for i in runs.size():
+			if root[i] >= 0 or runs[i].pts.is_empty():
+				continue
+			var p0: Vector2 = runs[i].pts[0]
+			for j in runs.size():
+				if j == i or root[j] < 0:
+					continue
+				var pts: Array = runs[j].pts
+				for s in range(1, pts.size()):
+					if Geometry2D.get_closest_point_to_segment(p0, pts[s - 1], pts[s]).distance_to(p0) < 0.06:
+						root[i] = root[j]
+	var reach := {}
+	for i in runs.size():
+		if root[i] < 0 or runs[i].pts.size() < 2:
+			continue
+		var w := wheel_hub_at(welds, runs[i].pts[-1])
+		if w >= 0:
+			if not reach.has(root[i]):
+				reach[root[i]] = []
+			if not reach[root[i]].has(w):
+				reach[root[i]].append(w)
+	var all_wheels := []
+	for k in welds.size():
+		if Parts.def(String(welds[k].t)).get("role", "") == "wheel":
+			all_wheels.append(k)
+	var engines := {}
+	var wheels := {}
+	for e in reach:
+		if not all_wheels.is_empty() and all_wheels.all(func(w): return reach[e].has(w)):
+			engines[e] = true
+			for w in reach[e]:
+				wheels[w] = true
+	return {"engines": engines, "wheels": wheels, "reach": reach, "root": root, "all": all_wheels}
+
 ## the frame's paint (the colour upgrade set): id -> [name, colour]; "" = bare metal (each tube shows its material)
 const PAINTS := [
 	["", "Bare metal"], ["c23b22", "Rescue red"], ["e0a526", "Hazard yellow"], ["2f6d3a", "Army green"],
@@ -99,7 +226,7 @@ const PAINTS := [
 ]
 
 static func empty() -> Dictionary:
-	return {"nodes": [], "tubes": [], "paint": ""}
+	return {"nodes": [], "tubes": [], "paint": "", "drive": []}
 
 static func has_frame(f: Dictionary) -> bool:
 	return not f.get("tubes", []).is_empty() or not f.get("nodes", []).is_empty()
@@ -123,8 +250,9 @@ static func tube_cost(m: String, len: float) -> Dictionary:
 		out[k] = int(c[k]) * n
 	return out
 
+## everything the frame holds that came out of cargo: its tubes and its driveline
 static func frame_cost(f: Dictionary) -> Dictionary:
-	var out := {}
+	var out := drive_cost(f)
 	for tb in f.get("tubes", []):
 		var c := tube_cost(String(tb.m), tube_len(f, tb))
 		for k in c:
@@ -282,8 +410,16 @@ const CRAWLER_WELDS := [
 	{"t": "light_pod", "at": Vector2(1.15, 1.9), "layer": 1},
 ]
 
+## the template's driveline: down from the engine to a transfer case, back to the rear wheel, and forward along the
+## belly to the front wheel
+const CRAWLER_DRIVE := [
+	{"pts": [Vector2(-1.15, 0.2), Vector2(-1.15, -0.3), Vector2(-1.6, -0.6)]},
+	{"pts": [Vector2(-1.15, -0.3), Vector2(0.95, -0.32), Vector2(1.95, -0.6)], "branch": true},
+]
+
 static func crawler_frame(m := "mild") -> Dictionary:
 	var f := empty()
+	f["drive"] = CRAWLER_DRIVE.duplicate(true)
 	for v in CRAWLER_NODES:
 		f.nodes.append(v)
 	for t in CRAWLER_TUBES:
@@ -303,7 +439,7 @@ static func crawler_weld_rows() -> Array:
 			out[-1]["coil"] = "coil"
 	return out
 
-## what the template's suspension costs, on top of its parts and frame
+## what the template's suspension costs, on top of its parts and frame (frame_cost counts its driveline)
 static func crawler_susp_cost() -> Dictionary:
 	var out := {}
 	for w in CRAWLER_WELDS:

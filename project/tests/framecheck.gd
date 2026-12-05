@@ -134,6 +134,30 @@ func _process(_d: float) -> bool:
 		main.frame_builder.load_crawler()
 		main.dev_free_build = false
 		_check(main.frame.tubes.size() == FrameRig.CRAWLER_TUBES.size() and main.parts.size() == 1, "the rock crawler template builds")
+		# the driveline: the engine drives only while its runs reach every wheel
+		_check(main.tube_drive_ok() and main.rig_can_drive(), "the crawler's engine drives through its driveline")
+		var fb = main.frame_builder
+		fb.tool = "drive"
+		main.econ.cargo["iron_rod"] = 20
+		main.econ.cargo["iron_gear"] = 20
+		main.econ.cargo["bolts"] = 20
+		var g0 := int(main.econ.cargo.iron_gear)
+		_click(Vector2(0.0, -0.32), MOUSE_BUTTON_RIGHT)   # the forward run, along the belly
+		_check(main.frame.drive.size() == 1 and not main.tube_drive_ok() and not main.rig_can_drive(), "with the front run off the engine drives nothing")
+		_check(int(main.econ.cargo.iron_gear) == g0 + 5, "the run's U-joint, diff and transfer case come back (%d gears)" % (int(main.econ.cargo.iron_gear) - g0))
+		var nod := false
+		for e in main._sim_parts():
+			if float(e.get("power", 0.0)) > 0.0: nod = true
+		_check(not nod, "the sim's engine has no power without a full driveline")
+		_click(Vector2(-1.15, -0.3))     # on the rear run: a transfer case
+		_check(fb.drv.size() == 1 and fb.drv_branch, "a click on a driveline starts a branch")
+		_click(Vector2(0.5, -0.35))      # a bend
+		_click(Vector2(1.95, -0.6))      # the front wheel
+		_check(main.frame.drive.size() == 2 and main.tube_drive_ok() and main.rig_can_drive(), "drawn to the front wheel, the engine drives again")
+		var fsim := false
+		for e in main._sim_parts():
+			if float(e.get("wheel_r", 0.0)) > 0.0 and not e.get("nodrive", true): fsim = true
+		_check(fsim, "the sim's wheels take the drive")
 		main._key_event(KEY_B)
 		_check(main.mode == "drive" and main._welds_attached().size() == main.welds.size(), "every crawler part holds on the tubes (%d/%d)" % [main._welds_attached().size(), main.welds.size()])
 		x0 = float(main.sim.vehicle_state().pos.x)

@@ -532,7 +532,10 @@ func _process(delta: float) -> void:
 	if throttle != 0.0 and not rig_can_drive():
 		throttle = 0.0
 		if frame_count % 120 == 0:
-			hud.toast("No drive: the engine needs diesel (salvage wrecks, or distil coal, coke or wood at a workbench: K)" if _has_engine() else "No engine fitted")
+			if tube_rig() and _has_engine() and not tube_drive_ok():
+				hud.toast("No drive: run the driveline from the engine to every wheel (B, Tube builder, Driveline)")
+			else:
+				hud.toast("No drive: the engine needs diesel (salvage wrecks, or distil coal, coke or wood at a workbench: K)" if _has_engine() else "No engine fitted")
 	# the parking brake (PARK on the gearbox, or its key): holds the rig wherever it is, driven or left standing
 	if bool(drivetrain.get("park", false)):
 		brake = true
@@ -1390,9 +1393,20 @@ func near_rig(p: Vector2, r: float) -> bool:
 func has_steering() -> bool:
 	return not Parts.controls_of(parts, welds).is_empty()
 
+## a tube-frame rig (the tube builder): its wheels hang on arms and its engines drive through a drawn driveline
+func tube_rig() -> bool:
+	return not frame.get("tubes", []).is_empty()
+
+## a tube-frame rig has an engine whose driveline reaches every wheel
+func tube_drive_ok() -> bool:
+	return not FrameRig.drive_state(frame, welds).engines.is_empty()
+
 func rig_can_drive() -> bool:
+	var ds: Dictionary = FrameRig.drive_state(frame, welds) if tube_rig() else {}
 	for p in working_parts():
 		var d := Parts.def(p.t)
+		if d.role == "engine" and not ds.is_empty() and welds.has(p) and not ds.engines.has(welds.find(p)):
+			continue   # on a tube frame, an engine with no driveline to every wheel drives nothing
 		if d.role == "engine" and production.has_fuel(d.get("fuel", [])):
 			return true
 		if (d.role == "emotor" or d.role == "leg" or (d.role == "wheel" and d.has("torque"))) and production.site_power.rig.supply > 0.0:
@@ -2149,6 +2163,7 @@ func load_game() -> bool:
 	ballast = float(data.get("ballast", 0.0))
 	welds = data.get("welds", []).filter(func(w): return Catalog.parts.has(String(w.get("t", ""))))
 	frame = data.get("frame", FrameRig.empty())
+	frame["drive"] = frame.get("drive", [])   # saves from before the driveline
 	ensure_steering()   # saves from before steering wheels: one goes where the cab is
 	suspension = data.get("suspension", {"stiff": 1.0, "damp": 1.0, "lift": 0.0})
 	if susp_widget != null:
@@ -4742,6 +4757,9 @@ func _soft_ground_lips(vst: Dictionary) -> Dictionary:
 func _sim_parts() -> Array:
 	var l: Array = Parts.to_sim(parts)
 	l.append_array(FrameRig.to_sim(frame))   # the tube frame: a welded bar per tube
+	# a tube-frame rig's engines drive only through the driveline drawn from them to every wheel (FrameRig.drive_state)
+	var tube_rig := tube_rig()
+	var ds: Dictionary = FrameRig.drive_state(frame, welds) if tube_rig else {}
 	sim_wheel_t = {}
 	sim_wheel_w = {}
 	if dev_tire_sink > 0.0:
@@ -4765,6 +4783,8 @@ func _sim_parts() -> Array:
 				sim_wheel_w[l.size()] = wd
 				we["body"] = 0
 				we["nodrive"] = not bool(wd.get("drive", true))   # not connected to the driveline: rolls free
+				if tube_rig:
+					we["nodrive"] = not ds.wheels.has(welds.find(wd))
 				if FrameRig.has_arm(wd):
 					we.merge(FrameRig.arm_sim(wd), true)   # on a swinging arm with a coilover (the tube builder)
 				if dev_tire_sink > 0.0:
@@ -4784,6 +4804,9 @@ func _sim_parts() -> Array:
 				we["body"] = 0
 				we["channel"] = 0
 				we["ang"] = deg_to_rad(float(wd.get("a", 0.0)))   # its collision box turns with it
+				if tube_rig and FrameRig.is_engine(String(wd.t)) and not ds.engines.has(welds.find(wd)):
+					we["torque"] = 0.0   # no driveline to every wheel: it runs, but drives nothing
+					we["power"] = 0.0
 				l.append(we)
 			continue
 		# a structural part set down freely is solid: its own collision box at that spot and angle (body panels, decor,
