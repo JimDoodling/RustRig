@@ -42,6 +42,9 @@ var build_cat := 0:
 var build_all := true
 var build_query := ""           # the build window's search box (name or category)
 var build_ready := false        # the build window lists only what can be built right now (in stock, or machine and materials there)
+var frame := FrameRig.empty()   # the tube frame (no-snap tube builder, FrameRig / FrameBuilder): points and the tubes between them
+var frame_builder_on := false   # build mode: the tube builder is open (its own panel; the parts panel hides)
+var frame_builder: FrameBuilder
 var welds: Array = []           # free-placed welded panels: {t, x, y (cells, float, rig-local centre), a (degrees), flip, hp_left}
 var weld_angle := 0.0
 var weld_flip := false
@@ -295,7 +298,8 @@ func _ready() -> void:
 	world_root.add_child(city)     # the mobile cities: behind the rig and the raiders
 	world_root.move_child(city, combat.get_index())
 	world_root.add_child(vehicle_view)
-	var dl_tool := DrivelineTool.new(); dl_tool.main = self; vehicle_view.add_child(dl_tool)   # build mode: the driveline bar
+	var dl_tool := DrivelineTool.new(); dl_tool.main = self; vehicle_view.add_child(dl_tool)
+	frame_builder = FrameBuilder.new(); frame_builder.main = self; vehicle_view.add_child(frame_builder)   # the tube builder   # build mode: the driveline bar
 	props = Props.new()
 	props.main = self
 	world_root.add_child(props)    # ground scatter (generated art): behind the rig
@@ -1349,7 +1353,7 @@ func near_rig(p: Vector2, r: float) -> bool:
 		var rr: Rect2 = Parts.rig_rect(q).grow(r)
 		if rr.has_point(local):
 			return true
-	return false
+	return not frame.tubes.is_empty() and float(FrameRig.nearest_tube(frame, local)[0]) <= r + FrameRig.SIM_HH
 
 ## the rig has a steering wheel or steering levers (welded on, or in a grid cell)
 func has_steering() -> bool:
@@ -1930,7 +1934,7 @@ func save_game(auto := false) -> void:
 		"outposts": outs, "bands": bands, "band_next_x": combat.band_next_x, "allies": allies, "revenge_t": combat.revenge_t, "enc_t": combat._enc_t,
 		"terrain": sim.export_terrain(), "terrain_gen": TERRAIN_GEN, "player_hp": player_hp,
 		"research": research.to_save(), "camp": _camp_for_save(),
-		"bridges": bridges.map(func(br): return {"part": br.part, "t": br.t, "a": br.a, "b": br.b}), "lost_parts": lost_parts, "road_log": road_log.to_save(), "road_map": road_map.to_save(), "facing": facing, "warlords": combat.warlords_spawned.keys(), "trade": trade.to_save(), "story": story.to_save(), "cities": city.to_save(), "roadside": roadside.to_save(), "hitch": hitch.to_save(), "ballast": ballast, "suspension": suspension, "drivetrain": drivetrain, "welds": welds, "last_rig": last_rig, "ng_level": ng_level,
+		"bridges": bridges.map(func(br): return {"part": br.part, "t": br.t, "a": br.a, "b": br.b}), "lost_parts": lost_parts, "road_log": road_log.to_save(), "road_map": road_map.to_save(), "facing": facing, "warlords": combat.warlords_spawned.keys(), "trade": trade.to_save(), "story": story.to_save(), "cities": city.to_save(), "roadside": roadside.to_save(), "hitch": hitch.to_save(), "ballast": ballast, "suspension": suspension, "drivetrain": drivetrain, "welds": welds, "frame": frame, "last_rig": last_rig, "ng_level": ng_level,
 	}
 	# write a temp file and swap it in, so a crash mid-save never leaves a broken save behind
 	var tmp := save_path + ".tmp"
@@ -2113,6 +2117,7 @@ func load_game() -> bool:
 	last_rig = data.get("last_rig", {})
 	ballast = float(data.get("ballast", 0.0))
 	welds = data.get("welds", []).filter(func(w): return Catalog.parts.has(String(w.get("t", ""))))
+	frame = data.get("frame", FrameRig.empty())
 	ensure_steering()   # saves from before steering wheels: one goes where the cab is
 	suspension = data.get("suspension", {"stiff": 1.0, "damp": 1.0, "lift": 0.0})
 	if susp_widget != null:
@@ -3414,6 +3419,8 @@ func _welds_attached() -> Dictionary:
 	for k in welds.size():
 		var c := Vector2i(int(round(float(welds[k].x))), int(round(float(welds[k].y))))
 		var near: bool = Parts.is_wheel(String(welds[k].t)) and Parts.free_wheel_why(parts, String(welds[k].t), Parts.mount_center(welds[k])) == ""
+		if not near and _on_frame(welds[k]):
+			near = true   # mounted on a tube of the frame
 		for dx in [-1, 0, 1]:
 			for dy in [-1, 0, 1]:
 				if occ.has(Vector2i(c.x + dx, c.y + dy)):
@@ -3431,6 +3438,41 @@ func _welds_attached() -> Dictionary:
 				held[k] = true
 				todo.append(k)
 	return held
+
+## a free part touches a tube of the frame: a wheel's tyre against one, anything else within its size of one
+func _on_frame(wd: Dictionary) -> bool:
+	if frame.tubes.is_empty():
+		return false
+	var t := String(wd.t)
+	var at: Vector2 = Parts.mount_center(wd)
+	var reach: float
+	if Parts.is_wheel(t):
+		reach = float(Parts.def(t).get("wheel_r", 0.4)) + 0.25
+	else:
+		var ws: Vector2 = Parts.weld_size(t) * PG
+		reach = maxf(ws.x, ws.y) * 0.5 + 0.12
+	return float(FrameRig.nearest_tube(frame, at)[0]) <= reach
+
+## pay for tubes (cargo), or get them back: sign +1 takes, -1 refunds. Free in dev free-build
+func pay_tubes(cost: Dictionary, sign := 1) -> void:
+	if dev_free_build:
+		return
+	for k in cost:
+		econ.cargo[k] = int(econ.cargo.get(k, 0)) - sign * int(cost[k])
+
+## the frame's tubes back into cargo as material, and no frame
+func refund_frame() -> void:
+	if not FrameRig.has_frame(frame):
+		return
+	pay_tubes(FrameRig.frame_cost(frame), -1)
+	frame = FrameRig.empty()
+
+## open or close the tube builder (build mode only)
+func set_frame_builder(on: bool) -> void:
+	frame_builder_on = on and mode == "build"
+	build_sel = -1
+	if frame_builder != null:
+		frame_builder.opened(frame_builder_on)
 
 ## a free part at `local` (rig cells) touches a free part already holding onto the rig
 func _touches_weld(local: Vector2, t: String) -> bool:
@@ -3638,6 +3680,8 @@ func strip_rig() -> void:
 	while not welds.is_empty():
 		_weld_to_stock(welds.size() - 1)
 		n += 1
+	n += frame.tubes.size()
+	refund_frame()   # the tubes go back into cargo as tube stock
 	_rebuild()
 	start_cab_move(0)
 	hud.toast("Rig stripped: %d parts back in the inventory. Click to set the cab down anywhere on the grid" % n)
@@ -3729,6 +3773,7 @@ func load_preset(rows: Array, name := "preset", weld_rows: Array = []) -> String
 	parts = out
 	while not welds.is_empty():
 		_weld_to_stock(welds.size() - 1)
+	refund_frame()
 	for w in weld_rows:
 		var wd := Parts.def(String(w.t))
 		var whp: float = wd.hp
@@ -4581,6 +4626,7 @@ func _soft_ground_lips(vst: Dictionary) -> Dictionary:
 
 func _sim_parts() -> Array:
 	var l: Array = Parts.to_sim(parts)
+	l.append_array(FrameRig.to_sim(frame))   # the tube frame: a welded bar per tube
 	sim_wheel_t = {}
 	sim_wheel_w = {}
 	if dev_tire_sink > 0.0:

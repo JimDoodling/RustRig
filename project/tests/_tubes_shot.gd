@@ -1,0 +1,43 @@
+extends SceneTree
+## dev: the tube builder. Builds the rock crawler template (free build), opens the tube builder mid-run, then drives.
+## -- --out=<prefix>   writes <prefix>_build.png and <prefix>_drive.png
+var main: Node
+var f := 0
+var out := "/tmp/tubes"
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--out="): out = a.substr(6)
+	main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+func _process(_d: float) -> bool:
+	f += 1
+	if f == 20:
+		main.esc_menu.visible = false
+		get_root().get_tree().paused = false
+		main.dev_free_build = true
+		main._key_event(KEY_B)
+	if f == 30:
+		main.set_frame_builder(true)
+		main.frame_builder.load_crawler()
+		main.zoom = 1.8
+		print("TUBES ", main.frame.tubes.size(), " welds ", main.welds.size(), " parts ", main.parts.size(), " mass ", FrameRig.frame_mass(main.frame))
+	if f == 60:
+		# a run in progress: from the roof's front corner toward the nose
+		var st: Dictionary = main.sim.vehicle_state()
+		main.frame_builder.sel = 6
+		main.mouse_override = Vector2(st.pos) + Vector2(2.9, 1.0).rotated(float(st.angle))
+	if f == 90:
+		main.get_viewport().get_texture().get_image().save_png(out + "_build.png")
+		main.mouse_override = null
+		main.frame_builder.sel = -1
+		main._key_event(KEY_B)
+		print("held welds ", main._welds_attached().size(), " / ", main.welds.size(), " mode ", main.mode)
+	if f == 110:
+		var ev := InputEventKey.new(); ev.keycode = KEY_D; ev.physical_keycode = KEY_D; ev.pressed = true
+		Input.parse_input_event(ev)
+	if f == 400:
+		var st: Dictionary = main.sim.vehicle_state()
+		print("drive pos ", st.pos, " angle ", st.angle, " welds ", main.welds.size())
+		main.get_viewport().get_texture().get_image().save_png(out + "_drive.png")
+		quit()
+	return false

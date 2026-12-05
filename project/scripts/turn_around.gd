@@ -63,6 +63,10 @@ static func mirror(main) -> void:
 		wd.x = float(S) - float(wd.x)
 		wd["a"] = -float(wd.get("a", 0.0))
 		wd["flip"] = not bool(wd.get("flip", false))
+	# the tube frame (FrameRig): its points, in metres (cell c sits at c * PG)
+	var nodes: Array = main.frame.get("nodes", [])
+	for k in nodes.size():
+		nodes[k] = Vector2(float(S) * Parts.PG - Vector2(nodes[k]).x, Vector2(nodes[k]).y)
 	# logic: anything that names a part by its key follows it to its new place
 	if not keys.is_empty():
 		for p in main.parts:
