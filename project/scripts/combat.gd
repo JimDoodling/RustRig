@@ -1324,9 +1324,9 @@ func _draw_gun_preview() -> void:
 		p += v * 0.05
 		k += 1
 		if k % 2 == 0:
-			draw_circle(p, 0.05, Color(1.0, 0.85, 0.45, 0.45 * (1.0 - tt / float(gun_preview[2]))))
+			FastDraw.circle(self, p, 0.05, Color(1.0, 0.85, 0.45, 0.45 * (1.0 - tt / float(gun_preview[2]))))
 		if sim.is_solid(p):
-			draw_circle(p, 0.16, Color(1.0, 0.6, 0.3, 0.6))
+			FastDraw.circle(self, p, 0.16, Color(1.0, 0.6, 0.3, 0.6))
 			break
 
 func _draw() -> void:
@@ -1348,21 +1348,21 @@ func _draw_body() -> void:
 		_draw_ally(a)
 	for m in mines:
 		draw_rect(Rect2(m.pos.x - 0.25, m.pos.y - 0.08, 0.5, 0.14), Color("3a3a2a"))
-		draw_circle(m.pos + Vector2(0, 0.08), 0.05, Color("ff4030") if m.arm <= 0.0 else Color("6a6a5a"))
+		FastDraw.circle(self, m.pos + Vector2(0, 0.08), 0.05, Color("ff4030") if m.arm <= 0.0 else Color("6a6a5a"))
 	for c in smokes:
 		var k: float = clampf(c[2] / 3.0, 0.0, 1.0)
 		for j in 6:
-			draw_circle(c[0] + Vector2(cos(j * 1.05 + t * 0.2), sin(j * 1.3)) * c[1] * 0.45, c[1] * 0.55, Color(0.75, 0.75, 0.72, 0.22 * k))
+			FastDraw.circle(self, c[0] + Vector2(cos(j * 1.05 + t * 0.2), sin(j * 1.3)) * c[1] * 0.45, c[1] * 0.55, Color(0.75, 0.75, 0.72, 0.22 * k))
 	for c in charges:
-		draw_circle(c.pos, 0.13, Color("3a2a22"))
+		FastDraw.circle(self, c.pos, 0.13, Color("3a2a22"))
 		if int(c.t * 8.0) % 2 == 0:
-			draw_circle(c.pos + Vector2(0, 0.12), 0.05, Color("ff4030"))
+			FastDraw.circle(self, c.pos + Vector2(0, 0.12), 0.05, Color("ff4030"))
 	if main.vehicle_view != null:
 		fx.draw(self, bullets, main.vehicle_view._puff_texture())
 	for f in flashes:
 		var k: float = f[2] / 0.4
-		draw_circle(f[0], f[1] * (1.4 - k * 0.5), Color(1, 0.7, 0.3, 0.6 * k))
-		draw_circle(f[0], f[1] * 0.6 * (1.4 - k * 0.5), Color(1, 1, 0.8, 0.7 * k))
+		FastDraw.circle(self, f[0], f[1] * (1.4 - k * 0.5), Color(1, 0.7, 0.3, 0.6 * k))
+		FastDraw.circle(self, f[0], f[1] * 0.6 * (1.4 - k * 0.5), Color(1, 1, 0.8, 0.7 * k))
 
 func _bar(at: Vector2, w: float, frac: float, col: Color) -> void:
 	draw_rect(Rect2(at.x - w / 2, at.y, w, 0.16), Color(0, 0, 0, 0.6))
@@ -1412,10 +1412,10 @@ func _draw_outpost(o: Dictionary) -> void:
 		# the nest gun tracks the rig; the watchtower's window glows when the camp is alerted
 		var gun := Vector2(x - 0.9, sim.surface_height(x - 0.9) + 1.35)
 		draw_line(gun, gun + Vector2.from_angle(o.aim) * 1.2, INK, 0.16)
-		draw_circle(gun, 0.22, Color("3a3634"))
+		FastDraw.circle(self, gun, 0.22, Color("3a3634"))
 		if o.alerted:
 			var wx: float = x - 3.6
-			draw_circle(Vector2(wx, sim.surface_height(wx) + 5.2), 0.5, Color(1.0, 0.55, 0.2, 0.35 + 0.25 * sin(t * 6.0)))
+			FastDraw.circle(self, Vector2(wx, sim.surface_height(wx) + 5.2), 0.5, Color(1.0, 0.55, 0.2, 0.35 + 0.25 * sin(t * 6.0)))
 		_bar(Vector2(x, y + 7.2), 4.0, o.hp / o.max, Color("ff5040"))
 		return
 	var dark := Color("2a2220") if o.dead else Color("4a3a32")
@@ -1429,7 +1429,7 @@ func _draw_outpost(o: Dictionary) -> void:
 		draw_rect(Rect2(x - 2.0 + i * 1.4, y + 0.5, 0.5, 0.35), Color("ff9040") if o.alerted else Color("2a1e18"))
 	var gun := Vector2(x - 0.9, y + 3.7)
 	draw_line(gun, gun + Vector2.from_angle(o.aim) * 1.1, INK, 0.18)
-	draw_circle(gun, 0.3, Color("3a3634"))
+	FastDraw.circle(self, gun, 0.3, Color("3a3634"))
 	draw_line(Vector2(x + 1.6, y + 1.6), Vector2(x + 1.6, y + 4.6), INK, 0.06)
 	draw_colored_polygon(PackedVector2Array([Vector2(x + 1.6, y + 4.6), Vector2(x + 2.4, y + 4.35), Vector2(x + 1.6, y + 4.1)]), Color("a01818"))
 	_bar(Vector2(x, y + 5.4), 4.0, o.hp / o.max, Color("ff5040"))
@@ -1601,7 +1601,7 @@ func _draw_painted_raider(r: Dictionary) -> bool:
 		var hy: float = axle_y + wr * 1.5
 		var a: float = 0.32 * (dk - 0.3) / 0.7
 		draw_colored_polygon(PackedVector2Array([Vector2(hx, hy + 0.15), Vector2(hx + 11.0, hy + 1.6), Vector2(hx + 11.0, hy - 2.4), Vector2(hx, hy - 0.15)]), Color(1.0, 0.88, 0.55, a))
-		draw_circle(Vector2(hx, hy), 0.16, Color(1.0, 0.95, 0.75, 0.9 * dk))
+		FastDraw.circle(self, Vector2(hx, hy), 0.16, Color(1.0, 0.95, 0.75, 0.9 * dk))
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	var bw: float = 2.8 if boss else 1.6
 	if r.hp < r.max or boss:
@@ -1634,8 +1634,8 @@ func _draw_raider(r: Dictionary) -> void:
 		_draw_warlord(r)
 		return
 	for w in r.wheels:
-		draw_circle(w.pos, 0.38, Color("181615"))
-		draw_circle(w.pos, 0.18, Color("6a6a6a"))
+		FastDraw.circle(self, w.pos, 0.38, Color("181615"))
+		FastDraw.circle(self, w.pos, 0.18, Color("6a6a6a"))
 		draw_line(w.pos, w.pos + Vector2.from_angle(w.angle) * 0.3, INK, 0.05)
 	draw_set_transform(r.pos, r.angle, Vector2.ONE)
 	var body := PackedVector2Array([Vector2(-1, -0.25), Vector2(1, -0.25), Vector2(1.25, 0.05), Vector2(0.3, 0.42), Vector2(-0.95, 0.35)])
@@ -1643,7 +1643,7 @@ func _draw_raider(r: Dictionary) -> void:
 	body.append(body[0])
 	draw_polyline(body, INK, 0.05)
 	draw_rect(Rect2(-0.2, 0.4, 0.3, 0.38), Color("5a2a2a"))
-	draw_circle(Vector2(-0.05, 0.9), 0.13, Color("d0c4a8"))
+	FastDraw.circle(self, Vector2(-0.05, 0.9), 0.13, Color("d0c4a8"))
 	draw_line(Vector2(-0.85, 0.35), Vector2(-0.85, 1.5), Color("222222"), 0.04)
 	draw_colored_polygon(PackedVector2Array([Vector2(-0.85, 1.5), Vector2(-0.4, 1.4), Vector2(-0.85, 1.28)]), Color("a01818"))
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
@@ -1656,8 +1656,8 @@ func _draw_raider(r: Dictionary) -> void:
 func _draw_warlord(r: Dictionary) -> void:
 	var sz: float = float(r.get("size", 1.0))
 	for w in r.wheels:
-		draw_circle(w.pos, 0.38 * sz, Color("141210"))
-		draw_circle(w.pos, 0.18 * sz, Color("4a4a4a"))
+		FastDraw.circle(self, w.pos, 0.38 * sz, Color("141210"))
+		FastDraw.circle(self, w.pos, 0.18 * sz, Color("4a4a4a"))
 		draw_line(w.pos, w.pos + Vector2.from_angle(w.angle) * 0.32 * sz, INK, 0.07)
 	draw_set_transform(r.pos, r.angle, Vector2.ONE)
 	var body := PackedVector2Array([Vector2(-1.5, -0.3), Vector2(1.5, -0.3), Vector2(1.9, 0.1), Vector2(1.3, 0.9), Vector2(-1.3, 1.0), Vector2(-1.6, 0.4)])
@@ -1689,7 +1689,7 @@ func _draw_drone(d: Dictionary) -> void:
 	for sx in [-0.4, 0.4]:
 		draw_line(Vector2(p.x + sx * s, p.y + 0.15 * s), Vector2(p.x + sx * s, p.y + 0.28 * s), INK, 0.04)
 		draw_line(Vector2(p.x + sx * s - spin, p.y + 0.3 * s), Vector2(p.x + sx * s + spin, p.y + 0.3 * s), Color("2a2d30"), 0.05)
-	draw_circle(Vector2(p.x, p.y - 0.18 * s), 0.07 * s, Color("ff4030"))
+	FastDraw.circle(self, Vector2(p.x, p.y - 0.18 * s), 0.07 * s, Color("ff4030"))
 	if d.hp < d.max:
 		_bar(p + Vector2(0, 0.5 * s), 0.9 * s, d.hp / d.max, Color("ff5040"))
 
@@ -1700,15 +1700,15 @@ func _draw_ally(a: Dictionary) -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(p.x - 0.5, p.y), Vector2(p.x + 0.5, p.y), Vector2(p.x + 0.25, p.y + 0.5), Vector2(p.x - 0.25, p.y + 0.5)]), Color("3a4a50"))
 		var gun: Vector2 = p + Vector2(0, 0.6)
 		draw_line(gun, gun + Vector2.from_angle(a.aim) * 0.6, INK, 0.1)
-		draw_circle(gun, 0.18, Color("2e3a40"))
-		draw_circle(gun, 0.06, col)
+		FastDraw.circle(self, gun, 0.18, Color("2e3a40"))
+		FastDraw.circle(self, gun, 0.06, col)
 	else:
 		draw_rect(Rect2(p.x - 0.3, p.y - 0.12, 0.6, 0.24), Color("2e4a50"))
 		draw_rect(Rect2(p.x - 0.3, p.y - 0.12, 0.6, 0.24), INK, false, 0.03)
 		var spin: float = 0.3 * absf(sin(t * 40.0 + a.ph))
 		for sx in [-0.35, 0.35]:
 			draw_line(Vector2(p.x + sx - spin, p.y + 0.2), Vector2(p.x + sx + spin, p.y + 0.2), Color("2a2d30"), 0.05)
-		draw_circle(Vector2(p.x, p.y - 0.14), 0.06, col)
+		FastDraw.circle(self, Vector2(p.x, p.y - 0.14), 0.06, col)
 	if a.sel:
 		draw_arc(p + (Vector2(0, 0.3) if a.kind == "turret" else Vector2.ZERO), 0.6, 0, TAU, 20, col, 0.05)
 	if a.hp < a.max:
