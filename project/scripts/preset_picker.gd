@@ -208,6 +208,7 @@ func open() -> void:
 	visible = true
 	_layout()
 	queue_redraw()
+	PanelGrip.bring_to_front(self)
 
 func close() -> void:
 	visible = false
@@ -236,19 +237,23 @@ static func rows(e: Dictionary) -> Array:
 func _cols() -> int:
 	return maxi(1, int((size.x - 2.0 * PAD - 60.0 + GAP) / (CARD_W + GAP)))
 
+var grip := PanelGrip.new("presets", "zoom")   # drag an empty spot to move, the corner to scale it
+
 func _layout() -> void:
 	var vp := get_viewport_rect().size
 	var w: float = minf(vp.x - 40.0, PAD * 2.0 + 60.0 + 5.0 * (CARD_W + GAP))
-	size = Vector2(w, CARD_H + 150.0)
-	position = Vector2(floor((vp.x - w) / 2.0), floor(vp.y * 0.18))
+	grip.place(self, Vector2(floor((vp.x - w) / 2.0), floor(vp.y * 0.18)), Vector2(w, CARD_H + 150.0))
 
 func _process(_d: float) -> void:
 	if visible:
 		if main == null or main.mode != "build":
 			close()
+		_layout()
 		queue_redraw()
 
 func _gui_input(event: InputEvent) -> void:
+	if grip.drag_input(self, event):
+		return
 	if event is InputEventMouseButton and event.pressed:
 		match event.button_index:
 			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_LEFT:
@@ -256,20 +261,22 @@ func _gui_input(event: InputEvent) -> void:
 			MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_RIGHT:
 				scroll = mini(maxi(0, presets.size() - _cols()), scroll + 1)
 			MOUSE_BUTTON_LEFT:
-				_click(event.position)
+				if not _click(event.position):
+					grip.start_move(self, event)
 		accept_event()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		close()
 		accept_event()
 
-func _click(at: Vector2) -> void:
+## a click on a card or button; false when it hit neither (an empty spot: the panel moves)
+func _click(at: Vector2) -> bool:
 	for c in _cards:
 		if c[0].has_point(at):
 			if sel == c[1]:
 				_load()   # a second click on the picked card loads it
 			sel = c[1]
 			_confirm_del = -1
-			return
+			return true
 	for b in _btns:
 		if b[0].has_point(at):
 			match b[1]:
@@ -289,6 +296,8 @@ func _click(at: Vector2) -> void:
 					restore_hidden()
 				"close":
 					close()
+			return true
+	return false
 
 func _load() -> void:
 	if sel < 0 or sel >= presets.size():
@@ -352,6 +361,7 @@ func _draw() -> void:
 	_btn(Rect2(size.x - PAD - 100, by, 100, 28), "Close", "close")
 	if false:
 		draw_string(font, Vector2(PAD + 90, by + 18), "Loading puts your current rig in the parts inventory.", HORIZONTAL_ALIGNMENT_LEFT, size.x - PAD * 2 - 680, 12, DIM)
+	PanelGrip.draw_corner(self, size)
 
 func _btn(r: Rect2, label: String, action: String) -> void:
 	var font := ThemeDB.fallback_font

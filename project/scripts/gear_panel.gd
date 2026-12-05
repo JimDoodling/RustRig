@@ -31,10 +31,12 @@ func _process(_dt: float) -> void:
 	visible = on and telemetry
 	if not visible:
 		return
-	var vs: Vector2 = get_viewport_rect().size
-	var cs: Vector2 = DashControls.TEX.get_size() * DashControls.S
-	var cp: Vector2 = DashGauges.cluster_pos(vs, "controls", cs)
-	position = Vector2(cp.x + cs.x - W, cp.y - 4.0 - H)
+	var dc: Control = main.dash_controls
+	if dc == null:
+		return
+	# it rides above the dash's control panel, wherever that was moved
+	var cs: Vector2 = DashControls.TEX.get_size() * DashControls.S * dc.scale.x
+	position = Vector2(dc.position.x + cs.x - W, maxf(0.0, dc.position.y - 4.0 - H))
 	queue_redraw()
 
 func mouse_over() -> bool:
