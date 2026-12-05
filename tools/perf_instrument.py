@@ -18,5 +18,7 @@ for p in glob.glob(os.path.join(root, 'scripts', '*.gd')):
         s += ('\nfunc %s(%s) -> void:\n\tvar __t := Time.get_ticks_usec()\n\t__w%s(%s)\n'
               '\tvar __m = Engine.get_main_loop().root.get_node_or_null("Main")\n\tif __m != null:\n'
               '\t\t__m.prof_add("%s.%s", Time.get_ticks_usec() - __t)\n') % (fn, sig, fn, arg, name, fn)
+    if name == 'vehicle_view':   # one line per kind of view (main, static layer, front, wheels, cab crew...)
+        s = s.replace('__m.prof_add("vehicle_view._draw"', '__m.prof_add("vehicle_view." + ("still" if still else ("layer" if layer_body >= 0 else (cab_role if cab_role != "" else ("thumbs" if not thumbs.is_empty() else "main")))) + "._draw"')
     open(p, 'w', encoding='utf-8', newline='\n').write(s)
 print('instrumented')

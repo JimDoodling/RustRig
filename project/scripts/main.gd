@@ -203,6 +203,9 @@ var drone := {"state": "docked", "batt": 100.0, "hold": {}, "prev": "drive", "be
 
 func _ready() -> void:
 	UserDirMove.run()   # the first start after the rename from IRONROAD: bring the old saves and settings across
+	# Godot's font remembers only the last 64 strings it laid out; the HUD, dash and panels draw a few hundred each frame,
+	# so every one of them was laid out again (HarfBuzz shaping, a font search for symbols like ▲ and ←) every frame
+	ThemeDB.fallback_font.set_cache_capacity(2048, 256)
 	autotest = "--autotest" in OS.get_cmdline_user_args()
 	var ua := OS.get_cmdline_user_args()
 	testing = autotest or "--playtest" in ua or "--bench" in ua or Array(ua).any(func(a): return String(a).begins_with("--career")) or Array(ua).any(func(a): return String(a).begins_with("--soak")) or get_tree().get_script() != null

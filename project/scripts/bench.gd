@@ -124,7 +124,7 @@ func _process(d: float) -> void:
 		var ks: Array = main.prof.keys()
 		ks.sort_custom(func(a, b): return main.prof[a][0] > main.prof[b][0])
 		for k in ks:
-			print("PERF %-14s avg %.2f ms  max %.1f" % [k, main.prof[k][0] / 1000.0 / maxi(1, main.prof[k][2]), main.prof[k][1] / 1000.0])
+			print("PERF %-14s avg %.2f ms  max %.1f  per frame %.2f ms" % [k, main.prof[k][0] / 1000.0 / maxi(1, main.prof[k][2]), main.prof[k][1] / 1000.0, main.prof[k][0] / 1000.0 / maxf(1.0, frames.size())])
 		print("PERF enemies raiders %d drones %d" % [main.combat.raiders.size(), main.combat.drones.size()])
 		if "--nodes" in OS.get_cmdline_user_args():
 			# which nodes fill the scene tree (each visible CanvasItem costs render time)
