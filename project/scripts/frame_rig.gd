@@ -394,13 +394,13 @@ static func tube_color(f: Dictionary, tb: Dictionary) -> Color:
 ## ---------------- the rock crawler: the builder's starting template ----------------
 ## A long-travel, mid-engine tube buggy: belly rails, a full cage over the seat, a nose and a tail hoop, braced.
 ## Rig-local metres; the seat is the rig's one grid part, at the origin
-## the template frame: a long-travel desert buggy cage (Jim's reference frame, nose to the right). Rig-local metres.
+## the template frame: a long-travel desert buggy cage (Jim's reference frame: engine behind the driver, nose to the right). Rig-local metres.
 const CRAWLER_NODES := [
-	Vector2(2.99, 0.78), Vector2(2.68, 0.29), Vector2(2.42, 0.77), Vector2(1.62, 0.32),       # 0-3 nose: bumper top, bumper foot, front rail, lower front rail
-	Vector2(1.23, 0.77), Vector2(1.36, 1.38), Vector2(0.26, 1.29),                             # 4-6 cowl, windscreen top, roof back
-	Vector2(0.85, 0.55), Vector2(0.55, -0.41), Vector2(-0.26, -0.41), Vector2(-0.6, 0.64),    # 7-10 door rail, belly front and back, B pillar foot
-	Vector2(-1.0, -0.38), Vector2(-1.3, 0.2), Vector2(-1.32, 0.75),                            # 11-13 rear kick-up, kick top, rear shock tower
-	Vector2(-2.15, 0.7), Vector2(-2.1, 0.4), Vector2(0.85, 0.02),                             # 14-16 tail top, tail foot, front down-tube foot
+	Vector2(-2.99, 0.78), Vector2(-2.68, 0.29), Vector2(-2.42, 0.77), Vector2(-1.62, 0.32),       # 0-3 tail: bumper top, bumper foot, upper rail, lower rail
+	Vector2(-1.23, 0.77), Vector2(-1.36, 1.38), Vector2(-0.26, 1.29),                             # 4-6 firewall, roof back, roof front
+	Vector2(-0.85, 0.55), Vector2(-0.55, -0.41), Vector2(0.26, -0.41), Vector2(0.6, 0.64),    # 7-10 door rail, belly front and back, B pillar foot
+	Vector2(1, -0.38), Vector2(1.3, 0.2), Vector2(1.32, 0.75),                            # 11-13 front kick-up, kick top, front shock tower
+	Vector2(2.15, 0.7), Vector2(2.1, 0.4), Vector2(-0.85, 0.02),                             # 14-16 nose top, nose foot, firewall foot
 ]
 const CRAWLER_TUBES := [
 	[0, 1], [0, 2], [1, 2], [1, 3],             # front bumper and its brace
@@ -412,20 +412,20 @@ const CRAWLER_TUBES := [
 	[7, 9], [8, 10], [10, 11], [13, 12],        # the X in the door, rear braces
 ]
 ## rig-local metres: where the template's parts go (welds are in cells: x / PG)
-const CRAWLER_SEAT := {"t": "pp_seat_driver", "x": 0, "y": 0, "rot": 0}
+const CRAWLER_SEAT := {"t": "pp_seat_driver", "x": -2, "y": 0, "rot": 0}
 const CRAWLER_WELDS := [
-	{"t": "pp_wheel_offroad", "at": Vector2(-1.95, -0.6), "layer": 1, "arm": Vector2(-0.26, -0.41), "shock": Vector2(-1.32, 0.75)},
-	{"t": "pp_wheel_offroad", "at": Vector2(2.1, -0.6), "layer": 1, "arm": Vector2(0.85, 0.02), "shock": Vector2(2.42, 0.77)},
-	{"t": "eng_sbv8_57", "at": Vector2(1.75, 0.5), "layer": 0},
-	{"t": "light_pod", "at": Vector2(3.1, 0.95), "layer": 1},
-	{"t": "light_pod", "at": Vector2(1.0, 1.5), "layer": 1},
+	{"t": "pp_wheel_offroad", "at": Vector2(1.95, -0.6), "layer": 1, "arm": Vector2(0.26, -0.41), "shock": Vector2(1.32, 0.75)},
+	{"t": "pp_wheel_offroad", "at": Vector2(-2.1, -0.6), "layer": 1, "arm": Vector2(-0.85, 0.02), "shock": Vector2(-2.42, 0.77)},
+	{"t": "eng_sbv8_57", "at": Vector2(-1.75, 0.5), "layer": 0},
+	{"t": "light_pod", "at": Vector2(2.3, 0.9), "layer": 1},
+	{"t": "light_pod", "at": Vector2(-1, 1.5), "layer": 1},
 ]
 
-## the template's driveline: down from the engine to a transfer case, forward to the front wheel, and back along
-## the belly to the rear wheel
+## the template's driveline: down from the engine to a transfer case, back to the rear wheel, and forward along
+## the belly to the front wheel
 const CRAWLER_DRIVE := [
-	{"pts": [Vector2(1.75, 0.5), Vector2(1.3, -0.15), Vector2(2.1, -0.6)]},
-	{"pts": [Vector2(1.3, -0.15), Vector2(0.2, -0.3), Vector2(-1.95, -0.6)], "branch": true},
+	{"pts": [Vector2(-1.75, 0.5), Vector2(-1.3, -0.15), Vector2(-2.1, -0.6)]},
+	{"pts": [Vector2(-1.3, -0.15), Vector2(-0.2, -0.3), Vector2(1.95, -0.6)], "branch": true},
 ]
 
 static func crawler_frame(m := "mild") -> Dictionary:

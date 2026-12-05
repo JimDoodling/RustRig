@@ -437,7 +437,7 @@ func _draw() -> void:
 	var thumb_list := []
 	search.position = _search_r.position
 	search.size = _search_r.size
-	draw_string(font, Vector2(_search_r.position.x + SEARCH_W + 244.0, _search_r.position.y + 18), "%d parts" % _list.size(), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, DIM)
+	draw_string(font, Vector2(_search_r.position.x + SEARCH_W + 360.0, _search_r.position.y + 18), "%d parts" % _list.size(), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, DIM)
 	if _list.is_empty():
 		var empty: String = ("No part matches \"%s\"." % main.build_query) if main.build_query != "" else ("Nothing you can build right now (Only buildable is on)." if main.build_ready else "Nothing researched in this category yet. Open research with U.")
 		draw_string(font, Vector2(0, tile_y + TILE_H / 2.0), empty, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, DIM)
