@@ -15,12 +15,8 @@ const DRONE_T := {
 	"hunter":  {"hp": 14.0, "spd": 1.7, "alt": 4.5, "cool": 1.6, "dmg": 1.5, "size": 1.1,  "col": Color("2a3a4a"), "burst": 2, "loot": [2, 1]},
 }
 ## warlords: armoured raider trucks guarding a big cache at 5, 10 and 15 km and just before the terminus
-const WARLORD_X := [5000.0, 10000.0, 15000.0, 19600.0]
 const WARLORD_HP := [140.0, 260.0, 400.0, 600.0]
 var warlords_spawned := {}   # index -> true (saved)
-## past the terminus a warlord waits every 5 km, each tougher than the last
-static func warlord_x(i: int) -> float:
-	return WARLORD_X[i] if i < WARLORD_X.size() else 20000.0 + 5000.0 * (i - WARLORD_X.size() + 1)
 static func warlord_hp(i: int) -> float:
 	return WARLORD_HP[i] if i < WARLORD_HP.size() else WARLORD_HP[-1] * (1.0 + 0.5 * (i - WARLORD_HP.size() + 1))
 ## New Game+ makes everything hostile tougher
@@ -707,20 +703,6 @@ func dev_clear() -> void:
 		kill_raider(r, false)
 	drones.clear()
 	bullets.clear()
-
-## a warlord comes out to meet the rig as it nears each warlord site (retired: warlords are random encounters now)
-func _ensure_warlords(ref: Vector2) -> void:
-	var n: int = WARLORD_X.size() + maxi(0, int((ref.x - 20000.0) / 5000.0) + 1)
-	for i in n:
-		var wx := warlord_x(i)
-		if warlords_spawned.has(i) or ref.x < wx - 140.0 or ref.x > wx + 60.0:
-			continue
-		warlords_spawned[i] = true
-		var r := spawn_raider(wx + 40.0, null)
-		r.hp = warlord_hp(i) * difficulty()
-		r.max = r.hp
-		r["boss"] = i
-		main.hud.toast("A raider WARLORD blocks the road ahead! Armour up, it hits hard.", 6.0)
 
 const WARLORD_SIZE := 1.4   # a warlord's battle wagon: a bigger buggy in the sim, so its drawn wheels are its real ones
 ## raider kinds: size (sim buggy scale), hp and speed multipliers, painted body group, gun (0 = none, else damage

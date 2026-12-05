@@ -30,12 +30,6 @@ var stashed := {}    # site id -> true once its relic stash is laid down (it the
 static func site_x(i: int) -> float:
 	return float(SITES[i][2]) * 1000.0 + (Wrecks.h1(float(i) * 31.7, 2100) - 0.5) * 240.0
 
-func site_at(x: float) -> int:
-	for i in SITES.size():
-		if absf(site_x(i) - x) < FIND_R:
-			return i
-	return -1
-
 func _process(_dt: float) -> void:
 	if main != null and main.has_method("is_frozen") and main.is_frozen():
 		return   # paused (P) or the controls sheet up: the world waits

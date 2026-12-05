@@ -427,7 +427,6 @@ func _surface(b: Rect2, c: Color, p: Dictionary, health: float) -> void:
 
 ## one part drawn in its footprint rectangle (local metres for the rig, world metres for the camp)
 static var _art_tex := {}
-var _strut_side := {}   # (unused: the coilover stacks are centred on the hub)
 var awd := true         # 4WD engaged (main.apply_drivetrain): in 2WD the front prop shaft stands still
 ## a painted part's sprite (Catalog art parts), cached; null when the file is missing
 func _art(path: String) -> Texture2D:
@@ -5158,22 +5157,6 @@ func _cab_poly(r: Rect2, uv: Array, col: Color) -> void:
 ## a window: dark glass, a sheen, and (mesh) a welded wire guard over it
 var _cab_seat := Rect2()
 var _cab_pending := false
-## the driver inside a cab, framed by its window: head and shoulders sized to the glass so none of him shows outside
-## it (helmet, goggles, scarf, a hand on the wheel)
-func _cab_bust(wr: Rect2) -> void:
-	var s: float = minf(wr.size.x, wr.size.y)
-	var head := Vector2(wr.position.x + wr.size.x * 0.42, wr.position.y + wr.size.y * 0.6)
-	var hr: float = s * 0.2
-	var sh := Rect2(head.x - s * 0.34, wr.position.y, s * 0.68, (head.y - hr * 0.6) - wr.position.y)
-	draw_rect(sh, Color("4a3a2a"))                                          # jacket
-	draw_rect(Rect2(sh.position.x, sh.end.y - s * 0.07, sh.size.x, s * 0.07), Color("7a5a3a"))   # scarf
-	FastDraw.circle(self, head, hr, Color("b08a6a"))                                   # face
-	FastDraw.circle(self, head + Vector2(0, hr * 0.25), hr * 1.02, Color("3a3a34"))    # helmet
-	draw_rect(Rect2(head.x - hr * 0.2, head.y - hr * 0.25, hr * 1.1, hr * 0.42), Color("2a2a26"))   # goggles band
-	FastDraw.circle(self, head + Vector2(hr * 0.55, -hr * 0.05), hr * 0.22, Color("8ab0c0"))   # lens glint
-	var wheel := Vector2(minf(wr.end.x - s * 0.12, head.x + s * 0.32), wr.position.y + s * 0.12)
-	draw_arc(wheel, s * 0.14, PI * 0.15, PI * 0.85, 8, Color("1a1816"), s * 0.05)   # steering wheel rim
-
 ## where the driver sits in each cab (u, v of the seat's bottom-left)
 const CAB_SEAT := {"cage": [0.18, 0.06], "sedan": [0.47, 0.42], "truck": [0.38, 0.5], "van": [0.66, 0.42], "tractor": [0.12, 0.45],
 	"pickup": [0.44, 0.48], "cabover": [0.58, 0.5], "bus": [0.8, 0.45], "sleeper": [0.44, 0.52], "riot": [0.62, 0.5],
@@ -6605,46 +6588,6 @@ func _draw_solar(b: Rect2) -> void:
 	_poly(PackedVector2Array([a + nrm * 0.2, a.lerp(c, 0.45) + nrm * 0.2, a.lerp(c, 0.3) + nrm, a + nrm]), Color(1, 1, 1, 0.12))
 
 # ---------------- more weapons ----------------
-## cannons: a turret on its ring (faces the aim side, doesn't elevate) with the gun in a mantlet, a long barrel with a
-## fume extractor and a muzzle brake
-func _draw_cannon(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool) -> void:
-	var k := clampf(r.size.y, 0.5, 1.0)
-	var plinth_top := r.position.y   # no plinth: the mount stands on the deck
-	var fl := -1.0 if cos(aim) < 0.0 else 1.0
-	var tw := minf(r.size.x * 0.45, 1.6)
-	draw_rect(Rect2(cc.x - tw * 0.55, plinth_top, tw * 1.1, 0.06), Color("2e3134"))                        # turret ring
-	var hull := PackedVector2Array([Vector2(cc.x - fl * tw * 0.55, plinth_top + 0.06), Vector2(cc.x + fl * tw * 0.4, plinth_top + 0.06),
-		Vector2(cc.x + fl * tw * 0.5, cc.y - 0.02), Vector2(cc.x + fl * tw * 0.3, cc.y + 0.18 * k), Vector2(cc.x - fl * tw * 0.45, cc.y + 0.18 * k), Vector2(cc.x - fl * tw * 0.6, cc.y)])
-	_poly(hull, Color("4a5034"))                                                             # turret, olive
-	draw_line(hull[3], hull[4], Color(1, 1, 1, 0.12), 0.02)
-	FastDraw.circle(self, Vector2(cc.x - fl * tw * 0.15, cc.y + 0.2 * k), 0.06 * k, Color("3a3e30"))               # cupola
-	_g_frame(cc, aim)
-	var L := blen + 0.3
-	_gline(Vector2(0.05, 0), Vector2(L, 0), Color("3a3e30"), 0.07 * k)                                     # barrel
-	_grect(Rect2(L * 0.5, -0.06 * k, 0.25 * k, 0.12 * k), Color("4a5034"))                                 # fume extractor
-	_grect(Rect2(L - 0.04, -0.07 * k, 0.12 * k, 0.14 * k), Color("2a2c24"))                               # muzzle brake
-	_grect(Rect2(-0.08, -0.1 * k, 0.16, 0.2 * k), Color("3a4028"))                                         # mantlet
-	if firing:
-		FastDraw.circle(self, _gp(Vector2(L + 0.25, 0)), 0.25 * k, Color(1, .85, .4, .9))
-	if _new_shot(r):
-		_fx_burst(_gp(Vector2(L + 0.1, 0)), _gp(Vector2(L + 1.0, 0)) - _gp(Vector2(L, 0)), 0.9 * k)
-
-## flak: a shielded mount with twin barrels and recoil springs
-func _draw_flak_old(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool) -> void:
-	var plinth_top := r.position.y   # no plinth: the mount stands on the deck
-	draw_rect(Rect2(cc.x - 0.25, plinth_top, 0.5, cc.y - plinth_top - 0.03), Color("4a4e52"))           # mount
-	_g_frame(cc, aim)
-	var L := blen + 0.25
-	for off: float in [-0.04, 0.04]:
-		_gline(Vector2(0.05, off), Vector2(L, off), Color("2a2c2e"), 0.04)
-		_gline(Vector2(0.08, off), Vector2(0.4, off), Color("8a8f93"), 0.012)                               # recoil spring
-		_grect(Rect2(L - 0.05, off - 0.03, 0.07, 0.06), Color("1e1e1e"))
-	_grect(Rect2(-0.12, -0.16, 0.08, 0.32), Color("5a6048"))                                                # gun shield
-	if firing:
-		FastDraw.circle(self, _gp(Vector2(L + 0.15, 0)), 0.14, Color(1, .85, .4, .9))
-	if _new_shot(r):
-		_fx_burst(_gp(Vector2(L + 0.05, 0)), _gp(Vector2(L + 1.0, 0)) - _gp(Vector2(L, 0)), 0.4)
-
 ## flamers: twin red fuel tanks on the mount, a hose to a nozzle with a flared tip and a pilot flame
 func _draw_flamer(r: Rect2, cc: Vector2, aim: float, blen: float, firing: bool) -> void:
 	var plinth_top := r.position.y   # no plinth: the mount stands on the deck
@@ -7321,20 +7264,6 @@ func _fig_upper(waist: float, neck: float, arm_to: Vector2) -> void:
 	_fig_line(h + Vector2(-0.16, 0.1), h + Vector2(0.17, 0.12), Color("3a2a1c"), 0.04, true)           # goggle strap
 	_fig_circle(h + Vector2(0.12, 0.12), 0.055, BRASS, true)                                           # goggles, pushed up
 	_fig_circle(h + Vector2(0.12, 0.12), 0.034, LENS, true)
-
-func _fig_standing(ps: Dictionary) -> void:
-	var sw := 0.0
-	if ps.get("grounded", false):
-		sw = sin(t * 11.0) * 0.07 * clampf(absf(ps.vel.x) / 5.0, 0.0, 1.0)
-	_fig_rect(Rect2(-0.4, -0.24, 0.14, 0.44), Color("5a5f63"))                                         # jetpack canister
-	_fig_rect(Rect2(-0.4, -0.02, 0.14, 0.04), Color("3a3e41"), true)
-	_fig_rect(Rect2(-0.17 + sw, -0.6, 0.14, 0.32), TROUSERS.darkened(0.25))                            # back leg
-	_fig_rect(Rect2(-0.2 + sw, -0.78, 0.2, 0.18), BOOTS.darkened(0.2))
-	_fig_rect(Rect2(0.03 - sw, -0.6, 0.14, 0.32), TROUSERS)                                            # front leg
-	_fig_rect(Rect2(0.1 - sw, -0.5, 0.08, 0.1), Color("6a5a48"), true)                                 # knee pad
-	_fig_rect(Rect2(0.0 - sw, -0.78, 0.22, 0.18), BOOTS)
-	_fig_rect(Rect2(0.0 - sw, -0.78, 0.22, 0.03), Color("15100c"), true)                               # sole
-	_fig_upper(-0.3, 0.3, Vector2(0.2, -0.12))
 
 func _fig_seated() -> void:
 	_fig_rect(Rect2(0.2, -0.26, 0.13, 0.3), TROUSERS)                                                  # shin

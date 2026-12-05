@@ -77,9 +77,6 @@ static func tyre(t: String, role := "") -> Dictionary:
 	g[5] = float(g[1]) * float(st.get("grip_ice", 0.2)) / gd
 	return {"type": ty, "name": tr.name, "tread": g, "kinetic": float(tr.kinetic), "sink_res": float(tr.sink_res)}
 
-static func gearbox_role(t: String) -> String:
-	return "transfer" if t.begins_with("transfer_case") else ("gearbox" if GEARBOX_PARTS.has(t) else "")
-
 ## the whole drivetrain from the rig's parts (grid and weld): {engine, transmission, transfer, low_tq, low_spd, sim}
 static func build(parts: Array) -> Dictionary:
 	# engine: the engines' torque adds up; the biggest one sets the revs

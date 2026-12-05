@@ -49,7 +49,7 @@ func _process(_d: float) -> bool:
 		main.road_log.counts["max_x"] = 25001.0
 	if f == 200:
 		_check(main.road_log.beyond == 1 and int(main.econ.cargo.get("steel_plate", 0)) > 0, "the 25 km marker pays out (%s)" % main.road_log.status())
-		_check(Combat.warlord_x(4) == 25000.0 and Combat.warlord_hp(5) > Combat.warlord_hp(4), "warlords keep coming beyond the terminus, tougher each time")
+		_check(Combat.warlord_hp(5) > Combat.warlord_hp(4), "warlords get tougher each time")
 		main.ng_level = 1
 		_check(absf(main.combat.difficulty() - 1.5) < 0.01 and main.combat.make_drone("scout", Vector2.ZERO).hp > 8.0, "New Game+ makes enemies tougher")
 		var done_n: int = main.research.done.size()

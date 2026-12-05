@@ -1359,11 +1359,6 @@ func anchor() -> void:
 	mask = nm; _check_sel()
 	changed.emit(); mask_changed.emit(); float_changed.emit()
 
-func drop_float() -> void:
-	_op = "Drop floating layer"
-	if flt == null: return
-	snapshot(); flt = null; float_changed.emit()
-
 # ---------------- edge clean-up (cut-out art: halos, soft fringes, stray pixels) ----------------
 ## alpha snapped to fully on / off at `t` (inside the selection, or everywhere)
 func alpha_threshold(t: float) -> void:

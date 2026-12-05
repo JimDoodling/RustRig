@@ -5,12 +5,6 @@ extends Node2D
 ## Drawn in metres under the PPM-scaled world root.
 
 const INK := Color("1a110b")
-const SALVAGE_POOL := {
-	"field": ["block_1x1_scrap", "wheel_salvage_r50", "plate_2x1_scrap", "armor_plate_1x1_scrap", "diesel_engine_s_scrap", "crate_s_scrap", "wedge_1x1_scrap"],
-	"raider": ["wheel_salvage_r50", "wheel_salvage_r75", "block_2x1_scrap", "armor_plate_2x1_scrap", "mg_light", "plate_4x1_scrap"],
-	"outpost": ["mg_light", "autocannon_20mm", "armor_block_1x1_scrap", "diesel_engine_s_scrap", "battery_m_salvaged", "winch_s_scrap", "radar_s"],
-	"cache": ["wheel_salvage_r75", "wheel_salvage_r100", "winch_m_scrap", "radar_s", "diesel_engine_s_scrap", "fuel_tank_m_scrap", "battery_m_salvaged", "mg_light", "gpr_s"],
-}
 ## the chance a find holds a part, by kind: now from the loot table (data/loot/sources.csv, part_chance)
 const PART_CHANCE := {"field": 0.3, "raider": 0.5, "outpost": 0.7, "cache": 0.9, "warlord": 1.0}
 static func part_chance(kind: String) -> float:
@@ -84,9 +78,6 @@ static func loot_pool(source := "") -> Array:
 static func clear_loot_pools() -> void:
 	_loot_pool.clear()
 	_src_pool.clear()
-## past 5 km the salvage pools add steel-era parts
-const DEEP_POOL := ["wheel_salvage_r100", "autocannon_20mm", "winch_m_scrap", "radar_s", "battery_m_salvaged", "fuel_tank_m_scrap",
-	"gpr_s", "armor_block_1x1_scrap", "screw_s_steel", "buoyancy_s_scrap"]
 ## each biome's own raw materials turn up in its wrecks
 const BIOME_LOOT := {"grassland": ["clay", "bauxite", "coal"], "jungle": ["latex_sap", "bauxite"], "forest": ["wood", "coal"],
 	"desert": ["saltpeter", "copper_ore", "sand"], "salt_flats": ["rock_salt"], "tundra": ["nickel_ore", "water_ice"],

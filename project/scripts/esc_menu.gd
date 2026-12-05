@@ -26,9 +26,6 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 
-func is_open() -> bool:
-	return visible
-
 func open() -> void:
 	screen = "main"
 	status = ""

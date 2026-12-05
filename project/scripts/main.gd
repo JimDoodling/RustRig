@@ -118,7 +118,6 @@ var zoom := 1.0
 var build_zoom_mul := 1.0   # build mode: + / - zoom in and out from the framing that fits the rig
 var _build_light := 0.0     # 0..1: eases up in build mode, lighting the scene so the rig is easy to see
 const BUILD_ZOOM_MAX := 2.6
-const ARM_REACH := 2.4
 const SHAFT_MAX := 30.0
 var gates: Array = []
 var gate_next_x := 420.0
@@ -1551,9 +1550,6 @@ func damage_part(i: int, dmg: float) -> void:
 ## build mode: bump the part under the mouse forward (dir 1) or back (-1) in the draw order, just past the nearest
 ## thing it overlaps (another part, a wheel, the driver), one step a press. Any part: grid, weld or wheel. With
 ## nothing under the mouse it sets the layer the part in hand goes on (Parts.LAYERS)
-func shift_layer(dir: int, local := Vector2.INF) -> void:
-	bump_part(dir, local)
-
 func bump_part(dir: int, local := Vector2.INF) -> void:
 	if mode != "build" or build_target != "rig":
 		return
@@ -2211,10 +2207,6 @@ func _ladder_at(w: Vector2) -> bool:
 ## behind it, or ahead of it when flipped)
 func drill_arms() -> Array:
 	return working_parts().filter(func(p): return Parts.def(p.t).role == "drill")
-
-## which way a drill's arm swings out: -1 behind (grid drills, unflipped welds), +1 ahead (a flipped weld)
-static func drill_dir(p: Dictionary) -> float:
-	return 1.0 if p.has("a") and p.get("flip", false) else -1.0
 
 func _toggle_drill() -> void:
 	var arms: Array = drill_arms()

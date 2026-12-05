@@ -12,7 +12,6 @@ extends Node2D
 var main
 const HALF := 14.0                 # how far either side of a camp's centre you can trade
 const IDLE := ["merchant", "mechanic", "nomad", "trader_stand", "scav_stand", "nomad_stand", "heavy_stand", "pilgrim_stand", "mohawk_stand"]
-const WALK_CYCLES := ["wanderer_walk", "mechanic_walk"]   # art/world/people/<name>_0..9 (kept, unused: they don't swap arms)
 ## the stall pieces' real heights (m), people in them at PERSON_H: a canopy stall, a cook at a pot, a hooded seller at a
 ## crate, a backpacker with a dog, two kids sitting on rugs, a guard on a barrel
 const STALL_H := {"stall_0": 2.4, "stall_1": 1.5, "stall_2": 1.45, "stall_3": 1.55, "stall_4": 0.9, "stall_5": 0.9, "stall_6": 1.5}

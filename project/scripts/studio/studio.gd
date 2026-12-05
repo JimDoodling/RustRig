@@ -119,7 +119,6 @@ const C_FAINT := Color("6f737b")
 const C_ACCENT := Color("e8b45a")
 const C_ACCENT_BG := Color("3d321e")
 const C_DANGER := Color("e06c5a")
-const C_CANVAS := Color("2b2c30")
 
 ## tools in groups (null = a gap): [id, name, key hint]
 const TOOLS := [["move", "Move", "V"], ["transform", "Transform", "T"], null,
