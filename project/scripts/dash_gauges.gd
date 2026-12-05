@@ -29,6 +29,22 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP   # a click on the dash doesn't fire the guns
 	size = TEX.get_size() * S
 
+## what each gauge shows, when the mouse rests on it
+func _get_tooltip(at: Vector2) -> String:
+	var p: Vector2 = at / S
+	if p.distance_to(Vector2(TACH.x, TACH.y)) < TACH.z:
+		return "Rev counter: how fast the engine is turning. Past the red line it hits the rev limiter.\nThe window under it is your speed in km/h"
+	var tips := ["FUEL: diesel left, against what the rig's tanks can hold", "HULL: how much of the rig is still in one piece", "POWER: whether your engines and generators keep up with what the rig's machines and weapons want"]
+	for i in SMALL.size():
+		if p.distance_to(Vector2(SMALL[i].x, SMALL[i].y)) < SMALL[i].z + 8.0:
+			return tips[i]
+	if absf(p.x - PORT.x) < PORT.z and absf(p.y - PORT.y) < PORT.w:
+		return "TILT: how far the rig is leaning nose up or down. Red past 30 degrees, careful of flipping"
+	return ""
+
+func _make_custom_tooltip(for_text: String) -> Object:
+	return HudSkin.tooltip(for_text)
+
 ## where a dash piece of size `sz` goes, its bottom on the dash line: "pod" bottom-left, "controls" bottom-right,
 ## "guns" beside the pod
 static func cluster_pos(vs: Vector2, which: String, sz: Vector2) -> Vector2:
