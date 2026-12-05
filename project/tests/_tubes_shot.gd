@@ -24,7 +24,12 @@ func _process(_d: float) -> bool:
 	if f == 60:
 		# a run in progress: from the roof's front corner toward the nose
 		var st: Dictionary = main.sim.vehicle_state()
-		if "--drive" in OS.get_cmdline_user_args():
+		if "--mount" in OS.get_cmdline_user_args():
+			main.frame_builder.tool = "mount"
+			main.frame_builder.mount_t = "light_bar_l"
+			main.frame_builder.mount_a = -15.0
+			main.mouse_override = Vector2(st.pos) + Vector2(0.4, 1.85).rotated(float(st.angle))
+		elif "--drive" in OS.get_cmdline_user_args():
 			main.frame_builder.tool = "drive"
 			main.frame_builder.drv = [Vector2(-1.15, 0.2), Vector2(-0.4, 0.9)]
 			main.mouse_override = Vector2(st.pos) + Vector2(0.6, 0.9).rotated(float(st.angle))
@@ -45,6 +50,7 @@ func _process(_d: float) -> bool:
 		main.frame_builder.sel = -1
 		main.frame_builder._susp_reset()
 		main.frame_builder.drv = []
+		main.frame_builder.mount_t = ""
 		main._key_event(KEY_B)
 		print("held welds ", main._welds_attached().size(), " / ", main.welds.size(), " mode ", main.mode)
 	if f == 110:

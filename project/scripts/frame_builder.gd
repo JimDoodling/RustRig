@@ -16,6 +16,11 @@ var wheel_t := "pp_wheel_offroad"   # the wheel the Wheels tool puts on
 var coil := "coil"         # the coilover the Suspension tool fits
 var susp_w := -1           # Suspension tool: the wheel being hung (weld index), -1 none
 var susp_piv = null        # its arm's pivot once clicked (rig-local m), else null
+var mount_cat := "engines"   # Mount tool: engines | lights | controls | stock
+var mount_t := ""          # the part in hand
+var mount_a := 0.0         # its angle (degrees, free)
+var mount_flip := false
+var _mount_key := ""       # what the mount row was built for
 var drv: Array = []        # Driveline tool: the run being drawn (rig-local m points), empty when none
 var drv_branch := false    # it starts on another run (a transfer case there)
 var mat := "mild"          # the tube material new tubes are cut from
@@ -33,6 +38,8 @@ var _paint_row: HBoxContainer
 var _wheel_row: HBoxContainer
 var _coil_row: HBoxContainer
 var _wheel_btns := {}
+var _mount_row: VBoxContainer
+var _mount_items: HFlowContainer
 var _coil_btns := {}
 var _tool_btns := {}
 var _mat_btns := {}
@@ -117,6 +124,9 @@ func _process(_dt: float) -> void:
 	_paint_row.visible = tool == "paint"
 	_wheel_row.visible = tool == "wheels"
 	_coil_row.visible = tool == "susp"
+	_mount_row.visible = tool == "mount"
+	if tool == "mount":
+		_fill_mount_row()
 	for t in _wheel_btns:
 		var b: Button = _wheel_btns[t]
 		b.button_pressed = t == wheel_t
@@ -159,6 +169,8 @@ func _info_text(at: Vector2) -> String:
 			s += "\nEngine won't drive: its driveline reaches %d of %d wheels. Draw it on with the Driveline tool" % [best, ds.all.size()]
 		else:
 			s += "\nEngine drives all %d wheels" % ds.all.size()
+	if tool == "mount":
+		s += "\n" + ("Click to mount the %s anywhere against a tube · R / Shift+R turn it 15° · F flips · right click a part takes it off" % Parts.def(mount_t).name if mount_t != "" else "Pick a part to mount")
 	if tool == "drive":
 		s += "\n" + ("Click to bend the shaft (a U-joint goes there) · click a wheel to finish at its diff · right click backs up a bend" if not drv.is_empty() else
 			"Click the engine to start a driveline, or click on a driveline to branch it (a transfer case goes there) · right click a run takes it off")
@@ -227,6 +239,13 @@ func _tube_why(a: Vector2, b: Vector2) -> String:
 func _unhandled_input(event: InputEvent) -> void:
 	if not active():
 		return
+	if tool == "mount" and event is InputEventKey and event.pressed and event.keycode in [KEY_R, KEY_F]:
+		if event.keycode == KEY_R:
+			mount_a = wrapf(mount_a + (-15.0 if event.shift_pressed else 15.0), -180.0, 180.0)
+		else:
+			mount_flip = not mount_flip
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		if susp_w >= 0 or not drv.is_empty():
 			_susp_reset()
@@ -240,10 +259,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_MIDDLE]:
 		return   # zoom and pan stay the camera's
-	if tool in ["wheels", "susp", "drive"]:
+	if tool in ["wheels", "susp", "drive", "mount"]:
 		if event is InputEventMouseButton and event.pressed:
 			get_viewport().set_input_as_handled()
-			if tool == "drive":
+			if tool == "mount":
+				_mount_click(_local_mouse(), event.button_index == MOUSE_BUTTON_RIGHT)
+			elif tool == "drive":
 				_drv_click(_local_mouse(), event.button_index == MOUSE_BUTTON_RIGHT)
 			elif tool == "wheels":
 				_wheel_click(_local_mouse(), event.button_index == MOUSE_BUTTON_RIGHT)
@@ -597,6 +618,115 @@ func _susp_click(at: Vector2, right: bool) -> void:
 	main._rebuild()
 	main.hud.toast("%s hung on its arm with a %s" % [Parts.def(String(wd.t)).name, FrameRig.coil_def(String(wd.coil)).name], 2.5)
 
+# ---------------- mounting equipment ----------------
+func _mount_list() -> Array:
+	match mount_cat:
+		"engines": return FrameRig.ENGINES.filter(func(t): return Catalog.parts.has(t))
+		"lights": return FrameRig.LIGHTS.filter(func(t): return Catalog.parts.has(t))
+		"controls": return FrameRig.CONTROLS.filter(func(t): return Catalog.parts.has(t))
+	var out := []   # whatever is in the parts inventory that goes on freely (not wheels: those have their own tool)
+	for e in main.econ.stock:
+		var t := String(e.t)
+		if not out.has(t) and Catalog.parts.has(t) and not Parts.is_wheel(t) and not Parts.grid_only(t):
+			out.append(t)
+	return out
+
+## why part t can't be mounted now ("" = it can)
+func _part_why(t: String) -> String:
+	if main.dev_free_build or main.econ.stock_index(t) >= 0:
+		return ""
+	if not main.research.part_unlocked(t):
+		return "not researched (or found) yet"
+	return main.production.can_make(t)
+
+func _fill_mount_row() -> void:
+	var key := "%s|%d|%d" % [mount_cat, main.econ.stock.size(), main.research.done.size()]
+	if key == _mount_key:
+		for b in _mount_items.get_children():
+			b.button_pressed = String(b.get_meta("t")) == mount_t
+		return
+	_mount_key = key
+	for c in _mount_items.get_children():
+		c.queue_free()
+	for t in _mount_list():
+		var pt: String = t
+		var d := Parts.def(t)
+		var why := _part_why(t)
+		var extra := ""
+		if d.get("role", "") == "engine":
+			extra = " %d kW" % int(d.get("power", 0))
+		var b := _btn(d.name + extra, "%s\n%d kg%s" % [d.name, int(d.mass), ("\n" + why) if why != "" else ""], func(): mount_t = pt, true)
+		b.set_meta("t", t)
+		b.disabled = why != ""
+		_mount_items.add_child(b)
+
+## where the part in hand goes at `at`: {weld: the weld it would be, why}
+func _mount_ghost(at: Vector2) -> Dictionary:
+	var wd := {"t": mount_t, "x": at.x / Parts.PG, "y": at.y / Parts.PG, "a": mount_a, "flip": mount_flip, "layer": _layer_for(mount_t)}
+	var why := ""
+	if not (main._on_frame(wd) or main._touches_weld(at / Parts.PG, mount_t)):
+		why = "it has to touch a tube (or a part on one)"
+	if why == "":
+		why = _part_why(mount_t)
+	return {"weld": wd, "why": why}
+
+## engines sit behind the cage, lights and controls in front of it
+func _layer_for(t: String) -> int:
+	var r := String(Parts.def(t).get("role", ""))
+	if r == "engine":
+		return 0
+	if r == "light":
+		return 2
+	return 1
+
+func _mount_click(at: Vector2, right: bool) -> void:
+	var k: int = main._weld_at(at / Parts.PG)
+	if right:
+		if k >= 0 and not Parts.is_wheel(String(main.welds[k].t)):
+			var nm: String = Parts.def(String(main.welds[k].t)).name
+			_drop_runs_from(k)
+			main._weld_to_stock(k)
+			main.vehicle_view.welds = main.welds
+			main._rebuild()
+			main.hud.toast("%s back in the parts inventory" % nm, 2.0)
+		return
+	if mount_t == "":
+		main.hud.toast("Pick a part to mount first", 1.5)
+		return
+	var g := _mount_ghost(at)
+	if String(g.why) != "":
+		main.hud.toast("Can't mount it there: " + String(g.why), 2.0)
+		return
+	var d := Parts.def(mount_t)
+	var hp: float = d.hp
+	var si: int = main.econ.stock_index(mount_t)
+	if si >= 0:
+		hp = main.stock_hp(main.econ.stock[si], d.hp)
+		main._take_stock(si)
+	elif not main.dev_free_build:
+		for c in d.cost:
+			main.econ.cargo[c] = int(main.econ.cargo.get(c, 0)) - int(d.cost[c])
+	var wd: Dictionary = g.weld
+	wd.x = snappedf(float(wd.x), 0.01)
+	wd.y = snappedf(float(wd.y), 0.01)
+	wd["hp_left"] = hp
+	main.welds.append(wd)
+	main.vehicle_view.welds = main.welds
+	main._rebuild()
+	main.road_log.count("built")
+	_mount_key = ""   # the inventory changed
+	var hint := ". Draw its driveline to every wheel with Driveline" if d.get("role", "") == "engine" else ""
+	main.hud.toast("%s mounted%s" % [d.name, hint], 3.0)
+
+## an engine coming off takes the driveline runs that start at it (they're paid back)
+func _drop_runs_from(k: int) -> void:
+	if not FrameRig.is_engine(String(main.welds[k].t)):
+		return
+	var runs: Array = main.frame.get("drive", [])
+	for i in range(runs.size() - 1, -1, -1):
+		if i < main.frame.drive.size() and FrameRig.engine_at([main.welds[k]], main.frame.drive[i].pts[0]) == 0:
+			_remove_run(i)
+
 # ---------------- driveline ----------------
 ## the Driveline tool's next click at `at`: {at, wheel (weld index or -1), why, label, cost}
 func _drv_ghost(at: Vector2) -> Dictionary:
@@ -731,6 +861,16 @@ func _draw() -> void:
 			draw_circle(susp_piv, 0.06, AMBER)
 			draw_line(g.low, g.at, col, 0.09)
 		draw_circle(g.at, 0.05, col)
+	if tool == "mount" and mount_t != "":
+		var g := _mount_ghost(_local_mouse())
+		var wd: Dictionary = g.weld
+		var sz: Vector2 = Parts.weld_size(mount_t) * Parts.PG
+		draw_set_transform(Vector2(st.get("pos", Vector2.ZERO)) + Parts.mount_center(wd).rotated(float(st.get("angle", 0.0))), float(st.get("angle", 0.0)) + deg_to_rad(mount_a), Vector2.ONE)
+		var col: Color = OK_COL if String(g.why) == "" else BAD
+		draw_rect(Rect2(-sz * 0.5, sz), Color(col, 0.25))
+		draw_rect(Rect2(-sz * 0.5, sz), col, false, 0.04)
+		draw_line(Vector2(0, 0), Vector2(sz.x * (-0.5 if mount_flip else 0.5), 0), col, 0.03)
+		draw_set_transform(Vector2(st.get("pos", Vector2.ZERO)), float(st.get("angle", 0.0)), Vector2.ONE)
 	if tool == "drive":
 		var ds: Dictionary = FrameRig.drive_state(f, main.welds)
 		for k in FrameRig.engines_in(main.welds):
@@ -784,6 +924,7 @@ func _build_panel() -> void:
 	top.add_child(l)
 	for t in [["frame", "Frame", "Click points, tubes run between them"], ["wheels", "Wheels", "Put wheels on anywhere: each needs suspension to hold on"],
 			["susp", "Suspension", "Click a wheel, then where its arm pivots on a tube, then where its coilover mounts on a tube"],
+			["mount", "Mount", "Engines, lights, seats and anything from the parts inventory go on anywhere against a tube, at any angle"],
 			["drive", "Driveline", "Click the engine, click to bend the shaft, click a wheel to finish. The engine drives once every wheel is reached"], ["paint", "Paint", "The frame's colour"]]:
 		var tid: String = t[0]
 		var b := _btn(t[1], t[2], func(): tool = tid; sel = -1; _susp_reset(); drv = [], true)
@@ -819,6 +960,16 @@ func _build_panel() -> void:
 		var b := _btn(cd.name, "%s\nTravel %.2f m up, %.2f m down · costs %s plus its arm in mild tube" % [cd.desc, float(cd.up), float(cd.dn), _cost_str(cd.cost)] + ("" if String(cd.unlock) == "" else "\nResearch: " + String(main.research.node(String(cd.unlock)).get("name", cd.unlock))), func(): coil = cid, true)
 		_coil_btns[c] = b
 		_coil_row.add_child(b)
+	_mount_row = VBoxContainer.new()
+	v.add_child(_mount_row)
+	var cats := HBoxContainer.new()
+	_mount_row.add_child(cats)
+	for c in [["engines", "Engines"], ["lights", "Lights"], ["controls", "Seats & controls"], ["stock", "Parts inventory"]]:
+		var cid: String = c[0]
+		cats.add_child(_btn(c[1], "", func(): mount_cat = cid; _mount_key = ""))
+	_mount_items = HFlowContainer.new()
+	_mount_items.custom_minimum_size = Vector2(760, 0)
+	_mount_row.add_child(_mount_items)
 	_paint_row = HBoxContainer.new()
 	v.add_child(_paint_row)
 	for pc in FrameRig.PAINTS:

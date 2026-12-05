@@ -46,6 +46,13 @@ const SHOCK_MIN := 0.3    # m: shortest and longest coilover
 const SHOCK_MAX := 1.7
 const MOUNT_R := 0.16     # m: a pivot or shock mount must sit this close to a tube (it goes on the tube)
 
+## the engines the tube builder offers (the engine upgrade set), weakest to strongest; each drives through the driveline
+const ENGINES := ["eng_slant6_37", "eng_i6_49", "eng_sbv8_57", "eng_ls3_62", "eng_bbv8_74", "eng_blown_bbv8_74"]
+## the lights it offers (the lights upgrade set)
+const LIGHTS := ["light_pod", "light_fog", "light_headlights", "light_bar_s", "light_bar_l", "pp_searchlight"]
+## seats and controls
+const CONTROLS := ["pp_seat_driver", "pp_seat_open", "pp_ctl_wheel_column"]
+
 ## the wheels the tube builder offers (the wheel upgrade set), small to big
 const WHEELS := ["pp_wheel_small", "pp_wheel_knobby", "pp_wheel_offroad", "pp_wheel_mud", "pp_wheel_lugs", "pp_wheel_monster"]
 

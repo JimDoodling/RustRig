@@ -158,6 +158,27 @@ func _process(_d: float) -> bool:
 		for e in main._sim_parts():
 			if float(e.get("wheel_r", 0.0)) > 0.0 and not e.get("nodrive", true): fsim = true
 		_check(fsim, "the sim's wheels take the drive")
+		# mounting: anywhere against a tube, at any angle, nowhere in the open
+		fb.tool = "mount"
+		main.dev_free_build = true
+		fb.mount_t = "light_bar_s"
+		fb.mount_a = 30.0
+		var n1: int = main.welds.size()
+		_click(Vector2(0.3, 1.85))   # on the roof tube
+		_check(main.welds.size() == n1 + 1 and absf(float(main.welds[-1].a) - 30.0) < 0.01, "a light bar mounts on the roof at 30 degrees, off any grid")
+		_click(Vector2(0.3, 4.5))
+		_check(main.welds.size() == n1 + 1, "nothing mounts out in the open")
+		_click(Vector2(-1.15, 0.45), MOUSE_BUTTON_RIGHT)
+		_check(FrameRig.engines_in(main.welds).is_empty() and main.frame.drive.is_empty(), "taking the engine off takes its driveline with it")
+		fb.mount_t = "eng_sbv8_57"
+		fb.mount_a = 0.0
+		_click(Vector2(-1.15, 0.2))
+		_check(FrameRig.engines_in(main.welds).size() == 1 and not main.tube_drive_ok(), "a new engine goes on, and waits for its driveline")
+		fb.tool = "drive"
+		_click(Vector2(-1.15, 0.2)); _click(Vector2(-1.15, -0.3)); _click(Vector2(-1.6, -0.6))
+		_click(Vector2(-1.15, -0.3)); _click(Vector2(0.95, -0.32)); _click(Vector2(1.95, -0.6))
+		_check(main.tube_drive_ok(), "its driveline drawn back to both wheels, it drives")
+		main.dev_free_build = false
 		main._key_event(KEY_B)
 		_check(main.mode == "drive" and main._welds_attached().size() == main.welds.size(), "every crawler part holds on the tubes (%d/%d)" % [main._welds_attached().size(), main.welds.size()])
 		x0 = float(main.sim.vehicle_state().pos.x)
