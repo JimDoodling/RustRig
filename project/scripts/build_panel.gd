@@ -126,7 +126,7 @@ func _default_h() -> float:
 	return tile_y + (TILE_H if big else 2.0 * TILE_H + TILE_GAP) + DETAIL_H
 
 func _process(_dt: float) -> void:
-	visible = main != null and main.mode == "build"
+	visible = main != null and main.mode == "build" and not main.frame_builder_on   # the tube builder has its own panel
 	if not visible:
 		thumbs.thumbs = []
 		_drag = ""
@@ -207,7 +207,8 @@ func _layout() -> Array:
 	_search_r = Rect2(10, y, SEARCH_W, TAB_H)
 	var size_btn := [Rect2(16.0 + SEARCH_W, y, 92, TAB_H), "Icons: big" if big else "Icons: small", "icons"]
 	var ready_btn := [Rect2(114.0 + SEARCH_W, y, 120, TAB_H), "Only buildable", "ready"]
-	if 16.0 + SEARCH_W + 300.0 + group > pw - 10.0:
+	var tube_btn := [Rect2(240.0 + SEARCH_W, y, 112, TAB_H), "Tube builder", "tubes"]
+	if 16.0 + SEARCH_W + 420.0 + group > pw - 10.0:
 		y += TAB_H + 4.0
 	var bx := pw - 10.0 - group + 258.0
 	var btns := [[Rect2(bx - 172.0, y, 80, TAB_H), "Rebuild", "rebuild"], [Rect2(bx - 86.0, y, 80, TAB_H), "Presets", "presets"], [Rect2(bx, y, 84, TAB_H), "Strip rig", "strip"]]
@@ -216,6 +217,7 @@ func _layout() -> Array:
 		[Rect2(bx + 132, y, 84, TAB_H), ("Layer: %s" % Parts.LAYERS[main.weld_layer]) if weld_tab else "Move site", "layer" if weld_tab else "move_cab"], [Rect2(bx + 226, y, rw, TAB_H), rot_label, "rotate"]]
 	btns.append(size_btn)
 	btns.append(ready_btn)
+	btns.append(tube_btn)
 	# the Painted tab gets a row of sub-group chips (All, Bodies, Wheels ...) under the tabs
 	var chips := []
 	if not main.build_all and Parts.CATEGORIES[main.build_cat] == "painted":
@@ -361,6 +363,8 @@ func _click(at: Vector2) -> void:
 					main._key_event(KEY_R)
 				"strip":
 					main.strip_rig()
+				"tubes":
+					main.set_frame_builder(true)
 				"rebuild":
 					main.rebuild_last()
 				"presets":
@@ -417,7 +421,7 @@ func _draw() -> void:
 		draw_string(font, r.position + Vector2(10, 18), tb[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, AMBER if on else TEXT)
 		_tabs.append([r, tb[1]])
 	_buttons = []
-	var ons := {"rig": main.build_target == "rig", "ground": main.build_target == "ground", "move_cab": main.site_pick, "rotate": false, "strip": false, "rebuild": false, "presets": main.preset_picker.visible, "layer": main.weld_layer != 1, "icons": false, "ready": main.build_ready}
+	var ons := {"rig": main.build_target == "rig", "ground": main.build_target == "ground", "move_cab": main.site_pick, "rotate": false, "strip": false, "rebuild": false, "presets": main.preset_picker.visible, "layer": main.weld_layer != 1, "icons": false, "ready": main.build_ready, "tubes": false}
 	for bt in lay[1]:
 		_button(bt[0], bt[1], bt[2], ons[bt[2]])
 	_groups = []

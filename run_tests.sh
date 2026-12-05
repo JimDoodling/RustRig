@@ -25,6 +25,7 @@ SUITES=(
   "goalcheck|-s tests/goalcheck.gd"
   "mapcheck|-s tests/mapcheck.gd"
   "turncheck|-s tests/turncheck.gd"
+  "framecheck|-s tests/framecheck.gd"
   "loosecheck|-s tests/loosecheck.gd"
   "handcheck|-s tests/handcheck.gd"
   "derelictcheck|-s tests/derelictcheck.gd"

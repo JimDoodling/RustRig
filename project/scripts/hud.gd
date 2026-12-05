@@ -316,6 +316,11 @@ func _hull(parts: Array) -> int:
 			continue
 		full += d.hp
 		have += maxf(0.0, p.get("hp_left", d.hp))
+	var f: Dictionary = main_ref.frame if main_ref != null else {}
+	for tb in f.get("tubes", []):   # the tube frame (FrameRig)
+		var thp: float = FrameRig.tube_len(f, tb) * float(FrameRig.tube_def(String(tb.m)).hp_m)
+		full += thp
+		have += maxf(0.0, float(tb.get("hp_left", thp)))
 	return int(100.0 * have / maxf(full, 1.0))
 
 ## the icon and bar for a status line, from what it says
