@@ -24,6 +24,10 @@ struct PartRec {
 	float tread[6] = {1, 1, 1, 1, 1, 1}, kinetic = .85f, sink_res = .4f;   // tyre: grip on hard, dirt, sand, mud, snow, ice (x its own grip on dirt), grip left spinning, how it resists digging in
 	float flotation = 1; bool spikes = false; bool nodrive = false;   // soft ground: sink multiplier; spiked tyres bite snow; nodrive: not on the driveline, rolls free
 	float power = 0;                            // engine output, kW (sets the rig's top speed for its weight)
+	// a wheel on a swinging arm (the tube builder's suspension): the arm pivots on the rig at apiv and the coilover runs
+	// from the arm up to stop (rig-local m); arm_up / arm_dn: the wheel's travel up and down (m); coil_k, coil_c: spring
+	// and damper multipliers (the coilover's grade)
+	bool arm = false; b2Vec2 apiv{0, 0}, stop{0, 0}; float arm_up = .32f, arm_dn = .55f, coil_k = 1, coil_c = 1;
 	float leg_len = 0, leg_torque = 0, leg_speed = 0, leg_grip = .9f; // walker hip: leg length below it (m), drive
 	float disp = -1, water_thrust = 0, rudder = 0; bool shaft = false, ballast = false; // water: displacement kg (-1 = from its area), drive thrust N
 	int body = 0, channel = 0, jchild = -1; godot::String jtype; float jlo = -2, jhi = 2, jspeed = 1, jtorque = 2000, jlen = 5, jk = 10000; b2Vec2 janchor{0, 0};
@@ -35,7 +39,10 @@ struct LegRec { int part; float len; bool hit = false; b2Vec2 ground{0, 0}; floa
 // lurch: time to the next lurch a tyre fighting soft ground may give; slip_peak: how hard it has been spinning lately
 struct WheelRec { b2BodyId body; b2JointId joint; int part; float r; float cool = 0; float pre = 0; float k = 0; float c = 0;
 	float slip = 0, mu = 0;   // slip ratio (wheel surface speed against the ground's, -1..1) and the grip it has (tyre x ground)
-	float sink = 0, r_now = 0, fric_now = -1, ice = 0, press_t = 0, rut = 0, fling = 0, lurch = 0, slip_peak = 0; int ground = 0; b2ShapeId shape = b2_nullShapeId; };   // soft-ground sink, collision radius in use, ice: strain on lake ice under this tyre
+	float sink = 0, r_now = 0, fric_now = -1, ice = 0, press_t = 0, rut = 0, fling = 0, lurch = 0, slip_peak = 0; int ground = 0; b2ShapeId shape = b2_nullShapeId;
+	// on a swinging arm: its body, its pivot joint on the rig, the coilover's mounts (low on the arm, top on the rig,
+	// body-local), its length as built (ride height) and its motion ratio (shock travel per metre of wheel travel)
+	bool has_arm = false; b2BodyId arm = b2_nullBodyId; b2JointId pivot = b2_nullJointId; b2Vec2 low{0, 0}, top{0, 0}; float L0 = 0, mr = 1; };   // soft-ground sink, collision radius in use, ice: strain on lake ice under this tyre
 struct ClodRec { b2BodyId body; int mat; float cells, r, age; uint32_t id; };   // a lump of mud (sand, snow, soil) a spinning tyre threw
 struct PistonRec { b2BodyId body; b2JointId joint; int part; int channel; bool out = false; };
 struct RaiderRec { int id; b2BodyId chassis; b2BodyId wheel[2]; b2JointId joint[2]; float drive = 0; float size = 1; float press_t[2] = {0, 0}, fling[2] = {0, 0}; };

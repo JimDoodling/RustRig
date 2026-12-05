@@ -167,6 +167,11 @@ void IronSim::build_vehicle(Array parts, Vector2 pos, float angle) {
 		r.disp = (float)p.get("disp", -1.0); r.water_thrust = (float)p.get("water_thrust", 0.0); r.shaft = (bool)p.get("shaft", false); r.rudder = (float)p.get("rudder", 0.0); r.ballast = (bool)p.get("ballast", false);
 		r.jlen = (float)p.get("jlen", 5.0); r.jk = (float)p.get("jk", 10000.0); Vector2 ja = p.get("janchor", Vector2(r.lx, r.ly)); r.janchor = {ja.x, ja.y};
 		r.power = (float)p.get("power", 0.0);
+		r.arm = (bool)p.get("arm", false);
+		if (r.arm) {
+			r.apiv = {(float)p.get("apx", r.lx), (float)p.get("apy", r.ly + .5f)}; r.stop = {(float)p.get("stx", r.lx), (float)p.get("sty", r.ly + .5f)};
+			r.arm_up = (float)p.get("arm_up", .32); r.arm_dn = (float)p.get("arm_dn", .55); r.coil_k = (float)p.get("coil_k", 1.0); r.coil_c = (float)p.get("coil_c", 1.0);
+		}
 		parts_.push_back(r); torque_ += r.torque; power_ += r.power; parts_mass_ += r.mass;
 	}
 	b2BodyDef bd = b2DefaultBodyDef(); bd.type = b2_dynamicBody; bd.position = {pos.x, pos.y}; bd.rotation = b2MakeRot(angle);
@@ -206,14 +211,42 @@ void IronSim::build_vehicle(Array parts, Vector2 pos, float angle) {
 		b2ShapeDef ws = b2DefaultShapeDef(); ws.density = p.mass / ((float)M_PI * p.wheel_r * p.wheel_r); ws.material.friction = p.grip * TUNE_GRIP; ws.material.restitution = .05f;
 		ws.filter.groupIndex = -1; ws.filter.categoryBits = CAT_VEHICLE; ws.enableHitEvents = true; ws.userData = (void *)(intptr_t)(i + 1);
 		b2Circle circ{{0, 0}, p.wheel_r}; b2ShapeId wshape = b2CreateCircleShape(wb, &ws, &circ);
+		// a wheel on a swinging arm: the arm is its own body, pinned to the rig at its pivot; the wheel turns on the arm's
+		// end (held there: the arm is what moves) and the coilover is a force between the arm and the rig (vehicle_substep)
+		b2BodyId arm_body = b2_nullBodyId; b2JointId pivot = b2_nullJointId; b2Vec2 low = {0, 0}; float L0 = 0, mr = 1;
+		if (p.arm) {
+			b2BodyDef ad = bd; ad.angularDamping = .3f;   // made where the rig is, turned as it is: arm-local = rig-local
+			arm_body = b2CreateBody(world_, &ad);
+			b2Vec2 av = b2Sub(local, p.apiv); float alen = std::max(.05f, b2Length(av));
+			b2ShapeDef as = sd; b2Polygon ap = b2MakeOffsetBox(alen * .5f, .055f, b2Lerp(p.apiv, local, .5f), b2MakeRot(std::atan2(av.y, av.x)));
+			as.density = 28.f / (alen * .11f); as.userData = (void *)(intptr_t)(i + 1); as.material.friction = .6f; as.isSensor = false;
+			b2CreatePolygonShape(arm_body, &as, &ap);
+			bodies_.push_back(arm_body);
+			// bump stops: the wheel's travel up and down, as an angle about the pivot (wheel up turns an arm that
+			// reaches forward (+x) anticlockwise)
+			float lever = std::max(.2f, std::fabs(local.x - p.apiv.x)), up = p.arm_up / lever, dn = p.arm_dn / lever;
+			b2RevoluteJointDef rj = b2DefaultRevoluteJointDef();
+			rj.base.bodyIdA = host; rj.base.bodyIdB = arm_body; rj.base.localFrameA.p = p.apiv; rj.base.localFrameB.p = p.apiv;
+			rj.enableLimit = true; if (local.x >= p.apiv.x) { rj.lowerAngle = -dn; rj.upperAngle = up; } else { rj.lowerAngle = -up; rj.upperAngle = dn; }
+			pivot = b2CreateRevoluteJoint(world_, &rj);
+			// the coilover's low mount: the point on the arm nearest its top mount, kept between a third of the way
+			// out and the hub
+			float t = clampf_(b2Dot(b2Sub(p.stop, p.apiv), av) / (alen * alen), .35f, .95f);
+			low = b2Add(p.apiv, b2MulSV(t, av));
+			b2Vec2 sv = b2Sub(p.stop, low); L0 = std::max(.05f, b2Length(sv)); b2Vec2 u = b2MulSV(1.f / L0, sv);
+			b2Vec2 rl = b2Sub(low, p.apiv);
+			mr = clampf_(std::fabs(rl.x * u.y - rl.y * u.x) / lever, .15f, 2.f);   // shock travel per metre of wheel travel
+			host = arm_body;
+		}
 		b2WheelJointDef jd = b2DefaultWheelJointDef();
 		jd.base.bodyIdA = host; jd.base.bodyIdB = wb;
 		jd.base.localFrameA.p = local; jd.base.localFrameA.q = b2MakeRot((float)M_PI / 2); // slide axis = chassis up
 		jd.base.localFrameB.p = {0, 0}; jd.base.localFrameB.q = b2MakeRot((float)M_PI / 2);
 		jd.enableSpring = true; jd.hertz = 3; jd.dampingRatio = .6f; jd.enableMotor = true; jd.maxMotorTorque = 20; jd.motorSpeed = 0;
-		jd.enableLimit = true; jd.lowerTranslation = SUSP_LOWER; jd.upperTranslation = SUSP_UPPER;
+		jd.enableLimit = true; jd.lowerTranslation = p.arm ? -.002f : SUSP_LOWER; jd.upperTranslation = p.arm ? .002f : SUSP_UPPER;
 		wheels_.push_back({wb, b2CreateWheelJoint(world_, &jd), (int)i, p.wheel_r});
 		wheels_.back().shape = wshape; wheels_.back().r_now = p.wheel_r;
+		if (p.arm) { auto &wr = wheels_.back(); wr.has_arm = true; wr.arm = arm_body; wr.pivot = pivot; wr.low = low; wr.top = p.stop; wr.L0 = L0; wr.mr = mr; }
 	}
 	int channel = 0;
 	for (size_t i = 0; i < parts_.size(); i++) {
@@ -594,14 +627,14 @@ void IronSim::tune_springs() {
 	const size_t n = wheels_.size();
 	std::vector<float> shares(n, cm / n);
 	float xc = b2Body_GetLocalCenter(chassis_).x, xm = 0, ss = 0; int on = 0;
-	for (auto &w : wheels_) if (B2_ID_EQUALS(b2Joint_GetBodyA(w.joint), chassis_)) { xm += parts_[w.part].lx; on++; }
+	for (auto &w : wheels_) if (w.has_arm || B2_ID_EQUALS(b2Joint_GetBodyA(w.joint), chassis_)) { xm += parts_[w.part].lx; on++; }
 	if (on >= 2) {
 		xm /= on;
-		for (auto &w : wheels_) if (B2_ID_EQUALS(b2Joint_GetBodyA(w.joint), chassis_)) { float d = parts_[w.part].lx - xm; ss += d * d; }
+		for (auto &w : wheels_) if (w.has_arm || B2_ID_EQUALS(b2Joint_GetBodyA(w.joint), chassis_)) { float d = parts_[w.part].lx - xm; ss += d * d; }
 		if (ss > 1e-3f) {
 			float base = cm / n, a = cm * (xc - xm) / ss, sum = 0;
 			for (size_t i = 0; i < n; i++) {
-				if (B2_ID_EQUALS(b2Joint_GetBodyA(wheels_[i].joint), chassis_))
+				if (wheels_[i].has_arm || B2_ID_EQUALS(b2Joint_GetBodyA(wheels_[i].joint), chassis_))
 					shares[i] = clampf_(base + a * (parts_[wheels_[i].part].lx - xm) * ((float)on / n), base * .5f, base * 1.8f);
 				sum += shares[i];
 			}
@@ -616,6 +649,7 @@ void IronSim::tune_springs() {
 		w.pre = share;
 		w.k = om * om * share * RIG_STIFF;
 		w.c = (2.f * SUSP_ZETA * std::sqrt(w.k * share) + 2.f * .5f * std::sqrt(w.k * me)) * RIG_DAMP;   // body motion + wheel hop
+		if (w.has_arm) { w.k *= parts_[w.part].coil_k; w.c *= parts_[w.part].coil_c; }   // the coilover's grade
 	}
 }
 
@@ -663,7 +697,7 @@ void IronSim::set_tuning(Dictionary t) {
 	for (auto &e : DRV_TUNE) *e.v = (float)t.get(e.k, *e.v);
 	b2World_SetGravity(world_, {0, -TUNE_GRAVITY});
 	for (auto &w : wheels_) {
-		b2WheelJoint_SetLimits(w.joint, SUSP_LOWER, SUSP_UPPER);
+		if (!w.has_arm) b2WheelJoint_SetLimits(w.joint, SUSP_LOWER, SUSP_UPPER);
 		b2ShapeId sh[4]; int n = b2Body_GetShapes(w.body, sh, 4);
 		for (int k = 0; k < n; k++) b2Shape_SetFriction(sh[k], b2Shape_GetFriction(sh[k]) / g0 * TUNE_GRIP);
 		b2Body_SetAwake(w.body, true);
@@ -1015,8 +1049,27 @@ void IronSim::vehicle_substep(float dt) {
 				b2Body_ApplyForceToCenter(w.body, {-wv.x * k * (mass / n) * (.35f + (w.ground == TAR ? w.sink / .12f : w.sink / .4f) + w.rut / 1.2f), 0.f}, true);
 			}
 		}
+		// a swinging arm's coilover: the same spring and damper, worked out as the wheel feels them (wheel travel up from
+		// ride height, its speed), pushing the shock's two mounts apart along the shock by the motion ratio
+		if (w.pre > 0 && w.has_arm) {
+			b2BodyId host = b2Joint_GetBodyA(w.pivot);
+			b2Vec2 T = b2Body_GetWorldPoint(host, w.top), Lw = b2Body_GetWorldPoint(w.arm, w.low), d = b2Sub(T, Lw);
+			float L = b2Length(d);
+			if (L > 1e-4f) {
+				b2Vec2 u = b2MulSV(1.f / L, d);
+				float Ld = b2Dot(b2Sub(b2Body_GetWorldPointVelocity(host, T), b2Body_GetWorldPointVelocity(w.arm, Lw)), u);
+				float x = (w.L0 - L) / w.mr + SUSP_RIDE, vx = -Ld / w.mr;
+				float load = w.pre * TUNE_GRAVITY, A = SUSP_RISE * w.k / std::max(1.f, load * (1.f - SUSP_PRELOAD));
+				float Fs = load * (SUSP_PRELOAD + (1.f - SUSP_PRELOAD) * std::exp(clampf_(A * (x - (SUSP_RIDE - RIG_LIFT)), -30.f, 5.f)));
+				float c_raw = w.c * (vx < 0 ? .25f : SUSP_BUMP);
+				float c_eff = c_raw / std::max(1.f, c_raw * dt / std::max(1.f, b2Body_GetMass(w.body) + b2Body_GetMass(w.arm)));
+				float F = clampf_(Fs + c_eff * vx, -load * 2.f, load * 40.f) / w.mr;
+				b2Body_ApplyForce(host, b2MulSV(F, u), T, true);
+				b2Body_ApplyForce(w.arm, b2MulSV(-F, u), Lw, true);
+			}
+		}
 		// coil-over: spring (rising rate, preloaded) and damper between the wheel and its host, along the strut
-		if (w.pre > 0) {
+		else if (w.pre > 0) {
 			const PartRec &wp0 = parts_[w.part];
 			b2BodyId host = b2Joint_GetBodyA(w.joint);
 			b2Vec2 hup = b2RotateVector(b2Body_GetRotation(host), {0, 1}), wpos = b2Body_GetPosition(w.body);

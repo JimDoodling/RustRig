@@ -25,6 +25,72 @@ const MAX_TUBE := 4.5     # m: the longest single length
 const NODE_R := 0.11      # m: how close a click must be to grab a point
 const SIM_HH := 0.07      # m: half the thickness of a tube's collision bar (thinner bars can slip through the ground)
 
+## coilovers, worst to best (the suspension upgrade set): the wheel's travel up and down (m), spring and damper
+## multipliers, what one costs (the arm is cut from mild tube on top) and its research
+const COILS := {
+	"spring": {"name": "Scrap Coil Spring", "up": 0.25, "dn": 0.35, "k": 1.1, "c": 0.7, "cost": {"scrap_metal": 4, "bolts": 2}, "unlock": "",
+		"col": "8a4a2a", "desc": "A truck's coil spring and a tired damper: short travel, bouncy"},
+	"coil": {"name": "Coilover", "up": 0.32, "dn": 0.55, "k": 1.0, "c": 1.0, "cost": {"iron_rod": 2, "bolts": 4}, "unlock": "",
+		"col": "d9a321", "desc": "A proper coil-over-shock with an adjustable collar"},
+	"reservoir": {"name": "Remote-Reservoir Coilover", "up": 0.42, "dn": 0.7, "k": 0.95, "c": 1.15, "cost": {"steel_pipe": 2, "bolts": 4}, "unlock": "steel_construction",
+		"col": "c23b22", "desc": "A piggyback reservoir keeps the oil cool: more travel, steady damping"},
+	"air": {"name": "Air Shock", "up": 0.5, "dn": 0.85, "k": 0.85, "c": 1.2, "cost": {"steel_pipe": 2, "alloy_plate": 1}, "unlock": "alloy_construction",
+		"col": "2c5fa8", "desc": "Nitrogen-charged: soft on the bumps, stiffens as it compresses"},
+	"bypass": {"name": "Long-Travel Bypass Shock", "up": 0.6, "dn": 1.0, "k": 0.9, "c": 1.35, "cost": {"steel_pipe": 2, "titanium_plate": 1}, "unlock": "titanium_process",
+		"col": "e0a526", "desc": "External bypass tubes tune every inch of travel: a trophy truck's suspension"},
+}
+const COIL_ORDER := ["spring", "coil", "reservoir", "air", "bypass"]
+const ARM_MIN := 0.4      # m: shortest arm, pivot to hub
+const ARM_MAX := 3.2
+const SHOCK_MIN := 0.3    # m: shortest and longest coilover
+const SHOCK_MAX := 1.7
+const MOUNT_R := 0.16     # m: a pivot or shock mount must sit this close to a tube (it goes on the tube)
+
+## the wheels the tube builder offers (the wheel upgrade set), small to big
+const WHEELS := ["pp_wheel_small", "pp_wheel_knobby", "pp_wheel_offroad", "pp_wheel_mud", "pp_wheel_lugs", "pp_wheel_monster"]
+
+static func coil_def(c: String) -> Dictionary:
+	return COILS.get(c, COILS["coil"])
+
+## a wheel weld hung on a swinging arm (it has its suspension)
+static func has_arm(wd: Dictionary) -> bool:
+	return wd.has("arm") and wd.has("shock")
+
+## what a wheel's suspension costs: its coilover, and its arm cut from mild tube
+static func susp_cost(c: String, arm_len: float) -> Dictionary:
+	var out: Dictionary = coil_def(c).cost.duplicate()
+	var a := tube_cost("mild", arm_len)
+	for k in a:
+		out[k] = int(out.get(k, 0)) + int(a[k])
+	return out
+
+static func wheel_susp_cost(wd: Dictionary) -> Dictionary:
+	if not has_arm(wd):
+		return {}
+	return susp_cost(String(wd.get("coil", "coil")), Vector2(wd.arm).distance_to(Parts.mount_center(wd)))
+
+## the coilover's low mount on the arm as built (rig-local m): the point on the arm nearest its top mount, between a
+## third of the way out and the hub (as the sim has it)
+static func shock_low(pivot: Vector2, hub: Vector2, top: Vector2) -> Vector2:
+	var av := hub - pivot
+	var t := clampf((top - pivot).dot(av) / maxf(av.length_squared(), 0.0025), 0.35, 0.95)
+	return pivot + av * t
+
+## the sim keys for a wheel on its arm
+static func arm_sim(wd: Dictionary) -> Dictionary:
+	var cd := coil_def(String(wd.get("coil", "coil")))
+	var a: Vector2 = wd.arm
+	var t: Vector2 = wd.shock
+	return {"arm": true, "apx": a.x, "apy": a.y, "stx": t.x, "sty": t.y, "arm_up": cd.up, "arm_dn": cd.dn, "coil_k": cd.k, "coil_c": cd.c}
+
+## the point on the nearest tube to p, if one is within r: [point, true], else [p, false]
+static func on_tube(f: Dictionary, p: Vector2, r := MOUNT_R) -> Array:
+	var nt := nearest_tube(f, p)
+	if int(nt[1]) < 0 or float(nt[0]) > r:
+		return [p, false]
+	var e := ends(f, f.tubes[int(nt[1])])
+	return [Geometry2D.get_closest_point_to_segment(p, e[0], e[1]), true]
+
 ## the frame's paint (the colour upgrade set): id -> [name, colour]; "" = bare metal (each tube shows its material)
 const PAINTS := [
 	["", "Bare metal"], ["c23b22", "Rescue red"], ["e0a526", "Hazard yellow"], ["2f6d3a", "Army green"],
@@ -209,8 +275,8 @@ const CRAWLER_TUBES := [
 ## rig-local metres: where the template's parts go (welds are in cells: x / PG)
 const CRAWLER_SEAT := {"t": "pp_seat_driver", "x": 0, "y": 0, "rot": 0}
 const CRAWLER_WELDS := [
-	{"t": "pp_wheel_offroad", "at": Vector2(-1.6, -0.6), "layer": 1},
-	{"t": "pp_wheel_offroad", "at": Vector2(1.95, -0.6), "layer": 1},
+	{"t": "pp_wheel_offroad", "at": Vector2(-1.6, -0.6), "layer": 1, "arm": Vector2(-0.55, -0.45), "shock": Vector2(-1.85, 0.65)},
+	{"t": "pp_wheel_offroad", "at": Vector2(1.95, -0.6), "layer": 1, "arm": Vector2(0.95, -0.45), "shock": Vector2(2.1, 0.6)},
 	{"t": "eng_sbv8_57", "at": Vector2(-1.15, 0.2), "layer": 0},
 	{"t": "light_pod", "at": Vector2(2.3, 0.75), "layer": 1},
 	{"t": "light_pod", "at": Vector2(1.15, 1.9), "layer": 1},
@@ -231,4 +297,18 @@ static func crawler_weld_rows() -> Array:
 	for w in CRAWLER_WELDS:
 		var at: Vector2 = w.at
 		out.append({"t": w.t, "x": snappedf(at.x / Parts.PG, 0.01), "y": snappedf(at.y / Parts.PG, 0.01), "a": 0.0, "flip": false, "layer": w.layer, "drive": true})
+		if w.has("arm"):
+			out[-1]["arm"] = w.arm
+			out[-1]["shock"] = w.shock
+			out[-1]["coil"] = "coil"
+	return out
+
+## what the template's suspension costs, on top of its parts and frame
+static func crawler_susp_cost() -> Dictionary:
+	var out := {}
+	for w in CRAWLER_WELDS:
+		if w.has("arm"):
+			var c := susp_cost("coil", Vector2(w.arm).distance_to(w.at))
+			for k in c:
+				out[k] = int(out.get(k, 0)) + int(c[k])
 	return out
