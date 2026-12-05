@@ -24,17 +24,29 @@ func _process(_d: float) -> bool:
 	if f == 60:
 		# a run in progress: from the roof's front corner toward the nose
 		var st: Dictionary = main.sim.vehicle_state()
-		main.frame_builder.sel = 6
-		main.mouse_override = Vector2(st.pos) + Vector2(2.9, 1.0).rotated(float(st.angle))
+		if "--susp" in OS.get_cmdline_user_args():
+			main.frame_builder.tool = "susp"
+			for k in main.welds.size():
+				if Parts.def(String(main.welds[k].t)).role == "wheel":
+					main.frame_builder.susp_w = k
+					break
+			main.frame_builder.susp_piv = Vector2(-0.55, -0.45)
+			main.mouse_override = Vector2(st.pos) + Vector2(-1.2, 1.1).rotated(float(st.angle))
+		else:
+			main.frame_builder.sel = 6
+			main.mouse_override = Vector2(st.pos) + Vector2(2.9, 1.0).rotated(float(st.angle))
 	if f == 90:
 		main.get_viewport().get_texture().get_image().save_png(out + "_build.png")
 		main.mouse_override = null
 		main.frame_builder.sel = -1
+		main.frame_builder._susp_reset()
 		main._key_event(KEY_B)
 		print("held welds ", main._welds_attached().size(), " / ", main.welds.size(), " mode ", main.mode)
 	if f == 110:
 		var ev := InputEventKey.new(); ev.keycode = KEY_D; ev.physical_keycode = KEY_D; ev.pressed = true
 		Input.parse_input_event(ev)
+	if f == 250:
+		main.get_viewport().get_texture().get_image().save_png(out + "_drive1.png")
 	if f == 400:
 		var st: Dictionary = main.sim.vehicle_state()
 		print("drive pos ", st.pos, " angle ", st.angle, " welds ", main.welds.size())

@@ -11,7 +11,11 @@ extends Node2D
 ## material. A child of the VehicleView: it draws in rig-local metres (y up) over the rig.
 
 var main = null
-var tool := "frame"        # frame | paint
+var tool := "frame"        # frame | wheels | susp | paint
+var wheel_t := "pp_wheel_offroad"   # the wheel the Wheels tool puts on
+var coil := "coil"         # the coilover the Suspension tool fits
+var susp_w := -1           # Suspension tool: the wheel being hung (weld index), -1 none
+var susp_piv = null        # its arm's pivot once clicked (rig-local m), else null
 var mat := "mild"          # the tube material new tubes are cut from
 var sel := -1              # the point the current run carries on from (-1: none)
 var _press := Vector2.INF  # where a left press on a point started (rig-local m), to tell a click from a drag
@@ -24,6 +28,10 @@ var _info: Label
 var _tip: Label
 var _mat_row: HBoxContainer
 var _paint_row: HBoxContainer
+var _wheel_row: HBoxContainer
+var _coil_row: HBoxContainer
+var _wheel_btns := {}
+var _coil_btns := {}
 var _tool_btns := {}
 var _mat_btns := {}
 var view: FrameView
@@ -46,6 +54,7 @@ func opened(on: bool) -> void:
 	sel = -1
 	_dragging = false
 	_press_node = -1
+	_susp_reset()
 	if on:
 		if _panel == null:
 			_build_panel()
@@ -55,6 +64,10 @@ func opened(on: bool) -> void:
 	if _panel != null:
 		_panel.visible = on
 		_tip.visible = false
+
+## the top of the builder's panel on screen (px), 0 when it isn't showing: the camera centres the rig above it
+func panel_top() -> float:
+	return _panel.position.y if _panel != null and _panel.visible else 0.0
 
 func _unlocked(m: String) -> bool:
 	var u := String(FrameRig.tube_def(m).unlock)
@@ -93,9 +106,22 @@ func _process(_dt: float) -> void:
 		queue_redraw()
 		return
 	var vp: Vector2 = get_viewport().get_visible_rect().size
+	_panel.reset_size()   # shrink to the rows showing
 	_panel.position = Vector2(floor((vp.x - _panel.size.x) / 2.0), vp.y - Toolbar.H - _panel.size.y - 30.0)
 	_mat_row.visible = tool == "frame"
 	_paint_row.visible = tool == "paint"
+	_wheel_row.visible = tool == "wheels"
+	_coil_row.visible = tool == "susp"
+	for t in _wheel_btns:
+		var b: Button = _wheel_btns[t]
+		b.button_pressed = t == wheel_t
+		b.disabled = _wheel_why(t) != ""
+	for c in _coil_btns:
+		var b: Button = _coil_btns[c]
+		b.button_pressed = c == coil
+		b.disabled = not _coil_unlocked(c)
+	if susp_w >= main.welds.size():
+		_susp_reset()
 	for k in _tool_btns:
 		_tool_btns[k].button_pressed = k == tool
 	for m in _mat_btns:
@@ -116,6 +142,13 @@ func _info_text(at: Vector2) -> String:
 	for k in td.cost:
 		per.append("%d %s" % [int(td.cost[k]), Catalog.item_name(k)])
 	s += "   ·   %s: %s per metre, %.1f kg/m" % [td.name, ", ".join(per), float(td.kg_m)]
+	var bare := _bare_wheels()
+	if bare > 0:
+		s += "\n%d wheel%s on no suspension: %s off when you drive. Hang %s on the frame with the Suspension tool" % [bare, "s" if bare > 1 else "", "they fall" if bare > 1 else "it falls", "them" if bare > 1 else "it"]
+	if tool == "wheels":
+		s += "\nClick to put the wheel on, anywhere · right click a wheel takes it off · then hang it on the frame with Suspension"
+	elif tool == "susp":
+		s += "\n" + ["Click a wheel", "Click a tube where the wheel's arm pivots", "Click a tube where the coilover's top mounts"][_susp_step()] + " · right click cancels, or takes a wheel's suspension off"
 	if tool == "frame":
 		s += "\n" + ("Click to run the tube on · click a point to join it · right click or Esc ends the run" if sel >= 0 else
 			"Click anywhere to start a tube · drag a point to move it · right click takes a tube or point off · Ctrl+click re-tubes")
@@ -123,6 +156,13 @@ func _info_text(at: Vector2) -> String:
 
 func _update_tip(at: Vector2) -> void:
 	_tip.visible = false
+	if tool == "susp" and susp_w >= 0:
+		var g := _susp_ghost(at)
+		_tip.text = String(g.label)
+		_tip.add_theme_color_override("font_color", BAD if String(g.why) != "" else OK_COL)
+		_tip.position = main.world_to_screen(main.mouse_world()) + Vector2(18, 10)
+		_tip.visible = true
+		return
 	if tool != "frame" or sel < 0 or _dragging or sel >= main.frame.nodes.size():
 		return
 	var to := _snap_target(at)
@@ -164,7 +204,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not active():
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
-		if sel >= 0:
+		if susp_w >= 0:
+			_susp_reset()
+			get_viewport().set_input_as_handled()
+		elif sel >= 0:
 			_end_run()
 			get_viewport().set_input_as_handled()
 		return
@@ -172,6 +215,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_MIDDLE]:
 		return   # zoom and pan stay the camera's
+	if tool in ["wheels", "susp"]:
+		if event is InputEventMouseButton and event.pressed:
+			get_viewport().set_input_as_handled()
+			if tool == "wheels":
+				_wheel_click(_local_mouse(), event.button_index == MOUSE_BUTTON_RIGHT)
+			else:
+				_susp_click(_local_mouse(), event.button_index == MOUSE_BUTTON_RIGHT)
+		elif event is InputEventMouseButton:
+			get_viewport().set_input_as_handled()
+		return
 	if tool != "frame":
 		if event is InputEventMouseButton:
 			get_viewport().set_input_as_handled()   # clicks on the rig don't build parts while the tube builder is open
@@ -367,10 +420,162 @@ func retube_all() -> void:
 	main._rebuild()
 	main.hud.toast("Frame re-tubed in %s" % FrameRig.tube_def(mat).name)
 
+# ---------------- wheels ----------------
+## every wheel on the rig that's free-placed: [weld index, hub (rig-local m), radius]
+func _wheels() -> Array:
+	var out := []
+	for k in main.welds.size():
+		var wd: Dictionary = main.welds[k]
+		if Parts.def(String(wd.t)).get("role", "") == "wheel":
+			out.append([k, Parts.mount_center(wd), float(Parts.def(String(wd.t)).get("wheel_r", 0.4))])
+	return out
+
+func _wheel_at(p: Vector2) -> int:
+	for w in _wheels():
+		if Vector2(w[1]).distance_to(p) <= float(w[2]):
+			return int(w[0])
+	return -1
+
+func _bare_wheels() -> int:
+	if main.frame.tubes.is_empty():
+		return 0
+	return _wheels().filter(func(w): return not FrameRig.has_arm(main.welds[int(w[0])])).size()
+
+## why wheel t can't go on now ("" = it can): in the parts inventory, or researched and makeable here
+func _wheel_why(t: String) -> String:
+	if not Catalog.parts.has(t):
+		return "not in this game"
+	if main.dev_free_build or main.econ.stock_index(t) >= 0:
+		return ""
+	if not main.research.part_unlocked(t):
+		return "not researched (or found) yet"
+	return main.production.can_make(t)
+
+func _wheel_click(at: Vector2, right: bool) -> void:
+	var k := _wheel_at(at)
+	if right:
+		if k >= 0:
+			var nm: String = Parts.def(String(main.welds[k].t)).name
+			main._weld_to_stock(k)
+			main.vehicle_view.welds = main.welds
+			main._rebuild()
+			main.hud.toast("%s back in the parts inventory" % nm, 2.0)
+		return
+	if k >= 0:
+		tool = "susp"   # clicking a wheel with the Wheels tool hangs it
+		_susp_click(at, false)
+		return
+	var r: float = float(Parts.def(wheel_t).get("wheel_r", 0.4))
+	for w in _wheels():
+		if Vector2(w[1]).distance_to(at) < float(w[2]) + r - 0.05:
+			main.hud.toast("Can't put a wheel there: it runs into another wheel", 2.0)
+			return
+	var why := _wheel_why(wheel_t)
+	if why != "":
+		main.hud.toast("Can't fit the %s: %s" % [Parts.def(wheel_t).name, why], 2.5)
+		return
+	var d := Parts.def(wheel_t)
+	var hp: float = d.hp
+	var si: int = main.econ.stock_index(wheel_t)
+	if si >= 0:
+		hp = main.stock_hp(main.econ.stock[si], d.hp)
+		main._take_stock(si)
+	elif not main.dev_free_build:
+		for c in d.cost:
+			main.econ.cargo[c] = int(main.econ.cargo.get(c, 0)) - int(d.cost[c])
+	main.welds.append({"t": wheel_t, "x": snappedf(at.x / Parts.PG, 0.01), "y": snappedf(at.y / Parts.PG, 0.01), "a": 0.0, "flip": false, "layer": 1, "hp_left": hp, "drive": true})
+	main.vehicle_view.welds = main.welds
+	main._rebuild()
+	main.road_log.count("built")
+	main.hud.toast("%s on. Now hang it on the frame: click it with Suspension" % d.name, 3.0)
+
+# ---------------- suspension ----------------
+func _coil_unlocked(c: String) -> bool:
+	var u := String(FrameRig.coil_def(c).unlock)
+	return u == "" or main.dev_free_build or main.research.unlocked([u])
+
+func _susp_reset() -> void:
+	susp_w = -1
+	susp_piv = null
+
+func _susp_step() -> int:
+	if susp_w < 0:
+		return 0
+	return 1 if susp_piv == null else 2
+
+## the Suspension tool's next click at `at`: {at: where it lands (on a tube), why: "" or what's wrong, label}
+func _susp_ghost(at: Vector2) -> Dictionary:
+	var wd: Dictionary = main.welds[susp_w]
+	var hub: Vector2 = Parts.mount_center(wd)
+	var ot := FrameRig.on_tube(main.frame, at)
+	var p: Vector2 = ot[0]
+	var why := "" if ot[1] else "on a tube"
+	if susp_piv == null:
+		var l: float = hub.distance_to(p)
+		if why == "" and l < FrameRig.ARM_MIN:
+			why = "arm too short"
+		elif why == "" and l > FrameRig.ARM_MAX:
+			why = "arm too long (%.1f m at most)" % FrameRig.ARM_MAX
+		return {"at": p, "why": why, "label": "arm %.2f m%s" % [l, ("  " + why) if why != "" else "  click: pivot here"]}
+	var low := FrameRig.shock_low(susp_piv, hub, p)
+	var sl: float = low.distance_to(p)
+	if why == "" and sl < FrameRig.SHOCK_MIN:
+		why = "coilover too short"
+	elif why == "" and sl > FrameRig.SHOCK_MAX:
+		why = "coilover too long (%.1f m at most)" % FrameRig.SHOCK_MAX
+	if why == "":
+		why = _can_pay(FrameRig.susp_cost(coil, hub.distance_to(susp_piv)))
+	return {"at": p, "low": low, "why": why, "label": "%s %.2f m%s" % [FrameRig.coil_def(coil).name, sl, ("  " + why) if why != "" else "  " + _cost_str(FrameRig.susp_cost(coil, hub.distance_to(susp_piv)))]}
+
+func _susp_click(at: Vector2, right: bool) -> void:
+	if right:
+		if susp_w >= 0:
+			_susp_reset()
+			return
+		var k := _wheel_at(at)
+		if k >= 0 and FrameRig.has_arm(main.welds[k]):
+			var wd: Dictionary = main.welds[k]
+			main.pay_tubes(FrameRig.wheel_susp_cost(wd), -1)
+			wd.erase("arm")
+			wd.erase("shock")
+			wd.erase("coil")
+			main._rebuild()
+			main.hud.toast("Suspension off: the arm and coilover are back in cargo", 2.0)
+		return
+	if susp_w < 0:
+		var k := _wheel_at(at)
+		if k < 0:
+			main.hud.toast("Click a wheel first", 1.5)
+			return
+		if main.frame.tubes.is_empty():
+			main.hud.toast("Build some frame first: the arm pivots on a tube", 2.5)
+			return
+		susp_w = k
+		return
+	var g := _susp_ghost(at)
+	if String(g.why) != "":
+		main.hud.toast("Can't mount it there: " + String(g.why), 2.0)
+		return
+	if susp_piv == null:
+		susp_piv = g.at
+		return
+	var wd: Dictionary = main.welds[susp_w]
+	main.pay_tubes(FrameRig.wheel_susp_cost(wd), -1)   # re-hanging a wheel: its old arm comes off first
+	wd["arm"] = susp_piv
+	wd["shock"] = g.at
+	wd["coil"] = coil
+	main.pay_tubes(FrameRig.wheel_susp_cost(wd))
+	main.vehicle_view.welds = main.welds
+	_susp_reset()
+	main._rebuild()
+	main.hud.toast("%s hung on its arm with a %s" % [Parts.def(String(wd.t)).name, FrameRig.coil_def(String(wd.coil)).name], 2.5)
+
 ## swap the rig for the rock crawler template (the old rig goes into the parts inventory)
 func load_crawler() -> void:
 	var f := FrameRig.crawler_frame(mat if _unlocked(mat) else "scrap")
 	var fc := FrameRig.frame_cost(f)
+	for k in FrameRig.crawler_susp_cost():
+		fc[k] = int(fc.get(k, 0)) + int(FrameRig.crawler_susp_cost()[k])
 	main.refund_frame()   # the old frame's tubes count toward the new one
 	var why := _can_pay(fc)
 	if why != "":
@@ -397,6 +602,21 @@ func _draw() -> void:
 		var on: bool = i == sel or (_dragging and i == _press_node)
 		draw_circle(p, 0.1, Color(0.08, 0.07, 0.06, 0.75))
 		draw_arc(p, 0.1, 0.0, TAU, 18, AMBER if on else Color(AMBER, 0.75), 0.035)
+	if tool in ["wheels", "susp"]:
+		for w in _wheels():
+			var hung: bool = FrameRig.has_arm(main.welds[int(w[0])])
+			draw_arc(w[1], float(w[2]) + 0.06, 0.0, TAU, 40, Color(OK_COL if hung else BAD, 0.9 if int(w[0]) == susp_w else 0.55), 0.05)
+	if tool == "susp" and susp_w >= 0 and susp_w < main.welds.size():
+		var hub: Vector2 = Parts.mount_center(main.welds[susp_w])
+		var g := _susp_ghost(_local_mouse())
+		var col: Color = OK_COL if String(g.why) == "" else BAD
+		if susp_piv == null:
+			draw_line(hub, g.at, col, 0.07)
+		else:
+			draw_line(hub, susp_piv, AMBER, 0.08)
+			draw_circle(susp_piv, 0.06, AMBER)
+			draw_line(g.low, g.at, col, 0.09)
+		draw_circle(g.at, 0.05, col)
 	if tool == "frame" and sel >= 0 and sel < f.nodes.size() and not _dragging:
 		var a: Vector2 = f.nodes[sel]
 		var to := _snap_target(_local_mouse())
@@ -432,9 +652,10 @@ func _build_panel() -> void:
 	l.text = "TUBE BUILDER  "
 	l.add_theme_color_override("font_color", AMBER)
 	top.add_child(l)
-	for t in [["frame", "Frame", "Click points, tubes run between them"], ["paint", "Paint", "The frame's colour"]]:
+	for t in [["frame", "Frame", "Click points, tubes run between them"], ["wheels", "Wheels", "Put wheels on anywhere: each needs suspension to hold on"],
+			["susp", "Suspension", "Click a wheel, then where its arm pivots on a tube, then where its coilover mounts on a tube"], ["paint", "Paint", "The frame's colour"]]:
 		var tid: String = t[0]
-		var b := _btn(t[1], t[2], func(): tool = tid; sel = -1, true)
+		var b := _btn(t[1], t[2], func(): tool = tid; sel = -1; _susp_reset(), true)
 		_tool_btns[tid] = b
 		top.add_child(b)
 	top.add_child(VSeparator.new())
@@ -449,6 +670,24 @@ func _build_panel() -> void:
 		var b := _btn(td.name, "%s\n%.1f kg and %d hp a metre" % [td.desc, float(td.kg_m), int(td.hp_m)] + ("" if String(td.unlock) == "" else "\nResearch: " + String(main.research.node(String(td.unlock)).get("name", td.unlock))), func(): mat = mid, true)
 		_mat_btns[m] = b
 		_mat_row.add_child(b)
+	_wheel_row = HBoxContainer.new()
+	v.add_child(_wheel_row)
+	for t in FrameRig.WHEELS:
+		if not Catalog.parts.has(t):
+			continue
+		var wt: String = t
+		var wdf := Parts.def(t)
+		var b := _btn("%s %.1f m" % [wdf.name, float(wdf.get("wheel_r", 0.4)) * 2.0], "%s: %.1f m tall, %d kg" % [wdf.name, float(wdf.get("wheel_r", 0.4)) * 2.0, int(wdf.mass)], func(): wheel_t = wt, true)
+		_wheel_btns[t] = b
+		_wheel_row.add_child(b)
+	_coil_row = HBoxContainer.new()
+	v.add_child(_coil_row)
+	for c in FrameRig.COIL_ORDER:
+		var cd := FrameRig.coil_def(c)
+		var cid: String = c
+		var b := _btn(cd.name, "%s\nTravel %.2f m up, %.2f m down · costs %s plus its arm in mild tube" % [cd.desc, float(cd.up), float(cd.dn), _cost_str(cd.cost)] + ("" if String(cd.unlock) == "" else "\nResearch: " + String(main.research.node(String(cd.unlock)).get("name", cd.unlock))), func(): coil = cid, true)
+		_coil_btns[c] = b
+		_coil_row.add_child(b)
 	_paint_row = HBoxContainer.new()
 	v.add_child(_paint_row)
 	for pc in FrameRig.PAINTS:

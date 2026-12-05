@@ -668,6 +668,9 @@ func _process(delta: float) -> void:
 		var vh: float = get_viewport().get_visible_rect().size.y
 		if build_panel.position.y > vh * 0.3:
 			want_lift = maxf(0.0, vh * 0.5 - build_panel.position.y * 0.5) / maxf(0.1, camera.zoom.y)
+	elif mode == "build" and frame_builder_on and frame_builder != null and frame_builder.panel_top() > 0.0:
+		var vh2: float = get_viewport().get_visible_rect().size.y
+		want_lift = maxf(0.0, vh2 * 0.5 - frame_builder.panel_top() * 0.5) / maxf(0.1, camera.zoom.y)   # the tube builder's panel
 	_build_lift = lerpf(_build_lift, want_lift, minf(1.0, delta * 8.0)) if delta > 0.0 else want_lift
 	camera.position = Vector2(target.x * PPM + lead, -(target.y + 1.5) * PPM + _build_lift)
 	# vertical parallax for the screen-pinned layers (backdrops, foreground trees): how far the view has dropped
@@ -1303,6 +1306,12 @@ func spawn_clearance() -> float:
 			low = minf(low, Parts.rig_rect(p).position.y - droop)
 		else:
 			low = minf(low, c.y - Parts.dims(p).y * PG * 0.5)
+	for wd in welds:   # wheels on swinging arms (the tube builder) hang at their hub, down to their arm's droop
+		if FrameRig.has_arm(wd):
+			var dr: float = float(FrameRig.coil_def(String(wd.get("coil", "coil"))).dn)
+			low = minf(low, Parts.mount_center(wd).y - float(Parts.def(String(wd.t)).get("wheel_r", 0.4)) - dr)
+	for v in frame.get("nodes", []):   # the tube frame
+		low = minf(low, Vector2(v).y - FrameRig.SIM_HH)
 	return -low + 0.15
 
 ## every part that works on the rig: its grid parts and the parts welded on. A welded part keeps its function wherever
@@ -3536,12 +3545,10 @@ func _on_frame(wd: Dictionary) -> bool:
 		return false
 	var t := String(wd.t)
 	var at: Vector2 = Parts.mount_center(wd)
-	var reach: float
 	if Parts.is_wheel(t):
-		reach = float(Parts.def(t).get("wheel_r", 0.4)) + 0.25
-	else:
-		var ws: Vector2 = Parts.weld_size(t) * PG
-		reach = maxf(ws.x, ws.y) * 0.5 + 0.12
+		return FrameRig.has_arm(wd)   # a wheel holds on by its suspension arm, nothing else
+	var ws: Vector2 = Parts.weld_size(t) * PG
+	var reach: float = maxf(ws.x, ws.y) * 0.5 + 0.12
 	return float(FrameRig.nearest_tube(frame, at)[0]) <= reach
 
 ## pay for tubes (cargo), or get them back: sign +1 takes, -1 refunds. Free in dev free-build
@@ -3687,6 +3694,7 @@ func _drop_floating_welds() -> void:
 
 func _weld_to_stock(k: int) -> void:
 	var wd: Dictionary = welds[k]
+	pay_tubes(FrameRig.wheel_susp_cost(wd), -1)   # a wheel's arm and coilover come off with it
 	var d := Parts.def(wd.t)
 	econ.stock.append(stock_ent(wd.t, float(wd.get("hp_left", d.hp)), d.hp))
 	welds.remove_at(k)
@@ -3878,6 +3886,9 @@ func load_preset(rows: Array, name := "preset", weld_rows: Array = []) -> String
 			for k in wd.cost:
 				econ.cargo[k] = int(econ.cargo.get(k, 0)) - int(wd.cost[k])
 		welds.append({"t": String(w.t), "x": float(w.x), "y": float(w.y), "a": float(w.get("a", 0.0)), "flip": bool(w.get("flip", false)), "layer": int(w.get("layer", 1)), "win": int(w.get("win", 0)), "hp_left": whp, "drive": bool(w.get("drive", true))})
+		for k in ["arm", "shock", "coil"]:   # a wheel's suspension (the tube builder)
+			if w.has(k):
+				welds[-1][k] = w[k]
 		if w.get("z", null) != null:
 			welds[-1]["z"] = float(w.z)
 	vehicle_view.welds = welds
@@ -4754,6 +4765,8 @@ func _sim_parts() -> Array:
 				sim_wheel_w[l.size()] = wd
 				we["body"] = 0
 				we["nodrive"] = not bool(wd.get("drive", true))   # not connected to the driveline: rolls free
+				if FrameRig.has_arm(wd):
+					we.merge(FrameRig.arm_sim(wd), true)   # on a swinging arm with a coilover (the tube builder)
 				if dev_tire_sink > 0.0:
 					we.wheel_r = maxf(0.08, float(we.wheel_r) - dev_tire_sink)
 				l.append(we)

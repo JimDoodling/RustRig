@@ -63,6 +63,9 @@ static func mirror(main) -> void:
 		wd.x = float(S) - float(wd.x)
 		wd["a"] = -float(wd.get("a", 0.0))
 		wd["flip"] = not bool(wd.get("flip", false))
+		for k in ["arm", "shock"]:   # a wheel's suspension mounts (metres)
+			if wd.has(k):
+				wd[k] = Vector2(float(S) * Parts.PG - Vector2(wd[k]).x, Vector2(wd[k]).y)
 	# the tube frame (FrameRig): its points, in metres (cell c sits at c * PG)
 	var nodes: Array = main.frame.get("nodes", [])
 	for k in nodes.size():

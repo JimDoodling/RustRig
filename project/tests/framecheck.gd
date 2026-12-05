@@ -80,6 +80,47 @@ func _process(_d: float) -> bool:
 		main.frame = FrameRig.empty()
 		main.load_game()
 		_check(main.frame.get("tubes", []).size() == saved.tubes.size() and Vector2(main.frame.nodes[1]).distance_to(saved.nodes[1]) < 0.001, "the frame saves and loads")
+	if f == 25:
+		# wheels and suspension: a wheel goes on anywhere, holds on only once it's hung on an arm with a coilover
+		if main.mode != "build":
+			main._key_event(KEY_B)
+		main.set_frame_builder(true)
+		var fb = main.frame_builder
+		main.dev_free_build = true
+		fb.tool = "wheels"
+		fb.wheel_t = "pp_wheel_offroad"
+		var n0: int = main.welds.size()
+		_click(Vector2(1.5, 3.0))
+		_check(main.welds.size() == n0 + 1, "the Wheels tool puts a wheel on where you click")
+		var wk: int = main.welds.size() - 1
+		_check(not main._welds_attached().has(wk), "a wheel with no suspension doesn't hold on")
+		main.dev_free_build = false
+		main.econ.cargo["iron_rod"] = 20
+		main.econ.cargo["bolts"] = 10
+		fb.tool = "susp"
+		fb.coil = "coil"
+		_click(Vector2(1.5, 3.0))
+		_check(fb.susp_w == wk, "Suspension: a click picks the wheel")
+		_click(Vector2(1.5, 5.4))   # on the tube from (1.5, 4) to (1.5, 5.5)
+		_check(fb.susp_piv != null, "a click on a tube sets the arm's pivot")
+		var r0 := _rods()
+		var b0 := int(main.econ.cargo.bolts)
+		_click(Vector2(0.4, 4.05))  # the coilover's top, on the tube from (1.5, 4) to (0.3, 4)
+		var wd: Dictionary = main.welds[wk]
+		_check(FrameRig.has_arm(wd) and fb.susp_w == -1, "a third click on a tube mounts the coilover")
+		_check(r0 - _rods() == 5 and b0 - int(main.econ.cargo.bolts) == 4, "the coilover and its arm are paid for (%d rods, %d bolts)" % [r0 - _rods(), b0 - int(main.econ.cargo.bolts)])
+		_check(main._welds_attached().has(wk), "a hung wheel holds on")
+		var sim_arm := false
+		for e in main._sim_parts():
+			if e.get("arm", false): sim_arm = true
+		_check(sim_arm, "the sim gets the wheel's arm")
+		var a0: Vector2 = wd.arm
+		TurnAround.mirror(main)
+		var moved: bool = Vector2(wd.arm).distance_to(a0) > 0.01
+		TurnAround.mirror(main)
+		_check(moved and Vector2(wd.arm).distance_to(a0) < 0.001, "the arm's mounts mirror with the rig")
+		_click(Vector2(1.5, 3.0), MOUSE_BUTTON_RIGHT)
+		_check(not FrameRig.has_arm(wd) and _rods() == r0 and int(main.econ.cargo.bolts) == b0, "right click takes the suspension off and pays it back")
 	if f == 30:
 		# turned round twice the frame is back where it was
 		var before: Array = main.frame.nodes.duplicate()

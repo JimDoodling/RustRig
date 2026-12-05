@@ -24,7 +24,7 @@ const ON := Color("8fd18a")
 const OFF := Color(0.8, 0.3, 0.25)
 
 func _active() -> bool:
-	return main != null and main.mode == "build" and main.build_target == "rig" and main.carry_cab < 0 and not main.parts.is_empty()
+	return main != null and main.mode == "build" and main.build_target == "rig" and main.carry_cab < 0 and not main.parts.is_empty() and not main.frame_builder_on
 
 ## the driveline's height (rig-local metres): where the player put it, else under the chassis's lowest part
 func line_y() -> float:
