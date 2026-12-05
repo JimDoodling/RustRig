@@ -34,6 +34,7 @@ const GATE_S := 0.62
 
 var main = null
 var _hits: Array = []   # [Rect2 in ctrl.png px, action]
+var grip := PanelGrip.new("dash_controls", "zoom")   # drag the frame to move it, its corner to scale it
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -43,17 +44,21 @@ func _process(_dt: float) -> void:
 	visible = main != null and main.mode == "drive" and not main.parts.is_empty() and main.sim != null and not (main.esc_menu != null and main.esc_menu.visible)
 	if not visible:
 		return
-	position = DashGauges.cluster_pos(get_viewport_rect().size, "controls", size)
+	grip.place(self, DashGauges.cluster_pos(get_viewport_rect().size, "controls", size), size)
 	queue_redraw()
 
 func mouse_over() -> bool:
 	return visible and get_global_rect().has_point(get_global_mouse_position())
 
 func _gui_input(event: InputEvent) -> void:
+	if grip.drag_input(self, event):
+		return
 	if event is InputEventMouseButton and event.pressed:
 		var p: Vector2 = event.position / S
+		var hit := false
 		for h in _hits:
 			if h[0].has_point(p):
+				hit = true
 				var a: String = h[1]
 				if event.button_index == MOUSE_BUTTON_WHEEL_UP and a.begins_with("stiff"):
 					_stiff(0.05)
@@ -62,6 +67,8 @@ func _gui_input(event: InputEvent) -> void:
 				elif event.button_index == MOUSE_BUTTON_LEFT:
 					act(a)
 				break
+		if not hit:
+			grip.start_move(self, event)   # the frame between the plates
 		accept_event()
 
 ## a dash control, from a click: "gear:<n>" (0 = R), "auto", "park", "drive", "lift+", "lift-", "stiff+", "stiff-"
@@ -137,6 +144,8 @@ func _draw() -> void:
 	_draw_height(font, PLATES[4])
 	_draw_stiff(font, PLATES[5])
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if mouse_over() or grip.drag != "":
+		PanelGrip.draw_corner(self, size)
 
 ## gear g's slot end in the gate: R top-left, then 1 up / 2 down in the next column, 3 / 4 in the next...
 func _slot(g: int) -> Vector2:

@@ -18,6 +18,7 @@ const TOP := 40.0
 var main = null
 var _rows: Array = []   # [Rect2, gun dict]
 var _auto_r := Rect2()   # the AUTO switch
+var grip := PanelGrip.new("guns", "zoom")   # drag an empty spot to move, the corner to scale it
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -37,24 +38,30 @@ func _process(_dt: float) -> void:
 	if not visible:
 		return
 	var n: int = guns().size()
-	size = Vector2(W, TOP + maxi(1, n) * ROW + ROW + 8.0)
+	var sz := Vector2(W, TOP + maxi(1, n) * ROW + ROW + 8.0)
 	var vs: Vector2 = get_viewport_rect().size
-	position = DashGauges.cluster_pos(vs, "guns", size)   # the dash: beside the gauge pod
+	grip.place(self, DashGauges.cluster_pos(vs, "guns", sz), sz)   # the dash: beside the gauge pod
 	queue_redraw()
 
 func mouse_over() -> bool:
 	return visible and get_global_rect().has_point(get_global_mouse_position())
 
 func _gui_input(event: InputEvent) -> void:
+	if grip.drag_input(self, event):
+		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if _auto_r.has_point(event.position):
 			toggle_auto()
 			accept_event()
 			return
+		var hit := false
 		for r in _rows:
 			if r[0].has_point(event.position):
 				toggle_gun(r[1])
+				hit = true
 				break
+		if not hit:
+			grip.start_move(self, event)
 		accept_event()
 
 ## arm or safe the n-th gun (0-based), from its number key
@@ -133,3 +140,4 @@ func _draw() -> void:
 		_bar(Rect2(24, y + 15, 92, 5), float(left) / float(per), acol)
 		var txt: String = ("%d + %d box%s" % [left, boxes, "" if boxes == 1 else "es"]) if left + boxes > 0 else "EMPTY"
 		draw_string(font, Vector2(122, y + 21), txt if armed else "SAFE · " + txt, HORIZONTAL_ALIGNMENT_LEFT, W - 126, 10, acol if armed else DIM)
+	PanelGrip.draw_corner(self, size)

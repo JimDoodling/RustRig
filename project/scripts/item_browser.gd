@@ -80,6 +80,7 @@ func open() -> void:
 	refresh()
 	visible = true
 	queue_redraw()
+	PanelGrip.bring_to_front(self)
 
 func close() -> void:
 	search.release_focus()
@@ -93,11 +94,13 @@ func toggle() -> void:
 	else:
 		open()
 
+var grip := PanelGrip.new("items", "size", Vector2(760, 400))   # drag an empty spot to move, the corner to resize
+
 func _layout() -> void:
 	var vs: Vector2 = get_viewport_rect().size
 	# clear of the HUD's top strip and the toolbar along the bottom
-	size = Vector2(minf(1180.0, vs.x - 40.0), clampf(vs.y - 200.0, 420.0, 720.0))
-	position = Vector2(floorf((vs.x - size.x) * 0.5), maxf(20.0, floorf((vs.y - 120.0 - size.y) * 0.5)))
+	var sz := grip.size_for(self, Vector2(minf(1180.0, vs.x - 40.0), clampf(vs.y - 200.0, 420.0, 720.0)))
+	grip.place(self, Vector2(floorf((vs.x - sz.x) * 0.5), maxf(20.0, floorf((vs.y - 120.0 - sz.y) * 0.5))), sz)
 	search.position = Vector2(LEFT_W + 22.0, HEAD_Y + 6.0)
 	search.size = Vector2(300.0, 28.0)
 
@@ -321,9 +324,13 @@ func _process(_dt: float) -> void:
 		main.keys.typing = get_viewport().gui_get_focus_owner() is LineEdit   # this search box or the build window's
 	if Engine.get_process_frames() % 15 == 0:
 		refresh()   # cargo changes under you (fuel burns coal, the smelter works)
+	_layout()
+	_clamp_scroll()
 	queue_redraw()
 
 func _gui_input(event: InputEvent) -> void:
+	if grip.drag_input(self, event):
+		return
 	if event is InputEventMouseMotion:
 		_hover = _entry_at(event.position)
 	elif event is InputEventMouseButton and event.pressed:
@@ -340,6 +347,8 @@ func _gui_input(event: InputEvent) -> void:
 			var i: int = _entry_at(event.position)
 			if i >= 0:
 				sel_key = String(shown[i].key)
+			else:
+				grip.start_move(self, event)
 		queue_redraw()
 	elif event is InputEventKey and event.pressed and (event.keycode == KEY_ESCAPE or event.keycode == KEY_J):
 		close()
@@ -392,6 +401,7 @@ func _draw() -> void:
 	else:
 		_draw_list(font)
 	_draw_footer(font)
+	PanelGrip.draw_corner(self, size)
 
 func _draw_locations(font: Font) -> void:
 	var pr := Rect2(10.0, HEAD_Y + 6.0, LEFT_W, size.y - HEAD_Y - 18.0)

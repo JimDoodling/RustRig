@@ -17,6 +17,11 @@ var _last_st := {}
 var cargo_more := 0
 var stock_rows: Array = []   # [part id, stars]
 var banner: Array = []   # [title, subtitle, seconds left]: the end-of-campaign card
+## the HUD's own panels the player can move and scale: the status list (top left), RIG CARGO (top right) and the
+## map strip (top middle). Each has a HudHandle over it that takes the mouse; sections holds each panel's default
+## rect from the last draw, and a moved one is drawn through its handle's place and zoom.
+var sections := {}   # name -> Rect2
+var handles := {}    # name -> HudHandle
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -416,6 +421,22 @@ func _stars(at: Vector2, n: int) -> void:
 func _panel(r: Rect2) -> void:
 	HudSkin.panel(self, r)   # riveted scrap steel (hud_skin.gd)
 
+## draw what follows of section `nm` (default rect r) where the player moved it, at their zoom
+func _sect(nm: String, r: Rect2) -> void:
+	sections[nm] = r
+	_sect_xf(nm)
+
+func _sect_xf(nm: String) -> void:
+	var h = handles.get(nm)
+	if h == null or not sections.has(nm) or not h.grip.moved():
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
+	var z: float = h.scale.x
+	draw_set_transform(h.position - sections[nm].position * z, 0.0, Vector2(z, z))
+
+func _sect_end() -> void:
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 func _draw() -> void:
 	var _t0 := Time.get_ticks_usec()
 	_draw_body()
@@ -426,6 +447,7 @@ func _draw() -> void:
 func _draw_body() -> void:
 	var font := ThemeDB.fallback_font
 	var size := get_viewport_rect().size
+	sections = {}
 	# status: an icon per line, a bar under the ones with a level (hull, power, cargo, research, health)
 	var lw := 300.0
 	for l in lines_left:
@@ -436,6 +458,7 @@ func _draw_body() -> void:
 		left_meta = []
 		for l in lines_left:
 			left_meta.append(_meta(main_ref, _last_st, String(l)))
+	_sect("status", Rect2(12, 12, lw, 20 + lines_left.size() * RH))
 	_panel(Rect2(12, 12, lw, 20 + lines_left.size() * RH))
 	for i in lines_left.size():
 		var y: float = 22.0 + i * RH
@@ -456,6 +479,7 @@ func _draw_body() -> void:
 	var cw := 236.0
 	var ch: float = 40.0 + cargo_rows.size() * 22.0 + (16.0 if cargo_more > 0 else 0.0) + (26.0 + stock_rows.size() * 20.0 if not stock_rows.is_empty() else 0.0)
 	var cx: float = size.x - cw - 12.0
+	_sect("cargo", Rect2(cx, 12, cw, ch))
 	_panel(Rect2(cx, 12, cw, ch))
 	draw_rect(Rect2(cx + 9, 20, cw - 18, 18), Color(AMBER, 0.12))
 	draw_string(font, Vector2(cx + 12, 31), "RIG CARGO", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, AMBER)
@@ -483,9 +507,11 @@ func _draw_body() -> void:
 			draw_string(font, Vector2(cx + 12, yy + 12), Parts.def(String(row[0])).name, HORIZONTAL_ALIGNMENT_LEFT, cw - 60, 12, Color("e8dcc8"))
 			_stars(Vector2(cx + cw - 34, yy + 7), int(row[1]))
 			yy += 20.0
+	_sect_end()
 	draw_string(font, Vector2(0, size.y - 20), bottom, HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Color("f2e6d0"))
 	if main_ref != null:
 		_minimap(size)
+		_sect_end()
 		if main_ref.cmd_on and main_ref.cmd_drag != null:
 			var r := Rect2(main_ref.cmd_drag, get_viewport().get_mouse_position() - main_ref.cmd_drag).abs()
 			draw_rect(r, Color(0.37, 0.94, 0.88, 0.12))
@@ -571,8 +597,10 @@ func _draw_body() -> void:
 	if main_ref != null and main_ref.road_log != null and not main_ref.autotest:
 		var gl: String = main_ref.road_log.status()
 		var gw: float = font.get_string_size(gl, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 28.0
+		_sect_xf("map")   # the goal line rides under the map strip
 		HudSkin.plate(self, Rect2(size.x / 2 - gw / 2 - 6, 93, gw + 12, 30), 7.0)
-		draw_string(font, Vector2(0, 113), gl, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, AMBER)
+		draw_string(font, Vector2(size.x / 2 - gw / 2, 113), gl, HORIZONTAL_ALIGNMENT_CENTER, gw, 14, AMBER)
+		_sect_end()
 	if banner.size() == 3 and banner[2] > 0.0:
 		var a: float = clampf(banner[2], 0.0, 1.0)
 		_panel(Rect2(size.x / 2 - 360, size.y / 2 - 90, 720, 120))
@@ -603,6 +631,7 @@ func _minimap(size: Vector2) -> void:
 	var MX := func(x: float) -> float: return mx + (x - x0) * kx
 	var MY := func(y: float) -> float: return clampf(cy - (y - ref.y) * 1.0, my + 4, my + mh - 4)
 	var seen := func(x: float) -> bool: return absf(x - ref.x) <= vis
+	_sect("map", Rect2(mx - 12, my - 9, mw + 24, mh + 18))
 	HudSkin.plate(self, Rect2(mx - 12, my - 9, mw + 24, mh + 18), 9.0)
 	draw_rect(Rect2(mx - 4, my - 2, mw + 8, mh + 4), Color(0.02, 0.02, 0.02, 0.55))   # the map's screen, sunk in the plate
 	if rr > 0:
