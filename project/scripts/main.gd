@@ -1568,7 +1568,7 @@ func bump_part(dir: int, local := Vector2.INF) -> void:
 func _z_items() -> Array:
 	var out := []
 	for p in parts:
-		var r: Rect2 = Parts.rig_rect(p)
+		var r: Rect2 = Parts.drawn_rect(p)   # its painting, which can hang well past its footprint (a car body)
 		if Parts.is_wheel(String(p.t)):
 			var c: Vector2 = Parts.center(p)
 			var wr: float = float(Parts.def(String(p.t)).get("wheel_r", 0.4))
@@ -3353,6 +3353,8 @@ func _ghost_info(st: Dictionary) -> Dictionary:
 	else:
 		var lc: Vector2 = (w - st.get("pos", Vector2.ZERO)).rotated(-st.get("angle", 0.0)) / PG
 		cell = Vector2i(int(round(lc.x * 2.0)), int(round(lc.y * 2.0)))   # half cells: sizes centre on either
+	if carry_cab >= 0:
+		cell = Vector2i(int(round(w.x * 100.0)), int(round(w.y * 100.0)))   # carried freely: it follows the cursor exactly
 	var key: int = [t, build_rot, build_target, cell, carry_cab, parts.hash(), econ.stock.hash(), econ.cargo.hash(), welds.size(), camp.parts.size(), build_flip].hash()
 	if _ghost_cache.get("k", 0) != key:
 		_ghost_cache = {"k": key, "g": _ghost_calc(st, t)}
@@ -3364,6 +3366,7 @@ func _ghost_calc(st: Dictionary, t: String) -> Dictionary:
 	var sz: Vector2i = Parts.dims(probe)
 	var w: Vector2 = mouse_world()
 	var why := ""
+	var frac := Vector2.ZERO   # a carried main body: how far off its cell it sits (cells)
 	var swap := []   # cab swap: the old crew cab(s) this cab replaces
 	if build_target == "ground":
 		var gx: int = int(floor(w.x / PG - (sz.x - 1) * 0.5))
@@ -3373,8 +3376,13 @@ func _ghost_calc(st: Dictionary, t: String) -> Dictionary:
 		why = _ground_fit(probe)
 	else:
 		var local: Vector2 = (w - st.get("pos", Vector2.ZERO)).rotated(-st.get("angle", 0.0))
-		probe.x = int(round(local.x / PG - (sz.x - 1) * 0.5))
-		probe.y = int(round(local.y / PG - (sz.y - 1) * 0.5))
+		var corner := Vector2(local.x / PG - (sz.x - 1) * 0.5, local.y / PG - (sz.y - 1) * 0.5)
+		probe.x = int(round(corner.x))
+		probe.y = int(round(corner.y))
+		# the rig's main body carried: no snapping. It goes where the cursor is, to a fraction of a cell (the cell it
+		# rounds to is what's checked for joining up; _place_part moves the rest of the rig by the fraction)
+		if carry_cab >= 0 and _free_shift_ok(carry_cab):
+			frac = corner - Vector2(probe.x, probe.y)
 		var base: Array = parts.duplicate()
 		if carry_cab >= 0 and carry_cab < base.size():
 			base.remove_at(carry_cab)   # moving the cab: its old cells are free, and it must still hold the rig together
@@ -3423,7 +3431,50 @@ func _ghost_calc(st: Dictionary, t: String) -> Dictionary:
 				why = "drills swing out behind the rig, so they must be the rearmost part"
 	if why == "" and econ.stock_index(t) < 0 and carry_cab < 0:
 		why = production.can_make(t)
-	return {"t": t, "x": probe.x, "y": probe.y, "rot": int(probe.rot), "ok": why == "", "why": why, "w": sz.x, "h": sz.y, "target": build_target, "swap": swap}
+	return {"t": t, "x": probe.x, "y": probe.y, "rot": int(probe.rot), "ok": why == "", "why": why, "w": sz.x, "h": sz.y, "target": build_target, "swap": swap, "fx": frac.x, "fy": frac.y, "flip": build_flip}
+
+## the carried grid part `i` can go down off the grid: every other grid part can become a free part (tracks, joints,
+## pistons, legs and drills need the grid for their physics, and a second crew cab keeps its own grid seat)
+func _free_shift_ok(i: int) -> bool:
+	if i < 0 or i >= parts.size() or Parts.grid_only(String(parts[i].t)):
+		return false
+	for k in parts.size():
+		if k == i:
+			continue
+		var t := String(parts[k].t)
+		if Parts.grid_only(t) or (Parts.def(t).get("role", "") == "cockpit" and not Parts.is_wheel(t)):
+			return false
+	return true
+
+## the main body `keep` set down `f` cells off its grid cell: every other part moves back by `f` in the rig's frame
+## (the caller moves the frame forward by it), so they stay put where they are. Other grid parts become free parts
+## at exactly where they are drawn, keeping all they carry (health, draw order, drive, a machine's state)
+func _shift_rest(keep: int, f: Vector2) -> void:
+	for wd in welds:
+		wd.x = snappedf(float(wd.x) - f.x, 0.001)
+		wd.y = snappedf(float(wd.y) - f.y, 0.001)
+	var body: Dictionary = parts[keep]
+	for k in parts.size():
+		if k == keep:
+			continue
+		var p: Dictionary = parts[k]
+		var d := Parts.def(String(p.t))
+		var st: Dictionary = d.get("stats", {})
+		var art: bool = st.has("art") and st.has("art_rect") and not st.has("gun_rig") and not Parts.is_wheel(String(p.t))
+		var c: Vector2 = (Parts.drawn_rect(p).get_center() if art else Parts.center(p)) / PG
+		var wd: Dictionary = p.duplicate(true)
+		wd.erase("rot")
+		wd["x"] = snappedf(c.x - f.x, 0.001)
+		wd["y"] = snappedf(c.y - f.y, 0.001)
+		wd["a"] = 0.0 if art else float(int(p.get("rot", 0)) * 90)   # a painting isn't turned on the grid
+		wd["flip"] = bool(p.get("flip", false))
+		wd["layer"] = int(p.get("layer", 1))
+		wd["z"] = Parts.zof(p, false)   # drawn in the same place in the order as before
+		wd["hp_left"] = float(p.get("hp_left", d.hp))
+		welds.append(wd)
+	parts = [body]
+	_occ_n = -1
+	vehicle_view.welds = welds
 
 ## true when the part being placed goes on freely (no grid): every part but the few whose physics needs the grid
 ## (tracks, joints, pistons, legs, drills: Parts.grid_only)
@@ -3834,7 +3885,10 @@ func _lift_part_at_cursor() -> bool:
 	carry_cab = i
 	build_rot = int(parts[i].get("rot", 0))
 	build_flip = bool(parts[i].get("flip", false))
-	hud.toast("Moving %s: drag and let go, or click where it goes (R rotates, right click or Esc puts it back)" % Parts.def(parts[i].t).name)
+	if _free_shift_ok(i):
+		hud.toast("Moving %s: drag and let go, or click where it goes (R rotates, right click or Esc puts it back)" % Parts.def(parts[i].t).name)
+	else:
+		hud.toast("Moving %s: it keeps to the grid while the rig has tracks, legs, joints, pistons or drills (they need it). Right click or Esc puts it back" % Parts.def(parts[i].t).name, 5.0)
 	return true
 
 ## build mode: pick up the crew cab (part `i`, or the first cockpit) to place it somewhere else on the rig
@@ -4870,8 +4924,20 @@ func _place_part() -> void:
 		parts[carry_cab].y = g.y
 		parts[carry_cab].rot = g.rot
 		var moved: String = Parts.def(parts[carry_cab].t).name
+		var f := Vector2(float(g.get("fx", 0.0)), float(g.get("fy", 0.0)))
+		if f.length() > 0.005:
+			_shift_rest(carry_cab, f)
 		carry_cab = -1
 		_rebuild()
+		if f.length() > 0.005:
+			# the body sits `f` cells off the grid: the rig's frame moves by that much and everything else moved back by
+			# it (_shift_rest), so only the body moves on screen
+			var st0: Dictionary = sim.vehicle_state()
+			var np: Vector2 = Vector2(st0.pos) + f * PG
+			np.y = maxf(np.y, _floor_under(np.x, np.y) + spawn_clearance() + BUILD_LIFT)
+			sim.build_vehicle(_sim_parts(), np, 0.0)
+			if _build_cam_off != null:
+				_build_cam_off -= np - Vector2(st0.pos)
 		hud.toast("Moved " + moved)
 		return
 	var d: Dictionary = Parts.def(g.t)

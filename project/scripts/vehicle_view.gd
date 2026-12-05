@@ -239,11 +239,17 @@ func _draw_body() -> void:
 	elif not ghost.is_empty() and ghost.target == "rig":
 		var d: Dictionary = Parts.def(ghost.t)
 		var c := Color(0.37, 0.94, 0.88, 0.45) if ghost.ok else Color(1, 0.3, 0.25, 0.45)
-		var r := Rect2(ghost.x * PG - .25, ghost.y * PG - .25, ghost.w * PG, ghost.h * PG)
+		var r := Rect2((ghost.x + float(ghost.get("fx", 0.0))) * PG - .25, (ghost.y + float(ghost.get("fy", 0.0))) * PG - .25, ghost.w * PG, ghost.h * PG)
 		if d.has("wheel_r"):
 			draw_circle(r.get_center(), d.wheel_r, c)
 		else:
 			draw_rect(r, c)
+			if d.get("stats", {}).has("art"):
+				# a painted part (a car body) shows its painting where it will go, not just its footprint
+				var gp := {"t": ghost.t, "x": ghost.x, "y": ghost.y, "rot": ghost.rot, "flip": ghost.get("flip", false), "hp_left": d.hp}
+				_flip_xf(gp, r)
+				_draw_part_rect(gp, r, 0.6, false)
+				_dxf(pos, ang, Vector2.ONE)
 	_dxf(Vector2.ZERO, 0, Vector2.ONE)
 	# tracks: a belt around each chain of road wheels
 	var belts := {}
@@ -5509,7 +5515,7 @@ func _behind_rects() -> Array:
 	var out := []
 	for p in parts:
 		if p.get("z", null) != null and Parts.zof(p, false) < Parts.Z_GRID:
-			var r: Rect2 = Parts.rig_rect(p)
+			var r: Rect2 = Parts.drawn_rect(p)
 			if Parts.is_wheel(String(p.t)):
 				var wr: float = float(Parts.def(String(p.t)).get("wheel_r", 0.4))
 				r = Rect2(Parts.center(p) - Vector2(wr, wr), Vector2(wr, wr) * 2.0)
@@ -5566,7 +5572,7 @@ func _sync_layers(bodies: Array, pos: Vector2, ang: float) -> void:
 	for i in parts.size():
 		if Parts.is_wheel(parts[i].t) or not _is_static(i):
 			continue
-		var pr: Rect2 = Parts.rig_rect(parts[i])
+		var pr: Rect2 = Parts.drawn_rect(parts[i])
 		if low.any(func(r: Rect2) -> bool: return r.intersects(pr)):
 			continue
 		_static[i] = true

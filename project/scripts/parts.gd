@@ -573,6 +573,20 @@ static func free_wheel_why(parts: Array, t: String, hub: Vector2) -> String:
 			return ""
 	return "a wheel has to touch the rig: put its tyre against a part"
 
+## where a grid part is drawn (rig-local m, y up): its painting where it has one (stats.art_rect, cells from the
+## footprint's corner, may overhang; mirrored about the footprint when flipped), else its footprint. A painted car
+## body hangs well below its footprint, so draw-order overlaps must use this, not rig_rect
+static func drawn_rect(p: Dictionary) -> Rect2:
+	var r := rig_rect(p)
+	var st: Dictionary = def(String(p.t)).get("stats", {})
+	if not st.has("art") or not st.has("art_rect") or st.has("gun_rig"):
+		return r
+	var ar: Array = st.art_rect
+	var rr := Rect2(r.position + Vector2(float(ar[0]), float(ar[1])) * PG, Vector2(float(ar[2]), float(ar[3])) * PG)
+	if p.get("flip", false) and def(String(p.t)).get("role", "") != "weapon":
+		rr.position.x = r.position.x + r.end.x - rr.end.x
+	return rr
+
 static func rig_rect(p: Dictionary) -> Rect2:
 	var s := dims(p)
 	return Rect2(p.x * PG - 0.25, p.y * PG - 0.25, s.x * PG, s.y * PG)
