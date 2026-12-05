@@ -312,7 +312,7 @@ func _tcase(p: Vector2, u: Vector2, ph: float, live: bool) -> void:
 	draw_line(top, bot, cast, 0.2)
 	draw_circle(top, 0.1, cast)
 	draw_circle(bot, 0.1, cast)
-	draw_arc(top, 0.06, PI * 0.9, PI * 1.9, 10, cast.lightened(0.3), 0.012)
+	FastDraw.arc(self, top, 0.06, PI * 0.9, PI * 1.9, 10, cast.lightened(0.3), 0.012)
 	for q: Vector2 in [top, bot]:   # case bolts
 		for k in 4:
 			draw_circle(q + Vector2.from_angle(float(k) * TAU / 4.0 + 0.4) * 0.085, 0.009, INK)
@@ -332,5 +332,5 @@ func _diff(hub: Vector2, u: Vector2, ph: float, live: bool) -> void:
 	draw_circle(hub, 0.082, cast.lightened(0.12))
 	for k in 8:   # the cover's bolt ring
 		draw_circle(hub + Vector2.from_angle(float(k) * TAU / 8.0) * 0.095, 0.008, INK)
-	draw_arc(hub, 0.05, PI * 0.6, PI * 1.4, 8, cast.lightened(0.35), 0.012)
+	FastDraw.arc(self, hub, 0.05, PI * 0.6, PI * 1.4, 8, cast.lightened(0.35), 0.012)
 	_flange(hub + u * 0.185, u, ph, cast.lightened(0.15), 0.045)

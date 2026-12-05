@@ -199,14 +199,14 @@ func _draw() -> void:
 		var a: Vector2 = pts[i]
 		var b: Vector2 = pts[i + 1]
 		draw_colored_polygon(PackedVector2Array([a, b, Vector2(b.x, bot), Vector2(a.x, bot)]), EARTH)
-	draw_polyline(pts, TOP, 0.16)
-	draw_polyline(pts, INK, 0.04)
+	FastDraw.polyline(self, pts, TOP, 0.16)
+	FastDraw.polyline(self, pts, INK, 0.04)
 	# strata lines for depth
 	for d in [0.6, 1.4, 2.6]:
 		var line := PackedVector2Array()
 		for p in pts:
 			line.append(Vector2(p.x, minf(p.y, origin.y) - d))
-		draw_polyline(line, EARTH_DARK, 0.05)
+		FastDraw.polyline(self, line, EARTH_DARK, 0.05)
 	if _signs == null:
 		_signs = Node2D.new()
 		_signs.z_index = -1          # behind the rig, so a sign never covers the vehicle driving past it

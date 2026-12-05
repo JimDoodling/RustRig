@@ -1641,7 +1641,7 @@ func _draw_raider(r: Dictionary) -> void:
 	var body := PackedVector2Array([Vector2(-1, -0.25), Vector2(1, -0.25), Vector2(1.25, 0.05), Vector2(0.3, 0.42), Vector2(-0.95, 0.35)])
 	draw_colored_polygon(body, Color("7a3a22"))
 	body.append(body[0])
-	draw_polyline(body, INK, 0.05)
+	FastDraw.polyline(self, body, INK, 0.05)
 	draw_rect(Rect2(-0.2, 0.4, 0.3, 0.38), Color("5a2a2a"))
 	FastDraw.circle(self, Vector2(-0.05, 0.9), 0.13, Color("d0c4a8"))
 	draw_line(Vector2(-0.85, 0.35), Vector2(-0.85, 1.5), Color("222222"), 0.04)
@@ -1666,7 +1666,7 @@ func _draw_warlord(r: Dictionary) -> void:
 		draw_rect(Rect2(-1.3 + k * 0.65, 0.05, 0.55, 0.75), Color("5a3020"))
 		draw_rect(Rect2(-1.3 + k * 0.65, 0.05, 0.55, 0.75), INK, false, 0.04)
 	body.append(body[0])
-	draw_polyline(body, INK, 0.06)
+	FastDraw.polyline(self, body, INK, 0.06)
 	for k in 3:
 		draw_colored_polygon(PackedVector2Array([Vector2(1.9, 0.1 + k * 0.22), Vector2(2.35, 0.2 + k * 0.22), Vector2(1.85, 0.3 + k * 0.22)]), Color("9a9a92"))
 	draw_line(Vector2(-1.2, 1.0), Vector2(-1.2, 2.6), Color("222222"), 0.06)
@@ -1710,6 +1710,6 @@ func _draw_ally(a: Dictionary) -> void:
 			draw_line(Vector2(p.x + sx - spin, p.y + 0.2), Vector2(p.x + sx + spin, p.y + 0.2), Color("2a2d30"), 0.05)
 		FastDraw.circle(self, Vector2(p.x, p.y - 0.14), 0.06, col)
 	if a.sel:
-		draw_arc(p + (Vector2(0, 0.3) if a.kind == "turret" else Vector2.ZERO), 0.6, 0, TAU, 20, col, 0.05)
+		FastDraw.arc(self, p + (Vector2(0, 0.3) if a.kind == "turret" else Vector2.ZERO), 0.6, 0, TAU, 20, col, 0.05)
 	if a.hp < a.max:
 		_bar(p + Vector2(0, 0.9), 0.9, a.hp / a.max, col)

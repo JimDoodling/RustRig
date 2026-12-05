@@ -69,4 +69,4 @@ func _draw() -> void:
 			for i in poly.size() / 2:
 				var p: Vector2 = poly[i]
 				line.append(Vector2(p.x, p.y + sin(p.x * 1.7 + _t * 2.2) * 0.035 + sin(p.x * 0.6 - _t * 1.3) * 0.03))
-			draw_polyline(line, FOAM, 0.07)
+			FastDraw.polyline(self, line, FOAM, 0.07)

@@ -323,14 +323,14 @@ func _icon(kind: String, c: Vector2, col: Color) -> void:
 		_ml(shadow, INKC, 3.5)
 		_ml(lines, col, 2.2)
 	if kind == "hook":
-		draw_arc(c + Vector2(-4, 3), 5.0, -0.2, PI, 10, INKC, 3.5)
-		draw_arc(c + Vector2(-4, 3), 5.0, -0.2, PI, 10, col, 2.2)
+		FastDraw.arc(self, c + Vector2(-4, 3), 5.0, -0.2, PI, 10, INKC, 3.5)
+		FastDraw.arc(self, c + Vector2(-4, 3), 5.0, -0.2, PI, 10, col, 2.2)
 	for dd in dots:
 		if dd[2]:
 			draw_circle(dd[0], dd[1], col)
 		else:
-			draw_arc(dd[0], dd[1], 0, TAU, 16, INKC, 3.5)
-			draw_arc(dd[0], dd[1], 0, TAU, 16, col, 2.2)
+			FastDraw.arc(self, dd[0], dd[1], 0, TAU, 16, INKC, 3.5)
+			FastDraw.arc(self, dd[0], dd[1], 0, TAU, 16, col, 2.2)
 
 ## draw_multiline, skipping empty or odd point lists (the engine rejects those with an error)
 func _ml(pts: PackedVector2Array, c: Color, w: float) -> void:

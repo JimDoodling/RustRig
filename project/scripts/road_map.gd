@@ -612,7 +612,7 @@ func _ground(pts: PackedVector2Array, col: Color, by: float) -> void:
 	poly.append(Vector2(pts[0].x, by))
 	if Geometry2D.triangulate_polygon(poly).size() > 0:
 		draw_colored_polygon(poly, Color(col.darkened(0.6), 0.35))
-	draw_polyline(pts, col, 1.6)
+	FastDraw.polyline(self, pts, col, 1.6)
 
 func _land_run(font: Font, l: String, a: float, b: float, by: float, bh: float, r: Rect2) -> void:
 	var pa := maxf(_mx(a), r.position.x)

@@ -384,15 +384,15 @@ class Cluster extends Control:
 		# bezel: dark ring, steel ring with a lit upper edge
 		draw_circle(c, r + 7, w.OIL)
 		draw_circle(c, r + 5, w.STEEL.darkened(0.25))
-		draw_arc(c, r + 4, PI * 1.05, PI * 1.95, 24, w.STEEL_HI, 2.0)
+		FastDraw.arc(self, c, r + 4, PI * 1.05, PI * 1.95, 24, w.STEEL_HI, 2.0)
 		draw_circle(c, r + 1, w.OIL)
 		# aged face with stains
 		draw_circle(c, r, w.FACE)
 		draw_circle(c + Vector2(r * 0.3, r * 0.35), r * 0.45, Color(w.FACE_STAIN, 0.35))
 		draw_circle(c + Vector2(-r * 0.4, -r * 0.1), r * 0.25, Color(w.FACE_STAIN, 0.25))
 		# red zones at both ends of the sweep, ticks and numbers
-		draw_arc(c, r * 0.84, A0, A0 + SWEEP * 0.12, 10, Color(w.NEEDLE, 0.75), r * 0.12)
-		draw_arc(c, r * 0.84, A0 + SWEEP * 0.88, A0 + SWEEP, 10, Color(w.NEEDLE, 0.75), r * 0.12)
+		FastDraw.arc(self, c, r * 0.84, A0, A0 + SWEEP * 0.12, 10, Color(w.NEEDLE, 0.75), r * 0.12)
+		FastDraw.arc(self, c, r * 0.84, A0 + SWEEP * 0.88, A0 + SWEEP, 10, Color(w.NEEDLE, 0.75), r * 0.12)
 		for k in 11:
 			var a := A0 + SWEEP * k / 10.0
 			var dir := Vector2.from_angle(a)
@@ -411,8 +411,8 @@ class Cluster extends Control:
 		draw_circle(c, 5, w.OIL)
 		draw_circle(c, 3.2, w.STEEL_HI)
 		# cracked glass: a glint and a hairline crack
-		draw_arc(c, r * 0.9, PI * 1.15, PI * 1.45, 10, Color(1, 1, 1, 0.28), 3.0)
-		draw_polyline(PackedVector2Array([c + Vector2(r * 0.15, -r * 0.85), c + Vector2(r * 0.3, -r * 0.45), c + Vector2(r * 0.22, -r * 0.2), c + Vector2(r * 0.5, r * 0.05)]), Color(1, 1, 1, 0.3), 1.0)
+		FastDraw.arc(self, c, r * 0.9, PI * 1.15, PI * 1.45, 10, Color(1, 1, 1, 0.28), 3.0)
+		FastDraw.polyline(self, PackedVector2Array([c + Vector2(r * 0.15, -r * 0.85), c + Vector2(r * 0.3, -r * 0.45), c + Vector2(r * 0.22, -r * 0.2), c + Vector2(r * 0.5, r * 0.05)]), Color(1, 1, 1, 0.3), 1.0)
 	func _bar_gauge(r: Rect2, v: float, f: Font) -> void:
 		draw_rect(r.grow(2), w.OIL)
 		draw_rect(r, w.FACE.darkened(0.1))
