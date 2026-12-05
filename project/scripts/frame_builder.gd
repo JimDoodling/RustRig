@@ -16,6 +16,8 @@ var wheel_t := "pp_wheel_offroad"   # the wheel the Wheels tool puts on
 var coil := "coil"         # the coilover the Suspension tool fits
 var susp_w := -1           # Suspension tool: the wheel being hung (weld index), -1 none
 var susp_piv = null        # its arm's pivot once clicked (rig-local m), else null
+var drv: Array = []        # Driveline tool: the run being drawn (rig-local m points), empty when none
+var drv_branch := false    # it starts on another run (a transfer case there)
 var mat := "mild"          # the tube material new tubes are cut from
 var sel := -1              # the point the current run carries on from (-1: none)
 var _press := Vector2.INF  # where a left press on a point started (rig-local m), to tell a click from a drag
@@ -55,7 +57,10 @@ func opened(on: bool) -> void:
 	_dragging = false
 	_press_node = -1
 	_susp_reset()
+	drv = []
 	if on:
+		if not main.frame.has("drive"):
+			main.frame["drive"] = []
 		if _panel == null:
 			_build_panel()
 		if not _unlocked(mat):
@@ -145,6 +150,18 @@ func _info_text(at: Vector2) -> String:
 	var bare := _bare_wheels()
 	if bare > 0:
 		s += "\n%d wheel%s on no suspension: %s off when you drive. Hang %s on the frame with the Suspension tool" % [bare, "s" if bare > 1 else "", "they fall" if bare > 1 else "it falls", "them" if bare > 1 else "it"]
+	if main.tube_rig() and not main.welds.filter(func(w): return FrameRig.is_engine(String(w.t))).is_empty():
+		var ds: Dictionary = FrameRig.drive_state(main.frame, main.welds)
+		if ds.engines.is_empty():
+			var best := 0
+			for e in ds.reach:
+				best = maxi(best, ds.reach[e].size())
+			s += "\nEngine won't drive: its driveline reaches %d of %d wheels. Draw it on with the Driveline tool" % [best, ds.all.size()]
+		else:
+			s += "\nEngine drives all %d wheels" % ds.all.size()
+	if tool == "drive":
+		s += "\n" + ("Click to bend the shaft (a U-joint goes there) · click a wheel to finish at its diff · right click backs up a bend" if not drv.is_empty() else
+			"Click the engine to start a driveline, or click on a driveline to branch it (a transfer case goes there) · right click a run takes it off")
 	if tool == "wheels":
 		s += "\nClick to put the wheel on, anywhere · right click a wheel takes it off · then hang it on the frame with Suspension"
 	elif tool == "susp":
@@ -156,6 +173,13 @@ func _info_text(at: Vector2) -> String:
 
 func _update_tip(at: Vector2) -> void:
 	_tip.visible = false
+	if tool == "drive" and not drv.is_empty():
+		var g := _drv_ghost(at)
+		_tip.text = String(g.label)
+		_tip.add_theme_color_override("font_color", BAD if String(g.why) != "" else OK_COL)
+		_tip.position = main.world_to_screen(main.mouse_world()) + Vector2(18, 10)
+		_tip.visible = true
+		return
 	if tool == "susp" and susp_w >= 0:
 		var g := _susp_ghost(at)
 		_tip.text = String(g.label)
@@ -204,8 +228,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not active():
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
-		if susp_w >= 0:
+		if susp_w >= 0 or not drv.is_empty():
 			_susp_reset()
+			drv = []
 			get_viewport().set_input_as_handled()
 		elif sel >= 0:
 			_end_run()
@@ -215,10 +240,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_MIDDLE]:
 		return   # zoom and pan stay the camera's
-	if tool in ["wheels", "susp"]:
+	if tool in ["wheels", "susp", "drive"]:
 		if event is InputEventMouseButton and event.pressed:
 			get_viewport().set_input_as_handled()
-			if tool == "wheels":
+			if tool == "drive":
+				_drv_click(_local_mouse(), event.button_index == MOUSE_BUTTON_RIGHT)
+			elif tool == "wheels":
 				_wheel_click(_local_mouse(), event.button_index == MOUSE_BUTTON_RIGHT)
 			else:
 				_susp_click(_local_mouse(), event.button_index == MOUSE_BUTTON_RIGHT)
@@ -570,6 +597,93 @@ func _susp_click(at: Vector2, right: bool) -> void:
 	main._rebuild()
 	main.hud.toast("%s hung on its arm with a %s" % [Parts.def(String(wd.t)).name, FrameRig.coil_def(String(wd.coil)).name], 2.5)
 
+# ---------------- driveline ----------------
+## the Driveline tool's next click at `at`: {at, wheel (weld index or -1), why, label, cost}
+func _drv_ghost(at: Vector2) -> Dictionary:
+	var w := _wheel_at(at)
+	var p: Vector2 = at
+	if w >= 0:
+		p = Parts.mount_center(main.welds[w])
+	var pts: Array = drv + [p]
+	var cost := FrameRig.run_cost(pts, drv_branch)
+	var why := ""
+	if Vector2(drv[-1]).distance_to(p) < 0.1:
+		why = "too short"
+	elif w >= 0:
+		why = _can_pay(cost)
+	var what := "click: diff at the wheel" if w >= 0 else "click: bend (U-joint)"
+	return {"at": p, "wheel": w, "why": why, "cost": cost, "label": "%.2f m  %s" % [FrameRig.run_len(pts), ("  " + why) if why != "" else (what + "  " + (_cost_str(cost) if w >= 0 else ""))]}
+
+func _drv_click(at: Vector2, right: bool) -> void:
+	var f: Dictionary = main.frame
+	if not f.has("drive"):
+		f["drive"] = []
+	if right:
+		if not drv.is_empty():
+			drv.pop_back()   # back up one bend (all the way: no run)
+			if drv.is_empty():
+				drv_branch = false
+			return
+		var ol := FrameRig.on_line(f, at)
+		if int(ol[1]) >= 0:
+			_remove_run(int(ol[1]))
+		return
+	if drv.is_empty():
+		var e := FrameRig.engine_at(main.welds, at)
+		var ol := FrameRig.on_line(f, at)
+		if int(ol[1]) >= 0:
+			drv = [ol[0]]
+			drv_branch = true
+		elif e >= 0:
+			drv = [Parts.mount_center(main.welds[e])]
+			drv_branch = false
+		else:
+			main.hud.toast("Start the driveline at the engine, or on a driveline to branch it", 2.5)
+		return
+	var g := _drv_ghost(at)
+	if String(g.why) != "":
+		main.hud.toast("Can't run the shaft there: " + String(g.why), 2.0)
+		return
+	if int(g.wheel) < 0:
+		drv.append(g.at)
+		return
+	drv.append(g.at)
+	main.pay_tubes(g.cost)
+	f.drive.append({"pts": drv.duplicate(), "branch": drv_branch})
+	drv = []
+	drv_branch = false
+	main._rebuild()
+	var ds: Dictionary = FrameRig.drive_state(f, main.welds)
+	main.hud.toast("Driveline to the %s. %s" % [Parts.def(String(main.welds[int(g.wheel)].t)).name,
+		"The engine drives every wheel" if not ds.engines.is_empty() else "Run it to every wheel and the engine drives"], 3.0)
+
+## take run i off (and every run branching off it), paying their parts back
+func _remove_run(i: int) -> void:
+	var f: Dictionary = main.frame
+	var gone := {i: true}
+	var grew := true
+	while grew:
+		grew = false
+		for j in f.drive.size():
+			if gone.has(j):
+				continue
+			var p0: Vector2 = f.drive[j].pts[0]
+			for k in gone:
+				var pts: Array = f.drive[k].pts
+				for s in range(1, pts.size()):
+					if not gone.has(j) and Geometry2D.get_closest_point_to_segment(p0, pts[s - 1], pts[s]).distance_to(p0) < 0.06:
+						gone[j] = true
+						grew = true
+	var keep := []
+	for j in f.drive.size():
+		if gone.has(j):
+			main.pay_tubes(FrameRig.run_cost(f.drive[j].pts, bool(f.drive[j].get("branch", false))), -1)
+		else:
+			keep.append(f.drive[j])
+	f.drive = keep
+	main._rebuild()
+	main.hud.toast("Driveline off: %d run%s, the parts back in cargo" % [gone.size(), "s" if gone.size() > 1 else ""], 2.0)
+
 ## swap the rig for the rock crawler template (the old rig goes into the parts inventory)
 func load_crawler() -> void:
 	var f := FrameRig.crawler_frame(mat if _unlocked(mat) else "scrap")
@@ -617,6 +731,22 @@ func _draw() -> void:
 			draw_circle(susp_piv, 0.06, AMBER)
 			draw_line(g.low, g.at, col, 0.09)
 		draw_circle(g.at, 0.05, col)
+	if tool == "drive":
+		var ds: Dictionary = FrameRig.drive_state(f, main.welds)
+		for k in FrameRig.engines_in(main.welds):
+			var c: Vector2 = Parts.mount_center(main.welds[k])
+			var sz: Vector2 = Parts.weld_size(String(main.welds[k].t)) * Parts.PG
+			draw_rect(Rect2(c - sz * 0.5, sz), Color(OK_COL if ds.engines.has(k) else BAD, 0.8), false, 0.05)
+		for w in _wheels():
+			draw_arc(w[1], float(w[2]) + 0.06, 0.0, TAU, 40, Color(OK_COL if ds.wheels.has(int(w[0])) else BAD, 0.6), 0.05)
+		if not drv.is_empty():
+			var g := _drv_ghost(_local_mouse())
+			var col: Color = OK_COL if String(g.why) == "" else BAD
+			for i in range(1, drv.size()):
+				draw_line(drv[i - 1], drv[i], AMBER, 0.07)
+			draw_dashed_line(drv[-1], g.at, col, 0.05, 0.12)
+			for p in drv:
+				draw_circle(p, 0.06, AMBER)
 	if tool == "frame" and sel >= 0 and sel < f.nodes.size() and not _dragging:
 		var a: Vector2 = f.nodes[sel]
 		var to := _snap_target(_local_mouse())
@@ -653,9 +783,10 @@ func _build_panel() -> void:
 	l.add_theme_color_override("font_color", AMBER)
 	top.add_child(l)
 	for t in [["frame", "Frame", "Click points, tubes run between them"], ["wheels", "Wheels", "Put wheels on anywhere: each needs suspension to hold on"],
-			["susp", "Suspension", "Click a wheel, then where its arm pivots on a tube, then where its coilover mounts on a tube"], ["paint", "Paint", "The frame's colour"]]:
+			["susp", "Suspension", "Click a wheel, then where its arm pivots on a tube, then where its coilover mounts on a tube"],
+			["drive", "Driveline", "Click the engine, click to bend the shaft, click a wheel to finish. The engine drives once every wheel is reached"], ["paint", "Paint", "The frame's colour"]]:
 		var tid: String = t[0]
-		var b := _btn(t[1], t[2], func(): tool = tid; sel = -1; _susp_reset(), true)
+		var b := _btn(t[1], t[2], func(): tool = tid; sel = -1; _susp_reset(); drv = [], true)
 		_tool_btns[tid] = b
 		top.add_child(b)
 	top.add_child(VSeparator.new())

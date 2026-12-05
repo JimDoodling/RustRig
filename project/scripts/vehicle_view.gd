@@ -803,6 +803,9 @@ const FENDER := Color("57534d")
 ## wheels on the main chassis body: [rest centre (rig-local), radius, live hub (rig-local)]
 func _chassis_wheels() -> Array:
 	var out := []
+	var m = Engine.get_main_loop().root.get_node_or_null("Main")
+	if m != null and m.has_method("tube_rig") and m.tube_rig():
+		return out   # a tube-frame rig draws its own arms, shafts and diffs (FrameView): no ladder frame or fenders
 	var pos: Vector2 = state.pos
 	var ang: float = state.angle
 	var line_y := -INF

@@ -70,6 +70,9 @@ static func mirror(main) -> void:
 	var nodes: Array = main.frame.get("nodes", [])
 	for k in nodes.size():
 		nodes[k] = Vector2(float(S) * Parts.PG - Vector2(nodes[k]).x, Vector2(nodes[k]).y)
+	for r in main.frame.get("drive", []):   # and its driveline
+		for k in r.pts.size():
+			r.pts[k] = Vector2(float(S) * Parts.PG - Vector2(r.pts[k]).x, Vector2(r.pts[k]).y)
 	# logic: anything that names a part by its key follows it to its new place
 	if not keys.is_empty():
 		for p in main.parts:
