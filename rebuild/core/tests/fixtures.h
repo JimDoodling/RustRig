@@ -1,4 +1,4 @@
-// Soils and a rig for the native tests. The soils are the published Bekker values the game data also uses
+// Soils and a rig for the native tests. The soils are published Bekker values
 // (Wong, Theory of Ground Vehicles, table of terrain values); the rig is a plain two-axle buggy.
 #pragma once
 #include "../src/world/sim.h"

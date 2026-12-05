@@ -1,0 +1,51 @@
+class_name ChaseCamera
+extends Camera2D
+## Follows the rig: looks ahead of it in the direction it is going, pulls back a little with speed,
+## and lets the mouse wheel choose how much ground is in view.
+
+const LOOK_AHEAD_SECONDS := 0.45
+const LOOK_AHEAD_MAX := 5.0       # metres
+const RISE := 1.2                 # metres the camera looks above the rig, so there is sky over it
+const MIN_VIEW := 5.0             # metres of world from top to bottom of the screen
+const MAX_VIEW := 40.0
+
+var view_height := 10.0
+var _space: ViewSpace
+var _x := 0.0
+var _y := 0.0
+var _ahead := 0.0
+var _pull_back := 0.0
+var _started := false
+
+
+func setup(space: ViewSpace) -> void:
+	_space = space
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			view_height = maxf(MIN_VIEW, view_height / 1.12)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			view_height = minf(MAX_VIEW, view_height * 1.12)
+
+
+## Call every frame with where the rig is (metres) and how fast it is going (m/s, forward positive).
+func track(x: float, y: float, speed: float, delta: float) -> void:
+	if not _started:
+		_x = x
+		_y = y
+		_started = true
+	_ahead = lerpf(_ahead, clampf(speed * LOOK_AHEAD_SECONDS, -LOOK_AHEAD_MAX, LOOK_AHEAD_MAX), 1.0 - exp(-2.0 * delta))
+	_pull_back = lerpf(_pull_back, minf(absf(speed) * 0.12, 4.0), 1.0 - exp(-1.5 * delta))
+	_x = x  # never lags along the road: the rig stays put on screen and the look-ahead does the easing
+	_y = lerpf(_y, y, 1.0 - exp(-6.0 * delta))
+	position = _space.point(_x + _ahead, _y + RISE)
+	var pixels := (view_height + _pull_back) * ViewSpace.PIXELS_PER_METRE
+	zoom = Vector2.ONE * get_viewport_rect().size.y / pixels
+
+
+## Forget the easing, for when the rig is put somewhere else.
+func snap() -> void:
+	_started = false
+	_ahead = 0.0

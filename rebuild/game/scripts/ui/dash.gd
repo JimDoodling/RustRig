@@ -1,0 +1,136 @@
+class_name Dash
+extends Control
+## The driver's instruments: revs, speed, gear, range, drive and what each axle is standing on.
+## It is redrawn only when something it shows has changed.
+
+const FACE := Color(0.07, 0.07, 0.08, 0.82)
+const INK := Color(0.93, 0.9, 0.84)
+const DIM := Color(0.93, 0.9, 0.84, 0.32)
+const AMBER := Color(1.0, 0.72, 0.2)
+const RED := Color(0.95, 0.25, 0.18)
+const GREEN := Color(0.45, 0.85, 0.4)
+const SIZE := Vector2(700.0, 176.0)
+const DIAL_FROM := deg_to_rad(140.0)
+const DIAL_SWEEP := deg_to_rad(260.0)
+const SLIP_LAMP := 1.0  # m/s of tyre slip that lights the lamp
+
+var _font: Font = ThemeDB.fallback_font
+var _redline_rpm := 5500.0
+var _dial_top := 6000.0
+var _shown := {}
+var _notice := ""
+var _notice_left := 0.0
+
+
+func setup(redline_rpm: float) -> void:
+	_redline_rpm = redline_rpm
+	_dial_top = ceilf(redline_rpm / 1000.0 + 0.5) * 1000.0
+	custom_minimum_size = SIZE
+	size = SIZE
+
+
+func flash(text: String) -> void:
+	_notice = text
+	_notice_left = 2.0
+	queue_redraw()
+
+
+## readings: RigSim.rig_readings(); names: the soil under each station, in station order.
+func show_readings(readings: Dictionary, driver: DriverInput, soil_names: PackedStringArray, delta: float) -> void:
+	if _notice_left > 0.0:
+		_notice_left -= delta
+		if _notice_left <= 0.0:
+			_notice = ""
+	var stations: Array = readings["stations"]
+	var now := {
+		"rpm": snappedf(readings["engine_speed"] * 60.0 / TAU, 20.0),
+		"kmh": roundi(absf(readings["speed"]) * 3.6),
+		"gear": readings["gear"],
+		"selector": driver.selector(),
+		"low": driver.low_range,
+		"four": driver.four_wheel_drive,
+		"handbrake": driver.handbrake,
+		"notice": _notice,
+		"ground": [],
+	}
+	for i in stations.size():
+		var station: Dictionary = stations[i]
+		now["ground"].append([soil_names[i] if station["load"] > 50.0 else "in the air", roundi(station["sinkage"] * 100.0), absf(station["slip_speed"]) > SLIP_LAMP])
+	if now != _shown:
+		_shown = now
+		queue_redraw()
+
+
+func _draw() -> void:
+	if _shown.is_empty():
+		return
+	draw_style_box(_panel(), Rect2(Vector2.ZERO, SIZE))
+	_draw_tach(Vector2(92.0, 92.0), 72.0)
+	_text(Vector2(176.0, 82.0), str(_shown["kmh"]), 64, INK, HORIZONTAL_ALIGNMENT_RIGHT, 130.0)
+	_text(Vector2(314.0, 82.0), "km/h", 18, DIM)
+	_draw_selector(Vector2(196.0, 124.0))
+	_draw_lamps(Vector2(410.0, 26.0))
+	_draw_ground(Vector2(410.0, 98.0))
+	if _shown["notice"] != "":
+		_text(Vector2(0.0, -14.0), _shown["notice"], 26, AMBER, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x)
+
+
+func _draw_tach(centre: Vector2, radius: float) -> void:
+	var red_from := DIAL_FROM + DIAL_SWEEP * _redline_rpm / _dial_top
+	draw_arc(centre, radius, DIAL_FROM, red_from, 48, INK, 3.0, true)
+	draw_arc(centre, radius, red_from, DIAL_FROM + DIAL_SWEEP, 12, RED, 5.0, true)
+	for k in int(_dial_top / 1000.0) + 1:
+		var angle := DIAL_FROM + DIAL_SWEEP * k * 1000.0 / _dial_top
+		var out := Vector2.from_angle(angle)
+		draw_line(centre + out * (radius - 10.0), centre + out * radius, INK, 2.0, true)
+		_text(centre + out * (radius - 24.0) + Vector2(-10.0, 6.0), str(k), 15, INK, HORIZONTAL_ALIGNMENT_CENTER, 20.0)
+	var needle := Vector2.from_angle(DIAL_FROM + DIAL_SWEEP * clampf(_shown["rpm"] / _dial_top, 0.0, 1.0))
+	draw_line(centre - needle * 10.0, centre + needle * (radius - 6.0), AMBER, 3.0, true)
+	draw_circle(centre, 6.0, AMBER, true, -1.0, true)
+	_text(centre + Vector2(-40.0, 46.0), "rpm x1000", 12, DIM, HORIZONTAL_ALIGNMENT_CENTER, 80.0)
+
+
+func _draw_selector(at: Vector2) -> void:
+	var letters := ["R", "N", "D", "2", "1"]  # in RigSim.Selector order
+	for k in letters.size():
+		var lit: bool = k == _shown["selector"]
+		_text(at + Vector2(k * 28.0, 0.0), letters[k], 24, AMBER if lit else DIM)
+	var gear: int = _shown["gear"]
+	var label := "reverse" if gear < 0 else ("neutral" if gear == 0 else "gear %d" % gear)
+	_text(at + Vector2(0.0, 24.0), label, 15, INK)
+
+
+func _draw_lamps(at: Vector2) -> void:
+	_chip(at, "4WD" if _shown["four"] else "2WD", GREEN if _shown["four"] else INK)
+	_chip(at + Vector2(78.0, 0.0), "LOW" if _shown["low"] else "HIGH", AMBER if _shown["low"] else INK)
+	_chip(at + Vector2(164.0, 0.0), "HANDBRAKE", RED if _shown["handbrake"] else DIM)
+
+
+func _draw_ground(at: Vector2) -> void:
+	var ground: Array = _shown["ground"]
+	var labels := ["Rear", "Front"]
+	for i in ground.size():
+		var row := at + Vector2(0.0, i * 30.0)
+		var slipping: bool = ground[i][2]
+		draw_circle(row + Vector2(7.0, -6.0), 6.0, AMBER if slipping else DIM, true, -1.0, true)
+		var text: String = "%s: %s" % [labels[i] if i < labels.size() else "Axle %d" % (i + 1), ground[i][0]]
+		if ground[i][1] > 0:
+			text += ", %d cm deep" % ground[i][1]
+		_text(row + Vector2(22.0, 0.0), text, 17, INK)
+
+
+func _chip(at: Vector2, text: String, colour: Color) -> void:
+	var width := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 18.0
+	draw_rect(Rect2(at, Vector2(width, 26.0)), colour, false, 1.5)
+	_text(at + Vector2(9.0, 19.0), text, 16, colour)
+
+
+func _text(at: Vector2, text: String, font_size: int, colour: Color, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
+	draw_string(_font, at, text, align, width, font_size, colour)
+
+
+func _panel() -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = FACE
+	box.set_corner_radius_all(14)
+	return box

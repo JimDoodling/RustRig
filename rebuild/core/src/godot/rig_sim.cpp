@@ -52,6 +52,8 @@ rr::CoiloverSpec coilover_spec(const Dictionary &d) {
 	rr::CoiloverSpec c;
 	c.count = int(num(d, "count", c.count));
 	c.spring_rate = num(d, "spring_rate", c.spring_rate);
+	c.tender_rate = num(d, "tender_rate", c.tender_rate);
+	c.crossover_length = num(d, "crossover_length", c.crossover_length);
 	c.free_length = num(d, "free_length", c.free_length);
 	c.max_length = num(d, "max_length", c.max_length);
 	c.min_length = num(d, "min_length", c.min_length);
@@ -131,6 +133,7 @@ rr::RigSpec rig_spec(const Dictionary &d) {
 		st.shock_top = vec(s, "shock_top");
 		st.shock_on_arm = num(s, "shock_on_arm", st.shock_on_arm);
 		st.arm_mass = num(s, "arm_mass", st.arm_mass);
+		st.hub_mass = num(s, "hub_mass", st.hub_mass);
 		st.brake_torque = num(s, "brake_torque", st.brake_torque);
 		st.handbrake = bool(s.get("handbrake", false));
 		st.tyre = tyre_spec(s.get("tyre", Dictionary()));
@@ -344,6 +347,7 @@ Dictionary RigSim::rig_readings() const {
 	for (const rr::Rig::Station &st : rig.stations()) {
 		Dictionary s;
 		s["load"] = st.tyre.load;
+		s["thrust"] = st.tyre.fx;
 		s["slip_speed"] = st.tyre.slip_speed;
 		s["sinkage"] = st.tyre.sinkage;
 		s["contact_length"] = st.tyre.contact_length;
@@ -385,7 +389,19 @@ Array RigSim::take_throws() {
 	return out;
 }
 
+// Where soil has gone since the start, in m2 of side-on area.
+Dictionary RigSim::soil_ledger() const {
+	const rr::Ground::Ledger &l = sim_->ground.ledger();
+	Dictionary out;
+	out["pressed"] = l.pressed;
+	out["shoved"] = l.shoved;
+	out["dug"] = l.dug;
+	out["deposited"] = l.deposited;
+	return out;
+}
+
 void RigSim::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("soil_ledger"), &RigSim::soil_ledger);
 	ClassDB::bind_method(D_METHOD("set_soils", "soils"), &RigSim::set_soils);
 	ClassDB::bind_method(D_METHOD("set_ground_chunk", "chunk", "tops", "materials", "thicknesses"), &RigSim::set_ground_chunk);
 	ClassDB::bind_method(D_METHOD("drop_ground_chunk", "chunk"), &RigSim::drop_ground_chunk);

@@ -1,0 +1,113 @@
+class_name GroundView
+extends Node2D
+## Draws the ground, one textured quad per physics chunk. The picture is the physics' own layer data,
+## so a rut, a dug hole or a pile of thrown sand shows the moment it exists.
+
+const SHADER := preload("res://shaders/ground.gdshader")
+const PATTERNS := { "packed": 0, "blocks": 1, "grains": 2, "wet": 3, "pebbles": 4 }
+const DEPTH_DRAWN := 40.0     # metres of ground drawn below a chunk's lowest point
+const HEADROOM := 1.5         # metres above its highest point (room for soil to pile up before a rebuild)
+const PATTERN_REPEAT := 512   # chunks before the soil pattern repeats (keeps its numbers small and sharp)
+
+var _sim: RigSim
+var _space: ViewSpace
+var _stream: GroundStream
+var _light := PackedVector3Array()
+var _dark := PackedVector3Array()
+var _style := PackedVector2Array()
+var _chunks: Dictionary[int, Dictionary] = {}  # chunk -> { node, texture, base, low, high }
+
+
+func setup(sim: RigSim, space: ViewSpace, stream: GroundStream, soils: SoilTable) -> void:
+	_sim = sim
+	_space = space
+	_stream = stream
+	for look in soils.looks:
+		var light := Color(String(look["light"]))
+		var dark := Color(String(look["dark"]))
+		_light.append(Vector3(light.r, light.g, light.b))
+		_dark.append(Vector3(dark.r, dark.g, dark.b))
+		_style.append(Vector2(PATTERNS[look["pattern"]], look["grain_m"]))
+	stream.chunk_loaded.connect(_show_chunk)
+	stream.chunk_dropped.connect(_hide_chunk)
+	space.origin_moved.connect(_place_all)
+	for chunk in stream.loaded_chunks():
+		_show_chunk(chunk)
+
+
+func _process(_delta: float) -> void:
+	for chunk in _sim.take_changed_chunks():
+		if _chunks.has(chunk):
+			_refresh(chunk)
+
+
+func _show_chunk(chunk: int) -> void:
+	var node := MeshInstance2D.new()
+	var material := ShaderMaterial.new()
+	material.shader = SHADER
+	material.set_shader_parameter("soil_light", _light)
+	material.set_shader_parameter("soil_dark", _dark)
+	material.set_shader_parameter("soil_style", _style)
+	material.set_shader_parameter("column_width", RigSim.column_width())
+	node.material = material
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(node)
+	_chunks[chunk] = { "node": node, "texture": null, "base": 0.0, "low": INF, "high": -INF }
+	_refresh(chunk)
+
+
+func _hide_chunk(chunk: int) -> void:
+	if _chunks.has(chunk):
+		_chunks[chunk]["node"].queue_free()
+		_chunks.erase(chunk)
+
+
+func _refresh(chunk: int) -> void:
+	var entry := _chunks[chunk]
+	var pixels := _sim.chunk_pixels(chunk)
+	if pixels.is_empty():
+		return
+	var image := Image.create_from_data(pixels["width"], pixels["height"], false, Image.FORMAT_RGBAF, pixels["data"])
+	var node: MeshInstance2D = entry["node"]
+	if entry["texture"] == null:
+		entry["texture"] = ImageTexture.create_from_image(image)
+		node.texture = entry["texture"]
+	else:
+		entry["texture"].update(image)
+	# The quad is rebuilt only when the ground has grown or sunk out of it.
+	var base: float = pixels["base"]
+	if base != entry["base"] or pixels["lowest"] < entry["low"] or pixels["highest"] > entry["high"] - 0.2:
+		entry["base"] = base
+		entry["low"] = pixels["lowest"]
+		entry["high"] = pixels["highest"] + HEADROOM
+		node.mesh = _quad(entry["low"] - DEPTH_DRAWN - base, entry["high"] - base)
+		var pattern_x := posmod(chunk, PATTERN_REPEAT) * _stream.chunk_width()
+		node.material.set_shader_parameter("pattern_origin", Vector2(pattern_x, fposmod(base, 64.0)))
+		_place(chunk)
+
+
+func _place(chunk: int) -> void:
+	var entry := _chunks[chunk]
+	entry["node"].position = _space.point(chunk * _stream.chunk_width(), entry["base"])
+
+
+func _place_all() -> void:
+	for chunk in _chunks:
+		_place(chunk)
+
+
+# A rectangle one chunk wide from `bottom` to `top` metres above the chunk's base.
+# Its UVs are (column, metres above base), which is what the shader reads.
+func _quad(bottom: float, top: float) -> ArrayMesh:
+	var columns := float(RigSim.chunk_columns())
+	var right := _stream.chunk_width() * ViewSpace.PIXELS_PER_METRE
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector2Array([
+		Vector2(0.0, -top * ViewSpace.PIXELS_PER_METRE), Vector2(right, -top * ViewSpace.PIXELS_PER_METRE),
+		Vector2(right, -bottom * ViewSpace.PIXELS_PER_METRE), Vector2(0.0, -bottom * ViewSpace.PIXELS_PER_METRE)])
+	arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(0.0, top), Vector2(columns, top), Vector2(columns, bottom), Vector2(0.0, bottom)])
+	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh

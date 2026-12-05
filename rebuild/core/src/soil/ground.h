@@ -61,8 +61,19 @@ public:
 	bool height(double x, double &out) const;
 	uint8_t top_material(int64_t column) const;
 
+	// Where soil has gone since the world began, in m2 of side-on area. Pressed soil is gone from the picture
+	// (packed, or squeezed out to the sides of the rut); everything else was only moved.
+	struct Ledger {
+		double pressed = 0.0, shoved = 0.0, dug = 0.0, deposited = 0.0;
+	};
+	const Ledger &ledger() const { return ledger_; }
+
 	// Press the top of a column down by dh: the soil packs (or squeezes out sideways). Returns what was pressed.
 	double press(int64_t column, double dh);
+	// Push dh off the top of a column onto its neighbour, as a loaded tyre does to the soil at its flanks.
+	// The column ends as far down its own strength curve as if it had been pressed: what gave way under the
+	// load was the same soil, whether it packed down or flowed aside.
+	void shove(int64_t column, double dh, int64_t onto);
 	// Take dh off the top of a column and say what came off. Rock does not come off.
 	double lower(int64_t column, double dh, std::vector<Removed> *out);
 	// Put loose soil on top of a column.
@@ -95,6 +106,7 @@ private:
 	std::vector<Active> active_;
 	std::vector<Water> water_;
 	bool sweep_right_ = true;
+	Ledger ledger_;
 };
 
 } // namespace rr

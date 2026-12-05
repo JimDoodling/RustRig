@@ -1,0 +1,59 @@
+{
+	"format": 1,
+	"name": "Long-travel buggy",
+	"about": "Rear-engine tube buggy on 37s. Positions are metres in the rig's own frame: x toward the nose, y up, the floor rails at y = 0.",
+	"paint": "c23b22",
+	"width": 1.4,
+	"drag_area": 1.6,
+	"tube_stock": "dom_175_120",
+	"nodes": {
+		"nose_low": [2.15, 0.30],
+		"nose_high": [2.10, 0.62],
+		"front_tower": [1.42, 0.80],
+		"floor_front": [1.30, 0.00],
+		"cowl": [1.15, 0.95],
+		"roof_front": [0.95, 1.45],
+		"roof_rear": [0.10, 1.50],
+		"floor_mid": [0.25, 0.00],
+		"b_pillar": [0.20, 0.75],
+		"floor_rear": [-1.05, 0.00],
+		"rear_tower": [-1.45, 0.80],
+		"tail_high": [-2.15, 0.90],
+		"tail_low": [-2.12, 0.45]
+	},
+	"tubes": [
+		["floor_front", "floor_mid"], ["floor_mid", "floor_rear"],
+		["floor_front", "nose_low"], ["nose_low", "nose_high"], ["nose_high", "front_tower"], ["front_tower", "floor_front"],
+		["front_tower", "cowl"], ["cowl", "floor_front"], ["cowl", "roof_front"], ["roof_front", "roof_rear"],
+		["roof_rear", "b_pillar"], ["b_pillar", "floor_mid"], ["cowl", "b_pillar"],
+		["roof_rear", "rear_tower"], ["b_pillar", "rear_tower"], ["b_pillar", "floor_rear"],
+		["rear_tower", "floor_rear"], ["rear_tower", "tail_high"], ["tail_high", "tail_low"], ["tail_low", "floor_rear"]
+	],
+	"parts": [
+		{ "part": "radiator", "at": [-1.32, 0.66] },
+		{ "part": "fuel_cell_60", "at": [-1.78, 0.68] },
+		{ "part": "th400", "at": [0.007, 0.427], "flip": true },
+		{ "part": "tcase_272", "at": [0.62, 0.33] },
+		{ "part": "bbv8_74", "at": [-0.67, 0.55], "flip": true },
+		{ "part": "battery", "at": [-0.02, 0.86] },
+		{ "part": "cockpit", "at": [0.74, 0.42] },
+		{ "part": "driver", "at": [0.74, 0.62] },
+		{ "part": "skid_plate", "at": [0.12, -0.03] },
+		{ "part": "prop_shafts", "at": [-0.10, 0.06] }
+	],
+	"stations": [
+		{
+			"name": "Rear axle", "axle": "solid_rear", "final_drive": 4.56, "driven": "always", "handbrake": true,
+			"hub": [-1.75, -0.05], "arm_pivot": [-0.65, 0.00], "shock_top": "rear_tower", "shock_on_arm": 0.78,
+			"tyre": "mud_37", "coilover": "coilover_16",
+			"spring_upper_n_mm": 35.0, "spring_lower_n_mm": 43.8, "crossover_length": 0.79, "free_length": 1.004
+		},
+		{
+			"name": "Front axle", "axle": "solid_front", "final_drive": 4.56, "driven": "four_wheel_drive",
+			"hub": [1.75, -0.05], "arm_pivot": [0.65, 0.00], "shock_top": "front_tower", "shock_on_arm": 0.78,
+			"tyre": "mud_37", "coilover": "coilover_16",
+			"spring_upper_n_mm": 26.3, "spring_lower_n_mm": 35.0, "crossover_length": 0.79, "free_length": 1.007
+		}
+	],
+	"driveline": { "engine": "bbv8_74", "transmission": "th400", "transfer_case": "tcase_272" }
+}

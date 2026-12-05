@@ -47,7 +47,7 @@ struct TyreForces {
 	double load = 0.0;         // N the ground pushes back along its normal, summed
 	double contact_length = 0.0; // m of tread on the ground
 	double slip_speed = 0.0;   // m/s the tread slides over the ground (+x)
-	double sinkage = 0.0;      // m the soil under the tyre has been pressed down, deepest column
+	double sinkage = 0.0;      // m the tyre sits below the lie of the ground around it
 	double thrown = 0.0;       // m2 of soil thrown out this step
 	double thrown_x = 0.0;     // where it left the tyre
 	double thrown_speed = 0.0; // m/s, signed (+x)

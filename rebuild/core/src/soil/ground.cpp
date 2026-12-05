@@ -157,6 +157,7 @@ double Ground::press(int64_t column, double dh) {
 	if (!c) return 0.0;
 	const double done = press_raw(*c, dh);
 	if (done > 0.0) touch(column);
+	ledger_.pressed += done * kColumnWidth;
 	return done;
 }
 
@@ -165,7 +166,22 @@ double Ground::lower(int64_t column, double dh, std::vector<Removed> *out) {
 	if (!c) return 0.0;
 	const double done = lower_raw(*c, dh, soils_, out);
 	if (done > 0.0) touch(column);
+	ledger_.dug += done * kColumnWidth;
 	return done;
+}
+
+void Ground::shove(int64_t column, double dh, int64_t onto) {
+	Column *c = at(column);
+	if (!c || c->count == 0 || dh <= 0.0) return;
+	const uint8_t was = c->layers[0].material;
+	std::vector<Removed> moved;
+	const double done = lower_raw(*c, dh, soils_, &moved);
+	if (done <= 0.0) return;
+	if (c->count > 0 && c->layers[0].material == was) c->layers[0].sink += float(done);
+	touch(column);
+	ledger_.shoved += done * kColumnWidth;
+	ledger_.deposited -= done * kColumnWidth; // counted under "shoved", not as a deposit
+	for (const Removed &r : moved) deposit(onto, r.material, r.height);
 }
 
 void Ground::deposit(int64_t column, uint8_t material, double dh) {
@@ -173,6 +189,7 @@ void Ground::deposit(int64_t column, uint8_t material, double dh) {
 	if (!c || dh <= 0.0) return;
 	deposit_raw(*c, material, dh);
 	touch(column);
+	ledger_.deposited += dh * kColumnWidth;
 }
 
 void Ground::slump(double dt) {

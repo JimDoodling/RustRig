@@ -1,0 +1,65 @@
+{
+	"about": "The ground materials. Strength values are measured Bekker and Mohr-Coulomb terrain values from J.Y. Wong, Theory of Ground Vehicles (table of terrain values); the physics uses them as they are. kc is in kN/m^(n+1), kphi in kN/m^(n+2).",
+	"soils": [
+		{
+			"id": "rock",
+			"name": "Rock",
+			"rigid": true,
+			"rubber_grip": 0.85,
+			"density_kg_m3": 2500,
+			"look": { "light": "8d7a68", "dark": "55473d", "pattern": "blocks", "grain_m": 0.9 }
+		},
+		{
+			"id": "red_dirt",
+			"name": "Red dirt",
+			"source": "Lean clay, 22% moisture",
+			"n": 0.2, "kc_kn": 16.43, "kphi_kn": 1724.69,
+			"cohesion_kpa": 68.95, "friction_angle_deg": 20,
+			"shear_modulus_mm": 6,
+			"rubber_grip": 0.75,
+			"repose_deg": 75,
+			"tread_fill": 0.02,
+			"density_kg_m3": 1700,
+			"look": { "light": "b4532f", "dark": "7d3320", "pattern": "packed", "grain_m": 0.5 }
+		},
+		{
+			"id": "dry_sand",
+			"name": "Sand",
+			"source": "Dry sand (Land Locomotion Lab)",
+			"n": 1.1, "kc_kn": 0.99, "kphi_kn": 1528.43,
+			"cohesion_kpa": 1.04, "friction_angle_deg": 28,
+			"shear_modulus_mm": 25,
+			"rubber_grip": 0.9,
+			"repose_deg": 33,
+			"tread_fill": 0.2,
+			"density_kg_m3": 1550,
+			"look": { "light": "e0a765", "dark": "c27f45", "pattern": "grains", "grain_m": 0.35 }
+		},
+		{
+			"id": "mud",
+			"name": "Mud",
+			"source": "Sandy loam, 32% moisture (Hanamoto)",
+			"n": 0.5, "kc_kn": 0.77, "kphi_kn": 51.91,
+			"cohesion_kpa": 5.17, "friction_angle_deg": 11,
+			"shear_modulus_mm": 20,
+			"rubber_grip": 0.3,
+			"repose_deg": 28,
+			"tread_fill": 0.35,
+			"density_kg_m3": 1850,
+			"look": { "light": "5e4634", "dark": "3a2a20", "pattern": "wet", "grain_m": 0.6 }
+		},
+		{
+			"id": "creek_bed",
+			"name": "Creek bed",
+			"source": "Sandy loam, 15% moisture",
+			"n": 0.7, "kc_kn": 5.27, "kphi_kn": 1515.04,
+			"cohesion_kpa": 1.72, "friction_angle_deg": 29,
+			"shear_modulus_mm": 15,
+			"rubber_grip": 0.6,
+			"repose_deg": 38,
+			"tread_fill": 0.2,
+			"density_kg_m3": 1650,
+			"look": { "light": "a8977a", "dark": "75654f", "pattern": "pebbles", "grain_m": 0.25 }
+		}
+	]
+}

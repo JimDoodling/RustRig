@@ -28,8 +28,10 @@ struct MountedMass { // an engine, a seat with someone in it, a tank
 
 struct CoiloverSpec {
 	int count = 2;               // coilovers at this station (one per side)
-	double spring_rate = 30e3;   // N/m, each
-	double free_length = 0.9;    // m, eye to eye, with the spring unloaded
+	double spring_rate = 30e3;   // N/m, each: the main (lower) spring
+	double tender_rate = 0.0;    // N/m, each: the softer upper spring stacked on the main one; 0 = a single spring
+	double crossover_length = 0.0; // m, eye to eye: shorter than this the tender spring is locked out and only the main one works
+	double free_length = 0.9;    // m, eye to eye, with the springs unloaded (set by the preload collar)
 	double max_length = 0.85;    // m, fully extended (the shock tops out)
 	double min_length = 0.5;     // m, fully compressed (metal to metal)
 	double damping_bump = 2500;  // N s/m, each, as it shortens
@@ -38,12 +40,23 @@ struct CoiloverSpec {
 	double bump_stop_rate = 400e3;  // N/m, each
 };
 
+// Spring force of one coilover at a given length. Two stacked springs work in series (softer than either)
+// until the slider reaches the crossover stop; from there on only the main spring shortens.
+inline double coilover_spring_force(const CoiloverSpec &c, double length) {
+	if (length >= c.free_length) return 0.0;
+	if (c.tender_rate <= 0.0) return c.spring_rate * (c.free_length - length);
+	const double both = c.spring_rate * c.tender_rate / (c.spring_rate + c.tender_rate);
+	if (length >= c.crossover_length) return both * (c.free_length - length);
+	return both * (c.free_length - c.crossover_length) + c.spring_rate * (c.crossover_length - length);
+}
+
 struct StationSpec {
 	Vec2 hub;          // wheel centre with the rig standing at its design height
 	Vec2 arm_pivot;    // where the swinging arm is hinged to the frame
 	Vec2 shock_top;    // where the coilover's top eye is bolted to the frame
 	double shock_on_arm = 0.75; // how far along the arm (pivot = 0, hub = 1) the coilover's bottom eye sits
-	double arm_mass = 30.0;     // kg, the arms and hub carriers at this station
+	double arm_mass = 30.0;     // kg, the swinging arms at this station, spread along their length
+	double hub_mass = 0.0;      // kg that rides at the hub without spinning: axle housing, differential, brakes
 	double brake_torque = 6000.0; // N m, all the brakes at this station together
 	bool handbrake = false;
 	TyreSpec tyre;

@@ -1,0 +1,52 @@
+class_name EngineAudio
+extends Node
+## The engine's voice: three recordings (idling, revving free, pulling hard) mixed and pitched by what the
+## engine is really doing.
+
+const FADE_IN := 1.2  # seconds after the starter before the running loops are at full volume
+
+var _idle_rpm := 750.0
+var _redline_rpm := 5500.0
+var _idle := _loop("res://audio/engine_idle.ogg")
+var _free := _loop("res://audio/engine_high.ogg")
+var _pull := _loop("res://audio/engine_load.ogg")
+var _starter := AudioStreamPlayer.new()
+var _load := 0.0
+var _running_for := 0.0
+
+
+func setup(idle_rpm: float, redline_rpm: float) -> void:
+	_idle_rpm = idle_rpm
+	_redline_rpm = redline_rpm
+	_starter.stream = load("res://audio/engine_start.ogg")
+	_starter.volume_db = -8.0
+	add_child(_starter)
+	_starter.play()
+	for player: AudioStreamPlayer in [_idle, _free, _pull]:
+		add_child(player)
+		player.play()
+
+
+func update(rpm: float, throttle: float, delta: float) -> void:
+	_running_for += delta
+	_load = lerpf(_load, throttle, 1.0 - exp(-8.0 * delta))
+	var revs := clampf((rpm - _idle_rpm) / (_redline_rpm - _idle_rpm), 0.0, 1.0)
+	var up := smoothstep(0.04, 0.3, revs)
+	var master := clampf(_running_for / FADE_IN, 0.0, 1.0) * 0.6
+	_mix(_idle, master * (1.0 - up), clampf(rpm / _idle_rpm, 0.85, 1.5))
+	_mix(_free, master * up * (1.0 - 0.7 * _load), lerpf(0.75, 2.1, revs))
+	_mix(_pull, master * maxf(up, 0.35) * _load, lerpf(0.7, 2.0, revs))
+
+
+static func _loop(path: String) -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	var stream: AudioStreamOggVorbis = load(path)
+	stream.loop = true
+	player.stream = stream
+	player.volume_db = -80.0
+	return player
+
+
+static func _mix(player: AudioStreamPlayer, volume: float, pitch: float) -> void:
+	player.volume_db = linear_to_db(maxf(volume, 0.0001))
+	player.pitch_scale = pitch

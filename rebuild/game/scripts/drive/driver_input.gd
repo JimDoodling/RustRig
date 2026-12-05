@@ -1,0 +1,114 @@
+class_name DriverInput
+extends Node
+## The driver's hands and feet: reads keys and pads and works the rig's controls.
+## Forward and back pedals swap meaning when the rig is backing up, the way driving games do it:
+## hold "back" at a standstill and the gearbox goes into reverse.
+
+signal notice(text: String)
+signal reset_requested
+
+const STANDSTILL := 0.4        # m/s
+const REVERSE_DELAY := 0.25    # s at a standstill before the box changes direction
+const HOLD_BRAKE := 0.4       # share of full braking used to hold the rig when stopped
+const RANGE_SHIFT_SPEED := 1.5 # m/s: the transfer case only changes range when nearly stopped
+
+const KEYS := {
+	"go": [KEY_D, KEY_RIGHT],
+	"back": [KEY_A, KEY_LEFT],
+	"handbrake": [KEY_SPACE],
+	"hold_first": [KEY_1],
+	"hold_second": [KEY_2],
+	"drive": [KEY_3],
+	"range": [KEY_L],
+	"four_wheel": [KEY_F],
+	"reset": [KEY_BACKSPACE],
+}
+const PAD_BUTTONS := {
+	"handbrake": JOY_BUTTON_A,
+	"range": JOY_BUTTON_X,
+	"four_wheel": JOY_BUTTON_Y,
+	"reset": JOY_BUTTON_BACK,
+	"hold_first": JOY_BUTTON_DPAD_DOWN,
+	"hold_second": JOY_BUTTON_DPAD_LEFT,
+	"drive": JOY_BUTTON_DPAD_UP,
+}
+const PAD_AXES := { "go": JOY_AXIS_TRIGGER_RIGHT, "back": JOY_AXIS_TRIGGER_LEFT }
+
+var throttle := 0.0
+var brake := 0.0
+var handbrake := false
+var forward_selector := RigSim.SELECT_DRIVE
+var reversing := false
+var low_range := false
+var four_wheel_drive := true
+var _still_for := 0.0
+
+
+func _ready() -> void:
+	for action: String in KEYS:
+		InputMap.add_action(action, 0.2)
+		for key: Key in KEYS[action]:
+			var event := InputEventKey.new()
+			event.physical_keycode = key
+			InputMap.action_add_event(action, event)
+		if PAD_BUTTONS.has(action):
+			var button := InputEventJoypadButton.new()
+			button.button_index = PAD_BUTTONS[action]
+			InputMap.action_add_event(action, button)
+		if PAD_AXES.has(action):
+			var axis := InputEventJoypadMotion.new()
+			axis.axis = PAD_AXES[action]
+			axis.axis_value = 1.0
+			InputMap.action_add_event(action, axis)
+
+
+func selector() -> int:
+	return RigSim.SELECT_REVERSE if reversing else forward_selector
+
+
+## Call once per physics tick with the rig's forward speed (m/s).
+func drive(sim: RigSim, speed: float, delta: float) -> void:
+	var go := Input.get_action_strength("go")
+	var back := Input.get_action_strength("back")
+	handbrake = Input.is_action_pressed("handbrake")
+
+	# change direction: only from a standstill, with the other pedal held
+	var wants_other_way := (back > 0.1 and go < 0.1) if not reversing else (go > 0.1 and back < 0.1)
+	_still_for = _still_for + delta if absf(speed) < STANDSTILL and wants_other_way else 0.0
+	if _still_for > REVERSE_DELAY:
+		reversing = not reversing
+		_still_for = 0.0
+	throttle = back if reversing else go
+	brake = go if reversing else back
+	# An automatic creeps in gear. Stopped with both feet off, the driver rests a foot on the brake.
+	if go < 0.05 and back < 0.05 and absf(speed) < STANDSTILL:
+		brake = HOLD_BRAKE
+
+	if Input.is_action_just_pressed("hold_first"):
+		_select(RigSim.SELECT_FIRST, "Holding 1st")
+	if Input.is_action_just_pressed("hold_second"):
+		_select(RigSim.SELECT_SECOND, "Holding 2nd")
+	if Input.is_action_just_pressed("drive"):
+		_select(RigSim.SELECT_DRIVE, "Drive")
+	if Input.is_action_just_pressed("range"):
+		if absf(speed) > RANGE_SHIFT_SPEED:
+			notice.emit("Stop to change range")
+		else:
+			low_range = not low_range
+			notice.emit("Low range" if low_range else "High range")
+	if Input.is_action_just_pressed("four_wheel"):
+		four_wheel_drive = not four_wheel_drive
+		notice.emit("Four wheel drive" if four_wheel_drive else "Rear wheel drive")
+	if Input.is_action_just_pressed("reset"):
+		reset_requested.emit()
+
+	sim.set_drive(throttle, brake, handbrake)
+	sim.set_selector(selector())
+	sim.set_low_range(low_range)
+	sim.set_four_wheel_drive(four_wheel_drive)
+
+
+func _select(choice: int, text: String) -> void:
+	forward_selector = choice
+	reversing = false
+	notice.emit(text)

@@ -25,6 +25,16 @@ struct Sample {
 	double ds;       // m of ground this sample stands for
 	uint8_t material;
 };
+
+// How far down its strength curve the top of a column already is. Loose soil lying thinly in a rut is
+// held by the packed rut under and around it, so it starts where the rut left off: a wheel stands on sand
+// that has run back into its rut rather than squashing it to nothing. A fill deeper than the tyre is wide
+// has forgotten what is under it and starts afresh.
+double packed_depth(const Column &c, double tyre_width) {
+	double z = c.layers[0].sink;
+	if (c.count > 1) z += c.layers[1].sink * std::max(0.0, 1.0 - double(c.layers[0].thickness) / tyre_width);
+	return z;
+}
 } // namespace
 
 double TyreSpec::radial_stiffness() const {
@@ -60,7 +70,7 @@ TyreForces tyre_step(Ground &ground, const TyreSpec &spec, TyreState &state, con
 		const double nx = ex / d, ny = ey / d;
 		if (ny < 0.05) continue; // soil level with the axle or above it is not pressed down
 		const double delta = R - d;
-		const double z0 = c->layers[0].sink;
+		const double z0 = packed_depth(*c, spec.width);
 		if (kr * delta <= m.bearing(z0, spec.width)) continue;
 		double lo = 0.0, hi = delta / ny;
 		for (int it = 0; it < 16; it++) {
@@ -69,11 +79,7 @@ TyreForces tyre_step(Ground &ground, const TyreSpec &spec, TyreState &state, con
 		}
 		const double dh = 0.5 * (lo + hi);
 		const double along = nx * nx * dh;
-		if (along > 1e-6) {
-			removed.clear();
-			ground.lower(i, along, &removed);
-			for (const Removed &r : removed) ground.deposit(i + (nx < 0.0 ? 1 : -1), r.material, r.height);
-		}
+		if (along > 1e-6) ground.shove(i, along, i + (nx < 0.0 ? 1 : -1));
 		ground.press(i, dh - along);
 	}
 
@@ -108,12 +114,14 @@ TyreForces tyre_step(Ground &ground, const TyreSpec &spec, TyreState &state, con
 			const Column *under = u < 0.5 ? a : b;
 			const Layer &top = under->layers[0];
 			const SoilMaterial &m = ground.material(top.material);
-			// Lugs that have bitten in shear soil against soil; lugs standing on top slide rubber on the surface.
+			// Grip gives way at the weaker of two places: rubber sliding on the surface, or the soil shearing
+			// within itself. Lugs that have bitten in can no longer slide on top, so there only the soil counts.
 			const double rubber = m.rubber_mu * sigma;
 			double tau_lim = rubber;
 			if (!m.rigid) {
+				const double soil = m.cohesion + sigma * m.tan_phi;
 				const double bite = std::min(1.0, double(top.sink) / spec.lug_depth);
-				tau_lim = rubber + (m.cohesion + sigma * m.tan_phi - rubber) * bite;
+				tau_lim = std::min(rubber, soil) * (1.0 - bite) + soil * bite;
 			}
 			const double ds = seg / parts;
 			samples[count++] = { nx, ny, d, sigma, tau_lim, m.shear_k, ds, top.material };
@@ -123,7 +131,6 @@ TyreForces tyre_step(Ground &ground, const TyreSpec &spec, TyreState &state, con
 			tau_lim_ds += tau_lim * ds;
 			length += ds;
 			load_by_material[top.material] += sigma * ds;
-			if (!m.rigid) out.sinkage = std::max(out.sinkage, double(top.sink));
 		}
 	}
 
@@ -152,10 +159,12 @@ TyreForces tyre_step(Ground &ground, const TyreSpec &spec, TyreState &state, con
 	const double damping = 2.0 * kShearDamping * std::sqrt(stiffness * carried); // Pa s/m
 	const double shear_abs = std::fabs(state.shear), shear_sign = state.shear < 0.0 ? -1.0 : 1.0;
 
+	double shear_force = 0.0; // N per metre of tread width
 	for (int k = 0; k < count; k++) {
 		const Sample &s = samples[k];
 		double tau = s.tau_lim * (1.0 - std::exp(-shear_abs / s.shear_k)) * shear_sign + damping * shear_rate;
 		tau = std::max(-s.tau_lim, std::min(s.tau_lim, tau));
+		shear_force += std::fabs(tau) * s.ds;
 		const double area = width * s.ds;
 		const double tx = s.ny, ty = -s.nx;
 		out.fx += (s.sigma * s.nx - tau * tx) * area;
@@ -163,14 +172,25 @@ TyreForces tyre_step(Ground &ground, const TyreSpec &spec, TyreState &state, con
 		out.torque -= tau * area * s.d;
 	}
 	out.load = load;
+	// How deep the tyre sits in the ground: its lowest point against a line laid across the ground a
+	// wheel's width ahead and behind, so a slope reads as nothing and a hole reads as its depth.
+	double behind = 0.0, ahead = 0.0;
+	if (!dom.rigid && ground.height(wheel.x - 1.5 * R, behind) && ground.height(wheel.x + 1.5 * R, ahead))
+		out.sinkage = std::max(0.0, 0.5 * (behind + ahead) - (wheel.y - R));
 	out.contact_length = length;
 	out.slip_speed = slip;
 	out.material = dominant;
 
 	// 4. Digging. Tread that is shearing loose soil carries some away in its grooves and throws it out behind.
-	if (dom.tread_fill > 0.0) {
+	//    Two things limit how much: the grooves can only hold so much each time round, and the soil leaves at
+	//    the tread's speed, so the tread's push on the ground must be enough to fling it (force = mass per
+	//    second x speed). The second is why a tyre screaming at 200 km/h does not dig ten times faster than
+	//    one spinning at 20.
+	if (dom.tread_fill > 0.0 && std::fabs(slip) > 1e-3) {
 		const double working = 1.0 - std::exp(-shear_abs / dom.shear_k);
-		state.spoil += spec.lug_depth * spec.lug_void * dom.tread_fill * std::fabs(slip) * working * dt;
+		const double grooves = spec.lug_depth * spec.lug_void * dom.tread_fill * std::fabs(slip) * working;
+		const double flung = shear_force / (dom.density * std::fabs(slip));
+		state.spoil += std::min(grooves, flung) * dt;
 		state.spoil_material = uint8_t(dominant);
 	}
 	if (state.spoil >= kSpoilBatch) {

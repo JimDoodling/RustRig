@@ -37,6 +37,24 @@ static double total_load(const Sim &s) {
 	return n;
 }
 
+// ---------------------------------------------------------------- coilover
+
+static void test_dual_rate_coilover() {
+	CoiloverSpec c;
+	c.spring_rate = 40e3;
+	c.tender_rate = 30e3;
+	c.free_length = 1.0;
+	c.crossover_length = 0.8;
+	const double both = 40e3 * 30e3 / 70e3;
+	CHECK(coilover_spring_force(c, 1.1) == 0.0, "pulls when longer than free");
+	CHECK(std::fabs(coilover_spring_force(c, 0.9) - both * 0.1) < 1e-6, "soft part: %.1f N", coilover_spring_force(c, 0.9));
+	const double at = coilover_spring_force(c, 0.8), below = coilover_spring_force(c, 0.7);
+	CHECK(std::fabs(at - both * 0.2) < 1e-6, "force jumps at the crossover: %.1f N", at);
+	CHECK(std::fabs((below - at) / 0.1 - 40e3) < 1e-3, "main rate after crossover is %.0f N/m", (below - at) / 0.1);
+	c.tender_rate = 0.0;
+	CHECK(std::fabs(coilover_spring_force(c, 0.9) - 4000.0) < 1e-6, "single spring: %.1f N", coilover_spring_force(c, 0.9));
+}
+
 // ---------------------------------------------------------------- soil
 static void test_soil_bookkeeping() {
 	Ground g;
@@ -124,7 +142,12 @@ static void test_tyre_sinks_in_sand_and_less_the_second_time() {
 		sink = -trial.at(128)->top;
 	}
 	NOTE("3.7 kN on dry sand: axle drops %.1f mm, rut %.1f mm deep", hi * 1000, sink * 1000);
-	CHECK(sink > 0.01 && sink < 0.12, "rut %.3f m", sink);
+	// Bekker's own answer for a rigid wheel of this size on this sand. An aired-down tyre flattens and
+	// spreads its load, so it should sink somewhat less than that, never more.
+	const SoilMaterial sand = fixtures::soils()[1];
+	const double bekker = std::pow(3.0 * 3700.0 / (t.width * (3.0 - sand.n) * (sand.kc / t.width + sand.kphi) * std::sqrt(2.0 * t.radius)), 2.0 / (2.0 * sand.n + 1.0));
+	NOTE("Bekker's rigid wheel would sink %.1f mm", bekker * 1000);
+	CHECK(sink > 0.45 * bekker && sink < 1.02 * bekker, "rut %.3f m against Bekker's %.3f m", sink, bekker);
 	// the same load again in the same rut goes no deeper
 	TyreState st;
 	tyre_force_at(g, t, t.radius - hi, st);
@@ -297,6 +320,7 @@ int main(int argc, char **argv) {
 		std::function<void()> run;
 	};
 	const Test tests[] = {
+		{ "dual-rate coilover", test_dual_rate_coilover },
 		{ "soil bookkeeping", test_soil_bookkeeping },
 		{ "a pile slumps to its angle of repose", test_pile_slumps_to_repose },
 		{ "tyre stiffness on rock matches its spec", test_tyre_stiffness_on_rock },

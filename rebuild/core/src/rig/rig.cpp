@@ -86,7 +86,7 @@ void Rig::build(b2WorldId world, const RigSpec &spec, double x, double y) {
 		st.wheel = b2CreateBody(world, &bd);
 		b2Circle disc = { v2(0, 0), float(s.tyre.radius) };
 		b2CreateCircleShape(st.wheel, &wheel_shape, &disc);
-		b2Body_SetMassData(st.wheel, { float(s.tyre.mass * s.tyre.count), v2(0, 0), float(s.tyre.inertia * s.tyre.count) });
+		b2Body_SetMassData(st.wheel, { float(s.tyre.mass * s.tyre.count + s.hub_mass), v2(0, 0), float(s.tyre.inertia * s.tyre.count) });
 
 		b2RevoluteJointDef pivot = b2DefaultRevoluteJointDef();
 		pivot.base.bodyIdA = chassis_;
@@ -105,7 +105,7 @@ void Rig::build(b2WorldId world, const RigSpec &spec, double x, double y) {
 		axle.maxMotorTorque = 0.0f;
 		st.axle = b2CreateRevoluteJoint(world, &axle);
 
-		mass_ += s.arm_mass + s.tyre.mass * s.tyre.count;
+		mass_ += s.arm_mass + s.hub_mass + s.tyre.mass * s.tyre.count;
 		stations_.push_back(st);
 	}
 	wheel_speeds_.assign(stations_.size(), 0.0);
@@ -162,7 +162,7 @@ void Rig::apply_forces(Ground &ground, double dt) {
 		const double ux = lx / length, uy = ly / length;
 		const b2Vec2 vt = b2Body_GetWorldPointVelocity(chassis_, top), vb = b2Body_GetWorldPointVelocity(st.arm, bottom);
 		const double rate = (vt.x - vb.x) * ux + (vt.y - vb.y) * uy; // m/s, lengthening positive
-		double force = std::max(0.0, co.spring_rate * (co.free_length - length));
+		double force = coilover_spring_force(co, length);
 		force -= (rate < 0.0 ? co.damping_bump : co.damping_rebound) * rate;
 		const double into_stop = co.min_length + co.bump_stop_length - length;
 		if (into_stop > 0.0) force += co.bump_stop_rate * into_stop;

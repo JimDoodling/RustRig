@@ -49,6 +49,7 @@ public:
 	void step_fixed(int steps);
 	double time() const;
 	godot::Array take_throws();
+	godot::Dictionary soil_ledger() const;
 
 	static int chunk_columns() { return rr::kChunkColumns; }
 	static double column_width() { return rr::kColumnWidth; }
