@@ -5,6 +5,7 @@ extends SceneTree
 
 func _init() -> void:
 	var soils := SoilTable.load_file("res://data/soils.json")
+	soils.load_tuning("res://data/soil_tuning.json")
 	var catalog := PartsCatalog.load_file("res://data/parts.json")
 	var rig := RigModel.load_file("res://data/rigs/long_travel_buggy.json", catalog)
 	var track := Track.load_file("res://data/tracks/proving_ground.json", soils)

@@ -1,0 +1,12 @@
+{
+	"about": "Tuning laid over the measured values in soils.json. Jim's settings, saved from the tuning panel on 2026-12-05.",
+	"soils": {
+		"dry_sand": {
+			"firmness": 0.45,
+			"tread_fill": 0.65
+		},
+		"red_dirt": {
+			"tread_fill": 0.48
+		}
+	}
+}

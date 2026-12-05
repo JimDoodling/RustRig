@@ -9,6 +9,7 @@ func _init() -> void:
 		var pair := arg.trim_prefix("--").split("=")
 		args[pair[0]] = pair[1] if pair.size() > 1 else "1"
 	var soils := SoilTable.load_file("res://data/soils.json")
+	soils.load_tuning("res://data/soil_tuning.json")
 	var rig := RigModel.load_file("res://data/rigs/long_travel_buggy.json", PartsCatalog.load_file("res://data/parts.json"))
 	var track := Track.load_file("res://data/tracks/proving_ground.json", soils)
 	var sim := RigSim.new()
