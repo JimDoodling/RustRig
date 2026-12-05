@@ -43,6 +43,7 @@ SUITES=(
   "ballisticscheck|-s tests/ballisticscheck.gd"
   "freewheelcheck|-s tests/freewheelcheck.gd"
   "buildcamcheck|-s tests/buildcamcheck.gd"
+  "freebodycheck|-s tests/freebodycheck.gd"
   "padcheck|-s tests/padcheck.gd"
   "inventorycheck|-s tests/inventorycheck.gd"
   "parkcheck|-s tests/parkcheck.gd"
@@ -69,12 +70,13 @@ SUITES=(
   "loopcheck|-s tests/loopcheck.gd"
   "suspcheck|-s tests/suspcheck.gd"
   "guncheck|-s tests/guncheck.gd"
+  "volleycheck|-s tests/volleycheck.gd"
   "smoke|-- --smoke"
   "playtest|-- --playtest"
   "soak|-- --soak=2"
 )
 SERIAL=("keycheck|-s tests/keycheck.gd" "uicheck|-s tests/uicheck.gd")   # they write the shared keys/settings files
-QUICK=" smoke savecheck uicheck buildcheck buildcamcheck steercheck placecheck invcheck boardcheck "
+QUICK=" smoke savecheck uicheck buildcheck buildcamcheck freebodycheck steercheck placecheck invcheck boardcheck "
 
 want=" ${*:-all} "
 pick() { local name=$1; [ "$want" = " all " ] && return 0; [ "$want" = " quick " ] && [[ "$QUICK" == *" $name "* ]] && return 0; [[ "$want" == *" $name "* ]]; }
