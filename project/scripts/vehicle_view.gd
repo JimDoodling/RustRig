@@ -308,7 +308,7 @@ func _draw_still() -> void:
 			if dw.has("wheel_r"):
 				var wc: Vector2 = pos + Vector2(float(wd.x), float(wd.y)) * PG
 				_dxf(Vector2.ZERO, 0.0, Vector2.ONE)
-				_draw_wheel(wc, 0.0, float(dw.wheel_r), 0.0, -PI * 0.5, 0.0, _wheel_style(String(wd.t)))
+				_draw_wheel_t(String(wd.t), wc, 0.0, float(dw.wheel_r))
 			else:
 				_draw_weld(wd, pos, 0.0, tint.a)
 			continue
@@ -317,7 +317,7 @@ func _draw_still() -> void:
 		var r: Rect2 = Parts.rig_rect(p)
 		_dxf(pos, 0.0, Vector2.ONE)
 		if d.has("wheel_r") and d.role != "track":
-			_draw_wheel(r.get_center(), 0.0, minf(float(d.wheel_r), minf(r.size.x, r.size.y) * 0.5), 0.0, -PI * 0.5, 0.0, _wheel_style(String(p.t)))
+			_draw_wheel_t(String(p.t), r.get_center(), 0.0, minf(float(d.wheel_r), minf(r.size.x, r.size.y) * 0.5))
 			continue
 		if bool(p.get("flip", false)):
 			_flip_xf(p, r)
@@ -339,7 +339,7 @@ func _draw_thumbs() -> void:
 				tws.append({"pos": Vector2(lerpf(r, wm - r, float(k) / float(maxi(1, n - 1))), r), "r": r * 0.85, "angle": 0.0})
 			_draw_track(tws, Vector2(0, 1), String(th.t).get_slice("_", String(th.t).get_slice_count("_") - 1), PackedVector2Array([Vector2(0, hm), Vector2(wm, hm)]))
 		elif d.has("wheel_r"):
-			_draw_wheel(Vector2(wm, hm) * 0.5, 0.0, minf(d.wheel_r, minf(wm, hm) * 0.5), 0.0, -PI * 0.5, 0.0, _wheel_style(String(th.t)))
+			_draw_wheel_t(String(th.t), Vector2(wm, hm) * 0.5, 0.0, minf(d.wheel_r, minf(wm, hm) * 0.5), 0.0, -PI * 0.5, 0.0, th.alpha)
 		else:
 			_draw_part_rect(p, Rect2(0, 0, wm, hm), th.alpha)
 	_dxf(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -485,7 +485,7 @@ func _draw_weld(wd: Dictionary, pos: Vector2, ang: float, alpha: float) -> void:
 		# a free wheel: once set down it is a real wheel, drawn turning on its suspension with the others; only the
 		# ghost on the cursor is drawn here
 		if alpha < 0.99:
-			_draw_wheel(Vector2.ZERO, 0.0, float(d.wheel_r), 0.0, -PI * 0.5, 0.0, _wheel_style(String(wd.t)))
+			_draw_wheel_t(String(wd.t), Vector2.ZERO, 0.0, float(d.wheel_r), 0.0, -PI * 0.5, 0.0, alpha)
 		_dxf(pos, ang, Vector2.ONE)
 		return
 	if d.stats.has("gun_rig"):
@@ -4948,6 +4948,20 @@ func _draw_wheels() -> void:
 			continue   # track wheels go with their track; a wheel bumped back or forward is drawn in that pass
 		_draw_one_wheel(w)
 
+## a wheel part `t` at `c` turned to `a`, radius `r`: its painted sprite if it has one (turning with the wheel), else
+## the drawn wheel in its style. The build menu, still rigs, ghosts and the driving rig all draw wheels through here,
+## so a wheel's icon is the same picture as the wheel on the road.
+func _draw_wheel_t(t: String, c: Vector2, a: float, r: float, body_a := 0.0, flat_dir := -PI * 0.5, flat := 0.0, alpha := 1.0) -> void:
+	if t != "" and Parts.def(t).get("stats", {}).has("art"):
+		var wt := _art(String(Parts.def(t).stats["art"]))
+		if wt != null:
+			# in whatever frame is set (world, a still rig, a thumbnail tile), turned about its hub
+			draw_set_transform_matrix(_xf * Transform2D(a, c))
+			draw_texture_rect(wt, Rect2(Vector2(-r, -r), Vector2(r * 2.0, -r * 2.0)), false, Color(1, 1, 1, alpha))
+			draw_set_transform_matrix(_xf)
+			return
+	_draw_wheel(c, a, r, body_a, flat_dir, flat, _wheel_style(t) if t != "" else "")
+
 ## one tyre at its place on the rig (world frame): a painted wheel's sprite, else the drawn wheel
 func _draw_one_wheel(w: Dictionary) -> void:
 	var ang: float = state.angle
@@ -4955,18 +4969,8 @@ func _draw_one_wheel(w: Dictionary) -> void:
 	var wsrc: int = sim_src[w.part] if w.part < sim_src.size() else -1
 	# the wheel's part type: its grid part, or for a free-placed wheel the type it was welded on as
 	var wtype: String = String(parts[wsrc].t) if wsrc >= 0 and wsrc < parts.size() else String(sim_wheel_t.get(int(w.part), ""))
-	if wtype != "" and Parts.def(wtype).stats.has("art"):
-		var wt := _art(String(Parts.def(wtype).stats["art"]))
-		if wt != null:
-			# a painted wheel: its sprite turns with the wheel
-			var rr: float = float(w.r) + tire_sink
-			_dxf(w.pos, _wheel_draw_angle(w), Vector2.ONE)
-			draw_texture_rect(wt, Rect2(Vector2(-rr, -rr), Vector2(rr * 2.0, -rr * 2.0)), false)
-			_dxf(Vector2.ZERO, 0.0, Vector2.ONE)
-			return
-	var wstyle := _wheel_style(wtype) if wtype != "" else ""
 	_dxf(Vector2.ZERO, 0.0, Vector2.ONE)
-	_draw_wheel(w.pos, _wheel_draw_angle(w), float(w.r) + tire_sink, ang, fl[0], fl[1], wstyle)
+	_draw_wheel_t(wtype, w.pos, _wheel_draw_angle(w), float(w.r) + tire_sink, ang, fl[0], fl[1])
 
 func _sync_cab_crew() -> void:
 	if _cab_mask == null:

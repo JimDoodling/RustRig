@@ -51,10 +51,16 @@ var search: LineEdit
 var _hover := -1
 var _btns: Array = []     # [Rect2, action, arg] rebuilt each draw
 var _art_tex := {}
+var thumbs: VehicleView       # draws parts that have no painted art with the game's own part drawing (as the build menu does)
+var _thumb_list := []
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
+	thumbs = VehicleView.new()
+	if main != null and main.has_method("grade_material"):
+		thumbs.material = main.grade_material()
+	add_child(thumbs)
 	search = LineEdit.new()
 	search.placeholder_text = "Search name, group or location"
 	search.clear_button_enabled = true
@@ -385,6 +391,12 @@ func _button(r: Rect2, label: String, act: String, arg = null, on := false, fs :
 
 func _draw() -> void:
 	_btns.clear()
+	_thumb_list = []
+	_draw_all()
+	thumbs.thumbs = _thumb_list
+	thumbs.queue_redraw()
+
+func _draw_all() -> void:
 	var font := get_theme_default_font()
 	draw_rect(Rect2(Vector2.ZERO, size), BG)
 	draw_rect(Rect2(Vector2.ZERO, size), AMBER, false, 1.5)
@@ -631,15 +643,11 @@ func _icon(r: Rect2, e: Dictionary, a: float) -> void:
 		var ds: Vector2 = ts * sc
 		draw_texture_rect(tex, Rect2(r.get_center() - ds * 0.5, ds), false, Color(1, 1, 1, a))
 		return
+	# no painting: the game's own drawing of the part (wheels with their tyre and rim, tanks, guns...), drawn by the
+	# VehicleView child with the part's footprint fitted into the box, as the build menu's tiles are
 	var d: Dictionary = Parts.def(String(e.id))
-	var asp: float = float(d.get("w", 1)) / maxf(1.0, float(d.get("h", 1)))
-	var bs := Vector2(r.size.x, r.size.x / asp) if asp >= 1.0 else Vector2(r.size.y * asp, r.size.y)
-	bs = bs * minf(1.0, minf(r.size.x / bs.x, r.size.y / bs.y)) * 0.86
-	var br := Rect2(r.get_center() - bs * 0.5, bs)
-	var col: Color = d.get("color", Color("7d858a"))
-	col.a = a
-	draw_rect(br, col)
-	draw_rect(br, Color(0.08, 0.06, 0.05, a), false, 1.5)
-	if d.get("role", "") == "wheel":
-		draw_circle(r.get_center(), minf(r.size.x, r.size.y) * 0.42, Color(0.15, 0.14, 0.13, a))
-		draw_circle(r.get_center(), minf(r.size.x, r.size.y) * 0.18, col)
+	var box := r.grow(-1)
+	var wm: float = maxf(0.1, float(d.get("w", 1)) * Parts.PG)
+	var hm: float = maxf(0.1, float(d.get("h", 1)) * Parts.PG)
+	var sc: float = minf(box.size.x / wm, box.size.y / hm)
+	_thumb_list.append({"t": String(e.id), "origin": Vector2(box.position.x + (box.size.x - wm * sc) / 2.0, box.position.y + (box.size.y + hm * sc) / 2.0), "s": sc, "alpha": a})
