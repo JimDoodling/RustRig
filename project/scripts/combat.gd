@@ -96,7 +96,7 @@ func player_level() -> int:
 	for p in main.parts + main.welds:
 		var wd: Dictionary = Parts.def(p.t).get("weapon", {})
 		if not wd.is_empty():
-			dps += wd.dmg / wd.cool
+			dps += wd.dmg * float(wd.get("volley", 1)) / wd.cool
 		if p.has("a"):
 			if Parts.live_weld(p):
 				ehp += maxf(0.0, p.get("hp_left", Parts.def(p.t).hp))   # weld parts are hull too: they soak hits
@@ -1045,6 +1045,18 @@ func _take_round(p: Dictionary, W: Dictionary) -> bool:
 	p.rounds -= 1
 	return true
 
+## after a shot: the gun's cooldown. Volley weapons (rockets) wait only `gap` between the rockets of a volley,
+## then the full cooldown once the last one is away. p.vl counts the rockets still to fly.
+func _rearm(p: Dictionary, W: Dictionary) -> void:
+	var n: int = int(W.get("volley", 1))
+	if n <= 1:
+		p.cool = W.cool
+		return
+	if int(p.get("vl", 0)) <= 0:
+		p["vl"] = n
+	p.vl = int(p.vl) - 1
+	p.cool = float(W.gap) if p.vl > 0 else W.cool
+
 func _update_weapons(dt: float, st: Dictionary) -> void:
 	if st.is_empty():
 		return
@@ -1072,9 +1084,10 @@ func _update_weapons(dt: float, st: Dictionary) -> void:
 			var arcs_m: bool = not W.has("homing") and WeaponFx.lobbed(String(p.t))
 			if gun_preview.is_empty() and arcs_m:
 				gun_preview = [tw + Vector2.from_angle(ma) * float(piv[1]), Vector2.from_angle(ma) * float(W.spd) + Vector2(st.get("vel", Vector2.ZERO)), minf(float(W.life), 1.5)]
-			if not trigger or p.cool > 0.0 or not bool(p.get("armed", true)) or not _take_round(p, W):   # safe guns hold their fire
+			var mid_volley: bool = int(p.get("vl", 0)) > 0   # a volley, once started, flies all its rockets
+			if not (trigger or mid_volley) or p.cool > 0.0 or not bool(p.get("armed", true)) or not _take_round(p, W):   # safe guns hold their fire
 				continue
-			p.cool = W.cool
+			_rearm(p, W)
 			var hb = null
 			if W.has("homing"):
 				var hd := 1e9
@@ -1121,7 +1134,7 @@ func _update_weapons(dt: float, st: Dictionary) -> void:
 				p["dry"] = false
 			if W.ammo != "":
 				p.rounds -= 1
-			p.cool = W.cool
+			_rearm(p, W)
 			# missiles launch upward and home in
 			var a2: float = Vector2(0.4 if cos(a) > 0.0 else -0.4, 1.0).angle() if W.has("homing") else a
 			var b := {"pos": tw + Vector2.from_angle(a2) * float(piv[1]), "vel": Vector2.from_angle(a2) * W.spd + Vector2(st.get("vel", Vector2.ZERO)), "life": W.life, "own": true, "dmg": W.dmg,

@@ -266,7 +266,7 @@ func take_over() -> bool:
 
 static func _clean(q: Dictionary) -> Dictionary:
 	var c := q.duplicate(true)
-	for k in ["cool", "flash", "aim", "hit_t", "active", "ext", "len", "spin", "latched"]:
+	for k in ["cool", "flash", "aim", "hit_t", "active", "ext", "len", "spin", "latched", "vl"]:
 		c.erase(k)
 	return c
 

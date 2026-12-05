@@ -14,6 +14,9 @@ const WINCH_SCALE := 3.0        # catalog pull_kn -> newtons x 1000 x this
 const PISTON_SCALE := 6.0
 const RANGE_SCALE := 0.055      # weapon range_m -> metres on screen
 const DMG_SCALE := 0.075        # catalog damage -> game damage (mg_light: 60 dps -> 4.5)
+const ROCKET_VOLLEY := 6         # rockets per volley
+const ROCKET_GAP := 0.12          # seconds between rockets inside a volley
+const ROCKET_COOL := 5.0          # seconds from one volley to the next
 const RADAR_SCALE := 3.0        # radar range_m -> minimap metres
 const GPR_SCALE := 0.7          # ore scanner depth_m -> reveal radius
 const JOINT_TORQUE_SCALE := 3.0 # hinge/rotator max_torque_nm -> motor torque
@@ -411,6 +414,13 @@ static func def(t: String) -> Dictionary:
 			d["drill_reach"] = 1.2 + float(st.get("reach_m", st.get("length_m", 1.0))) * 1.2
 		"weapon":
 			d["weapon"] = weapon_stats(c.subfamily, st)
+			# rocket launchers (missile pods, rocket rails, the painted rocket pod built on a heavy MG) fire in volleys
+			if c.subfamily == "missile" or String(WeaponFx.BY_PART.get(t, "")) == "rocket":
+				d.weapon["volley"] = ROCKET_VOLLEY
+				d.weapon["gap"] = ROCKET_GAP
+				d.weapon["cool"] = ROCKET_COOL
+				if st.has("dps"):   # a gun-based rocket pod: each rocket hits like a rocket-pod rocket, not a bullet
+					d.weapon["dmg"] = 300.0 * DMG_SCALE / 10.0
 			# per-item tuning from the Asset Studio's Weapon box (stats.w_*)
 			for k in ["spd", "dmg", "cool", "range", "life"]:
 				if st.has("w_" + k) and float(st["w_" + k]) > 0.0:
