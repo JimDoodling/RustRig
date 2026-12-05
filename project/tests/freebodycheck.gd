@@ -65,6 +65,14 @@ func _process(_d: float) -> bool:
 		main.mouse_override = Vector2(st.pos) + local
 		var g: Dictionary = main._ghost_info(st)
 		_check(g.ok and absf(float(g.fx) - 0.3) < 0.01 and absf(float(g.fy) - 0.2) < 0.01, "the carried body's ghost sits off the grid, on the cursor (ok %s %s, off %.2f, %.2f)" % [g.ok, g.why, g.fx, g.fy])
+		# R turns the carried body a quarter turn, and its painting turns with it
+		main.rotate_in_hand(1, false)
+		var g2: Dictionary = main._ghost_info(st)
+		var q := {"t": body_t, "x": 0, "y": 0, "rot": int(g2.rot)}
+		var ar: Array = Parts.def(body_t).stats.art_rect
+		var dr: Rect2 = Parts.drawn_rect(q)
+		_check(int(g2.rot) % 2 == 1 and absf(dr.size.x - float(ar[3]) * Parts.PG) < 0.01 and absf(dr.size.y - float(ar[2]) * Parts.PG) < 0.01, "R turns the carried body and its painting (rot %d, drawn %s)" % [int(g2.rot), dr.size])
+		main.rotate_in_hand(-1, false)
 		main._place_part()
 		main.mouse_override = null
 	if f == 52:

@@ -537,11 +537,24 @@ func _draw_part_rect(p: Dictionary, r: Rect2, alpha: float, on_rig := true) -> v
 		var tex := _art(String(d.stats["art"]))
 		if tex != null:
 			# painted art over its art rect (cells from the footprint's corner; it may overhang, y up here)
-			var ar: Array = d.stats.get("art_rect", [0, 0, r.size.x / PG, r.size.y / PG])
-			var rr := Rect2(r.position + Vector2(float(ar[0]), float(ar[1])) * PG, Vector2(float(ar[2]), float(ar[3])) * PG)
+			# turned a quarter turn or more on the grid: the painting turns with it, about the footprint's centre
+			var qt: int = posmod(int(p.get("rot", 0)), 4)
+			var fr := r
+			if qt != 0:
+				var c0: Vector2 = r.get_center()
+				var us := Vector2(float(d.w), float(d.h)) * PG
+				fr = Rect2(c0 - us * 0.5, us)   # its footprint unturned
+			var ar: Array = d.stats.get("art_rect", [0, 0, fr.size.x / PG, fr.size.y / PG])
+			var rr := Rect2(fr.position + Vector2(float(ar[0]), float(ar[1])) * PG, Vector2(float(ar[2]), float(ar[3])) * PG)
 			var tint := Color.WHITE.lerp(Color(0.72, 0.42, 0.34), (1.0 - health) * 0.6)
 			tint.a = alpha
+			var keep := _xf
+			if qt != 0:
+				var c1: Vector2 = r.get_center()
+				draw_set_transform_matrix(_xf * Transform2D(-qt * PI / 2.0, c1) * Transform2D(0.0, -c1))
 			draw_texture_rect(tex, Rect2(rr.position, Vector2(rr.size.x, -rr.size.y)), false, tint)
+			if qt != 0:
+				draw_set_transform_matrix(keep)
 			return
 	c = c.lerp(Color("5a1e14"), (1.0 - health) * 0.7)
 	c.a = alpha * (0.45 if d.get("sensor", false) else 1.0)

@@ -3410,6 +3410,10 @@ func _ghost_calc(st: Dictionary, t: String) -> Dictionary:
 					fit = probe.duplicate()
 				else:
 					swap = []
+		if fit.is_empty() and carry_cab >= 0 and _free_shift_ok(carry_cab):
+			# the main body, carried: it goes exactly where it's put, turned as you turned it (the rest of the rig
+			# becomes free parts that stay where they are: _shift_rest). The auto-fit used to turn it back
+			fit = probe.duplicate()
 		if fit.is_empty():
 			fit = _auto_fit(base, probe, Parts.is_wheel(t))
 		if fit.is_empty() and mode == "build" and LooseParts.free_spot(base, probe) and LooseParts.in_reach(self, Parts.center(probe)):
@@ -3466,7 +3470,8 @@ func _shift_rest(keep: int, f: Vector2) -> void:
 		wd.erase("rot")
 		wd["x"] = snappedf(c.x - f.x, 0.001)
 		wd["y"] = snappedf(c.y - f.y, 0.001)
-		wd["a"] = 0.0 if art else float(int(p.get("rot", 0)) * 90)   # a painting isn't turned on the grid
+		# a painting turns with its grid part the other way round from the procedural drawings (VehicleView)
+		wd["a"] = fposmod(-float(int(p.get("rot", 0)) * 90), 360.0) if art else float(int(p.get("rot", 0)) * 90)
 		wd["flip"] = bool(p.get("flip", false))
 		wd["layer"] = int(p.get("layer", 1))
 		wd["z"] = Parts.zof(p, false)   # drawn in the same place in the order as before
@@ -4925,8 +4930,8 @@ func _place_part() -> void:
 		parts[carry_cab].rot = g.rot
 		var moved: String = Parts.def(parts[carry_cab].t).name
 		var f := Vector2(float(g.get("fx", 0.0)), float(g.get("fy", 0.0)))
-		if f.length() > 0.005:
-			_shift_rest(carry_cab, f)
+		if _free_shift_ok(carry_cab):
+			_shift_rest(carry_cab, f)   # the rest stays put as free parts, joined up or not
 		carry_cab = -1
 		_rebuild()
 		if f.length() > 0.005:
