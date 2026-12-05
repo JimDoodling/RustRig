@@ -4957,27 +4957,74 @@ func _draw_wheel_mask() -> void:
 	var m = Engine.get_main_loop().root.get_node_or_null("Main")
 	var sim = m.sim if m != null else null
 	for w in state.get("wheels", []):
-		var rr: float = float(w.r) + tire_sink + 0.06
-		var c: Vector2 = w.pos
-		var floor_y: float = c.y - rr - 0.1
-		var soft: bool = sim != null and float(w.get("clip", 0.0)) > 0.005
-		var pts := PackedVector2Array()
-		if soft:
-			var g0 := int(floor((c.x - rr) / 0.25)) - 1
-			var g1 := int(floor((c.x + rr) / 0.25)) + 1
-			for g in range(g0, g1 + 1):
-				var gx: float = (g + 0.5) * 0.25
-				var gt: Vector2 = sim.ground_top(gx, c.y + rr)
-				var y: float = floor_y
-				if int(gt.y) in MASK_SOFT and gt.x > floor_y and gt.x < c.y + rr:
-					y = gt.x - 0.03          # a hair under the drawn edge, so no sky shows between tyre and mud
-				pts.append(Vector2(gx, y))
-		else:
-			pts.append(Vector2(c.x - rr - 0.3, floor_y))
-			pts.append(Vector2(c.x + rr + 0.3, floor_y))
-		pts.append(Vector2(pts[pts.size() - 1].x, c.y + rr + 0.1))
-		pts.append(Vector2(pts[0].x, c.y + rr + 0.1))
-		draw_colored_polygon(pts, Color.WHITE)
+		draw_colored_polygon(_wheel_mask_poly(w, sim), Color.WHITE)
+
+## one wheel's mask (world frame): the area above the real ground across the tyre, column by column (over the whole
+## tyre when it isn't sunk into soft ground)
+func _wheel_mask_poly(w: Dictionary, sim) -> PackedVector2Array:
+	var rr: float = float(w.r) + tire_sink + 0.06
+	var c: Vector2 = w.pos
+	var floor_y: float = c.y - rr - 0.1
+	var soft: bool = sim != null and float(w.get("clip", 0.0)) > 0.005
+	var pts := PackedVector2Array()
+	if soft:
+		var g0 := int(floor((c.x - rr) / 0.25)) - 1
+		var g1 := int(floor((c.x + rr) / 0.25)) + 1
+		for g in range(g0, g1 + 1):
+			var gx: float = (g + 0.5) * 0.25
+			var gt: Vector2 = sim.ground_top(gx, c.y + rr)
+			var y: float = floor_y
+			if int(gt.y) in MASK_SOFT and gt.x > floor_y and gt.x < c.y + rr:
+				y = gt.x - 0.03          # a hair under the drawn edge, so no sky shows between tyre and mud
+			pts.append(Vector2(gx, y))
+	else:
+		pts.append(Vector2(c.x - rr - 0.3, floor_y))
+		pts.append(Vector2(c.x + rr + 0.3, floor_y))
+	pts.append(Vector2(pts[pts.size() - 1].x, c.y + rr + 0.1))
+	pts.append(Vector2(pts[0].x, c.y + rr + 0.1))
+	return pts
+
+## the ground's colour where a tyre has sunk into it (terrain.h Mat ids), for a wheel that can't be clipped
+const SOFT_FILL := {1: Color("8a5e38"), 2: Color("7a5232"), 9: Color("4f3d2b"), 10: Color("d6b474"), 11: Color("dae6f4"), 12: Color("9a5a3a"), 21: Color("1e1a18")}
+
+## a wheel bumped forward or back is drawn in its place among the parts, not by the masked wheel helper: it sits in
+## soft ground the same way, its tyre cut off at the ground line by hand (a painted wheel drawn as just the part of
+## its sprite above the ground; a drawn one has the ground painted back over its foot)
+func _draw_wheel_sunk(w: Dictionary, wtype: String, a: float, r: float, body_a: float, fl: Array) -> bool:
+	if float(w.get("clip", 0.0)) <= 0.005:
+		return false
+	var m = Engine.get_main_loop().root.get_node_or_null("Main")
+	var sim = m.sim if m != null else null
+	if sim == null:
+		return false
+	var c: Vector2 = w.pos
+	var disk := PackedVector2Array()
+	for k in 40:
+		disk.append(c + Vector2.from_angle(TAU * k / 40.0) * r)
+	var vis: Array = Geometry2D.intersect_polygons(disk, _wheel_mask_poly(w, sim))
+	var art: Texture2D = null
+	if wtype != "" and Parts.def(wtype).get("stats", {}).has("art"):
+		art = _art(String(Parts.def(wtype).stats["art"]))
+	if art != null:
+		# the sprite's own frame: turned about its hub, flipped up the way _draw_wheel_t draws it
+		var to_local := Transform2D(a, c).affine_inverse()
+		draw_set_transform_matrix(_xf * Transform2D(a, c))
+		for poly in vis:
+			var lp := PackedVector2Array()
+			var uv := PackedVector2Array()
+			for q in poly:
+				var l: Vector2 = to_local * q
+				lp.append(l)
+				uv.append(Vector2((l.x + r) / (2.0 * r), 1.0 - (l.y + r) / (2.0 * r)))
+			draw_polygon(lp, PackedColorArray([Color.WHITE]), uv, art)
+		draw_set_transform_matrix(_xf)
+		return true
+	_draw_wheel(c, a, r, body_a, fl[0], fl[1], _wheel_style(wtype) if wtype != "" else "")
+	var gm := int(sim.ground_top(c.x, c.y + r).y)
+	var fill: Color = SOFT_FILL.get(gm, Color("4f3d2b"))
+	for poly in Geometry2D.clip_polygons(disk, _wheel_mask_poly(w, sim)):
+		draw_colored_polygon(poly, fill)
+	return true
 
 func _draw_wheels() -> void:
 	if state.is_empty():
@@ -5018,6 +5065,8 @@ func _draw_one_wheel(w: Dictionary) -> void:
 	# the wheel's part type: its grid part, or for a free-placed wheel the type it was welded on as
 	var wtype: String = String(parts[wsrc].t) if wsrc >= 0 and wsrc < parts.size() else String(sim_wheel_t.get(int(w.part), ""))
 	_dxf(Vector2.ZERO, 0.0, Vector2.ONE)
+	if cab_role != "wheels" and _draw_wheel_sunk(w, wtype, _wheel_draw_angle(w), float(w.r) + tire_sink, ang, fl):
+		return
 	_draw_wheel_t(wtype, w.pos, _wheel_draw_angle(w), float(w.r) + tire_sink, ang, fl[0], fl[1])
 
 func _sync_cab_crew() -> void:

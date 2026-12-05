@@ -32,9 +32,10 @@ struct JointRec { b2JointId id; int part; int kind; int channel; bool on = false
 enum JointKind { J_HINGE = 1, J_ROTATOR = 2, J_ROPE = 3, J_SPRING = 4, J_PIVOT = 5 };
 struct LegRec { int part; float len; bool hit = false; b2Vec2 ground{0, 0}; float load = 0; };
 // pre: the wheel's share of the sprung load (kg); k: spring rate at ride height (N/m); c: damper (N s/m)
+// lurch: time to the next lurch a tyre fighting soft ground may give; slip_peak: how hard it has been spinning lately
 struct WheelRec { b2BodyId body; b2JointId joint; int part; float r; float cool = 0; float pre = 0; float k = 0; float c = 0;
 	float slip = 0, mu = 0;   // slip ratio (wheel surface speed against the ground's, -1..1) and the grip it has (tyre x ground)
-	float sink = 0, r_now = 0, fric_now = -1, ice = 0, press_t = 0, rut = 0, fling = 0; int ground = 0; b2ShapeId shape = b2_nullShapeId; };   // soft-ground sink, collision radius in use, ice: strain on lake ice under this tyre
+	float sink = 0, r_now = 0, fric_now = -1, ice = 0, press_t = 0, rut = 0, fling = 0, lurch = 0, slip_peak = 0; int ground = 0; b2ShapeId shape = b2_nullShapeId; };   // soft-ground sink, collision radius in use, ice: strain on lake ice under this tyre
 struct ClodRec { b2BodyId body; int mat; float cells, r, age; uint32_t id; };   // a lump of mud (sand, snow, soil) a spinning tyre threw
 struct PistonRec { b2BodyId body; b2JointId joint; int part; int channel; bool out = false; };
 struct RaiderRec { int id; b2BodyId chassis; b2BodyId wheel[2]; b2JointId joint[2]; float drive = 0; float size = 1; float press_t[2] = {0, 0}, fling[2] = {0, 0}; };
@@ -56,6 +57,7 @@ public:
 	godot::Dictionary chunk_mesh(int cx);
 	godot::Dictionary dig(godot::Vector2 at, float radius, float amount, float tier);
 	void place_dirt(godot::Vector2 at, float radius);
+	void place_ground(godot::Vector2 at, float radius, int mat);
 	void reveal(godot::Vector2 at, float radius);
 	bool is_solid(godot::Vector2 at);
 	float debug_deepest_reveal(int cx) { return terrain_.deepest_reveal(cx); }

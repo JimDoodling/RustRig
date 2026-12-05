@@ -40,13 +40,14 @@ static float DRV_IDLE = .28f, DRV_UP = .8f, DRV_DOWN = .42f;                  //
 static float DRV_SHIFT_T = .35f, DRV_HOLD_UP = .5f, DRV_HOLD_DOWN = 1.2f;    // drive gap while shifting (s), minimum time in a gear after an up/downshift (s)
 static float DRV_SLIP = 1.8f, DRV_LOW_SPD = .42f, DRV_LOW_TQ = 2.6f;          // no upshift while wheels outrun the ground x this; low range speed and torque
 static float DRV_LIMIT = 1.05f, DRV_LIMIT_W = .2f, DRV_LUG = .35f;            // rev limiter start and width, torque left when lugging below idle
+static float LURCH = .9f;   // soft-ground lurches: how hard a biting tyre kicks the rig (m/s of its share of the mass)
 static float DRV_CURVE = .25f, DRV_BOG = .85f, DRV_MUD_DRAG = .14f, DRV_COAST = .3f;   // torque curve hump, high range torque in soft ground, mud drag, engine braking
 static float TUNE_GRIP = 1.f, TUNE_TORQUE = 1.f, TUNE_GRAVITY = 9.8f;   // dev tuning multipliers  // wheel travel limits along the chassis up axis (m); keep VehicleView.SUSP_UPPER in step
 static struct { const char *k; float *v; } DRV_TUNE[] = {
 	{"drv_vmax", &DRV_VMAX}, {"drv_vmul", &DRV_VMUL}, {"drv_vmin", &DRV_VMIN}, {"drv_roll", &DRV_ROLL}, {"drv_g1", &DRV_G1}, {"drv_g2", &DRV_G2}, {"drv_g3", &DRV_G3}, {"drv_g4", &DRV_G4},
 	{"drv_idle", &DRV_IDLE}, {"drv_up", &DRV_UP}, {"drv_down", &DRV_DOWN}, {"drv_shift_t", &DRV_SHIFT_T}, {"drv_hold_up", &DRV_HOLD_UP}, {"drv_hold_down", &DRV_HOLD_DOWN},
 	{"drv_slip", &DRV_SLIP}, {"drv_low_spd", &DRV_LOW_SPD}, {"drv_low_tq", &DRV_LOW_TQ}, {"drv_limit", &DRV_LIMIT}, {"drv_limit_w", &DRV_LIMIT_W}, {"drv_lug", &DRV_LUG},
-	{"drv_curve", &DRV_CURVE}, {"drv_bog", &DRV_BOG}, {"drv_mud_drag", &DRV_MUD_DRAG}, {"drv_coast", &DRV_COAST}};
+	{"drv_curve", &DRV_CURVE}, {"drv_bog", &DRV_BOG}, {"drv_mud_drag", &DRV_MUD_DRAG}, {"drv_coast", &DRV_COAST}, {"lurch", &LURCH}};
 static constexpr double FIXED_DT = 1.0 / 120.0; // 120 Hz physics, 4 Box2D substeps each
 static constexpr float WING_SCALE = 1.5f; // wings: lift scaled up so light rigs can fly in a side view
 static constexpr float WINCH_FORCE = 60000, WINCH_REEL = 3.2f, THRUST_N = 16000, ROTOR_N = 11000, HOVER_H = 1.8f;
@@ -94,6 +95,7 @@ int IronSim::zone_at(float x) const { return terrain_.zone_of(x); }
 bool IronSim::is_solid(Vector2 at) { return terrain_.solid_at(at.x, at.y); }
 void IronSim::reveal(Vector2 at, float r) { terrain_.reveal(at.x, at.y, r); }
 void IronSim::place_dirt(Vector2 at, float r) { terrain_.place(at.x, at.y, r, DIRT); }
+void IronSim::place_ground(Vector2 at, float r, int mat) { if (mat > 0 && mat <= TAR) terrain_.place(at.x, at.y, r, mat); }   // fills open cells with a material (terrain.h Mat): dev and tests
 PackedInt32Array IronSim::take_dirty_chunks() { PackedInt32Array out; for (int c : terrain_.take_dirty_visuals()) out.push_back(c); return out; }
 
 Dictionary IronSim::chunk_mesh(int cx) {
@@ -774,7 +776,10 @@ void IronSim::vehicle_substep(float dt) {
 	const float tdir = throttle_ < 0 ? -1.f : 1.f;
 	for (auto &w : wheels_) {
 		const float om = b2Body_GetAngularVelocity(w.body) - b2Body_GetAngularVelocity(chassis_);
-		wspd += std::fabs(om) * w.r; wdir += -om * w.r * tdir; nw++;   // (a wheel turning clockwise, -om, drives the rig forward)
+		// (at the circle rolling on the ground: a tyre sunk into soft ground rolls on its shrunk one, so its revs
+		// are the rig's speed there; at the full radius the engine would read a crawl through tar as redline)
+		const float rr = std::max(.15f * w.r, w.r_now);
+		wspd += std::fabs(om) * rr; wdir += -om * rr * tdir; nw++;   // (a wheel turning clockwise, -om, drives the rig forward)
 	}
 	wspd = nw ? wspd / nw : std::fabs(v.x);
 	wdir = nw ? wdir / nw : v.x * tdir;
@@ -801,7 +806,12 @@ void IronSim::vehicle_substep(float dt) {
 		// nose up a grade, it holds its gear until it's really wound out (no hunting 1-2-1 on a climb, each shift a
 		// gap in the drive), and in LOW on a grade it doesn't upshift at all: that's what LOW is for
 		const bool uphill = fwd.y * (fwd.x >= 0 ? 1.f : -1.f) * tdir > .12f;
-		const float up_at = uphill ? (DRV_LOW ? 9.f : .97f) : DRV_UP;
+		// the same in soft ground: in LOW it pulls through sand, mud, snow or tar in its low gear instead of shifting up,
+		// lugging the next one in the drag and dropping back, over and over (each shift a gap in the drive)
+		int nsoft = 0, ngnd = 0;
+		for (auto &w : wheels_) { if (!w.ground) continue; ngnd++; if (w.ground == SAND || w.ground == MUD || w.ground == SNOW || w.ground == TAR) nsoft++; }
+		const bool in_soft = ngnd > 0 && nsoft * 2 >= ngnd;
+		const float up_at = (uphill || in_soft) ? (DRV_LOW ? 9.f : .97f) : DRV_UP;
 		if (gfrac > up_at && !slipping && gear_ < G) { gear_++; shift_t_ = shift_time_; gear_hold_ = DRV_HOLD_UP; }
 		else if (gfrac < .05f && thr_f > .5f && gear_ > 1) { gear_ = 1; shift_t_ = shift_time_ * .85f; gear_hold_ = DRV_HOLD_DOWN; }   // stalled or rolling back: straight to 1st
 		else if ((gfrac < DRV_DOWN || climbing) && gear_ > 1) { gear_--; shift_t_ = shift_time_ * .85f; gear_hold_ = DRV_HOLD_DOWN; }
@@ -829,12 +839,17 @@ void IronSim::vehicle_substep(float dt) {
 			// high range lugs in soft ground (the engine can't keep its revs up in sand, mud, snow or tar): low range is
 			// what pulls a rig through it
 			const bool soft = w.ground == SAND || w.ground == MUD || w.ground == SNOW || w.ground == TAR;
-			const float bog = (!DRV_LOW && soft) ? DRV_BOG : 1.f, bog_spd = 1.f;   // high range in soft ground: the wheels outrun their grip, spin, dig in and throw it
+			const float bog = (!DRV_LOW && soft) ? DRV_BOG * (w.ground == TAR ? .7f : 1.f) : 1.f, bog_spd = 1.f;   // (tar clings hardest: HIGH has least to turn a tyre through it)
+			// high range in soft ground: the wheels outrun their grip, spin, dig in and throw it
 			// LOW is a crawler: the wheels may only run a little ahead of the rig over the ground, so a climb keeps the
 			// tread's static grip and creeps up on full torque instead of spinning it away
 			const float crawl = DRV_LOW ? std::min(vgear, std::max(0.f, gdir) * 1.2f + .7f) : vgear;
-			b2WheelJoint_SetMotorSpeed(w.joint, -throttle_ * crawl * bog_spd / w.r);
-			b2WheelJoint_SetMaxMotorTorque(w.joint, torque_ * TUNE_TORQUE / nd * gearbox * wheelie * range_tq * bog);
+			// the speeds and the pull are at the tread where it meets the ground: a tyre sunk into soft ground rolls on
+			// its shrunk circle. (On the full radius a sunk tyre was geared down by the sink: LOW hit its rev limiter at a
+			// walking pace in tar, and HIGH, its revs to spare, went faster through it)
+			const float roll_r = std::max(.15f * w.r, w.r_now);
+			b2WheelJoint_SetMotorSpeed(w.joint, -throttle_ * crawl * bog_spd / roll_r);
+			b2WheelJoint_SetMaxMotorTorque(w.joint, torque_ * TUNE_TORQUE / nd * gearbox * wheelie * range_tq * bog * (roll_r / w.r));
 		}
 		else { b2WheelJoint_SetMotorSpeed(w.joint, 0); b2WheelJoint_SetMaxMotorTorque(w.joint, torque_ / n * DRV_COAST + 40); }
 		b2ContactData cd[4]; int ncd_all = b2Body_GetContactData(w.body, cd, 4); if (ncd_all > 0) air = false;
@@ -863,7 +878,13 @@ void IronSim::vehicle_substep(float dt) {
 				float dig = std::min(slip / 5.f, 1.f);
 				dig *= clampf_((1.f - parts_[w.part].sink_res) / .6f, .2f, 1.6f);   // a tread made for soft ground digs itself in less
 				float load = clampf_(mass / n / 600.f, .6f, 1.5f) * parts_[w.part].flotation;
-				if (gm == TAR) target = std::min((.8f + .12f * dig) * load, w.r * .95f);
+				// tar takes a tyre in by its own weight, and deeper the more it spins (at the tread where it meets the
+				// tar, its shrunk circle): HIGH range spinning in a pit digs itself down, LOW crawling stays nearer the top
+				if (gm == TAR) {
+					const float cslip = std::fabs(b2Body_GetAngularVelocity(w.body) * w.r_now + wv0.x);
+					const float cdig = std::min(cslip / 3.f, 1.f) * clampf_((1.f - parts_[w.part].sink_res) / .6f, .2f, 1.6f);
+					target = std::min((.47f + .5f * cdig) * load, w.r * .9f);
+				}
 				if (Terrain::mat_deform(gm)) {
 					float churn = terrain_.churn_at(wp0.x);
 					float depth = 0, cap = 0, rate = 0, ch = 0;
@@ -946,10 +967,37 @@ void IronSim::vehicle_substep(float dt) {
 				// slip ratio: the tread's speed against the ground's under it (+ spinning forward, - locked or dragged)
 				{
 					b2Vec2 wv = b2Body_GetLinearVelocity(w.body);
-					float vw = -(b2Body_GetAngularVelocity(w.body) - b2Body_GetAngularVelocity(chassis_)) * w.r;
+					// (at the circle that's rolling on the ground: a tyre sunk into soft ground rolls on its shrunk one)
+					float vw = -(b2Body_GetAngularVelocity(w.body) - b2Body_GetAngularVelocity(chassis_)) * w.r_now;
 					float vg = wv.x * fwd.x + wv.y * fwd.y;
 					float sr = ncd_all > 0 ? (vw - vg) / std::max(std::max(std::fabs(vw), std::fabs(vg)), .1f) : 0.f;
 					w.slip += (sr - w.slip) * std::min(1.f, dt * 10.f);
+				}
+				// fighting through mud, tar or snow: a driven tyre spinning in it now and then bites (a lug finds firmer
+				// stuff, the rut's edge, a buried stone) and the rig bucks: a kick up and on at that wheel, at random, harder
+				// the deeper it's sunk and the more it has been spinning, and hardest just as a spinning tyre catches its grip
+				{
+					const bool fight = ncd > 0 && throttle_ != 0 && !brake_ && torque_ > 0 && !wpr.nodrive && (w.ground == MUD || w.ground == TAR || w.ground == SNOW);
+					const float sa0 = std::fabs(w.slip);
+					w.slip_peak = std::max(sa0, w.slip_peak - dt * .8f);
+					w.lurch -= dt;
+					if (fight) {
+						auto rnd = [&]() { clod_rng_ = clod_rng_ * 1664525u + 1013904223u; return (clod_rng_ >> 8) / 16777216.f; };
+						const bool caught = w.slip_peak > .35f && sa0 < .18f;          // was spinning, now it has hold
+						// (crawling through it deep, not spinning, it still heaves now and then, more gently)
+						const float deep = clampf_((w.sink + w.rut) / std::max(.1f, w.r), 0.f, 1.f);
+						const float work = std::max(clampf_((w.slip_peak - .08f) / .4f, 0.f, 1.f), .4f * clampf_((deep - .25f) / .4f, 0.f, 1.f)) * std::fabs(throttle_);
+						if (w.lurch <= 0 && (caught || (work > .05f && rnd() < dt * (.6f + 2.2f * work)))) {
+							const float kick = LURCH * (caught ? 1.f : .45f + .55f * work) * (.5f + .9f * deep) * (.55f + .9f * rnd());
+							const float share = std::max(100.f, mass) / n;
+							b2Vec2 wp = b2Body_GetPosition(w.body), mnt = b2Body_GetWorldPoint(chassis_, {wpr.lx, wpr.ly});
+							b2Vec2 imp = b2Add(b2MulSV(share * kick, up), b2MulSV(share * kick * (rnd() * .9f - .25f) * (throttle_ > 0 ? 1.f : -1.f), fwd));
+							b2Body_ApplyLinearImpulse(chassis_, imp, mnt, true);
+							b2Body_ApplyLinearImpulse(w.body, b2MulSV(.35f * share * kick, up), wp, true);   // and the tyre itself hops in its rut
+							w.lurch = .25f + .9f * rnd();
+							w.slip_peak *= .5f;
+						}
+					}
 				}
 				// spinning (or sliding) past a quarter, the tread lets go: what's left is its kinetic grip
 				const float sa = std::fabs(w.slip);
@@ -1428,6 +1476,7 @@ void IronSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("chunk_mesh", "cx"), &IronSim::chunk_mesh);
 	ClassDB::bind_method(D_METHOD("dig", "at", "radius", "amount", "tier"), &IronSim::dig);
 	ClassDB::bind_method(D_METHOD("place_dirt", "at", "radius"), &IronSim::place_dirt);
+	ClassDB::bind_method(D_METHOD("place_ground", "at", "radius", "mat"), &IronSim::place_ground);
 	ClassDB::bind_method(D_METHOD("reveal", "at", "radius"), &IronSim::reveal);
 	ClassDB::bind_method(D_METHOD("is_solid", "at"), &IronSim::is_solid);
 	ClassDB::bind_method(D_METHOD("debug_deepest_reveal", "cx"), &IronSim::debug_deepest_reveal);
