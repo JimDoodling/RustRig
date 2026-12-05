@@ -23,6 +23,7 @@ const SMALL := [Vector3(122.75, 273.5, 29.0), Vector3(213.25, 273.5, 29.0), Vect
 const PORT := Vector4(489.0, 152.5, 33.0, 50.0)      # centre x, y, radius x, y
 
 var main = null
+var grip := PanelGrip.new("dash_pod", "zoom")   # drag the pod to move it, its corner to scale it
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP   # a click on the dash doesn't fire the guns
@@ -59,11 +60,16 @@ func _process(_dt: float) -> void:
 	visible = main != null and main.mode == "drive" and not main.parts.is_empty() and main.sim != null and not (main.esc_menu != null and main.esc_menu.visible)
 	if not visible:
 		return
-	position = cluster_pos(get_viewport_rect().size, "pod", size)
+	grip.place(self, cluster_pos(get_viewport_rect().size, "pod", size), size)
 	queue_redraw()
 
 func mouse_over() -> bool:
 	return visible and get_global_rect().has_point(get_global_mouse_position())
+
+func _gui_input(event: InputEvent) -> void:
+	if not grip.drag_input(self, event):
+		grip.start_move(self, event)   # the pod has nothing to click: any press on it moves it
+	accept_event()
 
 ## a needle dial's angle: 0 at lower left, sweeping clockwise through the top to lower right (270 degrees)
 static func _ang(f: float) -> float:
@@ -135,6 +141,8 @@ func _draw() -> void:
 	_small(font, SMALL[2], pr, "POWER", true)
 	_draw_tilt(font, st)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if mouse_over() or grip.drag != "":
+		PanelGrip.draw_corner(self, size)
 
 ## the TILT porthole: sky over ground, the horizon turned against the rig's pitch, a rig silhouette held level
 func _draw_tilt(font: Font, st: Dictionary) -> void:

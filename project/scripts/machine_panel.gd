@@ -26,6 +26,7 @@ var _hover := -1
 var _tex := {}
 var thumbs: VehicleView       # draws machines that have no painted art with the game's own part drawing
 var _thumb_list := []
+var grip := PanelGrip.new("machines", "size", Vector2(560, 300))   # drag an empty spot to move, the corner to resize
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -39,11 +40,13 @@ func _process(_dt: float) -> void:
 	var on: bool = main != null and main.prod_open
 	if on != visible:
 		visible = on
+		if on:
+			PanelGrip.bring_to_front(self)
 	if not visible:
 		return
 	var vp := get_viewport_rect().size
-	size = Vector2(minf(W, vp.x - 16.0), minf(H, vp.y - Toolbar.H - 120.0))
-	position = Vector2(floor((vp.x - size.x) / 2.0), floor(maxf(8.0, (vp.y - Toolbar.H - 60.0 - size.y) / 2.0 + 30.0)))
+	var sz := grip.size_for(self, Vector2(minf(W, vp.x - 16.0), minf(H, vp.y - Toolbar.H - 120.0)))
+	grip.place(self, Vector2(floor((vp.x - sz.x) / 2.0), floor(maxf(8.0, (vp.y - Toolbar.H - 60.0 - sz.y) / 2.0 + 30.0))), sz)
 	queue_redraw()
 
 # ---------------- data ----------------
@@ -113,6 +116,8 @@ func _rec_rect(i: int) -> Rect2:
 
 # ---------------- input ----------------
 func _gui_input(event: InputEvent) -> void:
+	if grip.drag_input(self, event):
+		return
 	if event is InputEventMouseMotion:
 		_hover = -1
 		var ms := _machines()
@@ -132,10 +137,14 @@ func _gui_input(event: InputEvent) -> void:
 				var rows: int = int(ceil(float(n) / _rec_cols()))
 				_rec_scroll = clampf(_rec_scroll + d, 0.0, maxf(0.0, 24.0 + rows * (REC_H + 6.0) - _rec_area().size.y))
 		elif event.button_index == MOUSE_BUTTON_LEFT:
+			var hit := false
 			for b in _btns:
 				if b[0].has_point(at):
 					_do(b[1], b[2])
+					hit = true
 					break
+			if not hit:
+				grip.start_move(self, event)
 		accept_event()
 	elif event is InputEventMouseButton:
 		accept_event()
@@ -164,6 +173,7 @@ func _draw() -> void:
 	_btns = []
 	_thumb_list = []
 	_draw_all()
+	PanelGrip.draw_corner(self, size)
 	thumbs.thumbs = _thumb_list
 	thumbs.queue_redraw()
 

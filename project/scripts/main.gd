@@ -203,6 +203,7 @@ func _ready() -> void:
 	autotest = "--autotest" in OS.get_cmdline_user_args()
 	var ua := OS.get_cmdline_user_args()
 	testing = autotest or "--playtest" in ua or "--bench" in ua or Array(ua).any(func(a): return String(a).begins_with("--career")) or Array(ua).any(func(a): return String(a).begins_with("--soak")) or get_tree().get_script() != null
+	PanelGrip.testing = testing   # tests start every panel in its default place and save no layout
 	if testing:
 		save_path = TEST_SAVE_PATH
 		# parallel test runs each save to their own file (run_tests.sh passes --test-save=<suite>)
@@ -361,6 +362,8 @@ func _ready() -> void:
 	world_root.move_child(foreground.trees_back, props.get_index())
 	var hud_layer := CanvasLayer.new()
 	hud_layer.add_child(hud)
+	for nm in ["status", "cargo", "map"]:
+		hud_layer.add_child(HudHandle.new(hud, nm))   # grab plates: the HUD's panels move and scale too
 	build_panel = BuildPanel.new()
 	build_panel.main = self
 	hud_layer.add_child(build_panel)
@@ -419,6 +422,8 @@ func _ready() -> void:
 	esc_menu = EscMenu.new()
 	esc_menu.main = self
 	hud_layer.add_child(esc_menu)   # last, so it draws over everything
+	for n in [part_popup, road_map, fork_card, esc_menu]:
+		n.set_meta("stay_on_top", true)   # a panel brought to the front (PanelGrip) stays under these
 	add_child(hud_layer)
 	settings.load_file()
 	settings.apply(self)

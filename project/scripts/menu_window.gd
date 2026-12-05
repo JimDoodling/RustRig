@@ -26,6 +26,7 @@ var _hover_at := Vector2(-1, -1)
 var _tex := {}
 var thumbs: VehicleView
 var _thumb_list := []
+var grip: PanelGrip   # drag an empty spot to move the window, the corner to resize it
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -52,17 +53,24 @@ func _process(_dt: float) -> void:
 	if on != visible:
 		visible = on
 		scroll = 0.0
+		if on:
+			PanelGrip.bring_to_front(self)
 	if not visible:
 		return
+	if grip == null:
+		grip = PanelGrip.new("win_" + title.to_lower(), "size", Vector2(420, 260))
 	var vp := get_viewport_rect().size
-	size = Vector2(minf(win.x, vp.x - 16.0), minf(win.y, vp.y - Toolbar.H - 120.0))
-	position = Vector2(floor((vp.x - size.x) / 2.0), floor(maxf(8.0, (vp.y - Toolbar.H - 60.0 - size.y) / 2.0 + 30.0)))
+	var sz := grip.size_for(self, Vector2(minf(win.x, vp.x - 16.0), minf(win.y, vp.y - Toolbar.H - 120.0)))
+	grip.place(self, Vector2(floor((vp.x - sz.x) / 2.0), floor(maxf(8.0, (vp.y - Toolbar.H - 60.0 - sz.y) / 2.0 + 30.0))), sz)
+	scroll = clampf(scroll, 0.0, maxf(0.0, content_h - body_rect().size.y))
 	queue_redraw()
 
 func body_rect() -> Rect2:
 	return Rect2(12, HEAD + 8, size.x - 24, size.y - HEAD - 16)
 
 func _gui_input(event: InputEvent) -> void:
+	if grip != null and grip.drag_input(self, event):
+		return
 	if event is InputEventMouseMotion:
 		_hover_at = event.position
 		accept_event()
@@ -71,6 +79,7 @@ func _gui_input(event: InputEvent) -> void:
 			var d: float = -48.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 48.0
 			scroll = clampf(scroll + d, 0.0, maxf(0.0, content_h - body_rect().size.y))
 		elif event.button_index == MOUSE_BUTTON_LEFT:
+			var hit := false
 			for k in range(_btns.size() - 1, -1, -1):   # the last drawn is on top
 				var b: Array = _btns[k]
 				if b[0].has_point(event.position):
@@ -78,7 +87,10 @@ func _gui_input(event: InputEvent) -> void:
 						_close()
 					else:
 						_do(b[1], b[2])
+					hit = true
 					break
+			if not hit and grip != null and not _clicks_at(event.position):
+				grip.start_move(self, event)
 		accept_event()
 	elif event is InputEventMouseButton:
 		accept_event()
@@ -108,8 +120,13 @@ func _draw() -> void:
 		var h: float = maxf(20.0, track.size.y * br.size.y / content_h)
 		var y: float = track.position.y + (track.size.y - h) * (scroll / maxf(1.0, content_h - br.size.y))
 		draw_rect(Rect2(track.position.x, y, 4, h), Color(AMBER, 0.6))
+	PanelGrip.draw_corner(self, size)
 	thumbs.thumbs = _thumb_list
 	thumbs.queue_redraw()
+
+## a window whose body takes clicks on its own (not through button()) says where, so a press there doesn't move it
+func _clicks_at(_p: Vector2) -> bool:
+	return false
 
 ## a row of the scrolling body is drawn only if it fits whole (no clipping in _draw)
 func shown(r: Rect2) -> bool:

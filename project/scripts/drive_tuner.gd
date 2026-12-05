@@ -79,16 +79,18 @@ var _sliders := {}
 var _boxes := {}
 var _live: Label
 var _quiet := false
+var grip := PanelGrip.new("drive_tuning", "size", Vector2(420, 240))   # drag an empty spot to move, the corner to resize
 
 func _ready() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	custom_minimum_size = Vector2(560, 0)
+	custom_minimum_size = Vector2(0, 0)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.07, 0.06, 0.05, 0.94)
 	sb.border_color = Color("ffb347")
 	sb.set_border_width_all(1)
 	sb.set_content_margin_all(10)
+	sb.content_margin_bottom = 16.0   # room for the resize corner
 	add_theme_stylebox_override("panel", sb)
 	var v := VBoxContainer.new()
 	add_child(v)
@@ -112,10 +114,11 @@ func _ready() -> void:
 	_live.add_theme_color_override("font_color", Color("8fd18a"))
 	_live.add_theme_font_size_override("font_size", 12)
 	_live.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_live.custom_minimum_size = Vector2(540, 34)
+	_live.custom_minimum_size = Vector2(300, 34)
 	v.add_child(_live)
 	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(560, 480)
+	sc.custom_minimum_size = Vector2(300, 80)
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL   # the list takes whatever height the window is given
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(sc)
 	var g := VBoxContainer.new()
@@ -145,7 +148,7 @@ func _ready() -> void:
 		s.max_value = r[3]
 		s.step = r[4]
 		s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		s.custom_minimum_size = Vector2(360, 20)
+		s.custom_minimum_size = Vector2(140, 20)
 		s.tooltip_text = tip
 		var k: String = r[0]
 		s.value_changed.connect(func(x): set_value(k, x, s))
@@ -186,8 +189,21 @@ func toggle() -> void:
 	visible = not visible
 	if visible:
 		_pull()
-		var vs: Vector2 = get_viewport_rect().size
-		position = Vector2(vs.x - size.x - 20.0, 70.0)
+		_layout()
+		PanelGrip.bring_to_front(self)
+
+## default: the right side, under the map strip, clear of the dash; or where the player put it
+func _layout() -> void:
+	var vs: Vector2 = get_viewport_rect().size
+	var sz := grip.size_for(self, Vector2(580, clampf(vs.y - 330.0, 260.0, 640.0)))
+	grip.place(self, Vector2(maxf(0.0, vs.x - sz.x - 20.0), 70.0), sz)
+
+func _gui_input(event: InputEvent) -> void:
+	if grip.drag_input(self, event) or grip.start_move(self, event):
+		return
+
+func _draw() -> void:
+	PanelGrip.draw_corner(self, size)
 
 ## the sim's current numbers into the controls
 func _pull() -> void:
@@ -226,10 +242,7 @@ func _reset_all() -> void:
 func _process(_dt: float) -> void:
 	if not visible or main == null or main.sim == null:
 		return
-	# keep the window on screen, right side, under the map strip
-	size = Vector2(580, 0)
-	var vs: Vector2 = get_viewport_rect().size
-	position = Vector2(clampf(position.x, 0.0, maxf(0.0, vs.x - size.x - 10.0)), clampf(position.y, 0.0, maxf(0.0, vs.y - size.y - 10.0)))
+	_layout()
 	var t: Dictionary = main.sim.get_tuning()
 	var gs: Dictionary = main.sim.gearbox_state()
 	var st: Dictionary = main.sim.vehicle_state()
