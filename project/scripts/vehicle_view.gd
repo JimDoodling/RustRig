@@ -74,6 +74,8 @@ const CAB_SCREEN := {"sedan": [0.45, 0.55, 0.62, 0.88, true], "truck": [0.32, 0.
 	"bus": [0.78, 0.5, 0.97, 0.88, false], "sleeper": [0.42, 0.6, 0.6, 0.84, true], "locomotive": [0.6, 0.7, 0.82, 0.92, false]}
 var _layers: Array = []
 var _layer_key := 0
+var _layer_dkey := 0
+var _layer_t := -1.0
 var _static := {}           # part index -> true when a layer draws it
 
 func _process(delta: float) -> void:
@@ -2396,6 +2398,26 @@ const CLOD_COL := {1: Color("8a5e34"), 2: Color("70482b"), 3: Color("9a784e"), 4
 ## (from its id), turning with the tumbling body, lit on top and shadowed underneath, with a crumb or two beside it
 ## clod outlines are fixed per id: built once (the sin/cos and hashes ran for every clod every frame)
 static var _clod_cache := {}
+static var _clod_meshes := {}
+## the clod outline of `id` as a triangulated mesh (null if it won't triangulate)
+func _clod_mesh(id: int):
+	if _clod_meshes.has(id):
+		return _clod_meshes[id]
+	if _clod_meshes.size() > 512:
+		_clod_meshes.clear()
+	var pts := _clod_shape(id)
+	var tri := Geometry2D.triangulate_polygon(pts)
+	var m = null
+	if not tri.is_empty():
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = pts
+		arr[Mesh.ARRAY_INDEX] = tri
+		m = ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	_clod_meshes[id] = m
+	return m
+
 func _clod_shape(id: int) -> PackedVector2Array:
 	if _clod_cache.has(id):
 		return _clod_cache[id]
@@ -2428,15 +2450,20 @@ func _draw_clods() -> void:
 		var rot: float = angs[i] if i < angs.size() else 0.0
 		var p := Vector2(k.x, k.y)
 		var s: float = k.z * (1.3 + 0.5 * _hashf(id, 3))
-		var shape := _clod_shape(id)
-		var body := PackedVector2Array()
-		var lit := PackedVector2Array()
-		for q in shape:
-			var w: Vector2 = p + q.rotated(rot) * s
-			body.append(w)
-			lit.append(p + Vector2(0, s * 0.12) + (q.rotated(rot) * s - Vector2(0, s * 0.12)) * 0.72)   # the lit upper face
-		draw_colored_polygon(body, col.darkened(0.2))      # the shadowed underside shows as a dark rim below
-		draw_colored_polygon(lit, col.lightened(0.16))
+		# the clod's outline as a mesh (built once per id), placed, turned and scaled: no new polygon per clod per frame
+		var mesh = _clod_mesh(id)
+		if mesh != null:
+			draw_mesh(mesh, null, Transform2D(rot, Vector2(s, s), 0.0, p), col.darkened(0.2))      # the shadowed underside shows as a dark rim below
+			draw_mesh(mesh, null, Transform2D(rot, Vector2(s, s) * 0.72, 0.0, p + Vector2(0, s * 0.12 * 0.28)), col.lightened(0.16))   # the lit upper face
+		else:
+			var shape := _clod_shape(id)
+			var body := PackedVector2Array()
+			var lit := PackedVector2Array()
+			for q in shape:
+				body.append(p + q.rotated(rot) * s)
+				lit.append(p + Vector2(0, s * 0.12) + (q.rotated(rot) * s - Vector2(0, s * 0.12)) * 0.72)
+			draw_colored_polygon(body, col.darkened(0.2))
+			draw_colored_polygon(lit, col.lightened(0.16))
 		# a crumb or two riding along beside it
 		for c in id % 3:
 			var off := Vector2(_hashf(id, 40 + c) - 0.5, _hashf(id, 50 + c) - 0.5) * s * 4.0
@@ -5660,6 +5687,7 @@ func _sync_layers(bodies: Array, pos: Vector2, ang: float) -> void:
 		_layers.append(l)
 	# an int hash of what the cached art depends on (building a long key string every frame cost ~0.4 ms)
 	var ka: Array = [parts.size(), nb, player.is_empty(), driver_seat]
+	var dmg: Array = []
 	# the cached art is drawn behind everything, so a part with anything set behind it (a back-layer or bumped-back
 	# weld, a part or wheel bumped back, a driver behind) stays out of it and is drawn in its place in the order
 	var low := _behind_rects()
@@ -5671,10 +5699,17 @@ func _sync_layers(bodies: Array, pos: Vector2, ang: float) -> void:
 			continue
 		_static[i] = true
 		var p: Dictionary = parts[i]
-		ka.append_array([p.t, p.x, p.y, p.get("rot", 0), p.get("flip", false), int(clampf(p.get("hp_left", 1.0) / Parts.def(p.t).hp, 0.0, 1.0) * 8.0), part_body[i] if i < part_body.size() else 0])
+		ka.append_array([p.t, p.x, p.y, p.get("rot", 0), p.get("flip", false), part_body[i] if i < part_body.size() else 0])
+		dmg.append(int(clampf(p.get("hp_left", 1.0) / Parts.def(p.t).hp, 0.0, 1.0) * 8.0))
 	var key: int = ka.hash()
-	var changed := key != _layer_key
-	_layer_key = key
+	var dkey: int = dmg.hash()
+	# a change in what's on the rig redraws the cached art at once; under fire, parts' damage bands change every few
+	# frames and a redraw costs several ms, so new dents show at most 5 times a second
+	var changed := key != _layer_key or (dkey != _layer_dkey and t - _layer_t >= 0.2)
+	if changed:
+		_layer_key = key
+		_layer_dkey = dkey
+		_layer_t = t
 	for b in _layers.size():
 		var l = _layers[b]
 		l.visible = b < nb
