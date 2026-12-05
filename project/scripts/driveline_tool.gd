@@ -16,6 +16,7 @@ var _drag := false
 var _pop: PanelContainer
 var _btn_connect: Button
 var _btn_done: Button
+var _susp := {}   # suspension key -> [slider, readout label, format]
 var _line_cache := [0, 0.0]   # [parts hash, auto height]
 
 const AMBER := Color("ffb347")
@@ -89,6 +90,7 @@ func _process(_dt: float) -> void:
 		var vp: Vector2 = get_viewport().get_visible_rect().size
 		_pop.position = Vector2(12.0, floor(vp.y * 0.5 - _pop.size.y * 0.5))
 		_btn_connect.text = "Connecting: click wheels" if connecting else "Connect wheels"
+		_sync_susp()
 		if _btn_done.visible != (selected or connecting):
 			_btn_done.visible = selected or connecting
 			_pop.reset_size()   # shrink back when Done goes away
@@ -178,7 +180,55 @@ func _build_popup() -> void:
 	h.add_child(_btn_done)
 	for b in [_btn_connect, auto, _btn_done]:
 		b.focus_mode = Control.FOCUS_NONE
+	# the suspension, set here too (the same values as the gauge cluster: main.suspension, saved with the game)
+	var sl := Label.new()
+	sl.text = "SUSPENSION"
+	sl.add_theme_color_override("font_color", AMBER)
+	sl.add_theme_font_size_override("font_size", 12)
+	v.add_child(sl)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	v.add_child(grid)
+	for d in [["stiff", "Stiff", 0.4, 2.5, 0.05, "%.2fx", "How hard the springs are: stiffer rolls and sags less, softer soaks up bumps"],
+			["damp", "Damp", 0.4, 2.5, 0.05, "%.2fx", "How fast the bounce dies away"],
+			["lift", "Ride", -0.12, 0.12, 0.01, "%+.2fm", "Ride height: the wheels hang lower (more clearance) or tuck up"]]:
+		var nl := Label.new()
+		nl.text = d[1]
+		nl.tooltip_text = d[6]
+		nl.mouse_filter = Control.MOUSE_FILTER_PASS
+		grid.add_child(nl)
+		var s := HSlider.new()
+		s.min_value = d[2]
+		s.max_value = d[3]
+		s.step = d[4]
+		s.custom_minimum_size = Vector2(72, 0)
+		s.focus_mode = Control.FOCUS_NONE
+		s.tooltip_text = d[6]
+		var key: String = d[0]
+		s.value_changed.connect(func(val: float): _set_susp(key, val))
+		grid.add_child(s)
+		var rl := Label.new()
+		rl.custom_minimum_size = Vector2(48, 0)
+		grid.add_child(rl)
+		_susp[key] = [s, rl, d[5]]
+	_sync_susp()
 	main.build_panel.get_parent().add_child(_pop)
+
+func _set_susp(k: String, v: float) -> void:
+	if main.susp_widget != null:
+		main.susp_widget.set_value(k, v)   # clamps, applies to the sim and keeps the gauge cluster in step
+	else:
+		main.suspension[k] = v
+		main.apply_suspension()
+	_sync_susp()
+
+## the sliders show the current suspension (it can be changed on the gauge cluster too)
+func _sync_susp() -> void:
+	for k in _susp:
+		var e: Array = _susp[k]
+		var v: float = float(main.suspension.get(k, 0.0 if k == "lift" else 1.0))
+		e[0].set_value_no_signal(v)
+		e[1].text = String(e[2]) % v
 
 func _draw() -> void:
 	if not _active():

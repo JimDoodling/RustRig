@@ -38,6 +38,10 @@ func _process(_d: float) -> bool:
 		tool._btn_connect.pressed.emit()
 		_check(tool.connecting, "and its button starts connecting wheels")
 		tool._deselect()
+		# the suspension is set from the same box
+		tool._susp["stiff"][0].value = 1.6
+		_check(is_equal_approx(float(main.suspension.get("stiff", 0.0)), 1.6), "its Stiff slider sets the suspension (%s)" % main.suspension.get("stiff"))
+		tool._susp["stiff"][0].value = 1.0
 		var wt := ""
 		for p in main.parts:
 			if Parts.def(String(p.t)).role == "wheel":

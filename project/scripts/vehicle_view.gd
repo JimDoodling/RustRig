@@ -206,8 +206,7 @@ func _draw_body() -> void:
 		var c := Color(0.37, 0.94, 0.88, 0.45) if ghost.ok else Color(1, 0.3, 0.25, 0.45)
 		draw_rect(Rect2(ghost.x * PG, ghost.y * PG, ghost.w * PG, ghost.h * PG), c)
 	_draw_underbody()
-	_draw_struts()
-	_draw_legs()
+	_draw_legs()   # (the struts are drawn with the wheels, over the body: _draw_wheels)
 	# chassis parts
 	_dxf(pos, ang, Vector2.ONE)
 	if build_mode:
@@ -959,6 +958,13 @@ func _draw_struts() -> void:
 			# the sim reports the mount 0.35 m above the wheel part's centre
 			var reach: float = (wp.y + Parts.dims(wp).y) * PG - (Parts.center(wp).y + 0.35)
 			top = w.mount + Vector2(0, reach).rotated(a)
+		elif src < 0:
+			# a free-placed wheel: its struts reach up to the underside of whatever is over it (a car body's painting,
+			# a frame, a free part), so they show between the tyre and the body as they did on grid wheels
+			var hub: Vector2 = (Vector2(w.pos) - Vector2(state.pos)).rotated(-ang)
+			var under := _underside_over(hub, float(w.r))
+			if under < INF:
+				top = w.pos + Vector2(0, under - hub.y).rotated(ang)
 		if detail:
 			# the coilover stands upright: straight up the chassis' vertical from the hub to the frame, so its spring
 			# squeezes and stretches with the real suspension travel right above the wheel
@@ -980,6 +986,26 @@ func _draw_struts() -> void:
 		else:
 			draw_line(top, w.pos, Color("2a2d30"), 0.12)
 			draw_line(top, w.pos, Color("e2b030"), 0.05)
+
+## the lowest underside (rig-local m, y up) of the rig's parts over the hub at `hub` with tyre radius `r`: grid
+## parts by their painting, free parts by their size. INF when nothing is over it
+func _underside_over(hub: Vector2, r: float) -> float:
+	var best := INF
+	for p in parts:
+		if Parts.is_wheel(String(p.t)):
+			continue
+		var rr: Rect2 = Parts.drawn_rect(p)
+		if hub.x > rr.position.x and hub.x < rr.end.x and rr.position.y > hub.y + r * 0.5:
+			best = minf(best, rr.position.y)
+	for wd in welds:
+		var d: Dictionary = Parts.def(String(wd.t))
+		if d.has("wheel_r") or not Parts.live_weld(wd):
+			continue
+		var c: Vector2 = Parts.mount_center(wd)
+		var hs: Vector2 = Parts.weld_size(String(wd.t)) * PG * 0.5
+		if hub.x > c.x - hs.x and hub.x < c.x + hs.x and c.y - hs.y > hub.y + r * 0.5:
+			best = minf(best, c.y - hs.y)
+	return best
 
 func _draw_underbody() -> void:
 	if not detail:
@@ -4943,6 +4969,9 @@ func _draw_wheel_mask() -> void:
 func _draw_wheels() -> void:
 	if state.is_empty():
 		return
+	# the suspension struts, over the rig's parts and under the tyres: drawn with the body, a painted car body (which
+	# hangs down over the wheel arches) hid them
+	_draw_struts()
 	var belts := {}
 	for w in state.wheels:
 		var src: int = sim_src[w.part] if w.part < sim_src.size() else -1
