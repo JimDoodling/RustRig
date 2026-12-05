@@ -24,7 +24,7 @@ function Get-Checked([string]$name) {
     $line = $sums -split "`r?`n" | Where-Object { $_ -match "\s$([regex]::Escape($name))\s*$" } | Select-Object -First 1
     if (-not $line) { Remove-Item $file; throw "No SHA-512 entry for $name" }
     if ((Get-FileHash $file -Algorithm SHA512).Hash.ToLower() -ne ($line.Trim() -split "\s+")[0].ToLower()) {
-        Remove-Item $file; throw "$name: checksum mismatch"
+        Remove-Item $file; throw "${name}: checksum mismatch"
     }
     return $file
 }
