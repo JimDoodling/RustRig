@@ -1862,7 +1862,7 @@ func _fire_rifle() -> void:
 	rifle_flash = 0.05
 
 # ---------------- save games ----------------
-const RUNTIME_PART_KEYS := ["cool", "flash", "aim", "hit_t", "active", "ext", "len", "spin"]
+const RUNTIME_PART_KEYS := ["cool", "flash", "aim", "hit_t", "active", "ext", "len", "spin", "vl"]
 
 ## the player's game carries on where they left it: load the last save when the game starts
 func _startup_load() -> void:

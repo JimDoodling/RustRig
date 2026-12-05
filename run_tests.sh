@@ -69,6 +69,7 @@ SUITES=(
   "loopcheck|-s tests/loopcheck.gd"
   "suspcheck|-s tests/suspcheck.gd"
   "guncheck|-s tests/guncheck.gd"
+  "volleycheck|-s tests/volleycheck.gd"
   "smoke|-- --smoke"
   "playtest|-- --playtest"
   "soak|-- --soak=2"
