@@ -43,3 +43,6 @@ rebuild/game/bin/*.dll
 rebuild/game/bin/*.exp
 rebuild/game/bin/*.lib
 rebuild/export/
+
+# the rebuild: downloaded Godot editor
+rebuild/tools/
