@@ -412,20 +412,20 @@ const CRAWLER_TUBES := [
 	[7, 9], [8, 10], [10, 11], [13, 12],        # the X in the door, rear braces
 ]
 ## rig-local metres: where the template's parts go (welds are in cells: x / PG)
-const CRAWLER_SEAT := {"t": "pp_seat_driver", "x": -2, "y": 0, "rot": 0}
+const CRAWLER_SEAT := {"t": "pp_seat_driver", "x": -1, "y": 0, "rot": 0}
 const CRAWLER_WELDS := [
 	{"t": "pp_wheel_offroad", "at": Vector2(1.95, -0.6), "layer": 1, "arm": Vector2(0.26, -0.41), "shock": Vector2(1.32, 0.75)},
 	{"t": "pp_wheel_offroad", "at": Vector2(-2.1, -0.6), "layer": 1, "arm": Vector2(-0.85, 0.02), "shock": Vector2(-2.42, 0.77)},
-	{"t": "eng_sbv8_57", "at": Vector2(-1.75, 0.5), "layer": 0},
+	{"t": "eng_bbv8_74", "at": Vector2(-1.3, 0.5), "layer": 0},
 	{"t": "light_pod", "at": Vector2(2.3, 0.9), "layer": 1},
 	{"t": "light_pod", "at": Vector2(-1, 1.5), "layer": 1},
 ]
 
-## the template's driveline: down from the engine to a transfer case, back to the rear wheel, and forward along
-## the belly to the front wheel
+## the template's driveline: out of the transmission's tail (behind the engine) down to a transfer case, on to the
+## rear wheel, and forward along the belly to the front wheel
 const CRAWLER_DRIVE := [
-	{"pts": [Vector2(-1.75, 0.5), Vector2(-1.3, -0.15), Vector2(-2.1, -0.6)]},
-	{"pts": [Vector2(-1.3, -0.15), Vector2(-0.2, -0.3), Vector2(1.95, -0.6)], "branch": true},
+	{"pts": [Vector2(-1.3, 0.5), Vector2(-2.75, -0.1), Vector2(-2.1, -0.6)]},
+	{"pts": [Vector2(-2.75, -0.1), Vector2(-0.3, -0.32), Vector2(1.95, -0.6)], "branch": true},
 ]
 
 static func crawler_frame(m := "mild") -> Dictionary:

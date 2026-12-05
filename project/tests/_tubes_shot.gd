@@ -34,7 +34,7 @@ func _process(_d: float) -> bool:
 			main.mouse_override = Vector2(st.pos) + Vector2(0.4, 1.85).rotated(float(st.angle))
 		elif "--drive" in OS.get_cmdline_user_args():
 			main.frame_builder.tool = "drive"
-			main.frame_builder.drv = [Vector2(-1.75, 0.5), Vector2(-1.3, -0.15)]
+			main.frame_builder.drv = [Vector2(-1.3, 0.5), Vector2(-2.75, -0.1)]
 			main.mouse_override = Vector2(st.pos) + Vector2(0.4, -0.35).rotated(float(st.angle))
 		elif "--susp" in OS.get_cmdline_user_args():
 			main.frame_builder.tool = "susp"

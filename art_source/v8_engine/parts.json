@@ -158,5 +158,103 @@
    ],
    "blower": true
   }
+ },
+ "transmission": {
+  "_about": "Three-speed heavy-duty automatic (TH400 style) bolted to the big-block's bellhousing face at x = 0, running back (-x). Aluminium case, steel pan. Numbers from published TH400 figures, rounded.",
+  "sources": {
+   "case_len_in": 24.75,
+   "bell_face_dia_in": 18.5,
+   "tail_len_in": 9.0,
+   "pan_w_in": 12.0,
+   "weight_lb": 135
+  },
+  "bell": {
+   "x": [
+    -0.21,
+    0.0
+   ],
+   "r_face": 0.235,
+   "r_back": 0.15,
+   "flange_r": 0.25,
+   "bolts": 10
+  },
+  "case": {
+   "x": [
+    -0.55,
+    -0.21
+   ],
+   "w": 0.26,
+   "h": 0.24,
+   "z": -0.005,
+   "ribs": 4
+  },
+  "pan": {
+   "x": [
+    -0.52,
+    -0.23
+   ],
+   "w": 0.3,
+   "z": [
+    -0.19,
+    -0.125
+   ],
+   "bolts": 7
+  },
+  "tail": {
+   "x": [
+    -0.8,
+    -0.55
+   ],
+   "r_front": 0.085,
+   "r_back": 0.05
+  },
+  "mount": {
+   "x": -0.63,
+   "size": [
+    0.08,
+    0.16,
+    0.05
+   ],
+   "z": -0.08
+  },
+  "yoke": {
+   "x": [
+    -0.87,
+    -0.79
+   ],
+   "r": 0.032
+  },
+  "modulator": {
+   "x": -0.5,
+   "r": 0.025,
+   "len": 0.07,
+   "z": -0.07
+  },
+  "dipstick": [
+   [
+    -0.2,
+    -0.16,
+    -0.06
+   ],
+   [
+    -0.1,
+    -0.2,
+    0.12
+   ],
+   [
+    0.08,
+    -0.22,
+    0.34
+   ]
+  ],
+  "cooler_lines": {
+   "from_x": -0.34,
+   "to_x": 0.18,
+   "y": -0.145,
+   "z": [
+    -0.02,
+    -0.06
+   ]
+  }
  }
 }
