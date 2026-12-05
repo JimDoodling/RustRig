@@ -6,16 +6,16 @@
 
 using namespace godot;
 
-static void initialize_ironroad(ModuleInitializationLevel level) {
+static void initialize_rustrig(ModuleInitializationLevel level) {
 	if (level != MODULE_INITIALIZATION_LEVEL_SCENE) return;
 	GDREGISTER_CLASS(iron::IronSim);
 }
-static void uninitialize_ironroad(ModuleInitializationLevel level) {}
+static void uninitialize_rustrig(ModuleInitializationLevel level) {}
 
-extern "C" GDExtensionBool GDE_EXPORT ironroad_library_init(GDExtensionInterfaceGetProcAddress get_proc, const GDExtensionClassLibraryPtr lib, GDExtensionInitialization *init) {
+extern "C" GDExtensionBool GDE_EXPORT rustrig_library_init(GDExtensionInterfaceGetProcAddress get_proc, const GDExtensionClassLibraryPtr lib, GDExtensionInitialization *init) {
 	GDExtensionBinding::InitObject obj(get_proc, lib, init);
-	obj.register_initializer(initialize_ironroad);
-	obj.register_terminator(uninitialize_ironroad);
+	obj.register_initializer(initialize_rustrig);
+	obj.register_terminator(uninitialize_rustrig);
 	obj.set_minimum_library_initialization_level(MODULE_INITIALIZATION_LEVEL_SCENE);
 	return obj.init();
 }

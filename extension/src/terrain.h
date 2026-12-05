@@ -1,4 +1,4 @@
-// IRONROAD sim core: procedural, destructible terrain (density grid + marching squares).
+// RustRig sim core: procedural, destructible terrain (density grid + marching squares).
 // Ported from the browser prototype; deterministic for a given seed.
 #pragma once
 #include <string>

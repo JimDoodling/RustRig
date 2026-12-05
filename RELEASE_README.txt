@@ -3,7 +3,7 @@ RustRig 1.3.0 (Windows)
 
 Build a rig from scrap and drive it east down the Ironroad, an endless procedural wasteland road.
 
-To play: keep RustRig.exe, RustRig.pck (the game data) and libironroad.windows.template_release.x86_64.dll in
+To play: keep RustRig.exe, RustRig.pck (the game data) and librustrig.windows.template_release.x86_64.dll in
 the same folder, and run RustRig.exe. It needs a 64-bit Windows 10 or 11 PC. It uses Vulkan, and switches to OpenGL by itself on graphics
 cards without Vulkan; to force OpenGL, start it as: RustRig.exe --rendering-driver opengl3. On a slow PC, Esc >
 Settings offers Visual detail: Flat and a 30 fps cap. To check an install, run RustRig.exe -- --smoke: it starts the

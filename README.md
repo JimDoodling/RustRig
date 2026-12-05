@@ -151,17 +151,17 @@ The Windows sim core DLL is prebuilt in `project/bin/`, so you only need Godot t
 
 ### Standalone exe
 
-`export\RustRig.exe` is the exported release build. Its game data is in `RustRig.pck` beside it, not packed into the exe (a large exe with data appended tripped Norton's heuristic scan), and it needs `libironroad.windows.template_release.x86_64.dll` next to it; copy the three together. `RustRig.lnk` starts it and can be pinned to the taskbar. To export again after changes:
+`export\RustRig.exe` is the exported release build. Its game data is in `RustRig.pck` beside it, not packed into the exe (a large exe with data appended tripped Norton's heuristic scan), and it needs `librustrig.windows.template_release.x86_64.dll` next to it; copy the three together. `RustRig.lnk` starts it and can be pinned to the taskbar. To export again after changes:
 
 1. `build_windows.bat release` (release sim core DLL).
 2. `tools\Godot_v4.4.1-stable_win64_console.exe --headless --path project --export-release "Windows Desktop" ../export/RustRig.exe`
 
-The preset (`project/export_presets.cfg`) uses the official 4.4.1 Windows templates in `tools\export_templates\`. Godot sets an exe icon with `rcedit`, which is not installed, so the preset exports from `windows_release_x86_64_ironroad.exe`, a template copy that already carries `project/icon.ico` (made with `tools\set_exe_icon.ps1`; rerun that on a fresh copy of the template if the icon changes). The autotest checks values at fixed frame numbers, so compare runs with `--fixed-fps 60`; without it, results vary with machine speed.
+The preset (`project/export_presets.cfg`) uses the official 4.4.1 Windows templates in `tools\export_templates\`. Godot sets an exe icon with `rcedit`, which is not installed, so the preset exports from `windows_release_x86_64_rustrig.exe`, a template copy that already carries `project/icon.ico` (made with `tools\set_exe_icon.ps1`; rerun that on a fresh copy of the template if the icon changes). The autotest checks values at fixed frame numbers, so compare runs with `--fixed-fps 60`; without it, results vary with machine speed.
 
 ## Build and run (Linux)
 
 ```bash
-./build.sh            # debug GDExtension -> project/bin/libironroad.linux.template_debug.x86_64.so
+./build.sh            # debug GDExtension -> project/bin/librustrig.linux.template_debug.x86_64.so
 ./build.sh release    # optimised build
 ```
 
@@ -252,7 +252,7 @@ Every catalog subfamily now has a behaviour:
 - the workshop (C): field forge, Pickaxe Mk II, mining laser, charges, repair all, drone laser Mk II,
 - on foot: 1 pickaxe / 2 rifle, G throws an explosive charge,
 - command mode (Z): time slows to 0.3x and the camera pulls back; drag to select combat drones, right-click to attack, escort or move; N builds a combat drone, X deploys a turret,
-- save and load (F5 / F9): rig, cargo, tools, wrecks, outposts, bands, allies, ridges and every dug or revealed terrain chunk, zstd-compressed in `user://ironroad_save.dat`,
+- save and load (F5 / F9): rig, cargo, tools, wrecks, outposts, bands, allies, ridges and every dug or revealed terrain chunk, zstd-compressed in `user://rustrig_save.dat`,
 - help (H), pause (P), mouse-wheel zoom,
 - the HUD (hull, level, fuel, ore, nearest outpost, drone, wreck labels, dump and workshop menus).
 

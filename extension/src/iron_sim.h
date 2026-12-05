@@ -1,4 +1,4 @@
-// IRONROAD sim core exposed to Godot: owns the Box2D v3 world, terrain, the player vehicle and the on-foot driver.
+// RustRig sim core exposed to Godot: owns the Box2D v3 world, terrain, the player vehicle and the on-foot driver.
 #pragma once
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/variant/array.hpp>

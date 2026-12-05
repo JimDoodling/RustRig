@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-# Builds the IRONROAD sim core GDExtension: Box2D v3 (C17) + sim core (C++17) against godot-cpp.
+# Builds the RustRig sim core GDExtension: Box2D v3 (C17) + sim core (C++17) against godot-cpp.
 import os
 env = SConscript("../thirdparty/godot-cpp/SConstruct")
 
@@ -19,6 +19,6 @@ box2d_objs = [cenv.SharedObject("build/box2d/" + os.path.splitext(os.path.basena
               for f in sorted(os.listdir(b2 + "/src")) if f.endswith(".c")]
 
 sources = Glob("src/*.cpp")
-target = "../project/bin/libironroad{}{}".format(env["suffix"], env["SHLIBSUFFIX"])
+target = "../project/bin/librustrig{}{}".format(env["suffix"], env["SHLIBSUFFIX"])
 lib = env.SharedLibrary(target, sources + box2d_objs)
 Default(lib)

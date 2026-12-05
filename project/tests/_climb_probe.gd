@@ -75,8 +75,8 @@ func _process(_dt: float) -> bool:
 	f += 1
 	if f == 5 and "--save" in OS.get_cmdline_user_args():
 		# the player's own rig, from a copy of their save (never written back)
-		DirAccess.copy_absolute(ProjectSettings.globalize_path("user://ironroad_save.dat"), ProjectSettings.globalize_path("user://ironroad_probe.dat"))
-		main.save_path = "user://ironroad_probe.dat"
+		DirAccess.copy_absolute(ProjectSettings.globalize_path("user://rustrig_save.dat"), ProjectSettings.globalize_path("user://rustrig_probe.dat"))
+		main.save_path = "user://rustrig_probe.dat"
 		print("PROBE loaded save: ", main.load_game())
 		if main.mode == "build":
 			main._key_event(KEY_B)

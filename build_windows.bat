@@ -1,5 +1,5 @@
 @echo off
-rem Build the IRONROAD sim core DLL with MSVC (run setup_windows.ps1 -Dev once to install the tools).
+rem Build the RustRig sim core DLL with MSVC (run setup_windows.ps1 -Dev once to install the tools).
 rem   build_windows.bat           debug build (used by the editor and for play)
 rem   build_windows.bat release   optimised build
 setlocal

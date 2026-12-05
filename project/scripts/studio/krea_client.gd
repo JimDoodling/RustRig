@@ -219,7 +219,7 @@ func upload(path: String) -> String:
 	if _uploads.has(key): return _uploads[key]
 	var bytes := FileAccess.get_file_as_bytes(path)
 	if bytes.is_empty(): return ""
-	var boundary := "----ironroad%d" % Time.get_ticks_usec()
+	var boundary := "----rustrig%d" % Time.get_ticks_usec()
 	var body := PackedByteArray()
 	body.append_array(("--%s\r\nContent-Disposition: form-data; name=\"file\"; filename=\"%s\"\r\nContent-Type: %s\r\n\r\n" % [
 		boundary, path.get_file(), {"jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp"}.get(path.get_extension().to_lower(), "image/png")]).to_utf8_buffer())
