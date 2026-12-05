@@ -1,0 +1,20 @@
+{
+  "_about": "Rusty big-block V8 for RustRig. Metres. X = along the crank (0 = bellhousing face, + = front/pulleys), Y = across (- = near side, the camera side), Z = up (0 = crank centre). Numbers from published big-block figures, rounded.",
+  "sources": {
+    "bore_spacing_in": 4.84, "deck_height_in": 9.8, "bore_in": 4.25, "v_angle_deg": 90,
+    "length_pulley_to_bellhousing_in": 32.5, "pan_bottom_to_valve_cover_top_in": 23.5,
+    "pan_bottom_to_carb_top_in": 29.0, "width_valve_covers_in": 22.0, "width_exhaust_manifolds_in": 27.0,
+    "air_cleaner_dia_in": 14.0, "weight_lb": 685
+  },
+  "block":   {"len": 0.66, "crankcase_w": 0.42, "crankcase_z": [-0.03, 0.12], "deck_dist": 0.249, "bank_w": 0.20, "bank_stagger": 0.024},
+  "heads":   {"h": 0.13, "w": 0.25, "len": 0.64},
+  "valve_covers": {"h": 0.09, "w": 0.20, "len": 0.58},
+  "intake":  {"x": [0.07, 0.59], "w": 0.26, "z": [0.20, 0.34]},
+  "carb":    {"x": 0.33, "size": [0.15, 0.15, 0.10]},
+  "air_cleaner": {"r": 0.178, "filter_h": 0.075, "lid_h": 0.02},
+  "oil_pan": {"x": [0.04, 0.63], "w": 0.36, "z": [-0.18, -0.03], "sump_x": [0.04, 0.32], "sump_extra": 0.05},
+  "front":   {"timing_x": [0.66, 0.70], "water_pump_x": [0.70, 0.78], "crank_pulley": {"r": 0.085, "x": 0.80},
+              "pump_pulley": {"r": 0.07, "z": 0.17, "x": 0.815}, "alternator": {"r": 0.085, "len": 0.13, "y": -0.24, "z": 0.13, "x": 0.73}},
+  "exhaust": {"ports_z": 0.19, "collector_z": -0.02, "runner_r": 0.022},
+  "cylinders_near_bank_x": "0.66 - 0.085 - i*0.123 (i=0..3), near bank set back by bank_stagger"
+}
