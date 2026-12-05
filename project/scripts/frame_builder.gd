@@ -845,11 +845,11 @@ func _draw() -> void:
 		var p: Vector2 = f.nodes[i]
 		var on: bool = i == sel or (_dragging and i == _press_node)
 		draw_circle(p, 0.1, Color(0.08, 0.07, 0.06, 0.75))
-		FastDraw.arc(self, p, 0.1, 0.0, TAU, 18, AMBER if on else Color(AMBER, 0.75), 0.035)
+		draw_arc(p, 0.1, 0.0, TAU, 18, AMBER if on else Color(AMBER, 0.75), 0.035)
 	if tool in ["wheels", "susp"]:
 		for w in _wheels():
 			var hung: bool = FrameRig.has_arm(main.welds[int(w[0])])
-			FastDraw.arc(self, w[1], float(w[2]) + 0.06, 0.0, TAU, 40, Color(OK_COL if hung else BAD, 0.9 if int(w[0]) == susp_w else 0.55), 0.05)
+			draw_arc(w[1], float(w[2]) + 0.06, 0.0, TAU, 40, Color(OK_COL if hung else BAD, 0.9 if int(w[0]) == susp_w else 0.55), 0.05)
 	if tool == "susp" and susp_w >= 0 and susp_w < main.welds.size():
 		var hub: Vector2 = Parts.mount_center(main.welds[susp_w])
 		var g := _susp_ghost(_local_mouse())
@@ -878,7 +878,7 @@ func _draw() -> void:
 			var sz: Vector2 = Parts.weld_size(String(main.welds[k].t)) * Parts.PG
 			draw_rect(Rect2(c - sz * 0.5, sz), Color(OK_COL if ds.engines.has(k) else BAD, 0.8), false, 0.05)
 		for w in _wheels():
-			FastDraw.arc(self, w[1], float(w[2]) + 0.06, 0.0, TAU, 40, Color(OK_COL if ds.wheels.has(int(w[0])) else BAD, 0.6), 0.05)
+			draw_arc(w[1], float(w[2]) + 0.06, 0.0, TAU, 40, Color(OK_COL if ds.wheels.has(int(w[0])) else BAD, 0.6), 0.05)
 		if not drv.is_empty():
 			var g := _drv_ghost(_local_mouse())
 			var col: Color = OK_COL if String(g.why) == "" else BAD
@@ -894,7 +894,7 @@ func _draw() -> void:
 		var ok: bool = _tube_why(a, b) == ""
 		draw_dashed_line(a, b, OK_COL if ok else BAD, 0.04, 0.12)
 		draw_circle(b, 0.05, OK_COL if ok else BAD)
-		FastDraw.arc(self, a, 0.13, 0.0, TAU, 20, AMBER, 0.035)
+		draw_arc(a, 0.13, 0.0, TAU, 20, AMBER, 0.035)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _btn(text: String, tip: String, cb: Callable, toggle := false) -> Button:

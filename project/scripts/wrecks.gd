@@ -415,14 +415,14 @@ func _draw_body() -> void:
 			if w.parts.size() > 0:
 				draw_circle(Vector2(x, y + wh + 0.25), 0.09, Color(0.44, 0.88, 0.44, 0.9))
 			if w.get("held", false):
-				FastDraw.arc(self, Vector2(x, y + 0.4), 1.4, 0, TAU, 24, Color(0.37, 0.94, 0.88, 0.6), 0.05)
+				draw_arc(Vector2(x, y + 0.4), 1.4, 0, TAU, 24, Color(0.37, 0.94, 0.88, 0.6), 0.05)
 			continue
 		var rust := Color("6b4a32")
 		# a bent frame lying on the ground, a loose wheel, and scattered plates
 		var pts := PackedVector2Array([Vector2(x - 1.3, y), Vector2(x + 1.1, y), Vector2(x + 0.8, y + 0.55), Vector2(x - 0.6, y + 0.75), Vector2(x - 1.3, y + 0.35)])
 		draw_colored_polygon(pts, rust)
 		pts.append(pts[0])
-		FastDraw.polyline(self, pts, INK, 0.05)
+		draw_polyline(pts, INK, 0.05)
 		draw_line(Vector2(x - 1.0, y + 0.1), Vector2(x + 0.6, y + 0.6), Color(0, 0, 0, 0.35), 0.05)
 		draw_line(Vector2(x - 0.4, y + 0.7), Vector2(x + 0.7, y + 0.05), Color(0, 0, 0, 0.35), 0.05)
 		draw_circle(Vector2(x + 1.45, y + 0.4), 0.4, Color("181615"))
@@ -431,7 +431,7 @@ func _draw_body() -> void:
 		if w.parts.size() > 0:
 			draw_circle(Vector2(x, y + 1.0), 0.09, Color(0.44, 0.88, 0.44, 0.9))
 		if w.get("held", false):
-			FastDraw.arc(self, Vector2(x, y + 0.4), 1.4, 0, TAU, 24, Color(0.37, 0.94, 0.88, 0.6), 0.05)
+			draw_arc(Vector2(x, y + 0.4), 1.4, 0, TAU, 24, Color(0.37, 0.94, 0.88, 0.6), 0.05)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 ## a parked rig section (dropped by decouplers): its parts' footprints in their own layout and colours, shrunk to fit

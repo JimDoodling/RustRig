@@ -250,7 +250,7 @@ func _draw() -> void:
 		elif hot:
 			draw_dashed_line(hub, foot, Color(OFF, 0.8), 0.03, 0.12)
 		if connecting:
-			FastDraw.arc(self, hub, float(w[1]) + 0.06, 0.0, TAU, 32, ON if on else OFF, 0.05)
+			draw_arc(hub, float(w[1]) + 0.06, 0.0, TAU, 32, ON if on else OFF, 0.05)
 	# the bar and its grip
 	if hot:
 		draw_line(Vector2(sp.x - 0.35, y), Vector2(sp.y, y), col, 0.07)
@@ -258,7 +258,7 @@ func _draw() -> void:
 		draw_dashed_line(Vector2(sp.x - 0.35, y), Vector2(sp.y, y), col, 0.04, 0.2)
 	var g: Vector2 = _grip()
 	draw_circle(g, 0.2, Color(0.1, 0.09, 0.08, 0.9))
-	FastDraw.arc(self, g, 0.2, 0.0, TAU, 24, col, 0.05)
+	draw_arc(g, 0.2, 0.0, TAU, 24, col, 0.05)
 	draw_line(g - Vector2(0, 0.1), g + Vector2(0, 0.1), col, 0.04)
 	draw_line(g - Vector2(0.06, 0.05), g + Vector2(0, 0.1), col, 0.03)
 	draw_line(g + Vector2(0.06, 0.05), g + Vector2(0, 0.1), col, 0.03)

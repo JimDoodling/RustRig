@@ -94,7 +94,7 @@ func _draw_fall(fl: Dictionary) -> void:
 		run = float(k) * 0.6
 		prev = maxf(prev, g)
 	if pts.size() >= 2:
-		FastDraw.polyline(self, pts, Color(deep, 0.85), 0.16)
+		draw_polyline(pts, Color(deep, 0.85), 0.16)
 	for k in 6:
 		var u: float = fmod(_t * 0.8 + float(k) / 6.0, 1.0)
 		var sx2: float = lip.x + up * (1.0 - u) * run

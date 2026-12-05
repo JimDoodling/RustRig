@@ -371,7 +371,7 @@ func _glyph(kind: String, c: Vector2, s: float) -> void:
 	var col := Color("e8c890")
 	match kind:
 		"speed":
-			FastDraw.arc(self, c + Vector2(0, s * 0.15), s * 0.45, PI, TAU, 14, col, 2.0)
+			draw_arc(c + Vector2(0, s * 0.15), s * 0.45, PI, TAU, 14, col, 2.0)
 			draw_line(c + Vector2(0, s * 0.15), c + Vector2(s * 0.25, -s * 0.2), AMBER, 2.0)
 		"pin":
 			draw_circle(c + Vector2(0, -s * 0.12), s * 0.26, col)
@@ -380,7 +380,7 @@ func _glyph(kind: String, c: Vector2, s: float) -> void:
 		"hull":
 			var sh := PackedVector2Array([c + Vector2(-s * 0.38, -s * 0.4), c + Vector2(s * 0.38, -s * 0.4), c + Vector2(s * 0.34, s * 0.05), c + Vector2(0, s * 0.45), c + Vector2(-s * 0.34, s * 0.05)])
 			draw_colored_polygon(sh, Color("9aa4ac"))
-			FastDraw.polyline(self, sh + PackedVector2Array([sh[0]]), INK, 1.5)
+			draw_polyline(sh + PackedVector2Array([sh[0]]), INK, 1.5)
 		"fuel":
 			ItemIcon.draw(self, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), "diesel", 1.0)
 		"power":
@@ -394,7 +394,7 @@ func _glyph(kind: String, c: Vector2, s: float) -> void:
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.1, -s * 0.45), c + Vector2(s * 0.1, -s * 0.45), c + Vector2(s * 0.1, -s * 0.1), c + Vector2(s * 0.38, s * 0.42), c + Vector2(-s * 0.38, s * 0.42), c + Vector2(-s * 0.1, -s * 0.1)]), Color("a8d8e0"))
 			draw_rect(Rect2(c + Vector2(-s * 0.28, s * 0.18), Vector2(s * 0.56, s * 0.22)), Color("8fd18a"))
 		"raider":
-			FastDraw.arc(self, c, s * 0.38, 0, TAU, 18, BAD_C, 2.0)
+			draw_arc(c, s * 0.38, 0, TAU, 18, BAD_C, 2.0)
 			draw_line(c - Vector2(s * 0.5, 0), c + Vector2(s * 0.5, 0), BAD_C, 1.5)
 			draw_line(c - Vector2(0, s * 0.5), c + Vector2(0, s * 0.5), BAD_C, 1.5)
 		"warn":
@@ -644,7 +644,7 @@ func _minimap(size: Vector2) -> void:
 	var pts := PackedVector2Array()
 	for px in range(0, int(mw) + 1, 4):
 		pts.append(Vector2(mx + px, MY.call(m.sim.surface_height(x0 + px / kx))))
-	FastDraw.polyline(self, pts, Color(1, 0.7, 0.28, 0.8), 1.2)
+	draw_polyline(pts, Color(1, 0.7, 0.28, 0.8), 1.2)
 	if rr <= 0.0:
 		draw_rect(Rect2(MX.call(ref.x + 120.0), my, mx + mw - MX.call(ref.x + 120.0), mh), Color(0, 0, 0, 0.4))
 	var font := ThemeDB.fallback_font
@@ -714,7 +714,7 @@ func _minimap(size: Vector2) -> void:
 					draw_colored_polygon(dia, Color("ffb347"))
 				else:
 					dia.append(dia[0])
-					FastDraw.polyline(self, dia, Color("ffb347"), 1.0)
+					draw_polyline(dia, Color("ffb347"), 1.0)
 	for o in m.combat.outposts:
 		if o.x < x0 or o.x > x1:
 			continue

@@ -112,7 +112,7 @@ func _draw() -> void:
 	var step: float = 500.0 if top <= 3000.0 else 1000.0
 	var n: int = int(ceil(top / step))
 	var red_from: float = clampf(top * 0.92 / (n * step), 0.5, 1.0)
-	FastDraw.arc(self, c, r * 0.86, _ang(red_from), _ang(1.0), 16, Color(RED, 0.8), 5.0)
+	draw_arc(c, r * 0.86, _ang(red_from), _ang(1.0), 16, Color(RED, 0.8), 5.0)
 	for k in n * 2 + 1:
 		var t: float = k / float(n * 2)
 		var d := Vector2.from_angle(_ang(t))
@@ -170,4 +170,4 @@ func _draw_tilt(font: Font, st: Dictionary) -> void:
 	draw_string(font, c + Vector2(-PORT.z, PORT.w * 0.72), "%+d°" % deg, HORIZONTAL_ALIGNMENT_CENTER, PORT.z * 2.0, 15, RED if absi(deg) > 30 else Color(0.1, 0.08, 0.06))
 	draw_string(font, c + Vector2(-PORT.z, -PORT.w * 0.55), "TILT", HORIZONTAL_ALIGNMENT_CENTER, PORT.z * 2.0, 13, Color(0.1, 0.08, 0.06))
 	# a glint on the glass
-	FastDraw.arc(self, c + Vector2(-4, -6), PORT.z * 0.75, deg_to_rad(200), deg_to_rad(250), 8, Color(1, 1, 1, 0.35), 3.0)
+	draw_arc(c + Vector2(-4, -6), PORT.z * 0.75, deg_to_rad(200), deg_to_rad(250), 8, Color(1, 1, 1, 0.35), 3.0)

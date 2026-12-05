@@ -64,7 +64,7 @@ func _glyph(r: Rect2, what: String, a: float) -> void:
 			draw_line(c + Vector2(-s * 0.3, s * 0.38), c + Vector2(s * 0.18, -s * 0.18), Color(Color("8a5a34"), a), s * 0.1)
 			var head := PackedVector2Array([c + Vector2(-s * 0.2, -s * 0.42), c + Vector2(s * 0.42, -s * 0.05), c + Vector2(s * 0.3, s * 0.02), c + Vector2(-s * 0.05, -s * 0.28)])
 			draw_colored_polygon(head, Color(Color("9aa4ac"), a))
-			FastDraw.polyline(self, head + PackedVector2Array([head[0]]), ink, 2.0)
+			draw_polyline(head + PackedVector2Array([head[0]]), ink, 2.0)
 		"laser":
 			var body := Rect2(c + Vector2(-s * 0.42, -s * 0.12), Vector2(s * 0.56, s * 0.24))
 			draw_rect(body, Color(Color("5a6066"), a))
@@ -81,6 +81,6 @@ func _glyph(r: Rect2, what: String, a: float) -> void:
 			draw_circle(c + Vector2(s * 0.12, -s * 0.42), s * 0.05, Color(AMBER, a))
 		"repair_all":
 			draw_line(c + Vector2(-s * 0.3, s * 0.3), c + Vector2(s * 0.15, -s * 0.15), Color(Color("9aa4ac"), a), s * 0.12)
-			FastDraw.arc(self, c + Vector2(s * 0.22, -s * 0.22), s * 0.16, -2.2, 2.6, 16, Color(Color("9aa4ac"), a), s * 0.1)
+			draw_arc(c + Vector2(s * 0.22, -s * 0.22), s * 0.16, -2.2, 2.6, 16, Color(Color("9aa4ac"), a), s * 0.1)
 		_:
 			ItemIcon.draw(self, r, "part", a)
