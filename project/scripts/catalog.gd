@@ -307,6 +307,7 @@ const REAL_ENGINES := [
 	# tier 3: built engines and big-rig diesels
 	["eng_ls3_62", "Crate LS V8 6.2L", 2, 2, 321.0, 575.0, 6600, 190.0, 3, "petrol", "430 hp in an aluminium block lighter than a four-cylinder diesel."],
 	["eng_hemi_70", "Hemi V8 7.0L", 2, 2, 317.0, 664.0, 6000, 350.0, 3, "petrol", "425 hp race hemi."],
+	["eng_blown_bbv8_74", "Blown Big-Block V8 7.4L", 2, 2, 447.0, 800.0, 6000, 345.0, 3, "petrol", "600 hp: the rusty blue big-block under a 6-71 blower and two four-barrels."],
 	["eng_blown_bb_88", "Roots-Blown Big-Block V8 8.8L", 2, 2, 597.0, 1017.0, 6500, 340.0, 3, "petrol", "800 hp: a 540 big-block under an 8-71 blower."],
 	["eng_2s_v8_121", "Two-Stroke Blown V8 Diesel 12.1L", 2, 2, 324.0, 1684.0, 2100, 1095.0, 3, "diesel", "435 hp, 1,684 Nm. Bus, truck and boat engine, and the blowers' donor."],
 	["eng_i6_d_150", "Big-Rig Inline-Six Diesel 15L", 3, 2, 354.0, 2237.0, 2100, 1300.0, 3, "diesel", "475 hp, 2,237 Nm. A highway tractor's heart."],
