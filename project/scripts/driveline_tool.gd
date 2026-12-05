@@ -191,7 +191,7 @@ func _build_popup() -> void:
 	v.add_child(grid)
 	for d in [["stiff", "Stiff", 0.4, 2.5, 0.05, "%.2fx", "How hard the springs are: stiffer rolls and sags less, softer soaks up bumps"],
 			["damp", "Damp", 0.4, 2.5, 0.05, "%.2fx", "How fast the bounce dies away"],
-			["lift", "Ride", -0.12, 0.12, 0.01, "%+.2fm", "Ride height: the wheels hang lower (more clearance) or tuck up"]]:
+			["lift", "Ride", -0.12, 0.4, 0.01, "%+.2fm", "Ride height: the wheels hang lower (more clearance) or tuck up"]]:
 		var nl := Label.new()
 		nl.text = d[1]
 		nl.tooltip_text = d[6]

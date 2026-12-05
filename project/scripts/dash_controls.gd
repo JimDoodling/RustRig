@@ -84,7 +84,7 @@ func act(a: String) -> void:
 	elif a == "drive":
 		_turn_drive()
 	elif a == "lift+" or a == "lift-":
-		var v: float = float(main.suspension.get("lift", 0.0)) + (0.02 if a == "lift+" else -0.02)
+		var v: float = float(main.suspension.get("lift", 0.0)) + (0.05 if a == "lift+" else -0.05)
 		main.susp_widget.set_value("lift", v)
 	elif a == "stiff+" or a == "stiff-":
 		_stiff(0.1 if a == "stiff+" else -0.1)
@@ -215,7 +215,7 @@ func _draw_height(font: Font, c: Vector2) -> void:
 	var lift: float = float(main.suspension.get("lift", 0.0))
 	var lc := c + Vector2(-10, 2)
 	_tex(STRIP, lc, 0.72)
-	var lvl: int = 2 if lift > 0.035 else (0 if lift < -0.035 else 1)
+	var lvl: int = 2 if lift > 0.1 else (0 if lift < -0.035 else 1)
 	var names := ["High", "Med", "Low"]
 	for k in 3:
 		var lp: Vector2 = lc + Vector2(0, (k - 1) * 22.0)

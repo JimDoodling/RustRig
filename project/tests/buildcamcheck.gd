@@ -61,6 +61,28 @@ func _process(_d: float) -> bool:
 		var com1: Vector2 = main.sim.vehicle_state().com
 		_check(absf(com1.x - com0.x) > 0.1, "placing parts moved the centre of mass (%.2f m)" % (com1.x - com0.x))
 		_check(absf(main.camera.position.x - cam0.x) < 0.5, "the view didn't jump sideways (%.2f px)" % (main.camera.position.x - cam0.x))
+		var h0: float = _ride(0.0)
+		var h1: float = _ride(0.4)
+		_check(h1 - h0 > 0.2, "Ride at its top setting lifts the rig visibly on its springs (%.2f m)" % (h1 - h0))
 		print("BUILDCAMCHECK OK" if fails.is_empty() else "BUILDCAMCHECK FAILED (%d failures)" % fails.size())
 		quit()
 	return false
+
+## the starter rig settled on flat ground with ride height `lift`: how high its chassis sits
+func _ride(lift: float) -> float:
+	var s = IronSim.new()
+	root.add_child(s)
+	s.init_world(1)
+	var x := 20.0
+	while x < 2000.0:
+		var h0: float = s.surface_height(x - 6.0)
+		if absf(s.surface_height(x + 6.0) - h0) < 0.25 and absf(s.surface_height(x) - h0) < 0.25:
+			break
+		x += 4.0
+	s.set_rig_suspension(1.0, 1.0, lift)
+	s.build_vehicle(Parts.to_sim(Parts.starter()), Vector2(x, s.surface_height(x) + 1.5), 0.0)
+	for i in 360:
+		s.step(1.0 / 60.0)
+	var y: float = float(s.vehicle_state().pos.y) - s.surface_height(x)
+	s.queue_free()
+	return y
