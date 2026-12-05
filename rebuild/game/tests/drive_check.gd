@@ -51,6 +51,27 @@ func _init() -> void:
 		stream.update(bodies[0])
 	_check(trouble == "" and sim.rig_bodies()[0] > 500.0, "drives the whole track at 25 km/h" + ("" if trouble == "" else ": " + trouble))
 
+	# flat out off the red dirt into the bog: the mud may bog the buggy down, but nothing stops it dead
+	var bog := track.section_start("Bog")
+	for foot: float in [1.0, 0.85, 0.7]:
+		var run := RigSim.new()
+		run.set_soils(soils.physics_rows())
+		GroundStream.new(run, track).load_all_around(bog + 20.0)
+		run.place_rig(rig.physics_spec(), bog - 12.0)
+		run.set_selector(RigSim.SELECT_DRIVE)
+		run.step_fixed(120)
+		run.set_drive(foot, 0.0, false)
+		var hardest := 0.0
+		var where := 0.0
+		for k in 20 * 12:
+			var before: float = run.rig_readings()["speed"]
+			run.step_fixed(6)
+			var lost: float = (absf(before) - absf(run.rig_readings()["speed"])) / 0.05 / 9.81
+			if lost > hardest:
+				hardest = lost
+				where = run.rig_bodies()[0]
+		_check(hardest < 5.0, "into the bog at %d%% throttle: hardest stop %.1f g, %.0f m into it" % [roundi(foot * 100.0), hardest, where - bog])
+
 	print("drive_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
 

@@ -55,11 +55,12 @@ void Rig::build(b2WorldId world, const RigSpec &spec, double x, double y) {
 	frame_shape.density = 0.0f;
 	frame_shape.updateBodyMass = false;
 	frame_shape.material.friction = 0.6f;
+	frame_shape.enablePreSolveEvents = true; // the world asks Sim whether each touch with the ground counts
 	frame_shape.filter.categoryBits = kFrameBit;
 	frame_shape.filter.maskBits = kGroundBit;
 	for (const TubeSpec &t : spec.tubes) {
 		b2Capsule cap = { v2(t.a.x, t.a.y), v2(t.b.x, t.b.y), float(t.radius) };
-		b2CreateCapsuleShape(chassis_, &frame_shape, &cap);
+		bars_.push_back({ chassis_, b2CreateCapsuleShape(chassis_, &frame_shape, &cap), t.a, t.b, t.radius });
 	}
 	b2Body_SetMassData(chassis_, { float(m), v2(com_.x, com_.y), float(inertia) });
 	mass_ = m;
@@ -78,7 +79,7 @@ void Rig::build(b2WorldId world, const RigSpec &spec, double x, double y) {
 		bd.position = pos(x + s.arm_pivot.x, y + s.arm_pivot.y);
 		st.arm = b2CreateBody(world, &bd);
 		b2Capsule arm_cap = { v2(0, 0), v2(ax, ay), 0.03f };
-		b2CreateCapsuleShape(st.arm, &frame_shape, &arm_cap);
+		bars_.push_back({ st.arm, b2CreateCapsuleShape(st.arm, &frame_shape, &arm_cap), { 0.0, 0.0 }, { ax, ay }, double(arm_cap.radius) });
 		b2Body_SetMassData(st.arm, { float(s.arm_mass), v2(0.5 * ax, 0.5 * ay), float(s.arm_mass * arm_len * arm_len / 12.0) });
 		st.shock_on_arm = { ax * s.shock_on_arm, ay * s.shock_on_arm };
 
@@ -121,6 +122,7 @@ void Rig::destroy() {
 	b2DestroyBody(chassis_);
 	chassis_ = b2_nullBodyId;
 	stations_.clear();
+	bars_.clear();
 }
 
 double Rig::forward_speed() const {

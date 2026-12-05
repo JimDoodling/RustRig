@@ -68,12 +68,12 @@ public:
 	};
 	const Ledger &ledger() const { return ledger_; }
 
-	// Press the top of a column down by dh: the soil packs (or squeezes out sideways). Returns what was pressed.
+	// Press a column's top layer down by up to dh: the soil packs (or squeezes out sideways). Returns what was pressed.
 	double press(int64_t column, double dh);
-	// Push dh off the top of a column onto its neighbour, as a loaded tyre does to the soil at its flanks.
-	// The column ends as far down its own strength curve as if it had been pressed: what gave way under the
-	// load was the same soil, whether it packed down or flowed aside.
-	void shove(int64_t column, double dh, int64_t onto);
+	// Push up to dh of a column's top layer onto its neighbour, as a loaded tyre does to the soil at its
+	// flanks. The column ends as far down its own strength curve as if it had been pressed: what gave way
+	// under the load was the same soil, whether it packed down or flowed aside. Returns what was pushed.
+	double shove(int64_t column, double dh, int64_t onto);
 	// Take dh off the top of a column and say what came off. Rock does not come off.
 	double lower(int64_t column, double dh, std::vector<Removed> *out);
 	// Put loose soil on top of a column.

@@ -142,6 +142,7 @@ rr::RigSpec rig_spec(const Dictionary &d) {
 	}
 	out.driveline = driveline_spec(d.get("driveline", Dictionary()));
 	out.drag_area = num(d, "drag_area", out.drag_area);
+	out.frame_width = num(d, "frame_width", out.frame_width);
 	return out;
 }
 

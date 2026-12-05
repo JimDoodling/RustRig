@@ -37,9 +37,21 @@ func _init() -> void:
 	sim.set_drive(float(args.get("foot", "1.0")), 0.0, false)
 	print("   t      x    km/h   rpm gear |  rear: load thrust  slip   rut | front: load thrust  slip   rut | pitch")
 	var every := int(args.get("every", "12"))
+	var hardest := 0.0
+	var hardest_at := 0.0
+	var quiet := args.has("quiet")
 	for k in int(float(args.get("seconds", "3")) * 120.0 / every) + 1:
 		if k > 0:
-			sim.step_fixed(every)
+			# watch for sudden stops: speed lost over any 6 steps (0.05 s), in g
+			for part in every / 6:
+				var before: float = sim.rig_readings()["speed"]
+				sim.step_fixed(6)
+				var lost: float = (absf(before) - absf(sim.rig_readings()["speed"])) / 0.05 / 9.81
+				if lost > hardest:
+					hardest = lost
+					hardest_at = sim.rig_bodies()[0]
+		if quiet and k % 10 != 0:
+			continue
 		var b := sim.rig_bodies()
 		var r := sim.rig_readings()
 		var s: Array = r["stations"]
@@ -50,4 +62,34 @@ func _init() -> void:
 			print("        soil so far, cm2: pressed %.0f  shoved %.0f  dug %.0f  thrown and landed %.0f" % [l["pressed"] * 1e4, l["shoved"] * 1e4, l["dug"] * 1e4, l["deposited"] * 1e4])
 		if args.has("wheels"):
 			print("        rear wheel y %.3f (ground under it %.3f)  shock %.3f  drive %5.0f N m | front wheel y %.3f (ground %.3f) shock %.3f" % [b[7], sim.ground_height(b[6]), s[0]["shock_length"], s[0]["drive_torque"], b[17], sim.ground_height(b[16]), s[1]["shock_length"]])
+	print("hardest stop: %.1f g at %.1f m" % [hardest, hardest_at])
+	if args.has("profile"):
+		var span := String(args["profile"]).split(",")
+		_print_profile(sim, soils, float(span[0]), float(span[1]))
 	quit()
+
+
+# Every soil column between two places: its height and its layers, top first (soil, thickness cm, pressed cm).
+func _print_profile(sim: RigSim, soils: SoilTable, from: float, to: float) -> void:
+	var n := RigSim.chunk_columns()
+	var width := RigSim.column_width()
+	var pixels := {}
+	for column in range(int(floor(from / width)), int(ceil(to / width)) + 1):
+		var chunk := int(floor(float(column) / n))
+		if not pixels.has(chunk):
+			pixels[chunk] = sim.chunk_pixels(chunk)
+		var px: Dictionary = pixels[chunk]
+		if px.is_empty():
+			continue
+		var data: PackedFloat32Array = (px["data"] as PackedByteArray).to_float32_array()
+		var w: int = px["width"]
+		var k := column - chunk * n
+		var line := "%8.2f m  top %+7.3f " % [column * width, data[k * 4] + px["base"]]
+		for l in RigSim.max_layers():
+			var at := (l * w + k) * 4
+			if data[at + 3] < 0.5:
+				break
+			var below := data[((l + 1) * w + k) * 4] if l + 1 < RigSim.max_layers() and data[((l + 1) * w + k) * 4 + 3] > 0.5 else NAN
+			line += " | %s %s pressed %.1f" % [soils.ids[int(data[at + 1])], ("%.1f" % ((data[at] - below) * 100.0)) if not is_nan(below) else "-", data[at + 2] * 100.0]
+		print(line)
+

@@ -10,6 +10,8 @@ const double kGone = 1e-5;        // m: a layer thinner than this is gone
 const double kSlumpSpeed = 0.5;   // m/s: how fast a failing face can drop
 const int kSlumpIdleSteps = 30;   // steps with nothing moving before a stretch is left alone
 const int64_t kJoinGap = 16;      // columns: disturbed stretches this close are handled as one
+const int64_t kShoveReach = 64;   // columns: how far ahead a shoved bank can run in one go
+const int kShoveSweeps = 12;      // passes over the bank to let it find its slope
 
 // The raw edits. They change one column and nothing else.
 double press_raw(Column &c, double dh) {
@@ -170,18 +172,42 @@ double Ground::lower(int64_t column, double dh, std::vector<Removed> *out) {
 	return done;
 }
 
-void Ground::shove(int64_t column, double dh, int64_t onto) {
+double Ground::shove(int64_t column, double dh, int64_t onto) {
 	Column *c = at(column);
-	if (!c || c->count == 0 || dh <= 0.0) return;
-	const uint8_t was = c->layers[0].material;
-	std::vector<Removed> moved;
-	const double done = lower_raw(*c, dh, soils_, &moved);
-	if (done <= 0.0) return;
-	if (c->count > 0 && c->layers[0].material == was) c->layers[0].sink += float(done);
+	if (!c || c->count == 0 || dh <= 0.0) return 0.0;
+	const Layer top = c->layers[0];
+	const SoilMaterial &m = soils_[top.material];
+	if (m.rigid) return 0.0;
+	// Only the top layer flows: what lies under it has its own strength and has not been asked yet.
+	const double done = c->count > 1 ? std::min(dh, double(top.thickness)) : dh;
+	lower_raw(*c, done, soils_, nullptr);
+	if (c->count > 0 && c->layers[0].material == top.material) c->layers[0].sink += float(done);
 	touch(column);
 	ledger_.shoved += done * kColumnWidth;
 	ledger_.deposited -= done * kColumnWidth; // counted under "shoved", not as a deposit
-	for (const Removed &r : moved) deposit(onto, r.material, r.height);
+	deposit(onto, top.material, done);
+	// The bank is being pushed along by whatever shoved it, so it does not wait to slump: what stands
+	// steeper than the soil can lie runs on ahead at once.
+	const int64_t dir = onto > column ? 1 : -1;
+	const double step = kColumnWidth * m.repose_tan;
+	int64_t reach = 1; // columns of the bank, counted from `onto`
+	for (int sweep = 0; sweep < kShoveSweeps; sweep++) {
+		bool ran = false;
+		for (int64_t k = 0; k < reach && k < kShoveReach; k++) {
+			Column *from = at(onto + dir * k), *to = at(onto + dir * (k + 1));
+			if (!from || !to || to->count == 0 || from->layers[0].material != top.material) break;
+			double run = 0.5 * (from->top - to->top - step);
+			if (from->count > 1) run = std::min(run, double(from->layers[0].thickness));
+			if (run <= 1e-4) continue;
+			lower_raw(*from, run, soils_, nullptr);
+			deposit_raw(*to, top.material, run);
+			touch(onto + dir * (k + 1));
+			reach = std::max(reach, k + 2);
+			ran = true;
+		}
+		if (!ran) break;
+	}
+	return done;
 }
 
 void Ground::deposit(int64_t column, uint8_t material, double dh) {

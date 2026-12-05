@@ -69,6 +69,7 @@ struct RigSpec {
 	std::vector<StationSpec> stations; // same order as driveline.axles
 	DrivelineSpec driveline;
 	double drag_area = 1.6;            // m2, drag coefficient times frontal area
+	double frame_width = 1.2;          // m across the rig, side to side
 };
 
 } // namespace rr

@@ -58,30 +58,45 @@ TyreForces tyre_step(Ground &ground, const TyreSpec &spec, TyreState &state, con
 	// 1. Where the tyre presses harder than the soil can carry, the soil gives way until the two balance.
 	//    Soil pushed straight down packs (or squeezes out to the sides of the rut); soil pushed along the
 	//    road is shoved onto the next column, which is how a sunk wheel builds a bank in front of itself.
-	for (int64_t i = i0; i <= i1; i++) {
+	//    Each layer answers with its own strength: a skin of mud is squeezed off firm ground and the firm
+	//    ground then carries the tyre. Soil standing as high as the axle gives way like any other, so a bank
+	//    of mud is ploughed aside while a bank of hard clay stops the wheel.
+	const auto give_way = [&](int64_t i) {
 		Column *c = ground.at(i);
-		if (!c || c->count == 0) continue;
-		const SoilMaterial &m = ground.material(c->layers[0].material);
-		if (m.rigid) continue;
-		const double ex = wheel.x - double(i) * dx, ey = wheel.y - c->top;
-		const double d2 = ex * ex + ey * ey;
-		if (d2 >= R2 || d2 < 1e-12) continue;
-		const double d = std::sqrt(d2);
-		const double nx = ex / d, ny = ey / d;
-		if (ny < 0.05) continue; // soil level with the axle or above it is not pressed down
-		const double delta = R - d;
-		const double z0 = packed_depth(*c, spec.width);
-		if (kr * delta <= m.bearing(z0, spec.width)) continue;
-		double lo = 0.0, hi = delta / ny;
-		for (int it = 0; it < 16; it++) {
-			const double mid = 0.5 * (lo + hi);
-			if (kr * (delta - mid * ny) > m.bearing(z0 + mid, spec.width)) lo = mid; else hi = mid;
+		if (!c) return;
+		const double ex = wheel.x - double(i) * dx;
+		if (ex * ex >= R2) return;
+		const double underside = wheel.y - std::sqrt(R2 - ex * ex); // the tyre's own surface over this column
+		const int64_t away = i + (ex < 0.0 ? 1 : -1);
+		for (int layer = 0; layer < kMaxLayers && c->count > 0; layer++) {
+			const SoilMaterial &m = ground.material(c->layers[0].material);
+			if (m.rigid) return;
+			const double clear = c->top - underside; // how far the column would have to drop to clear the tyre
+			const double ey = wheel.y - c->top;
+			const double d = std::hypot(ex, ey);
+			if (clear <= 0.0 || d >= R) return;
+			const double z0 = packed_depth(*c, spec.width);
+			if (kr * (R - d) <= m.bearing(z0, spec.width)) return;
+			double lo = 0.0, hi = clear;
+			for (int it = 0; it < 20; it++) {
+				const double mid = 0.5 * (lo + hi);
+				if (kr * (R - std::hypot(ex, ey + mid)) > m.bearing(z0 + mid, spec.width)) lo = mid; else hi = mid;
+			}
+			const double wanted = 0.5 * (lo + hi);
+			const bool whole_layer = c->count > 1 && wanted >= double(c->layers[0].thickness);
+			const double dh = whole_layer ? double(c->layers[0].thickness) : wanted;
+			// The tyre pushes the soil along the line from its centre: the part of that along the road is
+			// shoved, the part straight down is pressed. Soil above the axle can only be shoved.
+			const double along = ey > 0.0 && d > 1e-6 ? dh * (ex * ex) / (d * d) : dh;
+			if (along > 1e-6) ground.shove(i, along, away);
+			ground.press(i, dh - along);
+			if (!whole_layer) return;
 		}
-		const double dh = 0.5 * (lo + hi);
-		const double along = nx * nx * dh;
-		if (along > 1e-6) ground.shove(i, along, i + (nx < 0.0 ? 1 : -1));
-		ground.press(i, dh - along);
-	}
+	};
+	// From under the axle outwards, so that soil shoved along is met again by the tyre in the same step.
+	const int64_t middle = int64_t(std::llround(wheel.x / dx));
+	for (int64_t i = middle; i <= i1; i++) give_way(i);
+	for (int64_t i = middle - 1; i >= i0; i--) give_way(i);
 
 	// 2. Walk the ground under the tyre and collect the pressure on every bit of tread that touches it.
 	Sample samples[kMaxSamples];

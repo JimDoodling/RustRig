@@ -68,6 +68,15 @@ func section_name(x: float) -> String:
 	return section_at(x)["name"]
 
 
+## Where the named section begins, in metres along the track.
+func section_start(section_name_wanted: String) -> float:
+	for section in _sections:
+		if section["name"] == section_name_wanted:
+			return section["from"]
+	push_error("Track has no section '%s'" % section_name_wanted)
+	return 0.0
+
+
 ## One physics chunk of untouched ground, in the arrays RigSim.set_ground_chunk() takes.
 func chunk_columns(chunk: int) -> Dictionary:
 	var columns := RigSim.chunk_columns()

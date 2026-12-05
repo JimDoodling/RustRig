@@ -8,7 +8,7 @@
 namespace fixtures {
 
 inline std::vector<rr::SoilMaterial> soils() {
-	std::vector<rr::SoilMaterial> out(4);
+	std::vector<rr::SoilMaterial> out(5);
 	rr::SoilMaterial &rock = out[0];
 	rock.id = "rock";
 	rock.rigid = true;
@@ -46,6 +46,17 @@ inline std::vector<rr::SoilMaterial> soils() {
 	mud.rubber_mu = 0.35;
 	mud.repose_tan = std::tan(45.0 * M_PI / 180.0);
 	mud.tread_fill = 0.3;
+	rr::SoilMaterial &bog = out[4];
+	bog.id = "sandy_loam_32";
+	bog.n = 0.5;
+	bog.kc = 0.77e3;
+	bog.kphi = 51.91e3;
+	bog.cohesion = 5.17e3;
+	bog.tan_phi = std::tan(11.0 * M_PI / 180.0);
+	bog.shear_k = 0.02;
+	bog.rubber_mu = 0.3;
+	bog.repose_tan = std::tan(28.0 * M_PI / 180.0);
+	bog.tread_fill = 0.35;
 	return out;
 }
 

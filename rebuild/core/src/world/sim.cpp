@@ -1,5 +1,7 @@
 #include "sim.h"
 
+#include "../soil/plough.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -7,7 +9,6 @@ namespace rr {
 
 namespace {
 const int kColliderReach = 1;         // chunks either side of the rig that the frame can hit
-const int kColliderRefreshSteps = 6;  // a changed chunk's collision outline is rebuilt at most 20 times a second
 const double kOutlineTolerance = 0.005; // m the collision outline may stray from the true surface
 
 // Douglas-Peucker: keep only the points an outline needs to stay within tolerance.
@@ -37,6 +38,7 @@ Sim::Sim() {
 	def.gravity = { 0.0f, -9.81f };
 	def.enableSleep = false;
 	world_ = b2CreateWorld(&def);
+	b2World_SetPreSolveCallback(world_, &Sim::meets_ground, this);
 }
 
 Sim::~Sim() {
@@ -69,9 +71,11 @@ void Sim::step_fixed(int n) {
 }
 
 void Sim::fixed_step() {
+	plough_soil();
 	const double h = kStep / kSubsteps;
 	for (int s = 0; s < kSubsteps; s++) {
 		rig.apply_forces(ground, h);
+		for (const Push &p : pushes_) b2Body_ApplyForce(p.body, { float(p.fx), float(p.fy) }, b2Body_GetWorldPoint(p.body, p.at), true);
 		for (const Rig::Station &st : rig.stations()) {
 			if (st.tyre.thrown <= 0.0) continue;
 			Throw t;
@@ -86,7 +90,41 @@ void Sim::fixed_step() {
 	}
 	ground.slump(kStep);
 	steps_++;
-	sync_ground_collision();
+}
+
+// Where the frame or an arm is about to run into soil too soft to stop it, the soil gives way and pushes
+// back with what strength it has. Anything firmer is left to the collision outline. A bar that is ploughing
+// is not also stopped by the outline of the soil it is ploughing: see meets_ground.
+void Sim::plough_soil() {
+	pushes_.clear();
+	ploughing_.clear();
+	if (!rig.exists()) return;
+	for (const Rig::Bar &b : rig.bars()) {
+		const b2Vec2 la = { float(b.a.x), float(b.a.y) }, lb = { float(b.b.x), float(b.b.y) };
+		const b2Pos a = b2Body_GetWorldPoint(b.body, la), e = b2Body_GetWorldPoint(b.body, lb);
+		const b2Vec2 va = b2Body_GetWorldPointVelocity(b.body, a), vb = b2Body_GetWorldPointVelocity(b.body, e);
+		const Bar bar = { double(a.x), double(a.y), double(e.x), double(e.y), b.radius, va.x, va.y, vb.x, vb.y };
+		const Ploughed done = plough(ground, bar, rig.spec().frame_width, rig.mass(), kStep);
+		if (done.ploughs) ploughing_.push_back(b.shape);
+		if (done.work <= 0.0) continue;
+		b2Pos at;
+		at.x = done.x;
+		at.y = done.y;
+		pushes_.push_back({ b.body, b2Body_GetLocalPoint(b.body, at), done.fx, done.fy });
+	}
+	sync_ground_collision(); // the outline the frame meets this step is the ground as it now stands
+}
+
+// Box2D asks this of every touch between the rig and the ground's outline. A bar that is ploughing soil
+// this step passes through that soil's outline (the soil's push on it is already applied); rock always stops it.
+bool Sim::meets_ground(b2ShapeId a, b2ShapeId b, b2Pos point, b2Vec2, void *context) {
+	const Sim &sim = *static_cast<const Sim *>(context);
+	for (const b2ShapeId &bar : sim.ploughing_) {
+		if (!B2_ID_EQUALS(bar, a) && !B2_ID_EQUALS(bar, b)) continue;
+		const int64_t at = Ground::column_at(double(point.x) + 0.5 * kColumnWidth);
+		return sim.ground.material(sim.ground.top_material(at)).rigid;
+	}
+	return true;
 }
 
 std::vector<Throw> Sim::take_throws() {
@@ -114,7 +152,7 @@ void Sim::sync_ground_collision() {
 		const uint32_t version = ground.chunk_version(c);
 		auto found = colliders_.find(c);
 		if (found != colliders_.end()) {
-			if (found->second.version == version || steps_ - found->second.built_at < kColliderRefreshSteps) continue;
+			if (found->second.version == version) continue;
 			b2DestroyBody(found->second.body);
 			colliders_.erase(found);
 		}
@@ -157,7 +195,6 @@ void Sim::sync_ground_collision() {
 		cd.materialCount = 1;
 		b2CreateChain(col.body, &cd);
 		col.version = version;
-		col.built_at = steps_;
 		colliders_[c] = col;
 	}
 }

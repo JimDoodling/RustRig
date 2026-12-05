@@ -29,6 +29,14 @@ public:
 		double submerged = 0.0;    // 0..1 of the wheel's height under water
 	};
 
+	// A stiff bar of the rig that can run into the ground: a frame tube or a swinging arm.
+	struct Bar {
+		b2BodyId body = b2_nullBodyId;
+		b2ShapeId shape = b2_nullShapeId;
+		Vec2 a, b; // its ends, in the body's own frame
+		double radius = 0.0;
+	};
+
 	void build(b2WorldId world, const RigSpec &spec, double x, double y);
 	void destroy();
 	bool exists() const { return B2_IS_NON_NULL(chassis_); }
@@ -39,6 +47,7 @@ public:
 	const RigSpec &spec() const { return spec_; }
 	b2BodyId chassis() const { return chassis_; }
 	const std::vector<Station> &stations() const { return stations_; }
+	const std::vector<Bar> &bars() const { return bars_; }
 	double mass() const { return mass_; }          // kg, everything
 	Vec2 centre_of_mass() const { return com_; }   // of the frame and what is bolted to it, rig frame
 	double forward_speed() const;                  // m/s along the rig's own nose
@@ -50,6 +59,7 @@ private:
 	RigSpec spec_;
 	b2BodyId chassis_ = b2_nullBodyId;
 	std::vector<Station> stations_;
+	std::vector<Bar> bars_;
 	std::vector<double> wheel_speeds_, torques_;
 	double mass_ = 0.0;
 	Vec2 com_;

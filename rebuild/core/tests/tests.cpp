@@ -1,6 +1,8 @@
 // Native physics tests. Each test builds a small world, runs it and checks a physical fact.
 #include "fixtures.h"
 
+#include "../src/soil/plough.h"
+
 #include <cstdio>
 #include <cstring>
 #include <functional>
@@ -94,6 +96,44 @@ static void test_pile_slumps_to_repose() {
 	CHECK(std::fabs(after - before) < 1e-6, "sand was lost or made: %.6f -> %.6f", before, after);
 	CHECK(std::atan(steepest) * 180 / M_PI < 34.0, "face still at %.1f deg", std::atan(steepest) * 180 / M_PI);
 	CHECK(peak < 0.75 && peak > 0.3, "peak %.3f", peak);
+}
+
+// A flat of `soil` with a bank 0.3 m high starting at x = 5 m, and a level bar about to run into the bank.
+static Ploughed run_bar_into_bank(Ground &g, uint8_t soil, double speed) {
+	g.set_materials(fixtures::soils());
+	fixtures::fill(g, 0, 0, soil);
+	for (int64_t i = Ground::column_at(5.0); i < kChunkColumns; i++) g.at(i)->top = 0.3;
+	Bar bar;
+	bar.ax = 4.0;
+	bar.bx = 4.915;
+	bar.ay = bar.by = 0.15;
+	bar.radius = 0.03;
+	bar.avx = bar.bvx = speed;
+	return plough(g, bar, 1.2, 1500.0, kStep);
+}
+
+static void test_bar_ploughs_soft_soil_only() {
+	// 1.5 t behind a bar at 8 m/s: a mud bank cannot stop that, so it is pushed aside and pushes back
+	Ground mud;
+	const Ploughed fast = run_bar_into_bank(mud, 4, 8.0);
+	const int64_t face = Ground::column_at(5.0);
+	NOTE("mud bank at 8 m/s: %.0f J of work, %.0f N on the bar, face cut to %.3f m, soil ahead now %.3f m", fast.work, fast.fx, mud.at(face)->top, mud.at(face + 3)->top);
+	CHECK(fast.work > 0.0 && fast.fx < -500.0 && fast.fx > -0.5 * 1500.0 * 8.0 / kStep, "push on the bar %.0f N", fast.fx);
+	CHECK(mud.at(face)->top < 0.13, "the bank is still in the bar's way at %.3f m", mud.at(face)->top);
+	CHECK(mud.at(face + 3)->top > 0.3, "nothing was pushed ahead");
+	double soil = 0.0, steepest = 0.0;
+	for (int64_t i = 0; i < kChunkColumns; i++) soil += mud.at(i)->top * kColumnWidth;
+	for (int64_t i = face + 4; i + 1 < kChunkColumns; i++) steepest = std::max(steepest, std::fabs(mud.at(i)->top - mud.at(i + 1)->top) / kColumnWidth);
+	CHECK(std::fabs(soil - 0.3 * (kChunkColumns - face) * kColumnWidth) < 1e-6, "soil went missing: %.5f m2 is there", soil);
+	CHECK(std::atan(steepest) * 180 / M_PI < 40.0, "the pushed-up bank stands at %.0f deg", std::atan(steepest) * 180 / M_PI);
+	// firm clay stops the same bar at walking pace: it is left standing for the collision to deal with
+	Ground clay;
+	const Ploughed slow = run_bar_into_bank(clay, 2, 1.0);
+	CHECK(slow.work == 0.0 && clay.at(face)->top == 0.3, "clay gave way to a slow bar: %.0f J", slow.work);
+	// rock never moves, and a bar that is not moving moves nothing
+	Ground rock, still;
+	CHECK(run_bar_into_bank(rock, 0, 30.0).work == 0.0 && rock.at(face)->top == 0.3, "rock was ploughed");
+	CHECK(run_bar_into_bank(still, 4, 0.0).work == 0.0, "a still bar moved soil");
 }
 
 // ---------------------------------------------------------------- tyre
@@ -297,6 +337,68 @@ static void test_wheelspin_digs_in_sand() {
 	CHECK(chassis_x(soft) - 5.0 > 15.0, "only went %.2f m", chassis_x(soft) - 5.0);
 }
 
+// Firm clay with a pond of soft mud let into it: the mud starts at x = 20 m, deepens to 0.8 m over 6 m
+// and stays that deep. Rock lies 1.2 m under the clay.
+static void make_bog(Sim &s) {
+	s.ground.set_materials(fixtures::soils());
+	for (int c = -8; c <= 40; c++) {
+		std::vector<Column> cols(kChunkColumns);
+		for (int k = 0; k < kChunkColumns; k++) {
+			const double x = (double(c) * kChunkColumns + k) * kColumnWidth;
+			const double mud = x < 20.0 ? 0.0 : std::min(0.8, (x - 20.0) * 0.8 / 6.0);
+			Column &col = cols[k];
+			col.top = 0.0;
+			if (mud > 0.0) col.layers[col.count++] = { 4, float(mud), 0.0f };
+			col.layers[col.count++] = { 2, 1.2f, 0.0f };
+			col.layers[col.count++] = { 0, 0.0f, 0.0f };
+		}
+		s.ground.set_chunk(c, cols);
+	}
+}
+
+static void test_driving_into_a_bog() {
+	// Flat out off firm clay into the mud. The mud gives way under the tyres; the clay under the mud does
+	// not come up through it, nothing stands up as a wall, and the rig is slowed by the mud, not stopped dead.
+	Sim s;
+	make_bog(s);
+	s.place_rig(fixtures::buggy(), 5.0);
+	s.step_fixed(120);
+	s.rig.controls.drive.selector = Selector::Drive;
+	s.rig.controls.drive.throttle = 1.0;
+	const double weight = s.rig.mass() * 9.81;
+	double peak_load = 0.0, speed_in = 0.0, hardest_stop = 0.0, before = 0.0;
+	for (int k = 0; k < 120 * 6 && chassis_x(s) < 45.0; k++) {
+		s.step_fixed(1);
+		const double v = s.rig.forward_speed();
+		if (chassis_x(s) < 18.0) speed_in = v;
+		else hardest_stop = std::max(hardest_stop, (before - v) * 120.0);
+		before = v;
+		for (const auto &st : s.rig.stations()) peak_load = std::max(peak_load, st.tyre.load);
+	}
+	double clay_on_mud = 0.0, cut_into_clay = 0.0, tallest_step = 0.0;
+	for (int64_t i = Ground::column_at(20.0); i <= Ground::column_at(50.0); i++) {
+		const Column *c = s.ground.at(i);
+		const double x = double(i) * kColumnWidth;
+		double clay = 0.0, mud_seen = 0.0, bottom = c->top;
+		for (int l = 0; l + 1 < c->count; l++) {
+			bottom -= c->layers[l].thickness;
+			if (c->layers[l].material == 2) clay += c->layers[l].thickness;
+			if (c->layers[l].material == 4) mud_seen += c->layers[l].thickness;
+			if (c->layers[l].material == 2 && l + 2 < c->count && mud_seen == 0.0 && c->layers[l + 1].material == 4) clay_on_mud = std::max(clay_on_mud, double(c->layers[l].thickness));
+		}
+		const double rock = -std::min(0.8, (x - 20.0) * 0.8 / 6.0) - 1.2;
+		cut_into_clay = std::max(cut_into_clay, std::fabs(bottom - rock) + std::fabs(clay - 1.2));
+		tallest_step = std::max(tallest_step, std::fabs(c->top - s.ground.at(i + 1)->top));
+	}
+	NOTE("into the bog at %.0f km/h: reached %.1f m, hardest stop %.1f g, peak wheel load %.1f x the rig's weight", speed_in * 3.6, chassis_x(s), hardest_stop / 9.81, peak_load / weight);
+	NOTE("clay lying on mud %.3f m, clay under the mud changed by %.3f m, tallest step between columns %.3f m", clay_on_mud, cut_into_clay, tallest_step);
+	CHECK(speed_in > 8.0, "only doing %.1f m/s at the mud", speed_in);
+	CHECK(cut_into_clay < 0.01, "the clay under the mud moved by %.3f m", cut_into_clay);
+	CHECK(clay_on_mud < 0.01, "%.3f m of clay lies on top of the mud", clay_on_mud);
+	CHECK(peak_load < 6.0 * weight, "a wheel took %.1f times the rig's weight", peak_load / weight);
+	CHECK(hardest_stop < 4.0 * 9.81, "stopped at %.1f g", hardest_stop / 9.81);
+}
+
 static void test_same_inputs_same_result() {
 	double xs[2], ys[2];
 	for (int run = 0; run < 2; run++) {
@@ -323,6 +425,7 @@ int main(int argc, char **argv) {
 		{ "dual-rate coilover", test_dual_rate_coilover },
 		{ "soil bookkeeping", test_soil_bookkeeping },
 		{ "a pile slumps to its angle of repose", test_pile_slumps_to_repose },
+		{ "a bar ploughs soil too soft to stop it, and only that", test_bar_ploughs_soft_soil_only },
 		{ "tyre stiffness on rock matches its spec", test_tyre_stiffness_on_rock },
 		{ "tyre sinks in sand, and no further on a second pass", test_tyre_sinks_in_sand_and_less_the_second_time },
 		{ "torque converter stall and idle", test_converter_stall },
@@ -332,6 +435,7 @@ int main(int argc, char **argv) {
 		{ "climbs 30 degrees of rock, not 40", test_climbs_30_degrees_of_rock },
 		{ "flat out on hardpack", test_flat_out_on_hardpack },
 		{ "wheelspin digs in sand, a light foot drives away", test_wheelspin_digs_in_sand },
+		{ "driving into a bog: slowed by the mud, not stopped by a wall", test_driving_into_a_bog },
 		{ "same inputs, same result", test_same_inputs_same_result },
 	};
 	const char *filter = nullptr;

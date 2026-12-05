@@ -40,16 +40,25 @@ public:
 
 private:
 	void fixed_step();
+	void plough_soil();
+	static bool meets_ground(b2ShapeId a, b2ShapeId b, b2Pos point, b2Vec2 normal, void *context);
+	// Rebuild the collision outlines of ground that has changed.
 	void sync_ground_collision();
 
+	struct Push { // the soil's push on a bar that ploughed through it, for one step
+		b2BodyId body = b2_nullBodyId;
+		b2Vec2 at = { 0.0f, 0.0f }; // in the body's own frame
+		double fx = 0.0, fy = 0.0;
+	};
 	struct Collider {
 		b2BodyId body = b2_nullBodyId;
 		uint32_t version = 0;
-		int64_t built_at = 0;
 	};
 	b2WorldId world_;
 	std::unordered_map<int, Collider> colliders_;
 	std::vector<Throw> throws_;
+	std::vector<Push> pushes_;
+	std::vector<b2ShapeId> ploughing_; // the rig's bars that are ploughing soil this step
 	double carry_ = 0.0;
 	int64_t steps_ = 0;
 };

@@ -80,7 +80,7 @@ func placed_part(id: String) -> Dictionary:
 
 ## The dictionary RigSim.place_rig() takes. Everything in SI units.
 func physics_spec() -> Dictionary:
-	var spec := { "drag_area": drag_area, "tubes": [], "masses": [], "stations": [] }
+	var spec := { "drag_area": drag_area, "frame_width": width, "tubes": [], "masses": [], "stations": [] }
 	for tube in tubes:
 		spec["tubes"].append({ "a": tube[0], "b": tube[1], "radius": tube_radius, "kg_per_m": tube_kg_per_m * STEEL_SIDES })
 	for key in nodes:  # the cross tube that joins the two sides at each node
