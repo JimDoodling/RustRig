@@ -15,6 +15,7 @@ OUT = args[1]
 SAMPLES = int(args[args.index("--samples") + 1]) if "--samples" in args else 96
 SIZE = int(args[args.index("--size") + 1]) if "--size" in args else 1024
 VIEW = args[args.index("--view") + 1] if "--view" in args else "hero"
+VARIANT = P["variants"][args[args.index("--variant") + 1] if "--variant" in args else "stock"]
 os.makedirs(OUT, exist_ok=True)
 random.seed(7)
 
@@ -120,11 +121,12 @@ def plain(name, col, rough=0.6, metal=0.0):
 
 
 M = {
-    "paint": weathered("engine_paint", (0.62, 0.13, 0.035), rust_amt=0.45, dust_amt=0.45, rough=0.5, scale=16),
+    "paint": weathered("engine_paint", tuple(VARIANT["paint"]), rust_amt=0.45, dust_amt=0.45, rough=0.5, scale=16),
     "iron": weathered("cast_iron", (0.10, 0.075, 0.06), rust_amt=0.8, dust_amt=0.4, rough=0.8, rust_col=(0.18, 0.07, 0.03), scale=14),
     "steel": weathered("bare_steel", (0.38, 0.36, 0.33), rust_amt=0.5, dust_amt=0.6, metal=0.85, rough=0.35, scale=7),
     "alu": weathered("aluminium", (0.45, 0.43, 0.40), rust_amt=0.15, dust_amt=0.7, metal=0.7, rough=0.45, rust_col=(0.22, 0.2, 0.17)),
     "filter": weathered("filter_mesh", (0.30, 0.28, 0.25), rust_amt=0.35, dust_amt=0.9, metal=0.4, rough=0.7, scale=20),
+    "cast_alu": weathered("cast_alu", (0.55, 0.53, 0.5), rust_amt=0.2, dust_amt=0.6, metal=0.3, rough=0.5, rust_col=(0.2, 0.17, 0.13), scale=12),
     "rubber": plain("rubber", (0.025, 0.024, 0.023), 0.75),
     "wire": plain("plug_wire", (0.03, 0.028, 0.026), 0.55),
     "wire_red": plain("wire_red", (0.22, 0.03, 0.02), 0.5),
@@ -429,7 +431,71 @@ def s_extras():
     cyl("starter", "extras", (0.1, -0.17, -0.09), 0.05, 0.16, M["paint"], "x", verts=24, bevel=0.01)
 
 
-for f in (s_block, s_heads, s_covers, s_intake, s_carb, s_air_cleaner, s_oil_pan, s_front, s_exhaust, s_ignition, s_extras):
+
+def belt_loop(name, sec, x, circles, width, mat):
+    pts = []
+    for (cy, cz), r in circles:
+        for k in range(48):
+            a = 2 * math.pi * k / 48
+            pts.append((cy + r * math.cos(a), cz + r * math.sin(a)))
+    hull = convex_hull(pts)
+    cu = bpy.data.curves.new(name, "CURVE"); cu.dimensions = "3D"
+    sp = cu.splines.new("POLY"); sp.points.add(len(hull) - 1)
+    for p, (y, z) in zip(sp.points, hull):
+        p.co = (x, y, z, 1)
+    sp.use_cyclic_u = True
+    prof = bpy.data.curves.new(name + "_prof", "CURVE"); ps = prof.splines.new("POLY"); ps.points.add(3)
+    for p, (a, b) in zip(ps.points, [(-width / 2, -0.005), (width / 2, -0.005), (width / 2, 0.005), (-width / 2, 0.005)]):
+        p.co = (a, b, 0, 1)
+    ps.use_cyclic_u = True
+    po = bpy.data.objects.new(name + "_prof", prof); scn.collection.objects.link(po); po.hide_render = True
+    cu.bevel_mode = "OBJECT"; cu.bevel_object = po
+    ob = bpy.data.objects.new(name, cu); scn.collection.objects.link(ob); ob.data.materials.append(mat)
+    return link(ob, sec)
+
+
+def s_blower():
+    W = P["blower"]; C = W["case"]; cx = W["x"]
+    z0 = P["intake"]["z"][1] + 0.016
+    box("blower_adapter", "blower", (cx, 0, z0 + W["adapter_h"] / 2), (C["len"] + 0.02, C["w"] + 0.03, W["adapter_h"]), M["paint"], 0.006)
+    zc = z0 + W["adapter_h"] + C["h"] / 2
+    case = box("blower_case", "blower", (cx, 0, zc), (C["len"], C["w"], C["h"]), M["cast_alu"], 0.05)
+    case.modifiers["bevel"].segments = 6
+    # side ribs along the case, and the end plates
+    for side in (-1, 1):
+        for k in range(5):
+            box(f"blower_rib_{side}_{k}", "blower", (cx, side * (C["w"] / 2 + 0.004), zc - C["h"] * 0.3 + k * C["h"] * 0.15), (C["len"] - 0.06, 0.01, 0.012), M["cast_alu"], 0.003)
+    for e in (-1, 1):
+        box(f"blower_end_{e}", "blower", (cx + e * (C["len"] / 2 + 0.008), 0, zc), (0.018, C["w"] + 0.02, C["h"] + 0.02), M["cast_alu"], 0.012)
+        for k in range(6):
+            a = 2 * math.pi * k / 6
+            cyl(f"end_bolt_{e}_{k}", "blower", (cx + e * (C["len"] / 2 + 0.019), 0.1 * math.cos(a), zc + 0.08 * math.sin(a)), 0.008, 0.01, M["steel"], "x", verts=6)
+    # snout and drive pulley at the front
+    front = cx + C["len"] / 2 + 0.017
+    sn = W["pulley"]
+    cyl("blower_snout", "blower", ((front + sn["x"]) / 2 - 0.01, 0, zc - 0.02), 0.04, sn["x"] - front - 0.02, M["cast_alu"], "x", verts=24)
+    cyl("blower_pulley", "blower", (sn["x"], 0, zc - 0.02), sn["r"], W["belt_w"] + 0.01, M["steel"], "x", verts=48, bevel=0.003)
+    cd = W["crank_drive"]
+    cyl("crank_drive_pulley", "blower", (cd["x"], 0, 0), cd["r"], W["belt_w"] + 0.01, M["steel"], "x", verts=48, bevel=0.003)
+    cyl("crank_drive_hub", "blower", ((cd["x"] + P["front"]["crank_pulley"]["x"]) / 2, 0, 0), 0.04, cd["x"] - P["front"]["crank_pulley"]["x"], M["steel"], "x", verts=24)
+    belt_loop("blower_belt", "blower", cd["x"], [((0, 0), cd["r"] + 0.004), ((0, zc - 0.02), sn["r"] + 0.004)], W["belt_w"], M["rubber"])
+    # two four-barrels front to back and a shotgun scoop over them
+    ztop = zc + C["h"] / 2
+    sx, sy, sz = W["carbs"]["size"]
+    for i, x in enumerate(W["carbs"]["x"]):
+        box(f"blower_carb_{i}", "blower", (x, 0, ztop + sz / 2), (sx, sy, sz), M["cast_alu"], 0.01)
+        box(f"blower_bowl_{i}", "blower", (x + sx / 2 + 0.015, 0, ztop + sz / 2), (0.03, sy * 0.9, sz * 0.8), M["cast_alu"], 0.006)
+    S = W["scoop"]; zs = ztop + sz + S["h"] / 2 - 0.01
+    sc = box("scoop", "blower", (cx, 0, zs), (S["len"], S["w"], S["h"]), M["steel"], 0.04)
+    sc.modifiers["bevel"].segments = 6
+    lip = box("scoop_mouth", "blower", (cx + S["len"] / 2 + 0.012, 0, zs + 0.005), (0.03, S["w"] - 0.02, S["h"] - 0.02), M["steel"], 0.025)
+    lip.modifiers["bevel"].segments = 5
+    box("scoop_mesh", "blower", (cx + S["len"] / 2 + 0.026, 0, zs + 0.005), (0.004, S["w"] - 0.06, S["h"] - 0.06), M["filter"], 0.01)
+    for k in range(7):
+        box(f"scoop_bar_{k}", "blower", (cx + S["len"] / 2 + 0.03, -S["w"] / 2 + 0.04 + k * (S["w"] - 0.08) / 6, zs + 0.005), (0.004, 0.004, S["h"] - 0.06), M["iron"], 0.0)
+    tube("blower_fuel_line", "blower", [(W["carbs"]["x"][0] + sx / 2 + 0.03, -0.06, ztop + 0.05), (cx, -0.1, ztop + 0.07), (W["carbs"]["x"][1] + sx / 2 + 0.03, -0.06, ztop + 0.05)], 0.006, M["brass"])
+
+for f in (s_block, s_heads, s_covers, s_intake, s_oil_pan, s_front, s_exhaust, s_ignition, s_extras) + ((s_blower,) if VARIANT.get("blower") else (s_carb, s_air_cleaner)):
     f()
 
 # ---------------------------------------------------------------- light, camera, render
@@ -477,6 +543,7 @@ def light(name, typ, energy, rot, size=None, color=(1, 1, 1)):
 
 light("key", "SUN", 4.2, (math.radians(50), 0, math.radians(-130)), math.radians(8), (1.0, 0.93, 0.82))
 light("fill", "SUN", 0.9, (math.radians(70), 0, math.radians(110)), math.radians(30), (0.75, 0.82, 1.0))
+light("front_fill", "SUN", 1.3, (math.radians(80), 0, math.radians(-15)), math.radians(25), (0.95, 0.95, 1.0))
 light("rim", "SUN", 1.6, (math.radians(-60), 0, math.radians(-20)), math.radians(10), (1.0, 0.85, 0.7))
 w = bpy.data.worlds.new("w"); scn.world = w; w.use_nodes = True
 w.node_tree.nodes["Background"].inputs[0].default_value = (0.16, 0.15, 0.14, 1); w.node_tree.nodes["Background"].inputs[1].default_value = 0.6
@@ -486,8 +553,8 @@ scn.render.film_transparent = True
 scn.render.resolution_x = scn.render.resolution_y = SIZE
 scn.view_settings.view_transform = "AgX"; scn.view_settings.look = "AgX - Medium High Contrast"
 scn.render.image_settings.file_format = "PNG"; scn.render.image_settings.color_mode = "RGBA"
-scn.render.filepath = os.path.join(OUT, f"v8_{VIEW}.png")
+scn.render.filepath = os.path.join(OUT, f"v8_{VIEW}{'_blown' if VARIANT.get('blower') else ''}.png")
 bpy.ops.render.render(write_still=True)
 if "--save" in args:
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "v8_engine.blend"))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "v8_engine_blown.blend" if VARIANT.get("blower") else "v8_engine.blend"))
 print("DONE", scn.render.filepath)
