@@ -106,56 +106,203 @@ static func draw_shock(ci: CanvasItem, low: Vector2, top: Vector2, cd: Dictionar
 	ci.draw_circle(low, 0.045, INK)
 	ci.draw_circle(top, 0.045, INK)
 
-## the driveline: each run's shaft from the engine (its gearbox there) or a transfer case, a U-joint at every bend,
-## and a diff at the hub, whose end follows the wheel up and down. Runs whose engine doesn't reach every wheel are
-## drawn rusty dark
+## the driveline, built like the real thing: each run is a turning steel prop shaft (its seam and balance weight roll
+## round as it spins, so you can see it turn), with a turning U-joint (two yokes and the spider cross) at every bend,
+## a gearbox's bell housing and tailshaft at the engine, a chain-case transfer case where a run branches, and a diff
+## pumpkin with its pinion snout at the hub. Everything that spins turns with the wheel it drives (times the axle
+## ratio); the last shaft follows the hub up and down. Runs whose engine doesn't reach every wheel are drawn rusty.
+const AXLE_RATIO := 4.1
+const PH_STEP := 0.7      # rad a frame at most, so a fast shaft never strobes backwards
+var _wa := {}             # wheel weld -> [last raw angle, unwrapped angle against the chassis]
+var _ph := {}             # run -> [last drawn wheel angle, shaft phase]
+
+func _wheel_turn(k: int, raw: float, chassis: float) -> float:
+	var rel := raw - chassis
+	var e: Array = _wa.get(k, [rel, 0.0])
+	e[1] = float(e[1]) + wrapf(rel - float(e[0]), -PI, PI)
+	e[0] = rel
+	_wa[k] = e
+	return float(e[1])
+
+func _run_phase(i: int, turn: float) -> float:
+	var e: Array = _ph.get(i, [turn, 0.0])
+	e[1] = float(e[1]) + clampf((turn - float(e[0])) * AXLE_RATIO, -PH_STEP, PH_STEP)
+	e[0] = turn
+	_ph[i] = e
+	return float(e[1])
+
 func _draw_driveline(st: Dictionary, f: Dictionary) -> void:
 	var runs: Array = f.get("drive", [])
 	if runs.is_empty():
 		return
 	var pos: Vector2 = st.get("pos", Vector2.ZERO)
 	var ang: float = float(st.get("angle", 0.0))
-	var hub_now := {}   # wheel weld -> its hub (world) now
+	var hub_now := {}   # wheel weld -> [its hub (world) now, its turn]
 	for w in st.get("wheels", []):
 		var wd = main.sim_wheel_w.get(int(w.part), null)
 		if wd != null:
-			hub_now[main.welds.find(wd)] = Vector2(w.pos)
+			var k: int = main.welds.find(wd)
+			hub_now[k] = [Vector2(w.pos), _wheel_turn(k, float(w.get("angle", 0.0)), ang)]
 	var ds: Dictionary = FrameRig.drive_state(f, main.welds)
+	var phases := []
+	for i in runs.size():
+		var pts: Array = runs[i].pts
+		var wk := FrameRig.wheel_hub_at(main.welds, pts[-1]) if pts.size() >= 2 else -1
+		phases.append(_run_phase(i, float(hub_now[wk][1]) if hub_now.has(wk) else 0.0))
 	for i in runs.size():
 		var pts: Array = runs[i].pts
 		if pts.size() < 2:
 			continue
 		var live: bool = int(ds.root[i]) >= 0 and ds.engines.has(int(ds.root[i]))
+		var steel := Color("8d9396") if live else Color("6a5444")
+		var ph: float = phases[i]
 		var wpts := []
 		for p in pts:
 			wpts.append(pos + Vector2(p).rotated(ang))
 		var wk := FrameRig.wheel_hub_at(main.welds, pts[-1])
 		if hub_now.has(wk):
-			wpts[-1] = hub_now[wk]
-		var shaft := Color("8d9194") if live else Color("5a4a3e")
+			wpts[-1] = hub_now[wk][0]
+		var from_engine: bool = not bool(runs[i].get("branch", false)) and FrameRig.engine_at(main.welds, pts[0]) >= 0
+		# the shaft ends stop short of the cases and joints they go into
 		for k in range(1, wpts.size()):
-			draw_line(wpts[k - 1], wpts[k], INK, 0.085)
-			draw_line(wpts[k - 1], wpts[k], shaft, 0.05)
-			draw_line(wpts[k - 1], wpts[k], shaft.lightened(0.35), 0.014)
-		for k in range(1, wpts.size() - 1):   # U-joints
-			_ujoint(wpts[k], (Vector2(wpts[k + 1]) - Vector2(wpts[k - 1])).angle(), shaft)
-		_box(wpts[-1], 0.13, Color("3b3d3f"))   # diff
-		draw_circle(wpts[-1], 0.08, Color("55585b"))
-		if bool(runs[i].get("branch", false)):
-			_box(wpts[0], 0.15, Color("44474a"))   # transfer case
-		elif FrameRig.engine_at(main.welds, pts[0]) >= 0:
-			var d: Vector2 = (Vector2(wpts[1]) - Vector2(wpts[0])).normalized()
-			_box(Vector2(wpts[0]) + d * 0.18, 0.14, Color("4b4f52"))   # gearbox on the engine
+			var a: Vector2 = wpts[k - 1]
+			var b: Vector2 = wpts[k]
+			var u: Vector2 = (b - a).normalized()
+			var a_in := 0.07 if k > 1 else (0.42 if from_engine else 0.12)
+			var b_in := 0.07 if k < wpts.size() - 1 else 0.2
+			if a.distance_to(b) > a_in + b_in + 0.05:
+				_shaft(a + u * a_in, b - u * b_in, ph + float(k) * 0.9, steel, k == 1 and from_engine)
+		for k in range(1, wpts.size() - 1):
+			_ujoint(wpts[k], (Vector2(wpts[k]) - Vector2(wpts[k - 1])).normalized(), (Vector2(wpts[k + 1]) - Vector2(wpts[k])).normalized(), ph, steel)
+		_diff(wpts[-1], (Vector2(wpts[-2]) - Vector2(wpts[-1])).normalized(), ph, live)
+		var u0: Vector2 = (Vector2(wpts[1]) - Vector2(wpts[0])).normalized()
+		if from_engine:
+			_gearbox(wpts[0], u0, ph, live)
+		elif bool(runs[i].get("branch", false)):
+			_tcase(wpts[0], u0, ph, live)
 
-func _ujoint(p: Vector2, a: float, col: Color) -> void:
-	draw_set_transform(p, a, Vector2.ONE)
-	draw_rect(Rect2(-0.06, -0.06, 0.12, 0.12), INK)
-	draw_rect(Rect2(-0.045, -0.045, 0.09, 0.09), col.darkened(0.2))
-	draw_line(Vector2(-0.045, 0), Vector2(0.045, 0), INK, 0.015)
-	draw_line(Vector2(0, -0.045), Vector2(0, 0.045), INK, 0.015)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+## a prop shaft from a to b: steel tube, lit along its top and shaded below, a weld ring at each end, and its seam and
+## balance weight rolling round (up over the top, out of sight underneath) as it turns; a splined slip yoke at the
+## gearbox end, where the shaft telescopes as the wheel goes up and down
+func _shaft(a: Vector2, b: Vector2, ph: float, steel: Color, slip: bool) -> void:
+	var d := b - a
+	var L := d.length()
+	var u := d / L
+	var n := Vector2(-u.y, u.x)
+	if n.y < 0.0:
+		n = -n   # n points up the screen side (y up)
+	var r := 0.028
+	draw_line(a, b, INK, r * 2.0 + 0.03)
+	draw_line(a, b, steel, r * 2.0)
+	draw_line(a + n * r * 0.45, b + n * r * 0.45, steel.lightened(0.4), r * 0.5)
+	draw_line(a - n * r * 0.55, b - n * r * 0.55, steel.darkened(0.35), r * 0.45)
+	# the seam: a dark line along the tube at its turned height, seen only on the near half of the turn
+	var c := cos(ph)
+	if c > 0.0:
+		var off := n * r * 0.85 * sin(ph)
+		draw_line(a + off + u * 0.03, b + off - u * 0.03, Color(INK, 0.35 + 0.45 * c), 0.012)
+	# a balance weight a third of the way along, rolling round with it
+	var c2 := cos(ph + 2.1)
+	if c2 > -0.2:
+		var wc := a + u * L * 0.36 + n * r * 0.9 * sin(ph + 2.1)
+		draw_line(wc - u * 0.035, wc + u * 0.035, Color(steel.darkened(0.45), clampf(c2 + 0.4, 0.0, 1.0)), 0.026)
+	for e: Vector2 in [a + u * 0.02, b - u * 0.02]:   # weld rings
+		draw_line(e - n * (r + 0.01), e + n * (r + 0.01), INK, 0.022)
+		draw_line(e - n * r, e + n * r, steel.darkened(0.15), 0.012)
+	if slip and L > 0.3:
+		var s0 := a + u * 0.02
+		var s1 := a + u * minf(0.22, L * 0.4)
+		draw_line(s0, s1, INK, r * 2.0 + 0.05)
+		draw_line(s0, s1, steel.darkened(0.1), r * 2.0 + 0.02)
+		var k := 0.0
+		var sp := fmod(ph * 0.012, 0.03)   # the splines slide by as it turns
+		while k < s0.distance_to(s1) - 0.01:
+			var q := s0 + u * (k + sp)
+			draw_line(q - n * (r + 0.008), q + n * (r + 0.008), steel.darkened(0.4), 0.007)
+			k += 0.03
 
-func _box(p: Vector2, h: float, col: Color) -> void:
-	draw_rect(Rect2(p - Vector2(h, h), Vector2(h, h) * 2.0), INK)
-	draw_rect(Rect2(p - Vector2(h, h) * 0.8, Vector2(h, h) * 1.6), col)
-	draw_line(p - Vector2(h * 0.8, h * 0.2), p + Vector2(h * 0.8, -h * 0.2), col.lightened(0.25), 0.02)
+## a U-joint where the shaft bends: a yoke on each shaft (a collar and two ears either side of the spider), the
+## spider's cross between them; the ears swing in and out of view as the joint turns (the second yoke a quarter turn
+## behind the first)
+func _ujoint(p: Vector2, u_in: Vector2, u_out: Vector2, ph: float, steel: Color) -> void:
+	for side in [[-u_in, 0.0], [u_out, PI * 0.5]]:
+		var u: Vector2 = side[0]
+		var n := Vector2(-u.y, u.x)
+		var reach: float = 0.05 * absf(cos(ph + float(side[1])))
+		var collar := p + u * 0.065
+		draw_line(collar - n * 0.04, collar + n * 0.04, INK, 0.05)
+		draw_line(collar - n * 0.032, collar + n * 0.032, steel.darkened(0.1), 0.035)
+		for sgn: float in [-1.0, 1.0]:
+			var ear := p + n * sgn * maxf(reach, 0.012)
+			draw_line(collar + n * sgn * 0.03, ear, INK, 0.03)
+			draw_line(collar + n * sgn * 0.03, ear, steel, 0.016)
+			draw_circle(ear, 0.017, INK)
+			draw_circle(ear, 0.011, steel.lightened(0.2))
+	draw_circle(p, 0.024, INK)
+	draw_circle(p, 0.016, steel.darkened(0.2))
+
+## a flange turning on its shaft: a disc with bolt heads going round
+func _flange(p: Vector2, u: Vector2, ph: float, steel: Color, r := 0.055) -> void:
+	var n := Vector2(-u.y, u.x)
+	draw_line(p - n * r, p + n * r, INK, 0.05)
+	draw_line(p - n * (r - 0.008), p + n * (r - 0.008), steel, 0.032)
+	for k in 3:
+		var a := ph + float(k) * TAU / 3.0
+		if cos(a) > 0.0:   # the bolts on the near face
+			draw_circle(p + n * r * 0.7 * sin(a), 0.01, INK)
+
+## the gearbox on the engine's back: a ribbed bell housing tapering to the tailshaft, and the output flange turning
+func _gearbox(p: Vector2, u: Vector2, ph: float, live: bool) -> void:
+	var n := Vector2(-u.y, u.x)
+	var cast := Color("5b6063") if live else Color("5a4a40")
+	var bell := PackedVector2Array([p - n * 0.16, p + n * 0.16, p + u * 0.2 + n * 0.09, p + u * 0.34 + n * 0.05,
+		p + u * 0.34 - n * 0.05, p + u * 0.2 - n * 0.09])
+	draw_colored_polygon(bell, INK)
+	var inner := PackedVector2Array()
+	var c := (p + u * 0.17)
+	for q in bell:
+		inner.append(c + (q - c) * 0.84)
+	draw_colored_polygon(inner, cast)
+	for t: float in [0.07, 0.13, 0.19]:   # cast ribs
+		var w := 0.15 - t * 0.35
+		draw_line(p + u * t - n * w, p + u * t + n * w, cast.darkened(0.3), 0.012)
+	draw_line(p + u * 0.04 + n * 0.1, p + u * 0.24 + n * 0.06, cast.lightened(0.3), 0.012)
+	_flange(p + u * 0.37, u, ph, cast.lightened(0.15))
+
+## a transfer case where a run branches: a chain case standing across the shaft (input on top, output below), the
+## branch's output flange turning
+func _tcase(p: Vector2, u: Vector2, ph: float, live: bool) -> void:
+	var n := Vector2(-u.y, u.x)
+	if n.y < 0.0:
+		n = -n
+	var cast := Color("50565a") if live else Color("574538")
+	var top := p + n * 0.07
+	var bot := p - n * 0.07
+	draw_line(top, bot, INK, 0.25)
+	draw_circle(top, 0.125, INK)
+	draw_circle(bot, 0.125, INK)
+	draw_line(top, bot, cast, 0.2)
+	draw_circle(top, 0.1, cast)
+	draw_circle(bot, 0.1, cast)
+	draw_arc(top, 0.06, PI * 0.9, PI * 1.9, 10, cast.lightened(0.3), 0.012)
+	for q: Vector2 in [top, bot]:   # case bolts
+		for k in 4:
+			draw_circle(q + Vector2.from_angle(float(k) * TAU / 4.0 + 0.4) * 0.085, 0.009, INK)
+	_flange(p + u * 0.12, u, ph, cast.lightened(0.15))
+
+## the diff at the hub: the pumpkin with its ribbed cover and bolt ring, its pinion snout reaching up the shaft, and
+## the pinion's flange turning where the shaft comes in
+func _diff(hub: Vector2, u: Vector2, ph: float, live: bool) -> void:
+	var n := Vector2(-u.y, u.x)
+	var cast := Color("4a4f52") if live else Color("524236")
+	var snout := PackedVector2Array([hub + n * 0.07, hub + u * 0.17 + n * 0.035, hub + u * 0.17 - n * 0.035, hub - n * 0.07])
+	draw_colored_polygon(snout, INK)
+	var sn2 := PackedVector2Array([hub + n * 0.055, hub + u * 0.155 + n * 0.022, hub + u * 0.155 - n * 0.022, hub - n * 0.055])
+	draw_colored_polygon(sn2, cast)
+	draw_circle(hub, 0.13, INK)
+	draw_circle(hub, 0.112, cast)
+	draw_circle(hub, 0.082, cast.lightened(0.12))
+	for k in 8:   # the cover's bolt ring
+		draw_circle(hub + Vector2.from_angle(float(k) * TAU / 8.0) * 0.095, 0.008, INK)
+	draw_arc(hub, 0.05, PI * 0.6, PI * 1.4, 8, cast.lightened(0.35), 0.012)
+	_flange(hub + u * 0.185, u, ph, cast.lightened(0.15), 0.045)

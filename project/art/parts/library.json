@@ -5069,6 +5069,7 @@
    ],
    "stats": {
     "seat": true,
+    "seat_wheel": true,
     "seat_pose": "recline",
     "seat_offset": [
      0,
@@ -5091,6 +5092,7 @@
    ],
    "stats": {
     "seat": true,
+    "seat_wheel": true,
     "seat_pose": "recline",
     "seat_offset": [
      0,

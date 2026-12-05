@@ -4,9 +4,11 @@ extends SceneTree
 var main: Node
 var f := 0
 var out := "/tmp/tubes"
+var zm := 1.8
 func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.substr(6)
+		if a.begins_with("--zoom="): zm = float(a.substr(7))
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 func _process(_d: float) -> bool:
@@ -19,7 +21,8 @@ func _process(_d: float) -> bool:
 	if f == 30:
 		main.set_frame_builder(true)
 		main.frame_builder.load_crawler()
-		main.zoom = 1.8
+		main.zoom = minf(zm, 1.8)
+		main.build_zoom_mul = zm / 1.8
 		print("TUBES ", main.frame.tubes.size(), " welds ", main.welds.size(), " parts ", main.parts.size(), " mass ", FrameRig.frame_mass(main.frame))
 	if f == 60:
 		# a run in progress: from the roof's front corner toward the nose
@@ -31,8 +34,8 @@ func _process(_d: float) -> bool:
 			main.mouse_override = Vector2(st.pos) + Vector2(0.4, 1.85).rotated(float(st.angle))
 		elif "--drive" in OS.get_cmdline_user_args():
 			main.frame_builder.tool = "drive"
-			main.frame_builder.drv = [Vector2(-1.15, 0.2), Vector2(-0.4, 0.9)]
-			main.mouse_override = Vector2(st.pos) + Vector2(0.6, 0.9).rotated(float(st.angle))
+			main.frame_builder.drv = [Vector2(1.75, 0.5), Vector2(1.3, -0.15)]
+			main.mouse_override = Vector2(st.pos) + Vector2(-0.4, -0.35).rotated(float(st.angle))
 		elif "--susp" in OS.get_cmdline_user_args():
 			main.frame_builder.tool = "susp"
 			for k in main.welds.size():
@@ -52,6 +55,8 @@ func _process(_d: float) -> bool:
 		main.frame_builder.drv = []
 		main.frame_builder.mount_t = ""
 		main._key_event(KEY_B)
+		main.zoom = zm
+		main.camera.zoom = Vector2(zm, zm)
 		print("held welds ", main._welds_attached().size(), " / ", main.welds.size(), " mode ", main.mode)
 	if f == 110:
 		var ev := InputEventKey.new(); ev.keycode = KEY_D; ev.physical_keycode = KEY_D; ev.pressed = true

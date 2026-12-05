@@ -8038,6 +8038,10 @@ func _pick_driver_seat() -> void:
 				driver_at = sp + Vector2(-0.04, -hh * 0.5 + hh * (0.98 if top else 0.45)) + wsi.offset
 				driver_pose = "sit" if wsi.pose == "upright" else "recline"
 				driver_behind = wsi.behind
+		if ctl.get("seat", false) and ctl.weld:
+			# the seat's own steering wheel: his hands go out to it, not to the middle of the seat
+			var fl: bool = bool(welds[ctl.i].get("flip", false))
+			driver_hand = driver_at + Vector2(-STEER_REACH.x if fl else STEER_REACH.x, STEER_REACH.y)
 
 func _is_driver_seat(p: Dictionary) -> bool:
 	if not player.is_empty() or driver_seat < 0 or driver_seat >= parts.size():

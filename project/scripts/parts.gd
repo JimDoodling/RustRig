@@ -152,7 +152,18 @@ static func controls_of(parts: Array, welds: Array) -> Dictionary:
 	for k in parts.size():
 		if is_controls(String(parts[k].t)):
 			return {"weld": false, "i": k}
+	# a seat whose art has its own steering wheel in it drives the rig too (no second wheel needed)
+	for k in welds.size():
+		if seat_wheel(String(welds[k].t)) and float(welds[k].get("hp_left", 1.0)) > 0.0:
+			return {"weld": true, "i": k, "seat": true}
+	for k in parts.size():
+		if seat_wheel(String(parts[k].t)):
+			return {"weld": false, "i": k, "seat": true}
 	return {}
+
+## a seat with a steering wheel built into its art (the bucket seat and wheel, the roll-bar driver seat)
+static func seat_wheel(t: String) -> bool:
+	return bool(def(t).get("stats", {}).get("seat_wheel", false))
 
 ## a weld part that weighs on the rig and takes hits: every one that is still in the catalog
 static func live_weld(wd: Dictionary) -> bool:

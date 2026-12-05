@@ -134,6 +134,7 @@ func _process(_d: float) -> bool:
 		main.frame_builder.load_crawler()
 		main.dev_free_build = false
 		_check(main.frame.tubes.size() == FrameRig.CRAWLER_TUBES.size() and main.parts.size() == 1, "the rock crawler template builds")
+		_check(main.has_steering() and not main.welds.any(func(w): return Parts.is_controls(String(w.t))), "the driver seat's own steering wheel drives it: no second wheel welded on")
 		# the driveline: the engine drives only while its runs reach every wheel
 		_check(main.tube_drive_ok() and main.rig_can_drive(), "the crawler's engine drives through its driveline")
 		var fb = main.frame_builder
@@ -142,18 +143,18 @@ func _process(_d: float) -> bool:
 		main.econ.cargo["iron_gear"] = 20
 		main.econ.cargo["bolts"] = 20
 		var g0 := int(main.econ.cargo.iron_gear)
-		_click(Vector2(0.0, -0.32), MOUSE_BUTTON_RIGHT)   # the forward run, along the belly
-		_check(main.frame.drive.size() == 1 and not main.tube_drive_ok() and not main.rig_can_drive(), "with the front run off the engine drives nothing")
+		_click(Vector2(-0.5, -0.4), MOUSE_BUTTON_RIGHT)   # the rear run, along the belly
+		_check(main.frame.drive.size() == 1 and not main.tube_drive_ok() and not main.rig_can_drive(), "with the rear run off the engine drives nothing")
 		_check(int(main.econ.cargo.iron_gear) == g0 + 5, "the run's U-joint, diff and transfer case come back (%d gears)" % (int(main.econ.cargo.iron_gear) - g0))
 		var nod := false
 		for e in main._sim_parts():
 			if float(e.get("power", 0.0)) > 0.0: nod = true
 		_check(not nod, "the sim's engine has no power without a full driveline")
-		_click(Vector2(-1.15, -0.3))     # on the rear run: a transfer case
+		_click(Vector2(1.3, -0.15))     # on the front run: a transfer case
 		_check(fb.drv.size() == 1 and fb.drv_branch, "a click on a driveline starts a branch")
-		_click(Vector2(0.5, -0.35))      # a bend
-		_click(Vector2(1.95, -0.6))      # the front wheel
-		_check(main.frame.drive.size() == 2 and main.tube_drive_ok() and main.rig_can_drive(), "drawn to the front wheel, the engine drives again")
+		_click(Vector2(0.2, -0.3))      # a bend
+		_click(Vector2(-1.95, -0.6))      # the rear wheel
+		_check(main.frame.drive.size() == 2 and main.tube_drive_ok() and main.rig_can_drive(), "drawn to the rear wheel, the engine drives again")
 		var fsim := false
 		for e in main._sim_parts():
 			if float(e.get("wheel_r", 0.0)) > 0.0 and not e.get("nodrive", true): fsim = true
@@ -164,19 +165,19 @@ func _process(_d: float) -> bool:
 		fb.mount_t = "light_bar_s"
 		fb.mount_a = 30.0
 		var n1: int = main.welds.size()
-		_click(Vector2(0.3, 1.85))   # on the roof tube
+		_click(Vector2(0.8, 1.45))   # on the roof tube
 		_check(main.welds.size() == n1 + 1 and absf(float(main.welds[-1].a) - 30.0) < 0.01, "a light bar mounts on the roof at 30 degrees, off any grid")
 		_click(Vector2(0.3, 4.5))
 		_check(main.welds.size() == n1 + 1, "nothing mounts out in the open")
-		_click(Vector2(-1.15, 0.45), MOUSE_BUTTON_RIGHT)
+		_click(Vector2(1.75, 0.55), MOUSE_BUTTON_RIGHT)
 		_check(FrameRig.engines_in(main.welds).is_empty() and main.frame.drive.is_empty(), "taking the engine off takes its driveline with it")
 		fb.mount_t = "eng_sbv8_57"
 		fb.mount_a = 0.0
-		_click(Vector2(-1.15, 0.2))
+		_click(Vector2(1.75, 0.5))
 		_check(FrameRig.engines_in(main.welds).size() == 1 and not main.tube_drive_ok(), "a new engine goes on, and waits for its driveline")
 		fb.tool = "drive"
-		_click(Vector2(-1.15, 0.2)); _click(Vector2(-1.15, -0.3)); _click(Vector2(-1.6, -0.6))
-		_click(Vector2(-1.15, -0.3)); _click(Vector2(0.95, -0.32)); _click(Vector2(1.95, -0.6))
+		_click(Vector2(1.75, 0.5)); _click(Vector2(1.3, -0.15)); _click(Vector2(2.1, -0.6))
+		_click(Vector2(1.3, -0.15)); _click(Vector2(0.2, -0.3)); _click(Vector2(-1.95, -0.6))
 		_check(main.tube_drive_ok(), "its driveline drawn back to both wheels, it drives")
 		main.dev_free_build = false
 		main._key_event(KEY_B)
