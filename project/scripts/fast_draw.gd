@@ -28,9 +28,6 @@ static func _circle_mesh() -> ArrayMesh:
 
 ## a filled circle, as draw_circle(c, r, col)
 static func circle(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
-	if OS.get_environment("FD_OFF") != "":
-		ci.draw_circle(c, r, col)
-		return
 	ci.draw_mesh(_circle_mesh(), null, Transform2D(0.0, Vector2(r, r), 0.0, c), col)
 
 ## a thick polyline, as draw_polyline(pts, col, width): the same triangle strip Godot builds (mitred joints, clamped
