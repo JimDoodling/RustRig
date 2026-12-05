@@ -151,6 +151,9 @@ func _act(action: String, dir: int) -> void:
 			screen = "settings"
 		"keys":
 			screen = "keys"
+		"panels_reset":
+			PanelGrip.reset_all()   # every moved or resized panel back to its own place and size
+			main.hud.toast("Panels back in their places")
 		"keys_reset":
 			main.keys.reset()
 			main.keys.save_file()
@@ -282,8 +285,9 @@ func _draw() -> void:
 				draw_string(font, Vector2(r.position.x + 30, y + 25), GameSettings.DEFS[k].label, HORIZONTAL_ALIGNMENT_LEFT, 220, 15, TEXT)
 				_button(Rect2(r.end.x - 30 - 220, y, 220, BH), "<   %s   >" % main.settings.option_text(k), "set:" + k)
 				y += BH + 10
-			_button(Rect2(cx - 190, y + 10, 180, BH), "Controls", "keys")
-			_button(Rect2(cx + 10, y + 10, 180, BH), "Back", "back")
+			_button(Rect2(cx - 245, y + 10, 160, BH), "Controls", "keys")
+			_button(Rect2(cx - 80, y + 10, 160, BH), "Reset panels", "panels_reset")
+			_button(Rect2(cx + 85, y + 10, 160, BH), "Back", "back")
 			draw_string(font, Vector2(r.position.x, r.end.y - 14), "Click to change (right click goes back one) · saved automatically · Esc returns", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 12, DIM)
 		"keys":
 			# every action: its key and its pad control, each rebindable; then the pad's settings

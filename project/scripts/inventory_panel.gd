@@ -40,16 +40,19 @@ func open() -> void:
 	_layout()
 	visible = true
 	queue_redraw()
+	PanelGrip.bring_to_front(self)
 
 func close() -> void:
 	_return_hand()
 	visible = false
 
+var grip := PanelGrip.new("cargo_grid", "zoom")   # drag an empty spot to move, the corner to scale it
+
 func _layout() -> void:
 	var vs: Vector2 = get_viewport_rect().size
 	var rows: int = maxi(5, int(ceil(float(slots.size()) / COLS)))
-	size = Vector2(COLS * (TILE + GAP) + GAP + 24.0, rows * (TILE + GAP) + 150.0)
-	position = (vs - size) * 0.5
+	var sz := Vector2(COLS * (TILE + GAP) + GAP + 24.0, rows * (TILE + GAP) + 150.0)
+	grip.place(self, ((vs - sz) * 0.5).floor(), sz)
 
 ## the grid's stacks against the cargo: what the cargo holds, the grid shows; counts that grew go onto stacks of the
 ## same item (then empty slots), counts that shrank come off the last stacks; the order otherwise stays put
@@ -110,6 +113,7 @@ func sync() -> void:
 func _process(_dt: float) -> void:
 	if visible:
 		sync()
+		_layout()
 		queue_redraw()
 
 func _slot_rect(i: int) -> Rect2:
@@ -130,6 +134,8 @@ func _slot_at(p: Vector2) -> int:
 	return -1
 
 func _gui_input(event: InputEvent) -> void:
+	if grip.drag_input(self, event):
+		return
 	if event is InputEventMouseMotion:
 		var h: int = _slot_at(event.position)
 		if h != _hover:
@@ -141,6 +147,8 @@ func _gui_input(event: InputEvent) -> void:
 			_dump_hand()
 		else:
 			var i: int = _slot_at(event.position)
+			if i < 0 and event.button_index == MOUSE_BUTTON_LEFT:
+				grip.start_move(self, event)
 			if i >= 0:
 				if event.button_index == MOUSE_BUTTON_LEFT:
 					if event.shift_pressed:
@@ -261,6 +269,7 @@ func _draw() -> void:
 	draw_rect(dr, Color("ff8060"), false, 1.0)
 	draw_string(font, dr.position + Vector2(14, 26), "DUMP", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("ffb0a0"))
 	draw_string(font, dr.position + Vector2(14, 46), "drop a stack here", HORIZONTAL_ALIGNMENT_LEFT, dr.size.x - 18, 11, DIM)
+	PanelGrip.draw_corner(self, size)
 	if not hand.is_empty():
 		var mp: Vector2 = get_local_mouse_position()
 		_tile(Rect2(mp - Vector2(TILE * 0.5, TILE * 0.5), Vector2(TILE, TILE)), String(hand.id), int(hand.n), 0.9)

@@ -8,6 +8,7 @@ const H := 112.0
 var main = null
 var _k := -1
 var _btns: Array = []   # [Rect2, route]
+var grip := PanelGrip.new("fork_card", "zoom")   # drag an empty spot to move, the corner to scale it
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -18,17 +19,23 @@ func _process(_dt: float) -> void:
 	_k = main.road_map.fork_ahead() if main != null and main.get("road_map") != null else -1
 	visible = _k >= 0 and not main.road_map.visible and not (main.esc_menu != null and main.esc_menu.visible)
 	if visible:
-		position = Vector2((get_viewport_rect().size.x - W) * 0.5, 250.0)
+		grip.place(self, Vector2(floorf((get_viewport_rect().size.x - W) * 0.5), 250.0), Vector2(W, H))
 		queue_redraw()
 
 func mouse_over() -> bool:
 	return visible and get_global_rect().has_point(get_global_mouse_position())
 
 func _gui_input(event: InputEvent) -> void:
+	if grip.drag_input(self, event):
+		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var hit := false
 		for b in _btns:
 			if b[0].has_point(event.position):
 				main.road_map.take_fork(_k, b[1])
+				hit = true
+		if not hit:
+			grip.start_move(self, event)
 		accept_event()
 
 func _draw() -> void:
@@ -48,3 +55,4 @@ func _draw() -> void:
 		draw_multiline_string(font, r.position + Vector2(10, 37), RoadMap.ROUTES[route][1], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20, 11, 2, RoadMap.DIM)
 		_btns.append([r, route])
 		i += 1
+	PanelGrip.draw_corner(self, size)

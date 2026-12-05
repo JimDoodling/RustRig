@@ -26,6 +26,7 @@ func open(t: Dictionary) -> void:
 	visible = true
 	_layout()
 	queue_redraw()
+	PanelGrip.bring_to_front(self)
 
 func close() -> void:
 	visible = false
@@ -34,10 +35,12 @@ func close() -> void:
 func mouse_over() -> bool:
 	return visible and get_global_rect().has_point(get_global_mouse_position())
 
+var grip := PanelGrip.new("trade", "size", Vector2(640, 320))   # drag an empty spot to move, the corner to resize
+
 func _layout() -> void:
 	var vs: Vector2 = get_viewport_rect().size
-	size = Vector2(minf(980.0, vs.x - 60.0), minf(520.0, vs.y - 120.0))
-	position = (vs - size) * 0.5
+	var sz := grip.size_for(self, Vector2(minf(980.0, vs.x - 60.0), minf(520.0, vs.y - 120.0)))
+	grip.place(self, ((vs - sz) * 0.5).floor(), sz)
 
 func _process(_dt: float) -> void:
 	if not visible or main == null:
@@ -47,9 +50,12 @@ func _process(_dt: float) -> void:
 	if st.is_empty() or gone:
 		close()   # drove off
 		return
+	_layout()
 	queue_redraw()
 
 func _gui_input(event: InputEvent) -> void:
+	if grip.drag_input(self, event):
+		return
 	if event is InputEventMouseButton and event.pressed:
 		match event.button_index:
 			MOUSE_BUTTON_WHEEL_UP:
@@ -57,10 +63,14 @@ func _gui_input(event: InputEvent) -> void:
 			MOUSE_BUTTON_WHEEL_DOWN:
 				scroll_sell += 1
 			MOUSE_BUTTON_LEFT:
+				var hit := false
 				for b in _btns:
 					if b[0].has_point(event.position):
 						_act(b[1], b[2])
+						hit = true
 						break
+				if not hit:
+					grip.start_move(self, event)
 		accept_event()
 	elif event is InputEventKey and event.pressed and (event.keycode == KEY_ESCAPE or event.keycode == KEY_N):
 		close()
@@ -183,3 +193,4 @@ func _draw() -> void:
 		draw_string(font, Vector2(x1, y + 20), "%s  x%d" % [d.name, int(e[1])], HORIZONTAL_ALIGNMENT_LEFT, half - 140, 14, TEXT)
 		_button(Rect2(x1 + half - 128, y + 2, 124, ROW - 4), "Sell  %d" % Trade.sell_price_at(e[0], tr), "sell", e[0])
 		y += ROW
+	PanelGrip.draw_corner(self, size)
