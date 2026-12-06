@@ -56,6 +56,13 @@ func update(focus_x: float, budget: int = 1) -> void:
 				return
 
 
+## Lay every loaded chunk again from the source, as it is now. Ruts and holes are gone with the old ground.
+func relay() -> void:
+	for chunk: int in _loaded:
+		var columns := _source.chunk_columns(chunk)
+		_sim.set_ground_chunk(chunk, columns["tops"], columns["materials"], columns["thicknesses"])
+
+
 ## Everything within reach, at once. For the first frame and for tests.
 func load_all_around(focus_x: float) -> void:
 	update(focus_x, 1 << 20)

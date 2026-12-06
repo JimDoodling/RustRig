@@ -3,7 +3,7 @@ extends SceneTree
 ## route on the map (and drives it, with --drive).
 ## xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-driver opengl3 --path rebuild/game -s tests/_shot.gd -- --out=/tmp/shot.png
 ##   [--route=lon,lat,lon,lat,...] [--drive] [--km=120] [--look=lon,lat,zoom]      the map, or a drive along a route from km
-##   [--at=120] [--go=0.6] [--seconds=3] [--view=10] [--low] [--numbers] [--tuning] [--nohelp]      the drive
+##   [--at=120] [--go=0.6] [--seconds=3] [--view=10] [--low] [--numbers] [--tuning] [--nohelp] [--shape=bumps,spacing,humps]      the drive
 
 var _args := {}
 var _main: Node
@@ -53,6 +53,12 @@ func _process(_delta: float) -> bool:
 				driving.tuning.visible = true
 			if _args.has("nohelp"):
 				driving.help.visible = false
+			if _args.has("shape"):  # retune the lie of every soil, as the tuning panel's last three sliders do
+				var shape: PackedStringArray = _args["shape"].split(",")
+				for soil in _main.soils.ids.size():
+					for k in SoilTable.SHAPE.size():
+						_main.soils.set_value(soil, SoilTable.SHAPE[k], float(shape[k]))
+				driving.relay_ground()
 	if _frames > 30 and _args.has("go"):
 		Input.action_press("go", float(_args["go"]))
 	if _frames > 30 and _args.has("back"):

@@ -65,6 +65,7 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	driver.notice.connect(dash.flash)
 	tuning.setup(soils, tuning_path)
 	tuning.visible = false
+	tuning.ground_shape_changed.connect(relay_ground)
 	soils.changed.connect(_soils_changed)
 	driver.reset_requested.connect(func() -> void: place_rig_at(position_x()))
 	_arrived = x >= ground.end_x
@@ -131,6 +132,12 @@ func _exit_tree() -> void:
 
 func _soils_changed() -> void:
 	sim.set_soils(soils.physics_rows())
+
+
+## Lay the ground again from its source, whose shape has been retuned, and set the rig down where it was.
+func relay_ground() -> void:
+	stream.relay()
+	place_rig_at(position_x())
 
 
 ## Stand the rig upright on the ground at x, stopped. Used for "get me unstuck" and by tests.

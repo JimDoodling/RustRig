@@ -1,10 +1,13 @@
 class_name TerrainDetail
 extends RefCounted
 ## The small shapes of the ground that no map shows: bumps, rock ledges and washouts. Each is a term with
-## its own size; the same x always gives the same ground.
+## its own size; the same x always gives the same ground. A shape shorter than BUMP_LIMIT is a bump (ripples,
+## corrugations, stones); anything longer is a hump (rolls, dunes, ledges, washouts). The two can be made
+## taller or flatter separately, and the bumps closer or further apart.
 
 enum { ROLL, LEDGES, GULLIES }
 const KINDS := { "roll": ROLL, "ledges": LEDGES, "gullies": GULLIES }
+const BUMP_LIMIT := 5.0  # metres
 
 var _terms: Array[Dictionary] = []
 var _seed := 0
@@ -24,22 +27,26 @@ func _init(terms: Array, seed: int) -> void:
 		_terms.append(row)
 
 
-## Metres above or below the smooth ground at x.
-func height(x: float) -> float:
+## Metres above or below the smooth ground at x. bumps and humps multiply the heights of the small and the
+## large shapes; bump_spacing multiplies the length of the small ones.
+func height(x: float, bumps: float = 1.0, bump_spacing: float = 1.0, humps: float = 1.0) -> float:
 	var y := 0.0
 	for i in _terms.size():
 		var term := _terms[i]
 		var seed := _seed + i * 7919
 		match term["kind"]:
 			ROLL:
-				y += term["height"] * (noise(x / term["length"], seed) - 0.5)
+				if term["length"] < BUMP_LIMIT:
+					y += bumps * term["height"] * (noise(x / (term["length"] * bump_spacing), seed) - 0.5)
+				else:
+					y += humps * term["height"] * (noise(x / term["length"], seed) - 0.5)
 			LEDGES:
 				# a smooth rise cut into flat treads with short steep risers between them
 				var steps: float = term["steps"]
 				var level := noise(x / term["length"], seed) * steps
 				var tread := floorf(level)
 				var riser: float = term["riser"]
-				y += term["height"] * ((tread + smoothstep(0.5 - riser, 0.5 + riser, level - tread)) / steps - 0.5)
+				y += humps * term["height"] * ((tread + smoothstep(0.5 - riser, 0.5 + riser, level - tread)) / steps - 0.5)
 			GULLIES:
 				var every: float = term["every"]
 				var cell := floori(x / every)
@@ -47,7 +54,7 @@ func height(x: float) -> float:
 					var centre: float = (cell + 0.2 + 0.6 * _hash(cell * 2 + 1 + seed)) * every
 					var across: float = absf(x - centre) / (0.5 * term["width"])
 					if across < 1.0:
-						y -= term["depth"] * (0.5 + 0.5 * cos(across * PI))
+						y -= humps * term["depth"] * (0.5 + 0.5 * cos(across * PI))
 	return y
 
 

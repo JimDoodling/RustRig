@@ -1,12 +1,19 @@
 class_name SoilTable
 extends RefCounted
 ## The ground materials. data/soils.json holds each soil's measured values; a tuning file can change any of
-## them without touching the measurements. This class hands the physics the result in SI units and the
-## ground shader each soil's look. A soil's place in the list is the number the physics and the shader know it by.
+## them without touching the measurements, and can make the small shapes of ground with this soil on top
+## rougher or smoother. This class hands the physics the result in SI units and the ground shader each
+## soil's look. A soil's place in the list is the number the physics and the shader know it by.
 
 signal changed
 
 const FIRMNESS := "firmness"  # not a measurement: a multiplier on the soil's two bearing-strength values
+## The shape of ground that has this soil on top (see TerrainDetail). Not measurements either: multipliers
+## on what the track or the route's rules lay down.
+const BUMPS := "bumps"                # how tall the small shapes are
+const BUMP_SPACING := "bump_spacing"  # how long the small shapes are
+const HUMPS := "humps"                # how tall the large shapes are
+const SHAPE: Array[String] = [BUMPS, BUMP_SPACING, HUMPS]
 
 var ids: PackedStringArray = []
 var names: PackedStringArray = []
@@ -41,7 +48,7 @@ func is_rock(soil: int) -> bool:
 
 
 func book_value(soil: int, key: String) -> float:
-	return 1.0 if key == FIRMNESS else float(_book[soil].get(key, 0.0))
+	return 1.0 if key == FIRMNESS or key in SHAPE else float(_book[soil].get(key, 0.0))
 
 
 func value(soil: int, key: String) -> float:
@@ -59,6 +66,11 @@ func set_value(soil: int, key: String, to: float) -> void:
 func reset(soil: int) -> void:
 	_tuned[soil].clear()
 	changed.emit()
+
+
+## Small shapes of the ground at x where this soil is on top, from the shapes its track or route lays down.
+func shaped(soil: int, detail: TerrainDetail, x: float) -> float:
+	return detail.height(x, value(soil, BUMPS), value(soil, BUMP_SPACING), value(soil, HUMPS))
 
 
 ## Lay a tuning file's values over the book. A missing file is not an error: there is just no tuning.

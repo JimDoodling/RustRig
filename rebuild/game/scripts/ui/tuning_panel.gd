@@ -1,16 +1,19 @@
 class_name TuningPanel
 extends PanelContainer
-## Sliders for how each surface behaves, changed while driving. Every slider starts at the soil's measured
-## value and shows it, so it is always clear what has been moved and by how much. Save writes the
-## differences to a tuning file.
+## Sliders for how each surface behaves and how rough it lies, changed while driving. Every slider starts at
+## the soil's measured value and shows it, so it is always clear what has been moved and by how much. Save
+## writes the differences to a tuning file.
 
 signal saved(path: String)
+## The shape of the ground was retuned and the slider let go: the ground must be laid again to show it.
+signal ground_shape_changed
 
 const INK := Color(0.93, 0.9, 0.84)
 const DIM := Color(0.93, 0.9, 0.84, 0.55)
 const AMBER := Color(1.0, 0.72, 0.2)
 
-## key: the value's name in soils.json.  rock: whether solid rock has it too.
+## key: the value's name in soils.json.  rock: whether solid rock has it too.  shape: it changes the lie of
+## the ground, not how the soil behaves.
 const SLIDERS: Array[Dictionary] = [
 	{ "key": "firmness", "label": "Firmness", "hint": "how well it holds a tyre up", "min": 0.2, "max": 5.0, "step": 0.05, "unit": "x", "rock": false },
 	{ "key": "friction_angle_deg", "label": "Grip from weight", "hint": "more load, more grip", "min": 0.0, "max": 45.0, "step": 0.5, "unit": " deg", "rock": false },
@@ -19,6 +22,9 @@ const SLIDERS: Array[Dictionary] = [
 	{ "key": "tread_fill", "label": "Digging", "hint": "how fast a spinning tyre digs itself in", "min": 0.0, "max": 1.0, "step": 0.01, "unit": "", "rock": false },
 	{ "key": "shear_modulus_mm", "label": "Give before it grips", "hint": "wheelspin needed to get full grip", "min": 2.0, "max": 60.0, "step": 0.5, "unit": " mm", "rock": false },
 	{ "key": "repose_deg", "label": "How steep it stands", "hint": "banks steeper than this slump", "min": 10.0, "max": 85.0, "step": 1.0, "unit": " deg", "rock": false },
+	{ "key": SoilTable.BUMPS, "label": "Bumps", "hint": "how tall the ripples and stones are", "min": 0.0, "max": 5.0, "step": 0.05, "unit": "x", "rock": true, "shape": true },
+	{ "key": SoilTable.BUMP_SPACING, "label": "Bump spacing", "hint": "how far apart they lie", "min": 0.25, "max": 4.0, "step": 0.05, "unit": "x", "rock": true, "shape": true },
+	{ "key": SoilTable.HUMPS, "label": "Humps", "hint": "rolls, dunes, ledges and washouts on a route", "min": 0.0, "max": 3.0, "step": 0.05, "unit": "x", "rock": true, "shape": true },
 ]
 
 var _soils: SoilTable
@@ -76,6 +82,8 @@ func setup(soils: SoilTable, tuning_path: String) -> void:
 		slider.focus_mode = Control.FOCUS_NONE  # the arrow keys are for driving
 		slider.custom_minimum_size = Vector2(430.0, 20.0)
 		slider.value_changed.connect(_moved.bind(_rows.size()))
+		if spec.get("shape", false):
+			slider.drag_ended.connect(_shape_let_go)
 		box.add_child(slider)
 		column.add_child(box)
 		_rows.append({ "spec": spec, "box": box, "slider": slider, "value": value })
@@ -86,8 +94,11 @@ func setup(soils: SoilTable, tuning_path: String) -> void:
 	reset.text = "Back to measured values"
 	reset.focus_mode = Control.FOCUS_NONE
 	reset.pressed.connect(func() -> void:
+		var shaped := SoilTable.SHAPE.any(func(key: String) -> bool: return _soils.value(_soil, key) != 1.0)
 		_soils.reset(_soil)
-		_pick(_soil, false))
+		_pick(_soil, false)
+		if shaped:
+			ground_shape_changed.emit())
 	buttons.add_child(reset)
 	var save := Button.new()
 	save.text = "Save tuning"
@@ -131,6 +142,11 @@ func _moved(to: float, index: int) -> void:
 	_status.text = "Not saved yet"
 
 
+func _shape_let_go(moved: bool) -> void:
+	if moved:
+		ground_shape_changed.emit()
+
+
 func _label(row: Dictionary) -> void:
 	var spec: Dictionary = row["spec"]
 	var now := _soils.value(_soil, spec["key"])
@@ -140,7 +156,7 @@ func _label(row: Dictionary) -> void:
 		label.text = "%s%s" % [_number(now), spec["unit"]]
 		label.add_theme_color_override("font_color", INK)
 	else:
-		label.text = "%s%s  (measured %s)" % [_number(now), spec["unit"], _number(book)]
+		label.text = "%s%s  (%s %s)" % [_number(now), spec["unit"], "as laid" if spec.get("shape", false) else "measured", _number(book)]
 		label.add_theme_color_override("font_color", AMBER)
 
 

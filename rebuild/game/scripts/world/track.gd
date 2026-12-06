@@ -30,6 +30,9 @@ static func load_file(path: String, soils: SoilTable) -> Track:
 	for section: Dictionary in data["sections"]:
 		section["from"] = from
 		from = section.get("to", INF)
+		section["top_soil"] = soils.index_of(section["layers"][0]["soil"])
+		if section.has("roughness"):
+			section["detail"] = TerrainDetail.new([{ "kind": "roll", "height": section["roughness"]["height"], "length": section["roughness"]["length"] }], 0)
 		track._sections.append(section)
 	for pool: Dictionary in data.get("water", []):
 		track.water.append(pool)
@@ -45,11 +48,10 @@ func height(x: float) -> float:
 			var fade := minf(1.0, minf(x - wave["from"], wave["to"] - x) / length)
 			y += wave["height"] * fade * (0.5 - 0.5 * cos((x - wave["from"]) / length * TAU))
 	var section := section_at(x)
-	var rough: Dictionary = section.get("roughness", {})
-	if not rough.is_empty():
+	if section.has("detail"):
 		# fades out toward the section's ends so neighbouring sections meet at the same height
 		var fade := clampf(minf(x - section["from"], section.get("to", INF) - x) / ROUGHNESS_FADE, 0.0, 1.0)
-		y += rough["height"] * fade * (TerrainDetail.noise(x / rough["length"], 0) - 0.5)
+		y += fade * _soils.shaped(section["top_soil"], section["detail"], x)
 	return y
 
 

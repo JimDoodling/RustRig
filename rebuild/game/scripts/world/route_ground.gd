@@ -38,7 +38,7 @@ func _init(survey: RouteSurvey, map: MapData, rules: RouteRules) -> void:
 func height(x: float) -> float:
 	var stretch := _stretches[_stretch_at(x)]
 	var edge := minf(x - stretch["from"], stretch["to"] - x)
-	var y: float = _smooth(x) + stretch["detail"].height(x) * smoothstep(0.0, _rules.blend_m, edge)
+	var y: float = _smooth(x) + _rules.soils.shaped(stretch["rule"]["top_soil"], stretch["detail"], x) * smoothstep(0.0, _rules.blend_m, edge)
 	if stretch["rule"]["ford"]:
 		y -= _rules.ford_depth_m * smoothstep(0.0, _rules.ford_bank_m, edge)
 	return y

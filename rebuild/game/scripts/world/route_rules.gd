@@ -9,12 +9,14 @@ var blend_m := 6.0             # two surfaces meet over this distance
 var ford_depth_m := 0.5        # how far a water crossing's bed lies below its banks
 var ford_bank_m := 8.0         # run of each bank down to the bed
 var shortest_stretch_m := 30.0 # a shorter sliver of a surface is taken into its neighbour
+var soils: SoilTable
 var soil_order := PackedInt32Array()  # soil numbers, top of the ground first
 var surfaces: Array[Dictionary] = []  # { id, name, drivable, ford, thickness (per soil in soil_order), top_soil, detail }
 
 
 static func load_file(path: String, soils: SoilTable) -> RouteRules:
 	var rules := RouteRules.new()
+	rules.soils = soils
 	var data: Variant = JsonFile.read(path)
 	if data == null:
 		return rules

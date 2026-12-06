@@ -22,6 +22,7 @@ func _init() -> void:
 	_routes_measure_true()
 	_same_route_same_ground()
 	_ground_has_no_breaks()
+	_roughness_can_be_tuned()
 	_the_sea_stops_a_route()
 	_a_trip_saves_and_comes_back()
 	_the_buggy_drives_a_route()
@@ -114,6 +115,49 @@ func _ground_has_no_breaks() -> void:
 		shallowest = minf(shallowest, depth)
 	_check(ground.water.size() > 0 and shallowest >= RouteGround.LEAST_WATER and deepest < _rules.ford_depth_m + 0.1,
 			"the %d water crossings can be waded: %.2f to %.2f m deep at their deepest" % [ground.water.size(), shallowest, deepest])
+
+
+# The first 200 m west out of Alice Springs are red dirt. Its bumps and humps are tuned like its soil.
+func _roughness_can_be_tuned() -> void:
+	var ground := _ground([ALICE, [132.2, -23.9]])
+	var dirt := _soils.index_of("red_dirt")
+	_check(ground.place_name(100.0) == "Red dirt" and ground.place_name(200.0) == "Red dirt", "the route sets out over red dirt")
+	var as_laid := _chatter(ground, 20.0, 200.0)
+	_soils.set_value(dirt, SoilTable.BUMPS, 3.0)
+	var rough := _chatter(ground, 20.0, 200.0)
+	_soils.set_value(dirt, SoilTable.BUMPS, 0.0)
+	var smooth := _chatter(ground, 20.0, 200.0)
+	_check(rough > 2.5 * as_laid and smooth < 0.2 * as_laid, "bumps turned up make the dirt rougher, turned off smoother (chatter %.1f, %.1f, %.1f mm)" % [smooth * 1000.0, as_laid * 1000.0, rough * 1000.0])
+	_soils.set_value(dirt, SoilTable.HUMPS, 0.0)
+	var off_the_map := 0.0
+	for x in range(20, 200):
+		off_the_map = maxf(off_the_map, absf(ground.height(x) - ground._smooth(x)))
+	_check(off_the_map < 1e-6, "with bumps and humps both off the ground is the map's own height")
+	_soils.set_value(dirt, SoilTable.BUMPS, 1.0)
+	_soils.set_value(dirt, SoilTable.BUMP_SPACING, 2.0)
+	var wider := _chatter(ground, 20.0, 200.0)
+	_check(wider < 0.5 * as_laid, "bumps spaced twice as far apart are gentler (chatter %.1f mm)" % (wider * 1000.0))
+	_soils.reset(dirt)
+	_soils.load_tuning("res://data/soil_tuning.json")
+	_check(is_equal_approx(_chatter(ground, 20.0, 200.0), as_laid), "and back at its own values the ground is as it was laid")
+
+	var track := Track.load_file("res://data/tracks/proving_ground.json", _soils)
+	var before := track.height(165.3)
+	_soils.set_value(dirt, SoilTable.BUMPS, 0.0)
+	_check(before != 0.0 and track.height(165.3) == 0.0 and track.height(120.0) != 0.0, "the test track's dirt lies flat with its bumps off, and its sand does not")
+	_soils.set_value(dirt, SoilTable.BUMPS, 1.0)
+
+
+# How sharply the ground changes slope from half metre to half metre, on average, in metres.
+func _chatter(ground: GroundSource, from: float, to: float) -> float:
+	var sum := 0.0
+	var count := 0
+	var x := from
+	while x < to:
+		sum += absf(ground.height(x - 0.5) - 2.0 * ground.height(x) + ground.height(x + 0.5))
+		count += 1
+		x += 0.5
+	return sum / count
 
 
 func _the_sea_stops_a_route() -> void:

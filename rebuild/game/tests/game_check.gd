@@ -46,6 +46,16 @@ func _process(_delta: float) -> bool:
 		Input.action_release("go")
 		var x: float = _main.driving.position_x()
 		_check(x > _set_off_from + 5.0, "the rig drives along the route (%.0f m in %d frames)" % [x - _set_off_from, _frames])
+		# the ground under the rig is retuned from the tuning panel: it is laid again and the rig set down on it
+		var driving: Driving = _main.driving
+		var under: int = driving.sim.rig_readings()["stations"][0]["soil"]
+		_main.soils.set_value(under, SoilTable.BUMPS, 2.5)
+		var off := _off_its_source(driving, x)
+		driving.tuning.ground_shape_changed.emit()
+		var laid := _off_its_source(driving, x)
+		_check(off > 0.002 and laid < 1e-4 and absf(driving.position_x() - x) < 0.5 and absf(driving.sim.rig_readings()["speed"]) < 0.5,
+				"retuning the bumps lays the ground again under the rig (it was up to %.0f mm off the new shape, now %.1f mm)" % [off * 1000.0, laid * 1000.0])
+		_main.soils.set_value(under, SoilTable.BUMPS, 1.0)
 		_main.back_to_map()
 		_check(_main.driving == null and _main.map_layer.visible, "M brings the map back")
 		var kept := Trip.load_saved(SAVE)
@@ -80,6 +90,15 @@ func _process(_delta: float) -> bool:
 		quit(1 if _failed > 0 else 0)
 		return true
 	return false
+
+
+# The most the physics' ground differs from what its source says now, over the 10 m ahead of the rig.
+func _off_its_source(driving: Driving, x: float) -> float:
+	var most := 0.0
+	for k in 40:
+		var at := x + 4.0 + k * 0.25
+		most = maxf(most, absf(driving.sim.ground_height(at) - driving.ground.height(at)))
+	return most
 
 
 # Clear the garage floor and build a rig with the tools, click by click, the way a player would.
