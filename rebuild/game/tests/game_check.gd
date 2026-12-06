@@ -5,11 +5,13 @@ extends SceneTree
 
 const SAVE := "user://game_check_trip.json"
 const RIG_SAVE := "user://game_check_rig.json"
+const PANELS := "user://game_check_panels.json"
 
 var _failed := 0
 var _main: Node
 var _frames := 0
 var _set_off_from := 0.0
+var _panel_was := Rect2()  # where the top map's panel stood before the mouse took hold of it
 
 
 func _initialize() -> void:
@@ -22,6 +24,8 @@ func _process(_delta: float) -> bool:
 	if _frames == 2:
 		_main.save_path = SAVE  # the player's own trip and rig are left alone
 		_main.garage.save_path = RIG_SAVE
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(PANELS))
+		_main.panels = PanelPlaces.load_saved(PANELS)
 		_main.rig.read(JsonFile.read(_main.STARTING_RIG))
 		_main.trip.route.clear()
 		_main.trip.at_km = 0.0
@@ -43,6 +47,8 @@ func _process(_delta: float) -> bool:
 		_check(absf(_set_off_from - 100.0 * _main.rules.game_m_per_real_km) < 0.01, "the drive starts where the trip had got to")
 		_check(_main.driving.backdrop.get_child_count() > 20, "the land beside the route is laid out behind the drive (%d strips)" % _main.driving.backdrop.get_child_count())
 		Input.action_press("go", 0.6)
+	if _frames >= 340 and _frames <= 370:
+		_the_two_maps(_main.driving)
 	if _frames == 400:
 		Input.action_release("go")
 		var x: float = _main.driving.position_x()
@@ -71,6 +77,7 @@ func _process(_delta: float) -> bool:
 		_main.drive_track()
 		_check(_main.driving.ground is Track, "the proving ground still opens")
 		_check(_main.driving.backdrop.get_child_count() == 0, "and has no land behind it, being nowhere on the map")
+		_check(_main.driving.top_map_panel.visible and not _main.driving.mini_map_panel.visible, "it has the top map, and no mini map")
 	if _frames == 430:
 		_main.back_to_map()
 		_check(Trip.load_saved(SAVE).at_km > 100.0, "a spin on the test track leaves the trip alone")
@@ -91,8 +98,13 @@ func _process(_delta: float) -> bool:
 		_check(kept != null and kept.to_data() == _main.rig.to_data(), "the rig is saved as built")
 		_main.drive_route()
 		_check(_main.driving.rig.to_data() == RigCheck.new(_main.rig).held_copy().to_data(), "the built rig is the one that sets off along the route")
+		var again: FloatingPanel = _main.driving.top_map_panel
+		_check(again.size.is_equal_approx(_panel_was.size + Vector2(90.0, 50.0)) and again.position.distance_to(_panel_was.position + Vector2(-200.0, 300.0)) < 1.0
+				and absf(again.solid - 0.55) < 1e-6 and _main.driving.top_map._span < TopMap.STARTS_M and _main.driving.mini_map._km_across < MiniMap.STARTS_KM,
+				"on the next drive the maps are where and how they were left")
 		_main.back_to_map()
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(RIG_SAVE))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(PANELS))
 		print("game_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 		quit(1 if _failed > 0 else 0)
 		return true
@@ -107,6 +119,113 @@ func _land_meets_ground(driving: Driving, x: float) -> float:
 		return INF
 	var route: RouteGround = driving.ground
 	return absf(nearest._heights[reading] - route._smooth(reading * nearest.spacing + nearest.start_x()))
+
+
+# The mini map and the top map on a route drive, and the panels they sit in, worked with the mouse as a
+# player would. Called every frame from 340 to 370: events sent in one frame have landed by the next step.
+func _the_two_maps(driving: Driving) -> void:
+	var panel := driving.top_map_panel
+	var strip := driving.top_map
+	var x := driving.position_x()
+	match _frames:
+		340:
+			var route: RouteGround = driving.ground
+			var place := route.route.place_at(route.km_at(x))
+			var on_map: Vector2 = _main.map.pixel_of(place[0], place[1])
+			_check(driving.mini_map_panel.visible and driving.mini_map._centre.distance_to(on_map) < 0.05,
+					"the mini map keeps the rig in its middle (%.3f of a map pixel off)" % driving.mini_map._centre.distance_to(on_map))
+			var heading := driving.mini_map._heading
+			_check(heading.y > 0.9 and absf(heading.x) < 0.3, "and its arrow points the way the route runs, north from Alice Springs")
+			var reading := roundi(x / strip._step)
+			var held := reading - strip._first
+			_check(held > 0 and held < strip._heights.size() and absf(strip._heights[held] - route.height(reading * strip._step)) < 1e-4
+					and strip._first * strip._step <= x - TopMap.BEHIND * strip._span and (strip._first + strip._heights.size() - 1) * strip._step >= x + (1.0 - TopMap.BEHIND) * strip._span,
+					"the top map holds the ground from %.0f m behind the rig to %.0f m ahead" % [TopMap.BEHIND * strip._span, (1.0 - TopMap.BEHIND) * strip._span])
+			_check(not panel._bar.visible, "a map's bar and grip are out of sight until the mouse is over it")
+			_panel_was = panel.get_rect()
+			_mouse_moves(panel.position + Vector2(40.0, 12.0), Vector2.ZERO, false)
+		342:
+			_check(panel._bar.visible and panel._grip.visible, "and show when it is")
+			_mouse_button(MOUSE_BUTTON_LEFT, panel.position + Vector2(40.0, 12.0), true)
+		344:
+			_mouse_moves(_panel_was.position + Vector2(40.0, 12.0) + Vector2(-200.0, 300.0), Vector2(-200.0, 300.0), true)
+		346:
+			_mouse_button(MOUSE_BUTTON_LEFT, _panel_was.position + Vector2(40.0, 12.0) + Vector2(-200.0, 300.0), false)
+		348:
+			_check(panel.position.distance_to(_panel_was.position + Vector2(-200.0, 300.0)) < 1.0 and panel.size.is_equal_approx(_panel_was.size),
+					"dragging a map's bar moves it (to %.0f, %.0f)" % [panel.position.x, panel.position.y])
+			var kept := PanelPlaces.load_saved(PANELS).of("top_map")
+			_check(not kept.is_empty() and JsonFile.vec(kept["at"]).is_equal_approx(panel.at), "and where it was put is kept")
+			_mouse_moves(panel.position + panel.size - Vector2(6.0, 6.0), Vector2.ZERO, false)
+		350:
+			_mouse_button(MOUSE_BUTTON_LEFT, panel.position + panel.size - Vector2(6.0, 6.0), true)
+		352:
+			_mouse_moves(panel.position + panel.size - Vector2(6.0, 6.0) + Vector2(90.0, 50.0), Vector2(90.0, 50.0), true)
+		354:
+			_mouse_button(MOUSE_BUTTON_LEFT, panel.position + panel.size - Vector2(6.0, 6.0), false)
+		356:
+			_check(panel.size.is_equal_approx(_panel_was.size + Vector2(90.0, 50.0)) and panel.position.distance_to(_panel_was.position + Vector2(-200.0, 300.0)) < 1.0,
+					"dragging its corner resizes it (to %.0f by %.0f)" % [panel.size.x, panel.size.y])
+			_check(strip.size.is_equal_approx(panel.size), "and what it holds fills it")
+			panel.resize_to(Vector2(10.0, 10.0))
+			_check(panel.size.is_equal_approx(panel.smallest), "it cannot be made too small to use")
+			panel.resize_to(Vector2(9000.0, 9000.0))
+			_check(Rect2(Vector2.ZERO, root.get_visible_rect().size).encloses(panel.get_rect()), "or bigger than the screen")
+			panel.resize_to(_panel_was.size + Vector2(90.0, 50.0))
+			_mouse_button(MOUSE_BUTTON_WHEEL_UP, panel.position + panel.size * 0.5, true)
+			_mouse_button(MOUSE_BUTTON_WHEEL_UP, panel.position + panel.size * 0.5, false)
+			var mini := driving.mini_map_panel
+			_mouse_button(MOUSE_BUTTON_WHEEL_UP, mini.position + mini.size * 0.5, true)
+			_mouse_button(MOUSE_BUTTON_WHEEL_UP, mini.position + mini.size * 0.5, false)
+		358:
+			_check(is_equal_approx(strip._span, TopMap.STARTS_M / TopMap.ZOOM_STEP), "rolling the wheel over the top map shows less ground, closer (%.0f m)" % strip._span)
+			_check(is_equal_approx(driving.mini_map._km_across, MiniMap.STARTS_KM / MapView.ZOOM_STEP), "and over the mini map, less land (%.0f km across)" % driving.mini_map._km_across)
+			_check(absf(driving.camera.view_height - 10.0) < 1e-6, "and the drive's own zoom is left alone")
+			panel._slider.value = 0.6
+			panel._slider.drag_ended.emit(true)
+			_check(absf(strip.modulate.a - 0.55) < 1e-6 and absf(float(PanelPlaces.load_saved(PANELS).of("top_map")["solid"]) - 0.55) < 1e-6,
+					"the slider in the bar makes the map see-through, and that is kept")
+			_key(KEY_B)
+			_key(KEY_N)
+		360:
+			_check(not panel.visible and not driving.mini_map_panel.visible and PanelPlaces.load_saved(PANELS).of("mini_map")["shown"] == false, "B and N put the maps away")
+			_key(KEY_B)
+			_key(KEY_N)
+		362:
+			_check(panel.visible and driving.mini_map_panel.visible, "and bring them back")
+
+
+func _mouse_moves(to: Vector2, by: Vector2, held: bool) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = _in_the_window(to)
+	event.global_position = event.position
+	event.relative = _in_the_window(by)
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT if held else 0
+	Input.parse_input_event(event)
+
+
+func _mouse_button(index: MouseButton, at: Vector2, down: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = index
+	event.position = _in_the_window(at)
+	event.global_position = event.position
+	event.pressed = down
+	Input.parse_input_event(event)
+
+
+# A place on the game's screen as the window has it: events come in the window's own pixels, and the test's
+# window is not the size of the screen the game lays itself out for.
+func _in_the_window(on_screen: Vector2) -> Vector2:
+	return root.get_final_transform().basis_xform(on_screen)
+
+
+func _key(code: Key) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = code
+		event.keycode = code
+		event.pressed = down
+		Input.parse_input_event(event)
 
 
 # The most the small shapes the backdrop holds differ from the driven ground's, over the 20 m around x.

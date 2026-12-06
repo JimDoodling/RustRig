@@ -1,0 +1,97 @@
+class_name MiniMap
+extends MapView
+## The map kept small on the drive's screen: north up, the route drawn on it, and the rig always in the
+## middle with an arrow for the way it is heading. Roll the wheel over it to see more land or less.
+
+signal kept_changed  # how much land it shows was changed
+
+const STARTS_KM := 300.0   # of land across it to begin with
+const LEAST_KM := 20.0
+const MOST_KM := 4000.0
+const ARROW := 13.0        # pixels from the arrow's middle to its tip
+const REDRAW_AFTER := 0.3  # pixels the rig moves across it before it is drawn again
+
+var _km_across := STARTS_KM
+var _heading := Vector2.RIGHT  # the way the rig is going: (east, north)
+var _drawn_at := Vector2(INF, INF)
+
+
+## Show a route on the map. Call once, before follow().
+func setup_route(map: MapData, route: Route) -> void:
+	setup(map)
+	var open: Array[bool] = []
+	open.resize(route.legs())
+	show_route(route, open, PackedFloat64Array())
+
+
+## Call every frame with where the rig is: [longitude, latitude, east, north], the last two the way it is going.
+func follow(place: PackedFloat64Array) -> void:
+	_centre = _map.pixel_of(place[0], place[1])
+	_heading = Vector2(place[2], place[3])
+	_set_zoom()
+	if (_centre * _zoom).distance_to(_drawn_at) > REDRAW_AFTER:
+		queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_show_km(_km_across / ZOOM_STEP)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_show_km(_km_across * ZOOM_STEP)
+		else:
+			return
+		accept_event()
+
+
+func _draw() -> void:
+	super._draw()
+	if _map == null or _zoom <= 0.0:
+		return
+	_drawn_at = _centre * _zoom
+	# on a screen north is up, so the heading's north runs against y
+	var ahead := Vector2(_heading.x, -_heading.y).normalized()
+	var across := Vector2(-ahead.y, ahead.x)
+	var middle := size * 0.5
+	var shape := PackedVector2Array([middle + ahead * ARROW, middle - ahead * ARROW * 0.7 + across * ARROW * 0.65,
+			middle - ahead * ARROW * 0.3, middle - ahead * ARROW * 0.7 - across * ARROW * 0.65])
+	draw_colored_polygon(shape, INK)
+	shape.append(shape[0])
+	draw_polyline(shape, CASING, 2.0, true)
+	draw_rect(Rect2(Vector2.ZERO, size), CASING, false, 2.0)
+
+
+# The whole point of this map is the land around the rig, so its zoom is set by how many km it shows across.
+func _fit() -> void:
+	if _map == null or size.x <= 0.0 or size.y <= 0.0:
+		return
+	_set_zoom()
+	queue_redraw()
+
+
+func _set_zoom() -> void:
+	var here_lon := _map.lon_of(_centre.x)
+	var here_lat := _map.lat_of(_centre.y)
+	var km_per_map_pixel := MapData.distance_km(here_lon, here_lat, _map.lon_of(_centre.x + 1.0), here_lat)
+	_zoom = minf(size.x * km_per_map_pixel / _km_across, CLOSEST)
+
+
+# Bottom right, clear of the bar a FloatingPanel lays over the top.
+func _scale_ends_at() -> Vector2:
+	return Vector2(size.x - 26.0, size.y - 12.0)
+
+
+func _show_km(km: float) -> void:
+	_km_across = clampf(km, LEAST_KM, MOST_KM)
+	_fit()
+	kept_changed.emit()
+
+
+# What a FloatingPanel keeps for this map between drives, and gives back.
+func _kept() -> Dictionary:
+	return { "km_across": _km_across }
+
+
+func _take(kept: Dictionary) -> void:
+	_km_across = clampf(kept.get("km_across", STARTS_KM), LEAST_KM, MOST_KM)
+	_fit()

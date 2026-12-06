@@ -157,15 +157,20 @@ func _draw_scale() -> void:
 	var km := 1.0
 	for round_km: float in [1000.0, 500.0, 200.0, 100.0, 50.0, 20.0, 10.0, 5.0, 2.0]:
 		km = round_km
-		if round_km / km_per_pixel < 220.0:
+		if round_km / km_per_pixel < minf(220.0, size.x * 0.45):
 			break
 	var length := km / km_per_pixel
-	var right := Vector2(size.x - 24.0, 44.0)
+	var right := _scale_ends_at()
 	draw_line(right - Vector2(length, 0.0), right, CASING, 6.0)
 	draw_line(right - Vector2(length, 0.0), right, INK, 2.5)
 	var text := "%d km" % roundi(km)
 	draw_string_outline(_font, right - Vector2(length, 10.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, 5, CASING)
 	draw_string(_font, right - Vector2(length, 10.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, INK)
+
+
+# The right-hand end of the scale bar.
+func _scale_ends_at() -> Vector2:
+	return Vector2(size.x - 24.0, 44.0)
 
 
 func _on_screen(map_pixel: Vector2) -> Vector2:

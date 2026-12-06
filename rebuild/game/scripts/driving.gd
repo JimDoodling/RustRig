@@ -18,6 +18,8 @@ var _station_names := PackedStringArray()
 var _has_engine := false
 var _progress_in := 0.0
 var _arrived := false
+var _on_a_map := false  # true once show_on_map has given the mini map a route
+var _panels: PanelPlaces
 
 @onready var sky: ColorRect = $Sky/Fill
 @onready var backdrop: Backdrop = $Land/Backdrop
@@ -33,11 +35,15 @@ var _arrived := false
 @onready var telemetry: Telemetry = $Hud/Telemetry
 @onready var help: Control = $Hud/Help
 @onready var tuning: TuningPanel = $Hud/Tuning
+@onready var mini_map_panel: FloatingPanel = $Hud/MiniMapPanel
+@onready var mini_map: MiniMap = $Hud/MiniMapPanel/MiniMap
+@onready var top_map_panel: FloatingPanel = $Hud/TopMapPanel
+@onready var top_map: TopMap = $Hud/TopMapPanel/TopMap
 
 
 ## Start driving the rig as built on `on` (a track or a route) from x. Whatever on the rig is not held on
 ## stays behind. Call once, after the scene is in the tree.
-func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: float, built: RigModel) -> void:
+func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: float, built: RigModel, panels: PanelPlaces) -> void:
 	soils = soil_table
 	ground = on
 	rig = RigCheck.new(built).held_copy()
@@ -74,8 +80,20 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	tuning.visible = false
 	tuning.ground_shape_changed.connect(relay_ground)
 	soils.changed.connect(_soils_changed)
+	top_map.setup(ground, soils)
+	top_map_panel.setup(panels)
+	_panels = panels
+	mini_map_panel.visible = false  # until there is a map to show: see show_on_map
 	driver.reset_requested.connect(func() -> void: place_rig_at(position_x()))
 	_arrived = x >= ground.end_x
+
+
+## The drive is along a route on this map: show it on the mini map. Without this the mini map stays empty.
+func show_on_map(map: MapData, route: Route) -> void:
+	mini_map.setup_route(map, route)
+	mini_map_panel.visible = true
+	mini_map_panel.setup(_panels)
+	_on_a_map = true
 
 
 ## Where the rig is along the ground, in metres.
@@ -108,6 +126,9 @@ func _process(delta: float) -> void:
 	if not under.is_empty() and readings["stations"][0]["load"] > 50.0:
 		tuning.rig_is_on(readings["stations"][0]["soil"])
 	telemetry.show_readings(readings, bodies, _station_names, ground.place_name(bodies[0]), delta)
+	top_map.follow(bodies[0], bodies[1], delta)
+	if _on_a_map and mini_map_panel.visible:
+		mini_map.follow(ground.on_map(bodies[0]))
 	if _has_engine:
 		engine_audio.update(readings["engine_speed"] * 60.0 / TAU, driver.throttle, delta)
 	_progress_in -= delta
@@ -129,6 +150,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			help.visible = not help.visible
 		KEY_T:
 			tuning.visible = not tuning.visible
+		KEY_N:
+			if _on_a_map:
+				mini_map_panel.turn(not mini_map_panel.visible)
+		KEY_B:
+			top_map_panel.turn(not top_map_panel.visible)
 		KEY_M:
 			map_requested.emit()
 

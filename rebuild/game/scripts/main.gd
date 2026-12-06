@@ -14,6 +14,7 @@ const TUNING_FILE := "soil_tuning.json"   # the two tuning files are saved besid
 const SCALE_FILE := "route_scale.json"
 const SAVE := "user://trip.json"
 const RIG_SAVE := "user://rig.json"
+const PANELS_SAVE := "user://panels.json"
 const SAVE_EVERY := 5.0  # seconds, while driving a route
 
 var soils: SoilTable
@@ -24,6 +25,7 @@ var catalog: PartsCatalog
 var rig: RigModel          # the player's rig, as built in the garage
 var save_path := SAVE
 var rig_path := RIG_SAVE
+var panels: PanelPlaces    # where the player left the panels on the drive's screen
 var driving: Driving       # null while the map is up
 var _route: RouteGround    # the route being driven; null on the map and on the test track
 var _save_in := SAVE_EVERY
@@ -44,6 +46,7 @@ func _ready() -> void:
 	rules = RouteRules.load_file(ROUTE_RULES, soils)
 	rules.load_tuning(_beside_game(SCALE_FILE))
 	trip = Trip.load_saved(save_path)
+	panels = PanelPlaces.load_saved(PANELS_SAVE)
 	catalog = PartsCatalog.load_file(PARTS)
 	rig = RigModel.load_file(rig_path, catalog)
 	if rig == null:
@@ -62,6 +65,7 @@ func _ready() -> void:
 func drive_route() -> void:
 	_route = RouteGround.new(planner.survey, map, rules)
 	_drive(_route, _route.x_at(trip.at_km))
+	driving.show_on_map(map, trip.route)
 
 
 func drive_track() -> void:
@@ -109,7 +113,7 @@ func _drive(ground: GroundSource, x: float) -> void:
 	map_layer.visible = false
 	driving = DRIVING.instantiate()
 	add_child(driving)
-	driving.begin(soils, _beside_game(TUNING_FILE), ground, x, rig)
+	driving.begin(soils, _beside_game(TUNING_FILE), ground, x, rig, panels)
 	driving.map_requested.connect(back_to_map)
 
 

@@ -1,9 +1,9 @@
 // One strip of the land beside the route: from its skyline down to where the next strip nearer the eye takes
 // over. For every pixel it works out where on the real ground the eye is looking (between this strip's
 // skyline and the nearer one's), so colour runs smoothly from strip to strip and the ground's own grain lies
-// flat on the land and shrinks toward the horizon. Seen at a low angle, ground is squashed top to bottom, and
-// round lumps would show as streaks; so each grain is drawn as long, going away from the eye, as it takes to
-// look about as tall as it is wide.
+// flat on the land and shrinks toward the horizon. Seen at a low angle, ground is squashed top to bottom: a
+// grain shows only where it still stands a few pixels tall, so the land has patches lying on it and no
+// thin streaks.
 // `land` holds every strip's readings: a row for each strip, a pixel for each reading.
 //   R: height as seen (m), the map's smooth land   G, B, A: its colour, lit and hazed
 // `shapes` is the driven ground's own humps, ledges and dips along the route (m above or below the smooth
@@ -24,7 +24,8 @@ const float WANDER_SIZE = 16.0;      // metres across one swing of a ridge's wan
 const float FADE_SIZE = 8.0;         // metres across a patch where the shapes die away
 const float DRIFT_BY = 16.0;         // metres out from the drive by which the wandering and the patches are whole,
                                      // so the land right behind the drive still lies as the drive does
-const float LONGEST_GRAIN = 6.0;     // a grain can be up to 4 to this power times as long as it is wide
+const float GRAIN_TALL = 8.0;        // pixels a grain must stand tall on the screen to be drawn in full,
+const float GRAIN_WIDE = 2.0;        // and be wide; at half of either it is gone
 
 uniform sampler2D land : filter_nearest, repeat_disable;
 uniform sampler2D shapes : filter_nearest, repeat_disable;
@@ -79,16 +80,6 @@ float lit(float slope) {
 	return shade + max((1.0 - shade) - slope * sun_along, 0.0) / sqrt(1.0 + slope * slope);
 }
 
-// One size of grain at a place on the ground (metres along the route, metres out), each lump `size` wide and
-// `size` times 4 to the power `longer` long.
-float grain_of(vec2 ground, float size, float longer, float n) {
-	float level = floor(longer);
-	vec2 near = vec2(size, size * pow(4.0, level));
-	float short_ones = lumps(ground / near + n * 17.3 + level * 7.1, GRAIN_REPEAT / size);
-	float long_ones = lumps(ground / vec2(near.x, near.y * 4.0) + n * 17.3 + (level + 1.0) * 7.1, GRAIN_REPEAT / size);
-	return mix(short_ones, long_ones, smoothstep(0.0, 1.0, longer - level)) - 0.5;
-}
-
 // The driven ground's shape so far to the side of the eye and `off` metres out from the drive:
 // x its height, y its slope along the route.
 vec2 shape(float aside_m, float off) {
@@ -141,14 +132,18 @@ void fragment() {
 	colour *= lit(mix(shaped.y, there_shaped.y, share));
 
 	vec2 ground = vec2(eye.z + aside * away, away - eye.y);   // metres along the route and out from it
-	vec2 pixel = fwidth(ground);
-	// how many times more ground a pixel covers going away than going along, as a power of 4
-	float longer = clamp(log2(max(pixel.y, 1e-6) / max(pixel.x, 1e-6)) * 0.5, 0.0, LONGEST_GRAIN);
+	// Metres of ground a pixel covers along the route, and going away from the eye. Worked out from the
+	// eye's line itself, not from the pixels next door: far strips are a pixel or two tall, and next door
+	// is then another strip.
+	float pixel = abs(dFdy(at.y));   // metres of the strip's own plane in one pixel
+	float along = pixel * away / strip.x;
+	float deep = over < -1e-6 ? gap * pixel * abs(over + (at.y + top) * gap / strip.x) / (over * over) : 0.0;
+	float covers = max(along * GRAIN_WIDE, deep * GRAIN_TALL);
 	float size = FINEST_GRAIN;
 	float grain = 0.0;
 	for (int n = 0; n < GRAINS; n++) {
-		float shows = 1.0 - smoothstep(0.3, 0.7, max(pixel.x, pixel.y * pow(4.0, -longer)) / size);   // a lump smaller than a pixel is not drawn
-		grain += shows * grain_of(ground, size, longer, float(n));
+		float shows = 1.0 - smoothstep(1.0, 2.0, covers / size);
+		grain += shows * (lumps(ground / size + float(n) * 17.3, GRAIN_REPEAT / size) - 0.5);
 		size *= 4.0;
 	}
 	float clear = exp(-max(away - eye.y, 0.0) * haze_per_m);   // the haze takes the grain as it takes the land

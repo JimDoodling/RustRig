@@ -11,6 +11,7 @@ var _rules: RouteRules
 var _stretches: Array[Dictionary] = []  # { from, to, rule, detail }: game metres, in order, no gaps
 var _last := 0                          # the stretch the last question fell in (questions come in runs)
 var _length_km := 0.0
+var _beside: LandBeside
 
 
 func _init(survey: RouteSurvey, map: MapData, rules: RouteRules) -> void:
@@ -84,7 +85,13 @@ func progress(x: float) -> String:
 
 
 func beside() -> LandBeside:
-	return LandBeside.new(self, _map, _rules)
+	if _beside == null:
+		_beside = LandBeside.new(self, _map, _rules)
+	return _beside
+
+
+func on_map(x: float) -> PackedFloat64Array:
+	return beside().place(x, 0.0)
 
 
 ## Real kilometres along the route at x.

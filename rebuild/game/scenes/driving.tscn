@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scripts/driving.gd" id="1_main"]
 [ext_resource type="Shader" path="res://shaders/sky.gdshader" id="2_sky"]
@@ -15,6 +15,9 @@
 [ext_resource type="Script" path="res://scripts/ui/tuning_panel.gd" id="12_tuning"]
 [ext_resource type="StyleBox" path="res://scenes/panel_box.tres" id="13_box"]
 [ext_resource type="Script" path="res://scripts/view/backdrop.gd" id="14_backdrop"]
+[ext_resource type="Script" path="res://scripts/ui/floating_panel.gd" id="15_floating"]
+[ext_resource type="Script" path="res://scripts/ui/mini_map.gd" id="16_mini_map"]
+[ext_resource type="Script" path="res://scripts/ui/top_map.gd" id="17_top_map"]
 
 [sub_resource type="ShaderMaterial" id="sky_material"]
 resource_local_to_scene = true
@@ -121,6 +124,36 @@ offset_top = 210.0
 theme_override_styles/panel = ExtResource("13_box")
 script = ExtResource("12_tuning")
 
+[node name="TopMapPanel" type="Control" parent="Hud"]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("15_floating")
+id = "top_map"
+title = "Top map"
+starts_size = Vector2(760, 120)
+starts_at = Vector2(0.5, 0.045)
+smallest = Vector2(260, 80)
+
+[node name="TopMap" type="Control" parent="Hud/TopMapPanel"]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("17_top_map")
+
+[node name="MiniMapPanel" type="Control" parent="Hud"]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("15_floating")
+id = "mini_map"
+title = "Mini map"
+starts_size = Vector2(300, 300)
+starts_at = Vector2(1, 1)
+smallest = Vector2(150, 150)
+
+[node name="MiniMap" type="Control" parent="Hud/MiniMapPanel"]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("16_mini_map")
+
 [node name="Help" type="PanelContainer" parent="Hud"]
 anchors_preset = 1
 anchor_left = 1.0
@@ -143,6 +176,8 @@ F: four wheel drive on and off
 Backspace: put the rig back on its wheels
 Mouse wheel: zoom
 T: surface tuning
+N: mini map.  B: top map (the ground ahead)
+Mouse over a map: drag its bar, drag its corner, fade it
 M or Esc: back to the map (or the garage)
 F1: numbers.  F11: full screen.  H: hide this"
 label_settings = SubResource("help_text")

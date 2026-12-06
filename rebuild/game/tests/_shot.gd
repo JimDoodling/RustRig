@@ -3,7 +3,7 @@ extends SceneTree
 ## route on the map (and drives it, with --drive).
 ## xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-driver opengl3 --path rebuild/game -s tests/_shot.gd -- --out=/tmp/shot.png
 ##   [--route=lon,lat,lon,lat,...] [--drive] [--km=120] [--look=lon,lat,zoom]      the map, or a drive along a route from km
-##   [--at=120] [--go=0.6] [--seconds=3] [--view=10] [--low] [--numbers] [--tuning] [--nohelp] [--shape=bumps,spacing,humps]      the drive
+##   [--at=120] [--go=0.6] [--seconds=3] [--view=10] [--low] [--numbers] [--tuning] [--nohelp] [--shape=bumps,spacing,humps] [--mouse=x,y]      the drive
 
 var _args := {}
 var _main: Node
@@ -59,6 +59,12 @@ func _process(_delta: float) -> bool:
 					for k in SoilTable.SHAPE.size():
 						_main.soils.set_value(soil, SoilTable.SHAPE[k], float(shape[k]))
 				driving.relay_ground()
+	if _frames == _target + 20 and _args.has("mouse"):  # rest the mouse somewhere, to show what it brings up
+		var at: PackedStringArray = _args["mouse"].split(",")
+		var event := InputEventMouseMotion.new()
+		event.position = root.get_final_transform().basis_xform(Vector2(float(at[0]), float(at[1])))
+		event.global_position = event.position
+		Input.parse_input_event(event)
 	if _frames > 30 and _args.has("go"):
 		Input.action_press("go", float(_args["go"]))
 	if _frames > 30 and _args.has("back"):

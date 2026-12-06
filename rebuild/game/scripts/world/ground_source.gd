@@ -29,6 +29,12 @@ func progress(x: float) -> String:
 	return place_name(x)
 
 
+## Where x is on the map and the way the drive runs there: [longitude, latitude, east, north]. Empty where
+## the ground is nowhere on a map.
+func on_map(_x: float) -> PackedFloat64Array:
+	return PackedFloat64Array()
+
+
 ## The land to the left of the drive, for the backdrop; null where there is none to show.
 func beside() -> LandBeside:
 	return null
