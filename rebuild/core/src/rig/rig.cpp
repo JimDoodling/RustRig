@@ -152,8 +152,8 @@ void Rig::apply_forces(Ground &ground, double dt) {
 		b2Body_ApplyTorque(st.wheel, float(-st.drive_torque), true);
 		b2Body_ApplyTorque(st.arm, float(st.drive_torque), true);
 
-		const double brake = std::max(controls.brake, (controls.handbrake && ss.handbrake) ? 1.0 : 0.0);
-		b2RevoluteJoint_SetMaxMotorTorque(st.axle, float(brake * ss.brake_torque));
+		const double clamp = std::max(controls.brake * ss.brake_torque, controls.handbrake ? ss.handbrake_torque : 0.0);
+		b2RevoluteJoint_SetMaxMotorTorque(st.axle, float(clamp));
 
 		// coilover: spring, damper, bump stop and top-out between its two eyes
 		const CoiloverSpec &co = ss.coilover;

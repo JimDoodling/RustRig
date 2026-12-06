@@ -35,3 +35,16 @@ static func row() -> HBoxContainer:
 	var made := HBoxContainer.new()
 	made.add_theme_constant_override("separation", 8)
 	return made
+
+
+## A slider that fills its row and never takes the keyboard. Set without a signal: the caller connects after.
+static func slider(lowest: float, highest: float, step: float, value: float) -> HSlider:
+	var made := HSlider.new()
+	made.min_value = lowest
+	made.max_value = highest
+	made.step = step
+	made.set_value_no_signal(value)
+	made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	made.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	made.focus_mode = Control.FOCUS_NONE
+	return made

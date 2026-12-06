@@ -90,7 +90,7 @@ inline rr::RigSpec buggy() {
 		st.arm_pivot = { s * 0.6, -0.1 };
 		st.shock_top = { s * 1.35, 0.6 };
 		st.shock_on_arm = 0.8;
-		st.handbrake = k == 0;
+		st.handbrake_torque = k == 0 ? st.brake_torque : 0.0;
 		st.coilover.free_length = 1.1;
 		st.coilover.max_length = 1.05;
 		st.coilover.min_length = 0.65;

@@ -39,7 +39,7 @@
 	],
 	"stations": [
 		{
-			"name": "Rear axle", "axle": "solid_rear", "handbrake": true, "shaft": [],
+			"name": "Rear axle", "axle": "solid_rear", "handbrake_nm": 8000, "shaft": [],
 			"hub": [-1.75, -0.05], "arm_pivot": [-0.65, 0.00], "shock_top": "rear_tower", "shock_on_arm": 0.78,
 			"tyre": "mud_37", "coilover": "coilover_16",
 			"ride_hz": 1.08

@@ -41,7 +41,7 @@ static func _station(model: RigModel, index: int, weights: RigWeights) -> Dictio
 		"arm_mass": axle["arm_mass"],
 		"hub_mass": axle["hub_mass"],
 		"brake_torque": axle["brake_nm"],
-		"handbrake": station["handbrake"],
+		"handbrake_torque": station["handbrake_nm"],
 		"tyre": {
 			"count": RigWeights.WHEELS_PER_AXLE,
 			"radius": tyre["radius"],

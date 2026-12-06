@@ -58,7 +58,7 @@ struct StationSpec {
 	double arm_mass = 30.0;     // kg, the swinging arms at this station, spread along their length
 	double hub_mass = 0.0;      // kg that rides at the hub without spinning: axle housing, differential, brakes
 	double brake_torque = 6000.0; // N m, all the brakes at this station together
-	bool handbrake = false;
+	double handbrake_torque = 0.0; // N m the handbrake clamps these wheels with; 0 = it does not work on them
 	TyreSpec tyre;
 	CoiloverSpec coilover;
 };

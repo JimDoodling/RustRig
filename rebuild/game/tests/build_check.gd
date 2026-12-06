@@ -25,6 +25,20 @@ func _init() -> void:
 	again.read(buggy.to_data())
 	_check(again.to_data() == buggy.to_data() and again.to_data().hash() == buggy.copy().to_data().hash(), "a rig saved and read back is the same rig")
 
+	# the handbrake: as strong as the rig says, on the wheels the rig says
+	var braked := 0
+	while buggy.stations[braked]["handbrake_nm"] <= 0.0:
+		braked += 1
+	_check(_handbrake(_stand(buggy), braked) < 0.5, "the buggy's handbrake locks its wheels at speed (%.1f m/s, wheels %.1f rad/s)" % [_handbrake_from, _handbrake_result])
+	var none := buggy.copy()
+	none.stations[braked]["handbrake_nm"] = 0.0
+	_check(_handbrake(_stand(none), braked) > 10.0, "turned right down it does nothing (wheels %.1f rad/s)" % _handbrake_result)
+	var old := buggy.to_data()
+	old["stations"][braked].erase("handbrake_nm")
+	old["stations"][braked]["handbrake"] = true
+	again.read(old)
+	_check(again.stations[braked]["handbrake_nm"] == _catalog.axle(buggy.stations[braked]["axle"])["handbrake_nm"], "a rig saved before the handbrake had a strength gets its axle's own")
+
 	# a rig welded up from nothing: a box of four tubes, engine, seat, two axles, one shaft
 	var rig := RigModel.new(_catalog)
 	var floor_rear := rig.add_node(Vector2(-1.4, 0.0))
@@ -132,6 +146,20 @@ func _drive(sim: RigSim) -> float:
 	sim.step_fixed(120 * 6)
 	_drive_result = sim.rig_bodies()[0] - from
 	return _drive_result
+
+
+var _handbrake_result := 0.0
+var _handbrake_from := 0.0
+
+
+# Full throttle, then lift off and pull the handbrake for half a second. Returns how fast the wheels of that station still turn.
+func _handbrake(sim: RigSim, station: int) -> float:
+	_drive(sim)
+	_handbrake_from = sim.rig_readings()["speed"]
+	sim.set_drive(0.0, 0.0, true)
+	sim.step_fixed(60)
+	_handbrake_result = absf(sim.rig_readings()["stations"][station]["wheel_speed"])
+	return _handbrake_result
 
 
 func _check(ok: bool, what: String) -> void:

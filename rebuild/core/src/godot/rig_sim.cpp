@@ -138,7 +138,7 @@ rr::RigSpec rig_spec(const Dictionary &d) {
 		st.arm_mass = num(s, "arm_mass", st.arm_mass);
 		st.hub_mass = num(s, "hub_mass", st.hub_mass);
 		st.brake_torque = num(s, "brake_torque", st.brake_torque);
-		st.handbrake = bool(s.get("handbrake", false));
+		st.handbrake_torque = num(s, "handbrake_torque", st.handbrake_torque);
 		st.tyre = tyre_spec(s.get("tyre", Dictionary()));
 		st.coilover = coilover_spec(s.get("coilover", Dictionary()));
 		out.stations.push_back(st);

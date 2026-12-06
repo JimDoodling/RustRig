@@ -21,7 +21,7 @@ var tube_stock := "dom_175_120"
 var nodes: Dictionary[String, Vector2] = {}
 var tubes: Array[PackedStringArray] = []  # [node, node]
 var parts: Array[Dictionary] = []         # { part: id, at: Vector2, flip: bool }, as placed by hand
-## Each station: axle, tyre, coilover (ids), final_drive, handbrake, hub, arm_pivot, shock_top (Vector2),
+## Each station: axle, tyre, coilover (ids), final_drive, handbrake_nm (0: no handbrake on these wheels), hub, arm_pivot, shock_top (Vector2),
 ## shock_on_arm, ride_hz (how many times a second the rig bounces on these springs), shaft (null: not
 ## driven; or the bends of the prop shaft that drives it, a PackedVector2Array).
 var stations: Array[Dictionary] = []
@@ -90,7 +90,8 @@ func read(data: Dictionary) -> void:
 			"tyre": saved["tyre"],
 			"coilover": saved["coilover"],
 			"final_drive": saved.get("final_drive", catalog.axle(saved["axle"])["final_drive"]),
-			"handbrake": saved.get("handbrake", false),
+			# a rig saved before the handbrake had a strength says only whether these wheels have one
+			"handbrake_nm": saved.get("handbrake_nm", catalog.axle(saved["axle"])["handbrake_nm"] if saved.get("handbrake", false) else 0.0),
 			"hub": JsonFile.vec(saved["hub"]),
 			"arm_pivot": _point(saved["arm_pivot"]),
 			"shock_top": _point(saved["shock_top"]),
@@ -121,7 +122,7 @@ func to_data() -> Dictionary:
 		out["parts"].append({ "part": placed["part"], "at": _pair(placed["at"]), "flip": placed["flip"] })
 	for station in stations:
 		var saved := {}
-		for key: String in ["axle", "tyre", "coilover", "final_drive", "handbrake", "shock_on_arm", "ride_hz"]:
+		for key: String in ["axle", "tyre", "coilover", "final_drive", "handbrake_nm", "shock_on_arm", "ride_hz"]:
 			saved[key] = station[key]
 		for key: String in ["hub", "arm_pivot", "shock_top"]:
 			saved[key] = _pair(station[key])
@@ -359,7 +360,7 @@ func add_station(hub: Vector2, arm_pivot: Vector2, shock_top: Vector2) -> int:
 	var axle := "solid_rear" if catalog.ids("axles").has("solid_rear") else catalog.ids("axles")[0]
 	stations.append({
 		"axle": axle, "tyre": catalog.ids("tyres")[0], "coilover": catalog.ids("coilovers")[0],
-		"final_drive": catalog.axle(axle)["final_drive"], "handbrake": stations.is_empty(),
+		"final_drive": catalog.axle(axle)["final_drive"], "handbrake_nm": catalog.axle(axle)["handbrake_nm"] if stations.is_empty() else 0.0,
 		"hub": hub, "arm_pivot": arm_pivot, "shock_top": shock_top, "shock_on_arm": 0.78,
 		"ride_hz": RIDE_HZ, "shaft": null,
 	})

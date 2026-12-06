@@ -11,7 +11,7 @@ namespace rr {
 struct RigControls {
 	DriveControls drive;
 	double brake = 0.0;     // 0..1 on every station's brakes
-	bool handbrake = false; // full brake on the stations that have one
+	bool handbrake = false; // pulled: clamps the stations it works on with their handbrake torque
 };
 
 class Rig {

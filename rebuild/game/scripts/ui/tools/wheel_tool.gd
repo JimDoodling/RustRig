@@ -5,6 +5,8 @@ extends GarageTool
 ## change them.
 
 const HANDLES: Array[String] = ["shock_top", "arm_pivot", "hub"]
+const HANDBRAKE_MOST := 12000.0   # N m on the pair of wheels; the buggy's wheels lock on dry ground at about 8000
+const HANDBRAKE_STEP := 500.0
 
 var selected := -1
 var _placing := 0           # 0: not placing. 1: the hub is down, the arm's pivot is next. 2: the coilover's top mount is next.
@@ -16,6 +18,7 @@ var _press_at := Vector2.ZERO
 var _moved := false
 var _pointer := Vector2.ZERO
 var _ride_value: Label
+var _handbrake_value: Label
 
 
 func title() -> String:
@@ -137,14 +140,7 @@ func fill_panel(into: VBoxContainer) -> void:
 	var row := PanelKit.row()
 	into.add_child(row)
 	row.add_child(PanelKit.line("Ride", 15, PanelKit.INK))
-	var ride := HSlider.new()
-	ride.min_value = 0.8
-	ride.max_value = 2.0
-	ride.step = 0.05
-	ride.set_value_no_signal(station["ride_hz"])
-	ride.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ride.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ride.focus_mode = Control.FOCUS_NONE
+	var ride := PanelKit.slider(0.8, 2.0, 0.05, station["ride_hz"])
 	ride.drag_started.connect(garage.remember)
 	ride.value_changed.connect(_set_ride)
 	row.add_child(ride)
@@ -154,12 +150,18 @@ func fill_panel(into: VBoxContainer) -> void:
 	_show_ride()
 	into.add_child(PanelKit.text(Label.new(), "How many times a second the rig bounces on these springs. Low is soft: it soaks up bumps and wallows. High is firm: it holds the rig steady and shakes it. Either way the springs are wound so the rig stands as you drew it.", 13, PanelKit.DIM))
 
-	var handbrake := CheckBox.new()
-	handbrake.text = "The handbrake works on these wheels"
-	handbrake.focus_mode = Control.FOCUS_NONE
-	handbrake.set_pressed_no_signal(station["handbrake"])
-	handbrake.toggled.connect(_set_handbrake)
-	into.add_child(handbrake)
+	row = PanelKit.row()
+	into.add_child(row)
+	row.add_child(PanelKit.line("Handbrake", 15, PanelKit.INK))
+	var handbrake := PanelKit.slider(0.0, HANDBRAKE_MOST, HANDBRAKE_STEP, station["handbrake_nm"])
+	handbrake.drag_started.connect(garage.remember)
+	handbrake.value_changed.connect(_set_handbrake)
+	row.add_child(handbrake)
+	_handbrake_value = PanelKit.line("", 15, PanelKit.AMBER)
+	_handbrake_value.custom_minimum_size.x = 130.0
+	row.add_child(_handbrake_value)
+	_show_handbrake()
+	into.add_child(PanelKit.text(Label.new(), "How hard the handbrake (Space) clamps these wheels. All the way left it is off. Once it is hard enough to lock the wheels, more does nothing: a locked wheel can only slide.", 13, PanelKit.DIM))
 	into.add_child(PanelKit.button("Take these wheels off (Delete)", delete))
 
 
@@ -228,7 +230,12 @@ func _show_ride() -> void:
 	_ride_value.text = "%.2f a second" % garage.model.stations[selected]["ride_hz"]
 
 
-func _set_handbrake(on: bool) -> void:
-	garage.remember()
-	garage.model.stations[selected]["handbrake"] = on
+func _set_handbrake(value: float) -> void:
+	garage.model.stations[selected]["handbrake_nm"] = value
 	garage.changed()
+	_show_handbrake()
+
+
+func _show_handbrake() -> void:
+	var clamp: float = garage.model.stations[selected]["handbrake_nm"]
+	_handbrake_value.text = "off" if clamp <= 0.0 else "%d N m" % roundi(clamp)

@@ -33,13 +33,13 @@
 	"axles": {
 		"solid_front": {
 			"name": "Solid front axle on radius arms",
-			"hub_mass": 190, "arm_mass": 24, "brake_nm": 4000, "final_drive": 4.56,
+			"hub_mass": 190, "arm_mass": 24, "brake_nm": 4000, "handbrake_nm": 8000, "final_drive": 4.56,
 			"shaft_stiffness_nm_rad": 12000, "shaft_damping_nms_rad": 120,
 			"housing_radius": 0.19, "pinion_reach": 0.26
 		},
 		"solid_rear": {
 			"name": "Solid rear axle on trailing arms",
-			"hub_mass": 170, "arm_mass": 24, "brake_nm": 3000, "final_drive": 4.56,
+			"hub_mass": 170, "arm_mass": 24, "brake_nm": 3000, "handbrake_nm": 8000, "final_drive": 4.56,
 			"shaft_stiffness_nm_rad": 12000, "shaft_damping_nms_rad": 120,
 			"housing_radius": 0.19, "pinion_reach": 0.26
 		}
