@@ -9,6 +9,7 @@ var _profile: Array[Vector3] = []  # x, height, rounding
 var _waves: Array[Dictionary] = []
 var _sections: Array[Dictionary] = []
 var _soils: SoilTable
+var _rich := PackedFloat32Array()  # how rich the whole track is in each mineral
 
 
 static func load_file(path: String, soils: SoilTable) -> Track:
@@ -34,6 +35,9 @@ static func load_file(path: String, soils: SoilTable) -> Track:
 		if section.has("roughness"):
 			section["detail"] = TerrainDetail.new([{ "kind": "roll", "height": section["roughness"]["height"], "length": section["roughness"]["length"] }], 0)
 		track._sections.append(section)
+	track._rich.resize(Lode.MINERALS.size())
+	for mineral: String in data.get("ore", {}):
+		track._rich[Lode.MINERALS.find(mineral)] = data["ore"][mineral]
 	for pool: Dictionary in data.get("water", []):
 		track.water.append(pool)
 	return track
@@ -60,6 +64,10 @@ func section_at(x: float) -> Dictionary:
 		if not section.has("to") or x < section["to"]:
 			return section
 	return _sections.back()
+
+
+func richness(_x: float) -> PackedFloat32Array:
+	return _rich
 
 
 ## A track is its own little world: a place on it is the track's name and the metres along.

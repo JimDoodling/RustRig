@@ -11,7 +11,9 @@ signal changed(cell: Vector2i)
 enum { AIR, GROUND, OPEN, LOOSE }  # AIR and GROUND are never kept: they are what an unchanged cell is
 
 const CELL := 0.2          # metres
-const KIND := 3            # the bits of a kept cell that say OPEN or LOOSE; the rest is the loose dirt's soil
+const KIND := 3            # the bits of a kept cell that say OPEN or LOOSE; the rest is the loose dirt in it
+const SOIL := 15           # dirt is a number: its soil in these bits, and above them what it holds (see Lode)
+const HOLDS_AT := 4
 const SLIDE_REACH := 6     # cells to the side that dirt can roll in one go
 const STEP_FORGIVEN := 0.7 # cells: a slope made of whole cells is this much rougher than the angle it stands for
 const SHAFT_WIDEST := 10   # cells: a hole no wider than this is timbered, and its walls stand whatever the soil
@@ -21,13 +23,15 @@ var _rows: Dictionary[int, Vector2i] = {}     # column -> lowest and highest row
 var _restless: Dictionary[Vector2i, bool] = {}  # cells that may have to move
 var _surface: Callable   # height of the untouched ground's top at x
 var _stack: Callable     # the soils under x, as GroundSource.stack gives them
+var _lode: Lode
 var _lie: PackedFloat32Array = []    # per soil: metres up per metre along that loose dirt lies at
 var _stand: PackedFloat32Array = []  # per soil: the same for untouched ground; INF for rock
 
 
-func _init(surface: Callable, stack: Callable, soils: SoilTable) -> void:
+func _init(surface: Callable, stack: Callable, soils: SoilTable, lode: Lode) -> void:
 	_surface = surface
 	_stack = stack
+	_lode = lode
 	for soil in soils.ids.size():
 		_lie.append(tan(deg_to_rad(soils.value(soil, "loose_repose_deg"))))
 		_stand.append(INF if soils.is_rock(soil) else tan(deg_to_rad(soils.value(soil, "repose_deg"))))
@@ -68,7 +72,7 @@ func passable(cell: Vector2i) -> bool:
 func soil(cell: Vector2i) -> int:
 	var kept: int = _cells.get(cell, 0)
 	if kept & KIND == LOOSE:
-		return kept >> 2
+		return kept >> 2 & SOIL
 	if kept != 0 or not _starts_as_ground(cell):
 		return -1
 	var top: float = _surface.call(middle(cell.x))
@@ -79,6 +83,15 @@ func soil(cell: Vector2i) -> int:
 			return layer[0]
 		down -= layer[1]
 	return layers[-1][0]
+
+
+## What the cell holds (see Lode): loose dirt holds what it held when it was ground, and a dug-out cell
+## shows in the wall behind it what was dug out of it.
+func holds(cell: Vector2i) -> int:
+	var kept: int = _cells.get(cell, 0)
+	if kept & KIND == LOOSE:
+		return kept >> (2 + HOLDS_AT)
+	return _lode.holds(cell) if kept != 0 or _starts_as_ground(cell) else 0
 
 
 ## Has anything in this column of cells been changed?
@@ -100,11 +113,11 @@ func columns() -> Array[int]:
 func dig(cell: Vector2i) -> bool:
 	if _cells.has(cell) or not _starts_as_ground(cell):
 		return false
-	_keep(cell, LOOSE | soil(cell) << 2)
+	_keep(cell, LOOSE | (soil(cell) | _lode.holds(cell) << HOLDS_AT) << 2)
 	return true
 
 
-## Lift the loose dirt out of a cell. Gives its soil, or -1 if there was none.
+## Lift the loose dirt out of a cell. Gives the dirt, or -1 if there was none.
 func take(cell: Vector2i) -> int:
 	var kept: int = _cells.get(cell, 0)
 	if kept & KIND != LOOSE:
@@ -114,10 +127,10 @@ func take(cell: Vector2i) -> int:
 
 
 ## Put loose dirt in an empty cell. False if the cell is not empty.
-func put(cell: Vector2i, soil_put: int) -> bool:
+func put(cell: Vector2i, dirt: int) -> bool:
 	if not passable(cell):
 		return false
-	_keep(cell, LOOSE | soil_put << 2)
+	_keep(cell, LOOSE | dirt << 2)
 	return true
 
 
@@ -132,7 +145,7 @@ func settle(most: int = 64) -> int:
 		if kept & KIND == LOOSE:
 			var to := _rest(cell)
 			if to == cell:
-				to = _roll(cell, _lie[kept >> 2])
+				to = _roll(cell, _lie[kept >> 2 & SOIL])
 			if to != cell:
 				_empty(cell)
 				_keep(to, kept)
@@ -267,7 +280,8 @@ func _ravels(cell: Vector2i) -> bool:
 				break
 			var rest := _rest(over)
 			if cell.y - rest.y >= _steepest(across, stand):
+				var dirt := soil_here | _lode.holds(cell) << HOLDS_AT
 				_keep(cell, OPEN)
-				_keep(rest, LOOSE | soil_here << 2)
+				_keep(rest, LOOSE | dirt << 2)
 				return true
 	return false

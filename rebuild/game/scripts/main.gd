@@ -16,6 +16,7 @@ const SAVE := "user://trip.json"
 const RIG_SAVE := "user://rig.json"
 const PANELS_SAVE := "user://panels.json"
 const DIG_SAVE := "user://diggings.json"
+const ORE_FIELDS := "res://data/ore_fields.json"
 const SAVE_EVERY := 5.0  # seconds, while out on a drive
 
 var soils: SoilTable
@@ -45,6 +46,7 @@ func _ready() -> void:
 	soils.load_tuning(SHIPPED_TUNING)
 	soils.load_tuning(_beside_game(TUNING_FILE))
 	map = MapData.load_file(MAP)
+	map.load_ore_fields(ORE_FIELDS)
 	rules = RouteRules.load_file(ROUTE_RULES, soils)
 	rules.load_tuning(_beside_game(SCALE_FILE))
 	trip = Trip.load_saved(save_path)

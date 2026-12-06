@@ -13,11 +13,11 @@ const SIGHT_STEP := 0.05  # metres between looks along the line from the shoulde
 var face := Vector2i.ZERO   # the nearest cell of earth along the line pointed, if has_face
 var has_face := false
 var gap := Vector2i.ZERO    # the last empty cell along that line: where a throw lands
-var load := -1              # the soil on the shovel; -1 when it is empty
+var load := -1              # the dirt on the shovel (see Diggings.SOIL); -1 when it is empty
 var breaking := false       # at work on untouched ground this moment
 var with_pick := false      # and it is rock, so the tool is the pick
 var done := 0.0             # share of the work on the cell being broken that is done
-var thrown: Array[Dictionary] = []  # shovelfuls in the air: { x, y (where it left the shovel), to (cell), soil, gone (share of the way) }
+var thrown: Array[Dictionary] = []  # shovelfuls in the air: { x, y (where it left the shovel), to (cell), dirt, gone (share of the way) }
 var _diggings: Diggings
 var _dig_s: PackedFloat32Array = []
 var _rock: Array[bool] = []
@@ -39,7 +39,7 @@ func step(feet_x: float, feet_y: float, point_x: float, point_y: float, dig: boo
 	breaking = false
 	if load >= 0:
 		if not shovel:
-			thrown.append({ "x": feet_x, "y": shoulder_y, "to": gap, "soil": load, "gone": 0.0 })
+			thrown.append({ "x": feet_x, "y": shoulder_y, "to": gap, "dirt": load, "gone": 0.0 })
 			load = -1
 	elif shovel and has_face and _diggings.kept(face) == Diggings.LOOSE:
 		load = _diggings.take(face)
@@ -92,5 +92,5 @@ func _fly(delta: float) -> void:
 		if clod["gone"] >= 1.0:
 			while not _diggings.passable(to):
 				to.y += 1   # something has filled the place meanwhile: it lands on top
-			_diggings.put(to, clod["soil"])
+			_diggings.put(to, clod["dirt"])
 	thrown = thrown.filter(func(clod: Dictionary) -> bool: return clod["gone"] < 1.0)

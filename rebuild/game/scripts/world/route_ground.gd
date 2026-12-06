@@ -95,6 +95,11 @@ func on_map(x: float) -> PackedFloat64Array:
 	return beside().place(x, 0.0)
 
 
+func richness(x: float) -> PackedFloat32Array:
+	var place := route.place_at(km_at(x))
+	return _map.richness(place[0], place[1])
+
+
 func place_of(x: float) -> Dictionary:
 	var place := route.place_at(km_at(x))
 	return { "lon": place[0], "lat": place[1] }

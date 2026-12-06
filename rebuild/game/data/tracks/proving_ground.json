@@ -1,7 +1,8 @@
 {
 	"format": 1,
 	"name": "Proving ground",
-	"about": "A 600 m test track that crosses every surface. Distances and heights in metres. A profile point is [x, height] or [x, height, rounding]: rounding is how far either side of the point the corner is eased. A layer has a soil and either a thickness, or a bottom (a height, or a line of [x, height] points); the last layer goes down for ever.",
+	"about": "A 600 m test track that crosses every surface. Distances and heights in metres. ore is how rich the ground under the whole track is in each mineral (0 to 1): rich in all of them, so each can be tried. A profile point is [x, height] or [x, height, rounding]: rounding is how far either side of the point the corner is eased. A layer has a soil and either a thickness, or a bottom (a height, or a line of [x, height] points); the last layer goes down for ever.",
+	"ore": { "gold": 0.9, "opal": 0.8, "copper": 0.8, "iron": 0.5 },
 	"start": 12,
 	"profile": [
 		[-90, 0], [100, 0],

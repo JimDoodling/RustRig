@@ -23,6 +23,7 @@ var _land_height := 0
 var _step := 0.1
 var _offset := -10000.0
 var _picture_path := ""
+var _fields: Array[Dictionary] = []  # { mineral (its number), lon, lat, reach_km, richness }: where the ground is rich
 
 
 static func load_file(info_path: String) -> MapData:
@@ -52,6 +53,32 @@ static func load_file(info_path: String) -> MapData:
 	map._land_height = info["land"]["height"]
 	map._land = _pixels(folder.path_join(info["land"]["file"]), Image.FORMAT_RGB8, map._land_width, map._land_height)
 	return map
+
+
+## Read where the ground is rich in each mineral (data/ore_fields.json). Without it nowhere is rich.
+func load_ore_fields(path: String) -> void:
+	var data: Variant = JsonFile.read(path)
+	if data == null:
+		return
+	_fields.clear()
+	for field: Dictionary in data["fields"]:
+		var mineral := Lode.MINERALS.find(field["mineral"])
+		if mineral < 0:
+			push_error("%s: unknown mineral '%s'" % [path, field["mineral"]])
+			continue
+		_fields.append({ "mineral": mineral, "lon": field["lon"], "lat": field["lat"], "reach_km": field["reach_km"], "richness": field["richness"] })
+
+
+## How rich the ground is in each mineral at a place, 0 to 1, in the order of Lode.MINERALS: the richest
+## field's pull there. A field's richness falls away smoothly from its middle.
+func richness(lon: float, lat: float) -> PackedFloat32Array:
+	var rich := PackedFloat32Array()
+	rich.resize(Lode.MINERALS.size())
+	for field in _fields:
+		var away := distance_km(lon, lat, field["lon"], field["lat"]) / float(field["reach_km"])
+		if away < 2.5:
+			rich[field["mineral"]] = maxf(rich[field["mineral"]], field["richness"] * exp(-1.0986 * away * away))
+	return rich
 
 
 func is_ready() -> bool:
