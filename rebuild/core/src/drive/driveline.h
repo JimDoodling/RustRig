@@ -35,9 +35,12 @@ struct AxleDriveSpec {
 	double shaft_stiffness = 12000.0; // N m per rad of wind-up, measured at the wheels
 	double shaft_damping = 120.0;     // N m per rad/s
 	bool part_time = false;           // true: this axle is only driven in four wheel drive
+	bool connected = true;            // false: no shaft reaches this axle, so it is never driven
 };
 
 struct DrivelineSpec {
+	bool has_engine = true;  // false: nothing turns; the rig only rolls
+	bool has_gearbox = true; // false: the engine runs but is joined to nothing
 	EngineSpec engine;
 	ConverterSpec converter;
 	GearboxSpec gearbox;

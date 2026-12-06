@@ -5,18 +5,17 @@ extends Node
 
 signal map_requested
 
-const PARTS := "res://data/parts.json"
-const RIG := "res://data/rigs/long_travel_buggy.json"
 const PROGRESS_EVERY := 0.25  # seconds between updates of the line at the top
 
 var sim := RigSim.new()
 var soils: SoilTable
-var rig: RigModel
+var rig: RigModel  # what was held on the rig that came out of the garage
 var ground: GroundSource
 var stream: GroundStream
 var space := ViewSpace.new()
 var _spec: Dictionary
 var _station_names := PackedStringArray()
+var _has_engine := false
 var _progress_in := 0.0
 var _arrived := false
 
@@ -34,14 +33,16 @@ var _arrived := false
 @onready var tuning: TuningPanel = $Hud/Tuning
 
 
-## Start driving `on` (a track or a route) from x. Call once, after the scene is in the tree.
-func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: float) -> void:
+## Start driving the rig as built on `on` (a track or a route) from x. Whatever on the rig is not held on
+## stays behind. Call once, after the scene is in the tree.
+func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: float, built: RigModel) -> void:
 	soils = soil_table
 	ground = on
-	rig = RigModel.load_file(RIG, PartsCatalog.load_file(PARTS))
-	_spec = rig.physics_spec()
-	for station in rig.stations:
-		_station_names.append(station["name"])
+	rig = RigCheck.new(built).held_copy()
+	_spec = RigPhysics.spec(rig)
+	_station_names = rig.station_names()
+	var driveline := RigDriveline.new(rig)
+	_has_engine = not driveline.engine.is_empty()
 
 	sim.set_soils(soils.physics_rows())
 	stream = GroundStream.new(sim, ground)
@@ -54,9 +55,13 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	rig_view.setup(rig, space)
 	roost.setup(sim, space, soils)
 	camera.setup(space)
-	var engine: Dictionary = _spec["driveline"]["engine"]
-	dash.setup(engine["redline"] * 60.0 / TAU)
-	engine_audio.setup(engine["idle"] * 60.0 / TAU, engine["redline"] * 60.0 / TAU)
+	driver.has_transfer_case = driveline.has_transfer_case()
+	if _has_engine:
+		var engine: Dictionary = driveline.engine["def"]["engine"]
+		dash.setup(engine["redline_rpm"], _station_names, driver.has_transfer_case)
+		engine_audio.setup(engine["idle_rpm"], engine["redline_rpm"])
+	else:
+		dash.setup(Dash.NO_ENGINE_DIAL, _station_names, false)
 	driver.notice.connect(dash.flash)
 	tuning.setup(soils, tuning_path)
 	tuning.visible = false
@@ -91,10 +96,11 @@ func _process(delta: float) -> void:
 	for station: Dictionary in readings["stations"]:
 		under.append(soils.names[station["soil"]])
 	dash.show_readings(readings, driver, under, delta)
-	if readings["stations"][0]["load"] > 50.0:
+	if not under.is_empty() and readings["stations"][0]["load"] > 50.0:
 		tuning.rig_is_on(readings["stations"][0]["soil"])
 	telemetry.show_readings(readings, bodies, _station_names, ground.place_name(bodies[0]), delta)
-	engine_audio.update(readings["engine_speed"] * 60.0 / TAU, driver.throttle, delta)
+	if _has_engine:
+		engine_audio.update(readings["engine_speed"] * 60.0 / TAU, driver.throttle, delta)
 	_progress_in -= delta
 	if _progress_in <= 0.0:
 		_progress_in = PROGRESS_EVERY

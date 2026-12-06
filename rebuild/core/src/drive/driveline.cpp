@@ -8,7 +8,7 @@ void Driveline::set_spec(const DrivelineSpec &spec) {
 	spec_ = spec;
 	engine = Engine();
 	engine.spec = spec.engine;
-	engine.speed = spec.engine.idle;
+	engine.speed = spec.has_engine ? spec.engine.idle : 0.0;
 	twist_.assign(spec.axles.size(), 0.0);
 	output_speed = 0.0;
 	ratio = 0.0;
@@ -20,8 +20,8 @@ void Driveline::set_spec(const DrivelineSpec &spec) {
 int Driveline::choose_gear(const DriveControls &controls, double dt) {
 	since_shift_ += dt;
 	const GearboxSpec &box = spec_.gearbox;
-	if (controls.selector == Selector::Reverse) return -1;
-	if (controls.selector == Selector::Neutral) return 0;
+	if (controls.selector == Selector::Reverse && spec_.has_gearbox) return -1;
+	if (controls.selector == Selector::Neutral || !spec_.has_gearbox) return 0;
 	const int top = controls.selector == Selector::First ? 1 : controls.selector == Selector::Second ? std::min(2, int(box.ratios.size())) : int(box.ratios.size());
 	int g = gear < 1 ? 1 : gear;
 	if (g > top) g = top;
@@ -35,6 +35,7 @@ int Driveline::choose_gear(const DriveControls &controls, double dt) {
 void Driveline::step(const DriveControls &controls, const std::vector<double> &wheel_speeds, double dt, std::vector<double> &torques) {
 	const GearboxSpec &box = spec_.gearbox;
 	torques.assign(spec_.axles.size(), 0.0);
+	if (!spec_.has_engine) return;
 
 	// which gear, and ease the ratio toward it (the clutches inside an automatic overlap)
 	const int wanted = choose_gear(controls, dt);
@@ -60,7 +61,7 @@ void Driveline::step(const DriveControls &controls, const std::vector<double> &w
 	double load = 0.0;
 	for (size_t i = 0; i < spec_.axles.size(); i++) {
 		const AxleDriveSpec &axle = spec_.axles[i];
-		if (axle.part_time && !controls.four_wheel_drive) {
+		if (!axle.connected || (axle.part_time && !controls.four_wheel_drive)) {
 			twist_[i] = 0.0;
 			continue;
 		}
@@ -74,7 +75,7 @@ void Driveline::step(const DriveControls &controls, const std::vector<double> &w
 	output_speed += (drive - load) / inertia * dt;
 	for (size_t i = 0; i < spec_.axles.size(); i++) {
 		const AxleDriveSpec &axle = spec_.axles[i];
-		if (axle.part_time && !controls.four_wheel_drive) continue;
+		if (!axle.connected || (axle.part_time && !controls.four_wheel_drive)) continue;
 		twist_[i] += (output_speed / (transfer_ratio * axle.final_drive) - wheel_speeds[i]) * dt;
 	}
 }

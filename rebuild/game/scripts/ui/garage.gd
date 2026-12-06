@@ -1,0 +1,297 @@
+class_name Garage
+extends Control
+## The garage screen: the rig standing as drawn, the tools that change it, and what it weighs and what is
+## wrong with it. It owns the undo list and keeps the rig saved; the tools do the changing, and RigCheck
+## says what is held.
+
+signal done
+signal test_drive_requested
+
+const PANEL_WIDTH := 430.0
+const EDGE := 20.0
+const PICK_PIXELS := 12.0   # how near the mouse has to be to something to mean it
+const UNDO_STEPS := 200
+const SAVE_AFTER := 1.5     # seconds after the last change
+const MOST_PROBLEMS := 7    # lines of trouble shown at once
+
+var model: RigModel
+var check: RigCheck
+var view := GarageView.new()
+var marks := GarageMarks.new(view)
+var in_hand: GarageTool  # the tool in use
+var save_path := ""      # the file the rig is kept in
+
+var _tools: Array[GarageTool] = []
+var _starting_rig := ""
+var _undo: Array[Dictionary] = []
+var _save_in := -1.0
+var _tool_buttons: Array[Button] = []
+var _hint := Label.new()
+var _tool_panel := VBoxContainer.new()
+var _paint := ColorPickerButton.new()
+var _numbers := Label.new()
+var _problems := Label.new()
+var _notice := Label.new()
+var _test_drive: Button
+var _undo_button: Button
+
+
+## rig: the player's rig, changed in place. rig_file: where it is kept. starting_rig: the rig file that
+## "start again" goes back to.
+func setup(rig: RigModel, rig_file: String, starting_rig: String) -> void:
+	model = rig
+	save_path = rig_file
+	_starting_rig = starting_rig
+	_tools = [FrameTool.new(self), WheelTool.new(self), PartTool.new(self), ShaftTool.new(self)]
+	_build()
+	view.pressed.connect(func(at: Vector2) -> void: in_hand.press(at))
+	view.dragged.connect(func(at: Vector2) -> void: in_hand.drag(at))
+	view.released.connect(func(at: Vector2) -> void: in_hand.release(at))
+	view.hovered.connect(func(at: Vector2) -> void: in_hand.hover(at))
+	view.cancelled.connect(func() -> void: in_hand.cancel())
+	marks.painter = _draw_marks
+	changed(false)
+	take_up(0)
+
+
+## Call when the garage comes on screen.
+func open() -> void:
+	_notice.text = ""
+	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
+	changed(false)
+
+
+## Pick up one of the tools, by its place in the row.
+func take_up(index: int) -> void:
+	if in_hand != null:
+		in_hand.cancel()
+	in_hand = _tools[index]
+	for i in _tool_buttons.size():
+		_tool_buttons[i].set_pressed_no_signal(i == index)
+	_hint.text = in_hand.hint()
+	_notice.text = ""
+	refresh_panel()
+	redraw()
+
+
+## Call before changing the rig, so the change can be undone.
+func remember() -> void:
+	_undo.append(model.to_data())
+	if _undo.size() > UNDO_STEPS:
+		_undo.pop_front()
+	_undo_button.disabled = false
+
+
+## Call after changing the rig.
+func changed(save_it := true) -> void:
+	check = RigCheck.new(model)
+	view.show_rig(model)
+	_show_numbers()
+	redraw()
+	if save_it:
+		_save_in = SAVE_AFTER
+
+
+func undo() -> void:
+	if _undo.is_empty():
+		return
+	in_hand.cancel()
+	model.read(_undo.pop_back())
+	_undo_button.disabled = _undo.is_empty()
+	changed()
+	refresh_panel()
+
+
+## Write the rig to its file now, if it has changed since it was last written.
+func save() -> void:
+	if _save_in >= 0.0:
+		_save_in = -1.0
+		model.save_file(save_path)
+
+
+func refresh_panel() -> void:
+	for child in _tool_panel.get_children():
+		_tool_panel.remove_child(child)
+		child.queue_free()
+	in_hand.fill_panel(_tool_panel)
+	_paint.color = model.paint
+
+
+func redraw() -> void:
+	marks.queue_redraw()
+
+
+## A line to the player about what just happened.
+func say(text: String) -> void:
+	_notice.text = text
+
+
+## How near the mouse has to be to something to mean it, in metres at the zoom of the moment.
+func reach() -> float:
+	return PICK_PIXELS / view.pixels_per_metre
+
+
+func _process(delta: float) -> void:
+	if _save_in >= 0.0 and is_visible_in_tree():
+		_save_in -= delta
+		if _save_in < 0.0:
+			_save_in = 0.0
+			save()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or not event.pressed:
+		return
+	var used := true
+	match event.physical_keycode:
+		KEY_DELETE, KEY_BACKSPACE:
+			in_hand.delete()
+		KEY_Z:
+			if event.ctrl_pressed:
+				undo()
+			else:
+				used = false
+		KEY_ESCAPE:
+			if event.echo:
+				pass
+			elif in_hand.busy():
+				in_hand.cancel()
+			else:
+				_leave(done)
+		_:
+			used = not event.echo and in_hand.key(event.physical_keycode)
+	if used:
+		get_viewport().set_input_as_handled()
+
+
+func _leave(to: Signal) -> void:
+	in_hand.cancel()
+	save()
+	to.emit()
+
+
+func _start_again() -> void:
+	var data: Variant = JsonFile.read(_starting_rig)
+	if data == null:
+		return
+	remember()
+	model.read(data)
+	changed()
+	refresh_panel()
+	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
+	say("Back to the rig as it came.")
+
+
+func _clear() -> void:
+	remember()
+	model.read({ "name": model.name, "paint": model.paint.to_html(false), "width": model.width, "drag_area": model.drag_area, "tube_stock": model.tube_stock })
+	changed()
+	refresh_panel()
+	say("An empty floor. Ctrl+Z brings the rig back.")
+
+
+func _paint_changed(colour: Color) -> void:
+	model.paint = colour
+	changed()
+
+
+func _show_numbers() -> void:
+	_test_drive.disabled = not check.can_drive()
+	var held := check.held_copy()
+	var weights := RigWeights.new(held, RigDriveline.new(held))
+	var lines := PackedStringArray()
+	if held.tubes.is_empty():
+		lines.append("Nothing built yet.")
+	else:
+		lines.append("Weighs %d kg." % roundi(weights.mass))
+		var names := held.station_names()
+		var shares := PackedStringArray()
+		for i in held.stations.size():
+			shares.append("%s %d%%" % [names[i].to_lower(), roundi(weights.share(i) * 100.0)])
+		if shares.size() > 1:
+			lines.append("On the wheels: %s." % ", ".join(shares))
+	_numbers.text = "\n".join(lines)
+	var problems := check.problems()
+	if problems.size() > MOST_PROBLEMS:
+		var more := problems.size() - MOST_PROBLEMS + 1
+		problems.resize(MOST_PROBLEMS - 1)
+		problems.append("...and %d more." % more)
+	_problems.text = "\n".join(problems)
+	_problems.visible = not problems.is_empty()
+
+
+# What is not held is ringed in red whatever tool is in hand; the tool in hand draws its own marks on top.
+func _draw_marks(pen: GarageMarks) -> void:
+	for piece in model.fitted():
+		if check.parts[piece["of"]] != "":
+			pen.box(RigModel.rect_of(piece), GarageMarks.BAD)
+	for i in model.stations.size():
+		if check.stations[i] != "":
+			pen.circle(model.stations[i]["hub"], model.tyre_of(i)["radius"], GarageMarks.BAD)
+	if not model.tubes.is_empty():
+		var held := check.held_copy()
+		var centre := RigWeights.new(held, RigDriveline.new(held)).centre
+		pen.ring(centre, 9.0, GarageMarks.INK, 1.5)
+		pen.line(centre - Vector2(0.06, 0.0), centre + Vector2(0.06, 0.0), GarageMarks.INK, 1.5)
+		pen.line(centre - Vector2(0.0, 0.06), centre + Vector2(0.0, 0.06), GarageMarks.INK, 1.5)
+	in_hand.draw(pen)
+
+
+func _build() -> void:
+	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(view)
+	marks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	view.add_child(marks)
+
+	var side := PanelContainer.new()
+	side.add_theme_stylebox_override("panel", PanelKit.BOX)
+	side.position = Vector2(EDGE, EDGE)
+	side.custom_minimum_size.x = PANEL_WIDTH
+	add_child(side)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 8)
+	side.add_child(column)
+	column.add_child(PanelKit.text(Label.new(), "The garage", 24, PanelKit.INK))
+
+	var tools := PanelKit.row()
+	column.add_child(tools)
+	for i in _tools.size():
+		var pick := PanelKit.button(_tools[i].title(), take_up.bind(i))
+		pick.toggle_mode = true
+		pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tools.add_child(pick)
+		_tool_buttons.append(pick)
+	column.add_child(PanelKit.text(_hint, "", 14, PanelKit.DIM))
+	_tool_panel.add_theme_constant_override("separation", 6)
+	column.add_child(_tool_panel)
+	column.add_child(PanelKit.text(_notice, "", 16, PanelKit.AMBER))
+
+	column.add_child(HSeparator.new())
+	var paint_row := PanelKit.row()
+	column.add_child(paint_row)
+	paint_row.add_child(PanelKit.line("Paint", 15, PanelKit.INK))
+	_paint.custom_minimum_size = Vector2(120.0, 32.0)
+	_paint.focus_mode = Control.FOCUS_NONE
+	_paint.edit_alpha = false
+	_paint.pressed.connect(remember)
+	_paint.color_changed.connect(_paint_changed)
+	paint_row.add_child(_paint)
+	column.add_child(PanelKit.text(_numbers, "", 17, PanelKit.INK))
+	column.add_child(PanelKit.text(_problems, "", 15, PanelKit.AMBER))
+	column.add_child(PanelKit.text(Label.new(), "The ringed cross is where the rig's weight is centred. Mouse wheel zooms, right-drag moves the view.", 13, PanelKit.DIM))
+
+	column.add_child(HSeparator.new())
+	var go := PanelKit.row()
+	column.add_child(go)
+	_test_drive = PanelKit.button("Test drive", _leave.bind(test_drive_requested))
+	_test_drive.custom_minimum_size = Vector2(150.0, 44.0)
+	_test_drive.add_theme_font_size_override("font_size", 20)
+	go.add_child(_test_drive)
+	go.add_child(PanelKit.button("Back to the map", _leave.bind(done)))
+	var more := PanelKit.row()
+	column.add_child(more)
+	_undo_button = PanelKit.button("Undo (Ctrl+Z)", undo)
+	_undo_button.disabled = true
+	more.add_child(_undo_button)
+	more.add_child(PanelKit.button("Start again", _start_again))
+	more.add_child(PanelKit.button("Clear", _clear))

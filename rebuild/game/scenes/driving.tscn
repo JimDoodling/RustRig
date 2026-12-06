@@ -135,6 +135,6 @@ F: four wheel drive on and off
 Backspace: put the rig back on its wheels
 Mouse wheel: zoom
 T: surface tuning
-M or Esc: the map
+M or Esc: back to the map (or the garage)
 F1: numbers.  F11: full screen.  H: hide this"
 label_settings = SubResource("help_text")

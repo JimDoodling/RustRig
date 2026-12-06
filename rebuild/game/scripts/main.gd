@@ -1,29 +1,38 @@
 extends Node
-## The game as it stands: the map screen, and the drive it sends the rig on. Loads the data both use, swaps
-## between the two, and keeps the trip saved. No game rules live here.
+## The game as it stands: the map screen, the garage, and the drive they send the rig on. Loads the data they
+## use, swaps between them, and keeps the trip and the rig saved. No game rules live here.
 
 const SOILS := "res://data/soils.json"
 const SHIPPED_TUNING := "res://data/soil_tuning.json"
 const MAP := "res://data/maps/australia.json"
 const ROUTE_RULES := "res://data/route_ground.json"
 const TRACK := "res://data/tracks/proving_ground.json"
+const PARTS := "res://data/parts.json"
+const STARTING_RIG := "res://data/rigs/long_travel_buggy.json"
 const DRIVING := preload("res://scenes/driving.tscn")
 const TUNING_FILE := "soil_tuning.json"   # the two tuning files are saved beside the game, easy to find and send
 const SCALE_FILE := "route_scale.json"
 const SAVE := "user://trip.json"
+const RIG_SAVE := "user://rig.json"
 const SAVE_EVERY := 5.0  # seconds, while driving a route
 
 var soils: SoilTable
 var map: MapData
 var rules: RouteRules
 var trip: Trip
+var catalog: PartsCatalog
+var rig: RigModel          # the player's rig, as built in the garage
 var save_path := SAVE
+var rig_path := RIG_SAVE
 var driving: Driving       # null while the map is up
 var _route: RouteGround    # the route being driven; null on the map and on the test track
 var _save_in := SAVE_EVERY
+var _test_driving := false # true on a drive that set off from the garage, and goes back to it
 
 @onready var map_layer: CanvasLayer = $Map
 @onready var planner: RoutePlanner = $Map/Planner
+@onready var garage_layer: CanvasLayer = $Garage
+@onready var garage: Garage = $Garage/Garage
 
 
 func _ready() -> void:
@@ -35,9 +44,18 @@ func _ready() -> void:
 	rules = RouteRules.load_file(ROUTE_RULES, soils)
 	rules.load_tuning(_beside_game(SCALE_FILE))
 	trip = Trip.load_saved(save_path)
+	catalog = PartsCatalog.load_file(PARTS)
+	rig = RigModel.load_file(rig_path, catalog)
+	if rig == null:
+		rig = RigModel.load_file(STARTING_RIG, catalog)
 	planner.setup(map, rules, soils, trip, _beside_game(SCALE_FILE))
 	planner.drive_requested.connect(drive_route)
 	planner.proving_ground_requested.connect(drive_track)
+	planner.garage_requested.connect(open_garage)
+	garage.setup(rig, rig_path, STARTING_RIG)
+	garage.done.connect(close_garage)
+	garage.test_drive_requested.connect(test_drive)
+	garage_layer.visible = false
 
 
 ## Set off along the trip's route from where the rig has got to.
@@ -51,6 +69,26 @@ func drive_track() -> void:
 	_drive(track, track.start_x)
 
 
+func open_garage() -> void:
+	map_layer.visible = false
+	garage_layer.visible = true
+	garage.open()
+
+
+func close_garage() -> void:
+	garage_layer.visible = false
+	map_layer.visible = true
+	planner.show_trip()
+
+
+## Take the rig as it stands in the garage out on the test track.
+func test_drive() -> void:
+	_test_driving = true
+	garage_layer.visible = false
+	drive_track()
+
+
+## End the drive and go back to where it set off from: the map, or the garage after a test drive.
 func back_to_map() -> void:
 	if driving == null:
 		return
@@ -58,15 +96,20 @@ func back_to_map() -> void:
 	driving.queue_free()
 	driving = null
 	_route = null
-	map_layer.visible = true
-	planner.show_trip()
+	if _test_driving:
+		_test_driving = false
+		garage_layer.visible = true
+		garage.changed(false)
+	else:
+		map_layer.visible = true
+		planner.show_trip()
 
 
 func _drive(ground: GroundSource, x: float) -> void:
 	map_layer.visible = false
 	driving = DRIVING.instantiate()
 	add_child(driving)
-	driving.begin(soils, _beside_game(TUNING_FILE), ground, x)
+	driving.begin(soils, _beside_game(TUNING_FILE), ground, x, rig)
 	driving.map_requested.connect(back_to_map)
 
 
@@ -89,7 +132,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_ESCAPE:
 			if driving != null:
 				back_to_map()
-			else:
+			elif not garage_layer.visible:  # the garage deals with its own Esc
 				_quit()
 
 
@@ -99,6 +142,7 @@ func _notification(what: int) -> void:
 
 
 func _quit() -> void:
+	garage.save()
 	_keep_place()
 	trip.save(save_path)
 	get_tree().quit()

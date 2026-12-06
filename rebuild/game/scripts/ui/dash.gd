@@ -13,16 +13,22 @@ const SIZE := Vector2(700.0, 176.0)
 const DIAL_FROM := deg_to_rad(140.0)
 const DIAL_SWEEP := deg_to_rad(260.0)
 const SLIP_LAMP := 1.0  # m/s of tyre slip that lights the lamp
+const NO_ENGINE_DIAL := 5500.0  # what the rev counter is marked up to on a rig with no engine
 
 var _font: Font = ThemeDB.fallback_font
 var _redline_rpm := 5500.0
 var _dial_top := 6000.0
+var _axles := PackedStringArray()
+var _has_transfer_case := true
 var _shown := {}
 var _notice := ""
 var _notice_left := 0.0
 
 
-func setup(redline_rpm: float) -> void:
+## axles: what to call each station, in station order.
+func setup(redline_rpm: float, axles: PackedStringArray, has_transfer_case: bool) -> void:
+	_axles = axles
+	_has_transfer_case = has_transfer_case
 	_redline_rpm = redline_rpm
 	_dial_top = ceilf(redline_rpm / 1000.0 + 0.5) * 1000.0
 	custom_minimum_size = SIZE
@@ -101,19 +107,19 @@ func _draw_selector(at: Vector2) -> void:
 
 
 func _draw_lamps(at: Vector2) -> void:
-	_chip(at, "4WD" if _shown["four"] else "2WD", GREEN if _shown["four"] else INK)
-	_chip(at + Vector2(78.0, 0.0), "LOW" if _shown["low"] else "HIGH", AMBER if _shown["low"] else INK)
+	if _has_transfer_case:
+		_chip(at, "4WD" if _shown["four"] else "2WD", GREEN if _shown["four"] else INK)
+		_chip(at + Vector2(78.0, 0.0), "LOW" if _shown["low"] else "HIGH", AMBER if _shown["low"] else INK)
 	_chip(at + Vector2(164.0, 0.0), "HANDBRAKE", RED if _shown["handbrake"] else DIM)
 
 
 func _draw_ground(at: Vector2) -> void:
 	var ground: Array = _shown["ground"]
-	var labels := ["Rear", "Front"]
 	for i in ground.size():
 		var row := at + Vector2(0.0, i * 30.0)
 		var slipping: bool = ground[i][2]
 		draw_circle(row + Vector2(7.0, -6.0), 6.0, AMBER if slipping else DIM, true, -1.0, true)
-		var text: String = "%s: %s" % [labels[i] if i < labels.size() else "Axle %d" % (i + 1), ground[i][0]]
+		var text: String = "%s: %s" % [_axles[i], ground[i][0]]
 		if ground[i][1] > 0:
 			text += ", %d cm deep" % ground[i][1]
 		_text(row + Vector2(22.0, 0.0), text, 17, INK)

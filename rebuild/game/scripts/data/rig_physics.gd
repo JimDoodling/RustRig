@@ -1,0 +1,122 @@
+class_name RigPhysics
+## Turns a rig into what the physics needs to build it (RigSim.place_rig), and says where its moving pieces
+## are when it stands as drawn. Everything in SI units. Give it a rig with only what is held on it
+## (RigCheck.held_copy): it builds whatever it is given.
+
+
+static func spec(model: RigModel) -> Dictionary:
+	var driveline := RigDriveline.new(model)
+	var weights := RigWeights.new(model, driveline)
+	var out := { "drag_area": model.drag_area, "frame_width": model.width, "tubes": [], "masses": weights.lumps, "stations": [] }
+	var radius := model.tube_radius()
+	var kg_per_m := model.tube_kg_per_m() * RigWeights.STEEL_SIDES
+	for i in model.tubes.size():
+		var ends := model.tube_ends(i)
+		out["tubes"].append({ "a": ends[0], "b": ends[1], "radius": radius, "kg_per_m": kg_per_m })
+	for i in model.stations.size():
+		out["stations"].append(_station(model, i, weights))
+	out["driveline"] = _driveline(model, driveline)
+	return out
+
+
+## The same list RigSim.rig_bodies() gives, for the rig standing as drawn with its frame at (0, 0).
+static func design_pose(model: RigModel) -> PackedFloat64Array:
+	var out := PackedFloat64Array([0.0, 0.0, 0.0])
+	for i in model.stations.size():
+		var s := model.stations[i]
+		var bottom := model.shock_bottom(i)
+		out.append_array([s["arm_pivot"].x, s["arm_pivot"].y, 0.0, s["hub"].x, s["hub"].y, 0.0, bottom.x, bottom.y, s["shock_top"].x, s["shock_top"].y])
+	return out
+
+
+static func _station(model: RigModel, index: int, weights: RigWeights) -> Dictionary:
+	var station := model.stations[index]
+	var tyre := model.tyre_of(index)
+	var axle := model.axle_of(index)
+	return {
+		"hub": station["hub"],
+		"arm_pivot": station["arm_pivot"],
+		"shock_top": station["shock_top"],
+		"shock_on_arm": station["shock_on_arm"],
+		"arm_mass": axle["arm_mass"],
+		"hub_mass": axle["hub_mass"],
+		"brake_torque": axle["brake_nm"],
+		"handbrake": station["handbrake"],
+		"tyre": {
+			"count": RigWeights.WHEELS_PER_AXLE,
+			"radius": tyre["radius"],
+			"width": tyre["width"],
+			"rim_radius": tyre["rim_radius"],
+			"sidewall": tyre["sidewall"],
+			"vertical_stiffness": tyre["stiffness_kn_m"] * 1000.0,
+			"rated_load": tyre["rated_load_n"],
+			"loss_factor": tyre["loss_factor"],
+			"lug_depth": tyre["lug_depth"],
+			"lug_void": tyre["lug_void"],
+			"mass": tyre["mass"],
+			"inertia": tyre["inertia_kg_m2"],
+		},
+		"coilover": SpringFit.coilover(model, index, weights),
+	}
+
+
+static func _driveline(model: RigModel, driveline: RigDriveline) -> Dictionary:
+	var axles := []
+	for i in model.stations.size():
+		var axle := model.axle_of(i)
+		var shaft := driveline.shaft_to(i)
+		axles.append({
+			"final_drive": model.stations[i]["final_drive"],
+			"shaft_stiffness": axle["shaft_stiffness_nm_rad"],
+			"shaft_damping": axle["shaft_damping_nms_rad"],
+			"connected": not shaft.is_empty(),
+			"part_time": shaft.get("part_time", false),
+		})
+	var out := { "has_engine": not driveline.engine.is_empty(), "has_gearbox": not driveline.gearbox.is_empty(), "axles": axles }
+	if not driveline.engine.is_empty():
+		var engine: Dictionary = driveline.engine["def"]["engine"]
+		out["engine"] = {
+			"torque": _rpm_curve(engine["torque_nm_at_rpm"], 0),
+			"idle": _rad_s(engine["idle_rpm"]),
+			"redline": _rad_s(engine["redline_rpm"]),
+			"inertia": engine["inertia_kg_m2"],
+			"friction_static": engine["friction_nm"],
+			"friction_per_rad": engine["friction_nm_per_1000rpm"] / _rad_s(1000.0),
+		}
+	if not driveline.gearbox.is_empty():
+		var gearbox: Dictionary = driveline.gearbox["def"]["gearbox"]
+		var converter: Dictionary = driveline.gearbox["def"]["converter"]
+		out["converter"] = {
+			"capacity": converter["capacity_at_speed_ratio"],
+			"torque_ratio": converter["torque_ratio_at_speed_ratio"],
+			"coupling_ratio": converter["coupling_speed_ratio"],
+		}
+		out["gearbox"] = {
+			"ratios": gearbox["ratios"],
+			"reverse": gearbox["reverse"],
+			"efficiency": gearbox["efficiency"],
+			"shift_time": gearbox["shift_time_s"],
+			"shift_gap": gearbox["shift_gap_s"],
+			"upshift": _rpm_curve(gearbox["upshift_rpm_at_throttle"], 1),
+			"downshift": _rpm_curve(gearbox["downshift_rpm_at_throttle"], 1),
+		}
+	if driveline.has_transfer_case():
+		var transfer: Dictionary = driveline.transfer["def"]["transfer"]
+		out["transfer"] = { "high": transfer["high"], "low": transfer["low"], "shift_time": transfer["shift_time_s"] }
+	else:  # one shaft straight from the gearbox: one ratio, and no low range to change to
+		out["transfer"] = { "high": 1.0, "low": 1.0, "shift_time": 0.5 }
+	return out
+
+
+static func _rad_s(rpm: float) -> float:
+	return rpm * TAU / 60.0
+
+
+# A curve whose column `rpm_column` is in rpm, with that column turned into rad/s.
+static func _rpm_curve(points: Array, rpm_column: int) -> Array:
+	var out := []
+	for point: Array in points:
+		var converted := point.duplicate()
+		converted[rpm_column] = _rad_s(point[rpm_column])
+		out.append(converted)
+	return out

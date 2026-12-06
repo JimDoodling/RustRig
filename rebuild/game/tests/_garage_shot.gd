@@ -1,0 +1,103 @@
+extends SceneTree
+## Dev probe: open the garage, optionally build a small rig with the tools the way a player would, and save
+## pictures. xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-driver opengl3 --path rebuild/game -s tests/_garage_shot.gd -- --out=/tmp/garage
+##   [--build]   clear the floor and build a rig click by click (pictures after each tool)
+##   [--tool=N]  the tool in hand for the first picture (0 frame, 1 wheels, 2 parts, 3 driveline)
+##   [--drive]   then take it for a test drive and take a picture of that too
+
+var _args := {}
+var _main: Node
+var _frames := 0
+var _shots: Array = []  # [frame, name]
+
+
+func _initialize() -> void:
+	for arg in OS.get_cmdline_user_args():
+		var pair := arg.trim_prefix("--").split("=")
+		_args[pair[0]] = pair[1] if pair.size() > 1 else "1"
+	_main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(_main)
+
+
+func _process(_delta: float) -> bool:
+	_frames += 1
+	var garage: Garage = _main.garage
+	if _frames == 2:
+		_main.save_path = "user://probe_trip.json"
+		garage.save_path = "user://probe_rig.json"   # a probe leaves the player's rig alone
+		_main.rig.read(JsonFile.read(_main.STARTING_RIG))
+		_main.open_garage()
+		garage.take_up(int(_args.get("tool", "0")))
+		if _args.has("select"):
+			_click(garage, _main.rig.stations[0]["hub"])
+	if _frames == 6:
+		_shoot("start")
+	if _args.has("build"):
+		if _frames == 8:
+			garage._clear()
+			garage.take_up(0)
+			for point: Vector2 in [Vector2(-1.3, 0.0), Vector2(1.3, 0.0), Vector2(1.5, 0.8), Vector2(0.3, 1.4), Vector2(-1.5, 0.85), Vector2(-1.3, 0.0)]:
+				_click(garage, point)
+			garage.in_hand.cancel()
+			_click(garage, Vector2(1.3, 0.0))
+			_click(garage, Vector2(2.0, 0.35))
+			_click(garage, Vector2(1.5, 0.8))
+			garage.in_hand.cancel()
+			garage.view.look_at_rig(_main.rig, 470.0)
+			garage.in_hand.hover(Vector2(0.0, 0.7))
+		if _frames == 12:
+			_shoot("frame")
+			garage.take_up(1)
+			for point: Vector2 in [Vector2(-1.75, -0.1), Vector2(-0.7, 0.0), Vector2(-1.5, 0.85)]:
+				_click(garage, point)
+			_click(garage, Vector2(1.9, -0.1))
+			_click(garage, Vector2(0.9, 0.0))
+			garage.in_hand.hover(Vector2(1.52, 0.7))
+		if _frames == 16:
+			_shoot("wheels")
+			_click(garage, Vector2(1.5, 0.8))
+			garage.take_up(2)
+			garage.in_hand.pick_up("bbv8_74")
+			garage.in_hand.turn_round()
+			_click(garage, Vector2(-0.55, 0.42))
+			garage.in_hand.pick_up("cockpit")
+			_click(garage, Vector2(0.75, 0.42))
+			garage.in_hand.pick_up("fuel_cell_60")
+			garage.in_hand.hover(Vector2(0.2, 1.9))
+		if _frames == 20:
+			_shoot("parts")
+			_click(garage, Vector2(0.2, 1.9))
+			garage.take_up(3)
+			_click(garage, Vector2(-1.75, -0.1))
+			_click(garage, Vector2(-0.5, 0.4))
+			_click(garage, Vector2(0.6, 0.0))
+			garage.in_hand.hover(Vector2(1.6, 0.1))
+		if _frames == 24:
+			_shoot("driveline")
+			_click(garage, Vector2(1.9, -0.1))
+			garage.in_hand.cancel()
+			garage.take_up(1)
+			_click(garage, Vector2(-1.75, -0.1))
+			garage.view.look_at_rig(_main.rig, 470.0)
+		if _frames == 28:
+			_shoot("built")
+			print("\n".join(garage.check.problems()))
+			print(garage._numbers.text)
+	if _frames == 30 and _args.has("drive"):
+		garage._leave(garage.test_drive_requested)
+		_main.driving.help.visible = false
+		Input.action_press("go", 0.7)
+	if _frames == 30 + 60 * 4 and _args.has("drive"):
+		_shoot("drive")
+		var bodies: PackedFloat64Array = _main.driving.sim.rig_bodies()
+		print("rig at %.2f m, pitch %.1f deg, speed %.1f km/h" % [bodies[0], rad_to_deg(bodies[2]), _main.driving.sim.rig_readings()["speed"] * 3.6])
+	return _frames > (30 + 60 * 4 + 2 if _args.has("drive") else 32)
+
+
+func _click(garage: Garage, at: Vector2) -> void:
+	garage.in_hand.press(at)
+	garage.in_hand.release(at)
+
+
+func _shoot(name: String) -> void:
+	root.get_texture().get_image().save_png("%s_%s.png" % [_args.get("out", "/tmp/garage"), name])

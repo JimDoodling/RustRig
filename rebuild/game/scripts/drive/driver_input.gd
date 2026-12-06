@@ -41,6 +41,7 @@ var forward_selector := RigSim.SELECT_DRIVE
 var reversing := false
 var low_range := false
 var four_wheel_drive := true
+var has_transfer_case := true  # false: one shaft straight from the gearbox, so no low range and no second axle to engage
 var _still_for := 0.0
 
 
@@ -93,14 +94,19 @@ func drive(sim: RigSim, speed: float, delta: float) -> void:
 	if Input.is_action_just_pressed("drive"):
 		_select(RigSim.SELECT_DRIVE, "Drive")
 	if Input.is_action_just_pressed("range"):
-		if absf(speed) > RANGE_SHIFT_SPEED:
+		if not has_transfer_case:
+			notice.emit("No transfer case: no low range")
+		elif absf(speed) > RANGE_SHIFT_SPEED:
 			notice.emit("Stop to change range")
 		else:
 			low_range = not low_range
 			notice.emit("Low range" if low_range else "High range")
 	if Input.is_action_just_pressed("four_wheel"):
-		four_wheel_drive = not four_wheel_drive
-		notice.emit("Four wheel drive" if four_wheel_drive else "Rear wheel drive")
+		if not has_transfer_case:
+			notice.emit("Only one axle has a shaft to it")
+		else:
+			four_wheel_drive = not four_wheel_drive
+			notice.emit("Four wheel drive" if four_wheel_drive else "Rear wheel drive")
 	if Input.is_action_just_pressed("reset"):
 		reset_requested.emit()
 

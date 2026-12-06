@@ -1,100 +1,429 @@
 class_name RigModel
 extends RefCounted
-## A rig as it is saved (data/rigs/*.json) joined with the parts it names. It hands the physics the numbers
-## it needs and the views the shapes to draw. It holds no moving state.
+## A rig as data: frame points, the tubes welded between them, the parts hung on the frame, and the wheel
+## stations with the shafts that turn them. It reads and writes rig files (format 1) and can be changed a
+## piece at a time. It decides nothing: what holds (RigCheck), what turns what (RigDriveline), what it weighs
+## (RigWeights) and how it is sprung (SpringFit) are worked out from it by others.
+##
+## Positions are metres in the rig's own frame: x toward the nose, y up.
 
-const STEEL_SIDES := 2  # every tube in the side view is a pair: one on each side of the rig
+const FORMAT := 1
+const SHORTEST_TUBE := 0.05   # m
+const BRACKET := 0.04         # m a mount can stand off the tube it is welded to
+const RIDE_HZ := 1.15         # how a newly fitted axle is sprung: bounces a second on its springs
 
-var name := ""
-var paint := Color.WHITE
+var catalog: PartsCatalog
+var name := "My rig"
+var paint := Color("c23b22")
 var width := 1.4
 var drag_area := 1.6
-var tube_radius := 0.022
-var tube_kg_per_m := 3.0
+var tube_stock := "dom_175_120"
 var nodes: Dictionary[String, Vector2] = {}
-var tubes: Array[PackedVector2Array] = []   # [a, b] in the rig's frame
-var parts: Array[Dictionary] = []           # { id, def, at: Vector2, flip: bool }
-var stations: Array[Dictionary] = []        # the saved station joined with its tyre, coilover and axle
-var _driveline: Dictionary = {}
-var _catalog: PartsCatalog
+var tubes: Array[PackedStringArray] = []  # [node, node]
+var parts: Array[Dictionary] = []         # { part: id, at: Vector2, flip: bool }, as placed by hand
+## Each station: axle, tyre, coilover (ids), final_drive, handbrake, hub, arm_pivot, shock_top (Vector2),
+## shock_on_arm, springs (the four given spring numbers, or empty: fitted to the weight at ride_hz), ride_hz,
+## shaft (null: not driven; or the bends of the prop shaft that drives it, a PackedVector2Array).
+var stations: Array[Dictionary] = []
+var _next_node := 1
 
 
-static func load_file(path: String, catalog: PartsCatalog) -> RigModel:
-	var rig := RigModel.new()
-	rig._catalog = catalog
+func _init(parts_catalog: PartsCatalog) -> void:
+	catalog = parts_catalog
+
+
+## null if the file is missing, broken or not a rig this build reads.
+static func load_file(path: String, parts_catalog: PartsCatalog) -> RigModel:
+	if not FileAccess.file_exists(path):
+		return null
 	var data: Variant = JsonFile.read(path)
-	if data == null:
-		return rig
-	if int(data.get("format", 0)) != 1:
-		push_error("%s: this build reads rig format 1" % path)
-		return rig
-	rig.name = data["name"]
-	rig.paint = Color(String(data["paint"]))
-	rig.width = data["width"]
-	rig.drag_area = data["drag_area"]
-
-	var stock := catalog.tube_stock(data["tube_stock"])
-	var outside: float = stock["outside_mm"] / 1000.0
-	var inside: float = outside - 2.0 * stock["wall_mm"] / 1000.0
-	rig.tube_radius = outside / 2.0
-	rig.tube_kg_per_m = PI / 4.0 * (outside * outside - inside * inside) * stock["density_kg_m3"]
-
-	for key: String in data["nodes"]:
-		rig.nodes[key] = JsonFile.vec(data["nodes"][key])
-	for pair: Array in data["tubes"]:
-		rig.tubes.append(PackedVector2Array([rig._point(pair[0]), rig._point(pair[1])]))
-	for placed: Dictionary in data["parts"]:
-		rig.parts.append({
-			"id": placed["part"],
-			"def": catalog.part(placed["part"]),
-			"at": JsonFile.vec(placed["at"]),
-			"flip": placed.get("flip", false),
-		})
-	for saved: Dictionary in data["stations"]:
-		var station := saved.duplicate()
-		station["hub"] = JsonFile.vec(saved["hub"])
-		station["arm_pivot"] = JsonFile.vec(saved["arm_pivot"])
-		station["shock_top"] = rig._point(saved["shock_top"])
-		station["tyre"] = catalog.tyre(saved["tyre"])
-		station["coilover"] = catalog.coilover(saved["coilover"])
-		station["axle"] = catalog.axle(saved["axle"])
-		rig.stations.append(station)
-	rig._driveline = data["driveline"]
+	if not data is Dictionary or int(data.get("format", 0)) != FORMAT:
+		push_error("%s is not a rig file this build reads (format %d)" % [path, FORMAT])
+		return null
+	var rig := RigModel.new(parts_catalog)
+	rig.read(data)
 	return rig
 
 
-## Where a placed part sits, or Vector2.INF if the rig has none of it.
-func part_position(id: String) -> Vector2:
-	for placed in parts:
-		if placed["id"] == id:
-			return placed["at"]
-	return Vector2.INF
+func save_file(path: String) -> bool:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_error("Cannot write %s" % path)
+		return false
+	file.store_string(JSON.stringify(to_data(), "\t"))
+	return true
 
 
-func placed_part(id: String) -> Dictionary:
-	for placed in parts:
-		if placed["id"] == id:
-			return placed
-	return {}
+func copy() -> RigModel:
+	var rig := RigModel.new(catalog)
+	rig.read(to_data())
+	return rig
 
 
-## The dictionary RigSim.place_rig() takes. Everything in SI units.
-func physics_spec() -> Dictionary:
-	var spec := { "drag_area": drag_area, "frame_width": width, "tubes": [], "masses": [], "stations": [] }
+## Become the rig that `data` (a rig file's contents) describes.
+func read(data: Dictionary) -> void:
+	name = data.get("name", "My rig")
+	paint = Color(String(data.get("paint", "c23b22")))
+	width = data.get("width", 1.4)
+	drag_area = data.get("drag_area", 1.6)
+	tube_stock = data.get("tube_stock", "dom_175_120")
+	nodes.clear()
+	tubes.clear()
+	parts.clear()
+	stations.clear()
+	for key: String in data.get("nodes", {}):
+		nodes[key] = JsonFile.vec(data["nodes"][key])
+	for pair: Array in data.get("tubes", []):
+		if nodes.has(pair[0]) and nodes.has(pair[1]):
+			tubes.append(PackedStringArray([pair[0], pair[1]]))
+	for placed: Dictionary in data.get("parts", []):
+		if not catalog.has("parts", placed["part"]):
+			push_warning("Rig '%s': no part '%s' in the catalogue any more; left off" % [name, placed["part"]])
+			continue
+		parts.append({ "part": placed["part"], "at": JsonFile.vec(placed["at"]), "flip": placed.get("flip", false) })
+	for saved: Dictionary in data.get("stations", []):
+		if not (catalog.has("axles", saved["axle"]) and catalog.has("tyres", saved["tyre"]) and catalog.has("coilovers", saved["coilover"])):
+			push_warning("Rig '%s': a wheel station uses parts that are not in the catalogue any more; left off" % name)
+			continue
+		var station := {
+			"axle": saved["axle"],
+			"tyre": saved["tyre"],
+			"coilover": saved["coilover"],
+			"final_drive": saved.get("final_drive", catalog.axle(saved["axle"])["final_drive"]),
+			"handbrake": saved.get("handbrake", false),
+			"hub": JsonFile.vec(saved["hub"]),
+			"arm_pivot": _point(saved["arm_pivot"]),
+			"shock_top": _point(saved["shock_top"]),
+			"shock_on_arm": saved.get("shock_on_arm", 0.78),
+			"springs": {},
+			"ride_hz": saved.get("ride_hz", RIDE_HZ),
+			"shaft": null,
+		}
+		if saved.has("free_length"):
+			for key: String in ["spring_upper_n_mm", "spring_lower_n_mm", "crossover_length", "free_length"]:
+				station["springs"][key] = saved[key]
+		if saved.has("shaft"):
+			var bends := PackedVector2Array()
+			for bend: Array in saved["shaft"]:
+				bends.append(JsonFile.vec(bend))
+			station["shaft"] = bends
+		stations.append(station)
+	_next_node = 1
+
+
+## The rig as a rig file holds it.
+func to_data() -> Dictionary:
+	var out := {
+		"format": FORMAT, "name": name, "paint": paint.to_html(false), "width": width, "drag_area": drag_area,
+		"tube_stock": tube_stock, "nodes": {}, "tubes": [], "parts": [], "stations": [],
+	}
+	for key in nodes:
+		out["nodes"][key] = _pair(nodes[key])
 	for tube in tubes:
-		spec["tubes"].append({ "a": tube[0], "b": tube[1], "radius": tube_radius, "kg_per_m": tube_kg_per_m * STEEL_SIDES })
-	for key in nodes:  # the cross tube that joins the two sides at each node
-		spec["masses"].append({ "at": nodes[key], "mass": width * tube_kg_per_m, "inertia": 0.0 })
+		out["tubes"].append([tube[0], tube[1]])
 	for placed in parts:
-		var def: Dictionary = placed["def"]
-		var size := JsonFile.vec(def["size"])
-		spec["masses"].append({ "at": placed["at"], "mass": def["mass"], "inertia": def["mass"] * size.length_squared() / 12.0 })
+		out["parts"].append({ "part": placed["part"], "at": _pair(placed["at"]), "flip": placed["flip"] })
 	for station in stations:
-		spec["stations"].append(_station_spec(station))
-	spec["driveline"] = _driveline_spec()
-	return spec
+		var saved := {}
+		for key: String in ["axle", "tyre", "coilover", "final_drive", "handbrake", "shock_on_arm"]:
+			saved[key] = station[key]
+		for key: String in ["hub", "arm_pivot", "shock_top"]:
+			saved[key] = _pair(station[key])
+		if station["springs"].is_empty():
+			saved["ride_hz"] = station["ride_hz"]
+		else:
+			saved.merge(station["springs"])
+		if station["shaft"] != null:
+			saved["shaft"] = []
+			for bend: Vector2 in station["shaft"]:
+				saved["shaft"].append(_pair(bend))
+		out["stations"].append(saved)
+	return out
 
 
+# ---- what it is made of ----
+
+func tube_radius() -> float:
+	return catalog.tube_stock(tube_stock)["outside_mm"] / 2000.0
+
+
+## One length of tube; every tube drawn side-on is a pair, one each side of the rig.
+func tube_kg_per_m() -> float:
+	var stock := catalog.tube_stock(tube_stock)
+	var outside: float = stock["outside_mm"] / 1000.0
+	var inside: float = outside - 2.0 * stock["wall_mm"] / 1000.0
+	return PI / 4.0 * (outside * outside - inside * inside) * stock["density_kg_m3"]
+
+
+func tyre_of(station: int) -> Dictionary:
+	return catalog.tyre(stations[station]["tyre"])
+
+
+func coilover_of(station: int) -> Dictionary:
+	return catalog.coilover(stations[station]["coilover"])
+
+
+func axle_of(station: int) -> Dictionary:
+	return catalog.axle(stations[station]["axle"])
+
+
+## Every part on the rig: the placed ones and what comes bolted to them (the gearbox on its engine, the
+## driver in the seat, and the transfer case that is fitted when two axles are driven).
+## Each is { id, def, at, flip, of }: `of` is the placed part it belongs to. They come in drawing order.
+func fitted() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var two_driven := shafted().size() >= 2
+	for i in parts.size():
+		_fit(out, parts[i]["part"], parts[i]["at"], parts[i]["flip"], i, two_driven)
+	return out
+
+
+## A part and what comes bolted to it, as fitted() would list them if it were placed at a spot.
+func pieces(id: String, at: Vector2, flip: bool) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	_fit(out, id, at, flip, -1, false)
+	return out
+
+
+## The stations that have a prop shaft drawn to them.
+func shafted() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for i in stations.size():
+		if stations[i]["shaft"] != null:
+			out.append(i)
+	return out
+
+
+## What to call each station, by where it is along the rig.
+func station_names() -> PackedStringArray:
+	var out := PackedStringArray()
+	for i in stations.size():
+		var ahead := 0
+		var behind := 0
+		for other in stations:
+			ahead += int(other["hub"].x > stations[i]["hub"].x)
+			behind += int(other["hub"].x < stations[i]["hub"].x)
+		out.append("Axle" if ahead + behind == 0 else ("Front" if ahead == 0 else ("Rear" if behind == 0 else "Middle")))
+	return out
+
+
+## The space a fitted part takes up.
+static func rect_of(piece: Dictionary) -> Rect2:
+	var size := JsonFile.vec(piece["def"]["size"])
+	return Rect2(piece["at"] - size / 2.0, size)
+
+
+## A point written in a part's own frame (as drawn facing the nose), turned round if the part is.
+static func mirrored(local: Vector2, flip: bool) -> Vector2:
+	return Vector2(-local.x, local.y) if flip else local
+
+
+# ---- where things are ----
+
+func tube_ends(tube: int) -> PackedVector2Array:
+	return PackedVector2Array([nodes[tubes[tube][0]], nodes[tubes[tube][1]]])
+
+
+func tubes_at(node: String) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for i in tubes.size():
+		if tubes[i].has(node):
+			out.append(i)
+	return out
+
+
+## The node within `reach` of a point, or "" if there is none.
+func node_near(point: Vector2, reach: float) -> String:
+	var best := ""
+	var nearest := reach
+	for key in nodes:
+		var distance := nodes[key].distance_to(point)
+		if distance <= nearest:
+			nearest = distance
+			best = key
+	return best
+
+
+## The nearest spot on any tube (or only on the tubes listed): { tube, share (0 at its first node, 1 at its
+## second), at, distance }. tube is -1 if there is no tube to look at.
+func nearest_on_tubes(point: Vector2, only := PackedInt32Array()) -> Dictionary:
+	var best := { "tube": -1, "share": 0.0, "at": Vector2.ZERO, "distance": INF }
+	for i in tubes.size():
+		if not only.is_empty() and not only.has(i):
+			continue
+		var ends := tube_ends(i)
+		var at := Geometry2D.get_closest_point_to_segment(point, ends[0], ends[1])
+		var distance := at.distance_to(point)
+		if distance < best["distance"]:
+			best = { "tube": i, "share": ends[0].distance_to(at) / maxf(ends[0].distance_to(ends[1]), 1e-9), "at": at, "distance": distance }
+	return best
+
+
+## How far from a tube's centre line a mount can be and still be welded to it.
+func mount_reach() -> float:
+	return tube_radius() + BRACKET
+
+
+func is_on_tube(point: Vector2) -> bool:
+	return nearest_on_tubes(point)["distance"] <= mount_reach()
+
+
+## Where a station's coilover is bolted to its arm.
+func shock_bottom(station: int) -> Vector2:
+	var s := stations[station]
+	return s["arm_pivot"] + (s["hub"] - s["arm_pivot"]) * s["shock_on_arm"]
+
+
+## Eye to eye, with the rig standing as drawn.
+func shock_length(station: int) -> float:
+	return shock_bottom(station).distance_to(stations[station]["shock_top"])
+
+
+## Where the prop shaft meets a station's axle: on the arm, a little inboard of the hub.
+func pinion(station: int) -> Vector2:
+	var s := stations[station]
+	return s["hub"] - (s["hub"] - s["arm_pivot"]).normalized() * axle_of(station)["pinion_reach"]
+
+
+# ---- changing the frame ----
+
+func add_node(at: Vector2) -> String:
+	while nodes.has("p%d" % _next_node):
+		_next_node += 1
+	var key := "p%d" % _next_node
+	nodes[key] = at
+	return key
+
+
+## Weld a tube between two nodes. False if there is one already or it would be too short to be a tube.
+func add_tube(a: String, b: String) -> bool:
+	if a == b or nodes[a].distance_to(nodes[b]) < SHORTEST_TUBE:
+		return false
+	for tube in tubes:
+		if tube.has(a) and tube.has(b):
+			return false
+	tubes.append(PackedStringArray([a, b]))
+	return true
+
+
+## Cut a tube in two at the spot nearest `at` and put a node there. Returns the new node.
+func split_tube(tube: int, at: Vector2) -> String:
+	var ends := tube_ends(tube)
+	var key := add_node(Geometry2D.get_closest_point_to_segment(at, ends[0], ends[1]))
+	var far := tubes[tube][1]
+	tubes[tube] = PackedStringArray([tubes[tube][0], key])
+	tubes.append(PackedStringArray([key, far]))
+	return key
+
+
+## Move a node. Arm pivots, shock mounts and shaft bends welded to its tubes go with them.
+func move_node(node: String, to: Vector2) -> void:
+	var moving := tubes_at(node)
+	var carried := []
+	if not moving.is_empty():
+		for mount in _mounts():
+			var here := _mount_at(mount)
+			var on := nearest_on_tubes(here, moving)
+			if on["distance"] <= mount_reach() and on["distance"] <= nearest_on_tubes(here)["distance"] + 1e-6:
+				carried.append([mount, on["tube"], on["share"], here - on["at"]])
+	nodes[node] = to
+	for c: Array in carried:
+		var ends := tube_ends(c[1])
+		_set_mount(c[0], ends[0].lerp(ends[1], c[2]) + c[3])
+
+
+func remove_tube(tube: int) -> void:
+	tubes.remove_at(tube)
+	_drop_loose_nodes()
+
+
+func remove_node(node: String) -> void:
+	for i in range(tubes.size() - 1, -1, -1):
+		if tubes[i].has(node):
+			tubes.remove_at(i)
+	nodes.erase(node)
+	_drop_loose_nodes()
+
+
+# ---- changing what is on it ----
+
+func add_part(id: String, at: Vector2, flip: bool) -> int:
+	parts.append({ "part": id, "at": at, "flip": flip })
+	return parts.size() - 1
+
+
+## Take a placed part off. With the gearbox gone, the shafts that ran from it go too.
+func remove_part(index: int) -> void:
+	parts.remove_at(index)
+	for piece in fitted():
+		if piece["def"].has("gearbox"):
+			return
+	for station in stations:
+		station["shaft"] = null
+
+
+## A new wheel station on the first tyre, coilover and axle in the catalogue, sprung to suit the weight.
+func add_station(hub: Vector2, arm_pivot: Vector2, shock_top: Vector2) -> int:
+	var axle := "solid_rear" if catalog.ids("axles").has("solid_rear") else catalog.ids("axles")[0]
+	stations.append({
+		"axle": axle, "tyre": catalog.ids("tyres")[0], "coilover": catalog.ids("coilovers")[0],
+		"final_drive": catalog.axle(axle)["final_drive"], "handbrake": stations.is_empty(),
+		"hub": hub, "arm_pivot": arm_pivot, "shock_top": shock_top, "shock_on_arm": 0.78,
+		"springs": {}, "ride_hz": RIDE_HZ, "shaft": null,
+	})
+	return stations.size() - 1
+
+
+func remove_station(index: int) -> void:
+	stations.remove_at(index)
+
+
+# ---- inside ----
+
+func _fit(out: Array[Dictionary], id: String, at: Vector2, flip: bool, of: int, two_driven: bool) -> void:
+	var def := catalog.part(id)
+	var bolted: Array = def.get("with", []).duplicate()
+	if two_driven and def.has("transfer_case"):
+		bolted.append(def["transfer_case"])
+	for behind: bool in [true, false]:  # the list is in drawing order: what sits behind a part comes before it
+		for extra: Dictionary in bolted:
+			if extra.get("behind", false) == behind:
+				_fit(out, extra["part"], at + mirrored(JsonFile.vec(extra["at"]), flip), flip != bool(extra.get("mirrored", false)), of, two_driven)
+		if behind:
+			out.append({ "id": id, "def": def, "at": at, "flip": flip, "of": of })
+
+
+# Every mount welded to the frame, as [station, key, bend]: key is "arm_pivot", "shock_top" or "shaft".
+func _mounts() -> Array:
+	var out := []
+	for i in stations.size():
+		out.append([i, "arm_pivot", 0])
+		out.append([i, "shock_top", 0])
+		if stations[i]["shaft"] != null:
+			for bend in stations[i]["shaft"].size():
+				out.append([i, "shaft", bend])
+	return out
+
+
+func _mount_at(mount: Array) -> Vector2:
+	var value: Variant = stations[mount[0]][mount[1]]
+	return value[mount[2]] if mount[1] == "shaft" else value
+
+
+func _set_mount(mount: Array, at: Vector2) -> void:
+	if mount[1] == "shaft":
+		stations[mount[0]]["shaft"][mount[2]] = at
+	else:
+		stations[mount[0]][mount[1]] = at
+
+
+func _drop_loose_nodes() -> void:
+	for key: String in nodes.keys():
+		if tubes_at(key).is_empty():
+			nodes.erase(key)
+
+
+# A point in a rig file: [x, y], or the name of a node.
 func _point(value: Variant) -> Vector2:
 	if value is String:
 		if not nodes.has(value):
@@ -104,101 +433,6 @@ func _point(value: Variant) -> Vector2:
 	return JsonFile.vec(value)
 
 
-func _station_spec(station: Dictionary) -> Dictionary:
-	var tyre: Dictionary = station["tyre"]
-	var shock: Dictionary = station["coilover"]
-	var axle: Dictionary = station["axle"]
-	return {
-		"hub": station["hub"],
-		"arm_pivot": station["arm_pivot"],
-		"shock_top": station["shock_top"],
-		"shock_on_arm": station["shock_on_arm"],
-		"arm_mass": axle["arm_mass"],
-		"hub_mass": axle["hub_mass"],
-		"brake_torque": axle["brake_nm"],
-		"handbrake": station.get("handbrake", false),
-		"tyre": {
-			"count": 2,
-			"radius": tyre["radius"],
-			"width": tyre["width"],
-			"rim_radius": tyre["rim_radius"],
-			"sidewall": tyre["sidewall"],
-			"vertical_stiffness": tyre["stiffness_kn_m"] * 1000.0,
-			"rated_load": tyre["rated_load_n"],
-			"loss_factor": tyre["loss_factor"],
-			"lug_depth": tyre["lug_depth"],
-			"lug_void": tyre["lug_void"],
-			"mass": tyre["mass"],
-			"inertia": tyre["inertia_kg_m2"],
-		},
-		"coilover": {
-			"count": 2,
-			"spring_rate": station["spring_lower_n_mm"] * 1000.0,
-			"tender_rate": station["spring_upper_n_mm"] * 1000.0,
-			"crossover_length": station["crossover_length"],
-			"free_length": station["free_length"],
-			"max_length": shock["extended"],
-			"min_length": shock["compressed"],
-			"damping_bump": shock["damping_bump_ns_m"],
-			"damping_rebound": shock["damping_rebound_ns_m"],
-			"bump_stop_length": shock["bump_stop"],
-			"bump_stop_rate": shock["bump_stop_kn_m"] * 1000.0,
-		},
-	}
-
-
-func _driveline_spec() -> Dictionary:
-	var engine: Dictionary = _catalog.part(_driveline["engine"])["engine"]
-	var transmission := _catalog.part(_driveline["transmission"])
-	var gearbox: Dictionary = transmission["gearbox"]
-	var converter: Dictionary = transmission["converter"]
-	var transfer: Dictionary = _catalog.part(_driveline["transfer_case"])["transfer"]
-	var axles := []
-	for station in stations:
-		var axle: Dictionary = station["axle"]
-		axles.append({
-			"final_drive": station["final_drive"],
-			"shaft_stiffness": axle["shaft_stiffness_nm_rad"],
-			"shaft_damping": axle["shaft_damping_nms_rad"],
-			"part_time": station["driven"] == "four_wheel_drive",
-		})
-	return {
-		"engine": {
-			"torque": _rpm_curve(engine["torque_nm_at_rpm"], 0),
-			"idle": _rad_s(engine["idle_rpm"]),
-			"redline": _rad_s(engine["redline_rpm"]),
-			"inertia": engine["inertia_kg_m2"],
-			"friction_static": engine["friction_nm"],
-			"friction_per_rad": engine["friction_nm_per_1000rpm"] / _rad_s(1000.0),
-		},
-		"converter": {
-			"capacity": converter["capacity_at_speed_ratio"],
-			"torque_ratio": converter["torque_ratio_at_speed_ratio"],
-			"coupling_ratio": converter["coupling_speed_ratio"],
-		},
-		"gearbox": {
-			"ratios": gearbox["ratios"],
-			"reverse": gearbox["reverse"],
-			"efficiency": gearbox["efficiency"],
-			"shift_time": gearbox["shift_time_s"],
-			"shift_gap": gearbox["shift_gap_s"],
-			"upshift": _rpm_curve(gearbox["upshift_rpm_at_throttle"], 1),
-			"downshift": _rpm_curve(gearbox["downshift_rpm_at_throttle"], 1),
-		},
-		"transfer": { "high": transfer["high"], "low": transfer["low"], "shift_time": transfer["shift_time_s"] },
-		"axles": axles,
-	}
-
-
-static func _rad_s(rpm: float) -> float:
-	return rpm * TAU / 60.0
-
-
-## A curve whose column `rpm_column` is in rpm, with that column turned into rad/s.
-static func _rpm_curve(points: Array, rpm_column: int) -> Array:
-	var out := []
-	for point: Array in points:
-		var converted := point.duplicate()
-		converted[rpm_column] = _rad_s(point[rpm_column])
-		out.append(converted)
-	return out
+# Positions are kept to a tenth of a millimetre in a rig file.
+static func _pair(v: Vector2) -> Array:
+	return [snappedf(v.x, 0.0001), snappedf(v.y, 0.0001)]

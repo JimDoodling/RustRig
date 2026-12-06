@@ -11,11 +11,11 @@ var _housing_radius := 19.0
 var _shock_at := Vector2.ZERO
 
 
-func setup(station: Dictionary) -> void:
-	var reach: Vector2 = station["hub"] - station["arm_pivot"]
+## reach: from the arm's pivot to the hub, metres. shock_on_arm: how far along that the coilover is bolted.
+func setup(reach: Vector2, shock_on_arm: float, housing_radius: float) -> void:
 	_hub = ViewSpace.local(reach)
-	_shock_at = ViewSpace.local(reach * station["shock_on_arm"])
-	_housing_radius = station["axle"]["housing_radius"] * ViewSpace.PIXELS_PER_METRE
+	_shock_at = ViewSpace.local(reach * shock_on_arm)
+	_housing_radius = housing_radius * ViewSpace.PIXELS_PER_METRE
 	queue_redraw()
 
 

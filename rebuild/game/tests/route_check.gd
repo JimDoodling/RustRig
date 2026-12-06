@@ -145,7 +145,7 @@ func _the_buggy_drives_a_route() -> void:
 	sim.set_soils(_soils.physics_rows())
 	var stream := GroundStream.new(sim, ground)
 	stream.load_all_around(0.0)
-	sim.place_rig(rig.physics_spec(), 0.0)
+	sim.place_rig(RigPhysics.spec(rig), 0.0)
 	sim.set_selector(RigSim.SELECT_DRIVE)
 	var target := 30.0 / 3.6
 	var far := 1500.0

@@ -5,12 +5,13 @@ extends Control
 
 signal drive_requested
 signal proving_ground_requested
+signal garage_requested
 
-const INK := Color(0.93, 0.9, 0.84)
-const DIM := Color(0.93, 0.9, 0.84, 0.6)
-const AMBER := Color(1.0, 0.72, 0.2)
+const INK := PanelKit.INK
+const DIM := PanelKit.DIM
+const AMBER := PanelKit.AMBER
 const WATER := Color(0.3, 0.56, 0.72)
-const PANEL := preload("res://scenes/panel_box.tres")
+const PANEL := PanelKit.BOX
 const PANEL_WIDTH := 430.0
 const PROFILE_HEIGHT := 200.0
 const EDGE := 20.0
@@ -145,28 +146,30 @@ func _build() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	side.add_child(column)
-	column.add_child(_text(Label.new(), "Where to?", 24, INK))
-	column.add_child(_text(Label.new(), "Click the map to lay the route. Right-click takes the last point back.\nDrag to move the map, roll the wheel to zoom.", 14, DIM))
-	column.add_child(_text(_numbers, "", 17, INK))
-	column.add_child(_text(_notice, "", 16, AMBER))
-	column.add_child(_text(_pointer, "\n", 14, DIM))
+	column.add_child(PanelKit.text(Label.new(), "Where to?", 24, INK))
+	column.add_child(PanelKit.text(Label.new(), "Click the map to lay the route. Right-click takes the last point back.\nDrag to move the map, roll the wheel to zoom.", 14, DIM))
+	column.add_child(PanelKit.text(_numbers, "", 17, INK))
+	column.add_child(PanelKit.text(_notice, "", 16, AMBER))
+	column.add_child(PanelKit.text(_pointer, "\n", 14, DIM))
 
 	column.add_child(HSeparator.new())
 	column.add_child(_slider_row("A real kilometre is driven as", _distance, _distance_value, 50.0, 1000.0, 10.0, _rules.game_m_per_real_km))
 	column.add_child(_slider_row("Heights are stretched", _heights, _heights_value, 0.2, 2.0, 0.05, _rules.height_scale))
 	column.add_child(HSeparator.new())
 
-	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 8)
+	var buttons := PanelKit.row()
 	column.add_child(buttons)
 	_drive.custom_minimum_size = Vector2(150.0, 44.0)
 	_drive.add_theme_font_size_override("font_size", 20)
 	_drive.pressed.connect(func() -> void: drive_requested.emit())
 	buttons.add_child(_drive)
-	buttons.add_child(_button("Take back", _take_back))
-	buttons.add_child(_button("Clear", _clear))
-	column.add_child(_button("Proving ground (the test track)", func() -> void: proving_ground_requested.emit()))
-	column.add_child(_text(Label.new(), "Map data: " + "  ".join(_map.credits), 11, DIM))
+	buttons.add_child(PanelKit.button("Take back", _take_back))
+	buttons.add_child(PanelKit.button("Clear", _clear))
+	var places := PanelKit.row()
+	column.add_child(places)
+	places.add_child(PanelKit.button("The garage: build your rig", func() -> void: garage_requested.emit()))
+	places.add_child(PanelKit.button("Proving ground", func() -> void: proving_ground_requested.emit()))
+	column.add_child(PanelKit.text(Label.new(), "Map data: " + "  ".join(_map.credits), 11, DIM))
 
 	var strip := PanelContainer.new()
 	strip.add_theme_stylebox_override("panel", PANEL)
@@ -184,7 +187,7 @@ func _build() -> void:
 func _slider_row(title: String, slider: HSlider, value: Label, least: float, most: float, step: float, now: float) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	var name_label := _text(Label.new(), title, 15, INK)
+	var name_label := PanelKit.text(Label.new(), title, 15, INK)
 	name_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	name_label.custom_minimum_size.x = 215.0
 	row.add_child(name_label)
@@ -198,25 +201,8 @@ func _slider_row(title: String, slider: HSlider, value: Label, least: float, mos
 	slider.value_changed.connect(_scale_changed)
 	row.add_child(slider)
 	value.custom_minimum_size.x = 60.0
-	row.add_child(_text(value, "", 15, AMBER))
+	row.add_child(PanelKit.text(value, "", 15, AMBER))
 	return row
-
-
-func _button(text: String, pressed: Callable) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size.y = 44.0
-	button.pressed.connect(pressed)
-	return button
-
-
-static func _text(label: Label, text: String, font_size: int, colour: Color) -> Label:
-	label.text = text
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", colour)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	return label
 
 
 static func _whole(number: float) -> String:

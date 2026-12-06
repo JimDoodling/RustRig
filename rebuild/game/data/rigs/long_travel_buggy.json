@@ -1,7 +1,7 @@
 {
 	"format": 1,
 	"name": "Long-travel buggy",
-	"about": "Rear-engine tube buggy on 37s. Positions are metres in the rig's own frame: x toward the nose, y up, the floor rails at y = 0.",
+	"about": "Rear-engine tube buggy on 37s. Positions are metres in the rig's own frame: x toward the nose, y up, the floor rails at y = 0. A mount (arm_pivot, shock_top) is a point or the name of a node. A station's 'shaft' is the list of bends in the prop shaft that drives it (none: a straight shaft); leave 'shaft' out and the axle is not driven. Springs are either given (the four spring numbers) or fitted to the rig's weight ('ride_hz').",
 	"paint": "c23b22",
 	"width": 1.4,
 	"drag_area": 1.6,
@@ -32,28 +32,23 @@
 	"parts": [
 		{ "part": "radiator", "at": [-1.32, 0.66] },
 		{ "part": "fuel_cell_60", "at": [-1.78, 0.68] },
-		{ "part": "th400", "at": [0.007, 0.427], "flip": true },
-		{ "part": "tcase_272", "at": [0.62, 0.33] },
 		{ "part": "bbv8_74", "at": [-0.67, 0.55], "flip": true },
 		{ "part": "battery", "at": [-0.02, 0.86] },
 		{ "part": "cockpit", "at": [0.74, 0.42] },
-		{ "part": "driver", "at": [0.74, 0.62] },
-		{ "part": "skid_plate", "at": [0.12, -0.03] },
-		{ "part": "prop_shafts", "at": [-0.10, 0.06] }
+		{ "part": "skid_plate", "at": [0.12, -0.03] }
 	],
 	"stations": [
 		{
-			"name": "Rear axle", "axle": "solid_rear", "final_drive": 4.56, "driven": "always", "handbrake": true,
+			"name": "Rear axle", "axle": "solid_rear", "handbrake": true, "shaft": [],
 			"hub": [-1.75, -0.05], "arm_pivot": [-0.65, 0.00], "shock_top": "rear_tower", "shock_on_arm": 0.78,
 			"tyre": "mud_37", "coilover": "coilover_16",
 			"spring_upper_n_mm": 35.0, "spring_lower_n_mm": 43.8, "crossover_length": 0.79, "free_length": 1.004
 		},
 		{
-			"name": "Front axle", "axle": "solid_front", "final_drive": 4.56, "driven": "four_wheel_drive",
+			"name": "Front axle", "axle": "solid_front", "shaft": [],
 			"hub": [1.75, -0.05], "arm_pivot": [0.65, 0.00], "shock_top": "front_tower", "shock_on_arm": 0.78,
 			"tyre": "mud_37", "coilover": "coilover_16",
 			"spring_upper_n_mm": 26.3, "spring_lower_n_mm": 35.0, "crossover_length": 0.79, "free_length": 1.007
 		}
-	],
-	"driveline": { "engine": "bbv8_74", "transmission": "th400", "transfer_case": "tcase_272" }
+	]
 }

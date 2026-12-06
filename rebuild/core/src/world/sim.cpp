@@ -46,10 +46,15 @@ Sim::~Sim() {
 }
 
 void Sim::place_rig(const RigSpec &spec, double x) {
-	double y = -1e9;
+	// as low as it goes with every tyre and every tube still on top of the ground
+	double y = -1e9, h = 0.0;
 	for (const StationSpec &s : spec.stations) {
-		double h = 0.0;
 		if (ground.height(x + s.hub.x, h)) y = std::max(y, h + s.tyre.radius - s.hub.y);
+	}
+	for (const TubeSpec &t : spec.tubes) {
+		for (const Vec2 &end : { t.a, t.b }) {
+			if (ground.height(x + end.x, h)) y = std::max(y, h + t.radius - end.y);
+		}
 	}
 	if (y < -1e8) y = 0.0;
 	rig.build(world_, spec, x, y + 0.02);

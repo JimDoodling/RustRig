@@ -1,8 +1,10 @@
 extends SceneTree
-## Test: the game itself, from the map screen to a drive and back, and that the trip is kept.
+## Test: the game itself: from the map screen to a drive and back, that the trip is kept, and a rig built
+## in the garage with its tools, test driven, saved and taken out on the route.
 ## godot --headless --path rebuild/game -s tests/game_check.gd      (exit code 0 = all passed)
 
 const SAVE := "user://game_check_trip.json"
+const RIG_SAVE := "user://game_check_rig.json"
 
 var _failed := 0
 var _main: Node
@@ -18,7 +20,9 @@ func _initialize() -> void:
 func _process(_delta: float) -> bool:
 	_frames += 1
 	if _frames == 2:
-		_main.save_path = SAVE  # the player's own trip is left alone
+		_main.save_path = SAVE  # the player's own trip and rig are left alone
+		_main.garage.save_path = RIG_SAVE
+		_main.rig.read(JsonFile.read(_main.STARTING_RIG))
 		_main.trip.route.clear()
 		_main.trip.at_km = 0.0
 		var planner: RoutePlanner = _main.planner
@@ -54,10 +58,74 @@ func _process(_delta: float) -> bool:
 		_main.back_to_map()
 		_check(Trip.load_saved(SAVE).at_km > 100.0, "a spin on the test track leaves the trip alone")
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
+		_build_a_rig()
+	if _frames == 440:
+		Input.action_press("go", 0.8)
+	if _frames == 740:
+		Input.action_release("go")
+		var x: float = _main.driving.position_x()
+		_check(x > 12.0 + 8.0, "the rig built in the garage drives on the test track (%.0f m)" % (x - 12.0))
+		_check(_main.driving.rig.parts.size() == 2, "the part that touched nothing stayed in the garage")
+		_main.back_to_map()
+		_check(_main.driving == null and _main.garage_layer.visible and not _main.map_layer.visible, "a test drive ends back in the garage")
+		_main.garage._leave(_main.garage.done)
+		_check(_main.map_layer.visible and not _main.garage_layer.visible, "and the garage leads back to the map")
+		var kept := RigModel.load_file(RIG_SAVE, _main.catalog)
+		_check(kept != null and kept.to_data() == _main.rig.to_data(), "the rig is saved as built")
+		_main.drive_route()
+		_check(_main.driving.rig.to_data() == RigCheck.new(_main.rig).held_copy().to_data(), "the built rig is the one that sets off along the route")
+		_main.back_to_map()
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(RIG_SAVE))
 		print("game_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 		quit(1 if _failed > 0 else 0)
 		return true
 	return false
+
+
+# Clear the garage floor and build a rig with the tools, click by click, the way a player would.
+func _build_a_rig() -> void:
+	var garage: Garage = _main.garage
+	_main.open_garage()
+	_check(_main.garage_layer.visible and not _main.map_layer.visible, "the map leads to the garage")
+	garage._clear()
+	_check(garage._test_drive.disabled, "an empty floor cannot be driven")
+	garage.take_up(0)
+	for point: Vector2 in [Vector2(-1.3, 0.0), Vector2(1.3, 0.0), Vector2(1.5, 0.8), Vector2(0.3, 1.4), Vector2(-1.5, 0.85), Vector2(-1.3, 0.0)]:
+		_click(garage, point)
+	garage.in_hand.cancel()
+	_check(_main.rig.tubes.size() == 5 and _main.rig.nodes.size() == 5, "six clicks weld a frame of five tubes that closes on its first point")
+	garage.take_up(1)
+	for point: Vector2 in [Vector2(-1.75, -0.1), Vector2(-0.7, 0.0), Vector2(-1.5, 0.85), Vector2(1.9, -0.1), Vector2(0.9, 0.0), Vector2(1.5, 0.8)]:
+		_click(garage, point)
+	_check(_main.rig.stations.size() == 2 and garage.check.stations[0] == "" and garage.check.stations[1] == "", "three clicks a pair hang two pairs of wheels that hold")
+	garage.take_up(2)
+	garage.in_hand.pick_up("bbv8_74")
+	garage.in_hand.turn_round()
+	_click(garage, Vector2(-0.55, 0.42))
+	garage.in_hand.pick_up("cockpit")
+	_click(garage, Vector2(0.75, 0.42))
+	garage.in_hand.pick_up("fuel_cell_60")
+	_click(garage, Vector2(0.2, 1.9))
+	_check(garage.check.parts == PackedStringArray(["", "", "touches no tube"]), "parts on the frame hold; one put down in mid air does not")
+	garage.take_up(3)
+	_click(garage, Vector2(-1.75, -0.1))
+	_check(RigDriveline.new(_main.rig).shafts.size() == 1, "a click on the wheels runs a shaft to them")
+	_click(garage, Vector2(-0.55, 0.42))
+	_click(garage, Vector2(0.6, 0.0))
+	_click(garage, Vector2(1.9, -0.1))
+	var driveline := RigDriveline.new(_main.rig)
+	_check(driveline.shafts.size() == 2 and driveline.has_transfer_case() and _main.rig.stations[1]["shaft"].size() == 1, "a shaft drawn from the engine round a bend drives the other wheels, through a transfer case")
+	garage.undo()
+	_check(RigDriveline.new(_main.rig).shafts.size() == 1, "undo takes the last change back")
+	_click(garage, Vector2(1.9, -0.1))
+	_check(not garage._test_drive.disabled and garage._problems.text.contains("fuel cell"), "the garage says what is not held")
+	garage._leave(garage.test_drive_requested)
+	_check(_main.driving != null and _main.driving.ground is Track and not _main.garage_layer.visible, "Test drive goes out on the proving ground")
+
+
+func _click(garage: Garage, at: Vector2) -> void:
+	garage.in_hand.press(at)
+	garage.in_hand.release(at)
 
 
 func _check(ok: bool, what: String) -> void:

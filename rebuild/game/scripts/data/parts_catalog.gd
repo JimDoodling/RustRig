@@ -33,6 +33,28 @@ func part(id: String) -> Dictionary:
 	return _find("parts", id)
 
 
+func prop_shaft() -> Dictionary:
+	return _data.get("prop_shaft", {})
+
+
+func has(shelf: String, id: String) -> bool:
+	return _data.get(shelf, {}).has(id)
+
+
+## The ids on one shelf ("tyres", "coilovers", "axles", "parts"...), in the order they are written.
+func ids(shelf: String) -> PackedStringArray:
+	return PackedStringArray(_data.get(shelf, {}).keys())
+
+
+## The parts a builder can pick up and place, in the order they are written.
+func placeable() -> PackedStringArray:
+	var out := PackedStringArray()
+	for id in ids("parts"):
+		if not part(id).get("fitted_only", false):
+			out.append(id)
+	return out
+
+
 func _find(shelf: String, id: String) -> Dictionary:
 	var found: Variant = _data.get(shelf, {}).get(id)
 	if found == null:

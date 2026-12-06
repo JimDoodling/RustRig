@@ -13,7 +13,7 @@ func _init() -> void:
 	sim.set_soils(soils.physics_rows())
 	var stream := GroundStream.new(sim, track)
 	stream.load_all_around(track.start_x)
-	sim.place_rig(rig.physics_spec(), track.start_x)
+	sim.place_rig(RigPhysics.spec(rig), track.start_x)
 	sim.set_selector(RigSim.SELECT_NEUTRAL)
 	sim.set_drive(0.0, 1.0, true)
 	sim.step_fixed(120 * 5)
@@ -22,6 +22,6 @@ func _init() -> void:
 	print("mass %.0f kg   frame at y %.3f (belly clearance)   pitch %.2f deg" % [readings["mass"], bodies[1] - sim.ground_height(bodies[0]), rad_to_deg(bodies[2])])
 	for i in readings["stations"].size():
 		var s: Dictionary = readings["stations"][i]
-		print("  %s: load %.0f N  shock %.3f m (ride design 0.842)  shock force %.0f N  sinkage %.3f  on %s" % [rig.stations[i]["name"], s["load"], s["shock_length"], s["shock_force"], s["sinkage"], soils.names[s["soil"]]])
+		print("  %s: load %.0f N  shock %.3f m (ride design 0.842)  shock force %.0f N  sinkage %.3f  on %s" % [rig.station_names()[i], s["load"], s["shock_length"], s["shock_force"], s["sinkage"], soils.names[s["soil"]]])
 	print("engine %.0f rpm" % (readings["engine_speed"] * 60.0 / TAU))
 	quit()

@@ -8,8 +8,10 @@ var _paint := Color.WHITE
 
 
 func setup(model: RigModel, paint: Color) -> void:
-	_tubes = model.tubes
-	_radius = model.tube_radius * ViewSpace.PIXELS_PER_METRE
+	_tubes.clear()
+	for i in model.tubes.size():
+		_tubes.append(model.tube_ends(i))
+	_radius = model.tube_radius() * ViewSpace.PIXELS_PER_METRE
 	_paint = paint
 	queue_redraw()
 

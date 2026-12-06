@@ -1,0 +1,37 @@
+class_name PanelKit
+## The few things every panel on screen is put together from, so they all look alike.
+
+const INK := Color(0.93, 0.9, 0.84)
+const DIM := Color(0.93, 0.9, 0.84, 0.6)
+const AMBER := Color(1.0, 0.72, 0.2)
+const BOX := preload("res://scenes/panel_box.tres")
+
+
+static func text(label: Label, words: String, font_size: int, colour: Color) -> Label:
+	label.text = words
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", colour)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return label
+
+
+## A label that stays on one line, for a row.
+static func line(words: String, font_size: int, colour: Color) -> Label:
+	var made := text(Label.new(), words, font_size, colour)
+	made.autowrap_mode = TextServer.AUTOWRAP_OFF
+	return made
+
+
+static func button(words: String, pressed: Callable) -> Button:
+	var made := Button.new()
+	made.text = words
+	made.focus_mode = Control.FOCUS_NONE
+	made.custom_minimum_size.y = 44.0
+	made.pressed.connect(pressed)
+	return made
+
+
+static func row() -> HBoxContainer:
+	var made := HBoxContainer.new()
+	made.add_theme_constant_override("separation", 8)
+	return made

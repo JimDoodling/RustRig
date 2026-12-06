@@ -22,7 +22,7 @@ func _init() -> void:
 	var stream := GroundStream.new(sim, track)
 	var at := float(args.get("at", "110"))
 	stream.load_all_around(at)
-	sim.place_rig(rig.physics_spec(), at)
+	sim.place_rig(RigPhysics.spec(rig), at)
 	sim.set_selector(RigSim.SELECT_DRIVE)
 	sim.set_low_range(args.has("low"))
 	sim.set_four_wheel_drive(not args.has("two"))

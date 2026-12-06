@@ -66,6 +66,8 @@ rr::CoiloverSpec coilover_spec(const Dictionary &d) {
 
 rr::DrivelineSpec driveline_spec(const Dictionary &d) {
 	rr::DrivelineSpec out;
+	out.has_engine = bool(d.get("has_engine", true));
+	out.has_gearbox = bool(d.get("has_gearbox", true));
 	const Dictionary e = d.get("engine", Dictionary());
 	out.engine.torque = curve(e, "torque");
 	out.engine.friction_static = num(e, "friction_static", out.engine.friction_static);
@@ -107,6 +109,7 @@ rr::DrivelineSpec driveline_spec(const Dictionary &d) {
 		axle.shaft_stiffness = num(a, "shaft_stiffness", axle.shaft_stiffness);
 		axle.shaft_damping = num(a, "shaft_damping", axle.shaft_damping);
 		axle.part_time = bool(a.get("part_time", false));
+		axle.connected = bool(a.get("connected", true));
 		out.axles.push_back(axle);
 	}
 	return out;
@@ -274,8 +277,9 @@ Dictionary RigSim::chunk_pixels(int chunk) const {
 
 void RigSim::place_rig(const Dictionary &spec, double x) {
 	const rr::RigSpec r = rig_spec(spec);
-	if (r.tubes.empty() || r.stations.empty() || r.driveline.axles.size() != r.stations.size() || r.driveline.engine.torque.points.empty()) {
-		UtilityFunctions::push_error("RigSim.place_rig: the rig needs tubes, wheel stations, an engine and one driveline axle entry per station");
+	// A frame is all a rig has to have: one with no wheels sits on its tubes, one with no engine only rolls.
+	if (r.tubes.empty() || r.driveline.axles.size() != r.stations.size() || (r.driveline.has_engine && r.driveline.engine.torque.points.empty())) {
+		UtilityFunctions::push_error("RigSim.place_rig: the rig needs at least one tube, one driveline axle entry per station, and a torque curve if it has an engine");
 		return;
 	}
 	sim_->place_rig(r, x);

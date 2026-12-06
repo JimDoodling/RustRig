@@ -1,0 +1,180 @@
+class_name PartTool
+extends GarageTool
+## Hangs parts on the frame: pick one from the list, click where it goes. A part is held if it touches a
+## tube (or a part that is). Click a part that is there to move it, turn it round or take it off.
+
+var selected := -1
+var _carrying := ""          # the part picked from the list and not yet put down
+var _flip := false
+var _grabbed := false
+var _grab_offset := Vector2.ZERO
+var _press_at := Vector2.ZERO
+var _moved := false
+var _pointer := Vector2.ZERO
+
+
+func title() -> String:
+	return "Parts"
+
+
+func hint() -> String:
+	return "Pick a part below, then click where it goes: it is held if it touches a tube. Click a part on the rig to drag it. F turns it round, Delete takes it off."
+
+
+func press(at: Vector2) -> void:
+	_pointer = at
+	var model := garage.model
+	if _carrying != "":
+		garage.remember()
+		selected = model.add_part(_carrying, at, _flip)
+		_carrying = ""
+		garage.changed()
+		garage.refresh_panel()
+		if garage.check.parts[selected] != "":
+			garage.say("It touches no tube yet. Drag it onto the frame.")
+		return
+	selected = _part_at(at)
+	if selected >= 0:
+		_grabbed = true
+		_grab_offset = model.parts[selected]["at"] - at
+		_press_at = at
+		_moved = false
+	garage.refresh_panel()
+	garage.redraw()
+
+
+func drag(at: Vector2) -> void:
+	_pointer = at
+	if not _grabbed:
+		return
+	if not _moved:
+		if at.distance_to(_press_at) < garage.reach() * 0.3:
+			return
+		_moved = true
+		garage.remember()
+	garage.model.parts[selected]["at"] = at + _grab_offset
+	garage.changed()
+
+
+func release(_at: Vector2) -> void:
+	if _moved:
+		garage.refresh_panel()
+	_grabbed = false
+	_moved = false
+
+
+func hover(at: Vector2) -> void:
+	_pointer = at
+	if _carrying != "":
+		garage.redraw()
+
+
+func busy() -> bool:
+	return _carrying != "" or selected >= 0
+
+
+func cancel() -> void:
+	_carrying = ""
+	selected = -1
+	garage.refresh_panel()
+	garage.redraw()
+
+
+func delete() -> void:
+	if selected < 0:
+		return
+	garage.remember()
+	garage.model.remove_part(selected)
+	selected = -1
+	garage.changed()
+	garage.refresh_panel()
+
+
+func key(keycode: Key) -> bool:
+	if keycode != KEY_F:
+		return false
+	turn_round()
+	return true
+
+
+## Face the part in hand, or the one picked out, the other way.
+func turn_round() -> void:
+	if _carrying != "":
+		_flip = not _flip
+		garage.redraw()
+	elif selected >= 0:
+		garage.remember()
+		garage.model.parts[selected]["flip"] = not garage.model.parts[selected]["flip"]
+		garage.changed()
+
+
+## Take a part from the list in hand, to be put down with the next click.
+func pick_up(id: String) -> void:
+	var model := garage.model
+	if model.catalog.part(id).get("one_per_rig", false):
+		for placed in model.parts:
+			if placed["part"] == id:
+				garage.say("The rig has one of those already.")
+				return
+	_carrying = id
+	_flip = false
+	selected = -1
+	garage.refresh_panel()
+	garage.say("Click where it goes. F turns it round.")
+
+
+func fill_panel(into: VBoxContainer) -> void:
+	var model := garage.model
+	if selected >= model.parts.size():
+		selected = -1
+	if selected >= 0:
+		var why := garage.check.parts[selected]
+		var weight := 0.0
+		for piece in model.fitted():
+			if piece["of"] == selected:
+				weight += piece["def"]["mass"]
+		into.add_child(PanelKit.text(Label.new(), "%s, %d kg" % [model.catalog.part(model.parts[selected]["part"])["name"], roundi(weight)], 17, PanelKit.INK))
+		if why != "":
+			into.add_child(PanelKit.text(Label.new(), "Not held on: it %s." % why, 15, PanelKit.AMBER))
+		var row := PanelKit.row()
+		into.add_child(row)
+		row.add_child(PanelKit.button("Turn it round (F)", turn_round))
+		row.add_child(PanelKit.button("Take it off (Delete)", delete))
+		into.add_child(HSeparator.new())
+	for id in model.catalog.placeable():
+		var def := model.catalog.part(id)
+		var weight := 0.0
+		for piece in model.pieces(id, Vector2.ZERO, false):
+			weight += piece["def"]["mass"]
+		var pick := PanelKit.button("%s   %d kg" % [def["name"], roundi(weight)], pick_up.bind(id))
+		pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		pick.custom_minimum_size.y = 36.0
+		pick.disabled = id == _carrying
+		into.add_child(pick)
+
+
+func draw(marks: GarageMarks) -> void:
+	var model := garage.model
+	if selected >= 0 and selected < model.parts.size():
+		var colour := GarageMarks.GOOD if garage.check.parts[selected] == "" else GarageMarks.BAD
+		for piece in model.fitted():
+			if piece["of"] == selected:
+				marks.box(RigModel.rect_of(piece), colour)
+	if _carrying != "":
+		var touching := false
+		var boxes: Array[Rect2] = []
+		for piece in model.pieces(_carrying, _pointer, _flip):
+			boxes.append(RigModel.rect_of(piece))
+			touching = touching or garage.check.touches_a_tube(boxes[-1].grow(model.tube_radius() + RigCheck.TOUCH))
+		for outline in boxes:
+			marks.box(outline, GarageMarks.GOOD if touching else GarageMarks.WARN)
+		marks.label(_pointer, model.catalog.part(_carrying)["name"] + ("" if touching else ": touches no tube here"), GarageMarks.GOOD if touching else GarageMarks.WARN)
+
+
+# The placed part under a point (the one drawn on top if there are several), or -1.
+func _part_at(at: Vector2) -> int:
+	var fitted := garage.model.fitted()
+	for k in range(fitted.size() - 1, -1, -1):
+		if RigModel.rect_of(fitted[k]).grow(garage.reach() * 0.5).has_point(at):
+			return fitted[k]["of"]
+	return -1

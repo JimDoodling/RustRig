@@ -20,7 +20,7 @@ func _init() -> void:
 	var target := float(args.get("kmh", "30")) / 3.6
 	var foot := float(args.get("foot", "1.0"))
 	stream.load_all_around(from)
-	sim.place_rig(rig.physics_spec(), from)
+	sim.place_rig(RigPhysics.spec(rig), from)
 	sim.set_selector(RigSim.SELECT_DRIVE)
 	sim.set_low_range(args.has("low"))
 	sim.set_four_wheel_drive(not args.has("two"))
