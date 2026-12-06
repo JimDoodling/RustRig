@@ -46,6 +46,8 @@ var _still_for := 0.0
 
 func _ready() -> void:
 	for action: String in KEYS:
+		if InputMap.has_action(action):
+			continue  # set up by an earlier drive
 		InputMap.add_action(action, 0.2)
 		for key: Key in KEYS[action]:
 			var event := InputEventKey.new()

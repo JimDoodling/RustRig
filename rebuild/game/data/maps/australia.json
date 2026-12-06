@@ -1,0 +1,1603 @@
+{
+	"format": 1,
+	"about": "The Australia maps. All three share one grid in plain longitude and latitude: pixel (i, j) has its centre at west + (i + 0.5) * (east - west) / width, north - (j + 0.5) * (north - south) / height. Built by rebuild/mapmaker/build_australia_maps.py; do not edit by hand.",
+	"west": 112.0,
+	"east": 154.0,
+	"north": -10.0,
+	"south": -44.0,
+	"width": 8192,
+	"height": 6632,
+	"heights": {
+		"file": "australia_heights.png",
+		"metres_per_step": 0.1,
+		"offset_m": -10000.0
+	},
+	"surfaces": {
+		"file": "australia_surfaces.png",
+		"values": [
+			"sea",
+			"water",
+			"mud",
+			"sand",
+			"dirt",
+			"rock"
+		]
+	},
+	"picture": "australia_picture.jpg",
+	"credits": [
+		"Heights: Terrain Tiles (Mapzen/Tilezen on AWS), from SRTM (NASA/USGS), Geoscience Australia and others.",
+		"Land cover: (c) ESA WorldCover project 2021, contains modified Copernicus Sentinel data, CC BY 4.0.",
+		"Sand: ASTER Geoscience Map of Australia, silica index, CSIRO and Geoscience Australia, CC BY.",
+		"Place names: Natural Earth, public domain."
+	],
+	"places": [
+		{
+			"name": "Sydney",
+			"lon": 151.1832,
+			"lat": -33.9181,
+			"people": 4630000,
+			"rank": 0
+		},
+		{
+			"name": "Melbourne",
+			"lon": 144.9731,
+			"lat": -37.8181,
+			"people": 4170000,
+			"rank": 1
+		},
+		{
+			"name": "Brisbane",
+			"lon": 153.0331,
+			"lat": -27.4531,
+			"people": 1860000,
+			"rank": 3
+		},
+		{
+			"name": "Perth",
+			"lon": 115.8381,
+			"lat": -31.9531,
+			"people": 1532000,
+			"rank": 2
+		},
+		{
+			"name": "Adelaide",
+			"lon": 138.5981,
+			"lat": -34.933,
+			"people": 1145000,
+			"rank": 3
+		},
+		{
+			"name": "Newcastle",
+			"lon": 151.815,
+			"lat": -32.8453,
+			"people": 540796,
+			"rank": 3
+		},
+		{
+			"name": "Gold Coast",
+			"lon": 153.4482,
+			"lat": -28.0815,
+			"people": 527660,
+			"rank": 4
+		},
+		{
+			"name": "Cranbourne",
+			"lon": 145.2834,
+			"lat": -38.0996,
+			"people": 460491,
+			"rank": 7
+		},
+		{
+			"name": "Canberra",
+			"lon": 149.129,
+			"lat": -35.283,
+			"people": 327700,
+			"rank": 3
+		},
+		{
+			"name": "Wollongong",
+			"lon": 150.89,
+			"lat": -34.4154,
+			"people": 260914,
+			"rank": 6
+		},
+		{
+			"name": "Geelong",
+			"lon": 144.3956,
+			"lat": -38.1675,
+			"people": 160991,
+			"rank": 6
+		},
+		{
+			"name": "Cairns",
+			"lon": 145.7633,
+			"lat": -16.8878,
+			"people": 154225,
+			"rank": 4
+		},
+		{
+			"name": "Townsville",
+			"lon": 146.77,
+			"lat": -19.2499,
+			"people": 138954,
+			"rank": 3
+		},
+		{
+			"name": "Albury",
+			"lon": 146.92,
+			"lat": -36.06,
+			"people": 104258,
+			"rank": 6
+		},
+		{
+			"name": "Nowra",
+			"lon": 150.6,
+			"lat": -34.8828,
+			"people": 94781,
+			"rank": 7
+		},
+		{
+			"name": "Darwin",
+			"lon": 130.85,
+			"lat": -12.4254,
+			"people": 93080,
+			"rank": 3
+		},
+		{
+			"name": "Toowoomba",
+			"lon": 151.9555,
+			"lat": -27.5645,
+			"people": 92800,
+			"rank": 6
+		},
+		{
+			"name": "Ballarat",
+			"lon": 143.84,
+			"lat": -37.5596,
+			"people": 85109,
+			"rank": 7
+		},
+		{
+			"name": "Bendigo",
+			"lon": 144.28,
+			"lat": -36.76,
+			"people": 81657,
+			"rank": 4
+		},
+		{
+			"name": "Hobart",
+			"lon": 147.295,
+			"lat": -42.85,
+			"people": 80870,
+			"rank": 3
+		},
+		{
+			"name": "Mackay",
+			"lon": 149.15,
+			"lat": -21.1439,
+			"people": 75922,
+			"rank": 6
+		},
+		{
+			"name": "Mandurah",
+			"lon": 115.7471,
+			"lat": -32.5235,
+			"people": 73356,
+			"rank": 4
+		},
+		{
+			"name": "Launceston",
+			"lon": 147.1302,
+			"lat": -41.4498,
+			"people": 72458,
+			"rank": 6
+		},
+		{
+			"name": "Sunshine Coast",
+			"lon": 153.05,
+			"lat": -26.68,
+			"people": 71043,
+			"rank": 8
+		},
+		{
+			"name": "Rockhampton",
+			"lon": 150.52,
+			"lat": -23.3639,
+			"people": 65850,
+			"rank": 4
+		},
+		{
+			"name": "Coffs Harbour",
+			"lon": 153.1123,
+			"lat": -30.3071,
+			"people": 62978,
+			"rank": 7
+		},
+		{
+			"name": "Wagga Wagga",
+			"lon": 147.34,
+			"lat": -35.1222,
+			"people": 55381,
+			"rank": 7
+		},
+		{
+			"name": "Bundaberg",
+			"lon": 152.3509,
+			"lat": -24.8791,
+			"people": 52472,
+			"rank": 6
+		},
+		{
+			"name": "Port Macquarie",
+			"lon": 152.9187,
+			"lat": -31.445,
+			"people": 48547,
+			"rank": 6
+		},
+		{
+			"name": "Mildura",
+			"lon": 142.1514,
+			"lat": -34.185,
+			"people": 47867,
+			"rank": 6
+		},
+		{
+			"name": "Taree",
+			"lon": 152.4618,
+			"lat": -31.8976,
+			"people": 44182,
+			"rank": 7
+		},
+		{
+			"name": "Orange",
+			"lon": 149.1,
+			"lat": -33.28,
+			"people": 39329,
+			"rank": 4
+		},
+		{
+			"name": "Caloundra",
+			"lon": 153.1333,
+			"lat": -26.8,
+			"people": 38706,
+			"rank": 6
+		},
+		{
+			"name": "Tamworth",
+			"lon": 150.9171,
+			"lat": -31.1026,
+			"people": 38551,
+			"rank": 6
+		},
+		{
+			"name": "Kalgoorlie",
+			"lon": 121.46,
+			"lat": -30.7354,
+			"people": 36852,
+			"rank": 4
+		},
+		{
+			"name": "Shepparton",
+			"lon": 145.3914,
+			"lat": -36.3746,
+			"people": 33550,
+			"rank": 7
+		},
+		{
+			"name": "Mount Isa",
+			"lon": 139.49,
+			"lat": -20.7239,
+			"people": 33200,
+			"rank": 4
+		},
+		{
+			"name": "Tweed Heads",
+			"lon": 153.5466,
+			"lat": -28.1826,
+			"people": 33065,
+			"rank": 7
+		},
+		{
+			"name": "Queanbeyan",
+			"lon": 149.2113,
+			"lat": -35.3546,
+			"people": 32602,
+			"rank": 7
+		},
+		{
+			"name": "Melton",
+			"lon": 144.57,
+			"lat": -37.6895,
+			"people": 32368,
+			"rank": 7
+		},
+		{
+			"name": "Dubbo",
+			"lon": 148.5973,
+			"lat": -32.26,
+			"people": 31574,
+			"rank": 4
+		},
+		{
+			"name": "Caboolture",
+			"lon": 152.95,
+			"lat": -27.083,
+			"people": 31513,
+			"rank": 7
+		},
+		{
+			"name": "Lismore",
+			"lon": 153.2931,
+			"lat": -28.8167,
+			"people": 31430,
+			"rank": 6
+		},
+		{
+			"name": "Gladstone",
+			"lon": 151.2467,
+			"lat": -23.8533,
+			"people": 30489,
+			"rank": 6
+		},
+		{
+			"name": "Warrnambool",
+			"lon": 142.47,
+			"lat": -38.38,
+			"people": 29928,
+			"rank": 6
+		},
+		{
+			"name": "Sunbury",
+			"lon": 144.71,
+			"lat": -37.5696,
+			"people": 29925,
+			"rank": 7
+		},
+		{
+			"name": "Alice Springs",
+			"lon": 133.88,
+			"lat": -23.701,
+			"people": 27710,
+			"rank": 3
+		},
+		{
+			"name": "Geraldton",
+			"lon": 114.6,
+			"lat": -28.7666,
+			"people": 27258,
+			"rank": 4
+		},
+		{
+			"name": "Bunbury",
+			"lon": 115.6502,
+			"lat": -33.3443,
+			"people": 26998,
+			"rank": 7
+		},
+		{
+			"name": "Albany",
+			"lon": 117.8916,
+			"lat": -35.0169,
+			"people": 26445,
+			"rank": 4
+		},
+		{
+			"name": "Hervey Bay",
+			"lon": 152.8409,
+			"lat": -25.2887,
+			"people": 25114,
+			"rank": 7
+		},
+		{
+			"name": "Mount Gambier",
+			"lon": 140.765,
+			"lat": -37.8313,
+			"people": 23209,
+			"rank": 6
+		},
+		{
+			"name": "Armidale",
+			"lon": 151.6675,
+			"lat": -30.5123,
+			"people": 22673,
+			"rank": 4
+		},
+		{
+			"name": "Whyalla",
+			"lon": 137.5614,
+			"lat": -33.025,
+			"people": 22559,
+			"rank": 4
+		},
+		{
+			"name": "Sale",
+			"lon": 147.06,
+			"lat": -38.1096,
+			"people": 22486,
+			"rank": 7
+		},
+		{
+			"name": "Katoomba",
+			"lon": 150.32,
+			"lat": -33.7069,
+			"people": 22076,
+			"rank": 7
+		},
+		{
+			"name": "Goulburn",
+			"lon": 149.7102,
+			"lat": -34.7496,
+			"people": 20940,
+			"rank": 7
+		},
+		{
+			"name": "Maryborough",
+			"lon": 152.7209,
+			"lat": -25.5491,
+			"people": 20678,
+			"rank": 6
+		},
+		{
+			"name": "Kwinana",
+			"lon": 115.7702,
+			"lat": -32.2394,
+			"people": 20086,
+			"rank": 7
+		},
+		{
+			"name": "Burnie",
+			"lon": 145.9167,
+			"lat": -41.0666,
+			"people": 19972,
+			"rank": 6
+		},
+		{
+			"name": "Echuca",
+			"lon": 144.75,
+			"lat": -36.1296,
+			"people": 19457,
+			"rank": 7
+		},
+		{
+			"name": "Devonport",
+			"lon": 146.3311,
+			"lat": -41.1927,
+			"people": 19317,
+			"rank": 4
+		},
+		{
+			"name": "Roebourne",
+			"lon": 117.1333,
+			"lat": -20.7829,
+			"people": 19260,
+			"rank": 7
+		},
+		{
+			"name": "Maitland",
+			"lon": 151.555,
+			"lat": -32.721,
+			"people": 18625,
+			"rank": 7
+		},
+		{
+			"name": "Traralgon",
+			"lon": 146.53,
+			"lat": -38.1996,
+			"people": 18226,
+			"rank": 7
+		},
+		{
+			"name": "Murray Bridge",
+			"lon": 139.26,
+			"lat": -35.1296,
+			"people": 18194,
+			"rank": 7
+		},
+		{
+			"name": "Forster-Tuncurry",
+			"lon": 152.5266,
+			"lat": -32.1931,
+			"people": 17591,
+			"rank": 6
+		},
+		{
+			"name": "Broken Hill",
+			"lon": 141.4331,
+			"lat": -31.95,
+			"people": 17395,
+			"rank": 4
+		},
+		{
+			"name": "Karratha",
+			"lon": 116.87,
+			"lat": -20.7304,
+			"people": 16796,
+			"rank": 4
+		},
+		{
+			"name": "Gawler",
+			"lon": 138.7264,
+			"lat": -34.6074,
+			"people": 16362,
+			"rank": 7
+		},
+		{
+			"name": "Griffith",
+			"lon": 146.04,
+			"lat": -34.29,
+			"people": 15455,
+			"rank": 4
+		},
+		{
+			"name": "Kingston",
+			"lon": 147.3084,
+			"lat": -42.9911,
+			"people": 14371,
+			"rank": 7
+		},
+		{
+			"name": "Port Hedland",
+			"lon": 118.606,
+			"lat": -20.3104,
+			"people": 14288,
+			"rank": 4
+		},
+		{
+			"name": "Ballina",
+			"lon": 153.568,
+			"lat": -28.8614,
+			"people": 14242,
+			"rank": 7
+		},
+		{
+			"name": "Wangaratta",
+			"lon": 146.3,
+			"lat": -36.36,
+			"people": 14022,
+			"rank": 4
+		},
+		{
+			"name": "Port Augusta",
+			"lon": 137.77,
+			"lat": -32.49,
+			"people": 13897,
+			"rank": 6
+		},
+		{
+			"name": "Richmond",
+			"lon": 150.74,
+			"lat": -33.5995,
+			"people": 13880,
+			"rank": 7
+		},
+		{
+			"name": "Singleton",
+			"lon": 151.16,
+			"lat": -32.5695,
+			"people": 13813,
+			"rank": 7
+		},
+		{
+			"name": "Bongaree",
+			"lon": 153.1509,
+			"lat": -27.0787,
+			"people": 13649,
+			"rank": 7
+		},
+		{
+			"name": "Port Lincoln",
+			"lon": 135.8666,
+			"lat": -34.7332,
+			"people": 13630,
+			"rank": 4
+		},
+		{
+			"name": "Broome",
+			"lon": 122.2308,
+			"lat": -17.9618,
+			"people": 13218,
+			"rank": 4
+		},
+		{
+			"name": "Horsham",
+			"lon": 142.19,
+			"lat": -36.7096,
+			"people": 12830,
+			"rank": 7
+		},
+		{
+			"name": "Port Pirie",
+			"lon": 137.99,
+			"lat": -33.1911,
+			"people": 12506,
+			"rank": 7
+		},
+		{
+			"name": "Warwick",
+			"lon": 152.0203,
+			"lat": -28.2292,
+			"people": 12347,
+			"rank": 7
+		},
+		{
+			"name": "Kempsey",
+			"lon": 152.822,
+			"lat": -31.0874,
+			"people": 11840,
+			"rank": 7
+		},
+		{
+			"name": "Portland",
+			"lon": 141.59,
+			"lat": -38.34,
+			"people": 11808,
+			"rank": 4
+		},
+		{
+			"name": "Gympie",
+			"lon": 152.6709,
+			"lat": -26.1886,
+			"people": 11649,
+			"rank": 7
+		},
+		{
+			"name": "Muswellbrook",
+			"lon": 150.89,
+			"lat": -32.2696,
+			"people": 11630,
+			"rank": 7
+		},
+		{
+			"name": "Parkes",
+			"lon": 148.17,
+			"lat": -33.1296,
+			"people": 11137,
+			"rank": 7
+		},
+		{
+			"name": "Lithgow",
+			"lon": 150.1528,
+			"lat": -33.4961,
+			"people": 11128,
+			"rank": 7
+		},
+		{
+			"name": "Bairnsdale",
+			"lon": 147.61,
+			"lat": -37.8296,
+			"people": 11005,
+			"rank": 7
+		},
+		{
+			"name": "Bowen",
+			"lon": 148.2087,
+			"lat": -20.0013,
+			"people": 10983,
+			"rank": 6
+		},
+		{
+			"name": "Yeppoon",
+			"lon": 150.7567,
+			"lat": -23.1329,
+			"people": 10769,
+			"rank": 7
+		},
+		{
+			"name": "Batemans Bay",
+			"lon": 150.2073,
+			"lat": -35.6896,
+			"people": 10557,
+			"rank": 7
+		},
+		{
+			"name": "Kiama",
+			"lon": 150.84,
+			"lat": -34.7096,
+			"people": 10379,
+			"rank": 7
+		},
+		{
+			"name": "Busselton",
+			"lon": 115.3487,
+			"lat": -33.6564,
+			"people": 10214,
+			"rank": 4
+		},
+		{
+			"name": "Innisfail",
+			"lon": 146.0387,
+			"lat": -17.5313,
+			"people": 10143,
+			"rank": 6
+		},
+		{
+			"name": "Katherine",
+			"lon": 132.2666,
+			"lat": -14.4666,
+			"people": 10141,
+			"rank": 4
+		},
+		{
+			"name": "Moranbah",
+			"lon": 148.038,
+			"lat": -22.0016,
+			"people": 10000,
+			"rank": 7
+		},
+		{
+			"name": "Grafton",
+			"lon": 152.9377,
+			"lat": -29.712,
+			"people": 9955,
+			"rank": 6
+		},
+		{
+			"name": "Dalby",
+			"lon": 151.2657,
+			"lat": -27.1939,
+			"people": 9847,
+			"rank": 7
+		},
+		{
+			"name": "Charters Towers",
+			"lon": 146.2587,
+			"lat": -20.0809,
+			"people": 9573,
+			"rank": 7
+		},
+		{
+			"name": "Emerald",
+			"lon": 148.1673,
+			"lat": -23.5122,
+			"people": 9398,
+			"rank": 7
+		},
+		{
+			"name": "Swan Hill",
+			"lon": 143.54,
+			"lat": -35.3396,
+			"people": 9276,
+			"rank": 7
+		},
+		{
+			"name": "Ulladulla",
+			"lon": 150.47,
+			"lat": -35.3495,
+			"people": 9250,
+			"rank": 7
+		},
+		{
+			"name": "Colac",
+			"lon": 143.58,
+			"lat": -38.3395,
+			"people": 9089,
+			"rank": 7
+		},
+		{
+			"name": "Ayr",
+			"lon": 147.3995,
+			"lat": -19.5702,
+			"people": 9078,
+			"rank": 7
+		},
+		{
+			"name": "Hamilton",
+			"lon": 142.0234,
+			"lat": -37.7312,
+			"people": 8869,
+			"rank": 7
+		},
+		{
+			"name": "Kingaroy",
+			"lon": 151.8406,
+			"lat": -26.539,
+			"people": 8573,
+			"rank": 7
+		},
+		{
+			"name": "Inverell",
+			"lon": 151.1126,
+			"lat": -29.7668,
+			"people": 8561,
+			"rank": 7
+		},
+		{
+			"name": "Moree",
+			"lon": 149.8301,
+			"lat": -29.4699,
+			"people": 8203,
+			"rank": 6
+		},
+		{
+			"name": "Deniliquin",
+			"lon": 144.95,
+			"lat": -35.5296,
+			"people": 8024,
+			"rank": 7
+		},
+		{
+			"name": "Esperance",
+			"lon": 121.8889,
+			"lat": -33.8573,
+			"people": 7888,
+			"rank": 6
+		},
+		{
+			"name": "Victor Harbor",
+			"lon": 138.6173,
+			"lat": -35.5596,
+			"people": 7760,
+			"rank": 7
+		},
+		{
+			"name": "Young",
+			"lon": 148.29,
+			"lat": -34.3096,
+			"people": 7501,
+			"rank": 7
+		},
+		{
+			"name": "Carnarvon",
+			"lon": 113.6501,
+			"lat": -24.8998,
+			"people": 7392,
+			"rank": 6
+		},
+		{
+			"name": "Leeton",
+			"lon": 146.3973,
+			"lat": -34.5449,
+			"people": 7299,
+			"rank": 7
+		},
+		{
+			"name": "Gunnedah",
+			"lon": 150.2623,
+			"lat": -30.987,
+			"people": 7148,
+			"rank": 7
+		},
+		{
+			"name": "Narrabri",
+			"lon": 149.7874,
+			"lat": -30.3319,
+			"people": 7082,
+			"rank": 7
+		},
+		{
+			"name": "Maryborough",
+			"lon": 143.73,
+			"lat": -37.0496,
+			"people": 7046,
+			"rank": 7
+		},
+		{
+			"name": "Stawell",
+			"lon": 142.76,
+			"lat": -37.0596,
+			"people": 6991,
+			"rank": 7
+		},
+		{
+			"name": "Atherton",
+			"lon": 145.4694,
+			"lat": -17.2703,
+			"people": 6959,
+			"rank": 7
+		},
+		{
+			"name": "Cowra",
+			"lon": 148.68,
+			"lat": -33.8296,
+			"people": 6795,
+			"rank": 7
+		},
+		{
+			"name": "Byron Bay",
+			"lon": 153.6129,
+			"lat": -28.6565,
+			"people": 6764,
+			"rank": 7
+		},
+		{
+			"name": "Tumut",
+			"lon": 148.22,
+			"lat": -35.3096,
+			"people": 6526,
+			"rank": 7
+		},
+		{
+			"name": "Cooma",
+			"lon": 149.12,
+			"lat": -36.2396,
+			"people": 6520,
+			"rank": 7
+		},
+		{
+			"name": "Merimbula",
+			"lon": 149.9,
+			"lat": -36.8996,
+			"people": 6367,
+			"rank": 7
+		},
+		{
+			"name": "Biloela",
+			"lon": 150.4961,
+			"lat": -24.3936,
+			"people": 6309,
+			"rank": 7
+		},
+		{
+			"name": "Ingham",
+			"lon": 146.1666,
+			"lat": -18.6496,
+			"people": 6127,
+			"rank": 7
+		},
+		{
+			"name": "Bathurst",
+			"lon": 149.57,
+			"lat": -33.4196,
+			"people": 6111,
+			"rank": 7
+		},
+		{
+			"name": "Ararat",
+			"lon": 142.91,
+			"lat": -37.2795,
+			"people": 6110,
+			"rank": 7
+		},
+		{
+			"name": "Wonthaggi",
+			"lon": 145.59,
+			"lat": -38.6095,
+			"people": 5985,
+			"rank": 7
+		},
+		{
+			"name": "Northam",
+			"lon": 116.6534,
+			"lat": -31.6566,
+			"people": 5855,
+			"rank": 6
+		},
+		{
+			"name": "Kununurra",
+			"lon": 128.7333,
+			"lat": -15.7666,
+			"people": 5679,
+			"rank": 6
+		},
+		{
+			"name": "Roma",
+			"lon": 148.7907,
+			"lat": -26.5594,
+			"people": 5496,
+			"rank": 6
+		},
+		{
+			"name": "Mudgee",
+			"lon": 149.5801,
+			"lat": -32.5896,
+			"people": 5391,
+			"rank": 7
+		},
+		{
+			"name": "Newman",
+			"lon": 119.7333,
+			"lat": -23.3666,
+			"people": 5138,
+			"rank": 6
+		},
+		{
+			"name": "McMinns Lagoon",
+			"lon": 131.05,
+			"lat": -12.5329,
+			"people": 5025,
+			"rank": 7
+		},
+		{
+			"name": "Forbes",
+			"lon": 148.02,
+			"lat": -33.3896,
+			"people": 4838,
+			"rank": 7
+		},
+		{
+			"name": "Berri",
+			"lon": 140.6,
+			"lat": -34.2829,
+			"people": 4716,
+			"rank": 7
+		},
+		{
+			"name": "Cobram",
+			"lon": 145.65,
+			"lat": -35.9196,
+			"people": 4659,
+			"rank": 7
+		},
+		{
+			"name": "Scone",
+			"lon": 150.8501,
+			"lat": -32.0796,
+			"people": 4624,
+			"rank": 7
+		},
+		{
+			"name": "Goondiwindi",
+			"lon": 150.3253,
+			"lat": -28.5548,
+			"people": 4251,
+			"rank": 6
+		},
+		{
+			"name": "Manjimup",
+			"lon": 116.15,
+			"lat": -34.2333,
+			"people": 4240,
+			"rank": 6
+		},
+		{
+			"name": "Narrogin",
+			"lon": 117.1666,
+			"lat": -32.9329,
+			"people": 4238,
+			"rank": 7
+		},
+		{
+			"name": "Smithton",
+			"lon": 145.1167,
+			"lat": -40.8329,
+			"people": 4202,
+			"rank": 7
+		},
+		{
+			"name": "Proserpine",
+			"lon": 148.5835,
+			"lat": -20.4162,
+			"people": 3976,
+			"rank": 7
+		},
+		{
+			"name": "Katanning",
+			"lon": 117.5501,
+			"lat": -33.6996,
+			"people": 3934,
+			"rank": 7
+		},
+		{
+			"name": "Tennant Creek",
+			"lon": 134.2,
+			"lat": -19.65,
+			"people": 3889,
+			"rank": 6
+		},
+		{
+			"name": "Seymour",
+			"lon": 145.1273,
+			"lat": -37.0342,
+			"people": 3693,
+			"rank": 7
+		},
+		{
+			"name": "Derby",
+			"lon": 123.9666,
+			"lat": -17.3,
+			"people": 3199,
+			"rank": 6
+		},
+		{
+			"name": "Clare",
+			"lon": 138.6,
+			"lat": -33.8329,
+			"people": 3061,
+			"rank": 7
+		},
+		{
+			"name": "Central Coast",
+			"lon": 151.3,
+			"lat": -33.42,
+			"people": 3026,
+			"rank": 8
+		},
+		{
+			"name": "Port Douglas",
+			"lon": 145.4587,
+			"lat": -16.4846,
+			"people": 3000,
+			"rank": 7
+		},
+		{
+			"name": "Longreach",
+			"lon": 144.25,
+			"lat": -23.4496,
+			"people": 2894,
+			"rank": 7
+		},
+		{
+			"name": "Weipa",
+			"lon": 141.8666,
+			"lat": -12.6666,
+			"people": 2830,
+			"rank": 6
+		},
+		{
+			"name": "Wallaroo",
+			"lon": 137.6333,
+			"lat": -33.9329,
+			"people": 2779,
+			"rank": 7
+		},
+		{
+			"name": "Tom Price",
+			"lon": 117.7931,
+			"lat": -22.6935,
+			"people": 2723,
+			"rank": 7
+		},
+		{
+			"name": "Merredin",
+			"lon": 118.2667,
+			"lat": -31.4828,
+			"people": 2668,
+			"rank": 7
+		},
+		{
+			"name": "Bordertown",
+			"lon": 140.7666,
+			"lat": -36.3162,
+			"people": 2583,
+			"rank": 7
+		},
+		{
+			"name": "Bourke",
+			"lon": 145.9333,
+			"lat": -30.1,
+			"people": 2475,
+			"rank": 8
+		},
+		{
+			"name": "Scottsdale",
+			"lon": 147.5167,
+			"lat": -41.1495,
+			"people": 2468,
+			"rank": 7
+		},
+		{
+			"name": "Queenstown",
+			"lon": 145.55,
+			"lat": -42.0829,
+			"people": 2352,
+			"rank": 7
+		},
+		{
+			"name": "Charleville",
+			"lon": 146.25,
+			"lat": -26.4,
+			"people": 1900,
+			"rank": 6
+		},
+		{
+			"name": "Yamba",
+			"lon": 153.3533,
+			"lat": -29.423,
+			"people": 1806,
+			"rank": 7
+		},
+		{
+			"name": "Tumby Bay",
+			"lon": 136.0833,
+			"lat": -34.3829,
+			"people": 1791,
+			"rank": 7
+		},
+		{
+			"name": "Mount Barker",
+			"lon": 117.6666,
+			"lat": -34.6328,
+			"people": 1781,
+			"rank": 7
+		},
+		{
+			"name": "Peterborough",
+			"lon": 138.8333,
+			"lat": -32.9662,
+			"people": 1689,
+			"rank": 7
+		},
+		{
+			"name": "Wagin",
+			"lon": 117.35,
+			"lat": -33.2996,
+			"people": 1598,
+			"rank": 7
+		},
+		{
+			"name": "Ceduna",
+			"lon": 133.6623,
+			"lat": -32.0991,
+			"people": 1586,
+			"rank": 6
+		},
+		{
+			"name": "Kalbarri",
+			"lon": 114.1667,
+			"lat": -27.6662,
+			"people": 1537,
+			"rank": 7
+		},
+		{
+			"name": "Penola",
+			"lon": 140.8167,
+			"lat": -37.383,
+			"people": 1514,
+			"rank": 7
+		},
+		{
+			"name": "Meningie",
+			"lon": 139.3333,
+			"lat": -35.6995,
+			"people": 1501,
+			"rank": 7
+		},
+		{
+			"name": "Gingin",
+			"lon": 115.9,
+			"lat": -31.3496,
+			"people": 1446,
+			"rank": 7
+		},
+		{
+			"name": "Ouyen",
+			"lon": 142.3167,
+			"lat": -35.0662,
+			"people": 1400,
+			"rank": 7
+		},
+		{
+			"name": "Port Denison",
+			"lon": 114.9166,
+			"lat": -29.2828,
+			"people": 1213,
+			"rank": 7
+		},
+		{
+			"name": "Halls Creek",
+			"lon": 127.7667,
+			"lat": -18.2667,
+			"people": 1209,
+			"rank": 6
+		},
+		{
+			"name": "Cloncurry",
+			"lon": 140.5,
+			"lat": -20.7,
+			"people": 1202,
+			"rank": 6
+		},
+		{
+			"name": "Winton",
+			"lon": 143.0333,
+			"lat": -22.3996,
+			"people": 1157,
+			"rank": 7
+		},
+		{
+			"name": "Oatlands",
+			"lon": 147.3666,
+			"lat": -42.2996,
+			"people": 1157,
+			"rank": 7
+		},
+		{
+			"name": "Ravensthorpe",
+			"lon": 120.0333,
+			"lat": -33.5829,
+			"people": 1101,
+			"rank": 7
+		},
+		{
+			"name": "Exmouth",
+			"lon": 114.1233,
+			"lat": -21.9311,
+			"people": 1085,
+			"rank": 6
+		},
+		{
+			"name": "Barcaldine",
+			"lon": 145.2834,
+			"lat": -23.5662,
+			"people": 1068,
+			"rank": 7
+		},
+		{
+			"name": "Streaky Bay",
+			"lon": 134.2149,
+			"lat": -32.8119,
+			"people": 1060,
+			"rank": 7
+		},
+		{
+			"name": "Norseman",
+			"lon": 121.7666,
+			"lat": -32.2,
+			"people": 1004,
+			"rank": 6
+		},
+		{
+			"name": "Yulara",
+			"lon": 130.9889,
+			"lat": -25.2405,
+			"people": 930,
+			"rank": 6
+		},
+		{
+			"name": "Georgetown",
+			"lon": 143.5333,
+			"lat": -18.3,
+			"people": 818,
+			"rank": 6
+		},
+		{
+			"name": "Wyndham",
+			"lon": 128.3601,
+			"lat": -15.374,
+			"people": 800,
+			"rank": 6
+		},
+		{
+			"name": "Pannawonica",
+			"lon": 116.325,
+			"lat": -21.6366,
+			"people": 686,
+			"rank": 7
+		},
+		{
+			"name": "Pine Creek",
+			"lon": 131.8167,
+			"lat": -13.8162,
+			"people": 665,
+			"rank": 7
+		},
+		{
+			"name": "Meekatharra",
+			"lon": 118.4833,
+			"lat": -26.6,
+			"people": 654,
+			"rank": 6
+		},
+		{
+			"name": "Kimba",
+			"lon": 136.4334,
+			"lat": -33.1496,
+			"people": 636,
+			"rank": 7
+		},
+		{
+			"name": "Boulia",
+			"lon": 139.9,
+			"lat": -22.8996,
+			"people": 600,
+			"rank": 7
+		},
+		{
+			"name": "Onslow",
+			"lon": 115.0963,
+			"lat": -21.6576,
+			"people": 573,
+			"rank": 6
+		},
+		{
+			"name": "Quilpie",
+			"lon": 144.25,
+			"lat": -26.6166,
+			"people": 560,
+			"rank": 6
+		},
+		{
+			"name": "Cowell",
+			"lon": 136.9166,
+			"lat": -33.6829,
+			"people": 537,
+			"rank": 7
+		},
+		{
+			"name": "Andamooka",
+			"lon": 137.1656,
+			"lat": -30.431,
+			"people": 528,
+			"rank": 7
+		},
+		{
+			"name": "Eidsvold",
+			"lon": 151.1333,
+			"lat": -25.3662,
+			"people": 459,
+			"rank": 7
+		},
+		{
+			"name": "Woomera",
+			"lon": 136.8,
+			"lat": -31.1496,
+			"people": 450,
+			"rank": 7
+		},
+		{
+			"name": "Wilcannia",
+			"lon": 143.3833,
+			"lat": -31.5662,
+			"people": 442,
+			"rank": 7
+		},
+		{
+			"name": "Mount Magnet",
+			"lon": 117.8167,
+			"lat": -28.0662,
+			"people": 424,
+			"rank": 7
+		},
+		{
+			"name": "Hughenden",
+			"lon": 144.2,
+			"lat": -20.85,
+			"people": 421,
+			"rank": 6
+		},
+		{
+			"name": "Kaltukatjara",
+			"lon": 128.9973,
+			"lat": -25.7884,
+			"people": 355,
+			"rank": 7
+		},
+		{
+			"name": "Laverton",
+			"lon": 122.404,
+			"lat": -28.627,
+			"people": 316,
+			"rank": 6
+		},
+		{
+			"name": "Richmond",
+			"lon": 143.1333,
+			"lat": -20.7163,
+			"people": 296,
+			"rank": 7
+		},
+		{
+			"name": "Birdsville",
+			"lon": 139.3666,
+			"lat": -25.8996,
+			"people": 283,
+			"rank": 7
+		},
+		{
+			"name": "Ivanhoe",
+			"lon": 144.3,
+			"lat": -32.8996,
+			"people": 265,
+			"rank": 7
+		},
+		{
+			"name": "Morawa",
+			"lon": 116.0,
+			"lat": -29.2163,
+			"people": 259,
+			"rank": 7
+		},
+		{
+			"name": "Theodore",
+			"lon": 150.0833,
+			"lat": -24.9495,
+			"people": 246,
+			"rank": 7
+		},
+		{
+			"name": "Adelaide River",
+			"lon": 131.1,
+			"lat": -13.2495,
+			"people": 237,
+			"rank": 7
+		},
+		{
+			"name": "Leonara",
+			"lon": 121.328,
+			"lat": -28.8815,
+			"people": 227,
+			"rank": 6
+		},
+		{
+			"name": "Kingston South East",
+			"lon": 139.8501,
+			"lat": -36.8328,
+			"people": 206,
+			"rank": 7
+		},
+		{
+			"name": "Thargomindah",
+			"lon": 143.8167,
+			"lat": -28.0,
+			"people": 203,
+			"rank": 6
+		},
+		{
+			"name": "Burketown",
+			"lon": 139.5666,
+			"lat": -17.7161,
+			"people": 200,
+			"rank": 7
+		},
+		{
+			"name": "Three Springs",
+			"lon": 115.75,
+			"lat": -29.5333,
+			"people": 190,
+			"rank": 6
+		},
+		{
+			"name": "Southern Cross",
+			"lon": 119.3167,
+			"lat": -31.2161,
+			"people": 187,
+			"rank": 7
+		},
+		{
+			"name": "Camooweal",
+			"lon": 138.1167,
+			"lat": -19.9167,
+			"people": 187,
+			"rank": 6
+		},
+		{
+			"name": "Bicheno",
+			"lon": 148.2886,
+			"lat": -41.8784,
+			"people": 177,
+			"rank": 7
+		},
+		{
+			"name": "Karumba",
+			"lon": 140.8334,
+			"lat": -17.4833,
+			"people": 173,
+			"rank": 6
+		},
+		{
+			"name": "Windorah",
+			"lon": 142.6502,
+			"lat": -25.4332,
+			"people": 158,
+			"rank": 4
+		},
+		{
+			"name": "Bedourie",
+			"lon": 139.4666,
+			"lat": -24.3496,
+			"people": 142,
+			"rank": 7
+		},
+		{
+			"name": "Kingoonya",
+			"lon": 135.3,
+			"lat": -30.8996,
+			"people": 50,
+			"rank": 7
+		},
+		{
+			"name": "Newcastle Waters",
+			"lon": 133.4672,
+			"lat": -17.5528,
+			"people": 10,
+			"rank": 7
+		},
+		{
+			"name": "Erldunda",
+			"lon": 133.2,
+			"lat": -25.2333,
+			"people": 10,
+			"rank": 6
+		}
+	]
+}

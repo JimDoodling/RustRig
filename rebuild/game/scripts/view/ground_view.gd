@@ -82,7 +82,8 @@ func _refresh(chunk: int) -> void:
 		entry["high"] = pixels["highest"] + HEADROOM
 		node.mesh = _quad(entry["low"] - DEPTH_DRAWN - base, entry["high"] - base)
 		var pattern_x := posmod(chunk, PATTERN_REPEAT) * _stream.chunk_width()
-		node.material.set_shader_parameter("pattern_origin", Vector2(pattern_x, fposmod(base, 64.0)))
+		# heights stay small enough (a few km) to hand the shader as they are, so the pattern joins across chunks
+		node.material.set_shader_parameter("pattern_origin", Vector2(pattern_x, base))
 		_place(chunk)
 
 

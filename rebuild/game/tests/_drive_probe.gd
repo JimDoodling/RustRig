@@ -39,7 +39,7 @@ func _init() -> void:
 		var readings := sim.rig_readings()
 		var x := bodies[0]
 		var speed: float = readings["speed"]
-		var now := track.section_name(x)
+		var now := track.place_name(x)
 		if now != section or x >= to:
 			if section != "":
 				print("%-18s %5.1f s   top %3.0f km/h   worst pitch %+5.1f deg   deepest rut %4.1f cm" % [section, sim.time() - entered, top * 3.6, worst_pitch, deepest * 100.0])

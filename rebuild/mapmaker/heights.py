@@ -1,0 +1,72 @@
+"""Real heights for the map grid, from the public Terrain Tiles set (Mapzen "terrarium" tiles on AWS:
+SRTM, GA and other sources, see https://github.com/tilezen/joerd/blob/master/docs/attribution.md)."""
+import math
+import os
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+import numpy as np
+from PIL import Image
+
+from grid import EAST, NORTH, SOUTH, WEST, Grid
+
+TILE_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
+TILE = 256
+
+
+def _tile_x(lon, zoom):
+    return (lon + 180.0) / 360.0 * 2 ** zoom
+
+
+def _tile_y(lat, zoom):
+    return (1.0 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2.0 * 2 ** zoom
+
+
+def _fetch(job):
+    url, path = job
+    if not os.path.exists(path) or os.path.getsize(path) == 0:
+        with urllib.request.urlopen(url, timeout=60) as reply:
+            data = reply.read()
+        with open(path + ".part", "wb") as out:
+            out.write(data)
+        os.replace(path + ".part", path)
+
+
+def load(grid: Grid, zoom: int, work: str) -> np.ndarray:
+    """Heights in metres above sea level at every pixel centre of the grid (float32)."""
+    folder = os.path.join(work, "tiles")
+    os.makedirs(folder, exist_ok=True)
+    x0, x1 = int(_tile_x(WEST, zoom)), int(_tile_x(EAST, zoom))
+    y0, y1 = int(_tile_y(NORTH, zoom)), int(_tile_y(SOUTH, zoom))
+    jobs = [(TILE_URL.format(z=zoom, x=x, y=y), os.path.join(folder, f"{zoom}_{x}_{y}.png"))
+            for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)]
+    with ThreadPoolExecutor(16) as pool:
+        list(pool.map(_fetch, jobs))
+
+    mosaic = np.empty(((y1 - y0 + 1) * TILE, (x1 - x0 + 1) * TILE), np.float32)
+    for x in range(x0, x1 + 1):
+        for y in range(y0, y1 + 1):
+            rgb = np.asarray(Image.open(os.path.join(folder, f"{zoom}_{x}_{y}.png")).convert("RGB"), np.float32)
+            metres = rgb[..., 0] * 256.0 + rgb[..., 1] + rgb[..., 2] / 256.0 - 32768.0
+            mosaic[(y - y0) * TILE:(y - y0 + 1) * TILE, (x - x0) * TILE:(x - x0 + 1) * TILE] = metres
+
+    # The tiles are in web mercator; the grid is in plain degrees. Columns line up with longitude in both,
+    # rows do not, so the two directions are blended separately (bilinear).
+    cols = (_tile_x(grid.lon, zoom) - x0) * TILE - 0.5
+    rows = np.array([(_tile_y(lat, zoom) - y0) * TILE - 0.5 for lat in grid.lat])
+    r0 = np.clip(np.floor(rows).astype(int), 0, mosaic.shape[0] - 2)
+    fr = (rows - r0).astype(np.float32)[:, None]
+    c0 = np.clip(np.floor(cols).astype(int), 0, mosaic.shape[1] - 2)
+    fc = (cols - c0).astype(np.float32)[None, :]
+    out = np.empty(grid.shape, np.float32)
+    for start in range(0, grid.height, 512):  # in bands, to keep memory down
+        band = slice(start, start + 512)
+        down = mosaic[r0[band]] * (1.0 - fr[band]) + mosaic[r0[band] + 1] * fr[band]
+        out[band] = down[:, c0] * (1.0 - fc) + down[:, c0 + 1] * fc
+    return out
+
+
+def encode(metres: np.ndarray) -> np.ndarray:
+    """Terrain-RGB: height = (R * 65536 + G * 256 + B) * 0.1 - 10000 metres."""
+    code = np.rint((metres.astype(np.float64) + 10000.0) / 0.1).astype(np.uint32)
+    return np.dstack([(code >> 16) & 255, (code >> 8) & 255, code & 255]).astype(np.uint8)

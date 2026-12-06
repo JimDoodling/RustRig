@@ -10,12 +10,12 @@ const LOAD_REACH := 16   # chunks either side of the focus that are kept ready
 const DROP_REACH := 40   # chunks further than this are let go (their ruts go with them)
 
 var _sim: RigSim
-var _source: Track
+var _source: GroundSource
 var _loaded: Dictionary[int, bool] = {}
 var _width: float
 
 
-func _init(sim: RigSim, source: Track) -> void:
+func _init(sim: RigSim, source: GroundSource) -> void:
 	_sim = sim
 	_source = source
 	_width = RigSim.chunk_columns() * RigSim.column_width()
@@ -36,7 +36,7 @@ func loaded_chunks() -> Array[int]:
 
 
 ## Call with the rig's position. Loads at most `budget` new chunks per call so a frame never stalls.
-func update(focus_x: float, budget: int = 2) -> void:
+func update(focus_x: float, budget: int = 1) -> void:
 	var centre := chunk_at(focus_x)
 	for chunk: int in _loaded.keys():
 		if absi(chunk - centre) > DROP_REACH:

@@ -1,14 +1,10 @@
 class_name Track
-extends RefCounted
-## A hand-laid track (data/tracks/*.json) as a ground source: it knows the height of the ground and what it
-## is made of at any distance along it, and fills physics chunks from that. Nothing here changes once loaded;
-## ruts and holes live in the physics.
+extends GroundSource
+## A hand-laid track (data/tracks/*.json). Nothing here changes once loaded; ruts and holes live in the physics.
 
 const ROUGHNESS_FADE := 2.0  # metres
 
 var name := ""
-var start_x := 0.0
-var water: Array[Dictionary] = []  # { from, to, level }
 var _profile: Array[Vector3] = []  # x, height, rounding
 var _waves: Array[Dictionary] = []
 var _sections: Array[Dictionary] = []
@@ -53,7 +49,7 @@ func height(x: float) -> float:
 	if not rough.is_empty():
 		# fades out toward the section's ends so neighbouring sections meet at the same height
 		var fade := clampf(minf(x - section["from"], section.get("to", INF) - x) / ROUGHNESS_FADE, 0.0, 1.0)
-		y += rough["height"] * fade * (_smooth_noise(x / rough["length"]) - 0.5)
+		y += rough["height"] * fade * (TerrainDetail.noise(x / rough["length"], 0) - 0.5)
 	return y
 
 
@@ -64,7 +60,7 @@ func section_at(x: float) -> Dictionary:
 	return _sections.back()
 
 
-func section_name(x: float) -> String:
+func place_name(x: float) -> String:
 	return section_at(x)["name"]
 
 
@@ -77,40 +73,20 @@ func section_start(section_name_wanted: String) -> float:
 	return 0.0
 
 
-## One physics chunk of untouched ground, in the arrays RigSim.set_ground_chunk() takes.
-func chunk_columns(chunk: int) -> Dictionary:
-	var columns := RigSim.chunk_columns()
-	var layers := RigSim.max_layers()
-	var column_width := RigSim.column_width()
-	var tops := PackedFloat64Array()
-	var materials := PackedByteArray()
-	var thicknesses := PackedFloat32Array()
-	tops.resize(columns)
-	materials.resize(columns * layers)
-	materials.fill(255)
-	thicknesses.resize(columns * layers)
-	for k in columns:
-		var x := (float(chunk) * columns + k) * column_width
-		var top := height(x)
-		tops[k] = top
-		var slot := 0
-		var layer_top := top
-		var stack: Array = section_at(x)["layers"]
-		for i in stack.size():
-			var layer: Dictionary = stack[i]
-			var last := i == stack.size() - 1
-			var thick := 0.0
-			if not last:
-				thick = layer["thickness"] if layer.has("thickness") else layer_top - _bottom(layer["bottom"], x)
-				if thick < 0.005:
-					continue
-			materials[k * layers + slot] = _soils.index_of(layer["soil"])
-			thicknesses[k * layers + slot] = thick
-			layer_top -= thick
-			slot += 1
-			if slot == layers:
-				break
-	return { "tops": tops, "materials": materials, "thicknesses": thicknesses }
+func stack(x: float, top: float) -> Array:
+	var soils := []
+	var layer_top := top
+	var layers: Array = section_at(x)["layers"]
+	for i in layers.size():
+		var layer: Dictionary = layers[i]
+		var thick := 0.0
+		if i < layers.size() - 1:
+			thick = layer["thickness"] if layer.has("thickness") else layer_top - _bottom(layer["bottom"], x)
+			if thick < 0.005:
+				continue
+		soils.append([_soils.index_of(layer["soil"]), thick])
+		layer_top -= thick
+	return soils
 
 
 # The profile is straight lines between its points, with each corner eased into a parabola that reaches
@@ -151,20 +127,3 @@ static func _bottom(bottom: Variant, x: float) -> float:
 				var t: float = (x - points[i - 1][0]) / (points[i][0] - points[i - 1][0])
 				return lerpf(points[i - 1][1], points[i][1], t)
 	return bottom
-
-
-# Smooth noise in 0..1 with one bump per unit, the same for the same x every time.
-static func _smooth_noise(x: float) -> float:
-	var cell := floorf(x)
-	var t := x - cell
-	t = t * t * (3.0 - 2.0 * t)
-	return lerpf(_hash(int(cell)), _hash(int(cell) + 1), t)
-
-
-static func _hash(n: int) -> float:
-	n = (n ^ 61) ^ (n >> 16)
-	n = (n * 9) & 0xffffffff
-	n = n ^ (n >> 4)
-	n = (n * 0x27d4eb2d) & 0xffffffff
-	n = n ^ (n >> 15)
-	return float(n & 0xffff) / 65535.0

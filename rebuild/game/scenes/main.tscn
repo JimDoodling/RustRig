@@ -1,131 +1,17 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
-[ext_resource type="Shader" path="res://shaders/sky.gdshader" id="2_sky"]
-[ext_resource type="Script" path="res://scripts/view/rig_view.gd" id="3_rig"]
-[ext_resource type="Script" path="res://scripts/view/water_view.gd" id="4_water"]
-[ext_resource type="Script" path="res://scripts/view/ground_view.gd" id="5_ground"]
-[ext_resource type="Script" path="res://scripts/view/roost.gd" id="6_roost"]
-[ext_resource type="Script" path="res://scripts/view/chase_camera.gd" id="7_camera"]
-[ext_resource type="Script" path="res://scripts/drive/driver_input.gd" id="8_driver"]
-[ext_resource type="Script" path="res://scripts/audio/engine_audio.gd" id="9_audio"]
-[ext_resource type="Script" path="res://scripts/ui/dash.gd" id="10_dash"]
-[ext_resource type="Script" path="res://scripts/ui/telemetry.gd" id="11_telemetry"]
-
-[ext_resource type="Script" path="res://scripts/ui/tuning_panel.gd" id="12_tuning"]
-
-[sub_resource type="ShaderMaterial" id="sky_material"]
-shader = ExtResource("2_sky")
-
-[sub_resource type="StyleBoxFlat" id="panel_box"]
-bg_color = Color(0.07, 0.07, 0.08, 0.82)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-content_margin_left = 16.0
-content_margin_top = 12.0
-content_margin_right = 16.0
-content_margin_bottom = 12.0
-
-[sub_resource type="LabelSettings" id="help_text"]
-font_size = 17
-font_color = Color(0.93, 0.9, 0.84, 1)
-line_spacing = 5.0
-
-[sub_resource type="LabelSettings" id="mono_text"]
-font_size = 15
-font_color = Color(0.93, 0.9, 0.84, 1)
+[ext_resource type="Script" path="res://scripts/ui/route_planner.gd" id="2_planner"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
 
-[node name="Sky" type="CanvasLayer" parent="."]
-layer = -10
+[node name="Map" type="CanvasLayer" parent="."]
 
-[node name="Fill" type="ColorRect" parent="Sky"]
-material = SubResource("sky_material")
+[node name="Planner" type="Control" parent="Map"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
-
-[node name="World" type="Node2D" parent="."]
-
-[node name="RigView" type="Node2D" parent="World"]
-script = ExtResource("3_rig")
-
-[node name="WaterView" type="Node2D" parent="World"]
-script = ExtResource("4_water")
-
-[node name="GroundView" type="Node2D" parent="World"]
-script = ExtResource("5_ground")
-
-[node name="Roost" type="MultiMeshInstance2D" parent="World"]
-script = ExtResource("6_roost")
-
-[node name="Camera" type="Camera2D" parent="World"]
-script = ExtResource("7_camera")
-
-[node name="Driver" type="Node" parent="."]
-script = ExtResource("8_driver")
-
-[node name="EngineAudio" type="Node" parent="."]
-script = ExtResource("9_audio")
-
-[node name="Hud" type="CanvasLayer" parent="."]
-
-[node name="Dash" type="Control" parent="Hud"]
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -350.0
-offset_top = -196.0
-offset_right = 350.0
-offset_bottom = -20.0
-grow_horizontal = 2
-grow_vertical = 0
-mouse_filter = 2
-script = ExtResource("10_dash")
-
-[node name="Telemetry" type="PanelContainer" parent="Hud"]
-offset_left = 20.0
-offset_top = 20.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("panel_box")
-script = ExtResource("11_telemetry")
-
-[node name="Tuning" type="PanelContainer" parent="Hud"]
-offset_left = 20.0
-offset_top = 210.0
-theme_override_styles/panel = SubResource("panel_box")
-script = ExtResource("12_tuning")
-
-[node name="Help" type="PanelContainer" parent="Hud"]
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -380.0
-offset_top = 20.0
-offset_right = -20.0
-grow_horizontal = 0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("panel_box")
-
-[node name="Keys" type="Label" parent="Hud/Help"]
-layout_mode = 2
-text = "D or Right: go
-A or Left: brake, then reverse
-Space: handbrake
-1, 2: hold first or second gear.  3: drive
-L: low range (when stopped)
-F: four wheel drive on and off
-Backspace: put the rig back on its wheels
-Mouse wheel: zoom
-T: surface tuning
-F1: numbers.  F11: full screen.  H: hide this"
-label_settings = SubResource("help_text")
+script = ExtResource("2_planner")

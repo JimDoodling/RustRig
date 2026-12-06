@@ -43,10 +43,10 @@ func _init() -> void:
 		if bodies[0] > 500.0:
 			break
 		if absf(rad_to_deg(bodies[2])) > 100.0:
-			trouble = "rolled over in '%s' at %.0f m" % [track.section_name(bodies[0]), bodies[0]]
+			trouble = "rolled over in '%s' at %.0f m" % [track.place_name(bodies[0]), bodies[0]]
 		stuck_for = stuck_for + 0.1 if absf(speed) < 0.15 else 0.0
 		if stuck_for > 8.0:
-			trouble = "stuck in '%s' at %.0f m" % [track.section_name(bodies[0]), bodies[0]]
+			trouble = "stuck in '%s' at %.0f m" % [track.place_name(bodies[0]), bodies[0]]
 		sim.set_drive(clampf((target - speed) * 0.6, 0.0, 0.7), clampf((speed - target - 1.0) * 0.3, 0.0, 1.0), false)
 		sim.step_fixed(12)
 		stream.update(bodies[0])

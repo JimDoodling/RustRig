@@ -1,0 +1,116 @@
+class_name RouteGround
+extends GroundSource
+## A route across the map as ground to drive: x is game metres from the start of the route. The big shape is
+## the map's real heights along the line; each stretch of surface lays its own soils and small shapes over it.
+
+const LEAST_WATER := 0.1  # metres: a crossing with less water than this anywhere is left dry
+
+var route: Route
+var _map: MapData
+var _rules: RouteRules
+var _stretches: Array[Dictionary] = []  # { from, to, rule, detail }: game metres, in order, no gaps
+var _last := 0                          # the stretch the last question fell in (questions come in runs)
+var _length_km := 0.0
+
+
+func _init(survey: RouteSurvey, map: MapData, rules: RouteRules) -> void:
+	route = survey.route
+	_map = map
+	_rules = rules
+	_length_km = route.length_km()
+	end_x = _length_km * rules.game_m_per_real_km
+	var seed := hash([snappedf(route.lons[0], 0.0001), snappedf(route.lats[0], 0.0001)])
+	var by_value := rules.for_map(map)
+	for found in survey.stretches(rules.shortest_stretch_m / rules.game_m_per_real_km):
+		var rule := by_value[found["surface"]]
+		_stretches.append({
+			"from": found["from_km"] * rules.game_m_per_real_km, "to": found["to_km"] * rules.game_m_per_real_km,
+			"rule": rule, "detail": TerrainDetail.new(rule["detail"], seed),
+		})
+	# the first and last surfaces carry on before the start and past the end
+	_stretches[0]["from"] = -INF
+	_stretches[_stretches.size() - 1]["to"] = INF
+	for stretch in _stretches:
+		if stretch["rule"]["ford"]:
+			_fill(stretch)
+
+
+func height(x: float) -> float:
+	var stretch := _stretches[_stretch_at(x)]
+	var edge := minf(x - stretch["from"], stretch["to"] - x)
+	var y: float = _smooth(x) + stretch["detail"].height(x) * smoothstep(0.0, _rules.blend_m, edge)
+	if stretch["rule"]["ford"]:
+		y -= _rules.ford_depth_m * smoothstep(0.0, _rules.ford_bank_m, edge)
+	return y
+
+
+func stack(x: float, _top: float) -> Array:
+	var at := _stretch_at(x)
+	var stretch := _stretches[at]
+	var thickness: PackedFloat32Array = stretch["rule"]["thickness"]
+	# within half the blend distance of a neighbour, the two surfaces' layers run into each other
+	var other := thickness
+	var share := 0.0
+	if x - stretch["from"] < 0.5 * _rules.blend_m:
+		other = _stretches[at - 1]["rule"]["thickness"]
+		share = 0.5 - (x - stretch["from"]) / _rules.blend_m
+	elif stretch["to"] - x < 0.5 * _rules.blend_m:
+		other = _stretches[at + 1]["rule"]["thickness"]
+		share = 0.5 - (stretch["to"] - x) / _rules.blend_m
+	var soils := []
+	var last := thickness.size() - 1
+	for i in last:
+		var thick := lerpf(thickness[i], other[i], share)
+		if thick >= 0.005:
+			soils.append([_rules.soil_order[i], thick])
+	soils.append([_rules.soil_order[last], 0.0])
+	return soils
+
+
+func place_name(x: float) -> String:
+	return _stretches[_stretch_at(x)]["rule"]["name"]
+
+
+func progress(x: float) -> String:
+	var km := km_at(x)
+	var place := route.place_at(km)
+	return "%d of %d km    %d m above the sea    %s" % [roundi(km), roundi(_length_km), roundi(_map.height_at(place[0], place[1])), place_name(x)]
+
+
+## Real kilometres along the route at x.
+func km_at(x: float) -> float:
+	return clampf(x / _rules.game_m_per_real_km, 0.0, _length_km)
+
+
+func x_at(km: float) -> float:
+	return clampf(km, 0.0, _length_km) * _rules.game_m_per_real_km
+
+
+# The ground without its small shapes: the map's real height along the line, stretched by the height scale.
+func _smooth(x: float) -> float:
+	var place := route.place_at(km_at(x))
+	return _map.height_at(place[0], place[1]) * _rules.height_scale
+
+
+func _stretch_at(x: float) -> int:
+	while x < _stretches[_last]["from"]:
+		_last -= 1
+	while x >= _stretches[_last]["to"]:
+		_last += 1
+	return _last
+
+
+# Water stands level, just under the lowest the smooth ground goes in the stretch; the bed is dug below
+# that. Where the ground climbs along the stretch (a river followed uphill), the higher bed is left dry.
+func _fill(stretch: Dictionary) -> void:
+	var from := maxf(stretch["from"], 0.0)
+	var to := minf(stretch["to"], end_x)
+	var lowest := INF
+	var steps := maxi(1, ceili((to - from) / 2.0))
+	for i in steps + 1:
+		lowest = minf(lowest, _smooth(lerpf(from, to, float(i) / steps)))
+	var level := lowest - 0.05
+	for i in steps + 1:
+		if height(lerpf(from, to, float(i) / steps)) < level - LEAST_WATER:
+			water.append({ "from": from, "to": to, "level": level })
+			return

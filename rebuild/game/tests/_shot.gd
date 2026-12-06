@@ -1,6 +1,9 @@
 extends SceneTree
-## Dev probe: run the game, hold the pedals for a while and save a picture.
-## xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-driver opengl3 --path rebuild/game -s tests/_shot.gd -- --out=/tmp/shot.png [--at=120] [--go=0.6] [--seconds=3] [--view=10] [--low] [--numbers]
+## Dev probe: run the game and save a picture. With no route it drives the test track; with one it lays the
+## route on the map (and drives it, with --drive).
+## xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-driver opengl3 --path rebuild/game -s tests/_shot.gd -- --out=/tmp/shot.png
+##   [--route=lon,lat,lon,lat,...] [--drive] [--km=120] [--look=lon,lat,zoom]      the map, or a drive along a route from km
+##   [--at=120] [--go=0.6] [--seconds=3] [--view=10] [--low] [--numbers] [--tuning] [--nohelp]      the drive
 
 var _args := {}
 var _main: Node
@@ -20,25 +23,44 @@ func _initialize() -> void:
 func _process(_delta: float) -> bool:
 	_frames += 1
 	if _frames == 2:
-		if _args.has("at"):
-			_main.place_rig_at(float(_args["at"]))
-		if _args.has("view"):
-			_main.camera.view_height = float(_args["view"])
-		if _args.has("low"):
-			_main.driver.low_range = true
-		if _args.has("numbers"):
-			_main.telemetry.visible = true
-		if _args.has("tuning"):
-			_main.tuning.visible = true
-		if _args.has("nohelp"):
-			_main.help.visible = false
+		_main.save_path = "user://probe_trip.json"  # a probe leaves the player's trip alone
+		_main.trip.route.clear()
+		_main.trip.at_km = 0.0
+		if _args.has("route"):
+			var numbers: PackedStringArray = _args["route"].split(",")
+			for n in range(0, numbers.size(), 2):
+				_main.trip.route.add(float(numbers[n]), float(numbers[n + 1]))
+			_main.trip.at_km = float(_args.get("km", "0"))
+			_main.planner.show_trip()
+			if _args.has("look"):
+				var look: PackedStringArray = _args["look"].split(",")
+				_main.planner._view.look_at_place(float(look[0]), float(look[1]), float(look[2]))
+			if _args.has("drive"):
+				_main.drive_route()
+		else:
+			_main.drive_track()
+		var driving: Driving = _main.driving
+		if driving != null:
+			if _args.has("at"):
+				driving.place_rig_at(float(_args["at"]))
+			if _args.has("view"):
+				driving.camera.view_height = float(_args["view"])
+			if _args.has("low"):
+				driving.driver.low_range = true
+			if _args.has("numbers"):
+				driving.telemetry.visible = true
+			if _args.has("tuning"):
+				driving.tuning.visible = true
+			if _args.has("nohelp"):
+				driving.help.visible = false
 	if _frames > 30 and _args.has("go"):
 		Input.action_press("go", float(_args["go"]))
 	if _frames > 30 and _args.has("back"):
 		Input.action_press("back", float(_args["back"]))
 	if _frames == _target + 30:
-		var bodies: PackedFloat64Array = _main.sim.rig_bodies()
-		print("rig at %.2f m, height %.2f, pitch %.1f deg, speed %.1f km/h" % [bodies[0], bodies[1], rad_to_deg(bodies[2]), _main.sim.rig_readings()["speed"] * 3.6])
+		if _main.driving != null:
+			var bodies: PackedFloat64Array = _main.driving.sim.rig_bodies()
+			print("rig at %.2f m, height %.2f, pitch %.1f deg, speed %.1f km/h" % [bodies[0], bodies[1], rad_to_deg(bodies[2]), _main.driving.sim.rig_readings()["speed"] * 3.6])
 		root.get_texture().get_image().save_png(_args.get("out", "/tmp/shot.png"))
 		return true
 	return false

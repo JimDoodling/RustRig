@@ -1,0 +1,43 @@
+{
+	"format": 1,
+	"about": "How a route across the map becomes ground to drive. Distances are compressed so a long trip is a long drive and not a week. Squeezing the distance makes every slope steeper by the same amount, so heights are scaled as well: at 150 m to the km, real heights (scale 1) would make every slope 6.7 times steeper than it is, and 0.55 leaves them 3.7 times steeper: ranges are hard climbs, not walls. Both scales can be changed on the map screen. Each surface on the map lays down its soils (top first; the last one goes down for ever and must be the last soil in soil_order) and its own small shapes between the map's real heights. Detail kinds: roll (smooth bumps: height, length), ledges (rock steps: height, length, steps, riser as a share of a step), gullies (washouts: depth, width, one per `every` metres with the given chance).",
+	"game_m_per_real_km": 150,
+	"height_scale": 0.55,
+	"blend_m": 6,
+	"ford_depth_m": 0.5,
+	"ford_bank_m": 8,
+	"shortest_stretch_m": 30,
+	"soil_order": ["mud", "dry_sand", "creek_bed", "red_dirt", "rock"],
+	"surfaces": [
+		{
+			"id": "sea", "name": "Sea", "drivable": false, "ford": true,
+			"layers": [{ "soil": "dry_sand", "thickness": 1.5 }, { "soil": "rock" }],
+			"detail": [{ "kind": "roll", "height": 0.03, "length": 0.8 }]
+		},
+		{
+			"id": "water", "name": "Water", "ford": true,
+			"layers": [{ "soil": "creek_bed", "thickness": 0.6 }, { "soil": "red_dirt", "thickness": 1.2 }, { "soil": "rock" }],
+			"detail": [{ "kind": "roll", "height": 0.03, "length": 0.8 }]
+		},
+		{
+			"id": "mud", "name": "Mud",
+			"layers": [{ "soil": "mud", "thickness": 0.6 }, { "soil": "red_dirt", "thickness": 1.2 }, { "soil": "rock" }],
+			"detail": [{ "kind": "roll", "height": 0.1, "length": 12 }, { "kind": "roll", "height": 0.02, "length": 1.2 }]
+		},
+		{
+			"id": "sand", "name": "Sand",
+			"layers": [{ "soil": "dry_sand", "thickness": 2.0 }, { "soil": "red_dirt", "thickness": 1.2 }, { "soil": "rock" }],
+			"detail": [{ "kind": "roll", "height": 1.4, "length": 45 }, { "kind": "roll", "height": 0.3, "length": 9 }, { "kind": "roll", "height": 0.04, "length": 2 }]
+		},
+		{
+			"id": "dirt", "name": "Red dirt",
+			"layers": [{ "soil": "red_dirt", "thickness": 1.2 }, { "soil": "rock" }],
+			"detail": [{ "kind": "roll", "height": 0.25, "length": 18 }, { "kind": "roll", "height": 0.05, "length": 1.6 }, { "kind": "gullies", "depth": 0.5, "width": 5, "every": 150, "chance": 0.5 }]
+		},
+		{
+			"id": "rock", "name": "Rock",
+			"layers": [{ "soil": "rock" }],
+			"detail": [{ "kind": "roll", "height": 0.6, "length": 25 }, { "kind": "ledges", "height": 1.2, "length": 14, "steps": 5, "riser": 0.08 }, { "kind": "roll", "height": 0.03, "length": 0.6 }]
+		}
+	]
+}

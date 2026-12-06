@@ -1,0 +1,191 @@
+extends SceneTree
+## Test: the map of Australia, routes across it, and the ground they become.
+## godot --headless --path rebuild/game -s tests/route_check.gd      (exit code 0 = all passed)
+
+const ADELAIDE := [138.60, -34.93]
+const DARWIN := [130.84, -12.46]
+const ALICE := [133.88, -23.70]
+
+var _failed := 0
+var _map: MapData
+var _soils: SoilTable
+var _rules: RouteRules
+
+
+func _init() -> void:
+	_soils = SoilTable.load_file("res://data/soils.json")
+	_soils.load_tuning("res://data/soil_tuning.json")
+	_map = MapData.load_file("res://data/maps/australia.json")
+	_rules = RouteRules.load_file("res://data/route_ground.json", _soils)
+	_check(_map.is_ready(), "the maps load")
+	_the_map_is_australia()
+	_routes_measure_true()
+	_same_route_same_ground()
+	_ground_has_no_breaks()
+	_the_sea_stops_a_route()
+	_a_trip_saves_and_comes_back()
+	_the_buggy_drives_a_route()
+	print("route_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
+	quit(1 if _failed > 0 else 0)
+
+
+func _the_map_is_australia() -> void:
+	var top := _map.height_at(148.263, -36.456)
+	_check(top > 2000.0 and top < 2300.0, "Mount Kosciuszko stands about 2,200 m (%.0f m)" % top)
+	var eyre := _map.height_at(137.3, -28.5)
+	_check(eyre < 0.0 and eyre > -25.0, "Lake Eyre lies below the sea (%.0f m)" % eyre)
+	var alice := _map.height_at(ALICE[0], ALICE[1])
+	_check(absf(alice - 580.0) < 60.0, "Alice Springs is near 580 m (%.0f m)" % alice)
+	_check(_map.height_at(120.0, -40.0) == 0.0 and _surface(120.0, -40.0) == "sea", "the Southern Ocean is sea, and level")
+	_check(_surface(137.5, -25.5) == "sand", "the Simpson Desert is sand")
+	_check(_surface(137.3, -28.5) == "mud", "Lake Eyre's bed is mud")
+	_check(_surface(150.3, -33.7) == "rock", "the Blue Mountains are rock")
+	_check(_surface(136.0, -19.5) == "dirt", "the Barkly Tableland is dirt")
+	_check(_map.nearest_place(133.9, -23.7)["name"] == "Alice Springs", "the nearest town to 23.7 S 133.9 E is Alice Springs")
+
+
+func _routes_measure_true() -> void:
+	var route := _route([ADELAIDE, DARWIN])
+	# 2,617 km by great circle; a line straight on the map is a touch longer
+	_check(route.length_km() > 2617.0 and route.length_km() < 2617.0 * 1.01, "Adelaide to Darwin is about 2,620 km (%.0f km)" % route.length_km())
+	var half := route.place_at(route.length_km() * 0.5)
+	var to_start := MapData.distance_km(ADELAIDE[0], ADELAIDE[1], half[0], half[1])
+	_check(absf(to_start - route.length_km() * 0.5) < 3.0, "half way along is half way there (%.0f km from the start)" % to_start)
+	var end := route.place_at(1e9)
+	_check(is_equal_approx(end[0], DARWIN[0]) and is_equal_approx(end[1], DARWIN[1]), "past the end is the end")
+	route.add(ALICE[0], ALICE[1])
+	route.remove_last()
+	_check(route.legs() == 1 and route.length_km() < 2617.0 * 1.01, "a waypoint taken back leaves the route as it was")
+
+
+func _same_route_same_ground() -> void:
+	var once := _ground([ALICE, [132.2, -23.9]])
+	var again := _ground([ALICE, [132.2, -23.9]])
+	var longer := _ground([ALICE, [132.2, -23.9], [131.04, -25.34]])
+	var same := true
+	var same_when_longer := true
+	for chunk: int in [0, 1, 37, 400, 1500]:
+		same = same and once.chunk_columns(chunk) == again.chunk_columns(chunk)
+		same_when_longer = same_when_longer and once.chunk_columns(chunk) == longer.chunk_columns(chunk)
+	_check(same, "the same route always builds the same ground")
+	_check(same_when_longer, "adding a waypoint leaves the ground already laid as it was")
+
+
+# Along a route that crosses every kind of surface: no step in the ground where two surfaces meet, soil
+# under every column, and bedrock at the bottom.
+func _ground_has_no_breaks() -> void:
+	var ground := _ground([ADELAIDE, [137.8, -32.5], ALICE])
+	var rock := _soils.index_of("rock")
+	var layers := RigSim.max_layers()
+	var biggest_step := 0.0
+	var where := 0.0
+	var sound := true
+	var crossings := 0
+	var name_before := ""
+	var columns := 0
+	for chunk in range(0, int(ground.end_x / (RigSim.chunk_columns() * RigSim.column_width())), 7):
+		var data := ground.chunk_columns(chunk)
+		var tops: PackedFloat64Array = data["tops"]
+		for k in tops.size():
+			columns += 1
+			if k > 0 and absf(tops[k] - tops[k - 1]) > biggest_step:
+				biggest_step = absf(tops[k] - tops[k - 1])
+				where = (chunk * tops.size() + k) * RigSim.column_width()
+			var last := -1
+			for slot in layers:
+				if data["materials"][k * layers + slot] != 255:
+					last = slot
+			sound = sound and last >= 0 and data["materials"][k * layers + last] == rock
+		var name_now := ground.place_name(chunk * tops.size() * RigSim.column_width())
+		crossings += int(name_now != name_before)
+		name_before = name_now
+	_check(crossings > 20, "the route crosses from one surface to another many times (%d seen)" % crossings)
+	_check(biggest_step < 0.08, "no step in the ground: the biggest rise between columns is %.0f mm, at %.0f m" % [biggest_step * 1000.0, where])
+	_check(sound, "every column of %d looked at has soil, down to bedrock" % columns)
+	var deepest := 0.0
+	var shallowest := INF
+	for pool in ground.water:
+		var depth := 0.0
+		var x: float = pool["from"]
+		while x < pool["to"]:
+			depth = maxf(depth, pool["level"] - ground.height(x))
+			x += 0.25
+		deepest = maxf(deepest, depth)
+		shallowest = minf(shallowest, depth)
+	_check(ground.water.size() > 0 and shallowest >= RouteGround.LEAST_WATER and deepest < _rules.ford_depth_m + 0.1,
+			"the %d water crossings can be waded: %.2f to %.2f m deep at their deepest" % [ground.water.size(), shallowest, deepest])
+
+
+func _the_sea_stops_a_route() -> void:
+	var survey := RouteSurvey.new(_route([ADELAIDE, [147.33, -42.88]]), _map)  # to Hobart, across Bass Strait
+	var no_go: Array[bool] = []
+	for rule in _rules.for_map(_map):
+		no_go.append(not rule["drivable"])
+	_check(survey.legs_crossing(no_go) == [true], "Adelaide to Hobart is stopped by the sea")
+	survey = RouteSurvey.new(_route([ALICE, [134.19, -19.65]]), _map)
+	_check(survey.legs_crossing(no_go) == [false], "Alice Springs to Tennant Creek is not")
+
+
+func _a_trip_saves_and_comes_back() -> void:
+	var path := "user://route_check_trip.json"
+	var trip := Trip.new()
+	trip.route = _route([ADELAIDE, [137.812345678, -32.512345678], ALICE])
+	trip.at_km = 412.75
+	trip.save(path)
+	var back := Trip.load_saved(path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_check(back.route.lons == trip.route.lons and back.route.lats == trip.route.lats and back.at_km == trip.at_km, "a saved trip comes back exactly")
+
+
+# West from Alice Springs: red dirt, then sand, then the rock of the ranges. Four wheel drive, 30 km/h.
+func _the_buggy_drives_a_route() -> void:
+	var ground := _ground([ALICE, [132.2, -23.9], [131.04, -25.34]])
+	var rig := RigModel.load_file("res://data/rigs/long_travel_buggy.json", PartsCatalog.load_file("res://data/parts.json"))
+	var sim := RigSim.new()
+	sim.set_soils(_soils.physics_rows())
+	var stream := GroundStream.new(sim, ground)
+	stream.load_all_around(0.0)
+	sim.place_rig(rig.physics_spec(), 0.0)
+	sim.set_selector(RigSim.SELECT_DRIVE)
+	var target := 30.0 / 3.6
+	var far := 1500.0
+	var stuck_for := 0.0
+	var trouble := ""
+	var seen := {}
+	while sim.time() < 400.0 and trouble == "":
+		var bodies := sim.rig_bodies()
+		var speed: float = sim.rig_readings()["speed"]
+		seen[ground.place_name(bodies[0])] = true
+		if bodies[0] > far:
+			break
+		if absf(rad_to_deg(bodies[2])) > 100.0:
+			trouble = "rolled over on %s at %.0f m" % [ground.place_name(bodies[0]), bodies[0]]
+		stuck_for = stuck_for + 0.1 if absf(speed) < 0.15 else 0.0
+		if stuck_for > 8.0:
+			trouble = "stuck on %s at %.0f m" % [ground.place_name(bodies[0]), bodies[0]]
+		sim.set_drive(clampf((target - speed) * 0.6, 0.0, 0.8), clampf((speed - target - 1.0) * 0.3, 0.0, 1.0), false)
+		sim.step_fixed(12)
+		stream.update(bodies[0], 4)
+	_check(trouble == "" and sim.rig_bodies()[0] > far, "the buggy drives the first %.1f km out of Alice Springs (over %s)%s" % [
+			far / 1000.0, ", ".join(seen.keys()), "" if trouble == "" else ": " + trouble])
+
+
+func _route(points: Array) -> Route:
+	var route := Route.new()
+	for point: Array in points:
+		route.add(point[0], point[1])
+	return route
+
+
+func _ground(points: Array) -> RouteGround:
+	return RouteGround.new(RouteSurvey.new(_route(points), _map), _map, _rules)
+
+
+func _surface(lon: float, lat: float) -> String:
+	return _map.surface_names[_map.surface_at(lon, lat)]
+
+
+func _check(ok: bool, what: String) -> void:
+	if not ok:
+		_failed += 1
+	print("  %s  %s" % ["ok  " if ok else "FAIL", what])
