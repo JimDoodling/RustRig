@@ -46,13 +46,6 @@ func x_of(_place: Dictionary) -> float:
 	return NAN
 
 
-## How rich the ground at x is in each mineral, 0 to 1, in the order of Lode.MINERALS.
-func richness(_x: float) -> PackedFloat32Array:
-	var none := PackedFloat32Array()
-	none.resize(Lode.MINERALS.size())
-	return none
-
-
 ## The land to the left of the drive, for the backdrop; null where there is none to show.
 func beside() -> LandBeside:
 	return null

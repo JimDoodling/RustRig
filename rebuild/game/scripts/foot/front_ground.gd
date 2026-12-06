@@ -16,7 +16,7 @@ var _source: GroundSource
 func _init(sim: RigSim, source: GroundSource, soils: SoilTable) -> void:
 	_sim = sim
 	_source = source
-	diggings = Diggings.new(surface, source.stack, soils, Lode.new(source, soils))
+	diggings = Diggings.new(surface, source.stack, soils)
 	shoring = Shoring.new(diggings, soils)
 
 

@@ -88,7 +88,7 @@ func _draw() -> void:
 	var side := Diggings.CELL * ViewSpace.PIXELS_PER_METRE
 	if hands.load >= 0:
 		draw_rect(_cell_rect(hands.gap, side), MARK, false, 2.0)
-		draw_circle(_space.point(walker.x + walker.facing * 0.45, walker.y + 1.0), CLOD * ViewSpace.PIXELS_PER_METRE, _soil_colours[hands.load & Diggings.SOIL])
+		draw_circle(_space.point(walker.x + walker.facing * 0.45, walker.y + 1.0), CLOD * ViewSpace.PIXELS_PER_METRE, _soil_colours[hands.load])
 	elif hands.has_face:
 		var rect := _cell_rect(hands.face, side)
 		draw_rect(rect, MARK, false, 2.0)
@@ -96,7 +96,7 @@ func _draw() -> void:
 			draw_rect(Rect2(rect.position + Vector2(0.0, side * (1.0 - hands.done)), Vector2(side, side * hands.done)), Color(MARK, 0.3))
 	for clod in hands.thrown:
 		var gone := Digger.flight(clod)
-		draw_circle(_space.point(clod["x"] + gone.x, clod["y"] + gone.y), CLOD * ViewSpace.PIXELS_PER_METRE, _soil_colours[clod["dirt"] & Diggings.SOIL])
+		draw_circle(_space.point(clod["x"] + gone.x, clod["y"] + gone.y), CLOD * ViewSpace.PIXELS_PER_METRE, _soil_colours[clod["soil"]])
 
 
 func _cell_rect(cell: Vector2i, side: float) -> Rect2:
