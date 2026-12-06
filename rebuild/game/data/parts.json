@@ -19,8 +19,10 @@
 
 	"coilovers": {
 		"coilover_16": {
-			"name": "2.5 in coilover, 16 in travel",
+			"name": "2.5 in coilover, 16 in travel, two springs stacked",
+			"about": "The two springs work together (soft) for the first soft_travel metres the coilover shortens from where the rig stands; after that only the main spring works, main_spring_ratio times stiffer.",
 			"extended": 1.03, "compressed": 0.625,
+			"main_spring_ratio": 2.3, "soft_travel": 0.05,
 			"damping_bump_ns_m": 2600, "damping_rebound_ns_m": 4600,
 			"bump_stop": 0.05, "bump_stop_kn_m": 400
 		}

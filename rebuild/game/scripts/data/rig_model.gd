@@ -10,7 +10,7 @@ extends RefCounted
 const FORMAT := 1
 const SHORTEST_TUBE := 0.05   # m
 const BRACKET := 0.04         # m a mount can stand off the tube it is welded to
-const RIDE_HZ := 1.15         # how a newly fitted axle is sprung: bounces a second on its springs
+const RIDE_HZ := 1.1          # how a newly fitted axle is sprung: bounces a second on its springs
 
 var catalog: PartsCatalog
 var name := "My rig"
@@ -22,8 +22,8 @@ var nodes: Dictionary[String, Vector2] = {}
 var tubes: Array[PackedStringArray] = []  # [node, node]
 var parts: Array[Dictionary] = []         # { part: id, at: Vector2, flip: bool }, as placed by hand
 ## Each station: axle, tyre, coilover (ids), final_drive, handbrake, hub, arm_pivot, shock_top (Vector2),
-## shock_on_arm, springs (the four given spring numbers, or empty: fitted to the weight at ride_hz), ride_hz,
-## shaft (null: not driven; or the bends of the prop shaft that drives it, a PackedVector2Array).
+## shock_on_arm, ride_hz (how many times a second the rig bounces on these springs), shaft (null: not
+## driven; or the bends of the prop shaft that drives it, a PackedVector2Array).
 var stations: Array[Dictionary] = []
 var _next_node := 1
 
@@ -95,13 +95,9 @@ func read(data: Dictionary) -> void:
 			"arm_pivot": _point(saved["arm_pivot"]),
 			"shock_top": _point(saved["shock_top"]),
 			"shock_on_arm": saved.get("shock_on_arm", 0.78),
-			"springs": {},
 			"ride_hz": saved.get("ride_hz", RIDE_HZ),
 			"shaft": null,
 		}
-		if saved.has("free_length"):
-			for key: String in ["spring_upper_n_mm", "spring_lower_n_mm", "crossover_length", "free_length"]:
-				station["springs"][key] = saved[key]
 		if saved.has("shaft"):
 			var bends := PackedVector2Array()
 			for bend: Array in saved["shaft"]:
@@ -125,14 +121,10 @@ func to_data() -> Dictionary:
 		out["parts"].append({ "part": placed["part"], "at": _pair(placed["at"]), "flip": placed["flip"] })
 	for station in stations:
 		var saved := {}
-		for key: String in ["axle", "tyre", "coilover", "final_drive", "handbrake", "shock_on_arm"]:
+		for key: String in ["axle", "tyre", "coilover", "final_drive", "handbrake", "shock_on_arm", "ride_hz"]:
 			saved[key] = station[key]
 		for key: String in ["hub", "arm_pivot", "shock_top"]:
 			saved[key] = _pair(station[key])
-		if station["springs"].is_empty():
-			saved["ride_hz"] = station["ride_hz"]
-		else:
-			saved.merge(station["springs"])
 		if station["shaft"] != null:
 			saved["shaft"] = []
 			for bend: Vector2 in station["shaft"]:
@@ -369,7 +361,7 @@ func add_station(hub: Vector2, arm_pivot: Vector2, shock_top: Vector2) -> int:
 		"axle": axle, "tyre": catalog.ids("tyres")[0], "coilover": catalog.ids("coilovers")[0],
 		"final_drive": catalog.axle(axle)["final_drive"], "handbrake": stations.is_empty(),
 		"hub": hub, "arm_pivot": arm_pivot, "shock_top": shock_top, "shock_on_arm": 0.78,
-		"springs": {}, "ride_hz": RIDE_HZ, "shaft": null,
+		"ride_hz": RIDE_HZ, "shaft": null,
 	})
 	return stations.size() - 1
 

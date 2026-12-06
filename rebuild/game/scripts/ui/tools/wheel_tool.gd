@@ -152,7 +152,7 @@ func fill_panel(into: VBoxContainer) -> void:
 	_ride_value.custom_minimum_size.x = 130.0
 	row.add_child(_ride_value)
 	_show_ride()
-	into.add_child(PanelKit.text(Label.new(), "How many times a second the rig bounces on these springs. Soft soaks up bumps and wallows; firm holds the rig steady and shakes it. Either way the springs are wound so the rig stands as you drew it.", 13, PanelKit.DIM))
+	into.add_child(PanelKit.text(Label.new(), "How many times a second the rig bounces on these springs. Low is soft: it soaks up bumps and wallows. High is firm: it holds the rig steady and shakes it. Either way the springs are wound so the rig stands as you drew it.", 13, PanelKit.DIM))
 
 	var handbrake := CheckBox.new()
 	handbrake.text = "The handbrake works on these wheels"
@@ -220,17 +220,12 @@ func _on_tube(at: Vector2) -> Vector2:
 func _set_ride(value: float) -> void:
 	var station := garage.model.stations[selected]
 	station["ride_hz"] = value
-	station["springs"] = {}
 	garage.changed()
 	_show_ride()
 
 
 func _show_ride() -> void:
-	var station := garage.model.stations[selected]
-	if station["springs"].is_empty():
-		_ride_value.text = "%.2f a second" % station["ride_hz"]
-	else:
-		_ride_value.text = "as it came"
+	_ride_value.text = "%.2f a second" % garage.model.stations[selected]["ride_hz"]
 
 
 func _set_handbrake(on: bool) -> void:

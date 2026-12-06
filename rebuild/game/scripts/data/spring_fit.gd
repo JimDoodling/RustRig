@@ -1,7 +1,7 @@
 class_name SpringFit
-## Springs for a wheel station. A station either has its springs given, or they are fitted here: stiff
-## enough for the chosen ride (bounces a second on its springs) and wound up so that the rig, standing on
-## level ground, sits exactly as it was drawn.
+## Springs for a wheel station, fitted to the weight it carries: stiff enough for the chosen ride (how many
+## times a second the rig bounces on them) and wound up so that the rig, standing on level ground, sits
+## exactly as it was drawn.
 
 const COILOVERS_PER_AXLE := 2
 const LEAST_SPRUNG := 20.0  # kg: an axle that carries almost nothing is still sprung as if it carried this
@@ -39,14 +39,6 @@ static func coilover(model: RigModel, station: int, weights: RigWeights) -> Dict
 		"bump_stop_length": shock["bump_stop"],
 		"bump_stop_rate": shock["bump_stop_kn_m"] * 1000.0,
 	}
-	var given: Dictionary = s["springs"]
-	if not given.is_empty():
-		out["spring_rate"] = given["spring_lower_n_mm"] * 1000.0
-		out["tender_rate"] = given["spring_upper_n_mm"] * 1000.0
-		out["crossover_length"] = given["crossover_length"]
-		out["free_length"] = given["free_length"]
-		return out
-
 	# The arm is in balance about its pivot: the ground pushes the hub up, the arm's and wheels' own weight
 	# pull down, and the coilover pushes down on the arm with whatever is left.
 	var bottom := model.shock_bottom(station)
@@ -61,9 +53,12 @@ static func coilover(model: RigModel, station: int, weights: RigWeights) -> Dict
 	var per_metre := maxf(leverage(model, station), 1e-3)
 	var sprung := maxf(weights.loads[station] / RigWeights.G - unsprung, LEAST_SPRUNG)
 	var wheel_rate: float = sprung * pow(TAU * s["ride_hz"], 2.0)  # N per metre the wheel moves
-	var rate: float = wheel_rate / (per_metre * per_metre) / COILOVERS_PER_AXLE
-	out["spring_rate"] = rate
-	out["tender_rate"] = 0.0
-	out["crossover_length"] = 0.0
-	out["free_length"] = model.shock_length(station) + push / COILOVERS_PER_AXLE / rate
+	var soft: float = wheel_rate / (per_metre * per_metre) / COILOVERS_PER_AXLE  # N/m, one coilover, both its springs working
+	# Two springs stacked: together they give the soft rate the ride asks for, until the coilover has
+	# shortened by its soft travel; from there the main spring works alone.
+	var ratio: float = shock["main_spring_ratio"]
+	out["spring_rate"] = soft * ratio
+	out["tender_rate"] = soft * ratio / (ratio - 1.0)
+	out["crossover_length"] = model.shock_length(station) - shock["soft_travel"]
+	out["free_length"] = model.shock_length(station) + push / COILOVERS_PER_AXLE / soft
 	return out

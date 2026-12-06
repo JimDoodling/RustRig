@@ -3,7 +3,7 @@ extends SceneTree
 ## pictures. xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-driver opengl3 --path rebuild/game -s tests/_garage_shot.gd -- --out=/tmp/garage
 ##   [--build]   clear the floor and build a rig click by click (pictures after each tool)
 ##   [--tool=N]  the tool in hand for the first picture (0 frame, 1 wheels, 2 parts, 3 driveline)
-##   [--drive]   then take it for a test drive and take a picture of that too
+##   [--drive] [--seconds=4] [--go=0.7]   then take it for a test drive and take a picture of that too
 
 var _args := {}
 var _main: Node
@@ -86,12 +86,16 @@ func _process(_delta: float) -> bool:
 	if _frames == 30 and _args.has("drive"):
 		garage._leave(garage.test_drive_requested)
 		_main.driving.help.visible = false
-		Input.action_press("go", 0.7)
-	if _frames == 30 + 60 * 4 and _args.has("drive"):
+		Input.action_press("go", float(_args.get("go", "0.7")))
+	if _frames == 30 + _drive_frames() and _args.has("drive"):
 		_shoot("drive")
 		var bodies: PackedFloat64Array = _main.driving.sim.rig_bodies()
 		print("rig at %.2f m, pitch %.1f deg, speed %.1f km/h" % [bodies[0], rad_to_deg(bodies[2]), _main.driving.sim.rig_readings()["speed"] * 3.6])
-	return _frames > (30 + 60 * 4 + 2 if _args.has("drive") else 32)
+	return _frames > (30 + _drive_frames() + 2 if _args.has("drive") else 32)
+
+
+func _drive_frames() -> int:
+	return int(float(_args.get("seconds", "4")) * 60.0)
 
 
 func _click(garage: Garage, at: Vector2) -> void:
