@@ -10,8 +10,10 @@ const LOOK := "res://data/backdrop.json"
 const FINEST := 16.0        # readings to a map pixel on the nearest strips; the land's shape is no finer
 const ROW := 512            # readings a strip can hold: the width of the shared picture
 const GRAIN_REPEAT := 4096.0  # as in the shader
-const SHAPES := 2048        # readings of the driven ground's small shapes held at once,
+const SHAPES := 8192        # readings of the driven ground's small shapes the picture has room for,
 const SHAPE_STEP := 0.1     # metres apart
+const SHAPES_SPARE := 32    # readings kept past each end of what is asked for
+const WANDER_MOST := 1.25   # as in the shader: the most its two swings can add up to
 
 var haze := Color("dbd1bd")
 var _land: LandBeside
@@ -22,7 +24,8 @@ var _numbers := PackedFloat32Array()  # every strip's readings, a row each: what
 var _picture: ImageTexture
 var _shapes := PackedFloat32Array()   # the driven ground's small shapes around the eye
 var _shapes_first := 0                # the first is at x = _shapes_first * SHAPE_STEP
-var _shapes_held := false
+var _shapes_count := 0                # how many are held
+var _shapes_wander := 0.0             # metres a shape can wander along the route for each metre out
 var _shapes_picture: ImageTexture
 var _shapes_reach := 0.0              # metres out to the last strip that has any of the shapes
 var _looked := Vector3.ZERO           # where look_from last looked from (x, y, metres of view); no view = not yet
@@ -49,6 +52,7 @@ func setup(land: LandBeside) -> void:
 	_numbers.resize(ROW * count * 4)
 	_picture = ImageTexture.create_from_image(_image(count))
 	_shapes.resize(SHAPES)
+	_shapes_wander = look["shapes_wander"]
 	_shapes_picture = ImageTexture.create_from_image(_shapes_image())
 	for n in count:
 		var out := nearest * pow(farthest / nearest, float(n) / (count - 1))
@@ -57,7 +61,9 @@ func setup(land: LandBeside) -> void:
 		var shapes := 1.0 - smoothstep(0.0, look["shapes_reach_m"], out)
 		if shapes > 0.0:
 			_shapes_reach = out
-		_slices.append(BackdropSlice.new(land, _light, out, spacing, screenful, ROW, _picture, _shapes_picture, shapes))
+		var slice := BackdropSlice.new(land, _light, out, spacing, screenful, ROW, _picture, _shapes_picture, shapes)
+		slice.let_shapes_wander(_shapes_wander)
+		_slices.append(slice)
 	for n in range(count - 1, -1, -1):  # far ones first, so near ones are drawn over them
 		add_child(_slices[n])
 	relay()
@@ -67,7 +73,7 @@ func setup(land: LandBeside) -> void:
 func relay() -> void:
 	if _land == null:
 		return
-	_shapes_held = false
+	_shapes_count = 0
 	var tallest := _land.tallest_shape()
 	for slice in _slices:
 		slice.make_room(tallest)
@@ -84,7 +90,7 @@ func look_from(x: float, y: float, view_m: float) -> void:
 	var screen := get_viewport_rect().size
 	var eye := view_m * _eye_per_view
 	var half := 0.5 * view_m * screen.x / screen.y
-	_hold_shapes(x, half * (eye + _shapes_reach) / eye)
+	_hold_shapes(x, half * (eye + _shapes_reach) / eye + _shapes_wander * WANDER_MOST * _shapes_reach)
 	var shapes_from := _shapes_first * SHAPE_STEP - x
 	var heading := _land.place(x, 0.0)
 	var sun_along := _light.along(Vector2(heading[2], heading[3]))
@@ -115,17 +121,27 @@ func look_from(x: float, y: float, view_m: float) -> void:
 func _hold_shapes(x: float, reach: float) -> void:
 	var from := floori((x - reach) / SHAPE_STEP)
 	var to := ceili((x + reach) / SHAPE_STEP)
-	if _shapes_held and from >= _shapes_first and to < _shapes_first + SHAPES:
+	if from >= _shapes_first and to < _shapes_first + _shapes_count:
 		return
-	var first := floori(x / SHAPE_STEP) - SHAPES / 2
+	var spare := clampi((SHAPES - (to - from + 1)) / 2, 0, SHAPES_SPARE)
+	from -= spare
+	to = mini(to + spare, from + SHAPES - 1)
+	var kept_from := maxi(from, _shapes_first)               # the readings already held that are still wanted,
+	var kept_to := mini(to + 1, _shapes_first + _shapes_count)  # up to but not counting this one
+	if kept_to <= kept_from:
+		kept_from = to + 1
+		kept_to = to + 1
 	var shapes := PackedFloat32Array()
+	for reading in range(from, kept_from):
+		shapes.append(_land.shape(reading * SHAPE_STEP))
+	if kept_to > kept_from:
+		shapes.append_array(_shapes.slice(kept_from - _shapes_first, kept_to - _shapes_first))
+	for reading in range(kept_to, to + 1):
+		shapes.append(_land.shape(reading * SHAPE_STEP))
 	shapes.resize(SHAPES)
-	for k in SHAPES:
-		var had := first + k - _shapes_first
-		shapes[k] = _shapes[had] if _shapes_held and had >= 0 and had < SHAPES else _land.shape((first + k) * SHAPE_STEP)
 	_shapes = shapes
-	_shapes_first = first
-	_shapes_held = true
+	_shapes_first = from
+	_shapes_count = to - from + 1
 	_shapes_picture.update(_shapes_image())
 
 

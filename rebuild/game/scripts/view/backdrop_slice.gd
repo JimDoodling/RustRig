@@ -108,6 +108,12 @@ func write_row(numbers: PackedFloat32Array, at: int) -> void:
 		at += 4
 
 
+## How far the driven ground's shapes can wander along the route for each metre out from the drive.
+func let_shapes_wander(per_metre: float) -> void:
+	var shader_material: ShaderMaterial = material
+	shader_material.set_shader_parameter("wander", per_metre)
+
+
 ## Tell the shader where things stand this frame: see shaders/backdrop.gdshader.
 func show_from(strip: Vector4, nearer: Vector4, eye: Vector4, lie: Vector4, sun_along: float) -> void:
 	var shader_material: ShaderMaterial = material
