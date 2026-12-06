@@ -181,10 +181,10 @@ func to_rows() -> Array:
 	return out
 
 
-## Take in saved rows, moved by `shift` cells.
+## Take in saved rows, moved by `shift` cells. They are laid as they were left: at rest.
 func add_rows(saved: Array, shift: Vector2i) -> void:
 	for row: Array in saved:
-		_keep(Vector2i(int(row[0]), int(row[1])) + shift, int(row[2]))
+		_store(Vector2i(int(row[0]), int(row[1])) + shift, int(row[2]))
 
 
 func _starts_as_ground(cell: Vector2i) -> bool:
@@ -192,10 +192,14 @@ func _starts_as_ground(cell: Vector2i) -> bool:
 
 
 func _keep(cell: Vector2i, what: int) -> void:
+	_store(cell, what)
+	_stir(cell)
+
+
+func _store(cell: Vector2i, what: int) -> void:
 	_cells[cell] = what
 	var span_now: Vector2i = _rows.get(cell.x, Vector2i(cell.y, cell.y))
 	_rows[cell.x] = Vector2i(mini(span_now.x, cell.y), maxi(span_now.y, cell.y))
-	_stir(cell)
 	changed.emit(cell)
 
 

@@ -35,6 +35,17 @@ func on_map(_x: float) -> PackedFloat64Array:
 	return PackedFloat64Array()
 
 
+## Where x is in the world, in a form that can be saved and found again on another drive: on a map,
+## { lon, lat }. Empty for ground that is nowhere that lasts.
+func place_of(_x: float) -> Dictionary:
+	return {}
+
+
+## The x at which a saved place lies on this ground. NAN if it is not on it.
+func x_of(_place: Dictionary) -> float:
+	return NAN
+
+
 ## The land to the left of the drive, for the backdrop; null where there is none to show.
 func beside() -> LandBeside:
 	return null

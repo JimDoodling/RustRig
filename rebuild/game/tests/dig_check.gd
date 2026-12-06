@@ -13,6 +13,7 @@ var _soils: SoilTable
 ## Flat ground a little off the grid's lines: sand, then a metre of red dirt over rock, then rock.
 class Made extends GroundSource:
 	const TOP := 10.07
+	var lift := 0.0   # the whole ground stands this much higher (as after a retune)
 	const DIRT := 40.0
 	const ROCK := 80.0
 	var sand := 0
@@ -20,7 +21,13 @@ class Made extends GroundSource:
 	var rock := 0
 
 	func height(_x: float) -> float:
-		return TOP
+		return TOP + lift
+
+	func place_of(x: float) -> Dictionary:
+		return { "track": "made", "x": x }
+
+	func x_of(place: Dictionary) -> float:
+		return float(place["x"]) if place.get("track", "") == "made" else NAN
 
 	func stack(x: float, _top: float) -> Array:
 		if x < DIRT:
@@ -37,8 +44,48 @@ func _init() -> void:
 	_pits()
 	_shafts_and_tunnels()
 	_the_hands()
+	_kept_by_place()
 	print("dig_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
+
+
+func _kept_by_place() -> void:
+	var path := "user://dig_check_diggings.json"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var top := floori(Made.TOP / C)
+	var made := _made()
+	var front := FrontGround.new(RigSim.new(), made, _soils)
+	_dig_out(front.diggings, Vector2i(450, top - 6), Vector2i(454, top - 1))
+	_dig_out(front.diggings, Vector2i(900, top - 3), Vector2i(903, top - 1))
+	front.diggings.put(Vector2i(452, top - 6), made.rock)
+	var kept := DigSites.load_saved(path)
+	kept.sites.append({ "place": { "lon": 133.0, "lat": -23.0 }, "cells": [[0, -1, Diggings.OPEN]] })
+	kept.lay_on(made, front)
+	kept.take_from(made, front)
+	_check(kept.sites.size() == 3 and kept.save(), "diggings are kept as sites: two holes 90 m apart are two, and one elsewhere on the map stays as it was")
+	_check(kept.on_map().size() == 1, "(only the one on the map is marked on the map)")
+	# the next drive: the same ground, standing 0.9 m higher than it did
+	var later := _made()
+	later.lift = 0.9
+	var again := FrontGround.new(RigSim.new(), later, _soils)
+	var read := DigSites.load_saved(path)
+	read.lay_on(later, again)
+	var up := floori((Made.TOP + 0.9) / C - 0.5) - floori(Made.TOP / C - 0.5)
+	_check(again.diggings.kind(Vector2i(452, top - 5 + up)) == Diggings.OPEN and again.diggings.kind(Vector2i(452, top - 6 + up)) == Diggings.LOOSE
+			and again.diggings.kind(Vector2i(901, top - 3 + up)) == Diggings.OPEN and again.diggings.kind(Vector2i(901, top - 4 + up)) == Diggings.GROUND,
+			"read back, they lie where they were, moved up with ground that now stands higher")
+	_check(not again.diggings.restless() and again.shoring.ladders(445, 460).size() == 2, "at rest, with their ladders")
+	read.take_from(later, again)
+	_check(read.sites.size() == 3, "and saving again does not double them")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func _made() -> Made:
+	var made := Made.new()
+	made.sand = _soils.index_of("dry_sand")
+	made.dirt = _soils.index_of("red_dirt")
+	made.rock = _soils.index_of("rock")
+	return made
 
 
 func _front() -> FrontGround:

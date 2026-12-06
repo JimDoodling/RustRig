@@ -6,6 +6,7 @@ extends SceneTree
 const TICK := 1.0 / 120.0
 const PANELS := "user://foot_check_panels.json"
 const TUNING := "user://foot_check_tuning.json"
+const DUG := "user://foot_check_diggings.json"
 
 var _failed := 0
 var _driving: Driving
@@ -51,9 +52,10 @@ func _initialize() -> void:
 	var rig := RigModel.load_file("res://data/rigs/long_travel_buggy.json", PartsCatalog.load_file("res://data/parts.json"))
 	var track := Track.load_file("res://data/tracks/proving_ground.json", soils)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PANELS))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(DUG))
 	_driving = load("res://scenes/driving.tscn").instantiate()
 	root.add_child(_driving)
-	_begin = _driving.begin.bind(soils, TUNING, track, track.start_x, rig, PanelPlaces.load_saved(PANELS))
+	_begin = _driving.begin.bind(soils, TUNING, track, track.start_x, rig, PanelPlaces.load_saved(PANELS), DigSites.load_saved(DUG))
 
 
 func _a_person_walking() -> void:
@@ -190,6 +192,10 @@ func _physics_process(_delta: float) -> bool:
 			_check(driving.diggings_view.chunks().has(driving.stream.chunk_at(person.x)), "the hole and the heap are drawn")
 			_check(driving.sim.ground_height(Diggings.middle(_dug.x)) == _driven_was and driving.front.top(Diggings.middle(_dug.x)) < _driven_was - 0.1,
 					"the hole is in the ground in front: the ground the rig drives on is as it was")
+			_check(driving.keep_diggings() and not driving.keep_diggings(), "the diggings are saved when they have changed, and not again until they change")
+			var again := FrontGround.new(driving.sim, driving.ground, driving.soils)
+			DigSites.load_saved(DUG).lay_on(driving.ground, again)
+			_check(again.diggings.kind(_dug) == Diggings.OPEN and again.diggings.kind(landed) == Diggings.LOOSE, "and are there again on the next drive past")
 			person.stand_at(driving.front, 300.0)   # a long walk, done in no time
 		1740:
 			var loaded := driving.stream.loaded_chunks()

@@ -26,6 +26,7 @@ func _init() -> void:
 	_the_sea_stops_a_route()
 	_the_land_beside_a_route()
 	_a_trip_saves_and_comes_back()
+	_a_place_is_found_again()
 	_the_buggy_drives_a_route()
 	print("route_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
@@ -285,6 +286,22 @@ func _route(points: Array) -> Route:
 	for point: Array in points:
 		route.add(point[0], point[1])
 	return route
+
+
+func _a_place_is_found_again() -> void:
+	var ground := _ground([ADELAIDE, ALICE, DARWIN])
+	var worst := 0.0
+	for km: float in [0.4, 731.25, 1500.0, 2610.0]:
+		var x := ground.x_at(km)
+		worst = maxf(worst, absf(ground.x_of(ground.place_of(x)) - x))
+	_check(worst < 0.01, "a spot on a route, kept as a place on the map, is found again at the same spot (%.1f mm off at worst)" % (worst * 1000.0))
+	var other := _ground([ALICE, DARWIN])
+	var spot := ground.place_of(ground.x_at(2000.0))
+	var there := other.x_of(spot)
+	var back := other.place_of(there)
+	_check(MapData.distance_km(spot["lon"], spot["lat"], back["lon"], back["lat"]) < 0.001, "and on another route that runs through it")
+	_check(is_nan(other.x_of(ground.place_of(ground.x_at(300.0)))), "but not on a route that does not go there")
+	_check(is_nan(ground.x_of({ "track": "Proving ground", "x": 12.0 })), "a place on a test track is nowhere on the map")
 
 
 func _ground(points: Array) -> RouteGround:

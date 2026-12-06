@@ -4,6 +4,7 @@ extends GroundSource
 ## the map's real heights along the line; each stretch of surface lays its own soils and small shapes over it.
 
 const LEAST_WATER := 0.1  # metres: a crossing with less water than this anywhere is left dry
+const ON_ROUTE_KM := 0.03 # a saved place this close to the route's line (real km) is on the route
 
 var route: Route
 var _map: MapData
@@ -92,6 +93,39 @@ func beside() -> LandBeside:
 
 func on_map(x: float) -> PackedFloat64Array:
 	return beside().place(x, 0.0)
+
+
+func place_of(x: float) -> Dictionary:
+	var place := route.place_at(km_at(x))
+	return { "lon": place[0], "lat": place[1] }
+
+
+## The route's legs are straight on the map, so along each the distance to a place falls and then rises:
+## the nearest point of each is closed in on from both ends.
+func x_of(place: Dictionary) -> float:
+	if not place.has("lon"):
+		return NAN
+	var lon: float = place["lon"]
+	var lat: float = place["lat"]
+	var nearest := INF
+	var nearest_km := 0.0
+	for leg in route.legs():
+		var low := 0.0
+		var high := route.leg_length_km(leg)
+		for narrowing in 60:
+			var third := (high - low) / 3.0
+			var a := route.place_on_leg(leg, low + third)
+			var b := route.place_on_leg(leg, high - third)
+			if MapData.distance_km(lon, lat, a[0], a[1]) < MapData.distance_km(lon, lat, b[0], b[1]):
+				high -= third
+			else:
+				low += third
+		var at := route.place_on_leg(leg, 0.5 * (low + high))
+		var away := MapData.distance_km(lon, lat, at[0], at[1])
+		if away < nearest:
+			nearest = away
+			nearest_km = route.km_at_waypoint(leg) + 0.5 * (low + high)
+	return x_at(nearest_km) if nearest <= ON_ROUTE_KM else NAN
 
 
 ## Real kilometres along the route at x.

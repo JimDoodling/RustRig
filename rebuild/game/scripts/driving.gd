@@ -28,6 +28,8 @@ var land_starts: HSlider  # the tuning panel's slider for where the land behind 
 var _seat := Vector2.ZERO   # where the driver sits, in the rig's frame
 var _drive_view := 0.0      # the view the player had before stepping out, to go back to
 var front: FrontGround      # the ground a person on foot stands on
+var _dug: DigSites          # every digging, kept by its place
+var _dug_since_kept := false
 
 @onready var sky: ColorRect = $Sky/Fill
 @onready var backdrop: Backdrop = $Land/Backdrop
@@ -54,7 +56,7 @@ var front: FrontGround      # the ground a person on foot stands on
 
 ## Start driving the rig as built on `on` (a track or a route) from x. Whatever on the rig is not held on
 ## stays behind. Call once, after the scene is in the tree.
-func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: float, built: RigModel, panels: PanelPlaces) -> void:
+func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: float, built: RigModel, panels: PanelPlaces, dug: DigSites) -> void:
 	soils = soil_table
 	ground = on
 	rig = RigCheck.new(built).held_copy()
@@ -74,6 +76,9 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	rig_view.setup(rig, space)
 	_seat = rig.seat()
 	front = FrontGround.new(sim, ground, soils)
+	_dug = dug
+	dug.lay_on(ground, front)
+	front.diggings.changed.connect(func(_cell: Vector2i) -> void: _dug_since_kept = true)
 	on_foot.setup(front, space, soils)
 	diggings_view.setup(front, space, ground_view, soils)
 	roost.setup(sim, space, soils)
@@ -114,7 +119,20 @@ func show_on_map(map: MapData, route: Route) -> void:
 	mini_map.setup_route(map, route)
 	mini_map_panel.visible = true
 	mini_map_panel.setup(_panels)
+	mini_map.mark(_dug.on_map())
 	_on_a_map = true
+
+
+## Save the diggings, if any have been dug or have moved since they were last saved. True if they were saved.
+func keep_diggings() -> bool:
+	if not _dug_since_kept:
+		return false
+	_dug_since_kept = false
+	_dug.take_from(ground, front)
+	_dug.save()
+	if _on_a_map:
+		mini_map.mark(_dug.on_map())
+	return true
 
 
 ## Where the rig is along the ground, in metres.

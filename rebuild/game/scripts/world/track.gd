@@ -62,6 +62,15 @@ func section_at(x: float) -> Dictionary:
 	return _sections.back()
 
 
+## A track is its own little world: a place on it is the track's name and the metres along.
+func place_of(x: float) -> Dictionary:
+	return { "track": name, "x": x }
+
+
+func x_of(place: Dictionary) -> float:
+	return float(place["x"]) if place.get("track", "") == name else NAN
+
+
 func place_name(x: float) -> String:
 	return section_at(x)["name"]
 

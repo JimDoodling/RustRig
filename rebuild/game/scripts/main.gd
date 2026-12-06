@@ -15,7 +15,8 @@ const SCALE_FILE := "route_scale.json"
 const SAVE := "user://trip.json"
 const RIG_SAVE := "user://rig.json"
 const PANELS_SAVE := "user://panels.json"
-const SAVE_EVERY := 5.0  # seconds, while driving a route
+const DIG_SAVE := "user://diggings.json"
+const SAVE_EVERY := 5.0  # seconds, while out on a drive
 
 var soils: SoilTable
 var map: MapData
@@ -26,6 +27,7 @@ var rig: RigModel          # the player's rig, as built in the garage
 var save_path := SAVE
 var rig_path := RIG_SAVE
 var panels: PanelPlaces    # where the player left the panels on the drive's screen
+var dug: DigSites          # every digging the player has made, by its place
 var driving: Driving       # null while the map is up
 var _route: RouteGround    # the route being driven; null on the map and on the test track
 var _save_in := SAVE_EVERY
@@ -47,6 +49,7 @@ func _ready() -> void:
 	rules.load_tuning(_beside_game(SCALE_FILE))
 	trip = Trip.load_saved(save_path)
 	panels = PanelPlaces.load_saved(PANELS_SAVE)
+	dug = DigSites.load_saved(DIG_SAVE)
 	catalog = PartsCatalog.load_file(PARTS)
 	rig = RigModel.load_file(rig_path, catalog)
 	if rig == null:
@@ -113,12 +116,12 @@ func _drive(ground: GroundSource, x: float) -> void:
 	map_layer.visible = false
 	driving = DRIVING.instantiate()
 	add_child(driving)
-	driving.begin(soils, _beside_game(TUNING_FILE), ground, x, rig, panels)
+	driving.begin(soils, _beside_game(TUNING_FILE), ground, x, rig, panels, dug)
 	driving.map_requested.connect(back_to_map)
 
 
 func _process(delta: float) -> void:
-	if _route == null:
+	if driving == null:
 		return
 	_save_in -= delta
 	if _save_in <= 0.0:
@@ -152,8 +155,10 @@ func _quit() -> void:
 	get_tree().quit()
 
 
-# Note how far along the route the rig is, and save it.
+# Note how far along the route the rig is, and save it. Diggings are saved too, wherever they were dug.
 func _keep_place() -> void:
+	if driving != null:
+		driving.keep_diggings()
 	if driving != null and _route != null:
 		trip.at_km = _route.km_at(driving.position_x())
 		trip.save(save_path)

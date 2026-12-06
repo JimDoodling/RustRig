@@ -9,11 +9,14 @@ const STARTS_KM := 300.0   # of land across it to begin with
 const LEAST_KM := 20.0
 const MOST_KM := 4000.0
 const ARROW := 13.0        # pixels from the arrow's middle to its tip
+const MARK := 6.0          # pixels from the middle of a digging's mark to its points
+const GOLD := Color("f2c14e")
 const REDRAW_AFTER := 0.3  # pixels the rig moves across it before it is drawn again
 
 var _km_across := STARTS_KM
 var _heading := Vector2.RIGHT  # the way the rig is going: (east, north)
 var _drawn_at := Vector2(INF, INF)
+var _marks: Array[Vector2] = []  # places to mark, as (longitude, latitude): the player's diggings
 
 
 ## Show a route on the map. Call once, before follow().
@@ -22,6 +25,12 @@ func setup_route(map: MapData, route: Route) -> void:
 	var open: Array[bool] = []
 	open.resize(route.legs())
 	show_route(route, open, PackedFloat64Array())
+
+
+## Mark these places on the map, in place of any marked before: (longitude, latitude) each.
+func mark(places: Array[Vector2]) -> void:
+	_marks = places
+	queue_redraw()
 
 
 ## Call every frame with where the rig is: [longitude, latitude, east, north], the last two the way it is going.
@@ -49,6 +58,12 @@ func _draw() -> void:
 	if _map == null or _zoom <= 0.0:
 		return
 	_drawn_at = _centre * _zoom
+	for place in _marks:   # a digging: a small gold diamond
+		var at := _on_screen(_map.pixel_of(place.x, place.y))
+		var diamond := PackedVector2Array([at + Vector2(0.0, -MARK), at + Vector2(MARK, 0.0), at + Vector2(0.0, MARK), at + Vector2(-MARK, 0.0)])
+		draw_colored_polygon(diamond, GOLD)
+		diamond.append(diamond[0])
+		draw_polyline(diamond, CASING, 1.5, true)
 	# on a screen north is up, so the heading's north runs against y
 	var ahead := Vector2(_heading.x, -_heading.y).normalized()
 	var across := Vector2(-ahead.y, ahead.x)

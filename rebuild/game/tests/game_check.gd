@@ -6,11 +6,13 @@ extends SceneTree
 const SAVE := "user://game_check_trip.json"
 const RIG_SAVE := "user://game_check_rig.json"
 const PANELS := "user://game_check_panels.json"
+const DUG := "user://game_check_diggings.json"
 
 var _failed := 0
 var _main: Node
 var _frames := 0
 var _set_off_from := 0.0
+var _dug_at := {}          # the place on the map of a hole dug on the first drive
 var _panel_was := Rect2()  # where the top map's panel stood before the mouse took hold of it
 
 
@@ -26,6 +28,8 @@ func _process(_delta: float) -> bool:
 		_main.garage.save_path = RIG_SAVE
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(PANELS))
 		_main.panels = PanelPlaces.load_saved(PANELS)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(DUG))
+		_main.dug = DigSites.load_saved(DUG)
 		_main.rig.read(JsonFile.read(_main.STARTING_RIG))
 		_main.trip.route.clear()
 		_main.trip.at_km = 0.0
@@ -69,8 +73,14 @@ func _process(_delta: float) -> bool:
 		_check(_land_lies_as_ground(driving, x) < 1e-4, "and the land behind is laid again with it")
 		_main.soils.set_value(under, SoilTable.BUMPS, 1.0)
 		_main.soils.set_value(under, SoilTable.HUMPS, 1.0)
+		# a hole is dug beside the route, to be found again later
+		var hole := Diggings.cell_at(x + 3.0, driving.front.surface(x + 3.0) - 0.3)
+		_dug_at = driving.ground.place_of(Diggings.middle(hole.x))
+		driving.front.diggings.dig(hole)
+		driving.front.diggings.take(hole)
 		_main.back_to_map()
 		_check(_main.driving == null and _main.map_layer.visible, "M brings the map back")
+		_check(DigSites.load_saved(DUG).sites.size() == 1, "a hole dug by the route is saved with its place on the map")
 		var kept := Trip.load_saved(SAVE)
 		_check(kept.route.waypoints() == 2 and absf(kept.at_km - x / _main.rules.game_m_per_real_km) < 0.001 and kept.at_km > 100.0,
 				"the trip is saved where the rig got to (%.2f km)" % kept.at_km)
@@ -99,6 +109,12 @@ func _process(_delta: float) -> bool:
 		_check(kept != null and kept.to_data() == _main.rig.to_data(), "the rig is saved as built")
 		_main.drive_route()
 		_check(_main.driving.rig.to_data() == RigCheck.new(_main.rig).held_copy().to_data(), "the built rig is the one that sets off along the route")
+		var front: FrontGround = _main.driving.front
+		var column := floori(_main.driving.ground.x_of(_dug_at) / Diggings.CELL)
+		var ground_row := floori(front.surface(Diggings.middle(column)) / Diggings.CELL)
+		_check(front.diggings.touched(column) and front.diggings.kept(Vector2i(column, front.diggings.rows(column).x)) == Diggings.OPEN
+				and ground_row - front.diggings.rows(column).x <= 2, "the hole dug on the first drive is there on the next, just under the ground")
+		_check(_main.driving.mini_map._marks.size() == 1, "and is marked on the mini map")
 		var again: FloatingPanel = _main.driving.top_map_panel
 		_check(again.size.is_equal_approx(_panel_was.size + Vector2(90.0, 50.0)) and again.position.distance_to(_panel_was.position + Vector2(-200.0, 300.0)) < 1.0
 				and absf(again.solid - 0.55) < 1e-6 and _main.driving.top_map._span < TopMap.STARTS_M and _main.driving.mini_map._km_across < MiniMap.STARTS_KM,
@@ -106,6 +122,7 @@ func _process(_delta: float) -> bool:
 		_main.back_to_map()
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(RIG_SAVE))
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(PANELS))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(DUG))
 		print("game_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 		quit(1 if _failed > 0 else 0)
 		return true

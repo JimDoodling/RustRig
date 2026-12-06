@@ -17,6 +17,7 @@ var shovelling := false      # right button: lift loose dirt, and throw it on le
 var _ground: FrontGround
 var _space: ViewSpace
 var _soil_colours: Array[Color] = []
+var _mouse_at := Vector2.ZERO   # where the mouse is on the screen
 
 @onready var view: WalkerView = $Person
 
@@ -51,12 +52,18 @@ func walk(delta: float) -> void:
 	var wish := FootInput.wish()
 	walker.step(_ground, delta, wish, FootInput.jog(), FootInput.jump(), FootInput.climb())
 	if aim_with_mouse:
-		var mouse := get_global_mouse_position()
+		# the view moves under a mouse that is resting, so where it points is worked out afresh each time
+		var mouse := get_viewport().get_canvas_transform().affine_inverse() * _mouse_at
 		aim_x = _space.x_at(mouse)
 		aim_y = _space.y_at(mouse)
 	hands.step(walker.x, walker.y, aim_x, aim_y, digging, shovelling, delta)
 	if wish == 0.0 and (hands.breaking or hands.load >= 0):
 		walker.facing = 1.0 if aim_x >= walker.x else -1.0   # they face their work
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouse:
+		_mouse_at = event.position
 
 
 func _unhandled_input(event: InputEvent) -> void:
