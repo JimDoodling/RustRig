@@ -3,18 +3,29 @@ extends Node2D
 ## The land beside the route, seen behind the drive: strips of the map's real land at a row of distances,
 ## drawn far to near as one eye would see them. The eye stands back from the drive far enough to take the
 ## screen in at the view angle, level with the middle of the screen, so the horizon runs across the middle.
-## How it looks is set in data/backdrop.json.
+## Near the drive the land lies as the driven ground does, hump for hump. How it looks is set in
+## data/backdrop.json.
 
 const LOOK := "res://data/backdrop.json"
 const FINEST := 16.0        # readings to a map pixel on the nearest strips; the land's shape is no finer
 const ROW := 512            # readings a strip can hold: the width of the shared picture
 const GRAIN_REPEAT := 4096.0  # as in the shader
+const SHAPES := 2048        # readings of the driven ground's small shapes held at once,
+const SHAPE_STEP := 0.1     # metres apart
 
 var haze := Color("dbd1bd")
+var _land: LandBeside
+var _light: LandLight
 var _slices: Array[BackdropSlice] = []  # nearest first
 var _eye_per_view := 1.2  # metres the eye stands back, for each metre of the drive the screen shows top to bottom
 var _numbers := PackedFloat32Array()  # every strip's readings, a row each: what the shared picture is made from
 var _picture: ImageTexture
+var _shapes := PackedFloat32Array()   # the driven ground's small shapes around the eye
+var _shapes_first := 0                # the first is at x = _shapes_first * SHAPE_STEP
+var _shapes_held := false
+var _shapes_picture: ImageTexture
+var _shapes_reach := 0.0              # metres out to the last strip that has any of the shapes
+var _looked := Vector3.ZERO           # where look_from last looked from (x, y, metres of view); no view = not yet
 
 
 ## Lay out the strips for the land beside a route. Without this the backdrop draws nothing.
@@ -25,8 +36,9 @@ func setup(land: LandBeside) -> void:
 	if int(look.get("format", 0)) != 1:
 		push_error("%s: this build reads backdrop format 1" % LOOK)
 		return
-	var light := LandLight.new(look)
-	haze = light.haze
+	_land = land
+	_light = LandLight.new(look)
+	haze = _light.haze
 	var half_angle := deg_to_rad(look["view_angle_deg"]) * 0.5
 	_eye_per_view = 0.5 / tan(half_angle)
 	var screen := get_viewport_rect().size
@@ -36,13 +48,31 @@ func setup(land: LandBeside) -> void:
 	var count: int = look["distances"]
 	_numbers.resize(ROW * count * 4)
 	_picture = ImageTexture.create_from_image(_image(count))
+	_shapes.resize(SHAPES)
+	_shapes_picture = ImageTexture.create_from_image(_shapes_image())
 	for n in count:
 		var out := nearest * pow(farthest / nearest, float(n) / (count - 1))
 		var spacing := maxf(out * across / float(look["skyline_points"]), land.grain / FINEST)
 		var screenful := (ChaseCamera.MAX_VIEW + ChaseCamera.PULL_BACK_MOST) + out / _eye_per_view  # metres, top to bottom
-		_slices.append(BackdropSlice.new(land, light, out, spacing, screenful, ROW, _picture))
+		var shapes := 1.0 - smoothstep(0.0, look["shapes_reach_m"], out)
+		if shapes > 0.0:
+			_shapes_reach = out
+		_slices.append(BackdropSlice.new(land, _light, out, spacing, screenful, ROW, _picture, _shapes_picture, shapes))
 	for n in range(count - 1, -1, -1):  # far ones first, so near ones are drawn over them
 		add_child(_slices[n])
+	relay()
+
+
+## The driven ground's shapes have been retuned: read them again.
+func relay() -> void:
+	if _land == null:
+		return
+	_shapes_held = false
+	var tallest := _land.tallest_shape()
+	for slice in _slices:
+		slice.make_room(tallest)
+	if _looked.z > 0.0:
+		look_from(_looked.x, _looked.y, _looked.z)
 
 
 ## Call every frame with where the middle of the screen is on the drive (metres) and how many metres of the
@@ -50,11 +80,17 @@ func setup(land: LandBeside) -> void:
 func look_from(x: float, y: float, view_m: float) -> void:
 	if _slices.is_empty():
 		return
+	_looked = Vector3(x, y, view_m)
 	var screen := get_viewport_rect().size
 	var eye := view_m * _eye_per_view
 	var half := 0.5 * view_m * screen.x / screen.y
+	_hold_shapes(x, half * (eye + _shapes_reach) / eye)
+	var shapes_from := _shapes_first * SHAPE_STEP - x
+	var heading := _land.place(x, 0.0)
+	var sun_along := _light.along(Vector2(heading[2], heading[3]))
 	var filled := screen.y  # from here down the screen, nearer land has already covered everything
-	var nearer := Vector4(eye, 1.0, 0.0, -1.0)  # nearer than the first strip is the drive itself
+	var nearer := Vector4(eye, 1.0, 0.0, -1.0)  # nearer than the first strip is the drive itself,
+	var nearer_shapes := 1.0                    # which has its shapes whole
 	var changed := false
 	for n in _slices.size():
 		var slice := _slices[n]
@@ -66,12 +102,36 @@ func look_from(x: float, y: float, view_m: float) -> void:
 		slice.scale = Vector2(pixels, pixels)
 		slice.position = Vector2(screen.x * 0.5 + (slice.start_x() - x) * pixels, screen.y * 0.5 + y * pixels)
 		var strip := Vector4(eye + slice.out, slice.spacing, x - slice.start_x(), n)
-		slice.show_from(strip, nearer, Vector4(y, eye, fposmod(x, GRAIN_REPEAT), (filled - slice.position.y) / pixels))
+		slice.show_from(strip, nearer, Vector4(y, eye, fposmod(x, GRAIN_REPEAT), (filled - slice.position.y) / pixels),
+				Vector4(shapes_from, SHAPE_STEP, slice.shapes, nearer_shapes), sun_along)
 		nearer = strip
-		filled = minf(filled, slice.position.y - slice.lowest * pixels + 1.0)
+		nearer_shapes = slice.shapes
+		filled = minf(filled, slice.position.y - slice.lowest_shaped() * pixels + 1.0)
 	if changed:
 		_picture.update(_image(_slices.size()))
 
 
+# Hold the driven ground's small shapes for `reach` metres either side of x, reading only what is new.
+func _hold_shapes(x: float, reach: float) -> void:
+	var from := floori((x - reach) / SHAPE_STEP)
+	var to := ceili((x + reach) / SHAPE_STEP)
+	if _shapes_held and from >= _shapes_first and to < _shapes_first + SHAPES:
+		return
+	var first := floori(x / SHAPE_STEP) - SHAPES / 2
+	var shapes := PackedFloat32Array()
+	shapes.resize(SHAPES)
+	for k in SHAPES:
+		var had := first + k - _shapes_first
+		shapes[k] = _shapes[had] if _shapes_held and had >= 0 and had < SHAPES else _land.shape((first + k) * SHAPE_STEP)
+	_shapes = shapes
+	_shapes_first = first
+	_shapes_held = true
+	_shapes_picture.update(_shapes_image())
+
+
 func _image(rows: int) -> Image:
 	return Image.create_from_data(ROW, rows, false, Image.FORMAT_RGBAF, _numbers.to_byte_array())
+
+
+func _shapes_image() -> Image:
+	return Image.create_from_data(SHAPES, 1, false, Image.FORMAT_RF, _shapes.to_byte_array())

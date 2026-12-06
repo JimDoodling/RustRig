@@ -79,6 +79,16 @@ func driven_slope_deg(rise_m_per_km: float) -> float:
 	return rad_to_deg(atan(rise_m_per_km * height_scale / game_m_per_real_km))
 
 
+## The furthest any surface's small shapes can put the ground above or below the map's smooth height, as tuned now.
+func tallest_shape() -> float:
+	var most := 0.0
+	for surface in surfaces:
+		var soil: int = surface["top_soil"]
+		var reach := TerrainDetail.tallest(surface["detail"], soils.value(soil, SoilTable.BUMPS), soils.value(soil, SoilTable.HUMPS))
+		most = maxf(most, reach + (ford_depth_m if surface["ford"] else 0.0))
+	return most
+
+
 ## The rule for each value of a map's surface map, in the map's order.
 func for_map(map: MapData) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []

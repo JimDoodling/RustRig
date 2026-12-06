@@ -48,6 +48,7 @@ func _process(_delta: float) -> bool:
 		var x: float = _main.driving.position_x()
 		_check(x > _set_off_from + 5.0, "the rig drives along the route (%.0f m in %d frames)" % [x - _set_off_from, _frames])
 		_check(_land_meets_ground(_main.driving, x) < 0.3, "behind the rig the nearest land stands level with the ground it is driving on (%.2f m off)" % _land_meets_ground(_main.driving, x))
+		_check(_land_lies_as_ground(_main.driving, x) < 1e-4, "and has the driven ground's own humps and dips (%.1f mm off)" % (_land_lies_as_ground(_main.driving, x) * 1000.0))
 		# the ground under the rig is retuned from the tuning panel: it is laid again and the rig set down on it
 		var driving: Driving = _main.driving
 		var under: int = driving.sim.rig_readings()["stations"][0]["soil"]
@@ -57,6 +58,7 @@ func _process(_delta: float) -> bool:
 		var laid := _off_its_source(driving, x)
 		_check(off > 0.002 and laid < 1e-4 and absf(driving.position_x() - x) < 0.5 and absf(driving.sim.rig_readings()["speed"]) < 0.5,
 				"retuning the bumps lays the ground again under the rig (it was up to %.0f mm off the new shape, now %.1f mm)" % [off * 1000.0, laid * 1000.0])
+		_check(_land_lies_as_ground(driving, x) < 1e-4, "and the land behind is laid again with it")
 		_main.soils.set_value(under, SoilTable.BUMPS, 1.0)
 		_main.back_to_map()
 		_check(_main.driving == null and _main.map_layer.visible, "M brings the map back")
@@ -103,6 +105,20 @@ func _land_meets_ground(driving: Driving, x: float) -> float:
 		return INF
 	var route: RouteGround = driving.ground
 	return absf(nearest._heights[reading] - route._smooth(reading * nearest.spacing + nearest.start_x()))
+
+
+# The most the small shapes the backdrop holds differ from the driven ground's, over the 20 m around x.
+func _land_lies_as_ground(driving: Driving, x: float) -> float:
+	var backdrop := driving.backdrop
+	var route: RouteGround = driving.ground
+	var worst := 0.0
+	for step in range(-100, 101):
+		var reading := roundi(x / Backdrop.SHAPE_STEP) + step
+		var held := reading - backdrop._shapes_first
+		if held < 0 or held >= Backdrop.SHAPES:
+			return INF
+		worst = maxf(worst, absf(backdrop._shapes[held] - route.shape(reading * Backdrop.SHAPE_STEP)))
+	return worst
 
 
 # The most the physics' ground differs from what its source says now, over the 10 m ahead of the rig.

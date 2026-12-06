@@ -28,6 +28,12 @@ func hazed(km: float) -> float:
 	return 1.0 - exp(-km / haze_km)
 
 
+## How much brighter ground gets for each metre per metre it falls in the direction `heading` (east, north);
+## rising that way it gets darker by as much. Right for gentle slopes.
+func along(heading: Vector2) -> float:
+	return _sun * (_sun_east * heading.x + _sun_north * heading.y)
+
+
 ## The colour of ground that rises `along` per metre in the direction `heading` (east, north) and `back` per
 ## metre to the left of it, with `lost` of it gone to the haze.
 func lit(ground: Color, along: float, back: float, heading: Vector2, lost: float) -> Color:

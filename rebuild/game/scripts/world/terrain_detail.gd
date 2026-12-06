@@ -58,6 +58,20 @@ func height(x: float, bumps: float = 1.0, bump_spacing: float = 1.0, humps: floa
 	return y
 
 
+## The furthest above or below the smooth ground a set of terms can reach, with the same multipliers.
+static func tallest(terms: Array, bumps: float, humps: float) -> float:
+	var most := 0.0
+	for term: Dictionary in terms:
+		match String(term["kind"]):
+			"roll":
+				most += 0.5 * float(term["height"]) * (bumps if term["length"] < BUMP_LIMIT else humps)
+			"ledges":
+				most += 0.5 * float(term["height"]) * humps
+			"gullies":
+				most += float(term["depth"]) * humps
+	return most
+
+
 ## Smooth noise in 0..1 with one bump per unit of x.
 static func noise(x: float, seed: int) -> float:
 	var cell := floorf(x)

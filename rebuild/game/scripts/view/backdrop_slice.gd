@@ -11,13 +11,15 @@ const SLOPE_OVER := 0.25   # the slope away from the eye is measured over this s
 
 var out := 0.0       # game metres to the left of the route
 var spacing := 1.0   # game metres between readings
-var lowest := 0.0    # the skyline's lowest point among the readings held
+var lowest := 0.0    # the smooth skyline's lowest point among the readings held
+var shapes := 0.0    # share of the driven ground's small shapes the land has at this distance, 0..1
 var _land: LandBeside
 var _light: LandLight
 var _most := 0       # readings a row of the shared picture has room for
 var _lost := 0.0     # share of the land's colour gone to the haze at this distance
 var _drop := 0.0     # how far the curve of the earth has dropped the land at this distance
 var _depth := 0.0    # how far below its skyline the strip's mesh goes (the shader then sets its real lower edge)
+var _room := 0.0     # how far above its smooth skyline the mesh stands, for the shapes the shader adds
 var _first := 0      # the first reading held is at x = _first * spacing
 var _heights := PackedFloat32Array()  # as seen
 var _back := PackedFloat32Array()     # rise per metre going away from the eye
@@ -26,18 +28,20 @@ var _heading := PackedVector2Array()  # the way the route runs past each reading
 var _lit := PackedColorArray()        # the colour each reading shows
 
 
-func _init(land: LandBeside, light: LandLight, out_m: float, spacing_m: float, depth_m: float, most: int, look: Texture2D) -> void:
+func _init(land: LandBeside, light: LandLight, out_m: float, spacing_m: float, depth_m: float, most: int, look: Texture2D, lie: Texture2D, shapes_share: float) -> void:
 	_land = land
 	_light = light
 	out = out_m
 	spacing = spacing_m
 	_depth = depth_m
 	_most = most
+	shapes = shapes_share
 	_lost = light.hazed(land.real_km(out))
 	_drop = land.drop(out)
 	var shader_material := ShaderMaterial.new()
 	shader_material.shader = SHADER
 	shader_material.set_shader_parameter("land", look)
+	shader_material.set_shader_parameter("shapes", lie)
 	shader_material.set_shader_parameter("haze_per_m", 1.0 / land.out_at(light.haze_km))
 	material = shader_material
 	mesh = ArrayMesh.new()
@@ -105,11 +109,25 @@ func write_row(numbers: PackedFloat32Array, at: int) -> void:
 
 
 ## Tell the shader where things stand this frame: see shaders/backdrop.gdshader.
-func show_from(strip: Vector4, nearer: Vector4, eye: Vector4) -> void:
+func show_from(strip: Vector4, nearer: Vector4, eye: Vector4, lie: Vector4, sun_along: float) -> void:
 	var shader_material: ShaderMaterial = material
 	shader_material.set_shader_parameter("strip", strip)
 	shader_material.set_shader_parameter("nearer", nearer)
 	shader_material.set_shader_parameter("eye", eye)
+	shader_material.set_shader_parameter("lie", lie)
+	shader_material.set_shader_parameter("sun_along", sun_along)
+
+
+## Leave room above the smooth skyline for shapes that can stand `tallest` high where they are whole.
+func make_room(tallest: float) -> void:
+	_room = tallest * shapes
+	if not _heights.is_empty():
+		_build()
+
+
+## The lowest the true skyline can be among the readings held.
+func lowest_shaped() -> float:
+	return lowest - _room
 
 
 func _build() -> void:
@@ -129,7 +147,7 @@ func _build() -> void:
 		var after := mini(k + 1, count - 1)
 		var along := (_heights[after] - _heights[before]) / ((after - before) * spacing)
 		_lit[k] = _light.lit(_ground[k], along, _back[k], _heading[k], _lost)
-		vertices[k * 2] = Vector2(k * spacing, -_heights[k])
+		vertices[k * 2] = Vector2(k * spacing, -_heights[k] - _room)
 		vertices[k * 2 + 1] = Vector2(k * spacing, _depth - lowest)
 		uvs[k * 2] = Vector2(_heights[k], 0.0)
 		uvs[k * 2 + 1] = Vector2(_heights[k], 1.0)

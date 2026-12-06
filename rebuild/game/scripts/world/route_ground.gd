@@ -36,9 +36,14 @@ func _init(survey: RouteSurvey, map: MapData, rules: RouteRules) -> void:
 
 
 func height(x: float) -> float:
+	return _smooth(x) + shape(x)
+
+
+## The small shapes at x: how far the ground stands above or below the map's smooth height there.
+func shape(x: float) -> float:
 	var stretch := _stretches[_stretch_at(x)]
 	var edge := minf(x - stretch["from"], stretch["to"] - x)
-	var y: float = _smooth(x) + _rules.soils.shaped(stretch["rule"]["top_soil"], stretch["detail"], x) * smoothstep(0.0, _rules.blend_m, edge)
+	var y: float = _rules.soils.shaped(stretch["rule"]["top_soil"], stretch["detail"], x) * smoothstep(0.0, _rules.blend_m, edge)
 	if stretch["rule"]["ford"]:
 		y -= _rules.ford_depth_m * smoothstep(0.0, _rules.ford_bank_m, edge)
 	return y
@@ -78,7 +83,7 @@ func progress(x: float) -> String:
 
 
 func beside() -> LandBeside:
-	return LandBeside.new(route, _map, _rules)
+	return LandBeside.new(self, _map, _rules)
 
 
 ## Real kilometres along the route at x.

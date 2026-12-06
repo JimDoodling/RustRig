@@ -145,6 +145,7 @@ func _soils_changed() -> void:
 ## Lay the ground again from its source, whose shape has been retuned, and set the rig down where it was.
 func relay_ground() -> void:
 	stream.relay()
+	backdrop.relay()
 	place_rig_at(position_x())
 
 

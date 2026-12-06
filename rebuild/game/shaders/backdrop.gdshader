@@ -3,22 +3,31 @@
 // skyline and the nearer one's), so colour runs smoothly from strip to strip and the ground's own grain lies
 // flat on the land and shrinks toward the horizon.
 // `land` holds every strip's readings: a row for each strip, a pixel for each reading.
-//   R: height as seen (m)   G, B, A: its colour, lit and hazed
-// A vertex's UV is (height of the skyline above it, 1 on the strip's lower edge).
+//   R: height as seen (m), the map's smooth land   G, B, A: its colour, lit and hazed
+// `shapes` is the driven ground's own humps, ledges and dips along the route (m above or below the smooth
+// ground, one pixel per reading). The land beside the drive lies the same way, less and less with distance.
+// A vertex's UV is (height of the strip's smooth skyline above it, 1 on the strip's lower edge); the mesh
+// stands a little higher than that skyline, and what is above the true one is not drawn.
 shader_type canvas_item;
 render_mode unshaded;
 
 const float GRAIN_REPEAT = 4096.0;   // metres along the route before the grain comes round again
 const float GRAIN_DEPTH = 0.22;      // how much lighter and darker the grain makes the land, at most
+const float FINEST_GRAIN = 0.25;     // metres; each coarser grain is four times the size
+const int GRAINS = 7;
+const int SLOPE_OVER = 4;            // the driven shapes' slope is taken over this many readings each way
 
 uniform sampler2D land : filter_nearest, repeat_disable;
+uniform sampler2D shapes : filter_nearest, repeat_disable;
 uniform vec4 strip;    // x: metres from the eye   y: metres between readings   z: the eye's x from the first reading   w: its row
 uniform vec4 nearer;   // the same for the next strip nearer the eye; w < 0 for the nearest, whose "nearer strip" is the drive itself
 uniform vec4 eye;      // x: its height (m)   y: metres it stands back from the drive   z: its x in the grain   w: the strip's lower edge (m, y down)
+uniform vec4 lie;      // x: the first shape reading's x from the eye   y: metres between them   z: share of the shapes this strip has   w: and the nearer one
+uniform float sun_along = 0.0;   // how much brighter ground gets per unit of fall along the route
 uniform float haze_per_m = 0.0001;
 
 varying vec2 at;         // where this pixel is in the strip's own metres (y down)
-varying float skyline;   // height of the strip's skyline above it
+varying float skyline;   // height of the strip's smooth skyline above it
 
 float hash(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1030));
@@ -42,6 +51,18 @@ vec4 reading(float place, int row) {
 	return mix(texelFetch(land, ivec2(i, row), 0), texelFetch(land, ivec2(i + 1, row), 0), clamp(place - whole, 0.0, 1.0));
 }
 
+// The driven ground's shape so far to the side of the eye: x its height, y its slope along the route.
+vec2 shape(float aside_m) {
+	int width = textureSize(shapes, 0).x;
+	float place = (aside_m - lie.x) / lie.y;
+	float whole = floor(place);
+	int i = clamp(int(whole), 0, width - 2);
+	float height = mix(texelFetch(shapes, ivec2(i, 0), 0).r, texelFetch(shapes, ivec2(i + 1, 0), 0).r, clamp(place - whole, 0.0, 1.0));
+	int before = max(i - SLOPE_OVER, 0), after = min(i + SLOPE_OVER, width - 1);
+	float slope = (texelFetch(shapes, ivec2(after, 0), 0).r - texelFetch(shapes, ivec2(before, 0), 0).r) / (float(after - before) * lie.y);
+	return vec2(height, slope);
+}
+
 void vertex() {
 	skyline = UV.x;
 	if (UV.y > 0.5) {
@@ -53,6 +74,11 @@ void vertex() {
 void fragment() {
 	float down = (eye.x + at.y) / strip.x;   // how steeply the eye looks down at this pixel,
 	float aside = (at.x - strip.z) / strip.x; // and how far to the side
+	vec2 shaped = lie.z > 0.0 ? shape(at.x - strip.z) * lie.z : vec2(0.0);
+	float top = skyline + shaped.x;
+	if (-at.y > top) {
+		discard;   // above this strip's true skyline
+	}
 	vec4 here = reading(at.x / strip.y, int(strip.w));
 	vec4 there = here;
 	float there_height = skyline;
@@ -60,18 +86,22 @@ void fragment() {
 		there = reading((nearer.z + aside * nearer.x) / nearer.y, int(nearer.w));
 		there_height = there.r;
 	}
+	vec2 there_shaped = lie.w > 0.0 ? shape(aside * nearer.x) * lie.w : vec2(0.0);
+	there_height += there_shaped.x;
 	// the ground runs straight from this skyline to the nearer one; `share` is how far along that the eye's line meets it
 	float gap = strip.x - nearer.x;
-	float over = (there_height - skyline) - down * gap;
-	float share = over < -1e-6 ? clamp(((eye.x - skyline) - down * strip.x) / over, 0.0, 1.0) : 1.0;
+	float over = (there_height - top) - down * gap;
+	float share = over < -1e-6 ? clamp(((eye.x - top) - down * strip.x) / over, 0.0, 1.0) : 1.0;
 	float away = strip.x - share * gap;   // metres from the eye
 	vec3 colour = mix(here.gba, there.gba, share);
+	// a hump's face toward the sun is brighter, its far face darker
+	colour *= clamp(1.0 - mix(shaped.y, there_shaped.y, share) * sun_along, 0.55, 1.35);
 
 	vec2 ground = vec2(eye.z + aside * away, away - eye.y);   // metres along the route and out from it
 	vec2 pixel = fwidth(ground);
-	float size = 4.0;
+	float size = FINEST_GRAIN;
 	float grain = 0.0;
-	for (int n = 0; n < 5; n++) {
+	for (int n = 0; n < GRAINS; n++) {
 		float shows = 1.0 - smoothstep(0.3, 0.7, max(pixel.x, pixel.y) / size);   // a lump smaller than a pixel is not drawn
 		grain += shows * (lumps(ground / size + float(n) * 17.3, GRAIN_REPEAT / size) - 0.5);
 		size *= 4.0;

@@ -179,14 +179,14 @@ func _the_land_beside_a_route() -> void:
 			"the land map has the sea blue, the Simpson Desert red and Tasmania's south-west green")
 
 	# east along 23.95 S, south of the MacDonnell Ranges: the drive looks left of its way, which is north
-	var east := LandBeside.new(_route([[132.6, -23.95], [134.6, -23.95]]), _map, _rules)
+	var east := _ground([[132.6, -23.95], [134.6, -23.95]]).beside()
 	var x := east.out_at(100.0)
 	var on := east.place(x, 0.0)
 	var far := east.place(x, east.out_at(20.0))
 	_check(absf(on[1] + 23.95) < 1e-6 and absf(MapData.distance_km(132.6, -23.95, on[0], on[1]) - 100.0) < 0.5, "no way out from the route is on the route")
 	_check(absf(far[0] - on[0]) < 1e-6 and far[1] > on[1] and absf(MapData.distance_km(on[0], on[1], far[0], far[1]) - 20.0) < 0.1,
 			"going east, 20 km out is 20 km north (%.1f km)" % MapData.distance_km(on[0], on[1], far[0], far[1]))
-	var west := LandBeside.new(_route([[134.6, -23.95], [132.6, -23.95]]), _map, _rules)
+	var west := _ground([[134.6, -23.95], [132.6, -23.95]]).beside()
 	_check(west.place(x, west.out_at(20.0))[1] < -23.95, "going west it is south")
 	var before := east.place(east.out_at(-30.0), 0.0)
 	_check(before[0] < 132.6 and absf(before[1] + 23.95) < 1e-6 and absf(MapData.distance_km(132.6, -23.95, before[0], before[1]) - 30.0) < 0.2,
@@ -199,8 +199,14 @@ func _the_land_beside_a_route() -> void:
 	_check(absf(east.drop(east.out_at(100.0)) - 100.0 * 100.0 / (2.0 * 7433.0) * 1000.0 * _rules.height_scale) < 0.01 and east.drop(east.out_at(5.0)) < 2.0,
 			"the curve of the earth hides %.0f m of land 100 km off, and next to none 5 km off" % east.drop(east.out_at(100.0)))
 
+	var ground := _ground([ALICE, DARWIN])
+	var tallest := 0.0
+	for step in 4000:
+		tallest = maxf(tallest, absf(ground.shape(step * 37.3)))
+	_check(tallest > 0.3 and tallest <= _rules.tallest_shape(), "the ground's humps and dips stay within what the rules say they can reach (%.2f m of %.2f m)" % [tallest, _rules.tallest_shape()])
+
 	# round a sharp left turn, land far out on the inside of the bend must never be gone over twice
-	var bend := LandBeside.new(_route([[133.0, -25.0], [134.0, -25.0], [134.0, -24.0]]), _map, _rules)
+	var bend := _ground([[133.0, -25.0], [134.0, -25.0], [134.0, -24.0]]).beside()
 	var out := bend.out_at(60.0)
 	var went_back := 0
 	var last := bend.place(bend.out_at(20.0), out)
@@ -213,12 +219,12 @@ func _the_land_beside_a_route() -> void:
 	_check(went_back == 0, "round a sharp bend the land 60 km out on the inside is never gone over twice")
 
 	var light := LandLight.new(JsonFile.read("res://data/backdrop.json"))
-	var ground := Color(0.6, 0.4, 0.3)
-	var flat := light.lit(ground, 0.0, 0.0, Vector2.RIGHT, 0.0)
-	var facing_south := light.lit(ground, 0.0, 0.5, Vector2.RIGHT, 0.0)   # going east, rising to the north: it faces south
-	var facing_north := light.lit(ground, 0.0, -0.5, Vector2.RIGHT, 0.0)  # falling to the north: it faces the northern sun
-	_check(flat.is_equal_approx(ground) and facing_north.r > flat.r and facing_south.r < flat.r, "level ground shows its own colour; a slope facing the sun in the north is brighter, one facing south darker")
-	_check(light.lit(ground, 0.0, 0.0, Vector2.RIGHT, 1.0).is_equal_approx(light.haze) and light.hazed(light.haze_km) > 0.6 and light.hazed(1.0) < 0.05,
+	var ground_colour := Color(0.6, 0.4, 0.3)
+	var flat := light.lit(ground_colour, 0.0, 0.0, Vector2.RIGHT, 0.0)
+	var facing_south := light.lit(ground_colour, 0.0, 0.5, Vector2.RIGHT, 0.0)   # going east, rising to the north: it faces south
+	var facing_north := light.lit(ground_colour, 0.0, -0.5, Vector2.RIGHT, 0.0)  # falling to the north: it faces the northern sun
+	_check(flat.is_equal_approx(ground_colour) and facing_north.r > flat.r and facing_south.r < flat.r, "level ground shows its own colour; a slope facing the sun in the north is brighter, one facing south darker")
+	_check(light.lit(ground_colour, 0.0, 0.0, Vector2.RIGHT, 1.0).is_equal_approx(light.haze) and light.hazed(light.haze_km) > 0.6 and light.hazed(1.0) < 0.05,
 			"far land is lost in the haze, near land is not")
 
 

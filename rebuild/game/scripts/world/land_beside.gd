@@ -2,7 +2,9 @@ class_name LandBeside
 extends RefCounted
 ## The land to the left of a route, as the map has it. A rig driven from left to right across the screen is
 ## seen from its right-hand side, so the eye looks past it to the left of the way it is going. Distances are
-## game metres, squeezed and scaled as the driven ground is, so what is seen joins what is driven.
+## game metres, squeezed and scaled as the driven ground is, so what is seen joins what is driven. The map knows
+## the land's big shape; the humps, ledges and dips of the ground being driven are known here too, because the
+## land right beside the wheels lies the same way.
 
 const KM_PER_DEGREE := 111.195   # of latitude, and of longitude at the equator
 const EARTH_RADIUS_KM := 7433.0  # the real 6371, as light bending in the air makes it seem (7/6 of it)
@@ -10,8 +12,10 @@ const BEND_REACH := 2.0  # the way the route is heading is taken between points 
                          # out, behind and ahead: land far out swings round a bend slowly and never doubles back
 
 var grain := 0.0  # game metres across one pixel of the height map: the land has no shape finer than this
+var _ground: RouteGround
 var _route: Route
 var _map: MapData
+var _rules: RouteRules
 var _m_per_km := 150.0
 var _height_scale := 1.0
 var _length_km := 0.0
@@ -19,7 +23,10 @@ var _start := PackedFloat64Array()  # [lon, lat, degrees of lon per km onward, d
 var _end := PackedFloat64Array()
 
 
-func _init(route: Route, map: MapData, rules: RouteRules) -> void:
+func _init(ground: RouteGround, map: MapData, rules: RouteRules) -> void:
+	_ground = ground
+	_rules = rules
+	var route := ground.route
 	_route = route
 	_map = map
 	_m_per_km = rules.game_m_per_real_km
@@ -58,6 +65,16 @@ func height(lon: float, lat: float) -> float:
 ## Colour of the land at a place with no light on it.
 func colour(lon: float, lat: float) -> Color:
 	return _map.land_colour(lon, lat)
+
+
+## The driven ground's small shapes at x: how far it stands above or below the map's smooth height.
+func shape(x: float) -> float:
+	return _ground.shape(x)
+
+
+## The furthest those shapes can reach above or below, as the ground is tuned now.
+func tallest_shape() -> float:
+	return _rules.tallest_shape()
 
 
 ## The real distance that `out` stands for, and the other way about.
