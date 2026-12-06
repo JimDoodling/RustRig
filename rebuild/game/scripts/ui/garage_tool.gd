@@ -36,6 +36,11 @@ func hover(_at: Vector2) -> void:
 	pass
 
 
+## The left button has come up, wherever the mouse is. over_rig is false if it is over a panel.
+func mouse_up(_at: Vector2, _over_rig: bool) -> void:
+	pass
+
+
 ## True while something is half done that a right-click or Esc should let go of.
 func busy() -> bool:
 	return false

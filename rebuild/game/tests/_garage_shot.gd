@@ -3,12 +3,13 @@ extends SceneTree
 ## pictures. xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-driver opengl3 --path rebuild/game -s tests/_garage_shot.gd -- --out=/tmp/garage
 ##   [--build]   clear the floor and build a rig click by click (pictures after each tool)
 ##   [--tool=N]  the tool in hand for the first picture (0 frame, 1 wheels, 2 parts, 3 driveline)
+##   [--carry=N] [--click]   pick the Nth part of the list with the real mouse and drag it onto the rig (or click, move, click)
 ##   [--drive] [--seconds=4] [--go=0.7]   then take it for a test drive and take a picture of that too
 
 var _args := {}
 var _main: Node
 var _frames := 0
-var _shots: Array = []  # [frame, name]
+var _carry_from := Vector2.ZERO
 
 
 func _initialize() -> void:
@@ -32,6 +33,29 @@ func _process(_delta: float) -> bool:
 			_click(garage, _main.rig.stations[0]["hub"])
 	if _frames == 6:
 		_shoot("start")
+	if _args.has("carry"):  # with the real mouse: press a part in the list, carry it over the rig, let go
+		if _frames == 8:
+			garage.take_up(2)
+		if _frames == 10:
+			var pick: Button = garage._tool_panel.get_child(int(_args["carry"]))
+			_carry_from = pick.get_global_rect().get_center()
+			_mouse(_carry_from, MOUSE_BUTTON_LEFT, true)
+			if _args.has("click"):
+				_mouse(_carry_from, MOUSE_BUTTON_LEFT, false)
+		if _frames == 13:
+			_move(_carry_from, Vector2(330.0, 420.0), _args.has("click"))
+		if _frames == 16:
+			_shoot("carry_over_panel")
+			_move(Vector2(330.0, 420.0), Vector2(1150.0, 300.0), _args.has("click"))
+		if _frames == 19:
+			_shoot("carry_over_rig")
+			print("carrying: '%s', parts on the rig: %d" % [garage.in_hand._carrying, _main.rig.parts.size()])
+			if _args.has("click"):
+				_mouse(Vector2(1150.0, 300.0), MOUSE_BUTTON_LEFT, true)
+			_mouse(Vector2(1150.0, 300.0), MOUSE_BUTTON_LEFT, false)
+		if _frames == 22:
+			_shoot("put_down")
+			print("after letting go: carrying '%s', parts on the rig: %d, last at %s" % [garage.in_hand._carrying, _main.rig.parts.size(), _main.rig.parts[-1]["at"]])
 	if _args.has("build"):
 		if _frames == 8:
 			garage._clear()
@@ -101,6 +125,27 @@ func _drive_frames() -> int:
 func _click(garage: Garage, at: Vector2) -> void:
 	garage.in_hand.press(at)
 	garage.in_hand.release(at)
+
+
+func _mouse(at: Vector2, button: MouseButton, down: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.position = at
+	event.global_position = at
+	event.pressed = down
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+	Input.parse_input_event(event)
+
+
+func _move(from: Vector2, to: Vector2, button_up: bool) -> void:
+	for step in 4:
+		var event := InputEventMouseMotion.new()
+		event.position = from.lerp(to, (step + 1) / 4.0)
+		event.global_position = event.position
+		event.relative = (to - from) / 4.0
+		event.button_mask = 0 if button_up else MOUSE_BUTTON_MASK_LEFT
+		Input.parse_input_event(event)
+		Input.warp_mouse(event.position)
 
 
 func _shoot(name: String) -> void:

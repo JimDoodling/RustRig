@@ -25,6 +25,7 @@ var _tools: Array[GarageTool] = []
 var _starting_rig := ""
 var _undo: Array[Dictionary] = []
 var _save_in := -1.0
+var _side := PanelContainer.new()
 var _tool_buttons: Array[Button] = []
 var _hint := Label.new()
 var _tool_panel := VBoxContainer.new()
@@ -139,6 +140,21 @@ func _process(delta: float) -> void:
 			save()
 
 
+# The view only hears the mouse while it is over the rig. A tool that has something on the mouse needs it
+# all the way from the panel: where it is, and where the button comes up.
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	if not event is InputEventMouse:
+		return
+	var over_rig := not _side.get_global_rect().has_point(event.position)
+	var at := view.to_metres(event.position - view.global_position)
+	if event is InputEventMouseMotion and not over_rig:
+		in_hand.hover(at)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		in_hand.mouse_up(at, over_rig)
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or not event.pressed:
 		return
@@ -243,14 +259,13 @@ func _build() -> void:
 	marks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	view.add_child(marks)
 
-	var side := PanelContainer.new()
-	side.add_theme_stylebox_override("panel", PanelKit.BOX)
-	side.position = Vector2(EDGE, EDGE)
-	side.custom_minimum_size.x = PANEL_WIDTH
-	add_child(side)
+	_side.add_theme_stylebox_override("panel", PanelKit.BOX)
+	_side.position = Vector2(EDGE, EDGE)
+	_side.custom_minimum_size.x = PANEL_WIDTH
+	add_child(_side)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
-	side.add_child(column)
+	_side.add_child(column)
 	column.add_child(PanelKit.text(Label.new(), "The garage", 24, PanelKit.INK))
 
 	var tools := PanelKit.row()

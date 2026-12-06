@@ -1,11 +1,13 @@
 class_name PartTool
 extends GarageTool
-## Hangs parts on the frame: pick one from the list, click where it goes. A part is held if it touches a
-## tube (or a part that is). Click a part that is there to move it, turn it round or take it off.
+## Hangs parts on the frame: pick one from the list and it rides on the mouse; click where it goes, or
+## drag it there from the list and let go. A part is held if it touches a tube (or a part that is). Click
+## a part that is there to move it, turn it round or take it off.
 
 var selected := -1
 var _carrying := ""          # the part picked from the list and not yet put down
 var _flip := false
+var _dragged_from_list := false  # true from the press that picked the part up until that button comes up
 var _grabbed := false
 var _grab_offset := Vector2.ZERO
 var _press_at := Vector2.ZERO
@@ -18,7 +20,7 @@ func title() -> String:
 
 
 func hint() -> String:
-	return "Pick a part below, then click where it goes: it is held if it touches a tube. Click a part on the rig to drag it. F turns it round, Delete takes it off."
+	return "Pick a part below and it rides on your mouse: click where it goes, or drag it there and let go. It is held if it touches a tube. Click a part on the rig to drag it. F turns it round, Delete takes it off."
 
 
 func press(at: Vector2) -> void:
@@ -27,7 +29,7 @@ func press(at: Vector2) -> void:
 	if _carrying != "":
 		garage.remember()
 		selected = model.add_part(_carrying, at, _flip)
-		_carrying = ""
+		_put_down()
 		garage.changed()
 		garage.refresh_panel()
 		if garage.check.parts[selected] != "":
@@ -66,7 +68,14 @@ func release(_at: Vector2) -> void:
 func hover(at: Vector2) -> void:
 	_pointer = at
 	if _carrying != "":
+		garage.view.carry_at(at)
 		garage.redraw()
+
+
+func mouse_up(at: Vector2, over_rig: bool) -> void:
+	if _dragged_from_list and _carrying != "" and over_rig:  # dragged from the list and let go over the rig
+		press(at)
+	_dragged_from_list = false
 
 
 func busy() -> bool:
@@ -74,7 +83,7 @@ func busy() -> bool:
 
 
 func cancel() -> void:
-	_carrying = ""
+	_put_down()
 	selected = -1
 	garage.refresh_panel()
 	garage.redraw()
@@ -101,6 +110,7 @@ func key(keycode: Key) -> bool:
 func turn_round() -> void:
 	if _carrying != "":
 		_flip = not _flip
+		garage.view.carry(garage.model.pieces(_carrying, Vector2.ZERO, _flip))
 		garage.redraw()
 	elif selected >= 0:
 		garage.remember()
@@ -108,7 +118,8 @@ func turn_round() -> void:
 		garage.changed()
 
 
-## Take a part from the list in hand, to be put down with the next click.
+## Take a part from the list onto the mouse, to be put down with the next click (or where the button that
+## picked it comes up, if that is over the rig).
 func pick_up(id: String) -> void:
 	var model := garage.model
 	if model.catalog.part(id).get("one_per_rig", false):
@@ -118,8 +129,12 @@ func pick_up(id: String) -> void:
 				return
 	_carrying = id
 	_flip = false
+	_dragged_from_list = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	selected = -1
-	garage.refresh_panel()
+	_pointer = garage.view.pointer()
+	garage.view.carry(model.pieces(id, Vector2.ZERO, false))
+	garage.view.carry_at(_pointer)
+	garage.refresh_panel.call_deferred()  # not now: the button that was pressed is in that panel
 	garage.say("Click where it goes. F turns it round.")
 
 
@@ -146,7 +161,8 @@ func fill_panel(into: VBoxContainer) -> void:
 		var weight := 0.0
 		for piece in model.pieces(id, Vector2.ZERO, false):
 			weight += piece["def"]["mass"]
-		var pick := PanelKit.button("%s   %d kg" % [def["name"], roundi(weight)], pick_up.bind(id))
+		var pick := PanelKit.button("%s   %d kg" % [def["name"], roundi(weight)], func() -> void: pass)
+		pick.button_down.connect(pick_up.bind(id))
 		pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		pick.custom_minimum_size.y = 36.0
 		pick.disabled = id == _carrying
@@ -168,7 +184,15 @@ func draw(marks: GarageMarks) -> void:
 			touching = touching or garage.check.touches_a_tube(boxes[-1].grow(model.tube_radius() + RigCheck.TOUCH))
 		for outline in boxes:
 			marks.box(outline, GarageMarks.GOOD if touching else GarageMarks.WARN)
-		marks.label(_pointer, model.catalog.part(_carrying)["name"] + ("" if touching else ": touches no tube here"), GarageMarks.GOOD if touching else GarageMarks.WARN)
+		var under := boxes[0]
+		for outline in boxes:
+			under = under.merge(outline)
+		marks.label(under.position, "touches a tube: it will hold" if touching else "touches no tube here", GarageMarks.GOOD if touching else GarageMarks.WARN, Vector2(0.0, 22.0))
+
+
+func _put_down() -> void:
+	_carrying = ""
+	garage.view.carry([])
 
 
 # The placed part under a point (the one drawn on top if there are several), or -1.

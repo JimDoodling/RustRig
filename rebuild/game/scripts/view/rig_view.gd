@@ -4,9 +4,7 @@ extends Node2D
 ## from the rig's model; after that each frame only moves the pieces (and redraws the few that change
 ## shape: coilovers and prop shafts).
 
-const ART := "res://art/parts/"
 const FAR_SIDE_OFFSET := Vector2(0.05, 0.06)  # the far side of the frame peeks out up and ahead of the near side
-const PLATE := Color(0.55, 0.57, 0.6)
 
 var _model: RigModel
 var _space: ViewSpace
@@ -44,7 +42,9 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 	far.setup(model, model.paint.darkened(0.45))
 	_frame.add_child(far)
 	for piece in model.fitted():
-		_add_part(piece)
+		var picture := PartArt.of(piece)
+		if picture != null:
+			_frame.add_child(picture)
 	var near := FrameArt.new()
 	near.setup(model, model.paint)
 	_frame.add_child(near)
@@ -61,7 +61,7 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 		add_child(coilover)
 		_coilovers.append(coilover)
 	for i in model.stations.size():
-		var wheel := _sprite(model.tyre_of(i)["sprite"], false)
+		var wheel := PartArt.sprite(model.tyre_of(i)["sprite"], false)
 		add_child(wheel)
 		_wheels.append(wheel)
 
@@ -94,32 +94,3 @@ func show_bodies(bodies: PackedFloat64Array) -> void:
 			var to := pinion if k == path.size() - 2 else _frame.transform * ViewSpace.local(path[k + 1])
 			shaft["spans"][k].show_between(from, to, turn)
 			from = to
-
-
-func _add_part(piece: Dictionary) -> void:
-	var def: Dictionary = piece["def"]
-	if def.has("sprite"):
-		var sprite := _sprite(def["sprite"], piece["flip"])
-		sprite.position = ViewSpace.local(piece["at"])
-		_frame.add_child(sprite)
-	elif def.get("plate", false):
-		var size := JsonFile.vec(def["size"])
-		var plate := Line2D.new()
-		plate.points = PackedVector2Array([ViewSpace.local(piece["at"] - Vector2(size.x / 2.0, 0.0)), ViewSpace.local(piece["at"] + Vector2(size.x / 2.0, 0.0))])
-		plate.width = maxf(2.0, size.y * ViewSpace.PIXELS_PER_METRE)
-		plate.default_color = PLATE
-		_frame.add_child(plate)
-
-
-# A sprite scaled to its real size with its pivot pixel on the node's position.
-func _sprite(art: Dictionary, flip: bool) -> Sprite2D:
-	var sprite := Sprite2D.new()
-	sprite.texture = load(ART + art["file"])
-	sprite.centered = false
-	var pivot := JsonFile.vec(art["pivot"])
-	if flip:
-		sprite.flip_h = true
-		pivot.x = sprite.texture.get_width() - pivot.x
-	sprite.offset = -pivot
-	sprite.scale = Vector2.ONE * ViewSpace.PIXELS_PER_METRE / art["px_per_m"]
-	return sprite
