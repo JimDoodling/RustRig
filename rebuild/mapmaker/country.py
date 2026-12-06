@@ -34,6 +34,11 @@ CREEK_FROM_KM2 = 30.0     # land that must drain through a pixel before it count
 CREEK_FULL_KM2 = 30000.0  # and a river as big as the map shows (the value runs with the logarithm between)
 BASIN_M = 12.0            # a hollow deeper than this is an inland basin, where water stops (metres)
 COAST_KM = 12.0           # the coast value falls from 255 at the shore to 0 this far inland
+RIVERS = "https://naturalearth.s3.amazonaws.com/10m_physical/{name}.zip"
+RIVER_FILES = ("ne_10m_rivers_lake_centerlines", "ne_10m_rivers_australia")
+RIVER_BIGGEST = 3         # Natural Earth's scalerank of the biggest rivers, which count as creek lines of 255,
+RIVER_SMALLEST = 13       # and of the smallest it maps, which count as
+RIVER_LEAST = 110         # this: still well over what makes a belt of river trees
 
 
 def ecoregions(shape: tuple[int, int], land: np.ndarray, work: str) -> tuple[np.ndarray, list[str]]:
@@ -78,12 +83,37 @@ def creek_lines(metres: np.ndarray, sea: np.ndarray, pixel_km2: np.ndarray) -> n
     return out
 
 
+def mapped_rivers(shape: tuple[int, int], work: str) -> np.ndarray:
+    """The rivers Natural Earth maps, as creek lines: 255 for the biggest down to RIVER_LEAST. The flat inland
+    is where working creeks out from heights fails (the Cooper, the Diamantina and the Finke wander over
+    plains with no fall the height map can show), and where a line of river gums matters most."""
+    rows, columns = shape
+    to_map = rasterio.transform.from_bounds(WEST, SOUTH, EAST, NORTH, columns, rows)
+    lines = []
+    for name in RIVER_FILES:
+        folder = os.path.join(work, "rivers", name)
+        if not os.path.exists(os.path.join(folder, name + ".shp")):
+            os.makedirs(folder, exist_ok=True)
+            packed = os.path.join(work, "rivers", name + ".zip")
+            urllib.request.urlretrieve(RIVERS.format(name=name), packed)
+            with zipfile.ZipFile(packed) as files:
+                files.extractall(folder)
+        reader = shapefile.Reader(os.path.join(folder, name), encoding="latin-1")
+        for number, record in enumerate(reader.iterRecords()):
+            west, south, east, north = reader.shape(number).bbox
+            if east < WEST or west > EAST or north < SOUTH or south > NORTH:
+                continue
+            rank = min(max(float(record.as_dict()["scalerank"]), RIVER_BIGGEST), RIVER_SMALLEST)
+            size = 255 - (rank - RIVER_BIGGEST) / (RIVER_SMALLEST - RIVER_BIGGEST) * (255 - RIVER_LEAST)
+            lines.append((reader.shape(number).__geo_interface__, int(round(size))))
+    lines.sort(key=lambda line: line[1])  # bigger rivers are drawn over smaller
+    return rasterio.features.rasterize(lines, out_shape=shape, transform=to_map, fill=0, dtype="uint8")
+
+
 def coast(sea: np.ndarray, pixel_km: float) -> np.ndarray:
-    """255 at the shore, falling to 0 COAST_KM inland."""
+    """255 at the shore and on the sea, falling to 0 COAST_KM inland."""
     km = ndimage.distance_transform_edt(~sea) * pixel_km
-    out = np.clip(np.rint((1.0 - km / COAST_KM) * 255.0), 0, 255).astype(np.uint8)
-    out[sea] = 0
-    return out
+    return np.clip(np.rint((1.0 - km / COAST_KM) * 255.0), 0, 255).astype(np.uint8)
 
 
 def _drain(metres: np.ndarray, sea: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

@@ -11,7 +11,14 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 OVER = 3     # times the final size the painting is done at
-MARGIN = 6   # clear pixels kept all round the plant in the final picture
+MARGIN = 6   # the fewest clear pixels kept all round the plant in the final picture
+
+
+def margin_of(width: int, height: int) -> int:
+    """The clear pixels to keep round a plant in a picture this size: a sixteenth of its shorter side. The
+    game draws far plants from the picture made 2, 4, 8 and 16 times smaller, and the margin must still be a
+    whole pixel there or the plant would run into the picture's edge and be cut square."""
+    return max(MARGIN, min(width, height) // 16)
 
 
 class Plant:
@@ -48,12 +55,13 @@ class Plant:
     def paint(self, width: int, height: int) -> tuple[Image.Image, dict]:
         """The plant fitted into a picture this size. Also where it stands in it: the pixels to a metre,
         the column of x = 0, the row of the ground (y = 0), and its top, left and right edges."""
-        room = np.array([width - 2 * MARGIN, height - 2 * MARGIN], np.float64)
+        margin = margin_of(width, height)
+        room = np.array([width - 2 * margin, height - 2 * margin], np.float64)
         size = np.maximum(self.high - self.low, 1e-6)
         scale = float(np.min(room / size)) * OVER  # painting pixels to a metre
         # centred side to side, standing on the bottom margin
         left = (width * OVER - (self.high[0] - self.low[0]) * scale) * 0.5 - self.low[0] * scale
-        ground = height * OVER - MARGIN * OVER + self.low[1] * scale
+        ground = height * OVER - margin * OVER + self.low[1] * scale
         image = Image.new("RGBA", (width * OVER, height * OVER), (0, 0, 0, 0))
         draw = ImageDraw.Draw(image)
         shapes = [(z, 0, n) for n, (z, _, _) in enumerate(self._polygons)] + [(z, 1, n) for n, (z, _, _, _) in enumerate(self._lines)]
@@ -110,7 +118,9 @@ def bleed(picture: np.ndarray) -> np.ndarray:
     return np.clip(np.rint(out * 255.0), 0, 255).astype(np.uint8)
 
 
-def edges_clear(image: Image.Image, margin: int = MARGIN - 2) -> bool:
-    """True if nothing of the plant comes within `margin` pixels of the picture's frame."""
+def edges_clear(image: Image.Image) -> bool:
+    """True if nothing of the plant comes nearer the picture's frame than its margin, less two pixels for
+    the softness of a painted edge."""
+    margin = margin_of(*image.size) - 2
     alpha = np.asarray(image)[..., 3]
     return not (alpha[:margin].any() or alpha[-margin:].any() or alpha[:, :margin].any() or alpha[:, -margin:].any())

@@ -82,7 +82,8 @@ func look_from(x: float, half: float, eye: float) -> void:
 		for index in range(from, to + 1):
 			var key := Vector2i(number, index)
 			if not strip_band.has(index) and not _asked.has(key):
-				_asked[key] = WorkerThreadPool.add_task(_work_out.bind(number, index), false, "Plants beside the route")
+				# the first look waits for its cells, so they get every thread; later ones must not slow the drive
+				_asked[key] = WorkerThreadPool.add_task(_work_out.bind(number, index), not _begun, "Plants beside the route")
 	if not _begun:
 		_begun = true
 		finish()   # the first look has everything standing

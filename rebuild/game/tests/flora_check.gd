@@ -4,7 +4,6 @@ extends SceneTree
 ## godot --headless --path rebuild/game -s tests/flora_check.gd      (exit code 0 = all passed)
 
 const MAP := "res://data/maps/australia.json"
-const CLEAR := 4   # pixels at the frame of every picture that must be empty
 
 var _failed := 0
 var _map: MapData
@@ -26,6 +25,7 @@ func _init() -> void:
 		_kinds_keep_to_their_country()
 		_a_cell_of_land()
 		_far_land_and_sea()
+		_cells_meet_without_a_seam()
 	print("flora_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
 
@@ -50,7 +50,7 @@ func _the_pictures_are_whole() -> void:
 			var x0 := picture % int(sheet["across"]) * wide
 			var y0 := picture / int(sheet["across"]) * high
 			var clear := true
-			for edge in CLEAR:
+			for edge in int(sheet["margin"]):
 				for x in wide:
 					clear = clear and data[(y0 + edge) * row + (x0 + x) * 4 + 3] == 0 and data[(y0 + high - 1 - edge) * row + (x0 + x) * 4 + 3] == 0
 				for y in high:
@@ -59,12 +59,13 @@ func _the_pictures_are_whole() -> void:
 			if not clear:
 				touching += 1
 	_check(pictures == art.total and pictures > 250, "there are %d pictures of %d kinds of thing" % [pictures, art.kinds.size()])
-	_check(touching == 0, "every one keeps %d clear pixels all round: none is cut off at its frame (%d are)" % [CLEAR, touching])
+	_check(touching == 0, "every one keeps a sixteenth of its picture clear all round, so none is cut off at its frame however small it is drawn (%d are)" % touching)
 	var inside := true
 	for name: String in list["plants"]:
 		for picture: Dictionary in list["plants"][name]["pictures"]:
 			var cell: Array = list["sheets"][picture["sheet"]]["cell"]
-			inside = inside and picture["left"] >= CLEAR and picture["top"] >= CLEAR and picture["right"] <= cell[0] - CLEAR and picture["bottom"] <= cell[1] - CLEAR
+			var clear: int = list["sheets"][picture["sheet"]]["margin"]
+			inside = inside and picture["left"] >= clear and picture["top"] >= clear and picture["right"] <= cell[0] - clear and picture["bottom"] <= cell[1] - clear
 			inside = inside and picture["ground"] > picture["top"] and picture["ground"] <= picture["bottom"] + 1 and picture["x"] > picture["left"] and picture["x"] < picture["right"]
 	_check(inside, "and its foot and its edges are where the list says, inside its cell")
 
@@ -208,6 +209,38 @@ func _far_land_and_sea() -> void:
 		for index in range(floori((x - reach) / field.widths[band]), floori((x + reach) / field.widths[band]) + 1):
 			total += field.cell(band, index).size() / ScatterField.ROW
 	_check(total > 20000 and total < 400000, "in the Snowy Mountains' forest a screen takes in %d" % total)
+
+
+# A band of land is worked out a cell at a time, and how thickly things may stand depends on how much of the
+# ground the eye sees, which changes across a mountain side. Where two cells meet they must agree, or the
+# land would show stripes: the eighths of land on either side of a join differ no more than two eighths
+# side by side in the middle of a cell do.
+func _cells_meet_without_a_seam() -> void:
+	var ground := _ground([[148.0, -35.9], [148.0, -36.7]])
+	var field := _field(ground.beside())
+	var x := ground.x_at(55.0)
+	var at_joins := Vector2i.ZERO    # things counted, and how far the two sides are apart
+	var in_cells := Vector2i.ZERO
+	for band in range(16, field.outs.size()):
+		if not field.band_shows(band):
+			continue
+		var wide: float = field.widths[band]
+		var first := floori((x - 12.4 * (16.9 + field.outs[band]) / 16.9) / wide)
+		var before := -1
+		for index in range(first, first + 5):
+			var rows := field.cell(band, index)
+			var eighths := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0])
+			for plant in rows.size() / ScatterField.ROW:
+				eighths[clampi(int(rows[plant * ScatterField.ROW + 3] / wide * 8.0), 0, 7)] += 1
+			if before >= 0 and before + eighths[0] >= 40:
+				at_joins += Vector2i(before + eighths[0], absi(before - eighths[0]))
+			if eighths[3] + eighths[4] >= 40:
+				in_cells += Vector2i(eighths[3] + eighths[4], absi(eighths[3] - eighths[4]))
+			before = eighths[7]
+	var join := float(at_joins.y) / maxi(at_joins.x, 1)
+	var inside := float(in_cells.y) / maxi(in_cells.x, 1)
+	_check(at_joins.x > 20000 and join < inside * 1.25 + 0.02,
+			"where two cells of a mountain side meet they hold alike: the two sides of a join differ by %.0f%%, neighbours inside a cell by %.0f%%" % [join * 100.0, inside * 100.0])
 
 
 func _stand_at(lon: float, lat: float) -> String:

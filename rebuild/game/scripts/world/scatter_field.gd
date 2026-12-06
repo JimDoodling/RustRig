@@ -123,19 +123,39 @@ func cell(band: int, index: int) -> PackedFloat32Array:
 	if not any:
 		return PackedFloat32Array()
 
-	# How much of the cell's ground the eye sees: looking across level ground far away, hardly any; a
-	# hillside facing the road, a great deal.
-	var middle := x0 + wide * 0.5
-	var far_place := _land.place(middle, far)
-	var near_place := _land.place(middle, near)
-	var road_place := _land.place(middle, 0.0)
-	var far_height := _land.height(far_place[0], far_place[1])
-	var near_height := _land.height(near_place[0], near_place[1])
-	var eye_height := _land.height(road_place[0], road_place[1]) + _eye_up
+	# How much of the ground the eye sees, at each of those places across the cell: looking across level
+	# ground far away, hardly any; a hillside facing the road, a great deal. It is worked out across the
+	# cell and not once for all of it, because one cell can hold a hill's face and the flat beside it; and
+	# the places at a cell's two edges are its neighbours' too, so they agree where they meet.
 	var away := _eye + (near + far) * 0.5
-	var seen := clampf((eye_height - (far_height + near_height) * 0.5) / away + (far_height - near_height) / deep, LEAST_SEEN, 1.0)
+	var seen := PackedFloat32Array()
+	seen.resize(across)
+	for i in across:
+		var x := x0 + wide * i / (across - 1)
+		var far_place := _land.place(x, far)
+		var near_place := _land.place(x, near)
+		var road_place := _land.place(x, 0.0)
+		var far_height := _land.height(far_place[0], far_place[1])
+		var near_height := _land.height(near_place[0], near_place[1])
+		var eye_height := _land.height(road_place[0], road_place[1]) + _eye_up
+		seen[i] = clampf((eye_height - (far_height + near_height) * 0.5) / away + (far_height - near_height) / deep, LEAST_SEEN, 1.0)
 	var px_most := _px_far / (_eye + near)   # pixels to a metre at the cell's near edge
 
+	# the lists the loop below reads for every plant, taken hold of once: reaching through their owner each time is slow
+	var patch := _patch
+	var waves := _flora.waves
+	var stand_kinds := _flora.kinds
+	var stand_upto := _flora.upto
+	var limited := _flora.limited
+	var kind_tall := _art.tall
+	var kind_first := _art.first
+	var kind_count := _art.count
+	var patch_thick := _flora.patch_thick
+	var patch_per_m := _patch_per_m
+	var kind_per_m := _kind_per_m
+	var px_far := _px_far
+	var eye := _eye
+	var smallest := _smallest
 	var rows := PackedFloat32Array()
 	var depths := PackedInt32Array()
 	var counts := PackedInt32Array()
@@ -157,92 +177,106 @@ func cell(band: int, index: int) -> PackedFloat32Array:
 				tallest = maxf(tallest, _flora.tallest[stand_layer])
 		var size_from := _size_from[layer]
 		var size_by := _size_by[layer]
-		if most <= 0.0 or tallest * (size_from + size_by) * px_most < _smallest:
+		if most <= 0.0 or tallest * (size_from + size_by) * px_most < smallest:
 			continue
 		# No more than cover the ground they can be seen on `cover` times over; and where they are drawn
 		# small, no more than one to every few pixels of that ground: more could not be told apart.
 		var px_here := _px_far / away
-		most = minf(most * _flora.patch_thick, _cover * seen * minf(1.0 / footprint, px_here * px_here / _crowd_px))
-		var step := 1.0 / sqrt(most)
-		var columns := maxi(1, ceili(wide / step))
-		var lines := maxi(1, ceili(deep / step))
-		var ground_each := (wide / columns) * (deep / lines)   # square metres to each place a plant might stand
+		var crowd := _cover * minf(1.0 / footprint, px_here * px_here / _crowd_px)   # the most to a square metre of ground seen square on
 		var clear := _clear[layer]
 		var tree_clear := _clear[0]
 		var patch_off := layer * 97
-		rows.resize((made + columns * lines) * ROW)
-		depths.resize(made + columns * lines)
-		for line in lines:
-			var line_base := (base + layer * 0xC2B2AE35 + line * 0x27D4EB2F) & MASK
-			for column in columns:
-				var s := (line_base + column * 0x165667B1) & MASK
-				s = ((s ^ (s >> 16)) * 0x7FEB352D) & MASK
-				s = ((s ^ (s >> 15)) * 0x846CA68B) & MASK
-				s ^= s >> 16
-				var along := (column + (s & 0xFFFF) / 65536.0) / columns   # 0..1 across the cell
-				var back := (line + (s >> 16) / 65536.0) / lines          # 0 at the far edge .. 1 at the near
-				var out := far - back * deep
-				if out < clear:
-					continue
-				s = (s * 1664525 + 1013904223) & MASK
-				var i := clampi(int(along * (across - 1) + (s >> 8) / 16777216.0), 0, across - 1)
-				s = (s * 1664525 + 1013904223) & MASK
-				var j := clampi(int(back * (down - 1) + (s >> 8) / 16777216.0), 0, down - 1)
-				var site := j * across + i
-				var stand := stands[site]
-				if stand < 0:
-					continue
-				var x := x0 + along * wide
-				var thick := _patch[((floori(x * _patch_per_m) + patch_off) & patch_mask) + ((floori(out * _patch_per_m) + patch_off) & patch_mask) * Flora.NOISE]
-				s = (s * 1664525 + 1013904223) & MASK
-				if (s >> 8) / 16777216.0 >= dense[site * 4 + layer] * thick * ground_each:
-					continue
-				# which kind: one kind tends to hold a patch of ground
-				var stand_layer := stand * 4 + layer
-				var kinds := _flora.kinds[stand_layer]
-				var upto := _flora.upto[stand_layer]
-				var holds := _flora.waves[((floori(x * _kind_per_m) + patch_off + 41) & patch_mask) + ((floori(out * _kind_per_m) + 13) & patch_mask) * Flora.NOISE]
-				s = (s * 1664525 + 1013904223) & MASK
-				var pick := fposmod(holds * 3.0 + (s >> 8) / 16777216.0 * 0.6, 1.0)
-				var which := 0
-				while upto[which] < pick:
-					which += 1
-				var kind := kinds[which]
-				if _flora.limited[kind] == 1 and not _flora.grows(kind, lons[site], lats[site]):
-					# not here: whatever comes next in the stand takes its place, if that grows here
-					kind = kinds[(which + 1) % kinds.size()]
-					if not _flora.grows(kind, lons[site], lats[site]):
+		# The cell is done a strip at a time, between one place the ground was looked at and the next: places
+		# to stand are tried as thickly as the strip could need and no thicker, so a hill's face beside a
+		# flat costs what each is worth.
+		for strip in across - 1:
+			var most_here := minf(most, crowd * maxf(seen[strip], seen[strip + 1]))
+			var room_from := minf(1.0, crowd * seen[strip] / most_here)   # the share of the places tried that the ground seen has room for, at the strip's two edges
+			var room_to := minf(1.0, crowd * seen[strip + 1] / most_here)
+			var step := 1.0 / sqrt(most_here * patch_thick)
+			var strip_wide := wide / (across - 1)
+			var columns := maxi(1, ceili(strip_wide / step))
+			var lines := maxi(1, ceili(deep / step))
+			var ground_each := (strip_wide / columns) * (deep / lines)   # square metres to each place a plant might stand
+			rows.resize((made + columns * lines) * ROW)
+			depths.resize(made + columns * lines)
+			for line in lines:
+				var line_base := (base + layer * 0xC2B2AE35 + line * 0x27D4EB2F + strip * 0x61C88647) & MASK
+				for column in columns:
+					var s := (line_base + column * 0x165667B1) & MASK
+					s = ((s ^ (s >> 16)) * 0x7FEB352D) & MASK
+					s = ((s ^ (s >> 15)) * 0x846CA68B) & MASK
+					s ^= s >> 16
+					var in_strip := (column + (s & 0xFFFF) / 65536.0) / columns   # 0..1 across the strip
+					var back := (line + (s >> 16) / 65536.0) / lines              # 0 at the far edge .. 1 at the near
+					var out := far - back * deep
+					if out < clear:
 						continue
-				if out < tree_clear and _art.tall[kind] > TREE_TALL:
-					continue   # anything as big as a tree stands back as trees do, whatever layer it is in
-				s = (s * 1664525 + 1013904223) & MASK
-				var size := size_from + size_by * ((s >> 8) / 16777216.0)
-				if _art.tall[kind] * size * _px_far / (_eye + out) < _smallest:
-					continue
-				s = (s * 1664525 + 1013904223) & MASK
-				var picture := _art.first[kind] + int((s >> 8) / 16777216.0 * _art.count[kind])
-				s = (s * 1664525 + 1013904223) & MASK
-				var bright := 1.0 + _bright * ((s >> 8) / 8388608.0 - 1.0)
-				s = (s * 1664525 + 1013904223) & MASK
-				var warm := _warm * ((s >> 8) / 8388608.0 - 1.0)
-				s = (s * 1664525 + 1013904223) & MASK
-				var at := made * ROW
-				rows[at] = size
-				rows[at + 1] = 0.0
-				rows[at + 2] = 0.0
-				rows[at + 3] = x - x0
-				rows[at + 4] = picture
-				rows[at + 5] = 0.0
-				rows[at + 6] = 0.0
-				rows[at + 7] = out
-				rows[at + 8] = bright * (1.0 + warm)
-				rows[at + 9] = bright
-				rows[at + 10] = bright * (1.0 - warm)
-				rows[at + 11] = (s >> 8) / 16777216.0
-				var depth := mini(int(back * DEPTHS), DEPTHS - 1)
-				depths[made] = depth
-				counts[depth] += 1
-				made += 1
+					var room := lerpf(room_from, room_to, in_strip)
+					s = (s * 1664525 + 1013904223) & MASK
+					if (s >> 8) / 16777216.0 >= room:
+						continue
+					var along := (strip + in_strip) / (across - 1)   # 0..1 across the cell
+					s = (s * 1664525 + 1013904223) & MASK
+					var i := clampi(int(along * (across - 1) + (s >> 8) / 16777216.0), 0, across - 1)
+					s = (s * 1664525 + 1013904223) & MASK
+					var j := clampi(int(back * (down - 1) + (s >> 8) / 16777216.0), 0, down - 1)
+					var site := j * across + i
+					var stand := stands[site]
+					if stand < 0:
+						continue
+					var x := x0 + along * wide
+					var thick := patch[((floori(x * patch_per_m) + patch_off) & patch_mask) + ((floori(out * patch_per_m) + patch_off) & patch_mask) * Flora.NOISE]
+					s = (s * 1664525 + 1013904223) & MASK
+					var seen_here := lerpf(seen[strip], seen[strip + 1], in_strip)
+					if (s >> 8) / 16777216.0 * room >= minf(dense[site * 4 + layer], crowd * seen_here) * thick * ground_each:
+						continue
+					# which kind: one kind tends to hold a patch of ground
+					var stand_layer := stand * 4 + layer
+					var kinds := stand_kinds[stand_layer]
+					var upto := stand_upto[stand_layer]
+					var holds := waves[((floori(x * kind_per_m) + patch_off + 41) & patch_mask) + ((floori(out * kind_per_m) + 13) & patch_mask) * Flora.NOISE]
+					s = (s * 1664525 + 1013904223) & MASK
+					var pick := fposmod(holds * 3.0 + (s >> 8) / 16777216.0 * 0.6, 1.0)
+					var which := 0
+					while upto[which] < pick:
+						which += 1
+					var kind := kinds[which]
+					if limited[kind] == 1 and not _flora.grows(kind, lons[site], lats[site]):
+						# not here: whatever comes next in the stand takes its place, if that grows here
+						kind = kinds[(which + 1) % kinds.size()]
+						if not _flora.grows(kind, lons[site], lats[site]):
+							continue
+					if out < tree_clear and kind_tall[kind] > TREE_TALL:
+						continue   # anything as big as a tree stands back as trees do, whatever layer it is in
+					s = (s * 1664525 + 1013904223) & MASK
+					var size := size_from + size_by * ((s >> 8) / 16777216.0)
+					if kind_tall[kind] * size * px_far / (eye + out) < smallest:
+						continue
+					s = (s * 1664525 + 1013904223) & MASK
+					var picture := kind_first[kind] + int((s >> 8) / 16777216.0 * kind_count[kind])
+					s = (s * 1664525 + 1013904223) & MASK
+					var bright := 1.0 + _bright * ((s >> 8) / 8388608.0 - 1.0)
+					s = (s * 1664525 + 1013904223) & MASK
+					var warm := _warm * ((s >> 8) / 8388608.0 - 1.0)
+					s = (s * 1664525 + 1013904223) & MASK
+					var at := made * ROW
+					rows[at] = size
+					rows[at + 1] = 0.0
+					rows[at + 2] = 0.0
+					rows[at + 3] = x - x0
+					rows[at + 4] = picture
+					rows[at + 5] = 0.0
+					rows[at + 6] = 0.0
+					rows[at + 7] = out
+					rows[at + 8] = bright * (1.0 + warm)
+					rows[at + 9] = bright
+					rows[at + 10] = bright * (1.0 - warm)
+					rows[at + 11] = (s >> 8) / 16777216.0
+					var depth := mini(int(back * DEPTHS), DEPTHS - 1)
+					depths[made] = depth
+					counts[depth] += 1
+					made += 1
 	if made == 0:
 		return PackedFloat32Array()
 

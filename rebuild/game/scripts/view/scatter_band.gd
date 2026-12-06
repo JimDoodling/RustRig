@@ -24,11 +24,14 @@ func has(index: int) -> bool:
 
 ## Let go of every cell outside from .. to.
 func keep(from: int, to: int) -> void:
-	for index: int in _cells.keys():
+	var gone := PackedInt32Array()
+	for index: int in _cells:
 		if index < from or index > to:
-			if _cells[index] != null:
-				_cells[index].queue_free()
-			_cells.erase(index)
+			gone.append(index)
+	for index in gone:
+		if _cells[index] != null:
+			_cells[index].queue_free()
+		_cells.erase(index)
 
 
 ## Take what stands in a cell, as ScatterField.cell gives it.
@@ -58,6 +61,11 @@ func place(x: float) -> void:
 		var node: MultiMeshInstance2D = _cells[index]
 		if node != null:
 			node.position.x = index * wide - x
+
+
+## True if anything stands in the cells held.
+func holds_any() -> bool:
+	return get_child_count() > 0
 
 
 ## Tell the shader where things stand this frame, as the backdrop tells the strip behind this band.

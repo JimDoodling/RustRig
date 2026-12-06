@@ -157,6 +157,8 @@ func look_from(x: float, y: float, view_m: float) -> void:
 	var eye := view_m * _eye_per_view
 	var half := 0.5 * view_m * screen.x / screen.y
 	_hold_shapes(x, half * (eye + _shapes_reach) / eye + _shapes_wander * WANDER_MOST * _shapes_reach)
+	if _scatter != null:
+		_scatter.look_from(x, half, eye)   # before the strips are told where things stand: a cell that arrives is drawn this frame
 	var shapes_from := _shapes_first * SHAPE_STEP - x
 	var heading := _land.place(x, 0.0)
 	var sun_along := _light.along(Vector2(heading[2], heading[3]))
@@ -177,7 +179,7 @@ func look_from(x: float, y: float, view_m: float) -> void:
 		var eye_at := Vector4(y, eye, fposmod(x, GRAIN_REPEAT), (filled - slice.position.y) / pixels)
 		var lie := Vector4(shapes_from, SHAPE_STEP, slice.shapes, nearer_shapes)
 		slice.show_from(strip, nearer, eye_at, lie, sun_along)
-		if _scatter != null and _scatter.band(n) != null:
+		if _scatter != null and _scatter.band(n) != null and _scatter.band(n).holds_any():
 			_scatter.band(n).show_from(strip, nearer, eye_at, lie, screen, screen.y / view_m)
 		nearer = strip
 		nearer_shapes = slice.shapes
@@ -185,8 +187,6 @@ func look_from(x: float, y: float, view_m: float) -> void:
 	_rows_stale = false
 	if changed:
 		_picture.update(_image(_slices.size()))
-	if _scatter != null:
-		_scatter.look_from(x, half, eye)
 
 
 # Hold the driven ground's small shapes for `reach` metres either side of x, reading only what is new.

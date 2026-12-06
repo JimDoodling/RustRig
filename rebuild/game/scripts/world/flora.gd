@@ -43,7 +43,9 @@ var _region_of := PackedInt32Array()          # the map's region value -> a plac
 var _grounds: Array[PackedInt32Array] = []    # region -> the stand for each kind of ground, -1 not named
 var _open_under := PackedFloat32Array()       # region -> the tree share under which the plain is its open stand,
 var _open_stand := PackedInt32Array()         # which is this (-1 none)
-var _high: Array[PackedFloat32Array] = []     # region -> pairs: real metres, and the stand at and above it
+var _dense_over := PackedFloat32Array()       # region -> the tree share at and over which the plain is its dense stand,
+var _dense_stand := PackedInt32Array()        # which is this (-1 none)
+var _high: Array[PackedFloat32Array] = []     # region -> threes: real metres, the stand at and above it, the least tree share it needs
 var _split := PackedFloat32Array()            # region -> the latitude it is cut at (NAN if whole),
 var _split_to := PackedInt32Array()           # region * 2 -> the part north of it, the part south
 var _tell := {}
@@ -85,14 +87,18 @@ func look(lon: float, lat: float, into: PackedFloat32Array) -> int:
 	var grounds := _grounds[region]
 	var ground := _ground_at(lon, lat, shares, grounds)
 	var stand := grounds[ground]
-	if ground == PLAIN and _open_stand[region] >= 0 and shares[FloraMap.TREE] < _open_under[region]:
-		stand = _open_stand[region]
+	var trees := shares[FloraMap.TREE]
+	if ground == PLAIN:
+		if _open_stand[region] >= 0 and trees < _open_under[region]:
+			stand = _open_stand[region]
+		elif _dense_stand[region] >= 0 and trees >= _dense_over[region]:
+			stand = _dense_stand[region]
 	if ground in HIGH_APPLIES:
 		var high := _high[region]
 		if not high.is_empty():
 			var metres := _map.height_at(lon, lat)
-			for n in range(0, high.size(), 2):
-				if metres >= high[n]:
+			for n in range(0, high.size(), 3):
+				if metres >= high[n] and trees >= high[n + 2]:
 					stand = int(high[n + 1])
 	if stand < 0:
 		return -1
@@ -282,6 +288,8 @@ func _read_regions(regions: Dictionary) -> bool:
 		_split_to.append_array(PackedInt32Array([-1, -1]))
 		_open_under.append(0.0)
 		_open_stand.append(-1)
+		_dense_over.append(0.0)
+		_dense_stand.append(-1)
 		if region.has("split"):
 			var cut: Dictionary = region["split"]
 			_split[_split.size() - 1] = cut["lat"]
@@ -300,9 +308,14 @@ func _read_regions(regions: Dictionary) -> bool:
 			if region.has("open"):
 				_open_under[_open_under.size() - 1] = region["open"][0]
 				_open_stand[_open_stand.size() - 1] = _stand_named(region["open"][1], name)
+			if region.has("dense"):
+				_dense_over[_dense_over.size() - 1] = region["dense"][0]
+				_dense_stand[_dense_stand.size() - 1] = _stand_named(region["dense"][1], name)
 			for step: Array in region.get("high", []):
 				high.append(step[0])
 				high.append(_stand_named(step[1], name))
+				high.append(step[2] if step.size() > 2 else 0.0)
+				sound = sound and high[high.size() - 2] >= 0.0
 		_grounds.append(grounds)
 		_high.append(high)
 	_region_of.resize(_country.regions.size())

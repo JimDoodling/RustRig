@@ -21,6 +21,8 @@ render_mode unshaded, skip_vertex_transform;
 
 const float SMALLEST = 1.5;   // pixels tall on the screen at which a plant has faded out; at twice this it is whole
 const float SWAY_PER_S = 1.3; // how fast things sway (radians a second, about)
+const float SWAY_FROM = 20.0; // pixels tall at which a plant begins to sway; at three times this it sways in full
+const float FIRMEST = 1.6;    // the most a small picture's thin edges are firmed up: more makes hard-edged blocks of them
 
 uniform sampler2DArray sheet_t : filter_linear_mipmap, repeat_disable;
 uniform sampler2DArray sheet_w : filter_linear_mipmap, repeat_disable;
@@ -31,7 +33,6 @@ uniform vec2 screen = vec2(1920.0, 1080.0);  // pixels
 uniform float per_m = 100.0;                 // pixels to a metre at the drive itself
 uniform vec3 haze = vec3(0.86, 0.82, 0.74);
 uniform float haze_per_m = 0.0001;
-uniform float light = 1.0;                   // how bright the day is on things standing up, where the pictures were painted at 1
 uniform float wind = 1.0;
 
 varying vec3 where;          // where in the sheet this pixel is: x, y within the layer (0..1), the layer
@@ -76,7 +77,9 @@ void vertex() {
 	float tall = (stands.z - edges.y) / stands.x * size;
 	// the wind: the higher up a plant, the further it moves
 	float up = clamp(from_foot.y / max(tall, 0.001), 0.0, 1.0);
-	from_foot.x += sin(TIME * SWAY_PER_S * (0.8 + 0.4 * fract(INSTANCE_CUSTOM.a * 7.0)) + INSTANCE_CUSTOM.a * 6.283) * kind.w * tall * up * up * wind;
+	// (a plant drawn only a few pixels tall stands still: its sway would be a shimmer)
+	float moves = smoothstep(SWAY_FROM, SWAY_FROM * 3.0, tall * pixels);
+	from_foot.x += sin(TIME * SWAY_PER_S * (0.8 + 0.4 * fract(INSTANCE_CUSTOM.a * 7.0)) + INSTANCE_CUSTOM.a * 6.283) * kind.w * tall * up * up * wind * moves;
 
 	float ground = ground_at(from_eye, away);
 	VERTEX = vec2(screen.x * 0.5 + (from_eye + from_foot.x) * pixels, screen.y * 0.5 + (eye.x - ground - from_foot.y) * pixels);
@@ -84,9 +87,9 @@ void vertex() {
 	where = vec3(in_cell / kind.yz, stands.w);
 	sheet = kind.x;
 	float shown = tall * pixels;   // pixels tall on the screen
-	look = vec4(INSTANCE_CUSTOM.rgb * light, smoothstep(SMALLEST, SMALLEST * 2.0, shown));
+	look = vec4(INSTANCE_CUSTOM.rgb, smoothstep(SMALLEST, SMALLEST * 2.0, shown));
 	lost = 1.0 - exp(-max(away - eye.y, 0.0) * haze_per_m);
-	firm = 1.0 + 0.45 * clamp(log2(shrunk), 0.0, 6.0);
+	firm = min(1.0 + 0.3 * log2(shrunk), FIRMEST);
 }
 
 void fragment() {

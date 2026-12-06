@@ -16,9 +16,10 @@ def _tones(colours, lit: float) -> np.ndarray:
 
 # ---- trunks ----
 
-def trunk(plant: Plant, rng, foot, top, wide_foot: float, wide_top: float, colours, z: float = 0.0, rings: float = 0.0, bend: float = 0.0) -> np.ndarray:
+def trunk(plant: Plant, rng, foot, top, wide_foot: float, wide_top: float, colours, z: float = 0.0, rings: float = 0.0, bend: float = 0.0, stands: bool = True) -> np.ndarray:
     """A plain trunk from foot to top, round-looking (lit on the sun's side), optionally ringed with old leaf
-    scars. Returns the points of its middle line."""
+    scars. One that `stands` on the ground meets it level and a little spread, however it leans; an arm
+    starts square to itself. Returns the points of its middle line."""
     foot, top = np.asarray(foot, np.float64), np.asarray(top, np.float64)
     pieces = 10
     t = np.linspace(0.0, 1.0, pieces + 1)[:, None]
@@ -30,32 +31,42 @@ def trunk(plant: Plant, rng, foot, top, wide_foot: float, wide_top: float, colou
     if across[0] > 0:
         across = -across
     dark, mid, bright = (np.array(colour, np.float64) for colour in colours)
+    level = np.array([-1.0, 0.0])
     for n in range(pieces):
         a, b, ra, rb = middle[n], middle[n + 1], half[n], half[n + 1]
-        plant.polygon(z, [a + across * ra, b + across * rb, b - across * rb, a - across * ra], mid)
-        plant.polygon(z + 1e-4, [a + across * ra, b + across * rb, b + across * rb * 0.4, a + across * ra * 0.4], bright)
-        plant.polygon(z + 1e-4, [a - across * ra * 0.35, b - across * rb * 0.35, b - across * rb, a - across * ra], dark)
+        at_a = (level, ra * 1.18) if stands and n == 0 else (across, ra)
+        side, ra = at_a
+        plant.polygon(z, [a + side * ra, b + across * rb, b - across * rb, a - side * ra], mid)
+        plant.polygon(z + 1e-4, [a + side * ra, b + across * rb, b + across * rb * 0.4, a + side * ra * 0.4], bright)
+        plant.polygon(z + 1e-4, [a - side * ra * 0.35, b - across * rb * 0.35, b - across * rb, a - side * ra], dark)
     if rings > 0.0:
         for n in range(int(length / rings)):
             s = (n + rng.uniform(0.2, 0.8)) * rings / length
             at = foot + along * s + across * bend * length * np.sin(np.pi * s)
             r = (wide_foot + (wide_top - wide_foot) * s) * 0.5
-            plant.line(z + 2e-4, [at - across * r * 0.95, at + across * r * 0.95], rings * 0.22, dark * 0.8)
+            sag = -along / max(length, 1e-9) * r * 0.16  # a ring runs round the trunk: seen from the side it dips in the middle
+            plant.line(z + 2e-4, [at - across * r * 0.92, at + sag, at + across * r * 0.92], min(rings * 0.1, 0.02), (dark + mid) * 0.5 * rng.uniform(0.85, 1.0))
     return middle
 
 
-def prop_roots(plant: Plant, rng, at_x: float, from_y: float, reach: float, count: int, wide: float, colours, z: float = 0.0) -> None:
-    """Stilt roots arching from a trunk down to the ground, as pandanus and stilt mangroves have."""
-    dark, mid, _ = (np.array(colour, np.float64) for colour in colours)
+def prop_roots(plant: Plant, rng, at_x: float, from_y: float, reach: float, count: int, wide: float, colours, z: float = 0.0, lean: float = 0.0) -> None:
+    """Stilt roots arching down to the ground from a trunk that leans `lean` radians, as pandanus and stilt
+    mangroves have."""
+    dark, mid, bright = (np.array(colour, np.float64) for colour in colours)
     for _ in range(count):
         side = rng.choice([-1.0, 1.0])
-        start = np.array([at_x, from_y * rng.uniform(0.35, 1.0)])
+        up = from_y * rng.uniform(0.35, 1.0)
+        start = np.array([at_x + np.tan(lean) * up, up])
         end = np.array([at_x + side * reach * rng.uniform(0.3, 1.0), -0.02])
         knee = np.array([(start[0] + end[0]) * 0.5 + side * reach * 0.25, start[1] * rng.uniform(0.6, 0.95)])
         t = np.linspace(0.0, 1.0, 7)[:, None]
         curve = (1 - t) ** 2 * start + 2 * (1 - t) * t * knee + t ** 2 * end
         depth = rng.normal(0.0, reach * 0.4)
-        plant.line(z + depth, curve, wide * rng.uniform(0.7, 1.2), (mid if depth > 0 else dark) * rng.normal(1.0, 0.06))
+        thick = wide * rng.uniform(0.7, 1.2)
+        tone = (0.5 * (dark + mid) if depth > 0 else dark) * rng.normal(1.0, 0.06)
+        plant.line(z + depth, curve, thick, tone)
+        if depth > 0:  # the near ones catch the sun along their upper left
+            plant.line(z + depth + 1e-4, curve + np.array([-0.2, 0.2]) * thick, thick * 0.45, (0.4 * mid + 0.6 * bright) * rng.normal(1.0, 0.05))
 
 
 # ---- fronds ----
@@ -131,11 +142,11 @@ def rosette(rng: np.random.Generator, spec: dict) -> Plant:
                 reach = height * rng.uniform(0.25, 0.5)
                 end = start + np.array([np.sin(way), np.cos(way)]) * reach
                 depth = rng.normal(0.0, 0.3)
-                trunk(plant, rng, start, end, spec["girth"] * 0.7, spec["girth"] * 0.55, bark, depth, spec.get("rings", 0.0), rng.normal(0.0, 0.08))
+                trunk(plant, rng, start, end, spec["girth"] * 0.7, spec["girth"] * 0.55, bark, depth, spec.get("rings", 0.0), rng.normal(0.0, 0.08), stands=False)
                 heads.append((end, depth))
             heads.append((top, 0.0))
         if spec.get("props"):
-            prop_roots(plant, rng, 0.0, height * 0.35, height * 0.25 + 0.3, spec["props"], spec["girth"] * 0.3, bark)
+            prop_roots(plant, rng, 0.0, height * 0.35, height * 0.25 + 0.3, spec["props"], spec["girth"] * 0.3, bark, lean=lean)
     for at, depth in heads:
         crown_of_fronds(plant, rng, at, spec["crown"], depth)
     spike = spec.get("spike")  # [chance, length, width, colour]: a grass tree's flower spear
@@ -207,17 +218,29 @@ def boulder(plant: Plant, rng, at, half_wide: float, high: float, spec: dict) ->
     ring[:, 0] += x
     dark, mid, bright = (np.array(colour, np.float64) * rng.normal(1.0, 0.05) for colour in spec["colours"])
     centre = np.array([x, high * 0.35])
-    toward = np.array([SUN[0], SUN[1]]) * np.array([half_wide, high]) * 0.55
-    steps = 6
+    size = np.array([half_wide, high])
+    sun = np.array([SUN[0], SUN[1]]) / np.hypot(SUN[0], SUN[1])
+    out = (ring - centre) / size
+    out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-6)
+    away = np.clip(0.5 - 0.5 * (out @ sun), 0.0, 1.0)[:, None]  # 0 where the outline faces the sun, 1 on its far side
+    steps = 9
     for n in range(steps):
+        # each lighter face reaches the rock's edge on the sun's side and draws back from its far side and
+        # its foot, so the stone is light toward the sun and dark below with no rim round it; the faces'
+        # corners are shifted a little so they read as the flats of a broken stone, not as rings
         s = n / (steps - 1)
-        shrink = 1.0 - 0.75 * s
-        colour = dark + (mid - dark) * min(s * 2.2, 1.0) + (bright - mid) * max(s * 2.2 - 1.0, 0.0) * 0.9
-        shape = centre + (ring - centre) * shrink + toward * s
+        colour = dark + (mid - dark) * min(s * 2.0, 1.0) + (bright - mid) * max(s * 2.0 - 1.0, 0.0) * 0.9
+        shape = centre + (ring - centre) * (1.0 - s * (0.04 + 0.9 * away ** 0.8))
         if n > 0:
-            # a lighter step must stay inside the rock's outline
-            shape[:, 1] = np.maximum(shape[:, 1], ring[:, 1].min() + 0.02 * high * n)
-        plant.polygon(z + 1e-4 * n, shape, colour)
+            shape += rng.normal(0.0, 0.018, shape.shape) * size * (0.3 + away)
+            shape[:, 1] = np.maximum(shape[:, 1], ring[:, 1].min() + 0.03 * high * n)
+        plant.polygon(z + 1e-4 * n, shape, colour * rng.normal(1.0, 0.012 if n else 0.0))
+    for _ in range(rng.poisson(spec.get("grain", 14))):  # the grain of the stone: small specks a shade off
+        t = rng.uniform(0.15, 0.85)
+        spot = np.array([x + (rng.uniform(-0.75, 0.75)) * half_wide * np.sqrt(1.0 - t ** 2), high * t * 0.9])
+        facing = np.clip(0.5 + 0.5 * (((spot - centre) / size) @ sun), 0.0, 1.0)
+        tone = dark + (mid - dark) * min(facing * 2.0, 1.0) + (bright - mid) * max(facing * 2.0 - 1.0, 0.0) * 0.7
+        plant.disc(z + 9e-4, spot, high * rng.uniform(0.012, 0.03), tone * rng.choice([0.9, 1.07]), sides=5, squash=rng.uniform(0.5, 1.0), turn=rng.uniform(0.0, 3.14))
     marks = spec.get("marks", "")
     if "bedding" in marks:
         for n in range(rng.integers(2, 5)):
@@ -267,12 +290,13 @@ def mound(rng: np.random.Generator, spec: dict) -> Plant:
         z = rng.normal(0.0, half * 0.3)
         top = high * (rng.uniform(0.45, 1.0) if spires > 1 else 1.0) * (1.0 - 0.4 * min(abs(x) / half, 1.0))
         foot = half * rng.uniform(0.3, 0.55) if spires > 1 else half
-        levels = 12
-        t = np.linspace(0.0, 1.0, levels)
-        # a spire is a fat column with a rounded top; `point` over 2 makes a thin slab that narrows steadily
+        levels = 20
+        t = np.sin(np.linspace(0.0, 1.0, levels) * np.pi * 0.5)  # more levels toward the top, so it ends round
+        # a spire is a fat column with a rounded top; `point` over 2 makes a slab that keeps its width far up
         point = spec.get("point", 0.0)
-        outline = (1.0 - t ** point) if point else (0.55 + 0.45 * (1.0 - t)) * np.sqrt(np.clip(1.0 - t ** 2.4, 0.0, 1.0))
-        wide = foot * outline * (1.0 + rng.normal(0.0, 0.07, levels)) + 0.012 * high
+        outline = np.sqrt(np.clip(1.0 - t ** point, 0.0, 1.0)) if point else (0.72 + 0.28 * (1.0 - t)) * np.sqrt(np.clip(1.0 - t ** 5.0, 0.0, 1.0))
+        lumpy = np.convolve(np.pad(rng.normal(0.0, 0.1, levels), 2, mode="edge"), [0.1, 0.25, 0.3, 0.25, 0.1], mode="valid")
+        wide = foot * outline * (1.0 + lumpy) + 0.006 * high * (1.0 - t)
         lean = rng.normal(0.0, 0.05)
         middle = x + lean * top * t
         left = np.stack([middle - wide, top * t], axis=1)
@@ -324,5 +348,6 @@ def log(rng: np.random.Generator, spec: dict) -> Plant:
     for n in range(rng.poisson(long * 3.0)):
         s = rng.uniform(0.02, 0.98)
         at = a + (b - a) * s + np.array([0.0, rng.uniform(-0.3, 0.4) * thick * (1.0 - 0.3 * s)])
-        plant.line(4e-4, [at, at + (b - a) / long * thick * rng.uniform(0.3, 1.2)], thick * 0.04, dark * rng.uniform(0.7, 1.0))
+        run = min(thick * rng.uniform(0.3, 1.2), long * (0.99 - s))  # a crack in the wood stops at the log's end
+        plant.line(4e-4, [at, at + (b - a) / long * run], thick * 0.04, dark * rng.uniform(0.7, 1.0))
     return plant

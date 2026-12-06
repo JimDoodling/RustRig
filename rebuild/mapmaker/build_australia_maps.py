@@ -37,7 +37,7 @@ CREDITS = [
     "Heights: Terrain Tiles (Mapzen/Tilezen on AWS), from SRTM (NASA/USGS), Geoscience Australia and others.",
     "Land cover: (c) ESA WorldCover project 2021, contains modified Copernicus Sentinel data, CC BY 4.0.",
     "Sand: ASTER Geoscience Map of Australia, silica index, CSIRO and Geoscience Australia, CC BY.",
-    "Place names: Natural Earth, public domain.",
+    "Place names and rivers: Natural Earth, public domain.",
     "Ecoregions: Ecoregions 2017 (Dinerstein et al.), (c) Resolve, CC BY 4.0.",
 ]
 
@@ -64,6 +64,7 @@ def main():
     regions, region_names = country.ecoregions(sea.shape, ~sea, args.work)
     ns, ew = Grid(grid.width // LAND_SHRINK).pixel_metres()
     creeks = country.creek_lines(country.shrink(metres, LAND_SHRINK), sea, ns * ew / 1e6)
+    creeks = np.where(sea, 0, np.maximum(creeks, country.mapped_rivers(sea.shape, args.work))).astype(np.uint8)
     shore = country.coast(sea, ns / 1000.0)
     shares = {kind: country.shrink(cover[kind], LAND_SHRINK) for kind in ("tree", "shrub", "grass", "crop", "wetland", "bare")}
     as_bytes = lambda *kinds: np.clip(np.rint(np.dstack([shares[kind] for kind in kinds]) * 255.0), 0, 255).astype(np.uint8)
@@ -89,8 +90,9 @@ def main():
         "land": {"file": "australia_land.jpg", "width": land.shape[1], "height": land.shape[0]},
         "country": {
             "about": "On the land map's grid. australia_country.png: red is the ecoregion (a place in `ecoregions`; "
-                     "0 is the sea), green the creek lines (0 none, 255 the biggest rivers), blue how near the sea is "
-                     "(255 at the shore, 0 by coast_km inland). cover: the share of the ground under trees, shrubs and "
+                     "0 is the sea), green the creek lines (0 none, 255 the biggest rivers: worked out from the heights, with the rivers "
+                     "Natural Earth maps laid over them), blue how near the sea is (255 at the shore and on the "
+                     "sea, 0 by coast_km inland). cover: the share of the ground under trees, shrubs and "
                      "grass; cover2: under crops, swamp or mangrove, and bare. 255 is all of it.",
             "file": "australia_country.png", "cover": "australia_cover.jpg", "cover2": "australia_cover2.jpg",
             "coast_km": country.COAST_KM, "ecoregions": region_names,

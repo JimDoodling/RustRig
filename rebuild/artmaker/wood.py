@@ -44,6 +44,11 @@ def add(plant: Plant, rng: np.random.Generator, spec: dict, at=(0.0, 0.0), z_shi
     shade = _Shade(leaves["at"], spec.get("dense", 1.0)) if len(leaves["at"]) else None
     shift = np.array([at[0], 0.0, at[1] + z_shift])
     _paint_wood(plant, rng, nodes + shift, parents, radii, spec, height, shade, shift)
+    burl = spec.get("burl", 0.0)  # a mallee's lignotuber: the woody swelling at the ground its stems rise from
+    if burl > 0.0:
+        dark, mid, _ = (np.array(colour, np.float64) for colour in spec["bark"]["colours"])
+        plant.disc(shift[2] + 0.5 * burl, (at[0], burl * 0.1), burl, dark * 0.9, sides=12, squash=0.42)
+        plant.disc(shift[2] + 0.5 * burl + 1e-4, (at[0] - burl * 0.12, burl * 0.14), burl * 0.8, (dark + mid) * 0.5, sides=10, squash=0.4)
     if len(leaves["at"]):
         _paint_leaves(plant, rng, leaves, spec, shade, shift, height)
 
@@ -334,6 +339,14 @@ def _paint_wood(plant, rng, nodes, parents, radii, spec, height, shade, shift):
     local = nodes - shift
     light = shade.light(local) if shade is not None else np.ones(len(nodes))
     light = 0.35 + 0.65 * light
+    # the light on a limb changes slowly along it (leaf by leaf it would come out as a quilt of patches),
+    # and a trunk below its crown is evenly lit
+    under = local[:, 1] < height * spec["bole"] * 0.8
+    if under.any():
+        light[under] = float(np.mean(light[under]))
+    for n in range(1, len(nodes)):  # children always come after their parents
+        if parents[n] >= 0:
+            light[n] = 0.82 * light[parents[n]] + 0.18 * light[n]
     across_at = _across(nodes, parents, radii)
     main = _main_child(parents, radii)
     for n in range(1, len(nodes)):
@@ -367,7 +380,7 @@ def _paint_wood(plant, rng, nodes, parents, radii, spec, height, shade, shift):
             plant.polygon(z, [a[:2] + across_a * ra * near, b[:2] + across_b * rb * near, b[:2] + across_b * rb * far, a[:2] + across_a * ra * far], colour)
         marks = bark.get("marks")
         if marks and max(ra, rb) > fine * 2.5:
-            _bark_marks(plant, rng, a[:2], along, across_b, length, ra, rb, z + 2e-4, marks, light[n], height)
+            _bark_marks(plant, rng, a[:2], along, across_b, length, ra, rb, z + 2e-4, marks, light[n], mid, height)
 
 
 def _across(nodes, parents, radii):
@@ -402,8 +415,9 @@ def _main_child(parents, radii):
     return main
 
 
-def _bark_marks(plant, rng, start, along, across, length, ra, rb, z, marks, light, height):
-    """What the bark is like close up: streaks running up it, flecks, or the patches smooth bark sheds in."""
+def _bark_marks(plant, rng, start, along, across, length, ra, rb, z, marks, light, bark, height):
+    """What the bark is like close up: streaks running up it, flecks, or the patches smooth bark sheds in.
+    `bark` is the limb's own middle colour here, as lit. No mark reaches below the ground the tree stands on."""
     kind, colours, share = marks
     area = length * (ra + rb)
     count = rng.poisson(area / (height * 0.0035) ** 2 * share * 0.12)
@@ -415,12 +429,18 @@ def _bark_marks(plant, rng, start, along, across, length, ra, rb, z, marks, ligh
         colour = np.array(colours[rng.integers(len(colours))], np.float64) * light * (1.0 + 0.25 * off)
         if kind == "streak":
             run = rng.uniform(0.6, 2.2) * height * 0.012
-            plant.line(z, [centre - along * run, centre + along * run], height * rng.uniform(0.0012, 0.0026), colour)
+            wide = height * rng.uniform(0.0012, 0.0026)
+            back = min(run, max(centre[1] - wide, 0.0) / max(abs(along[1]), 0.2))
+            plant.line(z, [centre - along * back, centre + along * run], wide, colour)
         elif kind == "patch":
             size = rng.uniform(0.35, 1.0) * min(r * 0.7, height * 0.02)
             if abs(off) * r + size > r:
                 size = max(r - abs(off) * r, 0.0)
+            long = rng.uniform(1.2, 2.4)
+            size = min(size, max(centre[1], 0.0) / long)
             if size > 0.0:
-                plant.disc(z, centre, size, colour, sides=7, squash=rng.uniform(1.2, 2.4), turn=np.arctan2(along[0], along[1]) + rng.normal(0, 0.3))
-        else:  # fleck
-            plant.disc(z, centre, height * rng.uniform(0.0012, 0.0028), colour, sides=5)
+                plant.disc(z, centre, size, colour, sides=7, squash=long, turn=np.arctan2(along[0], along[1]) + rng.normal(0, 0.3))
+        else:  # fleck: small, and only half as strong as its colour, or a trunk comes out spotted
+            size = min(height * rng.uniform(0.0012, 0.0028), rng.uniform(0.012, 0.022), r * (1.0 - abs(off)))
+            if size > 0.0:
+                plant.disc(z, centre, size, (colour + bark) * 0.5, sides=5, squash=rng.uniform(1.0, 1.8), turn=np.arctan2(along[0], along[1]))

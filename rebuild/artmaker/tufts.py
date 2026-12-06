@@ -44,15 +44,23 @@ def add_tussock(plant: Plant, rng: np.random.Generator, spec: dict, at=(0.0, 0.0
         x, z = np.cos(angle) * r * foot, np.sin(angle) * r * foot * 0.6
         lean = (x / foot) * splay + rng.normal(0.0, spec.get("ruffle", 0.2))
         long = height * rng.uniform(0.45, 1.0) * (1.0 - 0.25 * r)
+        if r > 0.6 and rng.uniform() < 0.25:  # round the outside, old blades lie almost flat
+            lean = np.sign(x if x != 0.0 else 1.0) * rng.uniform(1.0, 1.5)
+            long *= 0.55
+        # the clump's foot is a round patch of ground seen from a little above: its near blades start lower
+        # in the picture than its far ones, so it has no straight cut along the ground
+        foot_y = -0.3 * z + rng.normal(0.0, 0.012) * height
         lit = np.clip(0.55 + 0.3 * (-x / foot) * (-np.sign(SUN[0])) + 0.25 * z / foot + rng.normal(0.0, 0.12), 0.0, 1.0)
         tip = dry if rng.uniform() < dry_share else bright
         low = dark * (0.75 + 0.35 * lit)
         high = (mid + (tip - mid) * lit) * rng.normal(1.0, 0.06)
-        end = blade(plant, z + at[1], (x + at[0], -0.01 * height), lean, long, spec.get("droop", 0.5) * rng.uniform(0.3, 1.4), spec.get("wide", 0.012) * rng.uniform(0.7, 1.3), low, high)
+        end = blade(plant, z + at[1], (x + at[0], foot_y), lean, long, spec.get("droop", 0.5) * rng.uniform(0.3, 1.4), spec.get("wide", 0.012) * rng.uniform(0.7, 1.3), low, high)
         head = spec.get("heads")  # [share of blades, colour, length, width]: seed heads
         if head and rng.uniform() < head[0] and long > 0.7 * height:
-            way = np.array([np.sin(lean * 1.4), np.cos(lean * 1.4)])
-            plant.line(z + at[1] + 1e-4, [end, end + way * head[2] * rng.uniform(0.6, 1.2)], head[3], np.array(head[1]) * rng.normal(1.0, 0.07))
+            heading = lean * 1.4
+            run = head[2] * rng.uniform(0.6, 1.2)
+            middle = end + np.array([np.sin(heading), np.cos(heading)]) * run * 0.4
+            plant.disc(z + at[1] + 1e-4, middle, head[3] * 0.5, np.array(head[1]) * rng.normal(1.0, 0.07) * (0.8 + 0.3 * lit), sides=8, squash=max(run / head[3], 1.0), turn=-heading)
 
 
 def hummock(rng: np.random.Generator, spec: dict) -> Plant:
@@ -106,19 +114,6 @@ def add_hummock(plant: Plant, rng: np.random.Generator, spec: dict, at=(0.0, 0.0
             plant.line(z + 1e-4, [top + np.array([at[0], 0.0]), top + np.array([at[0] + np.sin(lean * 2.0) * 0.16, np.cos(lean * 2.0) * 0.16])], 0.022, colour)
 
 
-def patch(rng: np.random.Generator, spec: dict) -> Plant:
-    """Several of one low plant standing together, as one sprite: for ground seen from further off."""
-    plant = Plant()
-    across = spec["across"]
-    for _ in range(spec["count"]):
-        at = (rng.uniform(-0.5, 0.5) * across, rng.uniform(-0.5, 0.5) * across * 0.35)
-        if spec["of"] == "hummock":
-            add_hummock(plant, rng, spec["plant"], at)
-        else:
-            add_tussock(plant, rng, spec["plant"], at)
-    return plant
-
-
 def stems(rng: np.random.Generator, spec: dict) -> Plant:
     """Upright stems with leaves or segments up them: reeds, cane grass, samphire, bracken, low herbs.
     Each stem is a blade; side leaves and flower heads are set along it."""
@@ -134,7 +129,7 @@ def stems(rng: np.random.Generator, spec: dict) -> Plant:
         lit = np.clip(0.55 + 0.25 * z / max(spread, 1e-6) + rng.normal(0.0, 0.12), 0.0, 1.0)
         low = dark * (0.8 + 0.3 * lit)
         high = (mid + (bright - mid) * lit) * rng.normal(1.0, 0.06)
-        tip = blade(plant, z, (x, -0.01 * height), lean, long, spec.get("droop", 0.25) * rng.uniform(0.3, 1.3), spec.get("wide", 0.02) * rng.uniform(0.8, 1.2), low, high)
+        tip = blade(plant, z, (x, -0.3 * z + rng.normal(0.0, 0.01) * height), lean, long, spec.get("droop", 0.25) * rng.uniform(0.3, 1.3), spec.get("wide", 0.02) * rng.uniform(0.8, 1.2), low, high)
         side = spec.get("side")  # [how many up a stem, length, width, colour or None, angle from the stem]
         if side:
             for k in range(side[0]):
@@ -149,7 +144,9 @@ def stems(rng: np.random.Generator, spec: dict) -> Plant:
             long = top[2] * rng.uniform(0.7, 1.1)
             centre = tip + np.array([np.sin(heading), np.cos(heading)]) * long * 0.4
             colour = np.array(top[1]) * rng.normal(1.0, 0.07) * (0.75 + 0.35 * lit)
-            plant.disc(z + 2e-4, centre, top[3] * 0.5, colour, sides=9, squash=max(long / top[3], 0.4), turn=heading)
+            plant.disc(z + 2e-4, centre, top[3] * 0.5, colour, sides=9, squash=max(long / top[3], 0.4), turn=-heading)
             if top[3] > long:  # a daisy: a darker eye in the middle
-                plant.disc(z + 3e-4, centre, top[3] * 0.16, colour * 0.72, sides=6, squash=max(long / top[3], 0.4), turn=heading)
+                plant.disc(z + 3e-4, centre, top[3] * 0.16, colour * 0.72, sides=6, squash=max(long / top[3], 0.4), turn=-heading)
+            else:  # a spike or a fluffy head: lighter up its sunny side
+                plant.disc(z + 3e-4, centre + np.array([-0.12 * top[3], 0.08 * long]), top[3] * 0.3, np.minimum(colour * 1.18 + 10.0, 255.0), sides=7, squash=max(long / top[3], 0.4) * 0.8, turn=-heading)
     return plant

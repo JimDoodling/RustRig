@@ -25,10 +25,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import forms
 import tufts
 import wood
-from paint import MARGIN, edges_clear
+from paint import edges_clear, margin_of
 from plants import KINDS
 
-CELLS = {"T": (512, 1024), "W": (768, 768), "M": (384, 384), "S": (192, 192)}
+# The size of a picture on each sheet. Each side is a power of two: the game's graphics card format wants
+# that, and the engine would stretch any other size up to the next one, blurring it for no saving.
+CELLS = {"T": (512, 1024), "W": (1024, 1024), "M": (512, 512), "S": (256, 256)}
 ACROSS = {"T": 12, "W": 8, "M": 12, "S": 16}  # cells in a row of each sheet
 # How far the top of a plant leans in a steady breeze, as a share of its height. Stone does not move.
 SWAY = {"tree": 0.012, "tussock": 0.05, "hummock": 0.01, "stems": 0.05, "rosette": 0.03, "thicket": 0.015,
@@ -100,15 +102,16 @@ def main():
         os.makedirs(os.path.join(args.out, "art", "flora"), exist_ok=True)
         sheet.save(os.path.join(args.out, "art", "flora", name), compress_level=9)
         _say_how_to_cut(os.path.join(args.out, "art", "flora", name + ".import"), ACROSS[size], rows)
-        sheets[size] = {"file": f"res://art/flora/{name}", "cell": [wide, high], "across": ACROSS[size], "down": rows, "pictures": len(mine)}
+        sheets[size] = {"file": f"res://art/flora/{name}", "cell": [wide, high], "across": ACROSS[size], "down": rows, "pictures": len(mine), "margin": margin_of(wide, high) - 2}
         print(f"{name}: {len(mine)} pictures, {sheet.size[0]} x {sheet.size[1]}")
     listing = {
         "format": 1,
         "about": "The plant and terrain pictures the scatter draws, made by rebuild/artmaker/make_flora_art.py; do not edit "
                  "by hand. A sheet is a grid of equal cells read left to right, top to bottom; a picture's `layer` is its "
                  "place in that order. sway is how far the top of the kind leans in a breeze, as a share of its height. per_m is the picture's pixels to a metre of the real plant; x and ground are the "
-                 f"column of the plant's middle and the row of the ground it stands on, within its cell. Every plant keeps "
-                 f"at least {MARGIN - 2} clear pixels from the edge of its cell.",
+                 "column of the plant's middle and the row of the ground it stands on, within its cell. Every plant keeps "
+                 "a sheet's `margin` of clear pixels from the edge of its cell (a sixteenth of the cell, less two), so it "
+                 "stays clear of the edge however small it is drawn.",
         "sheets": sheets, "plants": plants,
     }
     os.makedirs(os.path.join(args.out, "data", "flora"), exist_ok=True)
