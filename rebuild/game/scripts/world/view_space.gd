@@ -17,6 +17,15 @@ func point(x: float, y: float) -> Vector2:
 	return Vector2((x - origin_x) * PIXELS_PER_METRE, -(y - origin_y) * PIXELS_PER_METRE)
 
 
+## Where a canvas position is in the physics' metres: along, and up.
+func x_at(canvas: Vector2) -> float:
+	return origin_x + canvas.x / PIXELS_PER_METRE
+
+
+func y_at(canvas: Vector2) -> float:
+	return origin_y - canvas.y / PIXELS_PER_METRE
+
+
 ## A point or offset in a rig's own frame (x toward the nose, y up) as canvas pixels.
 static func local(v: Vector2) -> Vector2:
 	return Vector2(v.x, -v.y) * PIXELS_PER_METRE

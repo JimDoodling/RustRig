@@ -41,6 +41,14 @@ func _process(_delta: float) -> void:
 			_refresh(chunk)
 
 
+## What a chunk of ground is drawn from, for a view that must know where its surface is:
+## { texture, base (height in metres that the texture's heights are above) }. Empty if the chunk is not shown.
+func look_of(chunk: int) -> Dictionary:
+	if not _chunks.has(chunk) or _chunks[chunk]["texture"] == null:
+		return {}
+	return { "texture": _chunks[chunk]["texture"], "base": _chunks[chunk]["base"] }
+
+
 func _show_chunk(chunk: int) -> void:
 	var node := MeshInstance2D.new()
 	var material := ShaderMaterial.new()

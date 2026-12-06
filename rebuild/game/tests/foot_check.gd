@@ -12,6 +12,8 @@ var _driving: Driving
 var _ticks := 0
 var _rig_stood := Vector2.ZERO   # where the rig was when the driver stepped out
 var _walked_from := 0.0
+var _dug := Vector2i.ZERO        # the cell of ground the person digs
+var _driven_was := 0.0           # how high the rig's ground stood there before
 var _begin: Callable             # sets the drive going, once its scene is in the tree
 var _press_ends := {}            # action: the tick at which the test lets it go
 
@@ -55,7 +57,7 @@ func _initialize() -> void:
 
 
 func _a_person_walking() -> void:
-	var ground := FrontGround.new(RigSim.new(), Made.new())
+	var ground := FrontGround.new(RigSim.new(), Made.new(), SoilTable.load_file("res://data/soils.json"))
 	var person := Walker.new()
 
 	person.stand_at(ground, 2.0)
@@ -165,25 +167,48 @@ func _physics_process(_delta: float) -> bool:
 			_press("door", 1)
 		1322:
 			_check(driving.on_foot.out, "and E does nothing")
+			# the hands: break the ground a step ahead, lift it and throw it behind
+			driving.on_foot.aim_with_mouse = false
+			_dug = Diggings.cell_at(person.x + 0.8, person.y - 0.1)
+			_driven_was = driving.sim.ground_height(Diggings.middle(_dug.x))
+			driving.on_foot.aim_x = Diggings.middle(_dug.x)
+			driving.on_foot.aim_y = Diggings.middle(_dug.y)
+			driving.on_foot.digging = true
+		1472:
+			_check(driving.front.diggings.kind(_dug) == Diggings.LOOSE, "pointing at the ground ahead with the left button held breaks it loose")
+			driving.on_foot.digging = false
+			driving.on_foot.shovelling = true
+		1474:
+			_check(driving.on_foot.hands.load >= 0 and driving.front.diggings.kind(_dug) == Diggings.OPEN, "the right button lifts it on the shovel")
+			driving.on_foot.aim_x = person.x - 2.0
+			driving.on_foot.aim_y = person.y + 0.5
+		1476:
+			driving.on_foot.shovelling = false
+		1560:
+			var landed := Diggings.cell_at(person.x - 2.0, person.y + 0.1)
+			_check(driving.on_foot.hands.load < 0 and driving.front.diggings.kind(landed) == Diggings.LOOSE, "letting go throws it where the player points, 2 m behind")
+			_check(driving.diggings_view.chunks().has(driving.stream.chunk_at(person.x)), "the hole and the heap are drawn")
+			_check(driving.sim.ground_height(Diggings.middle(_dug.x)) == _driven_was and driving.front.top(Diggings.middle(_dug.x)) < _driven_was - 0.1,
+					"the hole is in the ground in front: the ground the rig drives on is as it was")
 			person.stand_at(driving.front, 300.0)   # a long walk, done in no time
-		1500:
+		1740:
 			var loaded := driving.stream.loaded_chunks()
 			_check(loaded.has(driving.stream.chunk_at(person.x)) and loaded.has(driving.stream.chunk_at(_rig_stood.x)),
 					"far from the rig, the ground is laid under the person and kept under the rig")
 			_check(absf(driving.sim.rig_bodies()[1] - _rig_stood.y) < 0.02 and absf(driving.position_x() - _rig_stood.x) < 0.05, "so the rig has not sunk or moved")
 			driving.driver.reset_requested.emit()
-		1502:
+		1742:
 			_check(driving.on_foot.out and absf(person.x - driving.seat_place().x) < 0.01, "Backspace stands the rig up again and the person beside it")
 			_press("door", 1)
-		1504:
+		1744:
 			_check(not driving.on_foot.out and not driving.on_foot.visible and driving.rig_view._driver.visible and driving.dash.visible, "beside the rig, E puts the driver back in the seat")
-		1700:
+		1940:
 			var rpm: float = driving.sim.rig_readings()["engine_speed"] * 60.0 / TAU
 			_check(rpm > 500.0, "and the engine is started and running (%.0f rpm)" % rpm)
 			_check(absf(driving.camera.view_height - 10.0) < 0.3, "the view is back where it was for driving (%.1f m)" % driving.camera.view_height)
 			_walked_from = driving.position_x()
 			_press("go", 300)
-		2000:
+		2240:
 			_check(driving.position_x() > _walked_from + 5.0, "and the buggy drives on (%.0f m)" % (driving.position_x() - _walked_from))
 			print("foot_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 			quit(1 if _failed > 0 else 0)

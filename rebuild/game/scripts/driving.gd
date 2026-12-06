@@ -35,6 +35,7 @@ var front: FrontGround      # the ground a person on foot stands on
 @onready var water_view: WaterView = $World/WaterView
 @onready var rig_view: RigView = $World/RigView
 @onready var roost: Roost = $World/Roost
+@onready var diggings_view: DiggingsView = $World/Diggings
 @onready var on_foot: OnFoot = $World/OnFoot
 @onready var camera: ChaseCamera = $World/Camera
 @onready var driver: DriverInput = $Driver
@@ -72,8 +73,9 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	water_view.setup(space, ground.water)
 	rig_view.setup(rig, space)
 	_seat = rig.seat()
-	front = FrontGround.new(sim, ground)
-	on_foot.setup(front, space)
+	front = FrontGround.new(sim, ground, soils)
+	on_foot.setup(front, space, soils)
+	diggings_view.setup(front, space, ground_view, soils)
 	roost.setup(sim, space, soils)
 	camera.setup(space)
 	var land := ground.beside()
@@ -174,6 +176,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		driver.drive(sim, sim.rig_readings()["speed"], delta)
 	sim.step(delta)
+	front.diggings.settle()
 	stream.update(_focus().x, 1, position_x())
 
 

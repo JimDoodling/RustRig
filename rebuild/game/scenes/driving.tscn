@@ -1,4 +1,4 @@
-[gd_scene load_steps=25 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://scripts/driving.gd" id="1_main"]
 [ext_resource type="Shader" path="res://shaders/sky.gdshader" id="2_sky"]
@@ -20,6 +20,8 @@
 [ext_resource type="Script" path="res://scripts/ui/top_map.gd" id="17_top_map"]
 [ext_resource type="Script" path="res://scripts/foot/on_foot.gd" id="18_on_foot"]
 [ext_resource type="Script" path="res://scripts/view/walker_view.gd" id="19_walker"]
+[ext_resource type="Script" path="res://scripts/view/diggings_view.gd" id="20_diggings"]
+[ext_resource type="Script" path="res://scripts/view/shoring_view.gd" id="21_shoring"]
 
 [sub_resource type="ShaderMaterial" id="sky_material"]
 resource_local_to_scene = true
@@ -80,6 +82,12 @@ script = ExtResource("5_ground")
 
 [node name="Roost" type="MultiMeshInstance2D" parent="World"]
 script = ExtResource("6_roost")
+
+[node name="Diggings" type="Node2D" parent="World"]
+script = ExtResource("20_diggings")
+
+[node name="Timber" type="Node2D" parent="World/Diggings"]
+script = ExtResource("21_shoring")
 
 [node name="OnFoot" type="Node2D" parent="World"]
 script = ExtResource("18_on_foot")
@@ -204,7 +212,8 @@ L: low range (when stopped)
 F: four wheel drive on and off
 Backspace: put the rig back on its wheels
 E: get out and walk (when stopped), get back in
-On foot: A, D walk.  Shift: jog.  W or Space: jump
+On foot: A, D walk.  Shift: jog.  W or Space: jump.  W, S: ladders
+Left mouse: break the ground you point at.  Right mouse: lift loose dirt, let go to throw it
 Mouse wheel: zoom
 T: surface tuning
 N: mini map.  B: top map (the ground ahead)

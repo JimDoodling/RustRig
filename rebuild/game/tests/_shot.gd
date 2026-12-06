@@ -5,6 +5,8 @@ extends SceneTree
 ##   [--route=lon,lat,lon,lat,...] [--drive] [--km=120] [--look=lon,lat,zoom]      the map, or a drive along a route from km
 ##   [--at=120] [--go=0.6] [--seconds=3] [--view=10] [--low] [--numbers] [--tuning] [--nohelp] [--shape=bumps,spacing,humps] [--mouse=x,y]      the drive
 ##   [--foot=3] [--walk]      the driver gets out and stands this many metres along from the seat; --walk: still walking
+##   [--work=1.5]             with --foot: the person breaks the ground a step ahead for this many seconds
+##   [--dig] [--down=3]       with --foot: diggings round the person (a pit, a shaft with a tunnel, a heap); --down: stand them this deep in the shaft
 
 var _args := {}
 var _main: Node
@@ -70,6 +72,15 @@ func _process(_delta: float) -> bool:
 		var person: Walker = _main.driving.on_foot.walker
 		person.stand_at(_main.driving.front, person.x + float(_args["foot"]))
 		_target += 150  # time for the view to move in
+		if _args.has("dig"):
+			_dig_round(_main.driving.front, person)
+		if _args.has("work"):   # at work with the pick on the ground a step ahead
+			var on_foot: OnFoot = _main.driving.on_foot
+			on_foot.aim_with_mouse = false
+			on_foot.aim_x = person.x + 0.9
+			on_foot.aim_y = person.y - 0.1
+			on_foot.digging = true
+			_target -= 150 - int(float(_args["work"]) * 60.0)
 		if _args.has("walk"):
 			Input.action_press("foot_right")
 	if _frames > 30 and _args.has("go") and not _args.has("foot"):
@@ -83,3 +94,31 @@ func _process(_delta: float) -> bool:
 		root.get_texture().get_image().save_png(_args.get("out", "/tmp/shot.png"))
 		return true
 	return false
+
+
+# Diggings to look at: a wide pit ahead of the person, a shaft behind them with a tunnel off its foot, and
+# the dirt from a few cells heaped beside the pit.
+func _dig_round(front: FrontGround, person: Walker) -> void:
+	var diggings := front.diggings
+	var at := Diggings.cell_at(person.x, front.surface(person.x))
+	_dig_out(diggings, Vector2i(at.x + 8, at.y - 6), Vector2i(at.x + 23, at.y + 1))
+	_dig_out(diggings, Vector2i(at.x - 14, at.y - 22), Vector2i(at.x - 10, at.y + 1))
+	_dig_out(diggings, Vector2i(at.x - 40, at.y - 22), Vector2i(at.x - 15, at.y - 13))
+	var soil := diggings.soil(Vector2i(at.x, at.y - 3))
+	for k in 40:
+		diggings.put(Vector2i(at.x + 30, at.y + 20), soil)
+		while diggings.settle() > 0 or diggings.restless():
+			pass
+	if _args.has("down"):
+		person.stand_at(front, Diggings.middle(at.x - 12))
+	else:
+		person.stand_at(front, person.x)
+
+
+func _dig_out(diggings: Diggings, first: Vector2i, last: Vector2i) -> void:
+	for row in range(last.y, first.y - 1, -1):
+		for column in range(first.x, last.x + 1):
+			diggings.dig(Vector2i(column, row))
+			diggings.take(Vector2i(column, row))
+		while diggings.settle() > 0 or diggings.restless():
+			pass

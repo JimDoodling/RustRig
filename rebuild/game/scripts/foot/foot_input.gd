@@ -7,10 +7,15 @@ const KEYS := {
 	"foot_left": [KEY_A, KEY_LEFT],
 	"foot_jog": [KEY_SHIFT],
 	"foot_jump": [KEY_W, KEY_UP, KEY_SPACE],
+	"foot_up": [KEY_W, KEY_UP],
+	"foot_down": [KEY_S, KEY_DOWN],
 	"door": [KEY_E],
 }
 const PAD_BUTTONS := { "foot_jog": JOY_BUTTON_RIGHT_SHOULDER, "foot_jump": JOY_BUTTON_A, "door": JOY_BUTTON_B }
-const PAD_AXES := { "foot_right": 1.0, "foot_left": -1.0 }  # the left stick, pushed this way
+const PAD_AXES := {   # the left stick: [which way, pushed how]
+	"foot_right": [JOY_AXIS_LEFT_X, 1.0], "foot_left": [JOY_AXIS_LEFT_X, -1.0],
+	"foot_up": [JOY_AXIS_LEFT_Y, -1.0], "foot_down": [JOY_AXIS_LEFT_Y, 1.0],
+}
 
 
 static func set_up() -> void:
@@ -28,14 +33,19 @@ static func set_up() -> void:
 			InputMap.action_add_event(action, button)
 		if PAD_AXES.has(action):
 			var axis := InputEventJoypadMotion.new()
-			axis.axis = JOY_AXIS_LEFT_X
-			axis.axis_value = PAD_AXES[action]
+			axis.axis = PAD_AXES[action][0]
+			axis.axis_value = PAD_AXES[action][1]
 			InputMap.action_add_event(action, axis)
 
 
 ## The way the player wants to walk: -1 to 1.
 static func wish() -> float:
 	return Input.get_axis("foot_left", "foot_right")
+
+
+## Up or down a ladder: -1 to 1.
+static func climb() -> float:
+	return Input.get_axis("foot_down", "foot_up")
 
 
 static func jog() -> bool:
