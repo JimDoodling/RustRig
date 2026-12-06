@@ -355,11 +355,12 @@ func remove_part(index: int) -> void:
 		station["shaft"] = null
 
 
-## A new wheel station on the first tyre, coilover and axle in the catalogue, sprung to suit the weight.
-func add_station(hub: Vector2, arm_pivot: Vector2, shock_top: Vector2) -> int:
+## A new wheel station on the given tyre and coilover (or the first of each in the catalogue), sprung to
+## suit the weight.
+func add_station(hub: Vector2, arm_pivot: Vector2, shock_top: Vector2, tyre: String = "", coilover: String = "") -> int:
 	var axle := "solid_rear" if catalog.ids("axles").has("solid_rear") else catalog.ids("axles")[0]
 	stations.append({
-		"axle": axle, "tyre": catalog.ids("tyres")[0], "coilover": catalog.ids("coilovers")[0],
+		"axle": axle, "tyre": tyre if tyre != "" else catalog.ids("tyres")[0], "coilover": coilover if coilover != "" else catalog.ids("coilovers")[0],
 		"final_drive": catalog.axle(axle)["final_drive"], "handbrake_nm": catalog.axle(axle)["handbrake_nm"] if stations.is_empty() else 0.0,
 		"hub": hub, "arm_pivot": arm_pivot, "shock_top": shock_top, "shock_on_arm": 0.78,
 		"ride_hz": RIDE_HZ, "shaft": null,

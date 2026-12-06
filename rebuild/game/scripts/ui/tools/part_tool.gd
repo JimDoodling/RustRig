@@ -122,10 +122,11 @@ func turn_round() -> void:
 ## picked it comes up, if that is over the rig).
 func pick_up(id: String) -> void:
 	var model := garage.model
-	if model.catalog.part(id).get("one_per_rig", false):
+	var only_one: String = model.catalog.part(id).get("one_per_rig", "")
+	if only_one != "":
 		for placed in model.parts:
-			if placed["part"] == id:
-				garage.say("The rig has one of those already.")
+			if model.catalog.part(placed["part"]).get("one_per_rig", "") == only_one:
+				garage.say("The rig has its %s already. Take that off first." % only_one)
 				return
 	_carrying = id
 	_flip = false
@@ -151,6 +152,9 @@ func fill_panel(into: VBoxContainer) -> void:
 		into.add_child(PanelKit.text(Label.new(), "%s, %d kg" % [model.catalog.part(model.parts[selected]["part"])["name"], roundi(weight)], 17, PanelKit.INK))
 		if why != "":
 			into.add_child(PanelKit.text(Label.new(), "Not held on: it %s." % why, 15, PanelKit.AMBER))
+		var about: String = model.catalog.part(model.parts[selected]["part"]).get("about", "")
+		if about != "":
+			into.add_child(PanelKit.text(Label.new(), about, 13, PanelKit.DIM))
 		var row := PanelKit.row()
 		into.add_child(row)
 		row.add_child(PanelKit.button("Turn it round (F)", turn_round))

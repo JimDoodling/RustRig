@@ -55,6 +55,11 @@ func placeable() -> PackedStringArray:
 	return out
 
 
+## What is written for `id` on a shelf.
+func entry(shelf: String, id: String) -> Dictionary:
+	return _find(shelf, id)
+
+
 func _find(shelf: String, id: String) -> Dictionary:
 	var found: Variant = _data.get(shelf, {}).get(id)
 	if found == null:

@@ -1,5 +1,5 @@
 {
-	"about": "Everything a rig can be built from. Masses in kg, lengths in metres unless the name says otherwise. A sprite's pivot is the pixel that sits on the part's own position (its centre of mass). A part's 'with' lists what comes bolted to it: where ('at', from the part's own position, as drawn facing the nose) and whether it faces the other way ('mirrored') or is drawn behind it ('behind'). A 'fitted_only' part is never placed by hand.",
+	"about": "Everything a rig can be built from. Masses in kg, lengths in metres unless the name says otherwise. The first tyre and the first coilover are what new wheels are hung on until others are chosen. A part with 'one_per_rig' can only be fitted if nothing else on the rig says the same word there. A sprite's pivot is the pixel that sits on the part's own position (its centre of mass). A part's 'with' lists what comes bolted to it: where ('at', from the part's own position, as drawn facing the nose) and whether it faces the other way ('mirrored') or is drawn behind it ('behind'). A 'fitted_only' part is never placed by hand.",
 
 	"tube_stock": {
 		"dom_175_120": { "name": "1.75 in x .120 wall DOM steel tube", "outside_mm": 44.45, "wall_mm": 3.05, "density_kg_m3": 7850 }
@@ -7,24 +7,72 @@
 
 	"tyres": {
 		"mud_37": {
-			"name": "37x12.50 mud terrain on a 17 in beadlock",
+			"name": "37x12.50 mud terrain",
+			"about": "The all-rounder: tall enough to roll over most things, with tread enough to pull through mud.",
 			"radius": 0.47, "width": 0.318,
 			"rim_radius": 0.216, "sidewall": 0.254,
 			"stiffness_kn_m": 220, "rated_load_n": 5000, "loss_factor": 0.1,
 			"lug_depth": 0.016, "lug_void": 0.45,
 			"mass": 52, "inertia_kg_m2": 6.3,
 			"sprite": { "file": "wheel_mud_37.png", "px_per_m": 204.3, "pivot": [96, 96] }
+		},
+		"at_33": {
+			"name": "33x10.50 all-terrain",
+			"about": "Small and light: quick off the mark and easy on the suspension. Less bite in the soft, less room under the axles.",
+			"radius": 0.419, "width": 0.267,
+			"rim_radius": 0.19, "sidewall": 0.229,
+			"stiffness_kn_m": 210, "rated_load_n": 5000, "loss_factor": 0.08,
+			"lug_depth": 0.012, "lug_void": 0.32,
+			"mass": 36, "inertia_kg_m2": 3.5,
+			"sprite": { "file": "wheel_at_33.png", "px_per_m": 229.1, "pivot": [96, 96] }
+		},
+		"sand_35": {
+			"name": "35x15.50 sand tyre",
+			"about": "Wide, soft and nearly bald: it stands on sand a narrow tyre sinks into. No tread to bite in mud.",
+			"radius": 0.445, "width": 0.394,
+			"rim_radius": 0.19, "sidewall": 0.255,
+			"stiffness_kn_m": 130, "rated_load_n": 5000, "loss_factor": 0.12,
+			"lug_depth": 0.005, "lug_void": 0.2,
+			"mass": 44, "inertia_kg_m2": 4.9,
+			"sprite": { "file": "wheel_sand_35.png", "px_per_m": 215.7, "pivot": [96, 96] }
+		},
+		"bogger_44": {
+			"name": "44x18.50 bogger",
+			"about": "Tall, wide and deep in the lug: it claws through what stops the others. Twice the weight on every arm, and it gears the rig up by a fifth.",
+			"radius": 0.559, "width": 0.47,
+			"rim_radius": 0.21, "sidewall": 0.349,
+			"stiffness_kn_m": 240, "rated_load_n": 8000, "loss_factor": 0.11,
+			"lug_depth": 0.03, "lug_void": 0.6,
+			"mass": 98, "inertia_kg_m2": 17.0,
+			"sprite": { "file": "wheel_bogger_44.png", "px_per_m": 229.0, "pivot": [128, 128] }
 		}
 	},
 
 	"coilovers": {
 		"coilover_16": {
-			"name": "2.5 in coilover, 16 in travel, two springs stacked",
-			"about": "The two springs work together (soft) for the first soft_travel metres the coilover shortens from where the rig stands; after that only the main spring works, main_spring_ratio times stiffer.",
+			"name": "16 in travel, 2.5 in body",
+			"about": "The middle one: it fits most towers and leaves room to move both ways.",
+			"springs": "Every coilover carries two springs stacked. They work together (soft) for the first soft_travel metres the coilover shortens from where the rig stands; after that only the main spring works, main_spring_ratio times stiffer.",
 			"extended": 1.03, "compressed": 0.625,
 			"main_spring_ratio": 2.3, "soft_travel": 0.05,
 			"damping_bump_ns_m": 2600, "damping_rebound_ns_m": 4600,
 			"bump_stop": 0.05, "bump_stop_kn_m": 400
+		},
+		"coilover_12": {
+			"name": "12 in travel, 2.0 in body",
+			"about": "Short: it fits where the others cannot, and runs out of travel first.",
+			"extended": 0.82, "compressed": 0.515,
+			"main_spring_ratio": 2.3, "soft_travel": 0.04,
+			"damping_bump_ns_m": 2200, "damping_rebound_ns_m": 3900,
+			"bump_stop": 0.04, "bump_stop_kn_m": 350
+		},
+		"coilover_20": {
+			"name": "20 in travel, 3.0 in body",
+			"about": "Long, and it needs a tall tower: mounted low it has no room to close.",
+			"extended": 1.24, "compressed": 0.732,
+			"main_spring_ratio": 2.3, "soft_travel": 0.06,
+			"damping_bump_ns_m": 3200, "damping_rebound_ns_m": 5600,
+			"bump_stop": 0.06, "bump_stop_kn_m": 450
 		}
 	},
 
@@ -48,8 +96,9 @@
 	"parts": {
 		"bbv8_74": {
 			"name": "7.4 litre V8 with a 3-speed automatic",
+			"about": "425 hp at 5,500 rpm, 678 N m at 3,500. The most power there is, and 400 kg of iron with its gearbox.",
 			"mass": 320, "size": [0.85, 0.75],
-			"one_per_rig": true,
+			"one_per_rig": "engine",
 			"with": [{ "part": "th400", "at": [-0.677, -0.123], "behind": true }],
 			"sprite": { "file": "bbv8_74.png", "px_per_m": 530, "pivot": [230, 280] },
 			"engine": {
@@ -77,6 +126,76 @@
 				"about": "capacity is the K-factor in rad/s per square root of N m, against speed ratio (turbine / pump)",
 				"capacity_at_speed_ratio": [[0, 8.0], [0.4, 8.3], [0.6, 8.8], [0.8, 10.4], [0.9, 13.2]],
 				"torque_ratio_at_speed_ratio": [[0, 2.1], [0.4, 1.6], [0.6, 1.35], [0.8, 1.1], [0.9, 1.0]],
+				"coupling_speed_ratio": 0.9
+			}
+		},
+		"lsv8_53": {
+			"name": "5.3 litre V8 with a 4-speed automatic",
+			"about": "285 hp at 5,200 rpm, 441 N m at 4,000. A third lighter than the big block and happy to rev; less shove low down.",
+			"mass": 215, "size": [0.74, 0.74],
+			"one_per_rig": "engine",
+			"with": [{ "part": "auto_4l60", "at": [-0.659, -0.13], "behind": true }],
+			"sprite": { "file": "lsv8_53.png", "px_per_m": 173, "pivot": [64, 64] },
+			"engine": {
+				"torque_nm_at_rpm": [[800, 330], [1000, 350], [1500, 380], [2000, 400], [2500, 415], [3000, 428], [3500, 437], [4000, 441], [4500, 432], [5000, 405], [5200, 391], [5500, 365], [6000, 320], [6500, 250]],
+				"idle_rpm": 700, "redline_rpm": 6000,
+				"inertia_kg_m2": 0.22,
+				"friction_nm": 25, "friction_nm_per_1000rpm": 14,
+				"output": [-0.35, -0.13]
+			}
+		},
+		"auto_4l60": {
+			"name": "4-speed automatic with overdrive and torque converter",
+			"fitted_only": true,
+			"mass": 80, "size": [0.75, 0.4],
+			"transfer_case": { "about": "fitted when two axles are driven", "part": "tcase_272", "at": [-0.613, -0.097], "mirrored": true, "behind": true },
+			"sprite": { "file": "th400.png", "px_per_m": 340, "pivot": [150, 88] },
+			"gearbox": {
+				"ratios": [3.06, 1.63, 1.0, 0.7], "reverse": 2.29, "efficiency": 0.93,
+				"shift_time_s": 0.4, "shift_gap_s": 0.8,
+				"upshift_rpm_at_throttle": [[0, 1900], [1, 5600]],
+				"downshift_rpm_at_throttle": [[0, 1200], [1, 3900]],
+				"input": [0.309, 0.0], "output": [-0.44, 0.0]
+			},
+			"converter": {
+				"about": "a looser converter than the big block's, so the smaller engine can get up into its power",
+				"capacity_at_speed_ratio": [[0, 10.5], [0.4, 10.9], [0.6, 11.6], [0.8, 13.7], [0.9, 17.3]],
+				"torque_ratio_at_speed_ratio": [[0, 2.0], [0.4, 1.55], [0.6, 1.32], [0.8, 1.1], [0.9, 1.0]],
+				"coupling_speed_ratio": 0.9
+			}
+		},
+		"v8_td_73": {
+			"name": "7.3 litre V8 turbo diesel with a 4-speed automatic",
+			"about": "275 hp at 2,800 rpm, 712 N m from 1,600. It pulls hardest just off idle and is all done by 3,300. With its gearbox it weighs 540 kg.",
+			"mass": 420, "size": [0.88, 0.88],
+			"one_per_rig": "engine",
+			"with": [{ "part": "auto_4r100", "at": [-0.77, -0.16], "behind": true }],
+			"sprite": { "file": "v8_td_73.png", "px_per_m": 145.5, "pivot": [64, 64] },
+			"engine": {
+				"torque_nm_at_rpm": [[600, 420], [800, 480], [1000, 560], [1200, 640], [1400, 695], [1600, 712], [2000, 712], [2400, 705], [2800, 699], [3000, 620], [3300, 480], [3600, 300]],
+				"idle_rpm": 700, "redline_rpm": 3300,
+				"inertia_kg_m2": 0.55,
+				"friction_nm": 55, "friction_nm_per_1000rpm": 30,
+				"output": [-0.42, -0.16]
+			}
+		},
+		"auto_4r100": {
+			"name": "Heavy 4-speed automatic with overdrive and torque converter",
+			"fitted_only": true,
+			"mass": 120, "size": [0.85, 0.45],
+			"transfer_case": { "about": "fitted when two axles are driven", "part": "tcase_272", "at": [-0.695, -0.11], "mirrored": true, "behind": true },
+			"sprite": { "file": "th400.png", "px_per_m": 300, "pivot": [150, 88] },
+			"gearbox": {
+				"ratios": [2.71, 1.54, 1.0, 0.71], "reverse": 2.18, "efficiency": 0.93,
+				"shift_time_s": 0.5, "shift_gap_s": 0.9,
+				"upshift_rpm_at_throttle": [[0, 1300], [1, 3000]],
+				"downshift_rpm_at_throttle": [[0, 850], [1, 2000]],
+				"input": [0.35, 0.0], "output": [-0.5, 0.0]
+			},
+			"converter": {
+				"about": "a tight converter: the diesel makes its torque low and has no revs to waste",
+				"capacity_at_speed_ratio": [[0, 7.5], [0.4, 7.8], [0.6, 8.3], [0.8, 9.8], [0.9, 12.4]],
+				"torque_ratio_at_speed_ratio": [[0, 2.0], [0.4, 1.55], [0.6, 1.32], [0.8, 1.1], [0.9, 1.0]],
 				"coupling_speed_ratio": 0.9
 			}
 		},

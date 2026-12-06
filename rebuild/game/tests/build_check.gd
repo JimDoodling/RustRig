@@ -120,8 +120,74 @@ func _init() -> void:
 	loose.remove_part(engine)
 	_check(loose.shafted().is_empty(), "taking the engine out takes the shafts with it")
 
+	_the_shelf(buggy)
 	print("build_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
+
+
+# Every tyre, coilover and engine on the shelf, swapped onto the buggy: it fits or says why not, stands as
+# drawn and drives. Then what the choices are for.
+func _the_shelf(buggy: RigModel) -> void:
+	for tyre in _catalog.ids("tyres"):
+		_fits_and_drives(_with(buggy, "tyre", tyre), _catalog.tyre(tyre)["name"])
+	var mass := {}
+	for id in _catalog.placeable():
+		if _catalog.part(id).has("engine"):
+			var rig := _with(buggy, "engine", id)
+			_fits_and_drives(rig, _catalog.part(id)["name"])
+			mass[id] = RigWeights.new(rig, RigDriveline.new(rig)).mass
+	_check(mass["lsv8_53"] < mass["bbv8_74"] - 90.0 and mass["v8_td_73"] > mass["bbv8_74"] + 120.0,
+			"the 5.3 makes the lightest rig and the diesel the heaviest (%d, %d, %d kg)" % [roundi(mass["lsv8_53"]), roundi(mass["bbv8_74"]), roundi(mass["v8_td_73"])])
+	var fitted := 0
+	for coilover in _catalog.ids("coilovers"):
+		var rig := _with(buggy, "coilover", coilover)
+		var why := RigCheck.new(rig).stations[0]
+		if why == "":
+			fitted += 1
+			_fits_and_drives(rig, "coilover: " + _catalog.coilover(coilover)["name"])
+		else:
+			_check(why.contains("cannot reach") or why.contains("squashed"), "a coilover that does not fit the buggy's towers says so (%s: %s)" % [_catalog.coilover(coilover)["name"], why])
+	_check(fitted >= 2 and fitted < _catalog.ids("coilovers").size(), "some coilovers fit the buggy's towers and some do not")
+	var narrow := _rut_on_sand(_with(buggy, "tyre", "at_33"))
+	var wide := _rut_on_sand(_with(buggy, "tyre", "sand_35"))
+	_check(wide < 0.75 * narrow, "the wide sand tyre stands higher on sand than the narrow all-terrain (it presses %.0f mm, the other %.0f mm)" % [wide * 1000.0, narrow * 1000.0])
+
+
+# The buggy with one kind of thing swapped: "tyre" or "coilover" on every station, or its "engine".
+func _with(buggy: RigModel, what: String, id: String) -> RigModel:
+	var rig := buggy.copy()
+	if what == "engine":
+		for part in rig.parts:
+			if _catalog.part(part["part"]).has("engine"):
+				part["part"] = id
+	else:
+		for station in rig.stations:
+			station[what] = id
+	return rig
+
+
+func _fits_and_drives(rig: RigModel, what: String) -> void:
+	var problems := RigCheck.new(rig).problems()
+	var sim := _stand(rig)
+	var bodies := sim.rig_bodies()
+	var off := 0.0
+	for i in rig.stations.size():
+		off = maxf(off, absf(sim.rig_readings()["stations"][i]["shock_length"] - rig.shock_length(i)))
+	_check(problems.is_empty() and absf(rad_to_deg(bodies[2])) < 1.0 and off < 0.02 and _drive(sim) > 10.0,
+			"%s: fits the buggy, stands as drawn (%.2f deg, coilovers within %.0f mm) and drives (%.0f m in 6 s)%s" % [
+			what, rad_to_deg(bodies[2]), off * 1000.0, _drive_result, "" if problems.is_empty() else ": " + "; ".join(problems)])
+
+
+# How far the rear tyres press into the sand with the rig standing still on it, in metres.
+func _rut_on_sand(rig: RigModel) -> float:
+	var sim := RigSim.new()
+	sim.set_soils(_soils.physics_rows())
+	GroundStream.new(sim, _track).load_all_around(116.0)
+	sim.place_rig(RigPhysics.spec(rig), 116.0)
+	sim.set_drive(0.0, 1.0, false)
+	sim.step_fixed(120 * 4)
+	var hub_x: float = sim.rig_bodies()[6]
+	return _track.height(hub_x) - sim.ground_height(hub_x)
 
 
 var _drive_result := 0.0

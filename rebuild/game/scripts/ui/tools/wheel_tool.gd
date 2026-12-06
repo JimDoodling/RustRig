@@ -18,6 +18,8 @@ var _press_at := Vector2.ZERO
 var _moved := false
 var _pointer := Vector2.ZERO
 var _ride_value: Label
+var _tyre := ""             # what new wheels are hung on: the kinds last chosen or last looked at
+var _coilover := ""
 var _handbrake_value: Label
 
 
@@ -26,7 +28,7 @@ func title() -> String:
 
 
 func hint() -> String:
-	return "Three clicks: where the wheels go, then where their arm is hinged on a tube, then where the top of their coilover is bolted on a tube. Click wheels that are there to change them, drag their three points to move them. Right-click lets go."
+	return "Three clicks: the wheels, their arm's hinge on a tube, their coilover's top on a tube. Click wheels to change them, drag their three points to move them. Right-click lets go."
 
 
 func press(at: Vector2) -> void:
@@ -47,7 +49,7 @@ func press(at: Vector2) -> void:
 			garage.say("The top of the coilover has to be on a tube.")
 			return
 		garage.remember()
-		selected = model.add_station(_hub, _pivot, on)
+		selected = model.add_station(_hub, _pivot, on, _tyre, _coilover)
 		_placing = 0
 		garage.changed()
 		garage.refresh_panel()
@@ -130,12 +132,19 @@ func fill_panel(into: VBoxContainer) -> void:
 		return
 	var station := model.stations[selected]
 	var why := garage.check.stations[selected]
+	_tyre = station["tyre"]
+	_coilover = station["coilover"]
 	into.add_child(PanelKit.text(Label.new(), "%s wheels" % model.station_names()[selected], 19, PanelKit.INK))
 	if why != "":
 		into.add_child(PanelKit.text(Label.new(), "Not held on: %s." % why, 15, PanelKit.AMBER))
 	else:
 		var travel := SpringFit.travel(model, selected)
 		into.add_child(PanelKit.text(Label.new(), "From where they are drawn the wheels can move %d cm up and %d cm down." % [roundi(travel["up"] * 100.0), roundi(travel["down"] * 100.0)], 15, PanelKit.INK))
+
+	_choice(into, "Tyres", "tyres", "tyre")
+	into.add_child(PanelKit.text(Label.new(), model.tyre_of(selected).get("about", ""), 13, PanelKit.DIM))
+	_choice(into, "Coilovers", "coilovers", "coilover")
+	into.add_child(PanelKit.text(Label.new(), model.coilover_of(selected).get("about", ""), 13, PanelKit.DIM))
 
 	var row := PanelKit.row()
 	into.add_child(row)
@@ -148,7 +157,7 @@ func fill_panel(into: VBoxContainer) -> void:
 	_ride_value.custom_minimum_size.x = 130.0
 	row.add_child(_ride_value)
 	_show_ride()
-	into.add_child(PanelKit.text(Label.new(), "How many times a second the rig bounces on these springs. Low is soft: it soaks up bumps and wallows. High is firm: it holds the rig steady and shakes it. Either way the springs are wound so the rig stands as you drew it.", 13, PanelKit.DIM))
+	into.add_child(PanelKit.text(Label.new(), "Bounces a second on these springs. Low is soft and wallows, high is firm and shakes. The rig stands as drawn either way.", 13, PanelKit.DIM))
 
 	row = PanelKit.row()
 	into.add_child(row)
@@ -161,7 +170,7 @@ func fill_panel(into: VBoxContainer) -> void:
 	_handbrake_value.custom_minimum_size.x = 130.0
 	row.add_child(_handbrake_value)
 	_show_handbrake()
-	into.add_child(PanelKit.text(Label.new(), "How hard the handbrake (Space) clamps these wheels. All the way left it is off. Once it is hard enough to lock the wheels, more does nothing: a locked wheel can only slide.", 13, PanelKit.DIM))
+	into.add_child(PanelKit.text(Label.new(), "How hard Space clamps these wheels. Far left is off. Once they lock, more does nothing.", 13, PanelKit.DIM))
 	into.add_child(PanelKit.button("Take these wheels off (Delete)", delete))
 
 
@@ -179,8 +188,8 @@ func draw(marks: GarageMarks) -> void:
 			marks.ring(station[handle], 8.0, colour)
 	if _placing == 0:
 		return
-	var tyre := model.catalog.tyre(model.catalog.ids("tyres")[0])
-	var shock := model.catalog.coilover(model.catalog.ids("coilovers")[0])
+	var tyre := model.catalog.tyre(_tyre if _tyre != "" else model.catalog.ids("tyres")[0])
+	var shock := model.catalog.coilover(_coilover if _coilover != "" else model.catalog.ids("coilovers")[0])
 	marks.circle(_hub, tyre["radius"], GarageMarks.WARN)
 	marks.dot(_hub, 4.0, GarageMarks.WARN)
 	var on := _on_tube(_pointer)
@@ -217,6 +226,25 @@ func _grab(handle: String, at: Vector2) -> void:
 func _on_tube(at: Vector2) -> Vector2:
 	var on := garage.model.nearest_on_tubes(at)
 	return on["at"] if on["distance"] <= garage.reach() + garage.model.tube_radius() else Vector2.INF
+
+
+# A row that picks which thing from a shelf of the catalogue the selected wheels have, under `key`.
+func _choice(into: VBoxContainer, label: String, shelf: String, key: String) -> void:
+	var catalog := garage.model.catalog
+	var ids := catalog.ids(shelf)
+	var names := PackedStringArray()
+	for id in ids:
+		names.append(catalog.entry(shelf, id)["name"])
+	var row := PanelKit.row()
+	into.add_child(row)
+	var name := PanelKit.line(label, 15, PanelKit.INK)
+	name.custom_minimum_size.x = 84.0
+	row.add_child(name)
+	row.add_child(PanelKit.chooser(names, ids.find(garage.model.stations[selected][key]), func(at: int) -> void:
+		garage.remember()
+		garage.model.stations[selected][key] = ids[at]
+		garage.changed()
+		garage.refresh_panel.call_deferred()))
 
 
 func _set_ride(value: float) -> void:

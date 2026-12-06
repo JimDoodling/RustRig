@@ -37,6 +37,21 @@ static func row() -> HBoxContainer:
 	return made
 
 
+## A drop-down list of names that fills its row. `picked` is called with the place in the list of the one chosen.
+static func chooser(names: PackedStringArray, chosen: int, picked: Callable) -> OptionButton:
+	var made := OptionButton.new()
+	for name in names:
+		made.add_item(name)
+	made.select(chosen)
+	made.focus_mode = Control.FOCUS_NONE
+	made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	made.custom_minimum_size.y = 36.0
+	made.clip_text = true
+	made.fit_to_longest_item = false
+	made.item_selected.connect(picked)
+	return made
+
+
 ## A slider that fills its row and never takes the keyboard. Set without a signal: the caller connects after.
 static func slider(lowest: float, highest: float, step: float, value: float) -> HSlider:
 	var made := HSlider.new()

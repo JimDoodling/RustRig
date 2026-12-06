@@ -3,6 +3,7 @@ extends SceneTree
 ## pictures. xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-driver opengl3 --path rebuild/game -s tests/_garage_shot.gd -- --out=/tmp/garage
 ##   [--build]   clear the floor and build a rig click by click (pictures after each tool)
 ##   [--tool=N]  the tool in hand for the first picture (0 frame, 1 wheels, 2 parts, 3 driveline)
+##   [--engine=id] [--tyre=id] [--rear-tyre=id] [--coilover=id]   the starting rig with these swapped in
 ##   [--carry=N] [--click]   pick the Nth part of the list with the real mouse and drag it onto the rig (or click, move, click)
 ##   [--drive] [--seconds=4] [--go=0.7]   then take it for a test drive and take a picture of that too
 
@@ -26,7 +27,16 @@ func _process(_delta: float) -> bool:
 	if _frames == 2:
 		_main.save_path = "user://probe_trip.json"
 		garage.save_path = "user://probe_rig.json"   # a probe leaves the player's rig alone
-		_main.rig.read(JsonFile.read(_main.STARTING_RIG))
+		var built: Dictionary = JsonFile.read(_main.STARTING_RIG)
+		for part: Dictionary in built["parts"]:
+			if _args.has("engine") and _main.catalog.part(part["part"]).has("engine"):
+				part["part"] = _args["engine"]
+		for station: Dictionary in built["stations"]:
+			station["tyre"] = _args.get("tyre", station["tyre"])
+			station["coilover"] = _args.get("coilover", station["coilover"])
+		if _args.has("rear-tyre"):
+			built["stations"][0]["tyre"] = _args["rear-tyre"]
+		_main.rig.read(built)
 		_main.open_garage()
 		garage.take_up(int(_args.get("tool", "0")))
 		if _args.has("select"):
