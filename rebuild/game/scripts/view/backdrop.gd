@@ -5,6 +5,7 @@ extends Node2D
 ## screen in at the view angle, level with the middle of the screen, so the horizon runs across the middle.
 ## Near the drive the land lies as the driven ground does, hump for hump. How it looks is set in
 ## data/backdrop.json. The player can have the land start lower than the road's edge: see start_below.
+## What grows and lies on the land (Scatter) stands on it band by band, between the strips.
 
 const LOOK := "res://data/backdrop.json"
 const FINEST := 16.0        # readings to a map pixel on the nearest strips; the land's shape is no finer
@@ -36,6 +37,7 @@ var _shapes_reach := 0.0              # metres out to the last strip that has an
 var _looked := Vector3.ZERO           # where look_from last looked from (x, y, metres of view); no view = not yet
 var _sunk_within := 60.0              # metres out by which land that starts lower is back at its true height
 var _rows_stale := false              # every strip's row of the shared picture must be written again
+var _scatter: Scatter                 # the plants, rocks and mounds standing on the land; null if there are none
 
 
 ## Lay out the strips for the land beside a route. Without this the backdrop draws nothing.
@@ -78,8 +80,15 @@ func setup(land: LandBeside) -> void:
 		var slice := BackdropSlice.new(land, _light, out, spacing, screenful, ROW, _picture, _shapes_picture, shapes)
 		slice.let_shapes_wander(_shapes_wander)
 		_slices.append(slice)
+	var scatter := Scatter.new()
+	if scatter.setup(land, outs, screen, _eye_per_view, _light, _picture, _shapes_picture):
+		_scatter = scatter
+		_scatter.let_shapes_wander(_shapes_wander)
 	for n in range(_slices.size() - 1, -1, -1):  # far ones first, so near ones are drawn over them
 		add_child(_slices[n])
+		# what stands on the ground between this strip and the next one nearer goes over this strip, under that one
+		if _scatter != null and _scatter.band(n) != null:
+			add_child(_scatter.band(n))
 	start_below(starts_below_shipped)
 	relay()
 
@@ -94,6 +103,16 @@ func start_below(metres: float) -> void:
 	_rows_stale = true
 	if _looked.z > 0.0:
 		look_from(_looked.x, _looked.y, _looked.z)
+
+
+## How many plants, rocks and mounds are standing on the land in view.
+func standing() -> int:
+	return 0 if _scatter == null else _scatter.standing()
+
+
+func _exit_tree() -> void:
+	if _scatter != null:
+		_scatter.finish()   # nothing is left working on another thread
 
 
 ## Take the player's setting from a tuning file, if there is one.
@@ -155,14 +174,19 @@ func look_from(x: float, y: float, view_m: float) -> void:
 		slice.scale = Vector2(pixels, pixels)
 		slice.position = Vector2(screen.x * 0.5 + (slice.start_x() - x) * pixels, screen.y * 0.5 + y * pixels)
 		var strip := Vector4(eye + slice.out, slice.spacing, x - slice.start_x(), n)
-		slice.show_from(strip, nearer, Vector4(y, eye, fposmod(x, GRAIN_REPEAT), (filled - slice.position.y) / pixels),
-				Vector4(shapes_from, SHAPE_STEP, slice.shapes, nearer_shapes), sun_along)
+		var eye_at := Vector4(y, eye, fposmod(x, GRAIN_REPEAT), (filled - slice.position.y) / pixels)
+		var lie := Vector4(shapes_from, SHAPE_STEP, slice.shapes, nearer_shapes)
+		slice.show_from(strip, nearer, eye_at, lie, sun_along)
+		if _scatter != null and _scatter.band(n) != null:
+			_scatter.band(n).show_from(strip, nearer, eye_at, lie, screen, screen.y / view_m)
 		nearer = strip
 		nearer_shapes = slice.shapes
 		filled = minf(filled, slice.position.y - slice.lowest_shaped() * pixels + 1.0)
 	_rows_stale = false
 	if changed:
 		_picture.update(_image(_slices.size()))
+	if _scatter != null:
+		_scatter.look_from(x, half, eye)
 
 
 # Hold the driven ground's small shapes for `reach` metres either side of x, reading only what is new.

@@ -1,0 +1,104 @@
+// The plants, rocks and mounds standing on one band of the land beside the route: the ground between one
+// strip of the backdrop and the next strip nearer the eye. Every one is a picture standing upright on the
+// ground at its own place, drawn at its real size as the backdrop's eye sees it: a tree twice as far away
+// is half as tall on the screen. Where the ground is, is worked out exactly as backdrop.gdshader draws it,
+// so nothing floats or sinks.
+//
+// One of these is one instance of a MultiMesh of unit squares. What it is and where, is in its transform:
+//   origin          metres along the route from the batch's own start, and metres out from the route
+//   first axis      how many times its picture's own size it is, and which picture (a place in `pictures`)
+// and its custom data: a tint (r, g, b) and where it is in its sway (a).
+// The batch's node is moved along x each frame to where the batch starts, in metres from the eye.
+//
+// `pictures` has three pixels for each picture, one under another:
+//   pixels to a metre, the column of the plant's middle, the row of the ground it stands on, its layer in the sheet
+//   its left, top, right and bottom edges within its cell
+//   which sheet, the cell's width and height, how much it sways in the wind (share of its height)
+shader_type canvas_item;
+render_mode unshaded, skip_vertex_transform;
+
+#include "res://shaders/land_shape.gdshaderinc"
+
+const float SMALLEST = 1.5;   // pixels tall on the screen at which a plant has faded out; at twice this it is whole
+const float SWAY_PER_S = 1.3; // how fast things sway (radians a second, about)
+
+uniform sampler2DArray sheet_t : filter_linear_mipmap, repeat_disable;
+uniform sampler2DArray sheet_w : filter_linear_mipmap, repeat_disable;
+uniform sampler2DArray sheet_m : filter_linear_mipmap, repeat_disable;
+uniform sampler2DArray sheet_s : filter_linear_mipmap, repeat_disable;
+uniform sampler2D pictures : filter_nearest, repeat_disable;
+uniform vec2 screen = vec2(1920.0, 1080.0);  // pixels
+uniform float per_m = 100.0;                 // pixels to a metre at the drive itself
+uniform vec3 haze = vec3(0.86, 0.82, 0.74);
+uniform float haze_per_m = 0.0001;
+uniform float light = 1.0;                   // how bright the day is on things standing up, where the pictures were painted at 1
+uniform float wind = 1.0;
+
+varying vec3 where;          // where in the sheet this pixel is: x, y within the layer (0..1), the layer
+varying flat float sheet;
+varying flat vec4 look;      // tint (rgb) and how solid (a)
+varying flat float lost;     // share of its colour gone to the haze
+varying flat float firm;     // how much to firm up thin edges: small far pictures would fade to nothing otherwise
+
+// Height of the ground `from_eye` metres along the route from the eye and `away` metres from it,
+// between this band's far strip and its near one.
+float ground_at(float from_eye, float away) {
+	float aside = from_eye / away;
+	float far_height = reading((strip.z + aside * strip.x) / strip.y, int(strip.w)).r;
+	if (lie.z > 0.0) {
+		far_height += shape(aside * strip.x, strip.x - eye.y).x * lie.z;
+	}
+	float near_height = reading((nearer.z + aside * nearer.x) / nearer.y, int(nearer.w)).r;
+	if (lie.w > 0.0) {
+		near_height += shape(aside * nearer.x, nearer.x - eye.y).x * lie.w;
+	}
+	return mix(far_height, near_height, clamp((strip.x - away) / (strip.x - nearer.x), 0.0, 1.0));
+}
+
+void vertex() {
+	float from_eye = MODEL_MATRIX[3].x;
+	float away = eye.y + MODEL_MATRIX[3].y;
+	float size = MODEL_MATRIX[0].x;
+	int picture = int(MODEL_MATRIX[0].y + 0.5);
+	vec4 stands = texelFetch(pictures, ivec2(picture, 0), 0);
+	vec4 edges = texelFetch(pictures, ivec2(picture, 1), 0);
+	vec4 kind = texelFetch(pictures, ivec2(picture, 2), 0);
+
+	float pixels = per_m * eye.y / away;   // screen pixels to a metre at this distance
+	vec2 corner = VERTEX;                  // 0 or 1 each way: left or right, top or bottom
+	// The square drawn is the plant's own edges and a little more, so no soft edge is ever cut: a picture
+	// drawn small is read from a coarser copy of itself, whose edge spreads further, so it gets more room.
+	float shrunk = max(stands.x / max(pixels * size, 0.0001), 1.0);   // picture pixels to a screen pixel
+	float room = 1.0 + 1.5 * shrunk;
+	vec2 in_cell = vec2(mix(edges.x - room, edges.z + room, corner.x), mix(edges.y - room, edges.w + room, corner.y));
+	in_cell = clamp(in_cell, vec2(0.0), kind.yz);
+	vec2 from_foot = vec2(in_cell.x - stands.y, stands.z - in_cell.y) / stands.x * size;   // metres right and up
+	float tall = (stands.z - edges.y) / stands.x * size;
+	// the wind: the higher up a plant, the further it moves
+	float up = clamp(from_foot.y / max(tall, 0.001), 0.0, 1.0);
+	from_foot.x += sin(TIME * SWAY_PER_S * (0.8 + 0.4 * fract(INSTANCE_CUSTOM.a * 7.0)) + INSTANCE_CUSTOM.a * 6.283) * kind.w * tall * up * up * wind;
+
+	float ground = ground_at(from_eye, away);
+	VERTEX = vec2(screen.x * 0.5 + (from_eye + from_foot.x) * pixels, screen.y * 0.5 + (eye.x - ground - from_foot.y) * pixels);
+
+	where = vec3(in_cell / kind.yz, stands.w);
+	sheet = kind.x;
+	float shown = tall * pixels;   // pixels tall on the screen
+	look = vec4(INSTANCE_CUSTOM.rgb * light, smoothstep(SMALLEST, SMALLEST * 2.0, shown));
+	lost = 1.0 - exp(-max(away - eye.y, 0.0) * haze_per_m);
+	firm = 1.0 + 0.45 * clamp(log2(shrunk), 0.0, 6.0);
+}
+
+void fragment() {
+	vec4 paint;
+	if (sheet < 0.5) {
+		paint = texture(sheet_t, where);
+	} else if (sheet < 1.5) {
+		paint = texture(sheet_w, where);
+	} else if (sheet < 2.5) {
+		paint = texture(sheet_m, where);
+	} else {
+		paint = texture(sheet_s, where);
+	}
+	COLOR = vec4(mix(paint.rgb * look.rgb, haze, lost), clamp(paint.a * firm, 0.0, 1.0) * look.a);
+}

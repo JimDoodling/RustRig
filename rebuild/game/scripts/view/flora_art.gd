@@ -1,0 +1,83 @@
+class_name FloraArt
+extends RefCounted
+## The pictures of plants, rocks and mounds that are scattered over the land, and how each one stands:
+## which sheet it is on, how many pixels there are to a metre of the real thing, where its foot is.
+## The sheets and their list (data/flora/sprites.json) are made by rebuild/artmaker.
+
+const LIST := "res://data/flora/sprites.json"
+const SHEETS: Array[String] = ["T", "W", "M", "S"]   # the order the shader knows them in
+const ROWS := 3   # pixels of numbers for each picture: see shaders/scatter.gdshader
+
+var kinds := PackedStringArray()   # every kind of thing there are pictures of; a kind's number is its place here
+var first := PackedInt32Array()    # a kind's first picture,
+var count := PackedInt32Array()    # and how many it has
+var tall := PackedFloat32Array()   # how high a kind stands (m), as painted, averaged over its pictures
+var wide := PackedFloat32Array()   # and how wide
+var sheets: Array[TextureLayered] = []
+var numbers: ImageTexture          # how every picture stands, for the shader
+var total := 0                     # pictures in all
+
+static var _only: FloraArt
+
+
+## The art, read once and kept. Null if it could not be read.
+static func shared() -> FloraArt:
+	if _only == null:
+		var art := FloraArt.new()
+		if art._read():
+			_only = art
+	return _only
+
+
+## A kind's number, or -1 if there are no pictures of it.
+func kind_of(name: String) -> int:
+	return kinds.find(name)
+
+
+func _read() -> bool:
+	var list: Variant = JsonFile.read(LIST)
+	if list == null:
+		return false
+	if int(list.get("format", 0)) != 1:
+		push_error("%s: this build reads plant picture format 1" % LIST)
+		return false
+	var plants: Dictionary = list["plants"]
+	var names := plants.keys()
+	names.sort()
+	var rows := PackedFloat32Array()
+	for name: String in names:
+		var pictures: Array = plants[name]["pictures"]
+		if pictures.is_empty():
+			continue
+		kinds.append(name)
+		first.append(total)
+		count.append(pictures.size())
+		var height := 0.0
+		var width := 0.0
+		for picture: Dictionary in pictures:
+			var sheet: Dictionary = list["sheets"][picture["sheet"]]
+			var per_m: float = picture["per_m"]
+			height += (picture["ground"] - picture["top"]) / per_m
+			width += (picture["right"] - picture["left"]) / per_m
+			rows.append_array(PackedFloat32Array([
+				per_m, picture["x"], picture["ground"], picture["layer"],
+				picture["left"], picture["top"], picture["right"], picture["bottom"],
+				SHEETS.find(picture["sheet"]), sheet["cell"][0], sheet["cell"][1], plants[name]["sway"]]))
+			total += 1
+		tall.append(height / pictures.size())
+		wide.append(width / pictures.size())
+	# the shader wants a column for each picture, its three pixels one under another
+	var laid := PackedFloat32Array()
+	laid.resize(total * ROWS * 4)
+	for picture in total:
+		for row in ROWS:
+			for part in 4:
+				laid[(row * total + picture) * 4 + part] = rows[(picture * ROWS + row) * 4 + part]
+	numbers = ImageTexture.create_from_image(Image.create_from_data(total, ROWS, false, Image.FORMAT_RGBAF, laid.to_byte_array()))
+	for letter in SHEETS:
+		var sheet: TextureLayered = load(list["sheets"][letter]["file"])
+		if sheet == null:
+			push_error("%s: the sheet %s is missing" % [LIST, list["sheets"][letter]["file"]])
+			return false
+		sheets.append(sheet)
+	return true

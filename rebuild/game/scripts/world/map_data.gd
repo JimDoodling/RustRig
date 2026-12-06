@@ -46,11 +46,11 @@ static func load_file(info_path: String) -> MapData:
 	map._step = info["heights"]["metres_per_step"]
 	map._offset = info["heights"]["offset_m"]
 	map._picture_path = folder.path_join(info["picture"])
-	map._heights = _pixels(folder.path_join(info["heights"]["file"]), Image.FORMAT_RGB8, map.width, map.height)
-	map._surfaces = _pixels(folder.path_join(info["surfaces"]["file"]), Image.FORMAT_L8, map.width, map.height)
+	map._heights = pixels_of(folder.path_join(info["heights"]["file"]), Image.FORMAT_RGB8, map.width, map.height)
+	map._surfaces = pixels_of(folder.path_join(info["surfaces"]["file"]), Image.FORMAT_L8, map.width, map.height)
 	map._land_width = info["land"]["width"]
 	map._land_height = info["land"]["height"]
-	map._land = _pixels(folder.path_join(info["land"]["file"]), Image.FORMAT_RGB8, map._land_width, map._land_height)
+	map._land = pixels_of(folder.path_join(info["land"]["file"]), Image.FORMAT_RGB8, map._land_width, map._land_height)
 	return map
 
 
@@ -153,7 +153,7 @@ static func _spline(a: float, b: float, c: float, d: float, t: float) -> float:
 
 
 # The data maps are kept as plain image files (not imported as textures), so every pixel is as built.
-static func _pixels(path: String, format: Image.Format, width_wanted: int, height_wanted: int) -> PackedByteArray:
+static func pixels_of(path: String, format: Image.Format, width_wanted: int, height_wanted: int) -> PackedByteArray:
 	var image := Image.new()
 	var bytes := FileAccess.get_file_as_bytes(path)
 	if (image.load_jpg_from_buffer(bytes) if path.get_extension() == "jpg" else image.load_png_from_buffer(bytes)) != OK:

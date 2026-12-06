@@ -1,0 +1,241 @@
+extends SceneTree
+## Test: the plants, rocks and mounds scattered over the land: their pictures, what grows where, and
+## what stands in a piece of land beside a route.
+## godot --headless --path rebuild/game -s tests/flora_check.gd      (exit code 0 = all passed)
+
+const MAP := "res://data/maps/australia.json"
+const CLEAR := 4   # pixels at the frame of every picture that must be empty
+
+var _failed := 0
+var _map: MapData
+var _flora: Flora
+var _rules: RouteRules
+
+
+func _init() -> void:
+	var soils := SoilTable.load_file("res://data/soils.json")
+	soils.load_tuning("res://data/soil_tuning.json")
+	_map = MapData.load_file(MAP)
+	_rules = RouteRules.load_file("res://data/route_ground.json", soils)
+	_flora = Flora.shared(_map, MAP)
+	_check(_flora != null, "the plant lists, pictures and country maps load and agree with each other")
+	if _flora != null:
+		_the_pictures_are_whole()
+		_things_are_their_real_size()
+		_the_country_is_told_right()
+		_kinds_keep_to_their_country()
+		_a_cell_of_land()
+		_far_land_and_sea()
+	print("flora_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
+	quit(1 if _failed > 0 else 0)
+
+
+# No picture touches the frame of its cell on the sheet, so nothing is ever cut off or bleeds into its neighbour.
+func _the_pictures_are_whole() -> void:
+	var art := _flora.art
+	var list: Dictionary = JsonFile.read(FloraArt.LIST)
+	var pictures := 0
+	var touching := 0
+	for letter: String in list["sheets"]:
+		var sheet: Dictionary = list["sheets"][letter]
+		var image := Image.load_from_file(ProjectSettings.globalize_path(sheet["file"]))
+		var wide: int = sheet["cell"][0]
+		var high: int = sheet["cell"][1]
+		_check(image.get_width() == wide * int(sheet["across"]) and image.get_height() == high * int(sheet["down"]),
+				"sheet %s is %d by %d cells of %d x %d" % [letter, sheet["across"], sheet["down"], wide, high])
+		image.convert(Image.FORMAT_RGBA8)
+		var data := image.get_data()
+		var row := image.get_width() * 4
+		for picture in int(sheet["pictures"]):
+			var x0 := picture % int(sheet["across"]) * wide
+			var y0 := picture / int(sheet["across"]) * high
+			var clear := true
+			for edge in CLEAR:
+				for x in wide:
+					clear = clear and data[(y0 + edge) * row + (x0 + x) * 4 + 3] == 0 and data[(y0 + high - 1 - edge) * row + (x0 + x) * 4 + 3] == 0
+				for y in high:
+					clear = clear and data[(y0 + y) * row + (x0 + edge) * 4 + 3] == 0 and data[(y0 + y) * row + (x0 + wide - 1 - edge) * 4 + 3] == 0
+			pictures += 1
+			if not clear:
+				touching += 1
+	_check(pictures == art.total and pictures > 250, "there are %d pictures of %d kinds of thing" % [pictures, art.kinds.size()])
+	_check(touching == 0, "every one keeps %d clear pixels all round: none is cut off at its frame (%d are)" % [CLEAR, touching])
+	var inside := true
+	for name: String in list["plants"]:
+		for picture: Dictionary in list["plants"][name]["pictures"]:
+			var cell: Array = list["sheets"][picture["sheet"]]["cell"]
+			inside = inside and picture["left"] >= CLEAR and picture["top"] >= CLEAR and picture["right"] <= cell[0] - CLEAR and picture["bottom"] <= cell[1] - CLEAR
+			inside = inside and picture["ground"] > picture["top"] and picture["ground"] <= picture["bottom"] + 1 and picture["x"] > picture["left"] and picture["x"] < picture["right"]
+	_check(inside, "and its foot and its edges are where the list says, inside its cell")
+
+
+func _things_are_their_real_size() -> void:
+	for want: Array in [["river_red_gum", 14.0, 35.0], ["mountain_ash", 45.0, 90.0], ["mulga", 3.0, 9.0], ["boab", 6.0, 16.0], ["saltbush", 0.4, 1.6],
+			["spinifex", 0.2, 1.2], ["grass_tree", 1.0, 4.0], ["termite_cathedral", 2.0, 6.0], ["gibber", 0.02, 0.5], ["wheat", 0.5, 1.3]]:
+		var kind := _flora.art.kind_of(want[0])
+		var tall := _flora.art.tall[kind] if kind >= 0 else -1.0
+		_check(tall >= want[1] and tall <= want[2], "%s stands %.1f m, as the real thing does (%.1f to %.1f m)" % [String(want[0]).replace("_", " "), tall, want[1], want[2]])
+
+
+func _the_country_is_told_right() -> void:
+	for want: Array in [
+			["west of Alice Springs", 133.6, -23.95, "mulga_shrubland"], ["Mount Kosciuszko", 148.263, -36.456, "alpine"],
+			["the Nullarbor", 129.0, -31.0, "chenopod_plain"], ["the Simpson Desert", 137.5, -25.5, "desert_dunes"],
+			["the Daintree", 145.4, -16.2, "tropical_rainforest"], ["Lake Eyre's bed", 137.3, -28.5, "salt_lake"],
+			["the Perth hills", 116.2, -32.0, "jarrah_forest"], ["the Southern Ocean", 120.0, -40.0, ""]]:
+		var stand := _stand_at(want[1], want[2])
+		_check(stand == want[3], "%s is %s (%s)" % [want[0], String(want[3]).replace("_", " ") if want[3] != "" else "bare of anything", stand if stand != "" else "nothing"])
+	# a region's layers thin and thicken with what the map measures
+	var into := PackedFloat32Array()
+	into.resize(Flora.LOOK_ROOM)
+	_flora.look(145.4, -16.2, into)
+	var forest := into[0]
+	_flora.look(129.0, -31.0, into)
+	_check(forest > 0.02 and into[0] < 0.0005, "rainforest stands thick with trees (%.0f to the hectare), the Nullarbor has next to none (%.1f)" % [forest * 1e4, into[0] * 1e4])
+	# every stand the regions name is somewhere on the map
+	var seen := {}
+	var hasher := RandomNumberGenerator.new()
+	hasher.seed = 7
+	for n in 60000:
+		var stand := _flora.look(hasher.randf_range(_map.west, _map.east), hasher.randf_range(_map.south, _map.north), into)
+		if stand >= 0:
+			seen[stand] = true
+	_check(seen.size() >= _flora.stand_names.size() * 0.8, "looking all over the map finds %d of the %d stands" % [seen.size(), _flora.stand_names.size()])
+
+
+func _kinds_keep_to_their_country() -> void:
+	var boab := _flora.art.kind_of("boab")
+	var karri := _flora.art.kind_of("karri")
+	var ash := _flora.art.kind_of("mountain_ash")
+	_check(_flora.grows(boab, 126.0, -17.0) and not _flora.grows(boab, 146.0, -20.0) and not _flora.grows(boab, 126.0, -30.0), "boabs grow in the Kimberley and nowhere else")
+	_check(_flora.grows(karri, 116.0, -34.6) and not _flora.grows(karri, 146.0, -38.0), "karri grows in the south-west only")
+	_check(_flora.grows(ash, 146.0, -37.6) and not _flora.grows(ash, 152.0, -29.0), "mountain ash grows in Victoria and Tasmania, not northern New South Wales")
+
+
+func _a_cell_of_land() -> void:
+	var ground := _ground([[132.6, -23.95], [134.6, -23.95]])
+	var land := ground.beside()
+	var field := _field(land)
+	var art := _flora.art
+	var x := ground.x_at(100.0)
+	var band := 14
+	var index := floori(x / field.widths[band])
+	var rows := field.cell(band, index)
+	var count := rows.size() / ScatterField.ROW
+	_check(count > 20, "a cell of mulga country %.0f m out has things standing in it (%d)" % [field.outs[band], count])
+	_check(rows == field.cell(band, index), "and the same things every time it is asked")
+	_check(rows != field.cell(band, index + 1), "the next cell along has its own")
+	var inside := true
+	var ordered := true
+	var real := true
+	var seen := true
+	var here := true
+	var step := (field.outs[band] - field.outs[band - 1]) / ScatterField.DEPTHS
+	var last := INF
+	var kinds := {}
+	for plant in count:
+		var at := plant * ScatterField.ROW
+		var along := rows[at + 3]
+		var out := rows[at + 7]
+		inside = inside and along >= 0.0 and along <= field.widths[band] and out >= field.outs[band - 1] - 0.001 and out <= field.outs[band] + 0.001
+		ordered = ordered and out <= last + step
+		last = minf(last, out)
+		var picture := int(rows[at + 4])
+		var kind := -1
+		for k in art.kinds.size():
+			if picture >= art.first[k] and picture < art.first[k] + art.count[k]:
+				kind = k
+		real = real and kind >= 0 and rows[at] > 0.5 and rows[at] < 1.35
+		if kind >= 0:
+			kinds[art.kinds[kind]] = true
+			seen = seen and art.tall[kind] * rows[at] * 1080.0 * 1.207 / (12.07 + out) >= 2.4
+			var place := land.place(index * field.widths[band] + along, out)
+			here = here and _flora.grows(kind, place[0], place[1])
+	_check(inside, "every one stands inside its cell")
+	_check(ordered, "they come far ones first, so near ones are drawn over them")
+	_check(real, "each is a picture of a real kind, at about its painted size")
+	_check(seen, "none is too small to see from the road")
+	_check(here, "and none is a kind that does not grow there")
+	_check(kinds.has("mulga") and not kinds.has("boab") and not kinds.has("mountain_ash") and not kinds.has("mangrove"),
+			"it is mulga country: %s" % ", ".join(PackedStringArray(kinds.keys())).replace("_", " "))
+	# trees stand back from the track, grass comes close
+	var nearest_tree := INF
+	var nearest_any := INF
+	for near_band in range(1, 6):
+		for cell in range(index * int(field.widths[band] / field.widths[near_band]), index * int(field.widths[band] / field.widths[near_band]) + 40):
+			var near := field.cell(near_band, cell)
+			for plant in near.size() / ScatterField.ROW:
+				var picture := int(near[plant * ScatterField.ROW + 4])
+				var out := near[plant * ScatterField.ROW + 7]
+				nearest_any = minf(nearest_any, out)
+				for name: String in ["mulga", "gidgee", "bloodwood", "ghost_gum", "dead_tree", "desert_oak", "river_red_gum", "coolabah"]:
+					var kind := art.kind_of(name)
+					if picture >= art.first[kind] and picture < art.first[kind] + art.count[kind]:
+						nearest_tree = minf(nearest_tree, out)
+	_check(nearest_any >= 1.6 and nearest_any < 2.6, "the track itself is clear, and grass comes to within %.1f m of its middle" % nearest_any)
+	_check(nearest_tree >= 5.0, "no tree stands nearer than 5 m (%.1f m)" % nearest_tree)
+
+
+func _far_land_and_sea() -> void:
+	var ground := _ground([[115.78, -32.25], [115.76, -31.65]])   # north along the coast at Perth: the sea is to the left
+	var land := ground.beside()
+	var field := _field(land)
+	var x := ground.x_at(30.0)
+	var at_sea := 0
+	for band in range(28, 37):
+		at_sea += field.cell(band, floori(x / field.widths[band])).size()
+	_check(at_sea == 0, "nothing stands on the sea")
+	var island := field.cell(39, floori(x / field.widths[39])).size() + field.cell(40, floori(x / field.widths[40])).size()
+	_check(island > 0, "but Rottnest Island, 25 km off, has its own scrub (%d things)" % (island / ScatterField.ROW))
+	var most := 0
+	var total := 0
+	for band in range(1, field.outs.size()):
+		if not field.band_shows(band):
+			continue
+		var reach := 12.4 * (16.9 + field.outs[band]) / 16.9 * 1.3 + 30.0
+		for index in range(floori((x - reach) / field.widths[band]), floori((x + reach) / field.widths[band]) + 1):
+			var count := field.cell(band, index).size() / ScatterField.ROW
+			most = maxi(most, count)
+			total += count
+	_check(total > 3000 and total < 400000 and most < 40000, "what a screen takes in there is %d things; the fullest cell has %d" % [total, most])
+	# the same on a mountain side thick with forest: a great many, but never without end
+	ground = _ground([[148.0, -35.9], [148.0, -36.7]])
+	field = _field(ground.beside())
+	x = ground.x_at(55.0)
+	total = 0
+	for band in range(1, field.outs.size()):
+		var reach := 12.4 * (16.9 + field.outs[band]) / 16.9 * 1.3 + 30.0
+		for index in range(floori((x - reach) / field.widths[band]), floori((x + reach) / field.widths[band]) + 1):
+			total += field.cell(band, index).size() / ScatterField.ROW
+	_check(total > 20000 and total < 400000, "in the Snowy Mountains' forest a screen takes in %d" % total)
+
+
+func _stand_at(lon: float, lat: float) -> String:
+	var into := PackedFloat32Array()
+	into.resize(Flora.LOOK_ROOM)
+	var stand := _flora.look(lon, lat, into)
+	return _flora.stand_names[stand] if stand >= 0 else ""
+
+
+func _ground(points: Array) -> RouteGround:
+	var route := Route.new()
+	for point: Array in points:
+		route.add(point[0], point[1])
+	return RouteGround.new(RouteSurvey.new(route, _map), _map, _rules)
+
+
+# The field as the backdrop makes it on a 1920 x 1080 screen.
+func _field(land: LandBeside) -> ScatterField:
+	var look: Dictionary = JsonFile.read(Backdrop.LOOK)
+	var outs := PackedFloat64Array([0.0])
+	var nearest: float = look["nearest_m"]
+	var farthest := land.out_at(look["farthest_km"])
+	for n in int(look["distances"]):
+		outs.append(nearest * pow(farthest / nearest, float(n) / (int(look["distances"]) - 1)))
+	return ScatterField.new(land, _flora, outs, 1080.0 * 1.207, 12.07)
+
+
+func _check(ok: bool, what: String) -> void:
+	if not ok:
+		_failed += 1
+	print("  %s  %s" % ["ok  " if ok else "FAIL", what])

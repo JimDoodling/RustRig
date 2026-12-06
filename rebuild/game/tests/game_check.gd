@@ -61,6 +61,7 @@ func _process(_delta: float) -> bool:
 		_check(_land_lies_as_ground(_main.driving, x) < 1e-4, "and has the driven ground's own humps and dips, less its bumps (%.1f mm off)" % (_land_lies_as_ground(_main.driving, x) * 1000.0))
 		var driving: Driving = _main.driving
 		_the_land_starts_lower(driving)
+		_plants_stand_on_the_land(driving)
 		# the ground under the rig is retuned from the tuning panel: it is laid again and the rig set down on it
 		var under: int = driving.sim.rig_readings()["stations"][0]["soil"]
 		_main.soils.set_value(under, SoilTable.BUMPS, 2.5)
@@ -161,6 +162,43 @@ func _the_land_starts_lower(driving: Driving) -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(kept))
 	driving.land_starts.value = 0.0
 	_check(strips[0].sunk == 0.0 and is_equal_approx(strips[0].lowest, skyline), "back at 0 the land is as it was")
+
+
+# Trees, scrub, grass and rocks stand on the land behind, band by band between its strips.
+func _plants_stand_on_the_land(driving: Driving) -> void:
+	var land := driving.backdrop
+	var scatter := land._scatter
+	_check(scatter != null and land.standing() > 2000, "plants, rocks and mounds stand on the land behind (%d of them)" % land.standing())
+	if scatter == null:
+		return
+	var between := true
+	var bands := 0
+	for n in range(1, land._slices.size()):
+		var band := scatter.band(n)
+		if band != null:
+			bands += 1
+			between = between and band.get_index() == land._slices[n].get_index() + 1 and band.get_index() < land._slices[n - 1].get_index()
+	_check(bands > 30 and between, "each band of them is drawn over the strip of land behind it and under the nearer one, so hills hide what is behind them")
+	var looked := land._looked
+	var before := _standing_abreast(scatter, looked.x)
+	land.look_from(looked.x + 3000.0, looked.y, looked.z)
+	scatter.finish()
+	var further := land.standing()
+	var let_go := scatter.band(8).standing_in(floori(looked.x / scatter.band(8).wide)) == 0
+	land.look_from(looked.x, looked.y, looked.z)
+	scatter.finish()
+	_check(further > 500 and further < 400000 and let_go, "3 km on other things stand there (%d), and those left behind are let go" % further)
+	_check(before > 500 and _standing_abreast(scatter, looked.x) == before, "coming back finds the same ones standing where they were (%d abreast of the rig)" % before)
+
+
+# How many things stand in the cells straight out from x along the route, over every band.
+func _standing_abreast(scatter: Scatter, x: float) -> int:
+	var count := 0
+	for n in range(1, scatter.field.outs.size()):
+		var band := scatter.band(n)
+		if band != null:
+			count += band.standing_in(floori(x / band.wide))
+	return count
 
 
 # The mini map and the top map on a route drive, and the panels they sit in, worked with the mouse as a

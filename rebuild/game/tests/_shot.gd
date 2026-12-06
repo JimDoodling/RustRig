@@ -91,6 +91,10 @@ func _process(_delta: float) -> bool:
 		if _main.driving != null:
 			var bodies: PackedFloat64Array = _main.driving.sim.rig_bodies()
 			print("rig at %.2f m, height %.2f, pitch %.1f deg, speed %.1f km/h" % [bodies[0], bodies[1], rad_to_deg(bodies[2]), _main.driving.sim.rig_readings()["speed"] * 3.6])
+			print("%d plants, rocks and mounds standing" % _main.driving.backdrop.standing())
+			if _args.has("plants") and _main.driving.backdrop._scatter != null:
+				print(_main.driving.backdrop._scatter.standing_by_band())
+				print("view %.1f m, x %.1f" % [_main.driving.camera.view_metres(), _main.driving.camera.centre_x()])
 		root.get_texture().get_image().save_png(_args.get("out", "/tmp/shot.png"))
 		return true
 	return false

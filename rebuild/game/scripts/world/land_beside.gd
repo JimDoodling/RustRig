@@ -57,6 +57,11 @@ func place(x: float, out: float) -> PackedFloat64Array:
 	return PackedFloat64Array([here[0] - north * out_km / (KM_PER_DEGREE * narrowing), here[1] + east * out_km / KM_PER_DEGREE, east, north])
 
 
+## The map the land is read from.
+func map() -> MapData:
+	return _map
+
+
 ## Height of the land at a place, as the driven ground has it.
 func height(lon: float, lat: float) -> float:
 	return _map.height_at(lon, lat) * _height_scale

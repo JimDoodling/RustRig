@@ -1,0 +1,151 @@
+class_name Scatter
+extends RefCounted
+## The plants, rocks and mounds standing on the land behind the drive. It keeps a ScatterBand for every
+## band of the land that anything can be seen on, and as the drive goes by has the cells coming into view
+## worked out (on other threads, so the drive never waits for them) and lets go of those left behind.
+
+const SHADER := preload("res://shaders/scatter.gdshader")
+const MAP := "res://data/maps/australia.json"
+const EVERYDAY_VIEW := 10.0   # metres of the drive the screen shows top to bottom at an everyday zoom
+const SPARE := 0.3            # cells are made this share of the view beyond each side of the screen,
+const SPARE_M := 30.0         # and this many metres more, so the widest tree is whole before it shows
+const TIDIED := -1            # in place of a task's number once the task has been waited for
+
+var field: ScatterField
+var _bands: Array[ScatterBand] = []   # by band number; null where nothing can be seen
+var _asked := {}                      # Vector2i(band, cell) -> the task working it out
+var _finished: Array = []             # [band, cell, rows] from the other threads
+var _lock := Mutex.new()
+var _from := PackedInt32Array()       # by band number: the cells wanted now run from this
+var _to := PackedInt32Array()         # to this
+var _x := 0.0                         # where along the route the last look was from
+var _begun := false
+
+
+## Make ready for the land beside a route. `strips` are the backdrop's distances, nearest first.
+## False if the plants could not be read: then nothing is drawn.
+## `readings` and `shapes` are the backdrop's own pictures of how the land lies, so the plants stand on it.
+func setup(land: LandBeside, strips: PackedFloat64Array, screen: Vector2, eye_per_view: float, light: LandLight, readings: Texture2D, shapes: Texture2D) -> bool:
+	var flora := Flora.shared(land.map(), MAP)
+	if flora == null:
+		return false
+	field = ScatterField.new(land, flora, strips, screen.y * eye_per_view, EVERYDAY_VIEW * eye_per_view)
+	var square := _unit_square()
+	_bands.resize(strips.size())
+	_from.resize(strips.size())
+	_to.resize(strips.size())
+	for number in range(1, strips.size()):
+		if not field.band_shows(number):
+			continue
+		var look := ShaderMaterial.new()
+		look.shader = SHADER
+		look.set_shader_parameter("sheet_t", flora.art.sheets[0])
+		look.set_shader_parameter("sheet_w", flora.art.sheets[1])
+		look.set_shader_parameter("sheet_m", flora.art.sheets[2])
+		look.set_shader_parameter("sheet_s", flora.art.sheets[3])
+		look.set_shader_parameter("pictures", flora.art.numbers)
+		look.set_shader_parameter("land", readings)
+		look.set_shader_parameter("shapes", shapes)
+		look.set_shader_parameter("haze", Vector3(light.haze.r, light.haze.g, light.haze.b))
+		look.set_shader_parameter("haze_per_m", 1.0 / land.out_at(light.haze_km))
+		look.set_shader_parameter("wind", field.wind)
+		_bands[number] = ScatterBand.new(field.widths[number], look, square)
+	return true
+
+
+## The band that lies between strip `number` and the strip nearer than it, or null.
+func band(number: int) -> ScatterBand:
+	return _bands[number] if number < _bands.size() else null
+
+
+## How far the driven ground's shapes can wander: as the backdrop's strips are told.
+func let_shapes_wander(per_metre: float) -> void:
+	for strip_band in _bands:
+		if strip_band != null:
+			(strip_band.material as ShaderMaterial).set_shader_parameter("wander", per_metre)
+
+
+## Call every frame: the middle of the screen is at x along the route, the screen shows `half` metres of
+## the drive either side of it, and the eye stands `eye` metres back.
+func look_from(x: float, half: float, eye: float) -> void:
+	_x = x
+	for number in _bands.size():
+		var strip_band := _bands[number]
+		if strip_band == null:
+			continue
+		var reach := half * (eye + field.outs[number]) / eye * (1.0 + SPARE) + SPARE_M
+		var from := floori((x - reach) / strip_band.wide)
+		var to := floori((x + reach) / strip_band.wide)
+		_from[number] = from - 1   # a cell just out of reach is kept a while: the drive may turn back
+		_to[number] = to + 1
+		strip_band.keep(from - 1, to + 1)
+		for index in range(from, to + 1):
+			var key := Vector2i(number, index)
+			if not strip_band.has(index) and not _asked.has(key):
+				_asked[key] = WorkerThreadPool.add_task(_work_out.bind(number, index), false, "Plants beside the route")
+	if not _begun:
+		_begun = true
+		finish()   # the first look has everything standing
+		return
+	_take_finished()
+
+
+## Wait for every cell asked for and take it. Call before letting go of this, too.
+func finish() -> void:
+	for key: Vector2i in _asked:
+		WorkerThreadPool.wait_for_task_completion(_asked[key])
+		_asked[key] = TIDIED
+	_take_finished()
+
+
+## How many things are standing, in all the cells held.
+func standing() -> int:
+	var count := 0
+	for strip_band in _bands:
+		if strip_band != null:
+			count += strip_band.standing()
+	return count
+
+
+## How many are standing on each band, by band number.
+func standing_by_band() -> PackedInt32Array:
+	var counts := PackedInt32Array()
+	for strip_band in _bands:
+		counts.append(0 if strip_band == null else strip_band.standing())
+	return counts
+
+
+# On another thread.
+func _work_out(number: int, index: int) -> void:
+	var rows := field.cell(number, index)
+	_lock.lock()
+	_finished.append([number, index, rows])
+	_lock.unlock()
+
+
+func _take_finished() -> void:
+	_lock.lock()
+	var finished := _finished
+	_finished = []
+	_lock.unlock()
+	for cell: Array in finished:
+		var key := Vector2i(cell[0], cell[1])
+		if _asked[key] != TIDIED:
+			WorkerThreadPool.wait_for_task_completion(_asked[key])   # it is done: this only tidies it away
+		_asked.erase(key)
+		var strip_band := _bands[cell[0]]
+		if not strip_band.has(cell[1]) and cell[1] >= _from[cell[0]] and cell[1] <= _to[cell[0]]:
+			strip_band.take(cell[1], cell[2])
+	for strip_band in _bands:
+		if strip_band != null:
+			strip_band.place(_x)
+
+
+static func _unit_square() -> Mesh:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)])
+	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 2, 1, 3])
+	var square := ArrayMesh.new()
+	square.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return square

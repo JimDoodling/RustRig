@@ -5,10 +5,14 @@
   australia_surfaces.png  what the ground is: one grey value per surface (see surfaces.NAMES)
   australia_picture.jpg   the map the player sees
   australia_land.jpg      the colour of the land with no light on it, for drawing what lies beside a route
+  australia_country.png   for what grows where: red the ecoregion (a place in the list in australia.json),
+                          green the creek lines, blue how near the coast is
+  australia_cover.jpg     the share of the ground under trees (red), shrubs (green) and grass (blue)
+  australia_cover2.jpg    the share under crops (red), swamp or mangrove (green) and bare (blue)
   australia.json          the grid, how to read the maps, named places and the data's credits
 
 Usage: python3 build_australia_maps.py --work <scratch folder for downloads> --out ../game/data/maps
-Needs numpy, scipy, pillow and rasterio. Downloads about 100 MB the first time."""
+Needs numpy, scipy, pillow, rasterio, pyshp and numba. Downloads about 250 MB the first time."""
 import argparse
 import json
 import os
@@ -16,6 +20,7 @@ import os
 import numpy as np
 from PIL import Image
 
+import country
 import heights
 import landcover
 import picture
@@ -33,6 +38,7 @@ CREDITS = [
     "Land cover: (c) ESA WorldCover project 2021, contains modified Copernicus Sentinel data, CC BY 4.0.",
     "Sand: ASTER Geoscience Map of Australia, silica index, CSIRO and Geoscience Australia, CC BY.",
     "Place names: Natural Earth, public domain.",
+    "Ecoregions: Ecoregions 2017 (Dinerstein et al.), (c) Resolve, CC BY 4.0.",
 ]
 
 
@@ -54,6 +60,16 @@ def main():
     land = picture.land(cover, surface, LAND_SHRINK)
 
     metres = np.where(surface == surfaces.SEA, 0.0, metres)  # the sea is level, and is not somewhere to drive
+    sea = country.is_sea(surface, LAND_SHRINK)
+    regions, region_names = country.ecoregions(sea.shape, ~sea, args.work)
+    ns, ew = Grid(grid.width // LAND_SHRINK).pixel_metres()
+    creeks = country.creek_lines(country.shrink(metres, LAND_SHRINK), sea, ns * ew / 1e6)
+    shore = country.coast(sea, ns / 1000.0)
+    shares = {kind: country.shrink(cover[kind], LAND_SHRINK) for kind in ("tree", "shrub", "grass", "crop", "wetland", "bare")}
+    as_bytes = lambda *kinds: np.clip(np.rint(np.dstack([shares[kind] for kind in kinds]) * 255.0), 0, 255).astype(np.uint8)
+    Image.fromarray(np.dstack([regions, creeks, shore])).save(os.path.join(args.out, "australia_country.png"), compress_level=9)
+    Image.fromarray(as_bytes("tree", "shrub", "grass")).save(os.path.join(args.out, "australia_cover.jpg"), quality=90, subsampling=0)
+    Image.fromarray(as_bytes("crop", "wetland", "bare")).save(os.path.join(args.out, "australia_cover2.jpg"), quality=90, subsampling=0)
     Image.fromarray(heights.encode(metres)).save(os.path.join(args.out, "australia_heights.png"), compress_level=9)
     Image.fromarray(surface).save(os.path.join(args.out, "australia_surfaces.png"), compress_level=9)
     Image.fromarray(image).save(os.path.join(args.out, "australia_picture.jpg"), quality=88, subsampling=0)
@@ -71,6 +87,14 @@ def main():
         "surfaces": {"file": "australia_surfaces.png", "values": surfaces.NAMES},
         "picture": "australia_picture.jpg",
         "land": {"file": "australia_land.jpg", "width": land.shape[1], "height": land.shape[0]},
+        "country": {
+            "about": "On the land map's grid. australia_country.png: red is the ecoregion (a place in `ecoregions`; "
+                     "0 is the sea), green the creek lines (0 none, 255 the biggest rivers), blue how near the sea is "
+                     "(255 at the shore, 0 by coast_km inland). cover: the share of the ground under trees, shrubs and "
+                     "grass; cover2: under crops, swamp or mangrove, and bare. 255 is all of it.",
+            "file": "australia_country.png", "cover": "australia_cover.jpg", "cover2": "australia_cover2.jpg",
+            "coast_km": country.COAST_KM, "ecoregions": region_names,
+        },
         "credits": CREDITS,
         "places": places.load(args.work),
     }
