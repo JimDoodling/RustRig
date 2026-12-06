@@ -1,0 +1,152 @@
+class_name BackdropSlice
+extends MeshInstance2D
+## The land at one distance to the left of the route: a strip from its skyline down, read off the map as
+## the drive goes by. Its own units are game metres: x along the route from its first reading, y down from
+## the sea's level, so the backdrop only has to move and scale it. The readings also go to the backdrop's
+## shared picture, where the strip behind this one looks them up.
+
+const SHADER := preload("res://shaders/backdrop.gdshader")
+const SPARE := 8           # readings kept past each end of what is asked for, so most frames read nothing
+const SLOPE_OVER := 0.25   # the slope away from the eye is measured over this share of a map pixel
+
+var out := 0.0       # game metres to the left of the route
+var spacing := 1.0   # game metres between readings
+var lowest := 0.0    # the skyline's lowest point among the readings held
+var _land: LandBeside
+var _light: LandLight
+var _most := 0       # readings a row of the shared picture has room for
+var _lost := 0.0     # share of the land's colour gone to the haze at this distance
+var _drop := 0.0     # how far the curve of the earth has dropped the land at this distance
+var _depth := 0.0    # how far below its skyline the strip's mesh goes (the shader then sets its real lower edge)
+var _first := 0      # the first reading held is at x = _first * spacing
+var _heights := PackedFloat32Array()  # as seen
+var _back := PackedFloat32Array()     # rise per metre going away from the eye
+var _ground := PackedColorArray()     # the land's own colour
+var _heading := PackedVector2Array()  # the way the route runs past each reading (east, north)
+var _lit := PackedColorArray()        # the colour each reading shows
+
+
+func _init(land: LandBeside, light: LandLight, out_m: float, spacing_m: float, depth_m: float, most: int, look: Texture2D) -> void:
+	_land = land
+	_light = light
+	out = out_m
+	spacing = spacing_m
+	_depth = depth_m
+	_most = most
+	_lost = light.hazed(land.real_km(out))
+	_drop = land.drop(out)
+	var shader_material := ShaderMaterial.new()
+	shader_material.shader = SHADER
+	shader_material.set_shader_parameter("land", look)
+	shader_material.set_shader_parameter("haze_per_m", 1.0 / land.out_at(light.haze_km))
+	material = shader_material
+	mesh = ArrayMesh.new()
+
+
+## Where the first reading held is, along the route.
+func start_x() -> float:
+	return _first * spacing
+
+
+## Hold readings from x0 to x1 along the route at least. Reads the map only where it has not been read.
+## True if the readings changed.
+func hold(x0: float, x1: float) -> bool:
+	var from := floori(x0 / spacing)
+	var to := ceili(x1 / spacing)
+	if from >= _first and to < _first + _heights.size():
+		return false
+	var spare := clampi((_most - (to - from + 1)) / 2, 0, SPARE)
+	from -= spare
+	to = mini(to + spare, from + _most - 1)
+	var count := to - from + 1
+	var heights := PackedFloat32Array()
+	var back := PackedFloat32Array()
+	var ground := PackedColorArray()
+	var heading := PackedVector2Array()
+	heights.resize(count)
+	back.resize(count)
+	ground.resize(count)
+	heading.resize(count)
+	var step := _land.grain * SLOPE_OVER
+	for k in count:
+		var had := from + k - _first
+		if had >= 0 and had < _heights.size():
+			heights[k] = _heights[had]
+			back[k] = _back[had]
+			ground[k] = _ground[had]
+			heading[k] = _heading[had]
+			continue
+		var x := (from + k) * spacing
+		var at := _land.place(x, out)
+		var beyond := _land.place(x, out + step)
+		var height := _land.height(at[0], at[1])
+		heights[k] = height - _drop
+		back[k] = (_land.height(beyond[0], beyond[1]) - height) / step
+		ground[k] = _land.colour(at[0], at[1])
+		heading[k] = Vector2(at[2], at[3])
+	_first = from
+	_heights = heights
+	_back = back
+	_ground = ground
+	_heading = heading
+	_build()
+	return true
+
+
+## Put the readings in a row of the shared picture's numbers, starting at `at`: height, then colour.
+func write_row(numbers: PackedFloat32Array, at: int) -> void:
+	for k in _heights.size():
+		var colour := _lit[k]
+		numbers[at] = _heights[k]
+		numbers[at + 1] = colour.r
+		numbers[at + 2] = colour.g
+		numbers[at + 3] = colour.b
+		at += 4
+
+
+## Tell the shader where things stand this frame: see shaders/backdrop.gdshader.
+func show_from(strip: Vector4, nearer: Vector4, eye: Vector4) -> void:
+	var shader_material: ShaderMaterial = material
+	shader_material.set_shader_parameter("strip", strip)
+	shader_material.set_shader_parameter("nearer", nearer)
+	shader_material.set_shader_parameter("eye", eye)
+
+
+func _build() -> void:
+	var count := _heights.size()
+	var vertices := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	vertices.resize(count * 2)
+	uvs.resize(count * 2)
+	indices.resize((count - 1) * 6)
+	_lit.resize(count)
+	lowest = INF
+	for k in count:
+		lowest = minf(lowest, _heights[k])
+	for k in count:
+		var before := maxi(k - 1, 0)
+		var after := mini(k + 1, count - 1)
+		var along := (_heights[after] - _heights[before]) / ((after - before) * spacing)
+		_lit[k] = _light.lit(_ground[k], along, _back[k], _heading[k], _lost)
+		vertices[k * 2] = Vector2(k * spacing, -_heights[k])
+		vertices[k * 2 + 1] = Vector2(k * spacing, _depth - lowest)
+		uvs[k * 2] = Vector2(_heights[k], 0.0)
+		uvs[k * 2 + 1] = Vector2(_heights[k], 1.0)
+	for k in count - 1:
+		var corner := k * 2
+		var at := k * 6
+		indices[at] = corner
+		indices[at + 1] = corner + 2
+		indices[at + 2] = corner + 1
+		indices[at + 3] = corner + 1
+		indices[at + 4] = corner + 2
+		indices[at + 5] = corner + 3
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var strip: ArrayMesh = mesh
+	strip.clear_surfaces()
+	strip.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

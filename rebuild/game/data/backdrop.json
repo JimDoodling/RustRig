@@ -1,0 +1,13 @@
+{
+	"format": 1,
+	"about": "How the land beside a route is drawn behind the drive. The eye looks level and square across the route, to the left of the way the rig is going, and sees the map's real heights (squeezed and scaled exactly as the driven ground is) at a row of distances from just behind the drive out to the farthest, each drawn as a strip from its skyline down, far ones first. view_angle_deg is how much the eye takes in from the top of the screen to the bottom. skyline_points is how many height readings cross the screen on a distant strip. The air hides distant land: haze_km is the real distance at which about two thirds of its colour has gone to the haze colour, which is also the sky's colour at the horizon. The earth's curve hides low land beyond a few kilometres. The sun stands still: bearing clockwise from north, height above the horizon; shade is how bright ground is with no sun on it, where level ground in the sun is 1.",
+	"view_angle_deg": 45,
+	"nearest_m": 4,
+	"farthest_km": 120,
+	"distances": 48,
+	"skyline_points": 240,
+	"haze_km": 45,
+	"haze": "dbd1bd",
+	"sun": { "bearing_deg": 325, "height_deg": 40 },
+	"shade": 0.45
+}

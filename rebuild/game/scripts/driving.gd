@@ -19,6 +19,8 @@ var _has_engine := false
 var _progress_in := 0.0
 var _arrived := false
 
+@onready var sky: ColorRect = $Sky/Fill
+@onready var backdrop: Backdrop = $Land/Backdrop
 @onready var ground_view: GroundView = $World/GroundView
 @onready var water_view: WaterView = $World/WaterView
 @onready var rig_view: RigView = $World/RigView
@@ -55,6 +57,11 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	rig_view.setup(rig, space)
 	roost.setup(sim, space, soils)
 	camera.setup(space)
+	var land := ground.beside()
+	if land != null:
+		backdrop.setup(land)
+		sky.material.set_shader_parameter("horizon", backdrop.haze)
+		sky.material.set_shader_parameter("horizon_at", 0.5)  # the backdrop's eye looks level
 	driver.has_transfer_case = driveline.has_transfer_case()
 	if _has_engine:
 		var engine: Dictionary = driveline.engine["def"]["engine"]
@@ -92,6 +99,7 @@ func _process(delta: float) -> void:
 	space.follow(bodies[0], bodies[1])
 	rig_view.show_bodies(bodies)
 	camera.track(bodies[0], bodies[1], readings["speed"], delta)
+	backdrop.look_from(camera.centre_x(), camera.centre_y(), camera.view_metres())
 	roost.add_throws(sim.take_throws())
 	var under := PackedStringArray()
 	for station: Dictionary in readings["stations"]:

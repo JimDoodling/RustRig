@@ -147,7 +147,7 @@ func _build() -> void:
 	column.add_theme_constant_override("separation", 8)
 	side.add_child(column)
 	column.add_child(PanelKit.text(Label.new(), "Where to?", 24, INK))
-	column.add_child(PanelKit.text(Label.new(), "Click the map to lay the route. Right-click takes the last point back.\nDrag to move the map, roll the wheel to zoom.", 14, DIM))
+	column.add_child(PanelKit.text(Label.new(), "Click the map to lay the route. Right-click takes the last point back.\nDrag to move the map, roll the wheel to zoom.\nOn the drive you look out to the side with the ticks.", 14, DIM))
 	column.add_child(PanelKit.text(_numbers, "", 17, INK))
 	column.add_child(PanelKit.text(_notice, "", 16, AMBER))
 	column.add_child(PanelKit.text(_pointer, "\n", 14, DIM))

@@ -41,11 +41,13 @@ func _process(_delta: float) -> bool:
 		_check(_main.driving != null and not _main.map_layer.visible, "Drive leaves the map for the drive")
 		_set_off_from = _main.driving.position_x()
 		_check(absf(_set_off_from - 100.0 * _main.rules.game_m_per_real_km) < 0.01, "the drive starts where the trip had got to")
+		_check(_main.driving.backdrop.get_child_count() > 20, "the land beside the route is laid out behind the drive (%d strips)" % _main.driving.backdrop.get_child_count())
 		Input.action_press("go", 0.6)
 	if _frames == 400:
 		Input.action_release("go")
 		var x: float = _main.driving.position_x()
 		_check(x > _set_off_from + 5.0, "the rig drives along the route (%.0f m in %d frames)" % [x - _set_off_from, _frames])
+		_check(_land_meets_ground(_main.driving, x) < 0.3, "behind the rig the nearest land stands level with the ground it is driving on (%.2f m off)" % _land_meets_ground(_main.driving, x))
 		# the ground under the rig is retuned from the tuning panel: it is laid again and the rig set down on it
 		var driving: Driving = _main.driving
 		var under: int = driving.sim.rig_readings()["stations"][0]["soil"]
@@ -64,6 +66,7 @@ func _process(_delta: float) -> bool:
 		_check(_main.planner._drive.text == "Carry on", "the map offers to carry on")
 		_main.drive_track()
 		_check(_main.driving.ground is Track, "the proving ground still opens")
+		_check(_main.driving.backdrop.get_child_count() == 0, "and has no land behind it, being nowhere on the map")
 	if _frames == 430:
 		_main.back_to_map()
 		_check(Trip.load_saved(SAVE).at_km > 100.0, "a spin on the test track leaves the trip alone")
@@ -90,6 +93,16 @@ func _process(_delta: float) -> bool:
 		quit(1 if _failed > 0 else 0)
 		return true
 	return false
+
+
+# How far the skyline of the nearest strip of land behind the drive is from the route's own smooth height at x.
+func _land_meets_ground(driving: Driving, x: float) -> float:
+	var nearest: BackdropSlice = driving.backdrop._slices[0]
+	var reading := roundi((x - nearest.start_x()) / nearest.spacing)
+	if reading < 0 or reading >= nearest._heights.size():
+		return INF
+	var route: RouteGround = driving.ground
+	return absf(nearest._heights[reading] - route._smooth(reading * nearest.spacing + nearest.start_x()))
 
 
 # The most the physics' ground differs from what its source says now, over the 10 m ahead of the rig.

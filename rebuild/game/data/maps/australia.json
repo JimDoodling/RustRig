@@ -1,6 +1,6 @@
 {
 	"format": 1,
-	"about": "The Australia maps. All three share one grid in plain longitude and latitude: pixel (i, j) has its centre at west + (i + 0.5) * (east - west) / width, north - (j + 0.5) * (north - south) / height. Built by rebuild/mapmaker/build_australia_maps.py; do not edit by hand.",
+	"about": "The Australia maps. They share one grid in plain longitude and latitude: pixel (i, j) has its centre at west + (i + 0.5) * (east - west) / width, north - (j + 0.5) * (north - south) / height. The land map covers the same ground with fewer, larger pixels. Built by rebuild/mapmaker/build_australia_maps.py; do not edit by hand.",
 	"west": 112.0,
 	"east": 154.0,
 	"north": -10.0,
@@ -24,6 +24,11 @@
 		]
 	},
 	"picture": "australia_picture.jpg",
+	"land": {
+		"file": "australia_land.jpg",
+		"width": 4096,
+		"height": 3316
+	},
 	"credits": [
 		"Heights: Terrain Tiles (Mapzen/Tilezen on AWS), from SRTM (NASA/USGS), Geoscience Australia and others.",
 		"Land cover: (c) ESA WorldCover project 2021, contains modified Copernicus Sentinel data, CC BY 4.0.",

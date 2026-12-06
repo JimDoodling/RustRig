@@ -77,6 +77,10 @@ func progress(x: float) -> String:
 	return "%d of %d km    %d m above the sea    %s" % [roundi(km), roundi(_length_km), roundi(_map.height_at(place[0], place[1])), place_name(x)]
 
 
+func beside() -> LandBeside:
+	return LandBeside.new(route, _map, _rules)
+
+
 ## Real kilometres along the route at x.
 func km_at(x: float) -> float:
 	return clampf(x / _rules.game_m_per_real_km, 0.0, _length_km)

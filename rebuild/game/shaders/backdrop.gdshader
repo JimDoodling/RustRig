@@ -1,0 +1,81 @@
+// One strip of the land beside the route: from its skyline down to where the next strip nearer the eye takes
+// over. For every pixel it works out where on the real ground the eye is looking (between this strip's
+// skyline and the nearer one's), so colour runs smoothly from strip to strip and the ground's own grain lies
+// flat on the land and shrinks toward the horizon.
+// `land` holds every strip's readings: a row for each strip, a pixel for each reading.
+//   R: height as seen (m)   G, B, A: its colour, lit and hazed
+// A vertex's UV is (height of the skyline above it, 1 on the strip's lower edge).
+shader_type canvas_item;
+render_mode unshaded;
+
+const float GRAIN_REPEAT = 4096.0;   // metres along the route before the grain comes round again
+const float GRAIN_DEPTH = 0.22;      // how much lighter and darker the grain makes the land, at most
+
+uniform sampler2D land : filter_nearest, repeat_disable;
+uniform vec4 strip;    // x: metres from the eye   y: metres between readings   z: the eye's x from the first reading   w: its row
+uniform vec4 nearer;   // the same for the next strip nearer the eye; w < 0 for the nearest, whose "nearer strip" is the drive itself
+uniform vec4 eye;      // x: its height (m)   y: metres it stands back from the drive   z: its x in the grain   w: the strip's lower edge (m, y down)
+uniform float haze_per_m = 0.0001;
+
+varying vec2 at;         // where this pixel is in the strip's own metres (y down)
+varying float skyline;   // height of the strip's skyline above it
+
+float hash(vec2 p) {
+	p = fract(p * vec2(0.1031, 0.1030));
+	p += dot(p, p.yx + 33.33);
+	return fract((p.x + p.y) * p.x);
+}
+
+// Smooth lumps one cell across; along the route they come round again after `cells`.
+float lumps(vec2 p, float cells) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float x0 = mod(i.x, cells), x1 = mod(i.x + 1.0, cells);
+	return mix(mix(hash(vec2(x0, i.y)), hash(vec2(x1, i.y)), f.x), mix(hash(vec2(x0, i.y + 1.0)), hash(vec2(x1, i.y + 1.0)), f.x), f.y);
+}
+
+// A strip's reading at a place along it (in readings from its first), run straight between two readings.
+vec4 reading(float place, int row) {
+	int width = textureSize(land, 0).x;
+	float whole = floor(place);
+	int i = clamp(int(whole), 0, width - 2);
+	return mix(texelFetch(land, ivec2(i, row), 0), texelFetch(land, ivec2(i + 1, row), 0), clamp(place - whole, 0.0, 1.0));
+}
+
+void vertex() {
+	skyline = UV.x;
+	if (UV.y > 0.5) {
+		VERTEX.y = eye.w;
+	}
+	at = VERTEX;
+}
+
+void fragment() {
+	float down = (eye.x + at.y) / strip.x;   // how steeply the eye looks down at this pixel,
+	float aside = (at.x - strip.z) / strip.x; // and how far to the side
+	vec4 here = reading(at.x / strip.y, int(strip.w));
+	vec4 there = here;
+	float there_height = skyline;
+	if (nearer.w >= 0.0) {
+		there = reading((nearer.z + aside * nearer.x) / nearer.y, int(nearer.w));
+		there_height = there.r;
+	}
+	// the ground runs straight from this skyline to the nearer one; `share` is how far along that the eye's line meets it
+	float gap = strip.x - nearer.x;
+	float over = (there_height - skyline) - down * gap;
+	float share = over < -1e-6 ? clamp(((eye.x - skyline) - down * strip.x) / over, 0.0, 1.0) : 1.0;
+	float away = strip.x - share * gap;   // metres from the eye
+	vec3 colour = mix(here.gba, there.gba, share);
+
+	vec2 ground = vec2(eye.z + aside * away, away - eye.y);   // metres along the route and out from it
+	vec2 pixel = fwidth(ground);
+	float size = 4.0;
+	float grain = 0.0;
+	for (int n = 0; n < 5; n++) {
+		float shows = 1.0 - smoothstep(0.3, 0.7, max(pixel.x, pixel.y) / size);   // a lump smaller than a pixel is not drawn
+		grain += shows * (lumps(ground / size + float(n) * 17.3, GRAIN_REPEAT / size) - 0.5);
+		size *= 4.0;
+	}
+	float clear = exp(-max(away - eye.y, 0.0) * haze_per_m);   // the haze takes the grain as it takes the land
+	COLOR = vec4(colour * (1.0 + GRAIN_DEPTH * grain * clear), 1.0);
+}

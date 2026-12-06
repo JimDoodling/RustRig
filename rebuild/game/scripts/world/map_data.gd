@@ -1,7 +1,7 @@
 class_name MapData
 extends RefCounted
-## The map of Australia as data: the real height and the surface at any longitude and latitude, the picture
-## the player sees, and the named places. The maps are built by rebuild/mapmaker and described by
+## The map of Australia as data: the real height, the surface and the colour of the land at any longitude and
+## latitude, the picture the player sees, and the named places. The maps are built by rebuild/mapmaker and described by
 ## data/maps/australia.json.
 
 const EARTH_RADIUS_KM := 6371.0088
@@ -17,6 +17,9 @@ var places: Array = []                    # { name, lon, lat, people, rank }
 var credits := PackedStringArray()
 var _heights := PackedByteArray()   # three bytes a pixel, Terrain-RGB
 var _surfaces := PackedByteArray()  # one byte a pixel
+var _land := PackedByteArray()      # three bytes a pixel, the land map's own (coarser) pixels
+var _land_width := 0
+var _land_height := 0
 var _step := 0.1
 var _offset := -10000.0
 var _picture_path := ""
@@ -45,11 +48,14 @@ static func load_file(info_path: String) -> MapData:
 	map._picture_path = folder.path_join(info["picture"])
 	map._heights = _pixels(folder.path_join(info["heights"]["file"]), Image.FORMAT_RGB8, map.width, map.height)
 	map._surfaces = _pixels(folder.path_join(info["surfaces"]["file"]), Image.FORMAT_L8, map.width, map.height)
+	map._land_width = info["land"]["width"]
+	map._land_height = info["land"]["height"]
+	map._land = _pixels(folder.path_join(info["land"]["file"]), Image.FORMAT_RGB8, map._land_width, map._land_height)
 	return map
 
 
 func is_ready() -> bool:
-	return not _heights.is_empty() and not _surfaces.is_empty()
+	return not _heights.is_empty() and not _surfaces.is_empty() and not _land.is_empty()
 
 
 func picture() -> Texture2D:
@@ -97,6 +103,26 @@ func surface_at(lon: float, lat: float) -> int:
 	return _surfaces[j * width + i]
 
 
+## The colour of the land with no light on it: what covers it, run smoothly between the land map's pixels.
+func land_colour(lon: float, lat: float) -> Color:
+	var px := clampf((lon - west) / (east - west) * _land_width - 0.5, 0.0, _land_width - 1.001)
+	var py := clampf((north - lat) / (north - south) * _land_height - 0.5, 0.0, _land_height - 1.001)
+	var i := floori(px)
+	var j := floori(py)
+	var tx := px - i
+	var ty := py - j
+	var at := (j * _land_width + i) * 3
+	var below := at + _land_width * 3
+	var w00 := (1.0 - tx) * (1.0 - ty) / 255.0
+	var w10 := tx * (1.0 - ty) / 255.0
+	var w01 := (1.0 - tx) * ty / 255.0
+	var w11 := tx * ty / 255.0
+	return Color(
+			_land[at] * w00 + _land[at + 3] * w10 + _land[below] * w01 + _land[below + 3] * w11,
+			_land[at + 1] * w00 + _land[at + 4] * w10 + _land[below + 1] * w01 + _land[below + 4] * w11,
+			_land[at + 2] * w00 + _land[at + 5] * w10 + _land[below + 2] * w01 + _land[below + 5] * w11)
+
+
 ## The named place nearest to a point, and how far away it is: { name, km }.
 func nearest_place(lon: float, lat: float) -> Dictionary:
 	var best := {}
@@ -126,10 +152,11 @@ static func _spline(a: float, b: float, c: float, d: float, t: float) -> float:
 	return b + 0.5 * t * (c - a + t * (2.0 * a - 5.0 * b + 4.0 * c - d + t * (3.0 * (b - c) + d - a)))
 
 
-# The data maps are kept as plain PNG files (not imported as textures), so every pixel is exactly as built.
+# The data maps are kept as plain image files (not imported as textures), so every pixel is as built.
 static func _pixels(path: String, format: Image.Format, width_wanted: int, height_wanted: int) -> PackedByteArray:
 	var image := Image.new()
-	if image.load_png_from_buffer(FileAccess.get_file_as_bytes(path)) != OK:
+	var bytes := FileAccess.get_file_as_bytes(path)
+	if (image.load_jpg_from_buffer(bytes) if path.get_extension() == "jpg" else image.load_png_from_buffer(bytes)) != OK:
 		push_error("Could not read the map %s" % path)
 		return PackedByteArray()
 	if image.get_width() != width_wanted or image.get_height() != height_wanted:

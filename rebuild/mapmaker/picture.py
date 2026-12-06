@@ -1,5 +1,6 @@
 """The map the player looks at: the real ground's colour worked out from what covers it, shaded by the real
-relief, with the sea darkening as it deepens."""
+relief, with the sea darkening as it deepens. And the land map: the same ground colour with no light on it,
+for the game to light itself when it draws the land beside a route."""
 import numpy as np
 
 import surfaces
@@ -16,12 +17,14 @@ SURFACE_TINT = {  # the surface the rig will meet shows through the cover
 SALT = (226, 220, 208)
 FRESH_WATER = (84, 150, 190)
 SHALLOW_SEA, DEEP_SEA = (70, 128, 168), (22, 52, 92)
+SEA_FROM_SHORE = (52, 104, 146)  # the sea seen across its surface
 RELIEF = 9.0  # how much taller the relief is drawn than it is, so ranges read at continent scale
 
 
-def render(grid: Grid, metres: np.ndarray, cover: dict[str, np.ndarray], surface: np.ndarray) -> np.ndarray:
-    colour = np.zeros(grid.shape + (3,), np.float32)
-    weight = np.zeros(grid.shape, np.float32)
+def ground_colour(cover: dict[str, np.ndarray], surface: np.ndarray) -> np.ndarray:
+    """The colour of the land at every map pixel with no light or shade on it (float, 0..255)."""
+    colour = np.zeros(surface.shape + (3,), np.float32)
+    weight = np.zeros(surface.shape, np.float32)
     for kind, rgb in COVER_COLOURS.items():
         colour += cover[kind][..., None] * np.array(rgb, np.float32)
         weight += cover[kind]
@@ -31,6 +34,21 @@ def render(grid: Grid, metres: np.ndarray, cover: dict[str, np.ndarray], surface
         colour[here] = colour[here] * (1.0 - strength) + np.array(rgb, np.float32) * strength
     salt = (surface == surfaces.MUD) & (cover["bare"] > 0.8)
     colour[salt] = SALT
+    return colour
+
+
+def land(cover: dict[str, np.ndarray], surface: np.ndarray, shrink: int) -> np.ndarray:
+    """The land map: ground colour, fresh water and sea, `shrink` map pixels to each of its own."""
+    colour = ground_colour(cover, surface)
+    colour[surface == surfaces.WATER] = FRESH_WATER
+    colour[surface == surfaces.SEA] = SEA_FROM_SHORE
+    rows, columns = surface.shape[0] // shrink, surface.shape[1] // shrink
+    blocks = colour[:rows * shrink, :columns * shrink].reshape(rows, shrink, columns, shrink, 3)
+    return np.clip(np.rint(blocks.mean(axis=(1, 3))), 0, 255).astype(np.uint8)
+
+
+def render(grid: Grid, metres: np.ndarray, cover: dict[str, np.ndarray], surface: np.ndarray) -> np.ndarray:
+    colour = ground_colour(cover, surface)
 
     # light from the north-west, on relief drawn taller than life
     ns, ew = grid.pixel_metres()

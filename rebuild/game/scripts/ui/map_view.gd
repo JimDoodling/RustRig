@@ -12,6 +12,8 @@ const CASING := Color(0.08, 0.08, 0.1, 0.85)
 const ROUTE := Color(1.0, 0.86, 0.3)
 const BLOCKED := Color(0.95, 0.25, 0.18)
 const BEYOND := Color(0.086, 0.204, 0.361)  # past the edge of the map: the picture's deep sea
+const TICK_EVERY := 26.0          # screen pixels between the ticks on the side of the route the drive looks out to
+const TICK_LENGTH := 9.0
 const DRAG_BEFORE_MOVING := 6.0   # pixels the mouse travels before a press is a drag and not a click
 const ZOOM_STEP := 1.25
 const CLOSEST := 6.0              # screen pixels per map pixel at the closest zoom
@@ -120,8 +122,11 @@ func _draw_route() -> void:
 		points.append(_on_screen(_map.pixel_of(_route.lons[n], _route.lats[n])))
 	for leg in points.size() - 1:
 		draw_line(points[leg], points[leg + 1], CASING, 7.0, true)
+		_draw_ticks(points[leg], points[leg + 1], CASING, 5.0, 1.5)
 	for leg in points.size() - 1:
-		draw_line(points[leg], points[leg + 1], BLOCKED if _blocked_legs[leg] else ROUTE, 3.5, true)
+		var colour := BLOCKED if _blocked_legs[leg] else ROUTE
+		draw_line(points[leg], points[leg + 1], colour, 3.5, true)
+		_draw_ticks(points[leg], points[leg + 1], colour, 2.0, 0.0)
 	for n in points.size():
 		draw_circle(points[n], 8.0 if n == 0 else 6.0, CASING)
 		draw_circle(points[n], 5.5 if n == 0 else 4.0, INK if n == 0 else ROUTE)
@@ -129,6 +134,21 @@ func _draw_route() -> void:
 		var at := _on_screen(_map.pixel_of(_rig[0], _rig[1]))
 		draw_circle(at, 12.0, CASING, false, 5.0, true)
 		draw_circle(at, 12.0, INK, false, 2.5, true)
+
+
+# Ticks along one leg on the side the drive looks out to: the left of the way it is going.
+func _draw_ticks(from: Vector2, to: Vector2, colour: Color, width: float, longer: float) -> void:
+	var length := from.distance_to(to)
+	if length < TICK_EVERY:
+		return
+	var along := (to - from) / length
+	var left := Vector2(along.y, -along.x)  # on a screen, where y runs down
+	var count := floori(length / TICK_EVERY)
+	var view := Rect2(Vector2.ZERO, size).grow(TICK_LENGTH)
+	for n in count:
+		var at := from + along * (length - (count - 1) * TICK_EVERY) * 0.5 + along * n * TICK_EVERY
+		if view.has_point(at):
+			draw_line(at, at + left * (TICK_LENGTH + longer), colour, width, true)
 
 
 # A bar of a round number of kilometres, top right.

@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/driving.gd" id="1_main"]
 [ext_resource type="Shader" path="res://shaders/sky.gdshader" id="2_sky"]
@@ -14,8 +14,10 @@
 
 [ext_resource type="Script" path="res://scripts/ui/tuning_panel.gd" id="12_tuning"]
 [ext_resource type="StyleBox" path="res://scenes/panel_box.tres" id="13_box"]
+[ext_resource type="Script" path="res://scripts/view/backdrop.gd" id="14_backdrop"]
 
 [sub_resource type="ShaderMaterial" id="sky_material"]
+resource_local_to_scene = true
 shader = ExtResource("2_sky")
 
 [sub_resource type="LabelSettings" id="help_text"]
@@ -47,6 +49,12 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="Land" type="CanvasLayer" parent="."]
+layer = -5
+
+[node name="Backdrop" type="Node2D" parent="Land"]
+script = ExtResource("14_backdrop")
 
 [node name="World" type="Node2D" parent="."]
 

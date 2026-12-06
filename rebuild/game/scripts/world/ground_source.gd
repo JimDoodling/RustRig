@@ -29,6 +29,11 @@ func progress(x: float) -> String:
 	return place_name(x)
 
 
+## The land to the left of the drive, for the backdrop; null where there is none to show.
+func beside() -> LandBeside:
+	return null
+
+
 ## One physics chunk of untouched ground, in the arrays RigSim.set_ground_chunk() takes.
 func chunk_columns(chunk: int) -> Dictionary:
 	var columns := RigSim.chunk_columns()

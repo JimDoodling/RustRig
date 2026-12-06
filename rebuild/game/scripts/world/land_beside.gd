@@ -1,0 +1,93 @@
+class_name LandBeside
+extends RefCounted
+## The land to the left of a route, as the map has it. A rig driven from left to right across the screen is
+## seen from its right-hand side, so the eye looks past it to the left of the way it is going. Distances are
+## game metres, squeezed and scaled as the driven ground is, so what is seen joins what is driven.
+
+const KM_PER_DEGREE := 111.195   # of latitude, and of longitude at the equator
+const EARTH_RADIUS_KM := 7433.0  # the real 6371, as light bending in the air makes it seem (7/6 of it)
+const BEND_REACH := 2.0  # the way the route is heading is taken between points this many times the distance
+                         # out, behind and ahead: land far out swings round a bend slowly and never doubles back
+
+var grain := 0.0  # game metres across one pixel of the height map: the land has no shape finer than this
+var _route: Route
+var _map: MapData
+var _m_per_km := 150.0
+var _height_scale := 1.0
+var _length_km := 0.0
+var _start := PackedFloat64Array()  # [lon, lat, degrees of lon per km onward, degrees of lat per km onward]
+var _end := PackedFloat64Array()
+
+
+func _init(route: Route, map: MapData, rules: RouteRules) -> void:
+	_route = route
+	_map = map
+	_m_per_km = rules.game_m_per_real_km
+	_height_scale = rules.height_scale
+	_length_km = route.length_km()
+	grain = (map.north - map.south) * KM_PER_DEGREE / map.height * _m_per_km
+	var last := route.waypoints() - 1
+	_start = _onward(route.lons[0], route.lats[0], route.lons[1], route.lats[1])
+	_end = _onward(route.lons[last], route.lats[last], route.lons[last - 1], route.lats[last - 1])
+
+
+## Where x along the route and `out` to its left falls on the map, and the way the route is heading there:
+## [longitude, latitude, east, north], the last two a direction one long.
+func place(x: float, out: float) -> PackedFloat64Array:
+	var km := x / _m_per_km
+	var out_km := out / _m_per_km
+	var reach := maxf(BEND_REACH * out_km, 0.05)
+	var here := _on_line(km)
+	var behind := _on_line(km - reach)
+	var ahead := _on_line(km + reach)
+	var narrowing := cos(deg_to_rad(here[1]))  # a degree of longitude is shorter away from the equator
+	var east := (ahead[0] - behind[0]) * narrowing
+	var north := ahead[1] - behind[1]
+	var length := sqrt(east * east + north * north)
+	east /= length
+	north /= length
+	# left of (east, north) is (-north, east)
+	return PackedFloat64Array([here[0] - north * out_km / (KM_PER_DEGREE * narrowing), here[1] + east * out_km / KM_PER_DEGREE, east, north])
+
+
+## Height of the land at a place, as the driven ground has it.
+func height(lon: float, lat: float) -> float:
+	return _map.height_at(lon, lat) * _height_scale
+
+
+## Colour of the land at a place with no light on it.
+func colour(lon: float, lat: float) -> Color:
+	return _map.land_colour(lon, lat)
+
+
+## The real distance that `out` stands for, and the other way about.
+func real_km(out: float) -> float:
+	return out / _m_per_km
+
+
+func out_at(km: float) -> float:
+	return km * _m_per_km
+
+
+## How far land `out` away has dropped behind the curve of the earth.
+func drop(out: float) -> float:
+	var km := real_km(out)
+	return km * km / (2.0 * EARTH_RADIUS_KM) * 1000.0 * _height_scale
+
+
+# The route carried straight on before its start and past its end, as the driven ground is.
+func _on_line(km: float) -> PackedFloat64Array:
+	if km < 0.0:
+		return PackedFloat64Array([_start[0] - km * _start[2], _start[1] - km * _start[3]])
+	if km > _length_km:
+		return PackedFloat64Array([_end[0] + (km - _length_km) * _end[2], _end[1] + (km - _length_km) * _end[3]])
+	return _route.place_at(km)
+
+
+# A waypoint at an end of the route and how longitude and latitude change per km going away from `inner`.
+static func _onward(lon: float, lat: float, inner_lon: float, inner_lat: float) -> PackedFloat64Array:
+	var narrowing := cos(deg_to_rad(lat))
+	var east := (lon - inner_lon) * narrowing
+	var north := lat - inner_lat
+	var length := sqrt(east * east + north * north)
+	return PackedFloat64Array([lon, lat, east / length / (KM_PER_DEGREE * narrowing), north / length / KM_PER_DEGREE])
