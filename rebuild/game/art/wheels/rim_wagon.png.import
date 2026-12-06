@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://berjp5e2av10d"
-path="res://.godot/imported/wheel_mud_37.png-a870f2c367e91062ce11ec18ebfd6094.ctex"
+uid="uid://dfgqt4bkorl2r"
+path="res://.godot/imported/rim_wagon.png-fa2fc52887026fd1e4396dac4b24bf4a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/parts/wheel_mud_37.png"
-dest_files=["res://.godot/imported/wheel_mud_37.png-a870f2c367e91062ce11ec18ebfd6094.ctex"]
+source_file="res://art/wheels/rim_wagon.png"
+dest_files=["res://.godot/imported/rim_wagon.png-fa2fc52887026fd1e4396dac4b24bf4a.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

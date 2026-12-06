@@ -1,5 +1,7 @@
 {
-	"about": "Everything a rig can be built from. Masses in kg, lengths in metres unless the name says otherwise. The first tyre and the first coilover are what new wheels are hung on until others are chosen. A part with 'one_per_rig' can only be fitted if nothing else on the rig says the same word there. A sprite's pivot is the pixel that sits on the part's own position (its centre of mass). A part's 'with' lists what comes bolted to it: where ('at', from the part's own position, as drawn facing the nose) and whether it faces the other way ('mirrored') or is drawn behind it ('behind'). A 'fitted_only' part is never placed by hand.",
+	"about": "Everything a rig can be built from. Masses in kg, lengths in metres unless the name says otherwise. The first tyre, rim and coilover are what new wheels are hung on until others are chosen. A tyre's mass and inertia are the tyre alone; its rim's are worked out from the rim's kg_per_m2 (the weight of its metal for each square metre of disc and barrel) and the tyre's own rim size and width. A rim's paint is the colour it comes in ('' for bare metal). A tyre's or rim's 'look' is what rebuild/artmaker/make_wheel_art.py draws its pictures from (art/wheels); 'wheel_art' gives those pictures' sizes. New tyres' numbers are from general knowledge of such tyres, not from a maker's sheet. A part with 'one_per_rig' can only be fitted if nothing else on the rig says the same word there. A sprite's pivot is the pixel that sits on the part's own position (its centre of mass). A part's 'with' lists what comes bolted to it: where ('at', from the part's own position, as drawn facing the nose) and whether it faces the other way ('mirrored') or is drawn behind it ('behind'). A 'fitted_only' part is never placed by hand.",
+
+	"wheel_art": { "tyre_px": 512, "tyre_margin": 16, "rim_px": 256, "rim_margin": 8, "rim_lip_m": 0.018 },
 
 	"tube_stock": {
 		"dom_175_120": { "name": "1.75 in x .120 wall DOM steel tube", "outside_mm": 44.45, "wall_mm": 3.05, "density_kg_m3": 7850 }
@@ -13,8 +15,8 @@
 			"rim_radius": 0.216, "sidewall": 0.254,
 			"stiffness_kn_m": 220, "rated_load_n": 5000, "loss_factor": 0.1,
 			"lug_depth": 0.016, "lug_void": 0.45,
-			"mass": 52, "inertia_kg_m2": 6.3,
-			"sprite": { "file": "wheel_mud_37.png", "px_per_m": 204.3, "pivot": [96, 96] }
+			"mass": 35.99, "inertia_kg_m2": 5.798,
+			"look": {"lugs": 22, "side": 0.2}
 		},
 		"at_33": {
 			"name": "33x10.50 all-terrain",
@@ -23,8 +25,8 @@
 			"rim_radius": 0.19, "sidewall": 0.229,
 			"stiffness_kn_m": 210, "rated_load_n": 5000, "loss_factor": 0.08,
 			"lug_depth": 0.012, "lug_void": 0.32,
-			"mass": 36, "inertia_kg_m2": 3.5,
-			"sprite": { "file": "wheel_at_33.png", "px_per_m": 229.1, "pivot": [96, 96] }
+			"mass": 24.0, "inertia_kg_m2": 3.209,
+			"look": {"lugs": 34, "side": 0.1}
 		},
 		"sand_35": {
 			"name": "35x15.50 sand tyre",
@@ -33,8 +35,8 @@
 			"rim_radius": 0.19, "sidewall": 0.255,
 			"stiffness_kn_m": 130, "rated_load_n": 5000, "loss_factor": 0.12,
 			"lug_depth": 0.005, "lug_void": 0.2,
-			"mass": 44, "inertia_kg_m2": 4.9,
-			"sprite": { "file": "wheel_sand_35.png", "px_per_m": 215.7, "pivot": [96, 96] }
+			"mass": 28.18, "inertia_kg_m2": 4.516,
+			"look": {"lugs": 40, "side": 0.0, "bulge": 0.2, "staggered": false}
 		},
 		"bogger_44": {
 			"name": "44x18.50 bogger",
@@ -43,8 +45,107 @@
 			"rim_radius": 0.21, "sidewall": 0.349,
 			"stiffness_kn_m": 240, "rated_load_n": 8000, "loss_factor": 0.11,
 			"lug_depth": 0.03, "lug_void": 0.6,
-			"mass": 98, "inertia_kg_m2": 17.0,
-			"sprite": { "file": "wheel_bogger_44.png", "px_per_m": 229.0, "pivot": [128, 128] }
+			"mass": 77.52, "inertia_kg_m2": 16.393,
+			"look": {"lugs": 16, "side": 0.38, "sweep": 0.8, "side_short": 1.0, "side_high": 0.01, "staggered": false}
+		},
+		"street_32": {
+			"name": "32x10.50 highway",
+			"about": "Light, with a shallow tread: easy on the driveline and quick on hard ground. It takes half as long again as a mud tyre to cross the dune, and it does not get through the bog.",
+			"radius": 0.401, "width": 0.265,
+			"rim_radius": 0.216, "sidewall": 0.185,
+			"stiffness_kn_m": 240, "rated_load_n": 5000, "loss_factor": 0.07,
+			"lug_depth": 0.008, "lug_void": 0.22,
+			"mass": 17.5, "inertia_kg_m2": 2.08,
+			"look": {"lugs": 60, "side": 0.05}
+		},
+		"skinny_33": {
+			"name": "33x10 tall and narrow mud",
+			"about": "Tall and narrow: it cuts down through soft ground looking for the bottom. In deep sand there is none, and it sinks where a wide tyre floats.",
+			"radius": 0.42, "width": 0.255,
+			"rim_radius": 0.203, "sidewall": 0.217,
+			"stiffness_kn_m": 230, "rated_load_n": 5000, "loss_factor": 0.09,
+			"lug_depth": 0.015, "lug_void": 0.42,
+			"mass": 25, "inertia_kg_m2": 3.26,
+			"look": {"lugs": 26, "side": 0.16}
+		},
+		"military_37": {
+			"name": "37x12.50 military radial",
+			"about": "Thick and stiff, made to carry a load. In the dirt it does what the 37 mud tyre does, with 5 kg more on every corner.",
+			"radius": 0.47, "width": 0.318,
+			"rim_radius": 0.21, "sidewall": 0.26,
+			"stiffness_kn_m": 300, "rated_load_n": 7500, "loss_factor": 0.1,
+			"lug_depth": 0.014, "lug_void": 0.35,
+			"mass": 42, "inertia_kg_m2": 6.86,
+			"look": {"lugs": 30, "side": 0.12, "side_short": 1.0}
+		},
+		"mud_40": {
+			"name": "40x13.50 mud terrain",
+			"about": "The 37 grown three inches: more room under the axles, and every gear a twelfth taller, so it is slower up the hill.",
+			"radius": 0.508, "width": 0.343,
+			"rim_radius": 0.216, "sidewall": 0.292,
+			"stiffness_kn_m": 230, "rated_load_n": 6500, "loss_factor": 0.1,
+			"lug_depth": 0.017, "lug_void": 0.45,
+			"mass": 45, "inertia_kg_m2": 8.59,
+			"look": {"lugs": 20, "side": 0.24, "side_short": 0.45}
+		},
+		"crawler_42": {
+			"name": "42x14.50 rock crawler",
+			"about": "Big and soft in the carcass: it spreads out, and only the sand tyre is quicker over the dune. Heavy, and it gears the rig up by an eighth.",
+			"radius": 0.533, "width": 0.368,
+			"rim_radius": 0.216, "sidewall": 0.317,
+			"stiffness_kn_m": 150, "rated_load_n": 6000, "loss_factor": 0.16,
+			"lug_depth": 0.019, "lug_void": 0.5,
+			"mass": 52, "inertia_kg_m2": 10.93,
+			"look": {"lugs": 18, "side": 0.3, "side_wide": 0.8, "bulge": 0.2}
+		},
+		"tractor_50": {
+			"name": "14.9-24 tractor tyre",
+			"about": "A farm tractor's rear tyre on a 24 inch rim, 1.26 m tall with deep bars. It digs its way almost across the bog in two wheel drive. It gears the rig up by a third: the slowest up the hill.",
+			"radius": 0.63, "width": 0.378,
+			"rim_radius": 0.305, "sidewall": 0.325,
+			"stiffness_kn_m": 260, "rated_load_n": 12000, "loss_factor": 0.12,
+			"lug_depth": 0.035, "lug_void": 0.7,
+			"mass": 60, "inertia_kg_m2": 17.61,
+			"look": {"lugs": 20, "side": 0.45, "sweep": 0.6, "side_short": 1.0, "side_high": 0.012, "staggered": false}
+		}
+	},
+
+	"rims": {
+		"steel_8": {
+			"name": "Steel wheel, eight holes",
+			"about": "Pressed steel: cheap, heavy, and it bends where an alloy cracks.",
+			"kg_per_m2": 35, "paint": "24262b",
+			"look": {"metal": "steel", "deep": 0.035, "openings": [{"count": 8, "at": 0.62, "radius": 0.075}], "hub": {"radius": 0.36}, "nuts": {"count": 5, "at": 0.24}, "cap": {"radius": 0.13, "open": true}}
+		},
+		"wagon": {
+			"name": "Steel wagon wheel",
+			"about": "The old white spoker. A little heavier than the plain steel wheel.",
+			"kg_per_m2": 37, "paint": "e9e6dc",
+			"look": {"metal": "steel", "deep": 0.045, "openings": [{"count": 8, "from": 0.47, "to": 0.72, "share": 0.5, "corner": 0.45}], "hub": {"radius": 0.4}, "nuts": {"count": 5, "at": 0.27}, "cap": {"radius": 0.15}}
+		},
+		"beadlock_steel": {
+			"name": "Steel bead lock",
+			"about": "A bolted ring clamps the tyre to the rim. The heaviest wheel here by a good way.",
+			"kg_per_m2": 48, "paint": "3b3e44",
+			"look": {"metal": "steel", "deep": 0.05, "face": 0.74, "ring": {"from": 0.84, "bolts": 24}, "openings": [{"count": 5, "from": 0.4, "to": 0.68, "share": 0.6}], "hub": {"radius": 0.33}, "nuts": {"count": 5, "at": 0.22}, "cap": {"radius": 0.12}, "valve": false}
+		},
+		"slot_mag": {
+			"name": "Slotted aluminium",
+			"about": "Cast aluminium with five slots: two thirds the weight of steel.",
+			"kg_per_m2": 24, "paint": "",
+			"look": {"metal": "aluminium", "deep": 0.05, "openings": [{"count": 5, "from": 0.5, "to": 0.7, "share": 0.55, "corner": 0.5}], "hub": {"radius": 0.38}, "nuts": {"count": 5, "at": 0.25}, "cap": {"radius": 0.14}}
+		},
+		"spoke_6": {
+			"name": "Six-spoke aluminium",
+			"about": "Six thick spokes and not much else: light, and the brakes show through.",
+			"kg_per_m2": 25, "paint": "",
+			"look": {"metal": "aluminium", "deep": 0.06, "openings": [{"count": 6, "from": 0.34, "to": 0.76, "share": 0.74, "taper": 0.35, "corner": 0.3}], "hub": {"radius": 0.3}, "nuts": {"count": 6, "at": 0.2}, "cap": {"radius": 0.11}}
+		},
+		"disc": {
+			"name": "Smooth steel disc",
+			"about": "A plain dished disc with nothing to catch on.",
+			"kg_per_m2": 38, "paint": "b9bcc0",
+			"look": {"metal": "steel", "deep": 0.02, "dome": 1.6, "face": 0.86, "hub": {"radius": 0.2, "high": 0.004}, "cap": {"radius": 0.09}}
 		}
 	},
 

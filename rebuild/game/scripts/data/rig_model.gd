@@ -12,6 +12,8 @@ const SHORTEST_TUBE := 0.05   # m
 const BRACKET := 0.04         # m a mount can stand off the tube it is welded to
 const RIDE_HZ := 1.1          # how a newly fitted axle is sprung: bounces a second on its springs
 const DRIVER := "driver"      # the part that is the person in the seat
+const RIM_WIDTH_SHARE := 0.72 # a rim's barrel is this much of its tyre's width
+const RIM_GYRATION := 0.82    # a rim's weight sits this far out, as a share of its radius
 
 var catalog: PartsCatalog
 var name := "My rig"
@@ -22,7 +24,7 @@ var tube_stock := "dom_175_120"
 var nodes: Dictionary[String, Vector2] = {}
 var tubes: Array[PackedStringArray] = []  # [node, node]
 var parts: Array[Dictionary] = []         # { part: id, at: Vector2, flip: bool }, as placed by hand
-## Each station: axle, tyre, coilover (ids), final_drive, handbrake_nm (0: no handbrake on these wheels), hub, arm_pivot, shock_top (Vector2),
+## Each station: axle, tyre, rim, coilover (ids), final_drive, handbrake_nm (0: no handbrake on these wheels), hub, arm_pivot, shock_top (Vector2),
 ## shock_on_arm, ride_hz (how many times a second the rig bounces on these springs), shaft (null: not
 ## driven; or the bends of the prop shaft that drives it, a PackedVector2Array).
 var stations: Array[Dictionary] = []
@@ -89,6 +91,8 @@ func read(data: Dictionary) -> void:
 		var station := {
 			"axle": saved["axle"],
 			"tyre": saved["tyre"],
+			# a rig saved before there were rims to choose, or with one no longer made, has the first on the shelf
+			"rim": saved["rim"] if catalog.has("rims", saved.get("rim", "")) else catalog.ids("rims")[0],
 			"coilover": saved["coilover"],
 			"final_drive": saved.get("final_drive", catalog.axle(saved["axle"])["final_drive"]),
 			# a rig saved before the handbrake had a strength says only whether these wheels have one
@@ -123,7 +127,7 @@ func to_data() -> Dictionary:
 		out["parts"].append({ "part": placed["part"], "at": _pair(placed["at"]), "flip": placed["flip"] })
 	for station in stations:
 		var saved := {}
-		for key: String in ["axle", "tyre", "coilover", "final_drive", "handbrake_nm", "shock_on_arm", "ride_hz"]:
+		for key: String in ["axle", "tyre", "rim", "coilover", "final_drive", "handbrake_nm", "shock_on_arm", "ride_hz"]:
 			saved[key] = station[key]
 		for key: String in ["hub", "arm_pivot", "shock_top"]:
 			saved[key] = _pair(station[key])
@@ -151,6 +155,28 @@ func tube_kg_per_m() -> float:
 
 func tyre_of(station: int) -> Dictionary:
 	return catalog.tyre(stations[station]["tyre"])
+
+
+func rim_of(station: int) -> Dictionary:
+	return catalog.rim(stations[station]["rim"])
+
+
+## kg of one wheel at a station: its tyre and its rim. A rim's weight is its metal's for each square metre
+## of disc and barrel, on a barrel RIM_WIDTH_SHARE of the tyre's width.
+func wheel_mass(station: int) -> float:
+	return tyre_of(station)["mass"] + _rim_mass(station)
+
+
+## kg m2 of one wheel about its axle. A rim's weight sits RIM_GYRATION of the way out to its edge.
+func wheel_inertia(station: int) -> float:
+	var out: float = tyre_of(station)["rim_radius"] * RIM_GYRATION
+	return tyre_of(station)["inertia_kg_m2"] + _rim_mass(station) * out * out
+
+
+func _rim_mass(station: int) -> float:
+	var tyre := tyre_of(station)
+	var radius: float = tyre["rim_radius"]
+	return rim_of(station)["kg_per_m2"] * (PI * radius * radius + TAU * radius * RIM_WIDTH_SHARE * tyre["width"])
 
 
 func coilover_of(station: int) -> Dictionary:
@@ -364,12 +390,12 @@ func remove_part(index: int) -> void:
 		station["shaft"] = null
 
 
-## A new wheel station on the given tyre and coilover (or the first of each in the catalogue), sprung to
-## suit the weight.
-func add_station(hub: Vector2, arm_pivot: Vector2, shock_top: Vector2, tyre: String = "", coilover: String = "") -> int:
+## A new wheel station on the given tyre, rim and coilover (or the first of each in the catalogue), sprung
+## to suit the weight.
+func add_station(hub: Vector2, arm_pivot: Vector2, shock_top: Vector2, tyre: String = "", coilover: String = "", rim: String = "") -> int:
 	var axle := "solid_rear" if catalog.ids("axles").has("solid_rear") else catalog.ids("axles")[0]
 	stations.append({
-		"axle": axle, "tyre": tyre if tyre != "" else catalog.ids("tyres")[0], "coilover": coilover if coilover != "" else catalog.ids("coilovers")[0],
+		"axle": axle, "tyre": tyre if tyre != "" else catalog.ids("tyres")[0], "rim": rim if rim != "" else catalog.ids("rims")[0], "coilover": coilover if coilover != "" else catalog.ids("coilovers")[0],
 		"final_drive": catalog.axle(axle)["final_drive"], "handbrake_nm": catalog.axle(axle)["handbrake_nm"] if stations.is_empty() else 0.0,
 		"hub": hub, "arm_pivot": arm_pivot, "shock_top": shock_top, "shock_on_arm": 0.78,
 		"ride_hz": RIDE_HZ, "shaft": null,

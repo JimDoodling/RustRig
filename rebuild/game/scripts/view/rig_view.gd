@@ -10,7 +10,7 @@ var _model: RigModel
 var _space: ViewSpace
 var _frame: Node2D
 var _arms: Array[ArmArt] = []
-var _wheels: Array[Sprite2D] = []
+var _wheels: Array[Node2D] = []
 var _coilovers: Array[CoiloverView] = []
 var _shafts: Array[Dictionary] = []  # { station, path (rig frame), spans: Array[ShaftView] }
 var _driver: Node2D                  # the driver in the seat; null on a rig with no seat
@@ -65,7 +65,8 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 		add_child(coilover)
 		_coilovers.append(coilover)
 	for i in model.stations.size():
-		var wheel := PartArt.sprite(model.tyre_of(i)["sprite"], false)
+		var station := model.stations[i]
+		var wheel := PartArt.wheel(station["tyre"], model.tyre_of(i), station["rim"], model.rim_of(i)["paint"], model.catalog.wheel_art())
 		add_child(wheel)
 		_wheels.append(wheel)
 

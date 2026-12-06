@@ -1,7 +1,7 @@
 extends SceneTree
 ## Dev probe: what a choice of engine, tyres or coilovers does to the buggy. Swaps them in and drives the
 ## same five trials on the test track.
-## godot --headless --path rebuild/game -s tests/_parts_probe.gd -- [--engine=id] [--tyre=id] [--coilover=id] [--rig=path]
+## godot --headless --path rebuild/game -s tests/_parts_probe.gd -- [--engine=id] [--tyre=id] [--rim=id] [--coilover=id] [--rig=path]
 
 var _soils: SoilTable
 var _track: Track
@@ -21,6 +21,8 @@ func _init() -> void:
 			part["part"] = args["engine"]
 	for station in rig.stations:
 		station["tyre"] = args.get("tyre", station["tyre"])
+		if args.has("rim"):
+			station["rim"] = args["rim"]
 		station["coilover"] = args.get("coilover", station["coilover"])
 	var check := RigCheck.new(rig)
 	var held := check.held_copy()
@@ -32,14 +34,16 @@ func _init() -> void:
 	# 1. flat out on the flat
 	var sim := _stand(spec, -70.0)
 	var to_60 := -1.0
+	var fastest := 0.0
 	var began := sim.time()
 	while sim.time() - began < 9.0 and sim.rig_bodies()[0] < 95.0:
 		sim.set_drive(1.0, 0.0, false)
 		sim.step_fixed(6)
+		fastest = maxf(fastest, sim.rig_readings()["speed"] * 3.6)
 		if to_60 < 0.0 and sim.rig_readings()["speed"] * 3.6 >= 60.0:
 			to_60 = sim.time() - began
 	var readings := sim.rig_readings()
-	print("   flat out: 60 km/h in %s, %.0f km/h and gear %d after %.1f s (%.0f rpm)" % ["%.1f s" % to_60 if to_60 > 0.0 else "never", readings["speed"] * 3.6, readings["gear"], sim.time() - began, readings["engine_speed"] * 60.0 / TAU])
+	print("   flat out: 60 km/h in %s, fastest %.0f km/h, %.0f km/h and gear %d after %.1f s (%.0f rpm)" % ["%.1f s" % to_60 if to_60 > 0.0 else "never", fastest, readings["speed"] * 3.6, readings["gear"], sim.time() - began, readings["engine_speed"] * 60.0 / TAU])
 
 	# 2. sand at a steady third throttle, two wheel drive
 	sim = _stand(spec, 106.0)

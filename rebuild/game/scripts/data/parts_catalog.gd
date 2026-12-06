@@ -21,6 +21,15 @@ func tyre(id: String) -> Dictionary:
 	return _find("tyres", id)
 
 
+func rim(id: String) -> Dictionary:
+	return _find("rims", id)
+
+
+## How big the art maker's tyre and rim pictures are, and how much of each is margin.
+func wheel_art() -> Dictionary:
+	return _data.get("wheel_art", {})
+
+
 func coilover(id: String) -> Dictionary:
 	return _find("coilovers", id)
 
@@ -41,7 +50,7 @@ func has(shelf: String, id: String) -> bool:
 	return _data.get(shelf, {}).has(id)
 
 
-## The ids on one shelf ("tyres", "coilovers", "axles", "parts"...), in the order they are written.
+## The ids on one shelf ("tyres", "rims", "coilovers", "axles", "parts"...), in the order they are written.
 func ids(shelf: String) -> PackedStringArray:
 	return PackedStringArray(_data.get(shelf, {}).keys())
 

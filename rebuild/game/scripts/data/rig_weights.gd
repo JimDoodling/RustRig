@@ -49,7 +49,7 @@ func _init(model: RigModel, driveline: RigDriveline) -> void:
 
 ## kg at a station's hub: the wheels, the axle housing and the brakes.
 static func wheel_end(model: RigModel, station: int) -> float:
-	return model.tyre_of(station)["mass"] * WHEELS_PER_AXLE + model.axle_of(station)["hub_mass"]
+	return model.wheel_mass(station) * WHEELS_PER_AXLE + model.axle_of(station)["hub_mass"]
 
 
 ## The share of the rig's weight a station carries, 0..1.

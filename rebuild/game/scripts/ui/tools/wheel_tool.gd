@@ -20,6 +20,7 @@ var _pointer := Vector2.ZERO
 var _ride_value: Label
 var _tyre := ""             # what new wheels are hung on: the kinds last chosen or last looked at
 var _coilover := ""
+var _rim := ""
 var _handbrake_value: Label
 
 
@@ -49,7 +50,7 @@ func press(at: Vector2) -> void:
 			garage.say("The top of the coilover has to be on a tube.")
 			return
 		garage.remember()
-		selected = model.add_station(_hub, _pivot, on, _tyre, _coilover)
+		selected = model.add_station(_hub, _pivot, on, _tyre, _coilover, _rim)
 		_placing = 0
 		garage.changed()
 		garage.refresh_panel()
@@ -134,6 +135,7 @@ func fill_panel(into: VBoxContainer) -> void:
 	var why := garage.check.stations[selected]
 	_tyre = station["tyre"]
 	_coilover = station["coilover"]
+	_rim = station["rim"]
 	into.add_child(PanelKit.text(Label.new(), "%s wheels" % model.station_names()[selected], 19, PanelKit.INK))
 	if why != "":
 		into.add_child(PanelKit.text(Label.new(), "Not held on: %s." % why, 15, PanelKit.AMBER))
@@ -143,6 +145,8 @@ func fill_panel(into: VBoxContainer) -> void:
 
 	_choice(into, "Tyres", "tyres", "tyre")
 	into.add_child(PanelKit.text(Label.new(), model.tyre_of(selected).get("about", ""), 13, PanelKit.DIM))
+	_choice(into, "Rims", "rims", "rim")
+	into.add_child(PanelKit.text(Label.new(), "%s Each wheel weighs %d kg with its tyre." % [model.rim_of(selected).get("about", ""), roundi(model.wheel_mass(selected))], 13, PanelKit.DIM))
 	_choice(into, "Coilovers", "coilovers", "coilover")
 	into.add_child(PanelKit.text(Label.new(), model.coilover_of(selected).get("about", ""), 13, PanelKit.DIM))
 

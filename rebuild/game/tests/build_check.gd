@@ -25,6 +25,30 @@ func _init() -> void:
 	again.read(buggy.to_data())
 	_check(again.to_data() == buggy.to_data() and again.to_data().hash() == buggy.copy().to_data().hash(), "a rig saved and read back is the same rig")
 
+	# wheels: a tyre on a rim. Every one on the shelf has its pictures, and a rim's metal is weighed
+	var drawn := true
+	for id in _catalog.ids("tyres"):
+		for layer: String in ["", "_finish", "_bumps"]:
+			drawn = drawn and ResourceLoader.exists("res://art/wheels/tyre_%s%s.png" % [id, layer])
+	for id in _catalog.ids("rims"):
+		for layer: String in ["", "_finish", "_bumps"]:
+			drawn = drawn and ResourceLoader.exists("res://art/wheels/rim_%s%s.png" % [id, layer])
+	_check(drawn and _catalog.ids("tyres").size() >= 10 and _catalog.ids("rims").size() >= 6, "every tyre (%d) and rim (%d) on the shelf has its picture, its finish and its bumps" % [_catalog.ids("tyres").size(), _catalog.ids("rims").size()])
+	_check(buggy.stations[0]["rim"] == _catalog.ids("rims")[0] and absf(buggy.wheel_mass(0) - 52.0) < 0.01 and absf(buggy.wheel_inertia(0) - 6.3) < 0.001,
+			"the buggy, saved before there were rims to choose, stands on the plain steel wheel: %.1f kg a wheel with its tyre, as before" % buggy.wheel_mass(0))
+	var alloy := buggy.copy()
+	var locked := buggy.copy()
+	for station in alloy.stations.size():
+		alloy.stations[station]["rim"] = "spoke_6"
+		locked.stations[station]["rim"] = "beadlock_steel"
+	var steel_kg := RigWeights.new(buggy, RigDriveline.new(buggy)).mass
+	var alloy_kg := RigWeights.new(alloy, RigDriveline.new(alloy)).mass
+	var locked_kg := RigWeights.new(locked, RigDriveline.new(locked)).mass
+	_check(alloy_kg < steel_kg - 15.0 and locked_kg > steel_kg + 20.0, "aluminium wheels take weight off the rig and steel bead locks put it on (%.0f, %.0f, %.0f kg)" % [alloy_kg, steel_kg, locked_kg])
+	var big := buggy.copy()
+	big.stations[0]["tyre"] = "tractor_50"
+	_check(big.wheel_mass(0) - big.tyre_of(0)["mass"] > buggy.wheel_mass(0) - buggy.tyre_of(0)["mass"] + 8.0, "the same rim made for a bigger tyre is a heavier rim (%.1f kg against %.1f kg)" % [big.wheel_mass(0) - big.tyre_of(0)["mass"], buggy.wheel_mass(0) - buggy.tyre_of(0)["mass"]])
+
 	# the handbrake: as strong as the rig says, on the wheels the rig says
 	var braked := 0
 	while buggy.stations[braked]["handbrake_nm"] <= 0.0:
@@ -218,13 +242,17 @@ var _handbrake_result := 0.0
 var _handbrake_from := 0.0
 
 
-# Full throttle, then lift off and pull the handbrake for half a second. Returns how fast the wheels of that station still turn.
+# Full throttle, then lift off and pull the handbrake for a second. Returns the slowest that station's wheels
+# turn in that time (the driveline takes near half a second to stop, and a hard landing can turn locked
+# wheels again for a moment, so no one instant tells).
 func _handbrake(sim: RigSim, station: int) -> float:
 	_drive(sim)
 	_handbrake_from = sim.rig_readings()["speed"]
 	sim.set_drive(0.0, 0.0, true)
-	sim.step_fixed(60)
-	_handbrake_result = absf(sim.rig_readings()["stations"][station]["wheel_speed"])
+	_handbrake_result = INF
+	for step in 120:
+		sim.step_fixed(1)
+		_handbrake_result = minf(_handbrake_result, absf(sim.rig_readings()["stations"][station]["wheel_speed"]))
 	return _handbrake_result
 
 

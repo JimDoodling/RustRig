@@ -1,7 +1,9 @@
 class_name PartArt
-## Makes the picture of a part: its sprite at its real size, or a plate drawn as a bar.
+## Makes the picture of a part: its sprite at its real size, a plate drawn as a bar, or a wheel put together
+## from its tyre and its rim.
 
 const ART := "res://art/parts/"
+const WHEELS := "res://art/wheels/"
 const PLATE := Color(0.55, 0.57, 0.6)
 
 
@@ -21,6 +23,21 @@ static func of(piece: Dictionary) -> Node2D:
 		plate.default_color = PLATE
 		return plate
 	return null
+
+
+## A wheel: the tyre at its real size with the rim sized to fit it, both turning about the node's position.
+## `art` is the parts list's wheel_art (how big the pictures are); `rim_paint` is "" for bare metal.
+static func wheel(tyre_id: String, tyre: Dictionary, rim_id: String, rim_paint: String, art: Dictionary) -> Node2D:
+	var made := Node2D.new()
+	var tyre_per_m: float = (art["tyre_px"] / 2.0 - art["tyre_margin"]) / tyre["radius"]
+	var rubber := Finish.sprite(WHEELS + "tyre_" + tyre_id, "", tyre_per_m)
+	rubber.scale = Vector2.ONE * ViewSpace.PIXELS_PER_METRE / tyre_per_m
+	made.add_child(rubber)
+	var rim_per_m: float = (art["rim_px"] / 2.0 - art["rim_margin"]) / (tyre["rim_radius"] + art["rim_lip_m"])
+	var metal := Finish.sprite(WHEELS + "rim_" + rim_id, rim_paint, rim_per_m)
+	metal.scale = Vector2.ONE * ViewSpace.PIXELS_PER_METRE / rim_per_m
+	made.add_child(metal)
+	return made
 
 
 ## A sprite scaled to its real size with its pivot pixel on the node's position.

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bwjc1obgsrx86"
-path="res://.godot/imported/wheel_bogger_44.png-222376fbb0c1faa915abecae7b3a2039.ctex"
+uid="uid://cwyguo3mlpjb8"
+path="res://.godot/imported/tyre_tractor_50_bumps.png-51aa60cacb883443efe06c5ab4c59d2d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/parts/wheel_bogger_44.png"
-dest_files=["res://.godot/imported/wheel_bogger_44.png-222376fbb0c1faa915abecae7b3a2039.ctex"]
+source_file="res://art/wheels/tyre_tractor_50_bumps.png"
+dest_files=["res://.godot/imported/tyre_tractor_50_bumps.png-51aa60cacb883443efe06c5ab4c59d2d.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

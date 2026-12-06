@@ -53,8 +53,8 @@ static func _station(model: RigModel, index: int, weights: RigWeights) -> Dictio
 			"loss_factor": tyre["loss_factor"],
 			"lug_depth": tyre["lug_depth"],
 			"lug_void": tyre["lug_void"],
-			"mass": tyre["mass"],
-			"inertia": tyre["inertia_kg_m2"],
+			"mass": model.wheel_mass(index),
+			"inertia": model.wheel_inertia(index),
 		},
 		"coilover": SpringFit.coilover(model, index, weights),
 	}
