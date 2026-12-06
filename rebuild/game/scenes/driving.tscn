@@ -1,4 +1,4 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=25 format=3]
 
 [ext_resource type="Script" path="res://scripts/driving.gd" id="1_main"]
 [ext_resource type="Shader" path="res://shaders/sky.gdshader" id="2_sky"]
@@ -18,6 +18,8 @@
 [ext_resource type="Script" path="res://scripts/ui/floating_panel.gd" id="15_floating"]
 [ext_resource type="Script" path="res://scripts/ui/mini_map.gd" id="16_mini_map"]
 [ext_resource type="Script" path="res://scripts/ui/top_map.gd" id="17_top_map"]
+[ext_resource type="Script" path="res://scripts/foot/on_foot.gd" id="18_on_foot"]
+[ext_resource type="Script" path="res://scripts/view/walker_view.gd" id="19_walker"]
 
 [sub_resource type="ShaderMaterial" id="sky_material"]
 resource_local_to_scene = true
@@ -32,6 +34,12 @@ line_spacing = 5.0
 font_size = 20
 font_color = Color(0.98, 0.96, 0.9, 1)
 outline_size = 6
+outline_color = Color(0.1, 0.1, 0.12, 0.85)
+
+[sub_resource type="LabelSettings" id="prompt_text"]
+font_size = 24
+font_color = Color(0.98, 0.96, 0.9, 1)
+outline_size = 8
 outline_color = Color(0.1, 0.1, 0.12, 0.85)
 
 [sub_resource type="LabelSettings" id="mono_text"]
@@ -73,6 +81,12 @@ script = ExtResource("5_ground")
 [node name="Roost" type="MultiMeshInstance2D" parent="World"]
 script = ExtResource("6_roost")
 
+[node name="OnFoot" type="Node2D" parent="World"]
+script = ExtResource("18_on_foot")
+
+[node name="Person" type="Sprite2D" parent="World/OnFoot"]
+script = ExtResource("19_walker")
+
 [node name="Camera" type="Camera2D" parent="World"]
 script = ExtResource("7_camera")
 
@@ -110,6 +124,21 @@ grow_horizontal = 2
 mouse_filter = 2
 horizontal_alignment = 1
 label_settings = SubResource("progress_text")
+
+[node name="Prompt" type="Label" parent="Hud"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -90.0
+offset_right = 300.0
+offset_bottom = -50.0
+grow_horizontal = 2
+grow_vertical = 0
+horizontal_alignment = 1
+label_settings = SubResource("prompt_text")
 
 [node name="Telemetry" type="PanelContainer" parent="Hud"]
 offset_left = 20.0
@@ -174,6 +203,8 @@ Space: handbrake
 L: low range (when stopped)
 F: four wheel drive on and off
 Backspace: put the rig back on its wheels
+E: get out and walk (when stopped), get back in
+On foot: A, D walk.  Shift: jog.  W or Space: jump
 Mouse wheel: zoom
 T: surface tuning
 N: mini map.  B: top map (the ground ahead)

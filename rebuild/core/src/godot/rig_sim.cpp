@@ -307,6 +307,10 @@ void RigSim::set_four_wheel_drive(bool on) {
 	sim_->rig.controls.drive.four_wheel_drive = on;
 }
 
+void RigSim::set_ignition(bool on) {
+	sim_->rig.controls.drive.ignition = on;
+}
+
 // Where everything is: frame x, y, angle, then for each wheel station
 //   arm x, y, angle,  wheel x, y, angle,  coilover bottom eye x, y,  coilover top eye x, y
 PackedFloat64Array RigSim::rig_bodies() const {
@@ -422,6 +426,7 @@ void RigSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_selector", "selector"), &RigSim::set_selector);
 	ClassDB::bind_method(D_METHOD("set_low_range", "low"), &RigSim::set_low_range);
 	ClassDB::bind_method(D_METHOD("set_four_wheel_drive", "on"), &RigSim::set_four_wheel_drive);
+	ClassDB::bind_method(D_METHOD("set_ignition", "on"), &RigSim::set_ignition);
 	ClassDB::bind_method(D_METHOD("rig_bodies"), &RigSim::rig_bodies);
 	ClassDB::bind_method(D_METHOD("rig_readings"), &RigSim::rig_readings);
 	ClassDB::bind_method(D_METHOD("step", "delta"), &RigSim::step);

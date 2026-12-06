@@ -1,12 +1,15 @@
 class_name Driving
 extends Node
-## The drive: one rig on one stretch of ground. Builds the physics world and each frame passes the physics'
-## results to the things that show them. No game rules live here.
+## The drive: one rig on one stretch of ground, and its driver, who can get out and walk. Builds the physics
+## world and each frame passes the physics' results to the things that show them. No game rules live here.
 
 signal map_requested
 
 const PROGRESS_EVERY := 0.25  # seconds between updates of the line at the top
 const LAND_TUNING := "land_tuning.json"  # kept beside the soil tuning file
+const DOOR_SPEED := 0.5       # m/s: the rig must be going slower than this to get out
+const DOOR_REACH := 2.0       # metres from the seat within which the person can get in
+const FOOT_VIEW := 7.0        # metres of world top to bottom when the person steps out
 
 var sim := RigSim.new()
 var soils: SoilTable
@@ -22,6 +25,9 @@ var _arrived := false
 var _on_a_map := false  # true once show_on_map has given the mini map a route
 var _panels: PanelPlaces
 var land_starts: HSlider  # the tuning panel's slider for where the land behind begins; null with no land to show
+var _seat := Vector2.ZERO   # where the driver sits, in the rig's frame
+var _drive_view := 0.0      # the view the player had before stepping out, to go back to
+var front: FrontGround      # the ground a person on foot stands on
 
 @onready var sky: ColorRect = $Sky/Fill
 @onready var backdrop: Backdrop = $Land/Backdrop
@@ -29,11 +35,13 @@ var land_starts: HSlider  # the tuning panel's slider for where the land behind 
 @onready var water_view: WaterView = $World/WaterView
 @onready var rig_view: RigView = $World/RigView
 @onready var roost: Roost = $World/Roost
+@onready var on_foot: OnFoot = $World/OnFoot
 @onready var camera: ChaseCamera = $World/Camera
 @onready var driver: DriverInput = $Driver
 @onready var engine_audio: EngineAudio = $EngineAudio
 @onready var dash: Dash = $Hud/Dash
 @onready var progress: Label = $Hud/Progress
+@onready var prompt: Label = $Hud/Prompt
 @onready var telemetry: Telemetry = $Hud/Telemetry
 @onready var help: Control = $Hud/Help
 @onready var tuning: TuningPanel = $Hud/Tuning
@@ -63,6 +71,9 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	ground_view.setup(sim, space, stream, soils)
 	water_view.setup(space, ground.water)
 	rig_view.setup(rig, space)
+	_seat = rig.seat()
+	front = FrontGround.new(sim, ground)
+	on_foot.setup(front, space)
 	roost.setup(sim, space, soils)
 	camera.setup(space)
 	var land := ground.beside()
@@ -109,12 +120,69 @@ func position_x() -> float:
 	return sim.rig_bodies()[0]
 
 
+## Where the driver's seat is in the world: [x, y].
+func seat_place() -> Vector2:
+	var bodies := sim.rig_bodies()
+	return Vector2(bodies[0], bodies[1]) + _seat.rotated(bodies[2])
+
+
+## The driver gets out and stands on the ground beside the seat. The rig is left parked, engine off.
+## False if the rig is still moving.
+func step_out() -> bool:
+	if on_foot.out or absf(sim.rig_readings()["speed"]) > DOOR_SPEED:
+		return false
+	on_foot.step_out(seat_place().x)
+	rig_view.seat_driver(false)
+	sim.set_ignition(false)
+	dash.visible = false
+	_drive_view = camera.view_height
+	camera.glide_to(FOOT_VIEW)
+	return true
+
+
+## The person climbs back into the seat and starts the engine. False if they are not beside the rig.
+func get_in() -> bool:
+	if not on_foot.out or not _beside_the_seat():
+		return false
+	on_foot.get_in()
+	rig_view.seat_driver(true)
+	sim.set_ignition(true)
+	if _has_engine:
+		engine_audio.crank()
+	dash.visible = true
+	prompt.text = ""
+	camera.glide_to(_drive_view)
+	return true
+
+
+func _beside_the_seat() -> bool:
+	var seat := seat_place()
+	return absf(on_foot.walker.x - seat.x) <= DOOR_REACH and absf(on_foot.walker.y - seat.y) <= DOOR_REACH + Walker.HEIGHT
+
+
 func _physics_process(delta: float) -> void:
 	if ground == null:
 		return
-	driver.drive(sim, sim.rig_readings()["speed"], delta)
+	if FootInput.door():
+		if on_foot.out:
+			get_in()
+		elif not step_out():
+			dash.flash("Stop to get out")
+	if on_foot.out:
+		driver.park(sim)
+		on_foot.walk(delta)
+	else:
+		driver.drive(sim, sim.rig_readings()["speed"], delta)
 	sim.step(delta)
-	stream.update(position_x())
+	stream.update(_focus().x, 1, position_x())
+
+
+# Where the player is: the person when they are out on foot, otherwise the rig.
+func _focus() -> Vector2:
+	if on_foot.out:
+		return Vector2(on_foot.walker.x, on_foot.walker.y)
+	var bodies := sim.rig_bodies()
+	return Vector2(bodies[0], bodies[1])
 
 
 func _process(delta: float) -> void:
@@ -122,9 +190,12 @@ func _process(delta: float) -> void:
 		return
 	var bodies := sim.rig_bodies()
 	var readings := sim.rig_readings()
-	space.follow(bodies[0], bodies[1])
+	var focus := _focus()
+	space.follow(focus.x, focus.y)
 	rig_view.show_bodies(bodies)
-	camera.track(bodies[0], bodies[1], readings["speed"], delta)
+	camera.track(focus.x, focus.y, on_foot.walker.speed if on_foot.out else readings["speed"], delta)
+	if on_foot.out:
+		prompt.text = "E: get in" if _beside_the_seat() else ""
 	backdrop.look_from(camera.centre_x(), camera.centre_y(), camera.view_metres())
 	roost.add_throws(sim.take_throws())
 	var under := PackedStringArray()
@@ -134,9 +205,9 @@ func _process(delta: float) -> void:
 	if not under.is_empty() and readings["stations"][0]["load"] > 50.0:
 		tuning.rig_is_on(readings["stations"][0]["soil"])
 	telemetry.show_readings(readings, bodies, _station_names, ground.place_name(bodies[0]), delta)
-	top_map.follow(bodies[0], bodies[1], delta)
+	top_map.follow(focus.x, focus.y, delta)
 	if _on_a_map and mini_map_panel.visible:
-		mini_map.follow(ground.on_map(bodies[0]))
+		mini_map.follow(ground.on_map(focus.x))
 	if _has_engine:
 		engine_audio.update(readings["engine_speed"] * 60.0 / TAU, driver.throttle, delta)
 	_progress_in -= delta
@@ -189,3 +260,5 @@ func place_rig_at(x: float) -> void:
 	sim.place_rig(_spec, x)
 	driver.reversing = false
 	camera.snap()
+	if on_foot.out:
+		on_foot.step_out(seat_place().x)   # the person goes where the rig goes

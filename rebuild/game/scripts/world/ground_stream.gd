@@ -8,6 +8,7 @@ signal chunk_dropped(chunk: int)
 
 const LOAD_REACH := 16   # chunks either side of the focus that are kept ready
 const DROP_REACH := 40   # chunks further than this are let go (their ruts go with them)
+const KEEP_REACH := 3    # chunks either side of a place that must keep its ground whatever the focus
 
 var _sim: RigSim
 var _source: GroundSource
@@ -35,11 +36,13 @@ func loaded_chunks() -> Array[int]:
 	return _loaded.keys()
 
 
-## Call with the rig's position. Loads at most `budget` new chunks per call so a frame never stalls.
-func update(focus_x: float, budget: int = 1) -> void:
+## Call with where the player is looking from. Loads at most `budget` new chunks per call so a frame never
+## stalls. The ground around keep_x (the rig, when the player has walked away from it) is never let go.
+func update(focus_x: float, budget: int = 1, keep_x: float = NAN) -> void:
 	var centre := chunk_at(focus_x)
+	var kept := centre if is_nan(keep_x) else chunk_at(keep_x)
 	for chunk: int in _loaded.keys():
-		if absi(chunk - centre) > DROP_REACH:
+		if absi(chunk - centre) > DROP_REACH and absi(chunk - kept) > KEEP_REACH:
 			_sim.drop_ground_chunk(chunk)
 			_loaded.erase(chunk)
 			chunk_dropped.emit(chunk)
@@ -54,6 +57,13 @@ func update(focus_x: float, budget: int = 1) -> void:
 			budget -= 1
 			if budget <= 0:
 				return
+	if kept != centre:
+		for chunk in range(kept - KEEP_REACH, kept + KEEP_REACH + 1):
+			if not _loaded.has(chunk):
+				var columns := _source.chunk_columns(chunk)
+				_sim.set_ground_chunk(chunk, columns["tops"], columns["materials"], columns["thicknesses"])
+				_loaded[chunk] = true
+				chunk_loaded.emit(chunk)
 
 
 ## Lay every loaded chunk again from the source, as it is now. Ruts and holes are gone with the old ground.

@@ -26,10 +26,16 @@ func setup(idle_rpm: float, redline_rpm: float) -> void:
 	_starter.stream = load("res://audio/engine_start.ogg")
 	_starter.volume_db = -8.0
 	add_child(_starter)
-	_starter.play()
+	crank()
 	for player: AudioStreamPlayer in [_idle, _free, _pull]:
 		add_child(player)
 		player.play()
+
+
+## The starter turns the engine over: play it, and let the running sound come up behind it.
+func crank() -> void:
+	_starter.play()
+	_running_for = 0.0
 
 
 func update(rpm: float, throttle: float, delta: float) -> void:
@@ -38,7 +44,8 @@ func update(rpm: float, throttle: float, delta: float) -> void:
 	var revs := clampf((rpm - _idle_rpm) / (_redline_rpm - _idle_rpm), 0.0, 1.0)
 	var note := clampf((rpm - RECORDED_IDLE_RPM) / (RECORDED_TOP_RPM - RECORDED_IDLE_RPM), 0.0, 1.3)
 	var up := smoothstep(0.04, 0.3, revs)
-	var master := clampf(_running_for / FADE_IN, 0.0, 1.0) * 0.6
+	var turning := smoothstep(0.1, 0.6, rpm / _idle_rpm)  # an engine running down to a stop goes quiet
+	var master := clampf(_running_for / FADE_IN, 0.0, 1.0) * 0.6 * turning
 	_mix(_idle, master * (1.0 - up), clampf(rpm / RECORDED_IDLE_RPM, 0.85, 1.5))
 	_mix(_free, master * up * (1.0 - 0.7 * _load), lerpf(0.75, 2.1, note))
 	_mix(_pull, master * maxf(up, 0.35) * _load, lerpf(0.7, 2.0, note))

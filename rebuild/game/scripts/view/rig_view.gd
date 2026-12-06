@@ -13,6 +13,7 @@ var _arms: Array[ArmArt] = []
 var _wheels: Array[Sprite2D] = []
 var _coilovers: Array[CoiloverView] = []
 var _shafts: Array[Dictionary] = []  # { station, path (rig frame), spans: Array[ShaftView] }
+var _driver: Node2D                  # the driver in the seat; null on a rig with no seat
 
 
 ## Build the picture of a rig. Call again after the rig has changed.
@@ -24,6 +25,7 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 	_wheels.clear()
 	_coilovers.clear()
 	_shafts.clear()
+	_driver = null
 	_model = model
 	_space = space
 
@@ -45,6 +47,8 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 		var picture := PartArt.of(piece)
 		if picture != null:
 			_frame.add_child(picture)
+			if piece["id"] == RigModel.DRIVER:
+				_driver = picture
 	var near := FrameArt.new()
 	near.setup(model, model.paint)
 	_frame.add_child(near)
@@ -64,6 +68,12 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 		var wheel := PartArt.sprite(model.tyre_of(i)["sprite"], false)
 		add_child(wheel)
 		_wheels.append(wheel)
+
+
+## Show the driver in the seat, or the seat empty while they are out on foot.
+func seat_driver(seated: bool) -> void:
+	if _driver != null:
+		_driver.visible = seated
 
 
 ## bodies: what RigSim.rig_bodies() returns (or RigPhysics.design_pose()).

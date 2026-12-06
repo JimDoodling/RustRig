@@ -4,6 +4,7 @@ extends SceneTree
 ## xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-driver opengl3 --path rebuild/game -s tests/_shot.gd -- --out=/tmp/shot.png
 ##   [--route=lon,lat,lon,lat,...] [--drive] [--km=120] [--look=lon,lat,zoom]      the map, or a drive along a route from km
 ##   [--at=120] [--go=0.6] [--seconds=3] [--view=10] [--low] [--numbers] [--tuning] [--nohelp] [--shape=bumps,spacing,humps] [--mouse=x,y]      the drive
+##   [--foot=3] [--walk]      the driver gets out and stands this many metres along from the seat; --walk: still walking
 
 var _args := {}
 var _main: Node
@@ -65,7 +66,13 @@ func _process(_delta: float) -> bool:
 		event.position = root.get_final_transform().basis_xform(Vector2(float(at[0]), float(at[1])))
 		event.global_position = event.position
 		Input.parse_input_event(event)
-	if _frames > 30 and _args.has("go"):
+	if _frames == _target + 30 and _args.has("foot") and _main.driving != null and _main.driving.step_out():
+		var person: Walker = _main.driving.on_foot.walker
+		person.stand_at(_main.driving.front, person.x + float(_args["foot"]))
+		_target += 150  # time for the view to move in
+		if _args.has("walk"):
+			Input.action_press("foot_right")
+	if _frames > 30 and _args.has("go") and not _args.has("foot"):
 		Input.action_press("go", float(_args["go"]))
 	if _frames > 30 and _args.has("back"):
 		Input.action_press("back", float(_args["back"]))

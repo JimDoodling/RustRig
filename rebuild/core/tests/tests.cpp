@@ -222,6 +222,37 @@ static void test_converter_stall() {
 	CHECK(torques[0] == 0.0 || std::fabs(torques[0]) < 1.0, "torque in neutral %.2f", torques[0]);
 }
 
+static void test_ignition_off_and_on() {
+	const RigSpec r = fixtures::buggy();
+	Driveline d;
+	d.set_spec(r.driveline);
+	DriveControls c;   // neutral, foot off
+	std::vector<double> wheels(2, 0.0), torques;
+	c.ignition = false;
+	double stopped_after = -1.0;
+	for (int k = 0; k < 480 * 10; k++) {
+		d.step(c, wheels, kStep / kSubsteps, torques);
+		if (stopped_after < 0.0 && d.engine.speed == 0.0) stopped_after = k * kStep / kSubsteps;
+	}
+	NOTE("switched off at idle, the engine stops in %.2f s", stopped_after);
+	CHECK(stopped_after > 0.2 && stopped_after < 3.0, "runs down in %.2f s", stopped_after);
+	// a foot on the throttle does nothing with the ignition off
+	c.throttle = 1.0;
+	for (int k = 0; k < 480; k++) d.step(c, wheels, kStep / kSubsteps, torques);
+	CHECK(d.engine.speed == 0.0, "turning at %.1f rad/s with the ignition off", d.engine.speed);
+	// switched on, the starter turns it, it fires and settles at its idle
+	c.throttle = 0.0;
+	c.ignition = true;
+	double fired_after = -1.0;
+	for (int k = 0; k < 480 * 5; k++) {
+		d.step(c, wheels, kStep / kSubsteps, torques);
+		if (fired_after < 0.0 && d.engine.speed > 0.8 * r.driveline.engine.idle) fired_after = k * kStep / kSubsteps;
+	}
+	NOTE("switched on, it is running after %.2f s", fired_after);
+	CHECK(fired_after > 0.3 && fired_after < 1.5, "starts in %.2f s", fired_after);
+	CHECK(std::fabs(d.engine.speed - r.driveline.engine.idle) < 4.0, "idle after a start %.1f rad/s", d.engine.speed);
+}
+
 // ---------------------------------------------------------------- whole rig
 static void make_world(Sim &s, uint8_t soil, double slope = 0.0, int lo = -8, int hi = 40) {
 	s.ground.set_materials(fixtures::soils());
@@ -429,6 +460,7 @@ int main(int argc, char **argv) {
 		{ "tyre stiffness on rock matches its spec", test_tyre_stiffness_on_rock },
 		{ "tyre sinks in sand, and no further on a second pass", test_tyre_sinks_in_sand_and_less_the_second_time },
 		{ "torque converter stall and idle", test_converter_stall },
+		{ "ignition off stops the engine, on starts it again", test_ignition_off_and_on },
 		{ "rig settles and carries its weight", test_rig_settles_and_carries_its_weight },
 		{ "rig holds on a slope with the brakes on", test_rig_holds_on_a_slope_with_the_handbrake },
 		{ "no drive, no motion", test_no_drive_no_motion },

@@ -41,6 +41,7 @@ public:
 	void set_selector(int selector);
 	void set_low_range(bool low);
 	void set_four_wheel_drive(bool on);
+	void set_ignition(bool on);
 	godot::PackedFloat64Array rig_bodies() const;
 	godot::Dictionary rig_readings() const;
 

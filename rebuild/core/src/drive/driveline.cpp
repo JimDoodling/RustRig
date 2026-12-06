@@ -55,7 +55,7 @@ void Driveline::step(const DriveControls &controls, const std::vector<double> &w
 	turbine_speed = engaged ? std::max(0.0, output_speed * ratio) : engine.speed;
 	ConverterTorques conv;
 	if (engaged) conv = converter_torques(spec_.converter, engine.speed, turbine_speed);
-	engine.step(controls.throttle, conv.pump, dt);
+	engine.step(controls.throttle, conv.pump, dt, controls.ignition);
 
 	// shafts: each driven axle hangs off the output shaft through its gears and a shaft that winds up
 	double load = 0.0;

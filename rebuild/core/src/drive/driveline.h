@@ -50,6 +50,7 @@ struct DrivelineSpec {
 
 struct DriveControls {
 	double throttle = 0.0; // 0..1
+	bool ignition = true;  // off: the engine gets no fuel and runs down
 	Selector selector = Selector::Neutral;
 	bool low_range = false;
 	bool four_wheel_drive = true;

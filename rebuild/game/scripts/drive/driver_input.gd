@@ -116,6 +116,17 @@ func drive(sim: RigSim, speed: float, delta: float) -> void:
 	sim.set_four_wheel_drive(four_wheel_drive)
 
 
+## Nobody is in the seat: feet off, the gearbox in park and the handbrake on.
+func park(sim: RigSim) -> void:
+	throttle = 0.0
+	brake = 1.0
+	handbrake = true
+	reversing = false
+	_still_for = 0.0
+	sim.set_drive(0.0, 1.0, true)
+	sim.set_selector(RigSim.SELECT_NEUTRAL)
+
+
 func _select(choice: int, text: String) -> void:
 	forward_selector = choice
 	reversing = false

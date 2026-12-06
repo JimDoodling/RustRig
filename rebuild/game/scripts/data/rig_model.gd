@@ -11,6 +11,7 @@ const FORMAT := 1
 const SHORTEST_TUBE := 0.05   # m
 const BRACKET := 0.04         # m a mount can stand off the tube it is welded to
 const RIDE_HZ := 1.1          # how a newly fitted axle is sprung: bounces a second on its springs
+const DRIVER := "driver"      # the part that is the person in the seat
 
 var catalog: PartsCatalog
 var name := "My rig"
@@ -169,6 +170,14 @@ func fitted() -> Array[Dictionary]:
 	for i in parts.size():
 		_fit(out, parts[i]["part"], parts[i]["at"], parts[i]["flip"], i, two_driven)
 	return out
+
+
+## Where the driver sits, in the rig's frame. The middle of the frame on a rig with no seat.
+func seat() -> Vector2:
+	for piece in fitted():
+		if piece["id"] == DRIVER:
+			return piece["at"]
+	return Vector2.ZERO
 
 
 ## A part and what comes bolted to it, as fitted() would list them if it were placed at a spot.
