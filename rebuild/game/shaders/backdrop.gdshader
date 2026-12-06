@@ -1,11 +1,13 @@
 // One strip of the land beside the route: from its skyline down to where the next strip nearer the eye takes
 // over. For every pixel it works out where on the real ground the eye is looking (between this strip's
 // skyline and the nearer one's), so colour runs smoothly from strip to strip and the ground's own grain lies
-// flat on the land and shrinks toward the horizon.
+// flat on the land and shrinks toward the horizon. Seen at a low angle, ground is squashed top to bottom, and
+// round lumps would show as streaks; so each grain is drawn as long, going away from the eye, as it takes to
+// look about as tall as it is wide.
 // `land` holds every strip's readings: a row for each strip, a pixel for each reading.
 //   R: height as seen (m), the map's smooth land   G, B, A: its colour, lit and hazed
 // `shapes` is the driven ground's own humps, ledges and dips along the route (m above or below the smooth
-// ground, one pixel per reading). The land beside the drive lies the same way, less and less with distance,
+// ground, one pixel per reading), without its bumps: the grain stands for those. The land beside the drive lies the same way, less and less with distance,
 // and not in straight rows: going out from the drive a hump or a ledge wanders along the route and in
 // places dies away, as a real ridge does.
 // A vertex's UV is (height of the strip's smooth skyline above it, 1 on the strip's lower edge); the mesh
@@ -20,7 +22,9 @@ const int GRAINS = 7;
 const int SLOPE_OVER = 4;            // the driven shapes' slope is taken over this many readings each way
 const float WANDER_SIZE = 16.0;      // metres across one swing of a ridge's wandering; a quarter-size wobble rides on it
 const float FADE_SIZE = 8.0;         // metres across a patch where the shapes die away
-const float FADE_BY = 12.0;          // metres out from the drive by which those patches are whole
+const float DRIFT_BY = 16.0;         // metres out from the drive by which the wandering and the patches are whole,
+                                     // so the land right behind the drive still lies as the drive does
+const float LONGEST_GRAIN = 6.0;     // a grain can be up to 4 to this power times as long as it is wide
 
 uniform sampler2D land : filter_nearest, repeat_disable;
 uniform sampler2D shapes : filter_nearest, repeat_disable;
@@ -29,7 +33,8 @@ uniform vec4 nearer;   // the same for the next strip nearer the eye; w < 0 for 
 uniform vec4 eye;      // x: its height (m)   y: metres it stands back from the drive   z: its x in the grain   w: the strip's lower edge (m, y down)
 uniform vec4 lie;      // x: the first shape reading's x from the eye   y: metres between them   z: share of the shapes this strip has   w: and the nearer one
 uniform float wander = 0.5;      // metres a shape can wander along the route for each metre out from the drive
-uniform float sun_along = 0.0;   // how much brighter ground gets per unit of fall along the route
+uniform float sun_along = 0.0;   // how much brighter ground gets per unit of fall along the route, while the fall is gentle
+uniform float shade = 0.45;      // how bright ground is with no sun on it, where level ground in the sun is 1
 uniform float haze_per_m = 0.0001;
 
 varying vec2 at;         // where this pixel is in the strip's own metres (y down)
@@ -65,7 +70,23 @@ vec2 drift(float x, float off) {
 	float swing = (lumps(p / WANDER_SIZE + 5.3, GRAIN_REPEAT / WANDER_SIZE) - 0.5) * 2.0
 			+ (lumps(p * 4.0 / WANDER_SIZE + 31.7, GRAIN_REPEAT * 4.0 / WANDER_SIZE) - 0.5) * 0.5;
 	float patch = smoothstep(0.2, 0.7, lumps(p / FADE_SIZE + 71.1, GRAIN_REPEAT / FADE_SIZE));
-	return vec2(wander * off * swing, mix(1.0, patch, smoothstep(0.0, FADE_BY, off)));
+	float whole = smoothstep(0.0, DRIFT_BY, off);
+	return vec2(wander * off * swing * whole, mix(1.0, patch, whole));
+}
+
+// How bright ground that rises `slope` along the route is, where level ground is 1: as LandLight.lit has it.
+float lit(float slope) {
+	return shade + max((1.0 - shade) - slope * sun_along, 0.0) / sqrt(1.0 + slope * slope);
+}
+
+// One size of grain at a place on the ground (metres along the route, metres out), each lump `size` wide and
+// `size` times 4 to the power `longer` long.
+float grain_of(vec2 ground, float size, float longer, float n) {
+	float level = floor(longer);
+	vec2 near = vec2(size, size * pow(4.0, level));
+	float short_ones = lumps(ground / near + n * 17.3 + level * 7.1, GRAIN_REPEAT / size);
+	float long_ones = lumps(ground / vec2(near.x, near.y * 4.0) + n * 17.3 + (level + 1.0) * 7.1, GRAIN_REPEAT / size);
+	return mix(short_ones, long_ones, smoothstep(0.0, 1.0, longer - level)) - 0.5;
 }
 
 // The driven ground's shape so far to the side of the eye and `off` metres out from the drive:
@@ -117,15 +138,17 @@ void fragment() {
 	float away = strip.x - share * gap;   // metres from the eye
 	vec3 colour = mix(here.gba, there.gba, share);
 	// a hump's face toward the sun is brighter, its far face darker
-	colour *= clamp(1.0 - mix(shaped.y, there_shaped.y, share) * sun_along, 0.55, 1.35);
+	colour *= lit(mix(shaped.y, there_shaped.y, share));
 
 	vec2 ground = vec2(eye.z + aside * away, away - eye.y);   // metres along the route and out from it
 	vec2 pixel = fwidth(ground);
+	// how many times more ground a pixel covers going away than going along, as a power of 4
+	float longer = clamp(log2(max(pixel.y, 1e-6) / max(pixel.x, 1e-6)) * 0.5, 0.0, LONGEST_GRAIN);
 	float size = FINEST_GRAIN;
 	float grain = 0.0;
 	for (int n = 0; n < GRAINS; n++) {
-		float shows = 1.0 - smoothstep(0.3, 0.7, max(pixel.x, pixel.y) / size);   // a lump smaller than a pixel is not drawn
-		grain += shows * (lumps(ground / size + float(n) * 17.3, GRAIN_REPEAT / size) - 0.5);
+		float shows = 1.0 - smoothstep(0.3, 0.7, max(pixel.x, pixel.y * pow(4.0, -longer)) / size);   // a lump smaller than a pixel is not drawn
+		grain += shows * grain_of(ground, size, longer, float(n));
 		size *= 4.0;
 	}
 	float clear = exp(-max(away - eye.y, 0.0) * haze_per_m);   // the haze takes the grain as it takes the land

@@ -69,8 +69,9 @@ func reset(soil: int) -> void:
 
 
 ## Small shapes of the ground at x where this soil is on top, from the shapes its track or route lays down.
-func shaped(soil: int, detail: TerrainDetail, x: float) -> float:
-	return detail.height(x, value(soil, BUMPS), value(soil, BUMP_SPACING), value(soil, HUMPS))
+## Without its bumps, only the humps are left: the shapes long enough to carry on into the land beside.
+func shaped(soil: int, detail: TerrainDetail, x: float, with_bumps: bool = true) -> float:
+	return detail.height(x, value(soil, BUMPS) if with_bumps else 0.0, value(soil, BUMP_SPACING), value(soil, HUMPS))
 
 
 ## Lay a tuning file's values over the book. A missing file is not an error: there is just no tuning.

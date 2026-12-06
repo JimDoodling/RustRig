@@ -204,6 +204,14 @@ func _the_land_beside_a_route() -> void:
 	for step in 4000:
 		tallest = maxf(tallest, absf(ground.shape(step * 37.3)))
 	_check(tallest > 0.3 and tallest <= _rules.tallest_shape(), "the ground's humps and dips stay within what the rules say they can reach (%.2f m of %.2f m)" % [tallest, _rules.tallest_shape()])
+	var bumpiest := 0.0   # the steepest the ground gets over 10 cm, with its bumps and without
+	var smoothest := 0.0
+	for step in 4000:
+		var along := 5000.0 + step * 0.1
+		bumpiest = maxf(bumpiest, absf(ground.shape(along + 0.1) - ground.shape(along)))
+		smoothest = maxf(smoothest, absf(ground.shape(along + 0.1, false) - ground.shape(along, false)))
+	_check(smoothest < bumpiest and absf(east.shape(5000.0) - _ground([[132.6, -23.95], [134.6, -23.95]]).shape(5000.0, false)) < 1e-9,
+			"the land beside takes the ground's humps without its bumps (steepest %.0f mm in 10 cm, against %.0f mm with them)" % [smoothest * 1000.0, bumpiest * 1000.0])
 
 	# round a sharp left turn, land far out on the inside of the bend must never be gone over twice
 	var bend := _ground([[133.0, -25.0], [134.0, -25.0], [134.0, -24.0]]).beside()

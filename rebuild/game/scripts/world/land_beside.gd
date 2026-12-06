@@ -67,9 +67,10 @@ func colour(lon: float, lat: float) -> Color:
 	return _map.land_colour(lon, lat)
 
 
-## The driven ground's small shapes at x: how far it stands above or below the map's smooth height.
+## The driven ground's humps, ledges and dips at x: how far they put it above or below the map's smooth
+## height. Its bumps are left out: a bump is a lump a stride or two across, not a ridge running off into the land.
 func shape(x: float) -> float:
-	return _ground.shape(x)
+	return _ground.shape(x, false)
 
 
 ## The furthest those shapes can reach above or below, as the ground is tuned now.

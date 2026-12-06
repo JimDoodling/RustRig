@@ -43,6 +43,7 @@ func _init(land: LandBeside, light: LandLight, out_m: float, spacing_m: float, d
 	shader_material.set_shader_parameter("land", look)
 	shader_material.set_shader_parameter("shapes", lie)
 	shader_material.set_shader_parameter("haze_per_m", 1.0 / land.out_at(light.haze_km))
+	shader_material.set_shader_parameter("shade", light.shade)
 	material = shader_material
 	mesh = ArrayMesh.new()
 
