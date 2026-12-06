@@ -34,6 +34,8 @@ var _tuning_path := ""
 var _soil_buttons: Array[Button] = []
 var _rows: Array[Dictionary] = []  # { spec, box, slider, value }
 var _status := Label.new()
+var _column := VBoxContainer.new()
+var _buttons := HBoxContainer.new()
 var _follow_box := CheckBox.new()
 var _setting_up := false
 
@@ -41,7 +43,7 @@ var _setting_up := false
 func setup(soils: SoilTable, tuning_path: String) -> void:
 	_soils = soils
 	_tuning_path = tuning_path
-	var column := VBoxContainer.new()
+	var column := _column
 	column.add_theme_constant_override("separation", 6)
 	add_child(column)
 	column.add_child(_text("Surface tuning", 20, INK))
@@ -88,7 +90,7 @@ func setup(soils: SoilTable, tuning_path: String) -> void:
 		column.add_child(box)
 		_rows.append({ "spec": spec, "box": box, "slider": slider, "value": value })
 
-	var buttons := HBoxContainer.new()
+	var buttons := _buttons
 	column.add_child(buttons)
 	var reset := Button.new()
 	reset.text = "Back to measured values"
@@ -110,6 +112,44 @@ func setup(soils: SoilTable, tuning_path: String) -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_status)
 	_pick(0, false)
+
+
+## Add a slider for something that is not a soil's, under the soil's own. spec is as a row of SLIDERS, with
+## "value" (where it stands) and "book" (where it stands as shipped). moved is called with each new value
+## while it is dragged, let_go once when it is released.
+func add_slider(spec: Dictionary, moved: Callable, let_go: Callable) -> HSlider:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	var heading := HBoxContainer.new()
+	heading.add_child(_text(spec["label"], 16, INK))
+	heading.add_child(_text("  " + spec["hint"], 13, DIM))
+	var value := _text("", 15, INK)
+	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	heading.add_child(value)
+	box.add_child(heading)
+	var slider := HSlider.new()
+	slider.min_value = spec["min"]
+	slider.max_value = spec["max"]
+	slider.step = spec["step"]
+	slider.value = spec["value"]
+	slider.focus_mode = Control.FOCUS_NONE
+	slider.custom_minimum_size = Vector2(430.0, 20.0)
+	var show := func(now: float) -> void:
+		var changed := not is_equal_approx(now, spec["book"])
+		value.text = "%s%s" % [_number(now), spec["unit"]]
+		value.add_theme_color_override("font_color", AMBER if changed else INK)
+	show.call(slider.value)
+	slider.value_changed.connect(func(now: float) -> void:
+		show.call(now)
+		moved.call(now))
+	slider.drag_ended.connect(func(changed: bool) -> void:
+		if changed:
+			let_go.call())
+	box.add_child(slider)
+	_column.add_child(box)
+	_column.move_child(box, _buttons.get_index())
+	return slider
 
 
 ## Tell the panel which soil the rear wheels are on, so it can follow along.

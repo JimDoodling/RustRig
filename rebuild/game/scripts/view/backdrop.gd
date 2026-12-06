@@ -4,7 +4,7 @@ extends Node2D
 ## drawn far to near as one eye would see them. The eye stands back from the drive far enough to take the
 ## screen in at the view angle, level with the middle of the screen, so the horizon runs across the middle.
 ## Near the drive the land lies as the driven ground does, hump for hump. How it looks is set in
-## data/backdrop.json.
+## data/backdrop.json. The player can have the land start lower than the road's edge: see start_below.
 
 const LOOK := "res://data/backdrop.json"
 const FINEST := 16.0        # readings to a map pixel on the nearest strips; the land's shape is no finer
@@ -15,7 +15,12 @@ const SHAPE_STEP := 0.1     # metres apart
 const SHAPES_SPARE := 32    # readings kept past each end of what is asked for
 const WANDER_MOST := 1.25   # as in the shader: the most its two swings can add up to
 
+const STARTS_BELOW := "starts_below_m"  # the name of the player's setting in the look and in a tuning file
+const STARTS_BELOW_MOST := 30.0          # metres
+
 var haze := Color("dbd1bd")
+var starts_below := 0.0   # metres under the road's edge that the land beside it begins
+var starts_below_shipped := 0.0
 var _land: LandBeside
 var _light: LandLight
 var _slices: Array[BackdropSlice] = []  # nearest first
@@ -29,6 +34,8 @@ var _shapes_wander := 0.0             # metres a shape can wander along the rout
 var _shapes_picture: ImageTexture
 var _shapes_reach := 0.0              # metres out to the last strip that has any of the shapes
 var _looked := Vector3.ZERO           # where look_from last looked from (x, y, metres of view); no view = not yet
+var _sunk_within := 60.0              # metres out by which land that starts lower is back at its true height
+var _rows_stale := false              # every strip's row of the shared picture must be written again
 
 
 ## Lay out the strips for the land beside a route. Without this the backdrop draws nothing.
@@ -48,14 +55,21 @@ func setup(land: LandBeside) -> void:
 	var across := screen.x / screen.y / _eye_per_view  # metres across the screen for each metre away, far off
 	var nearest: float = look["nearest_m"]
 	var farthest := land.out_at(look["farthest_km"])
+	# The first strip is the land at the drive itself: every other strip is seen against the one nearer, so
+	# the land right behind the road is worked out from the road's own height at the place the eye's line
+	# crosses it, however steep the road is.
+	var outs := PackedFloat64Array([0.0])
 	var count: int = look["distances"]
-	_numbers.resize(ROW * count * 4)
-	_picture = ImageTexture.create_from_image(_image(count))
+	for n in count:
+		outs.append(nearest * pow(farthest / nearest, float(n) / (count - 1)))
+	_numbers.resize(ROW * outs.size() * 4)
+	_picture = ImageTexture.create_from_image(_image(outs.size()))
 	_shapes.resize(SHAPES)
 	_shapes_wander = look["shapes_wander"]
+	_sunk_within = look["starts_below_within_m"]
+	starts_below_shipped = look[STARTS_BELOW]
 	_shapes_picture = ImageTexture.create_from_image(_shapes_image())
-	for n in count:
-		var out := nearest * pow(farthest / nearest, float(n) / (count - 1))
+	for out in outs:
 		var spacing := maxf(out * across / float(look["skyline_points"]), land.grain / FINEST)
 		var screenful := (ChaseCamera.MAX_VIEW + ChaseCamera.PULL_BACK_MOST) + out / _eye_per_view  # metres, top to bottom
 		var shapes := 1.0 - smoothstep(0.0, look["shapes_reach_m"], out)
@@ -64,9 +78,42 @@ func setup(land: LandBeside) -> void:
 		var slice := BackdropSlice.new(land, _light, out, spacing, screenful, ROW, _picture, _shapes_picture, shapes)
 		slice.let_shapes_wander(_shapes_wander)
 		_slices.append(slice)
-	for n in range(count - 1, -1, -1):  # far ones first, so near ones are drawn over them
+	for n in range(_slices.size() - 1, -1, -1):  # far ones first, so near ones are drawn over them
 		add_child(_slices[n])
+	start_below(starts_below_shipped)
 	relay()
+
+
+## Have the land begin this many metres under the road's edge. It comes back up to its true height going
+## out from the road, so hills still stand where they stand; only the land close behind the road is lower,
+## out of sight behind it.
+func start_below(metres: float) -> void:
+	starts_below = clampf(metres, 0.0, STARTS_BELOW_MOST)
+	for slice in _slices:
+		slice.sink(starts_below * (1.0 - smoothstep(0.0, _sunk_within, slice.out)))
+	_rows_stale = true
+	if _looked.z > 0.0:
+		look_from(_looked.x, _looked.y, _looked.z)
+
+
+## Take the player's setting from a tuning file, if there is one.
+func load_tuning(path: String) -> void:
+	if not FileAccess.file_exists(path):
+		return
+	var data: Variant = JsonFile.read(path)
+	if data is Dictionary and data.has(STARTS_BELOW):
+		start_below(data[STARTS_BELOW])
+
+
+func save_tuning(path: String) -> bool:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_error("Could not write %s" % path)
+		return false
+	file.store_string(JSON.stringify({
+		"about": "How the land behind the drive is drawn, set in the tuning panel. Laid over data/backdrop.json.",
+		STARTS_BELOW: starts_below }, "\t"))
+	return true
 
 
 ## The driven ground's shapes have been retuned: read them again.
@@ -95,13 +142,13 @@ func look_from(x: float, y: float, view_m: float) -> void:
 	var heading := _land.place(x, 0.0)
 	var sun_along := _light.along(Vector2(heading[2], heading[3]))
 	var filled := screen.y  # from here down the screen, nearer land has already covered everything
-	var nearer := Vector4(eye, 1.0, 0.0, -1.0)  # nearer than the first strip is the drive itself,
-	var nearer_shapes := 1.0                    # which has its shapes whole
+	var nearer := Vector4(eye, 1.0, 0.0, -1.0)  # the first strip is at the drive: nothing is nearer
+	var nearer_shapes := 1.0
 	var changed := false
 	for n in _slices.size():
 		var slice := _slices[n]
 		var reach := half * (eye + slice.out) / eye
-		if slice.hold(x - reach, x + reach):
+		if slice.hold(x - reach, x + reach) or _rows_stale:
 			slice.write_row(_numbers, n * ROW * 4)
 			changed = true
 		var pixels := screen.y / view_m * eye / (eye + slice.out)  # per metre at this distance
@@ -113,6 +160,7 @@ func look_from(x: float, y: float, view_m: float) -> void:
 		nearer = strip
 		nearer_shapes = slice.shapes
 		filled = minf(filled, slice.position.y - slice.lowest_shaped() * pixels + 1.0)
+	_rows_stale = false
 	if changed:
 		_picture.update(_image(_slices.size()))
 

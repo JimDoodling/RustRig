@@ -6,6 +6,7 @@ extends Node
 signal map_requested
 
 const PROGRESS_EVERY := 0.25  # seconds between updates of the line at the top
+const LAND_TUNING := "land_tuning.json"  # kept beside the soil tuning file
 
 var sim := RigSim.new()
 var soils: SoilTable
@@ -20,6 +21,7 @@ var _progress_in := 0.0
 var _arrived := false
 var _on_a_map := false  # true once show_on_map has given the mini map a route
 var _panels: PanelPlaces
+var land_starts: HSlider  # the tuning panel's slider for where the land behind begins; null with no land to show
 
 @onready var sky: ColorRect = $Sky/Fill
 @onready var backdrop: Backdrop = $Land/Backdrop
@@ -77,6 +79,12 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 		dash.setup(Dash.NO_ENGINE_DIAL, _station_names, false)
 	driver.notice.connect(dash.flash)
 	tuning.setup(soils, tuning_path)
+	if land != null:
+		var land_path := tuning_path.get_base_dir().path_join(LAND_TUNING)
+		backdrop.load_tuning(land_path)
+		land_starts = tuning.add_slider({ "label": "Land behind starts", "hint": "this far under the road's edge", "min": 0.0,
+				"max": Backdrop.STARTS_BELOW_MOST, "step": 0.25, "unit": " m lower", "value": backdrop.starts_below,
+				"book": backdrop.starts_below_shipped }, backdrop.start_below, backdrop.save_tuning.bind(land_path))
 	tuning.visible = false
 	tuning.ground_shape_changed.connect(relay_ground)
 	soils.changed.connect(_soils_changed)

@@ -13,6 +13,7 @@ var out := 0.0       # game metres to the left of the route
 var spacing := 1.0   # game metres between readings
 var lowest := 0.0    # the smooth skyline's lowest point among the readings held
 var shapes := 0.0    # share of the driven ground's small shapes the land has at this distance, 0..1
+var sunk := 0.0      # metres the strip is drawn below where the map has it: see Backdrop.start_below
 var _land: LandBeside
 var _light: LandLight
 var _most := 0       # readings a row of the shared picture has room for
@@ -98,11 +99,20 @@ func hold(x0: float, x1: float) -> bool:
 	return true
 
 
+## Draw the strip this many metres lower than the map has it.
+func sink(by: float) -> void:
+	if by == sunk:
+		return
+	sunk = by
+	if not _heights.is_empty():
+		_build()
+
+
 ## Put the readings in a row of the shared picture's numbers, starting at `at`: height, then colour.
 func write_row(numbers: PackedFloat32Array, at: int) -> void:
 	for k in _heights.size():
 		var colour := _lit[k]
-		numbers[at] = _heights[k]
+		numbers[at] = _heights[k] - sunk
 		numbers[at + 1] = colour.r
 		numbers[at + 2] = colour.g
 		numbers[at + 3] = colour.b
@@ -148,16 +158,17 @@ func _build() -> void:
 	_lit.resize(count)
 	lowest = INF
 	for k in count:
-		lowest = minf(lowest, _heights[k])
+		lowest = minf(lowest, _heights[k] - sunk)
 	for k in count:
 		var before := maxi(k - 1, 0)
 		var after := mini(k + 1, count - 1)
 		var along := (_heights[after] - _heights[before]) / ((after - before) * spacing)
 		_lit[k] = _light.lit(_ground[k], along, _back[k], _heading[k], _lost)
-		vertices[k * 2] = Vector2(k * spacing, -_heights[k] - _room)
+		var height := _heights[k] - sunk
+		vertices[k * 2] = Vector2(k * spacing, -height - _room)
 		vertices[k * 2 + 1] = Vector2(k * spacing, _depth - lowest)
-		uvs[k * 2] = Vector2(_heights[k], 0.0)
-		uvs[k * 2 + 1] = Vector2(_heights[k], 1.0)
+		uvs[k * 2] = Vector2(height, 0.0)
+		uvs[k * 2 + 1] = Vector2(height, 1.0)
 	for k in count - 1:
 		var corner := k * 2
 		var at := k * 6

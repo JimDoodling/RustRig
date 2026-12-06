@@ -30,7 +30,7 @@ const float GRAIN_WIDE = 2.0;        // and be wide; at half of either it is gon
 uniform sampler2D land : filter_nearest, repeat_disable;
 uniform sampler2D shapes : filter_nearest, repeat_disable;
 uniform vec4 strip;    // x: metres from the eye   y: metres between readings   z: the eye's x from the first reading   w: its row
-uniform vec4 nearer;   // the same for the next strip nearer the eye; w < 0 for the nearest, whose "nearer strip" is the drive itself
+uniform vec4 nearer;   // the same for the next strip nearer the eye; w < 0 for the nearest, which stands at the drive itself
 uniform vec4 eye;      // x: its height (m)   y: metres it stands back from the drive   z: its x in the grain   w: the strip's lower edge (m, y down)
 uniform vec4 lie;      // x: the first shape reading's x from the eye   y: metres between them   z: share of the shapes this strip has   w: and the nearer one
 uniform float wander = 0.5;      // metres a shape can wander along the route for each metre out from the drive

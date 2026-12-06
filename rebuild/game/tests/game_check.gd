@@ -53,10 +53,11 @@ func _process(_delta: float) -> bool:
 		Input.action_release("go")
 		var x: float = _main.driving.position_x()
 		_check(x > _set_off_from + 5.0, "the rig drives along the route (%.0f m in %d frames)" % [x - _set_off_from, _frames])
-		_check(_land_meets_ground(_main.driving, x) < 0.3, "behind the rig the nearest land stands level with the ground it is driving on (%.2f m off)" % _land_meets_ground(_main.driving, x))
+		_check(_land_meets_ground(_main.driving, x) < 0.3, "behind the rig the nearest land stands level with the ground it is driving on (%.3f m off)" % _land_meets_ground(_main.driving, x))
 		_check(_land_lies_as_ground(_main.driving, x) < 1e-4, "and has the driven ground's own humps and dips, less its bumps (%.1f mm off)" % (_land_lies_as_ground(_main.driving, x) * 1000.0))
-		# the ground under the rig is retuned from the tuning panel: it is laid again and the rig set down on it
 		var driving: Driving = _main.driving
+		_the_land_starts_lower(driving)
+		# the ground under the rig is retuned from the tuning panel: it is laid again and the rig set down on it
 		var under: int = driving.sim.rig_readings()["stations"][0]["soil"]
 		_main.soils.set_value(under, SoilTable.BUMPS, 2.5)
 		_main.soils.set_value(under, SoilTable.HUMPS, 1.5)
@@ -76,7 +77,7 @@ func _process(_delta: float) -> bool:
 		_check(_main.planner._drive.text == "Carry on", "the map offers to carry on")
 		_main.drive_track()
 		_check(_main.driving.ground is Track, "the proving ground still opens")
-		_check(_main.driving.backdrop.get_child_count() == 0, "and has no land behind it, being nowhere on the map")
+		_check(_main.driving.backdrop.get_child_count() == 0 and _main.driving.land_starts == null, "and has no land behind it, being nowhere on the map")
 		_check(_main.driving.top_map_panel.visible and not _main.driving.mini_map_panel.visible, "it has the top map, and no mini map")
 	if _frames == 430:
 		_main.back_to_map()
@@ -119,6 +120,30 @@ func _land_meets_ground(driving: Driving, x: float) -> float:
 		return INF
 	var route: RouteGround = driving.ground
 	return absf(nearest._heights[reading] - route._smooth(reading * nearest.spacing + nearest.start_x()))
+
+
+# The land behind begins at the road itself, and the tuning panel's slider starts it lower than the road.
+func _the_land_starts_lower(driving: Driving) -> void:
+	var land := driving.backdrop
+	var strips := land._slices
+	_check(strips[0].out == 0.0 and strips[1].out > 0.0, "the first strip of land stands at the road itself")
+	var far := strips[strips.size() - 1]
+	var skyline := strips[0].lowest
+	_check(driving.land_starts != null and driving.land_starts.value == 0.0 and strips[0].sunk == 0.0, "as shipped the land starts at the road's edge")
+	driving.land_starts.value = 6.0
+	_check(land.starts_below == 6.0 and strips[0].sunk == 6.0 and is_equal_approx(strips[0].lowest, skyline - 6.0),
+			"the slider starts the land 6 m under the road's edge")
+	_check(strips[1].sunk < 6.0 and strips[1].sunk > 5.0 and far.sunk == 0.0, "it comes back up going out, and far land stands where it stands (%.2f m lower at %.0f m out)" % [strips[1].sunk, strips[1].out])
+	var row := land._numbers[0]
+	_check(is_equal_approx(row, strips[0]._heights[0] - 6.0), "and the picture the land is drawn from has it lower too")
+	var kept := "user://game_check_land.json"
+	_check(land.save_tuning(kept), "the setting can be saved")
+	land.start_below(0.0)
+	land.load_tuning(kept)
+	_check(land.starts_below == 6.0, "and is read back")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(kept))
+	driving.land_starts.value = 0.0
+	_check(strips[0].sunk == 0.0 and is_equal_approx(strips[0].lowest, skyline), "back at 0 the land is as it was")
 
 
 # The mini map and the top map on a route drive, and the panels they sit in, worked with the mouse as a
