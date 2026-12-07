@@ -8,18 +8,19 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
 
-from grid import EAST, NORTH, SOUTH, WEST, Grid
+from grid import Grid
 
 TILE_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
 TILE = 256
+ZOOM = 8  # about 600 m a tile pixel at the equator, finer toward the poles
 
 
-def _tile_x(lon, zoom):
-    return (lon + 180.0) / 360.0 * 2 ** zoom
+def _tile_x(lon):
+    return (lon + 180.0) / 360.0 * 2 ** ZOOM
 
 
-def _tile_y(lat, zoom):
-    return (1.0 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2.0 * 2 ** zoom
+def _tile_y(lat):
+    return (1.0 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2.0 * 2 ** ZOOM
 
 
 def _fetch(job):
@@ -32,13 +33,25 @@ def _fetch(job):
         os.replace(path + ".part", path)
 
 
-def load(grid: Grid, zoom: int, work: str) -> np.ndarray:
-    """Heights in metres above sea level at every pixel centre of the grid (float32)."""
+def _readings(centres: np.ndarray, step: float, to_tile, first_tile: int) -> tuple[np.ndarray, np.ndarray]:
+    """Where along one direction each map pixel reads the tiles. A map pixel no wider than about a tile pixel
+    and a half takes one reading at its centre; a wider one takes as many as the tile pixels it spans, spread
+    evenly across itself, so that none is passed over and the fine relief is averaged, not picked from.
+    Returns (place in the mosaic, weight) of every reading: each (most readings, pixels)."""
+    span = np.abs(to_tile(centres + step * 0.5) - to_tile(centres - step * 0.5)) * TILE
+    count = np.maximum(np.rint(span), 1.0)
+    nth = np.arange(int(count.max()))[:, None]
+    shift = np.where(nth < count, ((nth + 0.5) / count - 0.5) * step, 0.0)
+    return (to_tile(centres + shift) - first_tile) * TILE - 0.5, ((nth < count) / count).astype(np.float32)
+
+
+def load(grid: Grid, work: str) -> np.ndarray:
+    """Heights in metres above sea level at every pixel of the grid (float32)."""
     folder = os.path.join(work, "tiles")
     os.makedirs(folder, exist_ok=True)
-    x0, x1 = int(_tile_x(WEST, zoom)), int(_tile_x(EAST, zoom))
-    y0, y1 = int(_tile_y(NORTH, zoom)), int(_tile_y(SOUTH, zoom))
-    jobs = [(TILE_URL.format(z=zoom, x=x, y=y), os.path.join(folder, f"{zoom}_{x}_{y}.png"))
+    x0, x1 = int(_tile_x(grid.west)), int(_tile_x(grid.east))
+    y0, y1 = int(_tile_y(grid.north)), int(_tile_y(grid.south))
+    jobs = [(TILE_URL.format(z=ZOOM, x=x, y=y), os.path.join(folder, f"{ZOOM}_{x}_{y}.png"))
             for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)]
     with ThreadPoolExecutor(16) as pool:
         list(pool.map(_fetch, jobs))
@@ -46,23 +59,26 @@ def load(grid: Grid, zoom: int, work: str) -> np.ndarray:
     mosaic = np.empty(((y1 - y0 + 1) * TILE, (x1 - x0 + 1) * TILE), np.float32)
     for x in range(x0, x1 + 1):
         for y in range(y0, y1 + 1):
-            rgb = np.asarray(Image.open(os.path.join(folder, f"{zoom}_{x}_{y}.png")).convert("RGB"), np.float32)
+            rgb = np.asarray(Image.open(os.path.join(folder, f"{ZOOM}_{x}_{y}.png")).convert("RGB"), np.float32)
             metres = rgb[..., 0] * 256.0 + rgb[..., 1] + rgb[..., 2] / 256.0 - 32768.0
             mosaic[(y - y0) * TILE:(y - y0 + 1) * TILE, (x - x0) * TILE:(x - x0 + 1) * TILE] = metres
 
     # The tiles are in web mercator; the grid is in plain degrees. Columns line up with longitude in both,
-    # rows do not, so the two directions are blended separately (bilinear).
-    cols = (_tile_x(grid.lon, zoom) - x0) * TILE - 0.5
-    rows = np.array([(_tile_y(lat, zoom) - y0) * TILE - 0.5 for lat in grid.lat])
+    # rows do not, so the two directions are blended separately (bilinear at each reading).
+    rows, row_weight = _readings(grid.lat, (grid.north - grid.south) / grid.height, np.vectorize(_tile_y), y0)
+    cols, col_weight = _readings(grid.lon, (grid.east - grid.west) / grid.width, _tile_x, x0)
     r0 = np.clip(np.floor(rows).astype(int), 0, mosaic.shape[0] - 2)
-    fr = (rows - r0).astype(np.float32)[:, None]
+    fr = (rows - r0).astype(np.float32)[..., None]
     c0 = np.clip(np.floor(cols).astype(int), 0, mosaic.shape[1] - 2)
-    fc = (cols - c0).astype(np.float32)[None, :]
-    out = np.empty(grid.shape, np.float32)
+    fc = (cols - c0).astype(np.float32)[:, None, :]
+    out = np.zeros(grid.shape, np.float32)
     for start in range(0, grid.height, 512):  # in bands, to keep memory down
         band = slice(start, start + 512)
-        down = mosaic[r0[band]] * (1.0 - fr[band]) + mosaic[r0[band] + 1] * fr[band]
-        out[band] = down[:, c0] * (1.0 - fc) + down[:, c0 + 1] * fc
+        down = np.zeros((len(grid.lat[band]), mosaic.shape[1]), np.float32)
+        for at, part, weight in zip(r0[:, band], fr[:, band], row_weight[:, band]):
+            down += (mosaic[at] * (1.0 - part) + mosaic[at + 1] * part) * weight[:, None]
+        for at, part, weight in zip(c0, fc, col_weight):
+            out[band] += (down[:, at] * (1.0 - part) + down[:, at + 1] * part) * weight
     return out
 
 
@@ -70,3 +86,9 @@ def encode(metres: np.ndarray) -> np.ndarray:
     """Terrain-RGB: height = (R * 65536 + G * 256 + B) * 0.1 - 10000 metres."""
     code = np.rint((metres.astype(np.float64) + 10000.0) / 0.1).astype(np.uint32)
     return np.dstack([(code >> 16) & 255, (code >> 8) & 255, code & 255]).astype(np.uint8)
+
+
+def decode(coded: np.ndarray) -> np.ndarray:
+    """The heights a Terrain-RGB picture holds, in metres."""
+    coded = coded.astype(np.int64)
+    return (coded[:, :, 0] * 65536 + coded[:, :, 1] * 256 + coded[:, :, 2]) * 0.1 - 10000.0

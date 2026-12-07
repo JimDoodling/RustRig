@@ -2,9 +2,9 @@
 
 Three things are worked out here, all on the land map's grid (about 1 km a pixel):
 
-  the ecoregion   which of Australia's mapped ecoregions the pixel lies in, from Ecoregions 2017
-                  (Dinerstein et al. 2017, (c) Resolve, CC BY 4.0): 37 named regions such as
-                  "Mitchell Grass Downs" or "Jarrah-Karri forest and shrublands"
+  the ecoregion   which of the mapped ecoregions the pixel lies in, from Ecoregions 2017
+                  (Dinerstein et al. 2017, (c) Resolve, CC BY 4.0): named regions such as
+                  "Mitchell Grass Downs" or "Nebraska Sand Hills mixed grasslands"
   the creek lines how much land drains through the pixel, from the height map: water runs downhill from every
                   pixel to its lowest neighbour (hollows are filled level first, so it always finds a way
                   out), and a pixel that gathers a lot of land is a creek or a river, running or dry
@@ -23,26 +23,28 @@ import shapefile
 from scipy import ndimage
 
 import surfaces
-from grid import EAST, NORTH, SOUTH, WEST
+from grid import Grid
 
 SOURCE = "https://storage.googleapis.com/teow2016/Ecoregions2017.zip"
-REALM = "Australasia"
-NOT_AUSTRALIA = (  # ecoregions of the realm whose boxes reach the map's edge but which lie outside the continent
-    "Sumba deciduous forests", "Timor and Wetar deciduous forests", "New Guinea mangroves",
-    "Louisiade Archipelago rain forests", "Southeast Papuan rain forests", "Trobriand Islands rain forests")
+MOST_REGIONS = 255        # a region's number is one byte of the country map
 CREEK_FROM_KM2 = 30.0     # land that must drain through a pixel before it counts as a creek line at all,
 CREEK_FULL_KM2 = 30000.0  # and a river as big as the map shows (the value runs with the logarithm between)
 BASIN_M = 12.0            # a hollow deeper than this is an inland basin, where water stops (metres)
 COAST_KM = 12.0           # the coast value falls from 255 at the shore to 0 this far inland
 RIVERS = "https://naturalearth.s3.amazonaws.com/10m_physical/{name}.zip"
-RIVER_FILES = ("ne_10m_rivers_lake_centerlines", "ne_10m_rivers_australia")
 RIVER_BIGGEST = 3         # Natural Earth's scalerank of the biggest rivers, which count as creek lines of 255,
 RIVER_SMALLEST = 13       # and of the smallest it maps, which count as
 RIVER_LEAST = 110         # this: still well over what makes a belt of river trees
 
 
-def ecoregions(shape: tuple[int, int], land: np.ndarray, work: str) -> tuple[np.ndarray, list[str]]:
-    """The ecoregion of every land pixel as a place in the list of names (0 is "none": the sea), and the list."""
+def _to_map(grid: Grid):
+    return rasterio.transform.from_bounds(grid.west, grid.south, grid.east, grid.north, grid.width, grid.height)
+
+
+def ecoregions(grid: Grid, land: np.ndarray, work: str, realms: tuple, left_out: tuple) -> tuple[np.ndarray, list[str], list[str]]:
+    """The ecoregion of every land pixel as a place in the list of names (0 is "none": the sea), the list,
+    and the biome of each name in it. The regions are those of `realms` that reach into the map, less
+    those `left_out`; land in none of them takes the nearest."""
     folder = os.path.join(work, "eco")
     path = os.path.join(folder, "Ecoregions2017")
     if not os.path.exists(path + ".shp"):
@@ -52,24 +54,24 @@ def ecoregions(shape: tuple[int, int], land: np.ndarray, work: str) -> tuple[np.
         with zipfile.ZipFile(packed) as files:
             files.extractall(folder)
     reader = shapefile.Reader(path, encoding="latin-1")
-    found = {}
+    found, biome_of = {}, {"none": ""}
     for number, record in enumerate(reader.iterRecords()):
         row = record.as_dict()
-        if row["REALM"] != REALM or row["ECO_NAME"] in NOT_AUSTRALIA:
+        if row["REALM"] not in realms or row["ECO_NAME"] in left_out:
             continue
-        west, south, east, north = reader.shape(number).bbox
-        if east > WEST and west < EAST and north > SOUTH and south < NORTH:
+        if grid.touches(reader.shape(number).bbox):
             found[row["ECO_NAME"]] = reader.shape(number).__geo_interface__
+            biome_of[row["ECO_NAME"]] = row["BIOME_NAME"]
     names = ["none"] + sorted(found)
-    rows, columns = shape
-    to_map = rasterio.transform.from_bounds(WEST, SOUTH, EAST, NORTH, columns, rows)
+    if len(names) - 1 > MOST_REGIONS:
+        raise SystemExit(f"{len(names) - 1} ecoregions reach into the map; the country map can number {MOST_REGIONS}")
     drawn = rasterio.features.rasterize(
-        [(found[name], names.index(name)) for name in names[1:]], out_shape=shape, transform=to_map, fill=0, dtype="uint8")
+        [(found[name], names.index(name)) for name in names[1:]], out_shape=grid.shape, transform=_to_map(grid), fill=0, dtype="uint8")
     # the regions' coastline and ours differ by a pixel here and there: such land takes the nearest region
     _, nearest = ndimage.distance_transform_edt(drawn == 0, return_indices=True)
     drawn = drawn[nearest[0], nearest[1]]
     drawn[~land] = 0
-    return drawn, names
+    return drawn, names, [biome_of[name] for name in names]
 
 
 def creek_lines(metres: np.ndarray, sea: np.ndarray, pixel_km2: np.ndarray) -> np.ndarray:
@@ -83,31 +85,29 @@ def creek_lines(metres: np.ndarray, sea: np.ndarray, pixel_km2: np.ndarray) -> n
     return out
 
 
-def mapped_rivers(shape: tuple[int, int], work: str) -> np.ndarray:
-    """The rivers Natural Earth maps, as creek lines: 255 for the biggest down to RIVER_LEAST. The flat inland
-    is where working creeks out from heights fails (the Cooper, the Diamantina and the Finke wander over
-    plains with no fall the height map can show), and where a line of river gums matters most."""
-    rows, columns = shape
-    to_map = rasterio.transform.from_bounds(WEST, SOUTH, EAST, NORTH, columns, rows)
+def mapped_rivers(grid: Grid, work: str, files: tuple) -> np.ndarray:
+    """The rivers Natural Earth maps (its layers `files`), as creek lines: 255 for the biggest down to
+    RIVER_LEAST. Flat country is where working creeks out from heights fails (the Cooper, the Diamantina and
+    the Finke wander over plains with no fall the height map can show), and where a line of river trees
+    matters most."""
     lines = []
-    for name in RIVER_FILES:
+    for name in files:
         folder = os.path.join(work, "rivers", name)
         if not os.path.exists(os.path.join(folder, name + ".shp")):
             os.makedirs(folder, exist_ok=True)
             packed = os.path.join(work, "rivers", name + ".zip")
             urllib.request.urlretrieve(RIVERS.format(name=name), packed)
-            with zipfile.ZipFile(packed) as files:
-                files.extractall(folder)
+            with zipfile.ZipFile(packed) as files_inside:
+                files_inside.extractall(folder)
         reader = shapefile.Reader(os.path.join(folder, name), encoding="latin-1")
         for number, record in enumerate(reader.iterRecords()):
-            west, south, east, north = reader.shape(number).bbox
-            if east < WEST or west > EAST or north < SOUTH or south > NORTH:
+            if not grid.touches(reader.shape(number).bbox):
                 continue
             rank = min(max(float(record.as_dict()["scalerank"]), RIVER_BIGGEST), RIVER_SMALLEST)
             size = 255 - (rank - RIVER_BIGGEST) / (RIVER_SMALLEST - RIVER_BIGGEST) * (255 - RIVER_LEAST)
             lines.append((reader.shape(number).__geo_interface__, int(round(size))))
     lines.sort(key=lambda line: line[1])  # bigger rivers are drawn over smaller
-    return rasterio.features.rasterize(lines, out_shape=shape, transform=to_map, fill=0, dtype="uint8")
+    return rasterio.features.rasterize(lines, out_shape=grid.shape, transform=_to_map(grid), fill=0, dtype="uint8")
 
 
 def coast(sea: np.ndarray, pixel_km: float) -> np.ndarray:
@@ -118,7 +118,7 @@ def coast(sea: np.ndarray, pixel_km: float) -> np.ndarray:
 
 def _drain(metres: np.ndarray, sea: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Flood the land from the sea upward (Barnes' priority flood): every pixel is reached from the lowest
-    way out there is, and drains back along the way it was reached. Much of inland Australia never drains to
+    way out there is, and drains back along the way it was reached. Much dry inland country never drains to
     the sea: a hollow that would have to fill deeper than BASIN_M before it spilled is a basin in its own
     right (Lake Eyre, Lake Mackay), and water stops there. Returns the pixels in the order they were reached,
     and for each pixel the one it drains to (itself, where water stops)."""

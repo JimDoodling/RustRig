@@ -5,7 +5,7 @@ import struct
 import urllib.request
 import zipfile
 
-from grid import EAST, NORTH, SOUTH, WEST
+from grid import Grid
 
 URL = "https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_populated_places_simple.zip"
 TABLE = "ne_10m_populated_places_simple.dbf"
@@ -30,8 +30,9 @@ def _rows(dbf: bytes):
         yield out
 
 
-def load(work: str) -> list[dict]:
-    """Every place inside the map, biggest first: name, lon, lat, people, rank (0 = shown from furthest out)."""
+def rows(grid: Grid, work: str, countries: set) -> list[dict]:
+    """Natural Earth's own row for every place inside the map that is in one of `countries` (ISO codes),
+    biggest first."""
     path = os.path.join(work, "ne", "places.zip")
     if not os.path.exists(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -39,11 +40,13 @@ def load(work: str) -> list[dict]:
             out.write(reply.read())
     with zipfile.ZipFile(path) as archive:
         table = archive.read(TABLE)
-    places = []
-    for row in _rows(table):
-        lon, lat = float(row["longitude"]), float(row["latitude"])
-        if WEST < lon < EAST and SOUTH < lat < NORTH and row["adm0name"] == "Australia":
-            places.append({"name": row["name"], "lon": round(lon, 4), "lat": round(lat, 4),
-                           "people": int(float(row["pop_max"])), "rank": int(row["scalerank"])})
-    places.sort(key=lambda place: -place["people"])
-    return places
+    inside = [row for row in _rows(table)
+              if grid.holds(float(row["longitude"]), float(row["latitude"])) and row["iso_a2"] in countries]
+    inside.sort(key=lambda row: -int(float(row["pop_max"])))
+    return inside
+
+
+def listed(row: dict) -> dict:
+    """A place as the map lists it: name, lon, lat, people, rank (0 = shown from furthest out)."""
+    return {"name": row["name"], "lon": round(float(row["longitude"]), 4), "lat": round(float(row["latitude"]), 4),
+            "people": int(float(row["pop_max"])), "rank": int(row["scalerank"])}

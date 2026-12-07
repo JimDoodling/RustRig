@@ -11,6 +11,8 @@ import rasterio
 
 from grid import Grid
 
+SAND = 90.0     # the index of the dune fields and sand plains
+NO_SAND = 60.0  # below this the ground is surely something else
 BUCKET = "https://dea-public-data.s3.ap-southeast-2.amazonaws.com"
 FOLDER = "ASTER_Geoscience_Map_of_Australia/Silica_Index/"
 SHRINK = 4  # read each sheet's 1/4 overview (about 120 m)
@@ -20,6 +22,12 @@ def _read(key):
     with rasterio.open(f"/vsicurl/{BUCKET}/{key}") as sheet:
         data = sheet.read(1, out_shape=(sheet.height // SHRINK, sheet.width // SHRINK))
         return data, sheet.bounds
+
+
+def find(grid: Grid, work: str, *_) -> tuple[np.ndarray, np.ndarray]:
+    """Where the ground is sand, and where it surely is not."""
+    index = load(grid, work)
+    return index >= SAND, index < NO_SAND
 
 
 def load(grid: Grid, work: str) -> np.ndarray:
