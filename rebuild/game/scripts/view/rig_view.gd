@@ -43,6 +43,7 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 	far.position = ViewSpace.local(FAR_SIDE_OFFSET)
 	far.setup(model, model.paint.darkened(0.45))
 	_frame.add_child(far)
+	_add_panels(model, true)
 	for piece in model.fitted():
 		var picture := PartArt.of(piece)
 		if picture != null:
@@ -52,6 +53,7 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 	var near := FrameArt.new()
 	near.setup(model, model.paint)
 	_frame.add_child(near)
+	_add_panels(model, false)
 
 	for i in model.stations.size():
 		var station := model.stations[i]
@@ -69,6 +71,15 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 		var wheel := PartArt.wheel(station["tyre"], model.tyre_of(i), station["rim"], model.rim_paint(i), model.catalog.wheel_art(), station["rim_wear"])
 		add_child(wheel)
 		_wheels.append(wheel)
+
+
+# The panels on the near side (over the frame) or on the far side (behind the parts).
+func _add_panels(model: RigModel, behind: bool) -> void:
+	for panel in model.panels:
+		if panel["behind"] == behind:
+			var sheet := PanelArt.new()
+			sheet.setup(panel, model.catalog)
+			_frame.add_child(sheet)
 
 
 ## Show the driver in the seat, or the seat empty while they are out on foot.

@@ -2,7 +2,8 @@ extends SceneTree
 ## Dev probe: open the garage, optionally build a small rig with the tools the way a player would, and save
 ## pictures. xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-driver opengl3 --path rebuild/game -s tests/_garage_shot.gd -- --out=/tmp/garage
 ##   [--build]   clear the floor and build a rig click by click (pictures after each tool)
-##   [--tool=N]  the tool in hand for the first picture (0 frame, 1 wheels, 2 parts, 3 driveline)
+##   [--tool=N]  the tool in hand for the first picture (0 frame, 1 wheels, 2 parts, 3 driveline, 4 panels)
+##   [--panels [--panel-paint=hex] [--panel-wear=0..1] [--panel-stock=id] [--half]] [--baked=0] [--zoom=2]   panels cut onto the rig; the baked shading off; closer in
 ##   [--engine=id] [--upgrades=id,id] [--paint=hex [--all]] [--wear=0..1] [--rim-paint=hex] [--rim-wear=0..1] [--rust=0..1] [--tyre=id] [--rim=id] [--rear-tyre=id] [--coilover=id]   the starting rig with these swapped in
 ##   [--carry=N] [--click]   pick the Nth part of the list with the real mouse and drag it onto the rig (or click, move, click)
 ##   [--drive] [--seconds=4] [--go=0.7]   then take it for a test drive and take a picture of that too
@@ -52,8 +53,19 @@ func _process(_delta: float) -> bool:
 			built["stations"][0]["tyre"] = _args["rear-tyre"]
 		_main.rig.read(built)
 		_main.open_garage()
+		if _args.has("zoom"):  # closer in on the cab
+			garage.view._zoom(float(_args["zoom"]), garage.view.to_screen(Vector2(1.1, 0.7)))
 		garage.take_up(int(_args.get("tool", "0")))
-		if _args.has("select"):  # the first wheels, or with the parts tool the engine
+		if _args.has("baked"):  # 0 takes the baked shading off everything that has it as a layer
+			RenderingServer.global_shader_parameter_set("baked_light", float(_args["baked"]))
+		if _args.has("panels"):  # cut a door, a bonnet side and a roof the way a player would, and dress them
+			_panels(garage)
+			if not _args.has("half"):
+				garage.take_up(int(_args.get("tool", "0")))
+			if int(_args.get("tool", "0")) == 4 and _args.has("select"):
+				_click(garage, Vector2(0.75, 0.3))
+				_click(garage, Vector2(0.72, 0.36))
+		if _args.has("select") and int(_args.get("tool", "0")) != 4:  # the first wheels, or with the parts tool the engine
 			var at: Vector2 = _main.rig.stations[0]["hub"]
 			for part in _main.rig.parts:
 				if int(_args.get("tool", "0")) == 2 and _main.catalog.part(part["part"]).has("engine"):
@@ -144,6 +156,55 @@ func _process(_delta: float) -> bool:
 		var bodies: PackedFloat64Array = _main.driving.sim.rig_bodies()
 		print("rig at %.2f m, pitch %.1f deg, speed %.1f km/h" % [bodies[0], rad_to_deg(bodies[2]), _main.driving.sim.rig_readings()["speed"] * 3.6])
 	return _frames > (30 + _drive_frames() + 2 if _args.has("drive") else 32)
+
+
+# [--panels] [--panel-paint=hex] [--panel-wear=0..1] [--panel-stock=id] [--half]: with --half the outline is left open
+func _panels(garage: Garage) -> void:
+	garage.take_up(4)
+	var tool: PanelTool = garage.in_hand
+	var door: Array[Vector2] = [Vector2(1.15, 0.93), Vector2(0.22, 0.74), Vector2(0.26, 0.02), Vector2(1.28, 0.02)]
+	var bonnet: Array[Vector2] = [Vector2(2.13, 0.34), Vector2(2.09, 0.61), Vector2(1.42, 0.79), Vector2(1.17, 0.93), Vector2(1.29, 0.5), Vector2(1.75, 0.46)]
+	var roof: Array[Vector2] = [Vector2(0.99, 1.42), Vector2(0.94, 1.5), Vector2(0.07, 1.55), Vector2(0.04, 1.47)]
+	var side: Array[Vector2] = [Vector2(0.18, 0.74), Vector2(-1.43, 0.79), Vector2(-1.06, 0.02), Vector2(0.22, 0.02)]
+	for outline: Array[Vector2] in [side, door, bonnet, roof]:
+		for point in outline:
+			_click(garage, point)
+		if _args.has("half") and outline == roof:
+			tool.hover(Vector2(0.5, 1.7))
+			return
+		_click(garage, outline[0])
+		var panel: Dictionary = garage.model.panels[tool.selected]
+		if _args.has("panel-paint"):
+			panel["paint"] = _args["panel-paint"]
+		panel["wear"] = float(_args.get("panel-wear", "0"))
+		panel["stock"] = _args.get("panel-stock", panel["stock"])
+		if outline == side:
+			panel["behind"] = true
+		_click(garage, Vector2(5.0, 5.0))  # let go of it
+	_click(garage, Vector2(0.75, 0.3))
+	for stuck: Array in [["n7", Vector2(0.56, 0.42), 0.42, 0.0, "f2efe6"], ["n3", Vector2(0.88, 0.42), 0.42, 0.0, "f2efe6"], ["star", Vector2(0.45, 0.68), 0.14, 0.0, "f2c230"]]:
+		tool.pick_stencil(stuck[0])
+		_click(garage, stuck[1])
+		var on: Dictionary = garage.model.panels[tool.selected]["stickers"][-1]
+		on["size"] = stuck[2]
+		on["turn"] = stuck[3]
+		on["colour"] = stuck[4]
+	_click(garage, Vector2(5.0, 5.0))
+	_click(garage, Vector2(1.7, 0.6))
+	tool.pick_stencil("flames")
+	_click(garage, Vector2(1.75, 0.6))
+	garage.model.panels[tool.selected]["stickers"][-1].merge({ "size": 0.5, "turn": 12.0, "colour": "f2c230" }, true)
+	_click(garage, Vector2(5.0, 5.0))
+	_click(garage, Vector2(0.5, 1.5))
+	tool.pick_stencil("chequer")
+	_click(garage, Vector2(0.5, 1.5))
+	garage.model.panels[tool.selected]["stickers"][-1].merge({ "size": 0.3, "turn": 3.0, "colour": "f2efe6" }, true)
+	tool.cancel()
+	tool.cancel()
+	garage.changed()
+	garage.refresh_panel()
+	print("panels: %s" % ", ".join(garage.check.panels))
+	print(garage._numbers.text)
 
 
 func _drive_frames() -> int:

@@ -11,6 +11,7 @@ const LEAST_LEVERAGE := 0.2   # a coilover that sees less than this share of the
 var parts := PackedStringArray()     # for each placed part: "" if it is held, else why not
 var stations := PackedStringArray()  # for each station: "" if it is held, else why not
 var shafts := PackedStringArray()    # for each station: "" if its shaft is sound or it has none, else why not
+var panels := PackedStringArray()    # for each panel: "" if it is held, else why not
 var _model: RigModel
 
 
@@ -19,6 +20,7 @@ func _init(model: RigModel) -> void:
 	_check_parts()
 	_check_stations()
 	_check_shafts()
+	_check_panels()
 
 
 ## A rig needs a frame before it can be put on the ground at all.
@@ -42,6 +44,9 @@ func problems() -> PackedStringArray:
 	for i in shafts.size():
 		if shafts[i] != "":
 			out.append("Shaft to the %s wheels: %s." % [names[i].to_lower(), shafts[i]])
+	for i in panels.size():
+		if panels[i] != "":
+			out.append("Panel %d: %s." % [i + 1, panels[i]])
 	var held := held_copy()
 	var driveline := RigDriveline.new(held)
 	if held.stations.is_empty():
@@ -64,6 +69,9 @@ func held_copy() -> RigModel:
 	for i in range(parts.size() - 1, -1, -1):
 		if parts[i] != "":
 			out.parts.remove_at(i)
+	for i in range(panels.size() - 1, -1, -1):
+		if panels[i] != "":
+			out.panels.remove_at(i)
 	return out
 
 
@@ -88,6 +96,29 @@ func _check_parts() -> void:
 					break
 	for ok in held:
 		parts.append("" if ok else "touches no tube")
+
+
+# A panel is held if a tube runs along or across it: an edge within a weld's reach of a tube, or a tube
+# passing behind the sheet.
+func _check_panels() -> void:
+	var reach := _model.tube_radius() + TOUCH
+	for panel in _model.panels:
+		var outline: PackedVector2Array = panel["points"]
+		var held := false
+		for i in _model.tubes.size():
+			var ends := _model.tube_ends(i)
+			if Geometry2D.is_point_in_polygon(ends[0], outline) or Geometry2D.is_point_in_polygon(ends[1], outline):
+				held = true
+			for k in outline.size():
+				var a := outline[k]
+				var b := outline[(k + 1) % outline.size()]
+				var closest := Geometry2D.get_closest_points_between_segments(a, b, ends[0], ends[1])
+				if closest[0].distance_to(closest[1]) <= reach:
+					held = true
+					break
+			if held:
+				break
+		panels.append("" if held else "touches no tube")
 
 
 func _check_stations() -> void:

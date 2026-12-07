@@ -7,7 +7,7 @@ shader_type canvas_item;
 // bumps: which way each point of the surface faces (red right, green down, blue toward the eye).
 //
 // Two kinds of picture come here. One the art maker drew in layers is plain and evenly lit: all its
-// shading is in the finish and the bumps, and `baked` takes it off. A finished painting (lit = 1) has its
+// shading is in the finish and the bumps, and `baked_light` takes it off. A finished painting (lit = 1) has its
 // light painted in: it is shown as it is, and the finish's blue only gives the paint and the rust put over
 // it the painting's own light and shade.
 
@@ -20,8 +20,9 @@ uniform float painted = 0.0;    // 0: as it is, 1: painted wherever the finish s
 uniform float wear = 0.0;       // 0: new. 1: paint mostly gone to rust
 uniform float grain = 60.0;     // how many flecks of rust across the picture
 uniform float lit = 0.0;        // 1: a finished painting with its light already in it
-uniform float baked = 1.0;      // the shading and the light from above; 0 leaves only the plain picture,
-                                // which is what real lighting would want to start from
+global uniform float baked_light;  // the shading and the light from above, for the whole game at once (a
+                                   // shader global in the project's settings); 0 leaves only the plain
+                                   // picture, which is what real lighting would want to start from
 uniform vec2 sun = vec2(-0.47, -0.88);  // toward the light, on the screen (y is down)
 
 varying vec2 sun_here;  // the way to the light as this picture sees it, however far it has turned
@@ -50,6 +51,6 @@ void fragment() {
 	}
 	vec3 facing = texture(bumps, UV).rgb * 2.0 - 1.0;
 	float light = mix(shade * (1.0 + dot(facing.xy, sun_here) * 0.75), 1.0, lit);
-	colour *= mix(1.0, light, baked);
+	colour *= mix(1.0, light, baked_light);
 	COLOR = vec4(colour, plain.a) * tint;
 }

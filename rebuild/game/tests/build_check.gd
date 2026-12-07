@@ -171,6 +171,7 @@ func _the_shelf(buggy: RigModel) -> void:
 	_engines_are_as_described()
 	_engine_upgrades(buggy)
 	_paint_and_rust(buggy)
+	_panels(buggy)
 	var fitted := 0
 	for coilover in _catalog.ids("coilovers"):
 		var rig := _with(buggy, "coilover", coilover)
@@ -323,6 +324,63 @@ func _paint_and_rust(buggy: RigModel) -> void:
 	plain.free()
 	var same := RigWeights.new(rig, RigDriveline.new(rig)).mass - RigWeights.new(buggy, RigDriveline.new(buggy)).mass
 	_check(absf(same) < 0.001, "paint and rust weigh nothing and change nothing in how it drives")
+
+
+# Panels cut from sheet: outlines that can be cut, what they weigh, what holds them, how they are kept and drawn.
+func _panels(buggy: RigModel) -> void:
+	var drawn := true
+	for id in _catalog.ids("stickers"):
+		drawn = drawn and ResourceLoader.exists(PanelArt.STICKERS + String(_catalog.entry("stickers", id)["file"]))
+	var sheets := _catalog.ids("panel_stock")
+	_check(drawn and _catalog.ids("stickers").size() >= 18 and sheets.size() >= 3, "every stencil on the shelf (%d) has its picture, and there are %d sheets to cut from" % [_catalog.ids("stickers").size(), sheets.size()])
+	var square := PackedVector2Array([Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 0.5), Vector2(0.0, 0.5)])
+	var bow := PackedVector2Array([Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(0.2, 0.6), Vector2(1.0, 0.5)])
+	var speck := PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.05, 0.0), Vector2(0.05, 0.05)])
+	_check(RigModel.outline_ok(square) and not RigModel.outline_ok(bow) and not RigModel.outline_ok(speck) and not RigModel.outline_ok(square.slice(0, 2)),
+			"a panel can be cut to a plain outline, not to one that crosses itself, has two points or is smaller than a hand")
+	_check(buggy.panels.is_empty() and not buggy.to_data().has("panels"), "a rig from before there were panels reads as it did, with none")
+
+	var rig := buggy.copy()
+	var door := rig.add_panel(PackedVector2Array([Vector2(1.15, 0.93), Vector2(0.22, 0.74), Vector2(0.26, 0.02), Vector2(1.28, 0.02)]))
+	var loose := rig.add_panel(square)
+	rig.move_panel(loose, Vector2(6.0, 3.0))
+	var sheet := _catalog.entry("panel_stock", sheets[0])
+	_check(is_equal_approx(rig.panel_area(loose), 0.5) and rig.panel_centre(loose).is_equal_approx(Vector2(6.5, 3.25)) and is_equal_approx(rig.panel_mass(loose), 0.5 * sheet["kg_per_m2"] * 2.0)
+			and rig.panels[door]["paint"] == buggy.paint.to_html(false),
+			"a panel is its outline's area of sheet, one each side of the rig (0.5 m2 of %s: %.1f kg the pair), and comes in the frame's colour" % [sheet["name"], rig.panel_mass(loose)])
+	var check := RigCheck.new(rig)
+	_check(check.panels[door] == "" and check.panels[loose] != "" and "Panel 2" in "; ".join(check.problems()) and check.held_copy().panels.size() == 1,
+			"a panel laid on the frame is held; one that touches no tube is not, and is left behind in the garage")
+	var before := RigWeights.new(buggy, RigDriveline.new(buggy))
+	var held := check.held_copy()
+	var after := RigWeights.new(held, RigDriveline.new(held))
+	_check(absf(after.mass - before.mass - rig.panel_mass(door)) < 0.001 and after.centre.x > before.centre.x,
+			"a door skin adds its %.1f kg to the rig and moves its balance toward it" % rig.panel_mass(door))
+	rig.panels[door]["stickers"].append({ "art": "n7", "at": Vector2(0.56, 0.42), "size": 0.49999999821186, "turn": 10.0, "colour": "f2efe6" })
+	rig.panels[door]["wear"] = 0.35
+	rig.panels[door]["stock"] = sheets[1]
+	rig.panels[loose]["behind"] = true
+	rig.panels[loose]["paint"] = ""
+	var was: Vector2 = rig.panels[door]["stickers"][0]["at"]
+	rig.move_panel(door, Vector2(0.01, 0.0))
+	_check(rig.panels[door]["stickers"][0]["at"].is_equal_approx(was + Vector2(0.01, 0.0)) and rig.panel_at(Vector2(0.7, 0.4)) == door and rig.panel_at(Vector2(6.5, 3.2)) == loose and rig.panel_at(Vector2(3.0, 3.0)) == -1,
+			"a panel moved takes its stencils with it, and a point on a panel finds it")
+	var again := RigModel.new(_catalog)
+	again.read(JSON.parse_string(JSON.stringify(rig.to_data())))
+	_check(again.to_data() == rig.to_data() and again.panels.size() == 2 and again.panels[door]["stickers"][0]["art"] == "n7" and again.panels[loose]["behind"] and again.panels[loose]["paint"] == ""
+			and again.panels[door]["stock"] == sheets[1] and absf(again.panels[door]["wear"] - 0.35) < 1.0e-6,
+			"panels are saved with the rig: outline, sheet, paint or bare, rust, which side, stencils")
+	var picture := PanelArt.new()
+	picture.setup(again.panels[door], _catalog)
+	var look := picture.material as ShaderMaterial
+	_check(picture.polygon.size() == 4 and look != null and look.get_shader_parameter("edge_count") == 4 and absf(look.get_shader_parameter("wear") - 0.35) < 1.0e-6
+			and look.get_shader_parameter("rusts") == 0.0 and picture.get_child_count() == 1 and (picture.get_child(0) as Sprite2D).texture != null,
+			"a panel's picture is its outline with its paint, wear and edges worked out by its shader, and its stencils on it")
+	picture.free()
+	var plated := buggy.copy()
+	for outline: PackedVector2Array in [again.panels[door]["points"], PackedVector2Array([Vector2(0.18, 0.74), Vector2(-1.43, 0.79), Vector2(-1.06, 0.02), Vector2(0.22, 0.02)])]:
+		plated.panels[plated.add_panel(outline)]["stock"] = "steel_3"
+	_fits_and_drives(plated, "skinned in 3 mm plate (%d kg more)" % roundi(RigWeights.new(plated, RigDriveline.new(plated)).mass - before.mass))
 
 
 func _upgraded(rig: RigModel, upgrades: Array) -> RigModel:

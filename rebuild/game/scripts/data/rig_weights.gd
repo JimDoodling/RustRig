@@ -1,13 +1,13 @@
 class_name RigWeights
 extends RefCounted
-## What a rig weighs and where: every lump of mass that rides on the frame, and how the weight comes down
+## What a rig weighs and where: every lump of mass that rides on the frame (parts, panels, shafts), and how the weight comes down
 ## on each axle when the rig stands on level ground.
 
 const G := 9.81
 const STEEL_SIDES := 2      # every tube drawn side-on is a pair, one each side of the rig
 const WHEELS_PER_AXLE := 2
 
-var lumps: Array[Dictionary] = []  # { at, mass, inertia }: parts, cross tubes and prop shafts
+var lumps: Array[Dictionary] = []  # { at, mass, inertia }: parts, panels, cross tubes and prop shafts
 var frame_mass := 0.0              # kg on the springs: tubes and lumps
 var mass := 0.0                    # kg, everything
 var centre := Vector2.ZERO         # centre of mass of everything, standing as drawn
@@ -27,6 +27,12 @@ func _init(model: RigModel, driveline: RigDriveline) -> void:
 	for piece in model.fitted():
 		var part_mass: float = piece["def"]["mass"]
 		lumps.append({ "at": piece["at"], "mass": part_mass, "inertia": part_mass * JsonFile.vec(piece["def"]["size"]).length_squared() / 12.0 })
+	for i in model.panels.size():
+		var outline: PackedVector2Array = model.panels[i]["points"]
+		var across := Rect2(outline[0], Vector2.ZERO)
+		for point in outline:
+			across = across.expand(point)
+		lumps.append({ "at": model.panel_centre(i), "mass": model.panel_mass(i), "inertia": model.panel_mass(i) * across.size.length_squared() / 12.0 })
 	var shaft := model.catalog.prop_shaft()
 	for drawn in driveline.shafts:
 		var path: PackedVector2Array = drawn["path"]

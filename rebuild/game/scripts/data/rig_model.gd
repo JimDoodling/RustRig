@@ -16,6 +16,7 @@ const RIM_WIDTH_SHARE := 0.72 # a rim's barrel is this much of its tyre's width
 const RIM_GYRATION := 0.82    # a rim's weight sits this far out, as a share of its radius
 
 var catalog: PartsCatalog
+var panels: Array[Dictionary] = []   # sheet cut to an outline: { stock, points, paint, wear, behind, stickers }
 var _built := {}   # engine parts as built with their upgrades, by "part|upgrade,upgrade"
 var name := "My rig"
 var paint := Color("c23b22")
@@ -116,6 +117,23 @@ func read(data: Dictionary) -> void:
 				bends.append(JsonFile.vec(bend))
 			station["shaft"] = bends
 		stations.append(station)
+	panels.clear()
+	for saved: Dictionary in data.get("panels", []):
+		var outline := PackedVector2Array()
+		for point: Array in saved.get("points", []):
+			outline.append(JsonFile.vec(point))
+		if not outline_ok(outline):
+			push_warning("Rig '%s': a panel's outline is not a shape; left off" % name)
+			continue
+		var panel := {
+			"stock": saved["stock"] if catalog.has("panel_stock", saved.get("stock", "")) else catalog.ids("panel_stock")[0],
+			"points": outline, "paint": saved.get("paint", ""), "wear": _single(clampf(saved.get("wear", 0.0), 0.0, 1.0)),
+			"behind": saved.get("behind", false), "stickers": [],
+		}
+		for stuck: Dictionary in saved.get("stickers", []):
+			if catalog.has("stickers", stuck.get("art", "")):
+				panel["stickers"].append({ "art": stuck["art"], "at": JsonFile.vec(stuck["at"]), "size": _single(stuck.get("size", 0.3)), "turn": _single(stuck.get("turn", 0.0)), "colour": stuck.get("colour", "ffffff") })
+		panels.append(panel)
 	_next_node = 1
 
 
@@ -153,6 +171,15 @@ func to_data() -> Dictionary:
 			for bend: Vector2 in station["shaft"]:
 				saved["shaft"].append(_pair(bend))
 		out["stations"].append(saved)
+	if not panels.is_empty():
+		out["panels"] = []
+	for panel in panels:
+		var saved := { "stock": panel["stock"], "points": [], "paint": panel["paint"], "wear": _single(panel["wear"]), "behind": panel["behind"], "stickers": [] }
+		for point: Vector2 in panel["points"]:
+			saved["points"].append(_pair(point))
+		for stuck: Dictionary in panel["stickers"]:
+			saved["stickers"].append({ "art": stuck["art"], "at": _pair(stuck["at"]), "size": _single(stuck["size"]), "turn": _single(stuck["turn"]), "colour": stuck["colour"] })
+		out["panels"].append(saved)
 	return out
 
 
@@ -417,6 +444,89 @@ func remove_part(index: int) -> void:
 			return
 	for station in stations:
 		station["shaft"] = null
+
+
+# ---- panels ----
+
+const PANEL_MOST_POINTS := 40     # the picture of a panel takes no more edges than this
+const PANEL_LEAST_AREA := 0.005   # m2: smaller than a hand is not a panel
+
+
+## Whether an outline can be cut from sheet: three points or more, room inside, no edge crossing another.
+static func outline_ok(outline: PackedVector2Array) -> bool:
+	if outline.size() < 3 or outline.size() > PANEL_MOST_POINTS:
+		return false
+	if absf(_signed_area(outline)) < PANEL_LEAST_AREA or Geometry2D.triangulate_polygon(outline).is_empty():
+		return false
+	var count := outline.size()
+	for i in count:
+		for k in range(i + 2, count):
+			if i == 0 and k == count - 1:
+				continue  # neighbours round the end
+			if Geometry2D.segment_intersects_segment(outline[i], outline[(i + 1) % count], outline[k], outline[(k + 1) % count]) != null:
+				return false
+	return true
+
+
+## A new panel cut to an outline (rig metres), in the first sheet on the shelf and the frame's colour.
+func add_panel(outline: PackedVector2Array) -> int:
+	panels.append({ "stock": catalog.ids("panel_stock")[0], "points": outline.duplicate(), "paint": paint.to_html(false), "wear": 0.0, "behind": false, "stickers": [] })
+	return panels.size() - 1
+
+
+## Move a panel and everything stuck on it.
+func move_panel(index: int, by: Vector2) -> void:
+	var outline: PackedVector2Array = panels[index]["points"]
+	for i in outline.size():
+		outline[i] += by
+	panels[index]["points"] = outline
+	for stuck: Dictionary in panels[index]["stickers"]:
+		stuck["at"] += by
+
+
+## m2 of one panel.
+func panel_area(index: int) -> float:
+	return absf(_signed_area(panels[index]["points"]))
+
+
+## The middle of a panel's sheet (where its weight is).
+func panel_centre(index: int) -> Vector2:
+	var outline: PackedVector2Array = panels[index]["points"]
+	var area := _signed_area(outline)
+	var sum := Vector2.ZERO
+	for i in outline.size():
+		var a := outline[i]
+		var b := outline[(i + 1) % outline.size()]
+		sum += (a + b) * a.cross(b)
+	return sum / (6.0 * area)
+
+
+## kg of a panel: the sheet's weight for its area. Like a tube, a panel drawn side-on is a pair, one each
+## side of the rig.
+func panel_mass(index: int) -> float:
+	return panel_area(index) * catalog.entry("panel_stock", panels[index]["stock"])["kg_per_m2"] * 2.0
+
+
+## The panel under a point: the one drawn on top if there are several, or -1.
+func panel_at(point: Vector2) -> int:
+	for behind: bool in [false, true]:
+		for i in range(panels.size() - 1, -1, -1):
+			if panels[i]["behind"] == behind and Geometry2D.is_point_in_polygon(point, panels[i]["points"]):
+				return i
+	return -1
+
+
+# A number as the rig file keeps it: to a single float's worth, like the points beside it, so that what is
+# read back from a file is what was written to it.
+static func _single(value: float) -> float:
+	return Vector2(value, 0.0).x
+
+
+static func _signed_area(outline: PackedVector2Array) -> float:
+	var sum := 0.0
+	for i in outline.size():
+		sum += outline[i].cross(outline[(i + 1) % outline.size()])
+	return sum / 2.0
 
 
 ## A new wheel station on the given tyre, rim and coilover (or the first of each in the catalogue), sprung

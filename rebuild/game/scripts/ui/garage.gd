@@ -45,7 +45,7 @@ func setup(rig: RigModel, rig_file: String, starting_rig: String) -> void:
 	model = rig
 	save_path = rig_file
 	_starting_rig = starting_rig
-	_tools = [FrameTool.new(self), WheelTool.new(self), PartTool.new(self), ShaftTool.new(self)]
+	_tools = [FrameTool.new(self), WheelTool.new(self), PartTool.new(self), ShaftTool.new(self), PanelTool.new(self)]
 	_build()
 	view.pressed.connect(func(at: Vector2) -> void: in_hand.press(at))
 	view.dragged.connect(func(at: Vector2) -> void: in_hand.drag(at))
@@ -260,6 +260,11 @@ func _draw_marks(pen: GarageMarks) -> void:
 	for i in model.stations.size():
 		if check.stations[i] != "":
 			pen.circle(model.stations[i]["hub"], model.tyre_of(i)["radius"], GarageMarks.BAD)
+	for i in model.panels.size():
+		if check.panels[i] != "":
+			var outline: PackedVector2Array = model.panels[i]["points"].duplicate()
+			outline.append(outline[0])
+			pen.path(outline, GarageMarks.BAD)
 	if not model.tubes.is_empty():
 		var held := check.held_copy()
 		var centre := RigWeights.new(held, RigDriveline.new(held)).centre
