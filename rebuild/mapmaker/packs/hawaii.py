@@ -36,7 +36,7 @@ DARK_BEACHES = [  # name, longitude, latitude, metres along the shore: beaches o
     ("Punalu'u", -155.5042, 19.1358, 300), ("Waipi'o", -155.5895, 20.1195, 1200), ("Pololu", -155.7317, 20.2046, 500),
     ("Kehena", -154.9360, 19.3937, 150), ("Papakolea", -155.6463, 18.9363, 100), ("Kaimu", -154.9655, 19.3620, 900),
     ("Pohoiki", -154.8420, 19.4580, 300), ("Hilo Bayfront", -155.080, 19.7275, 1000), ("Wai'anapanapa", -156.0025, 20.7880, 100),
-    ("Kaihalulu", -155.9839, 20.7537, 100), ("Oneuli", -156.4482, 20.6385, 250), ("Waimea, Kaua'i", -159.679, 21.9705, 1800),
+    ("Kaihalulu", -155.9839, 20.7537, 100), ("Oneuli", -156.4482, 20.6385, 250), ("Waimea, Kaua'i", -159.675, 21.9555, 1800),
 ]
 CREEK_KM2 = (1.0, 300.0)  # land that drains through a pixel for a creek line to start, and for the biggest value:
 # the islands' streams are short (the Wailuku, the biggest, drains some 650 km2), and a gulch that gathers a
