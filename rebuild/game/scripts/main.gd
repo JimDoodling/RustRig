@@ -14,6 +14,7 @@ const TUNING_FILE := "soil_tuning.json"   # the two tuning files are saved besid
 const SCALE_FILE := "route_scale.json"
 const SAVE := "user://trip.json"
 const RIG_SAVE := "user://rig.json"
+const RIGS_FOLDER := "rigs"
 const PANELS_SAVE := "user://panels.json"
 const DIG_SAVE := "user://diggings.json"
 const SAVE_EVERY := 5.0  # seconds, while out on a drive
@@ -58,7 +59,7 @@ func _ready() -> void:
 	planner.drive_requested.connect(drive_route)
 	planner.proving_ground_requested.connect(drive_track)
 	planner.garage_requested.connect(open_garage)
-	garage.setup(rig, rig_path, STARTING_RIG)
+	garage.setup(rig, rig_path, STARTING_RIG, _rigs_folder())
 	garage.done.connect(close_garage)
 	garage.test_drive_requested.connect(test_drive)
 	garage_layer.visible = false
@@ -162,6 +163,12 @@ func _keep_place() -> void:
 	if driving != null and _route != null:
 		trip.at_km = _route.km_at(driving.position_x())
 		trip.save(save_path)
+
+
+# Rigs saved by name are kept in a folder beside the game, where the player can find them, copy them and
+# hand them on; run from the editor they go with the other saves, not into the project.
+func _rigs_folder() -> String:
+	return "user://rigs" if OS.has_feature("editor") else OS.get_executable_path().get_base_dir().path_join(RIGS_FOLDER)
 
 
 # In the editor a file "beside the game" sits in the project folder; in a built game, beside the exe.

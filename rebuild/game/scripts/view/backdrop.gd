@@ -28,6 +28,8 @@ var _slices: Array[BackdropSlice] = []  # nearest first
 var _eye_per_view := 1.2  # metres the eye stands back, for each metre of the drive the screen shows top to bottom
 var _numbers := PackedFloat32Array()  # every strip's readings, a row each: what the shared picture is made from
 var _picture: ImageTexture
+var _stone_numbers := PackedFloat32Array()  # the loose stones at every strip's readings, laid out the same way
+var _stone_picture: ImageTexture
 var _shapes := PackedFloat32Array()   # the driven ground's small shapes around the eye
 var _shapes_first := 0                # the first is at x = _shapes_first * SHAPE_STEP
 var _shapes_count := 0                # how many are held
@@ -66,6 +68,9 @@ func setup(land: LandBeside) -> void:
 		outs.append(nearest * pow(farthest / nearest, float(n) / (count - 1)))
 	_numbers.resize(ROW * outs.size() * 4)
 	_picture = ImageTexture.create_from_image(_image(outs.size()))
+	_stone_numbers.resize(ROW * outs.size() * 4)
+	_stone_picture = ImageTexture.create_from_image(_stone_image(outs.size()))
+	var flora := Flora.shared(land.map(), Scatter.MAP)   # null: nothing is known to grow or lie anywhere
 	_shapes.resize(SHAPES)
 	_shapes_wander = look["shapes_wander"]
 	_sunk_within = look["starts_below_within_m"]
@@ -77,7 +82,7 @@ func setup(land: LandBeside) -> void:
 		var shapes := 1.0 - smoothstep(0.0, look["shapes_reach_m"], out)
 		if shapes > 0.0:
 			_shapes_reach = out
-		var slice := BackdropSlice.new(land, _light, out, spacing, screenful, ROW, _picture, _shapes_picture, shapes)
+		var slice := BackdropSlice.new(land, _light, out, spacing, screenful, ROW, _picture, _shapes_picture, shapes, flora, _stone_picture)
 		slice.let_shapes_wander(_shapes_wander)
 		_slices.append(slice)
 	var scatter := Scatter.new()
@@ -171,6 +176,7 @@ func look_from(x: float, y: float, view_m: float) -> void:
 		var reach := half * (eye + slice.out) / eye
 		if slice.hold(x - reach, x + reach) or _rows_stale:
 			slice.write_row(_numbers, n * ROW * 4)
+			slice.write_stones(_stone_numbers, n * ROW * 4)
 			changed = true
 		var pixels := screen.y / view_m * eye / (eye + slice.out)  # per metre at this distance
 		slice.scale = Vector2(pixels, pixels)
@@ -187,6 +193,7 @@ func look_from(x: float, y: float, view_m: float) -> void:
 	_rows_stale = false
 	if changed:
 		_picture.update(_image(_slices.size()))
+		_stone_picture.update(_stone_image(_slices.size()))
 
 
 # Hold the driven ground's small shapes for `reach` metres either side of x, reading only what is new.
@@ -219,6 +226,10 @@ func _hold_shapes(x: float, reach: float) -> void:
 
 func _image(rows: int) -> Image:
 	return Image.create_from_data(ROW, rows, false, Image.FORMAT_RGBAF, _numbers.to_byte_array())
+
+
+func _stone_image(rows: int) -> Image:
+	return Image.create_from_data(ROW, rows, false, Image.FORMAT_RGBAF, _stone_numbers.to_byte_array())
 
 
 func _shapes_image() -> Image:

@@ -26,6 +26,9 @@ var kinds: Array[PackedInt32Array] = []       # the kinds in it,
 var upto: Array[PackedFloat32Array] = []      # and the running total of their shares, ending at 1
 var area := PackedFloat32Array()              # the picture area of one of its plants (square m), by share
 var tallest := PackedFloat32Array()           # its tallest kind (m)
+# For each stand, the loose stones that lie on its ground (painted into the land, not stood on it):
+var stone_cover := PackedFloat32Array()       # the share of the ground under them where it is stoniest; 0 none
+var stone_colour := PackedColorArray()
 # For each kind of thing:
 var limited := PackedByteArray()              # 1 if it only grows in part of the country
 var patch_across := 45.0
@@ -243,6 +246,9 @@ func _read_stands(stands: Dictionary) -> bool:
 	var sound := true
 	for name: String in stands:
 		stand_names.append(name)
+		var stones: Array = stands[name].get("stones", [0.0, "000000"])
+		stone_cover.append(clampf(stones[0], 0.0, 1.0))
+		stone_colour.append(Color(String(stones[1])))
 		for layer in LAYERS.size():
 			var row: Array = stands[name].get(LAYERS[layer], [0.0, {}])
 			var shares: Dictionary = row[1]

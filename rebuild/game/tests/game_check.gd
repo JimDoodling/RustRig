@@ -5,6 +5,7 @@ extends SceneTree
 
 const SAVE := "user://game_check_trip.json"
 const RIG_SAVE := "user://game_check_rig.json"
+const RIGS := "user://game_check_rigs"
 const PANELS := "user://game_check_panels.json"
 const DUG := "user://game_check_diggings.json"
 const LAYERS := "user://game_check_map_layers.json"
@@ -352,6 +353,27 @@ func _build_a_rig() -> void:
 	var garage: Garage = _main.garage
 	_main.open_garage()
 	_check(_main.garage_layer.visible and not _main.map_layer.visible, "the map leads to the garage")
+	garage.shelf = RigShelf.new(RIGS)   # the player's own saved rigs are left alone
+	for old in garage.shelf.names():
+		garage.shelf.drop(old)
+	garage._rig_name.text_changed.emit("Rock hopper")
+	garage.keep_rig()
+	var as_kept: Dictionary = _main.rig.to_data()
+	garage._clear()
+	garage._rig_name.text_changed.emit("Bare floor")
+	garage.keep_rig()
+	_check(garage.shelf.names() == PackedStringArray(["Bare floor", "Rock hopper"]) and garage._kept.item_count == 3, "a rig is saved under the name typed for it, and a second under another name")
+	garage._kept.item_selected.emit(2)
+	_check(_main.rig.to_data() == as_kept and garage._rig_name.text == "Rock hopper", "a saved rig picked from the list comes back as it was saved")
+	garage.undo()
+	_check(_main.rig.tubes.is_empty() and _main.rig.name == "Bare floor", "and undo puts back the rig that was on the floor")
+	garage._kept.select(1)
+	garage.drop_rig()
+	_check(garage.shelf.names().size() == 2, "Delete asks before it throws a saved rig away")
+	garage.drop_rig()
+	_check(garage.shelf.names() == PackedStringArray(["Rock hopper"]), "and asked again, throws away that one only")
+	garage.shelf.drop("Rock hopper")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(RIGS))
 	garage._clear()
 	_check(garage._test_drive.disabled, "an empty floor cannot be driven")
 	garage.take_up(0)

@@ -20,6 +20,7 @@ var view := GarageView.new()
 var marks := GarageMarks.new(view)
 var in_hand: GarageTool  # the tool in use
 var save_path := ""      # the file the rig is kept in
+var shelf: RigShelf      # the rigs put by, to come back to
 
 var _tools: Array[GarageTool] = []
 var _starting_rig := ""
@@ -37,13 +38,17 @@ var _problems := Label.new()
 var _notice := Label.new()
 var _test_drive: Button
 var _undo_button: Button
+var _rig_name := LineEdit.new()
+var _kept: OptionButton       # the rigs on the shelf, under a first line that is none of them
+var _throwing_out := ""       # the kept rig "Delete" has been pressed once for
 
 
 ## rig: the player's rig, changed in place. rig_file: where it is kept. starting_rig: the rig file that
-## "start again" goes back to.
-func setup(rig: RigModel, rig_file: String, starting_rig: String) -> void:
+## "start again" goes back to. rigs_folder: where the rigs the player saves by name are kept.
+func setup(rig: RigModel, rig_file: String, starting_rig: String, rigs_folder: String) -> void:
 	model = rig
 	save_path = rig_file
+	shelf = RigShelf.new(rigs_folder)
 	_starting_rig = starting_rig
 	_tools = [FrameTool.new(self), WheelTool.new(self), PartTool.new(self), ShaftTool.new(self), PanelTool.new(self)]
 	_build()
@@ -117,6 +122,8 @@ func refresh_panel() -> void:
 		_tool_panel.remove_child(child)
 		child.queue_free()
 	in_hand.fill_panel(_tool_panel)
+	if _rig_name.text != model.name:
+		_rig_name.text = model.name
 	_paint.color = model.paint
 	PaintRows.show_rust(_frame_rust, model.rust)
 
@@ -159,6 +166,8 @@ func _input(event: InputEvent) -> void:
 	if not event is InputEventMouse:
 		return
 	var over_rig := not _side.get_global_rect().has_point(event.position)
+	if over_rig and event is InputEventMouseButton and event.pressed:
+		_rig_name.release_focus()   # or the keys would go on typing the rig's name
 	var at := view.to_metres(event.position - view.global_position)
 	if event is InputEventMouseMotion and not over_rig:
 		in_hand.hover(at)
@@ -207,6 +216,64 @@ func _start_again() -> void:
 	refresh_panel()
 	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
 	say("Back to the rig as it came.")
+
+
+# The rig on the floor takes the name typed for it.
+func _name_typed(typed: String) -> void:
+	model.name = typed.strip_edges() if typed.strip_edges() != "" else "My rig"
+	_save_in = SAVE_AFTER
+
+
+## Put the rig on the floor by under its name, in place of any rig kept under that name.
+func keep_rig() -> void:
+	_rig_name.release_focus()
+	var replaced := shelf.has(model.name)
+	if not shelf.keep(model):
+		say("Could not save the rig in %s." % shelf.folder)
+		return
+	_list_kept(model.name)
+	say("Saved over the old \"%s\"." % model.name if replaced else "Saved as \"%s\". Change the name to save another." % model.name)
+
+
+## Bring a kept rig onto the floor in place of the one there. Undo brings that one back.
+func take_rig(rig_name: String) -> void:
+	var data: Variant = shelf.take(rig_name)
+	if data == null:
+		_list_kept("")
+		return
+	in_hand.cancel()
+	remember()
+	model.read(data)
+	changed()
+	refresh_panel()
+	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
+	_list_kept(rig_name)
+	say("\"%s\" is on the floor. Ctrl+Z brings back the rig that was." % rig_name)
+
+
+## Throw away the kept rig chosen in the list: asked twice, since it cannot be undone.
+func drop_rig() -> void:
+	var chosen := _kept.get_item_text(_kept.selected) if _kept.selected > 0 else ""
+	if chosen == "":
+		say("Choose a saved rig in the list first.")
+	elif _throwing_out != chosen:
+		_throwing_out = chosen
+		say("Press Delete again to throw away the saved \"%s\". The rig on the floor stays." % chosen)
+	else:
+		shelf.drop(chosen)
+		_list_kept("")
+		say("The saved \"%s\" is gone." % chosen)
+
+
+# Fill the list of kept rigs, with `chosen` showing if it is one of them.
+func _list_kept(chosen: String) -> void:
+	_throwing_out = ""
+	var names := shelf.names()
+	_kept.clear()
+	_kept.add_item("Load a saved rig (%d)" % names.size() if not names.is_empty() else "No rigs saved yet")
+	for rig_name in names:
+		_kept.add_item(rig_name)
+	_kept.select(maxi(names.find(chosen), -1) + 1)
 
 
 func _clear() -> void:
@@ -331,6 +398,26 @@ func _build() -> void:
 	_test_drive.add_theme_font_size_override("font_size", 20)
 	go.add_child(_test_drive)
 	go.add_child(PanelKit.button("Back to the map", _leave.bind(done)))
+	var named := PanelKit.row()
+	column.add_child(named)
+	named.add_child(PanelKit.line("Name", 15, PanelKit.INK))
+	_rig_name.text = model.name
+	_rig_name.placeholder_text = "The rig's name"
+	_rig_name.max_length = 40
+	_rig_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_rig_name.custom_minimum_size.y = 36.0
+	_rig_name.text_changed.connect(_name_typed)
+	_rig_name.text_submitted.connect(func(_typed: String) -> void: keep_rig())
+	named.add_child(_rig_name)
+	named.add_child(PanelKit.button("Save rig", keep_rig))
+	var kept := PanelKit.row()
+	column.add_child(kept)
+	_kept = PanelKit.chooser(PackedStringArray(), -1, func(index: int) -> void:
+		if index > 0:
+			take_rig(_kept.get_item_text(index)))
+	kept.add_child(_kept)
+	kept.add_child(PanelKit.button("Delete", drop_rig))
+	_list_kept("")
 	var more := PanelKit.row()
 	column.add_child(more)
 	_undo_button = PanelKit.button("Undo (Ctrl+Z)", undo)

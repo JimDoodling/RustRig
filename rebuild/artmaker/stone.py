@@ -5,9 +5,9 @@ carries black streaks down its faces and crusts of lichen on its shoulders. Sand
 tops, upright joint faces, hard beds standing out over soft ones in ledges, banded with iron. Limestone on
 the plains is a low grey pitted pavement, sharp and fluted on the coast. Laterite is a dark knobbly cap
 that breaks into blocks over pale clay (a breakaway); banded iron lies in tilted plates. Basalt is
-grey-brown floaters half sunk in the paddock, heavy with lichen. Gibber is not a rock standing up but a
-carpet of varnished stones lying flat. (Shapes, sizes and colours from the sources listed in
-data/flora/country.json under `sources`.)
+grey-brown floaters half sunk in the paddock, heavy with lichen. Loose stones lying flat (gibber, gravel,
+rubble, creek cobbles) are not drawn here: the game paints them into the land itself. (Shapes, sizes and
+colours from the sources listed in data/flora/country.json under `sources`.)
 
 Which form a picture takes goes by its number, so every form of a kind is on the sheet, and forms that
 lean do so both ways: a picture is never turned over in the game, since its light would turn with it."""
@@ -125,16 +125,6 @@ def basalt(p, own, n, s):
     return colour * (s["tone"] * _speckle(p, 4.0, 0.05))[:, None], -0.012 * hole + cloud(p, 0.1, 5.0, 2) * 0.012
 
 
-@material(tone=1.0, purple=0.0, shine=0.6, odd=0.0)
-def varnished(p, own, n, s):
-    """A gibber stone: red-brown to purple-black with the desert's varnish, shining a little on top."""
-    colour = mix(_rgb(124, 62, 46), _rgb(60, 40, 48), s["purple"])
-    colour = mix(colour, _rgb(176, 136, 96), ramp(s["odd"], 0.84, 0.86))
-    colour = mix(colour, _rgb(206, 196, 180), ramp(s["odd"], 0.95, 0.97))
-    colour = mix(colour, _rgb(206, 190, 196), ramp(n[:, 1], 0.72, 0.95) * s["shine"])
-    return colour * s["tone"][:, None], np.zeros(len(p))
-
-
 @material(tone=1.0, stain=0.3)
 def quartz(p, own, n, s):
     colour = mix(_rgb(232, 228, 220), _rgb(196, 132, 84), ramp(cloud(p, 0.12, 1.0), 0.62 - 0.2 * s["stain"], 0.75 - 0.2 * s["stain"]) * 0.7)
@@ -143,7 +133,8 @@ def quartz(p, own, n, s):
 
 @material(tone=1.0, hue=0.0)
 def cobble(p, own, n, s):
-    """Water-worn stones of a creek bed, of whatever the creek has carried: greys, tans, a red one."""
+    """Small plain stones and crumbs of whatever colour `hue` picks: greys, tans, a red one. Used for what
+    lies about a log or a stump (stones shaken from a root plate, rot, charcoal)."""
     kinds = np.array([(168, 162, 152), (150, 132, 112), (120, 116, 114), (176, 150, 120), (150, 96, 76), (198, 192, 180)], np.float64)
     colour = kinds[(s["hue"] * 5.999).astype(int) % len(kinds)]
     return colour * (s["tone"] * _speckle(p, 1.0, 0.05))[:, None], np.zeros(len(p))
@@ -249,7 +240,7 @@ def jointed(solid, rng, centre, half, stuff, square=1.3, beds=1, columns=1, gap=
             solid.stone(at, np.array([wide, tall, half[2] * 0.7 * stands]) * 1.5, stuff, frame, [(np.array(way, np.float64), 1.0 / 1.5, None) for way in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1))], dark)
 
 
-def carpet(solid, rng, stuff, across, deep, count, size, settings=None, flat=0.5, square=1.0, lift=0.22, middle=0.0, front=0.0, vary=None) -> None:
+def carpet(solid, rng, stuff, across, deep, count, size, settings=None, flat=0.5, square=1.0, lift=0.22, middle=0.0, front=0.0) -> None:
     """Stones lying on the ground, seen from a little above: one further from the eye is drawn higher by
     `lift` of its distance. They reach `across` metres side to side and `deep` metres front to back, the
     nearest of them `front` metres before the ground line. `size` is (smallest, largest) half-width."""
@@ -259,8 +250,6 @@ def carpet(solid, rng, stuff, across, deep, count, size, settings=None, flat=0.5
         back = rng.random() * deep
         own = dict(settings or {})
         own["tone"] = own.get("tone", 1.0) * rng.normal(1.0, 0.09)
-        for key, (low, high) in (vary or {}).items():
-            own[key] = rng.uniform(low, high)
         before = front + deep - back   # how far before the ground line it lies
         centre = np.array([x, -before * lift + r * flat * 0.25, 2.0 + before])
         block(solid, rng, centre, (r, r * flat, r * rng.uniform(0.6, 0.9)), stuff, square, turned(rng.uniform(0.0, 3.14), rng.normal(0.0, 0.15), 0.0), 1 if square > 1.0 else 0, own, grounded=False)
@@ -653,18 +642,6 @@ def _floaters(solid, rng, spec, side, stuff=None, square=(1.3, 1.5), sunk=(0.0, 
         x += r * rng.uniform(1.0, 2.2)
 
 
-def _strewn(solid, rng, spec, side):
-    """Broken stone lying on the surface: calcrete rubble, laterite gravel, quartz, gibbers, creek cobbles."""
-    size, look = spec["size"], spec["look"]
-    stuff = MATERIALS[spec["stuff"]]
-    across = spec.get("across", 2.4) * rng.uniform(0.75, 1.1)
-    count = int(spec.get("count", 60) * rng.uniform(0.7, 1.3))
-    carpet(solid, rng, stuff, across, spec.get("deep", 1.0), count, (size * 0.12, size), look, flat=spec.get("flat", 0.6), square=spec.get("square", 1.0), front=-spec.get("deep", 1.0) * 0.5, vary=spec.get("vary"))
-    for n in range(rng.integers(*spec.get("big", (0, 1)))):
-        r = size * rng.uniform(1.5, 3.0)
-        block(solid, rng, (rng.uniform(-0.4, 0.4) * across, r * 0.3, 0.0), (r * 1.3, r * 0.8, r), stuff, max(spec.get("square", 1.0), 1.15), turned(rng.uniform(0, 3), rng.normal(0.0, 0.2)), 2, look)
-
-
 # ---- laterite and banded iron ----
 
 def _knobbly(solid, rng, centre, half, frame, stuff, look, count):
@@ -745,10 +722,10 @@ def _plates(solid, rng, spec, side):
     out of the hillside as two or three stepped ledges with their down-dip ends in the ground, and flat
     plates of it lying below."""
     size, look = spec["size"], {**spec["look"], "banded": 1.0}
-    tilt = rng.uniform(0.14, 0.4)   # the same way in every picture: one range has one dip
+    tilt = rng.uniform(0.04, 0.2)   # the same way in every picture: one range has one dip. Gentle: the ground it stands on leans it further
     beds = int(rng.integers(2, 5))
-    half = np.array([size * rng.uniform(1.1, 1.8), size * rng.uniform(0.3, 0.55), size * 0.5])
-    jointed(solid, rng, np.array([0.0, half[0] * np.sin(tilt) * 0.2 + half[1] * 0.1, 0.0]), half, ironstone, 1.55, beds=beds, columns=int(rng.integers(2, 5)), gap=0.012, shift=0.012, out=rng.uniform(0.85, 1.0, beds), settings=look,
+    half = np.array([size * rng.uniform(0.9, 1.5), size * rng.uniform(0.42, 0.7), size * 0.5])
+    jointed(solid, rng, np.array([0.0, half[0] * np.sin(tilt) * 0.2 + half[1] * 0.1, 0.0]), half, ironstone, 1.4, beds=beds, columns=int(rng.integers(2, 4)), gap=0.012, shift=0.012, out=rng.uniform(0.85, 1.0, beds), settings=look,
             frame=turned(rng.normal(0.0, 0.2), tilt), uneven=0.7, twist=0.02, missing=0.6, stagger=True)
     for n in range(rng.integers(4, 9)):   # plates of scree
         r = size * rng.uniform(0.08, 0.2)
@@ -777,9 +754,9 @@ def _blow(solid, rng, spec, side):
     carpet(solid, rng, quartz, x + size * 2.2, 0.6, int(rng.integers(20, 40)), (0.015, 0.07), look, flat=0.7, square=1.5, middle=(x - size * 0.8) * 0.5, front=-0.1)
 
 
-MATERIALS = {"granite": granite, "sandstone": sandstone, "limestone": limestone, "ironstone": ironstone, "basalt": basalt, "varnished": varnished, "quartz": quartz, "cobble": cobble}
+MATERIALS = {"granite": granite, "sandstone": sandstone, "limestone": limestone, "ironstone": ironstone, "basalt": basalt, "quartz": quartz}
 FORMS = {"whaleback": _whaleback, "split": _split, "spalled": _spalled, "pair": _pair, "corestones": _corestones,
          "marbles": _marbles, "stacked": _stacked, "balanced": _balanced, "dome": _dome, "giant": _giant, "slab": _slab, "cluster": _cluster, "heap": _heap, "sheet": _sheet,
          "tabular": _tabular, "fallen slab": _fallen_slab, "undercut": _undercut, "lump": _lump, "ledge": _ledge, "overhang": _overhang, "beehive": _beehive, "tilted": _tilted, "scree": _scree, "long ledge": _long_ledge,
-         "pavement": _pavement, "karren": _karren, "floaters": _floaters, "strewn": _strewn, "cap blocks": _cap_blocks, "breakaway": _breakaway, "plates": _plates,
+         "pavement": _pavement, "karren": _karren, "floaters": _floaters, "cap blocks": _cap_blocks, "breakaway": _breakaway, "plates": _plates,
          "basalt floaters": _basalt_floaters, "basalt heap": _basalt_heap, "blow": _blow}

@@ -24,6 +24,19 @@ func _init() -> void:
 	var again := RigModel.new(_catalog)
 	again.read(buggy.to_data())
 	_check(again.to_data() == buggy.to_data() and again.to_data().hash() == buggy.copy().to_data().hash(), "a rig saved and read back is the same rig")
+	var shelf := RigShelf.new("user://build_check_rigs")
+	for old in shelf.names():
+		shelf.drop(old)
+	var other := buggy.copy()
+	other.name = "A/B: test? rig"   # marks no file name can hold
+	other.rust = 0.5
+	_check(shelf.names().is_empty() and shelf.keep(buggy) and shelf.keep(other) and shelf.names() == PackedStringArray(["A/B: test? rig", buggy.name]),
+			"rigs are put by under their names, whatever is typed for one: %s" % ", ".join(shelf.names()))
+	other.rust = 0.25
+	_check(shelf.keep(other) and shelf.names().size() == 2 and _as_rig(shelf.take(other.name)) == other.to_data() and _as_rig(shelf.take(buggy.name)) == buggy.to_data() and shelf.take("no such rig") == null,
+			"one put by again under its name takes the old one's place, and each comes back as it was put by")
+	_check(shelf.drop(other.name) and not shelf.drop(other.name) and shelf.names() == PackedStringArray([buggy.name]) and shelf.drop(buggy.name), "and one thrown away is gone, the other left")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(shelf.folder))
 
 	# wheels: a tyre on a rim. Every one on the shelf has its pictures, and a rim's metal is weighed
 	var drawn := true
@@ -541,3 +554,10 @@ func _check(ok: bool, what: String) -> void:
 	if not ok:
 		_failed += 1
 	print("  %s  %s" % ["ok  " if ok else "FAIL", what])
+
+
+# What a rig file's contents make when read: a file holds every number as a float, a rig does not.
+func _as_rig(data: Variant) -> Dictionary:
+	var rig := RigModel.new(_catalog)
+	rig.read(data)
+	return rig.to_data()

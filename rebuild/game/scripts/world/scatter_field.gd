@@ -9,7 +9,7 @@ extends RefCounted
 ##
 ## A cell comes back as rows of twelve numbers, far ones first, laid out as a MultiMesh of 2D transforms
 ## with custom data takes them (see shaders/scatter.gdshader):
-##   size, 0, 0, metres along the route from the cell's start, picture, 0, 0, metres out, tint r g b, sway
+##   size, turned (0 or 1), 0, metres along the route from the cell's start, picture, sunk (0..1), 0, metres out, tint r g b, sway
 
 const LOOK := "res://data/flora/scatter.json"
 const ROW := 12
@@ -28,6 +28,7 @@ const MASK := 0xFFFFFFFF
 var outs := PackedFloat64Array()     # metres out from the route to each strip of the backdrop; band n lies between n - 1 and n
 var widths := PackedFloat64Array()   # metres along the route a cell of each band is
 var wind := 1.0
+var sink_most := 0.95   # the most of its height a rock, log or mound is sunk in the ground
 
 var _land: LandBeside
 var _flora: Flora
@@ -79,6 +80,7 @@ func _init(land: LandBeside, flora: Flora, strips: PackedFloat64Array, px_far: f
 	_warm = look["tint"]["warmth"]
 	_site_m = look["site_m"]
 	wind = look["wind"]
+	sink_most = look["sink_most"]
 	widths.resize(outs.size())
 	for band in outs.size():
 		widths[band] = maxf(NARROWEST, pow(2.0, ceilf(log((_eye + outs[band]) * WIDE_PER_AWAY) / log(2.0))))
@@ -390,11 +392,11 @@ func _cell(band: int, index: int, finding: bool, chosen: PackedInt32Array) -> Pa
 					s = (s * 1664525 + 1013904223) & MASK
 					var at := made * ROW
 					rows[at] = size
-					rows[at + 1] = 0.0
+					rows[at + 1] = (s >> 8) & 1               # 1: its picture is turned to face the other way
 					rows[at + 2] = 0.0
 					rows[at + 3] = x - x0
 					rows[at + 4] = picture
-					rows[at + 5] = 0.0
+					rows[at + 5] = ((s >> 9) & 0x7FFF) / 32768.0   # how far it is sunk in the ground, of as far as things sink (only what lies on the ground does)
 					rows[at + 6] = 0.0
 					rows[at + 7] = out
 					rows[at + 8] = bright * (1.0 + warm)

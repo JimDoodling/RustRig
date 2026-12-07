@@ -73,11 +73,19 @@ func _the_pictures_are_whole() -> void:
 
 func _things_are_their_real_size() -> void:
 	for want: Array in [["river_red_gum", 14.0, 35.0], ["mountain_ash", 45.0, 90.0], ["mulga", 3.0, 9.0], ["boab", 6.0, 16.0], ["saltbush", 0.4, 1.6],
-			["spinifex", 0.2, 1.2], ["grass_tree", 1.0, 4.0], ["termite_cathedral", 2.0, 6.0], ["termite_magnetic", 1.8, 4.2], ["termite_spinifex", 0.6, 2.8], ["gibber", 0.02, 0.8],
+			["spinifex", 0.2, 1.2], ["grass_tree", 1.0, 4.0], ["termite_cathedral", 2.0, 6.0], ["termite_magnetic", 1.8, 4.2], ["termite_spinifex", 0.6, 2.8],
 			["granite_tor", 2.0, 9.0], ["granite_red_stack", 2.5, 9.0], ["breakaway", 1.5, 5.0], ["log_wet", 1.0, 5.0], ["wheat", 0.5, 1.3]]:
 		var kind := _flora.art.kind_of(want[0])
 		var tall := _flora.art.tall[kind] if kind >= 0 else -1.0
 		_check(tall >= want[1] and tall <= want[2], "%s stands %.1f m, as the real thing does (%.1f to %.1f m)" % [String(want[0]).replace("_", " "), tall, want[1], want[2]])
+	# loose stones are part of the ground, not things standing on it
+	var loose := 0
+	for kind in _flora.art.kinds:
+		loose += int(kind in ["gibber", "gibber_purple", "calcrete_rubble", "laterite_gravel", "river_cobbles"])
+	var gibber := _flora.stand_of("gibber_plain")
+	var forest := _flora.stand_of("wet_forest_east")
+	_check(loose == 0 and _flora.stone_cover[gibber] > 0.6 and _flora.stone_cover[forest] == 0.0 and _flora.stone_colour[gibber].r > _flora.stone_colour[gibber].b,
+			"gibber, gravel and cobbles are painted into the land where they lie (the gibber plain is %.0f%% stone), not stood on it as pictures" % (_flora.stone_cover[gibber] * 100.0))
 
 
 func _the_country_is_told_right() -> void:

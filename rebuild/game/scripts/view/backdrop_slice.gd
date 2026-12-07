@@ -8,6 +8,9 @@ extends MeshInstance2D
 const SHADER := preload("res://shaders/backdrop.gdshader")
 const SPARE := 8           # readings kept past each end of what is asked for, so most frames read nothing
 const SLOPE_OVER := 0.25   # the slope away from the eye is measured over this share of a map pixel
+const STONES_WITHIN := 800.0   # metres out: further than this a stone is far too small to see, and none are looked for
+const STONE_TINT_LEAST := 0.25 # a stone can be this much darker than the land it lies on,
+const STONE_TINT_MOST := 3.0   # or this much lighter
 
 var out := 0.0       # game metres to the left of the route
 var spacing := 1.0   # game metres between readings
@@ -27,9 +30,11 @@ var _back := PackedFloat32Array()     # rise per metre going away from the eye
 var _ground := PackedColorArray()     # the land's own colour
 var _heading := PackedVector2Array()  # the way the route runs past each reading (east, north)
 var _lit := PackedColorArray()        # the colour each reading shows
+var _stony := PackedColorArray()      # r: the share of the ground under loose stones; g, b, a: their colour over the land's own
+var _flora: Flora                     # says where stones lie; null if nothing does
 
 
-func _init(land: LandBeside, light: LandLight, out_m: float, spacing_m: float, depth_m: float, most: int, look: Texture2D, lie: Texture2D, shapes_share: float) -> void:
+func _init(land: LandBeside, light: LandLight, out_m: float, spacing_m: float, depth_m: float, most: int, look: Texture2D, lie: Texture2D, shapes_share: float, flora: Flora, stones: Texture2D) -> void:
 	_land = land
 	_light = light
 	out = out_m
@@ -39,10 +44,12 @@ func _init(land: LandBeside, light: LandLight, out_m: float, spacing_m: float, d
 	shapes = shapes_share
 	_lost = light.hazed(land.real_km(out))
 	_drop = land.drop(out)
+	_flora = flora if out <= STONES_WITHIN else null
 	var shader_material := ShaderMaterial.new()
 	shader_material.shader = SHADER
 	shader_material.set_shader_parameter("land", look)
 	shader_material.set_shader_parameter("shapes", lie)
+	shader_material.set_shader_parameter("stones", stones)
 	shader_material.set_shader_parameter("haze_per_m", 1.0 / land.out_at(light.haze_km))
 	shader_material.set_shader_parameter("shade", light.shade)
 	material = shader_material
@@ -69,10 +76,14 @@ func hold(x0: float, x1: float) -> bool:
 	var back := PackedFloat32Array()
 	var ground := PackedColorArray()
 	var heading := PackedVector2Array()
+	var stony := PackedColorArray()
+	var grows := PackedFloat32Array()
 	heights.resize(count)
 	back.resize(count)
 	ground.resize(count)
 	heading.resize(count)
+	stony.resize(count)
+	grows.resize(Flora.LOOK_ROOM)
 	var step := _land.grain * SLOPE_OVER
 	for k in count:
 		var had := from + k - _first
@@ -81,6 +92,7 @@ func hold(x0: float, x1: float) -> bool:
 			back[k] = _back[had]
 			ground[k] = _ground[had]
 			heading[k] = _heading[had]
+			stony[k] = _stony[had]
 			continue
 		var x := (from + k) * spacing
 		var at := _land.place(x, out)
@@ -90,13 +102,31 @@ func hold(x0: float, x1: float) -> bool:
 		back[k] = (_land.height(beyond[0], beyond[1]) - height) / step
 		ground[k] = _land.colour(at[0], at[1])
 		heading[k] = Vector2(at[2], at[3])
+		stony[k] = _stones_at(at[0], at[1], ground[k], grows)
 	_first = from
 	_heights = heights
 	_back = back
 	_ground = ground
 	_heading = heading
+	_stony = stony
 	_build()
 	return true
+
+
+# The loose stones on the ground at a place: how much of it they cover, and their colour as a share of
+# the land's own (so the land's light and haze fall on them too). `room` is for Flora.look to work in.
+func _stones_at(lon: float, lat: float, land_colour: Color, room: PackedFloat32Array) -> Color:
+	var none := Color(0.0, 1.0, 1.0, 1.0)
+	if _flora == null:
+		return none
+	var stand := _flora.look(lon, lat, room)
+	if stand < 0 or _flora.stone_cover[stand] <= 0.0:
+		return none
+	var stone := _flora.stone_colour[stand]
+	return Color(_flora.stone_cover[stand],
+			clampf(stone.r / maxf(land_colour.r, 0.02), STONE_TINT_LEAST, STONE_TINT_MOST),
+			clampf(stone.g / maxf(land_colour.g, 0.02), STONE_TINT_LEAST, STONE_TINT_MOST),
+			clampf(stone.b / maxf(land_colour.b, 0.02), STONE_TINT_LEAST, STONE_TINT_MOST))
 
 
 ## Draw the strip this many metres lower than the map has it.
@@ -116,6 +146,16 @@ func write_row(numbers: PackedFloat32Array, at: int) -> void:
 		numbers[at + 1] = colour.r
 		numbers[at + 2] = colour.g
 		numbers[at + 3] = colour.b
+		at += 4
+
+
+## Put the stones at each reading in a row of the shared stones picture's numbers, starting at `at`.
+func write_stones(numbers: PackedFloat32Array, at: int) -> void:
+	for stony in _stony:
+		numbers[at] = stony.r
+		numbers[at + 1] = stony.g
+		numbers[at + 2] = stony.b
+		numbers[at + 3] = stony.a
 		at += 4
 
 

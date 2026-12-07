@@ -49,6 +49,7 @@ func setup(land: LandBeside, strips: PackedFloat64Array, screen: Vector2, eye_pe
 		look.set_shader_parameter("haze", Vector3(light.haze.r, light.haze.g, light.haze.b))
 		look.set_shader_parameter("haze_per_m", 1.0 / land.out_at(light.haze_km))
 		look.set_shader_parameter("wind", field.wind)
+		look.set_shader_parameter("sink_most", field.sink_most)
 		_bands[number] = ScatterBand.new(field.widths[number], look, square)
 	return true
 

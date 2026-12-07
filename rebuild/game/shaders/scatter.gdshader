@@ -8,6 +8,8 @@
 // One of these is one instance of a MultiMesh of unit squares. What it is and where, is in its transform:
 //   origin          metres along the route from the batch's own start, and metres out from the route
 //   first axis      how many times its picture's own size it is, and which picture (a place in `pictures`)
+//   second axis     1 if the picture is turned to face the other way, and how far a rock, log or mound is
+//                   sunk in the ground: a share of sink_most of its height. What is under the ground is not drawn.
 // and its custom data: a tint (r, g, b) and where it is in its sway (a).
 // The batch's node is moved along x each frame to where the batch starts, in metres from the eye.
 //
@@ -26,6 +28,9 @@ const float SWAY_PER_S = 1.3; // how fast things sway (radians a second, about)
 const float SWAY_FROM = 20.0; // pixels tall at which a plant begins to sway; at three times this it sways in full
 const float STEEPEST = 0.5;   // the most a thing lying on a slope is leant to it (rise for run); on steeper ground it is sunk in at the high end
 const float FOOT_PX = 3.0;    // a foot narrower than this on the screen is on one piece of ground
+const float SINKS_FROM = 0.03; // a thing sunk less than this share of its height is left standing on the ground, shadow and all
+const float BURIED_SHADE = 0.55; // how dark a sunk thing is where it meets the ground,
+const float BURIED_BAND = 0.07;  // fading out this share of its height above that
 const float FIRMEST = 1.6;    // the most a small picture's thin edges are firmed up: more makes hard-edged blocks of them
 
 uniform sampler2DArray sheet_t : filter_linear_mipmap, repeat_disable;
@@ -38,11 +43,13 @@ uniform float per_m = 100.0;                 // pixels to a metre at the drive i
 uniform vec3 haze = vec3(0.86, 0.82, 0.74);
 uniform float haze_per_m = 0.0001;
 uniform float wind = 1.0;
+uniform float sink_most = 0.95;   // the most of its height a rock, log or mound is sunk in the ground
 
 varying vec3 where;          // where in the sheet this pixel is: x, y within the layer (0..1), the layer
 varying flat float sheet;
 varying flat vec4 look;      // tint (rgb) and how solid (a)
 varying flat float lost;     // share of its colour gone to the haze
+varying flat vec3 cut;       // where the ground cuts a sunk thing off, down the sheet's layer (over 1: nowhere); a screen pixel in that measure; the shaded band
 varying flat float firm;     // how much to firm up thin edges: small far pictures would fade to nothing otherwise
 
 // Height of the ground `from_eye` metres along the route from the eye and `away` metres from it,
@@ -77,7 +84,9 @@ void vertex() {
 	float room = 1.0 + 1.5 * shrunk;
 	vec2 in_cell = vec2(mix(edges.x - room, edges.z + room, corner.x), mix(edges.y - room, edges.w + room, corner.y));
 	in_cell = clamp(in_cell, vec2(0.0), kind.yz);
-	vec2 from_foot = vec2(in_cell.x - stands.y, stands.z - in_cell.y) / stands.x * size;   // metres right and up
+	float side = MODEL_MATRIX[1].x > 0.5 ? -1.0 : 1.0;   // -1: turned to face the other way
+	vec2 from_foot = vec2((in_cell.x - stands.y) * side, stands.z - in_cell.y) / stands.x * size;   // metres right and up
+	float across = from_foot.x;
 	float tall = (stands.z - edges.y) / stands.x * size;
 	// the wind: the higher up a plant, the further it moves
 	float up = clamp(from_foot.y / max(tall, 0.001), 0.0, 1.0);
@@ -89,6 +98,11 @@ void vertex() {
 	vec4 foot = texelFetch(pictures, ivec2(picture, 3), 0);
 	float foot_left = (foot.x - stands.y) / stands.x * size;    // metres from its middle: under 0
 	float foot_right = (foot.y - stands.y) / stands.x * size;
+	if (side < 0.0) {
+		float was_left = foot_left;
+		foot_left = -foot_right;
+		foot_right = -was_left;
+	}
 	if ((foot_right - foot_left) * pixels > FOOT_PX) {
 		float ground_left = ground_at(from_eye + foot_left, away);
 		float ground_right = ground_at(from_eye + foot_right, away);
@@ -96,10 +110,18 @@ void vertex() {
 			// it leans as the ground does from one end of its foot to the other, and is let down until
 			// neither end nor its middle is off the ground
 			float slope = clamp((ground_right - ground_left) / (foot_right - foot_left), -STEEPEST, STEEPEST);
-			ground = min(ground, min(ground_left - slope * foot_left, ground_right - slope * foot_right)) + slope * (in_cell.x - stands.y) / stands.x * size;
+			ground = min(ground, min(ground_left - slope * foot_left, ground_right - slope * foot_right)) + slope * across;
 		} else {
 			ground = min(ground, min(ground_left, ground_right));
 		}
+	}
+	// what lies on the ground can be part buried: it is let down, and cut off where the ground now meets it
+	float sunk = foot.z > 0.5 ? MODEL_MATRIX[1].y * sink_most : 0.0;
+	cut = vec3(2.0, 0.0001, 1.0);
+	if (sunk >= SINKS_FROM) {
+		float above = stands.z - edges.y;   // picture pixels from its top to the ground it was painted on
+		cut = vec3((stands.z - sunk * above) / kind.z, shrunk / kind.z, BURIED_BAND * above / kind.z);
+		ground -= sunk * tall;
 	}
 	VERTEX = vec2(screen.x * 0.5 + (from_eye + from_foot.x) * pixels, screen.y * 0.5 + (eye.x - ground - from_foot.y) * pixels);
 
@@ -122,5 +144,8 @@ void fragment() {
 	} else {
 		paint = texture(sheet_s, where);
 	}
-	COLOR = vec4(mix(paint.rgb * look.rgb, haze, lost), clamp(paint.a * firm, 0.0, 1.0) * look.a);
+	float above_ground = cut.x - where.y;   // down the layer: under 0 is below the ground
+	float shown = smoothstep(-cut.y, cut.y, above_ground);
+	float shade = mix(BURIED_SHADE, 1.0, smoothstep(0.0, cut.z, above_ground));
+	COLOR = vec4(mix(paint.rgb * look.rgb * shade, haze, lost), clamp(paint.a * firm, 0.0, 1.0) * look.a * shown);
 }
