@@ -205,7 +205,7 @@ func look_from(x: float, y: float, view_m: float) -> void:
 		filled = minf(filled, slice.position.y - slice.lowest_shaped() * pixels + 1.0)
 	_rows_stale = false
 	Prof.start()
-	if changed:
+	if changed and Prof.without != "land pictures":
 		_picture.update(_image(_slices.size()))
 		_stone_picture.update(_stone_image(_slices.size()))
 	Prof.mark("land behind: pictures sent")
@@ -236,7 +236,8 @@ func _hold_shapes(x: float, reach: float) -> void:
 	_shapes = shapes
 	_shapes_first = from
 	_shapes_count = to - from + 1
-	_shapes_picture.update(_shapes_image())
+	if Prof.without != "land pictures":
+		_shapes_picture.update(_shapes_image())
 
 
 func _image(rows: int) -> Image:

@@ -40,7 +40,7 @@ func setup(sim: RigSim, space: ViewSpace, stream: GroundStream, soils: SoilTable
 func _process(_delta: float) -> void:
 	Prof.start()
 	for chunk in _sim.take_changed_chunks():
-		if _chunks.has(chunk):
+		if _chunks.has(chunk) and Prof.without != "ruts":
 			_refresh(chunk)
 	Prof.mark("ruts redrawn")
 
@@ -54,6 +54,8 @@ func look_of(chunk: int) -> Dictionary:
 
 
 func _show_chunk(chunk: int) -> void:
+	if Prof.without == "new ground":
+		return
 	var node := MeshInstance2D.new()
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
