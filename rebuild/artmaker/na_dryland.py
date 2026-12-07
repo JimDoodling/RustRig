@@ -16,7 +16,6 @@ crests and stand out past the outline. Which shape a picture takes goes by its n
 a kind's pictures differ in build and age and not only in chance."""
 import numpy as np
 
-import forms
 import plants
 import tufts
 import wood
@@ -487,8 +486,9 @@ def barrel(rng: np.random.Generator, spec: dict) -> Plant:
 
 PEAR_SKIN = [(40, 66, 50), (100, 138, 96), (172, 198, 134)]
 PEAR_OLD = [(56, 66, 46), (112, 128, 88), (166, 178, 126)]
-_PAD = np.linspace(0.0, 1.0, 9)
-_PAD_WIDE = np.sin(np.pi * _PAD ** 0.78) ** 0.7   # a pad's half-width from its joint to its tip: widest past the middle
+_PAD = np.concatenate([np.linspace(0.0, 0.56, 5), 0.56 + 0.44 * np.sin(np.linspace(0.0, np.pi / 2, 7))[1:]])
+# a pad's half-width from its joint to its tip: narrow at the joint, widest past the middle, round at the top
+_PAD_WIDE = np.where(_PAD < 0.56, 0.24 + 0.76 * np.sin(np.pi / 2 * np.clip(_PAD / 0.56, 0.0, 1.0)) ** 1.15, np.sqrt(np.clip(1.0 - ((_PAD - 0.56) / 0.44) ** 2, 0.0, 1.0)))
 PEARS = [
     {"high": 1.2, "starts": 7, "fruit": 0.45},
     {"high": 0.6, "starts": 4},
@@ -1303,10 +1303,6 @@ def _flowers(plant, rng, places, shade, flowers, height):
                 plant.disc(z + 0.023, end, size * 0.38, np.asarray(flowers["eye"], np.float64) * (0.7 + 0.35 * here), sides=7, squash=tilt, turn=out)
 
 
-def _bush(height, wide, leaves, flowers=(), **more):
-    return {**plants.bush(height, wide, leaves, **more), "flowers": list(flowers)}
-
-
 CREOSOTE_WOOD = {"colours": [(30, 27, 25), (70, 62, 56), (120, 110, 98)], "marks": ("fleck", [(18, 16, 15), (40, 36, 32)], 1.4)}
 CREOSOTE_LEAF = [(34, 46, 22), (80, 98, 42), (140, 152, 74)]
 SAGE_WOOD = {"colours": [(56, 48, 42), (108, 96, 84), (160, 148, 132)], "marks": ("streak", [(40, 34, 30), (176, 164, 146), (130, 116, 100)], 1.6)}
@@ -1327,11 +1323,11 @@ YELLOW = (242, 204, 44)
 FULL = {"clumps": 26, "clump": 0.12, "points": 1700, "shell": 0.6}   # a crown with no holes in it
 
 
-def _creosote(height, stems, wide=0.62, flowers=()):
+def _creosote(height, stems, wide=0.62, flowers=(), outline="vee", low=1.0):
     """Creosote bush (Larrea tridentata): thin dark stems fanning from the ground, leafy only at their ends."""
-    spec = plants.gum(height, 0.03 + height * 0.008, CREOSOTE_WOOD, CREOSOTE_LEAF, "vee", wide, 0.3, 17, 6500, trunks=stems, stems_spread=0.05, splay=0.62, lean=0.12, wave=0.05,
+    spec = plants.gum(height, 0.03 + height * 0.008, CREOSOTE_WOOD, CREOSOTE_LEAF, outline, wide, 0.3, 17, 6500, trunks=stems, stems_spread=0.05, splay=0.62, lean=0.12, wave=0.05,
                       gnarl=0.16, up=0.25, flare=0.0, dense=0.55, dead=0.5, step=0.028, twig=0.004 + 0.0012 * height,
-                      crown={"clump": 0.085, "shell": 0.85, "points": 800, "from": 1.0},
+                      crown={"clump": 0.085, "shell": 0.85, "points": 800, "from": low},
                       leaf={"count": int(7000 + 3500 * height), "shape": "oval", "habit": "any", "long": 0.022, "wide": 0.012, "spread": 0.03, "odd": [(0.03, (160, 150, 84), "any")]})
     return {**spec, "flowers": list(flowers)}
 
@@ -1403,10 +1399,10 @@ def _scrub_oak(height, wide, stems, leaves=SCRUB_OAK_LEAF, outline="dome", leaf=
 SHRUBS = {
     "creosote": [
         _creosote(2.0, 10, flowers=[{"kind": "dot", "colour": YELLOW, "size": 0.012, "count": 140}]),
-        _creosote(1.2, 7, wide=0.7),
+        _creosote(1.2, 7, wide=0.6, outline="round", low=0.7),
         _creosote(2.8, 13, wide=0.55, flowers=[{"kind": "dot", "colour": (236, 232, 220), "size": 0.012, "count": 180}]),
-        _creosote(1.6, 9, wide=0.75),
-        _creosote(2.3, 11, flowers=[{"kind": "dot", "colour": YELLOW, "size": 0.012, "count": 70}, {"kind": "dot", "colour": (236, 232, 220), "size": 0.012, "count": 70}]),
+        _creosote(1.6, 9, wide=0.6, outline="tall", low=0.8),
+        _creosote(2.3, 11, wide=0.5, outline="round", low=0.75, flowers=[{"kind": "dot", "colour": YELLOW, "size": 0.012, "count": 70}, {"kind": "dot", "colour": (236, 232, 220), "size": 0.012, "count": 70}]),
     ],
     "big_sagebrush": [
         _sagebrush(1.2, 3, wands=70),
