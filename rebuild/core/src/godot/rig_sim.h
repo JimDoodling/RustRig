@@ -26,6 +26,8 @@ public:
 
 	// ground
 	void set_soils(const godot::Array &soils);
+	void set_place_seed(int seed);
+	godot::Dictionary soil_patch(int soil, double x) const;
 	void set_ground_chunk(int chunk, const godot::PackedFloat64Array &tops, const godot::PackedByteArray &materials, const godot::PackedFloat32Array &thicknesses);
 	void drop_ground_chunk(int chunk);
 	bool has_ground_chunk(int chunk) const;
@@ -66,6 +68,10 @@ public:
 	static int chunk_columns() { return rr::kChunkColumns; }
 	static double column_width() { return rr::kColumnWidth; }
 	static int max_layers() { return rr::kMaxLayers; }
+	// The patches the physics lays along the ground and the rule its values swing by, for whoever shapes the
+	// ground the same way (see soil_material.h).
+	static double patch_noise(double x, double length, int seed) { return rr::patch_noise(x, length > 0.0 ? length : 1.0, uint32_t(seed)); }
+	static double swing(double by, double at) { return rr::swing(by, at); }
 
 protected:
 	static void _bind_methods();

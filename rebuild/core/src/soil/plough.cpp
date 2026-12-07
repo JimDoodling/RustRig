@@ -86,7 +86,7 @@ InTheWay in_the_way(const Ground &ground, const Bar &now, const Bar &then, int64
 			return w;
 		}
 		if (last || above + double(c->layers[l].thickness) >= w.cut) {
-			w.resist = m.bearing(double(c->layers[l].sink) + std::max(0.0, depth - above), width);
+			w.resist = ground.patch(c->layers[l].material, double(i) * kColumnWidth).firm * m.bearing(double(c->layers[l].sink) + std::max(0.0, depth - above), width);
 			return w;
 		}
 		above += double(c->layers[l].thickness);

@@ -39,9 +39,17 @@ struct Water {
 
 class Ground {
 public:
-	void set_materials(const std::vector<SoilMaterial> &soils) { soils_ = soils; }
+	// Laying down soils that vary differently from place to place marks every chunk as changed, for whoever draws them.
+	void set_materials(const std::vector<SoilMaterial> &soils);
 	const std::vector<SoilMaterial> &materials() const { return soils_; }
 	const SoilMaterial &material(uint8_t id) const { return soils_[id]; }
+	// Which stretch of country this ground is: the same seed lays the same soft and hard patches every time.
+	void set_place_seed(uint32_t seed);
+	// How a soil lies at x against its usual self (see SoilMaterial). Each soil has patches of its own.
+	Patch patch(uint8_t material, double x) const {
+		const SoilMaterial &m = soils_[material];
+		return m.varies_by > 0.0 ? m.patch(x, place_seed_ + 7919u * material) : Patch();
+	}
 
 	// ---- chunks ----
 	static int chunk_of(int64_t column) { return int(column >= 0 ? column / kChunkColumns : -((-column - 1) / kChunkColumns) - 1); }
@@ -100,8 +108,10 @@ private:
 		int idle;
 	};
 	void touch(int64_t column);
+	void patches_changed();
 
 	std::vector<SoilMaterial> soils_;
+	uint32_t place_seed_ = 0;
 	std::unordered_map<int, Chunk> chunks_;
 	std::vector<Active> active_;
 	std::vector<Water> water_;

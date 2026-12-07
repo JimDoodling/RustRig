@@ -76,6 +76,25 @@ void deposit_raw(Column &c, uint8_t material, double dh) {
 }
 } // namespace
 
+void Ground::set_materials(const std::vector<SoilMaterial> &soils) {
+	bool patches_differ = soils.size() != soils_.size();
+	for (size_t k = 0; k < soils.size() && !patches_differ; k++)
+		patches_differ = soils[k].varies_by != soils_[k].varies_by || soils[k].varies_over != soils_[k].varies_over;
+	soils_ = soils;
+	if (patches_differ) patches_changed();
+}
+
+void Ground::set_place_seed(uint32_t seed) {
+	if (seed == place_seed_) return;
+	place_seed_ = seed;
+	patches_changed();
+}
+
+// The ground's shape is as it was, but its picture (which shows the soft and hard patches) is not.
+void Ground::patches_changed() {
+	for (auto &chunk : chunks_) chunk.second.changed = true;
+}
+
 void Ground::set_chunk(int chunk, const std::vector<Column> &columns) {
 	Chunk &c = chunks_[chunk];
 	c.columns = columns;

@@ -55,6 +55,8 @@ struct TyreForces {
 	double thrown_x = 0.0;     // where it left the tyre
 	double thrown_speed = 0.0; // m/s, signed (+x)
 	int material = -1;         // soil carrying most of the load, -1 in the air
+	double patch_firm = 1.0;   // how that soil lies under the wheel against its usual self: the multiplier on
+	double patch_grip = 1.0;   // its strengths and on its friction values (see Patch); 1 where it does not vary
 };
 
 // One physics step of one tyre. Presses and digs the ground, updates the tyre's state, returns the forces.

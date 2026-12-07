@@ -4,6 +4,7 @@
 #include "../src/soil/plough.h"
 
 #include <cstdio>
+#include <ctime>
 #include <cstring>
 #include <functional>
 #include <string>
@@ -194,6 +195,178 @@ static void test_tyre_sinks_in_sand_and_less_the_second_time() {
 	const double first = -g.at(128)->top;
 	tyre_force_at(g, t, t.radius - hi, st);
 	CHECK(std::fabs(-g.at(128)->top - first) < 1e-4, "rut deepened on the second pass: %.4f -> %.4f", first, -g.at(128)->top);
+}
+
+// ---------------------------------------------------------------- soft and hard patches
+static void test_patches_are_smooth_repeatable_and_bounded() {
+	// the noise itself: between -1 and +1, the same every time asked, no jumps, and different for another seed
+	double lowest = 1.0, highest = -1.0, steepest = 0.0, apart = 0.0;
+	for (uint32_t seed : { 0u, 1u, 77u, 4000000000u }) {
+		for (int k = -40000; k < 40000; k++) {
+			const double x = k * 0.01, here = place_noise(x, seed), next = place_noise(x + 0.01, seed);
+			lowest = std::min(lowest, here);
+			highest = std::max(highest, here);
+			steepest = std::max(steepest, std::fabs(next - here) / 0.01);
+			apart = std::max(apart, std::fabs(here - place_noise(x, seed + 1)));
+			if (here != place_noise(x, seed)) CHECK(false, "noise at %.2f changed between two askings", x);
+		}
+	}
+	NOTE("noise runs from %.3f to %.3f, steepest %.2f per unit, another seed differs by up to %.2f", lowest, highest, steepest, apart);
+	CHECK(lowest >= -1.0 && highest <= 1.0, "noise out of bounds: %.3f .. %.3f", lowest, highest);
+	CHECK(lowest < -0.9 && highest > 0.9, "noise does not use its range: %.3f .. %.3f", lowest, highest);
+	CHECK(steepest <= 3.0 + 1e-6, "noise jumps: %.2f per unit (an eased run between two values can reach 3)", steepest);
+	CHECK(apart > 1.0, "another seed gives much the same noise: %.3f apart at most", apart);
+
+	// a soil's patches: every value stays physical however far it is set to vary, and neighbouring columns differ little
+	SoilMaterial loam = fixtures::soils()[1];
+	loam.tan_phi = std::tan(35.0 * M_PI / 180.0);
+	for (double by : { 0.1, 0.25, 1.0 }) {
+		loam.varies_by = by;
+		loam.varies_over = 5.0; // the shortest the panel allows
+		double softest = 1.0, hardest = 1.0, step = 0.0;
+		for (int k = -4000; k < 4000; k++) {
+			const double x = k * kColumnWidth;
+			const Patch here = loam.patch(x, 9), next = loam.patch(x + kColumnWidth, 9);
+			softest = std::min(softest, here.firm);
+			hardest = std::max(hardest, here.firm);
+			step = std::max(step, std::fabs(next.packing - here.packing));
+			CHECK(here.packing >= -1.0 && here.packing <= 1.0, "packing %.3f", here.packing);
+			CHECK(here.firm >= 1.0 / (1.0 + by) - 1e-12 && here.firm <= 1.0 + by + 1e-12, "firm %.3f at %.0f%%", here.firm, by * 100);
+			CHECK(here.grip >= 1.0 / (1.0 + 0.5 * by) - 1e-12 && here.grip <= 1.0 + 0.5 * by + 1e-12, "grip %.3f at %.0f%%", here.grip, by * 100);
+			CHECK((here.firm - 1.0) * (here.grip - 1.0) >= 0.0, "firm %.3f and grip %.3f do not move together", here.firm, here.grip);
+			CHECK(loam.cohesion_at(here) > 0.0 && loam.tan_phi_at(here) > 0.0 && loam.tan_phi_at(here) <= kSteepestFriction + 1e-12, "cohesion %.0f Pa, friction angle %.1f deg", loam.cohesion_at(here), std::atan(loam.tan_phi_at(here)) * 180.0 / M_PI);
+			CHECK(loam.rubber_mu_at(here) > 0.0 && loam.rubber_mu_at(here) <= kMostRubberGrip + 1e-12, "rubber grip %.2f", loam.rubber_mu_at(here));
+		}
+		NOTE("varies by %.0f%% over 5 m: firmness from %.2fx to %.2fx, packing changes %.3f at most from one column to the next", by * 100, softest, hardest, step);
+		CHECK(softest < 1.0 - 0.4 * by / (1.0 + by) && hardest > 1.0 + 0.4 * by, "patches barely differ: %.2fx .. %.2fx", softest, hardest);
+		CHECK(step < 0.06, "packing jumps %.3f between neighbouring columns", step);
+	}
+
+	// no variation: exactly the soil as set, wherever and whatever the seed
+	Ground g;
+	g.set_materials(fixtures::soils());
+	g.set_place_seed(123456);
+	for (int k = 0; k < 2000; k++) {
+		const Patch here = g.patch(uint8_t(k % 5), k * 0.37 - 300.0);
+		CHECK(here.packing == 0.0 && here.firm == 1.0 && here.grip == 1.0, "a soil that does not vary has a patch: %.3f %.3f %.3f", here.packing, here.firm, here.grip);
+	}
+}
+
+// Where a soil's softest and hardest patches lie between two places.
+static void softest_and_hardest(const Ground &g, uint8_t soil, double from, double to, double &soft_x, double &hard_x) {
+	soft_x = hard_x = from;
+	for (double x = from; x < to; x += 0.25) {
+		if (g.patch(soil, x).packing < g.patch(soil, soft_x).packing) soft_x = x;
+		if (g.patch(soil, x).packing > g.patch(soil, hard_x).packing) hard_x = x;
+	}
+}
+
+// Lower a wheel onto the ground at x until it carries `load`, and say how deep a rut that leaves. With
+// spin (rad/s) the wheel is then spun where it stands for a moment and the push along the road returned.
+static double rut_under(const Ground &g, const TyreSpec &t, double x, double load, double spin, double *thrust) {
+	double lo = 0.0, hi = 0.4, rut = 0.0;
+	for (int k = 0; k < 30; k++) {
+		Ground trial = g;
+		TyreState st;
+		WheelMotion w;
+		w.x = x;
+		w.y = t.radius - 0.5 * (lo + hi);
+		TyreForces f;
+		for (int n = 0; n < 400; n++) f = tyre_step(trial, t, st, w, kStep / kSubsteps);
+		if (f.fy < load) lo = 0.5 * (lo + hi); else hi = 0.5 * (lo + hi);
+		rut = -trial.at(Ground::column_at(x))->top;
+		if (k == 29 && thrust) {
+			w.omega = -spin;
+			for (int n = 0; n < 60; n++) f = tyre_step(trial, t, st, w, kStep / kSubsteps);
+			*thrust = f.fx;
+		}
+	}
+	return rut;
+}
+
+static void test_a_soft_patch_sinks_deeper_and_grips_less() {
+	std::vector<SoilMaterial> soils = fixtures::soils();
+	for (SoilMaterial &m : soils) {
+		m.varies_by = 0.3;
+		m.varies_over = 20.0;
+		m.tread_fill = 0.0; // no digging: the same wheel load is to be compared, not the holes it spins
+	}
+	TyreSpec t;
+	t.count = 1;
+	for (uint8_t soil : { uint8_t(1), uint8_t(4) }) { // sand, and the sandy loam bog
+		Ground g, steady;
+		g.set_materials(soils);
+		g.set_place_seed(31);
+		fixtures::fill(g, 0, 30, soil);
+		steady.set_materials(fixtures::soils());
+		fixtures::fill(steady, 0, 30, soil);
+		double soft_x, hard_x, soft_thrust = 0.0, hard_thrust = 0.0;
+		softest_and_hardest(g, soil, 10.0, 370.0, soft_x, hard_x);
+		const Patch soft = g.patch(soil, soft_x), hard = g.patch(soil, hard_x);
+		const double soft_rut = rut_under(g, t, soft_x, 3700.0, 6.0, &soft_thrust);
+		const double hard_rut = rut_under(g, t, hard_x, 3700.0, 6.0, &hard_thrust);
+		const double usual_rut = rut_under(steady, t, soft_x, 3700.0, 0.0, nullptr);
+		NOTE("%s varying 30%% over 20 m, 3.7 kN on one tyre: soft patch (%.2fx firm) rut %.0f mm and %.0f N of thrust, hard patch (%.2fx) rut %.0f mm and %.0f N; the same soil unvarying %.0f mm",
+				soils[soil].id.c_str(), soft.firm, soft_rut * 1000, soft_thrust, hard.firm, hard_rut * 1000, hard_thrust, usual_rut * 1000);
+		CHECK(soft.firm < 0.85 && hard.firm > 1.2, "no soft and hard patch found: %.2f, %.2f", soft.firm, hard.firm);
+		CHECK(soft_rut > usual_rut * 1.05 && usual_rut > hard_rut * 1.05, "ruts %.4f (soft) %.4f (usual) %.4f (hard) m", soft_rut, usual_rut, hard_rut);
+		CHECK(soft_thrust < 0.92 * hard_thrust && soft_thrust > 0.0, "thrust %.0f N on the soft patch, %.0f N on the hard", soft_thrust, hard_thrust);
+	}
+	// rock does not sink at all, but a spinning tyre's push on it follows its grip there
+	Ground rock;
+	rock.set_materials(soils);
+	rock.set_place_seed(31);
+	fixtures::fill(rock, 0, 30, 0);
+	double slick_x, grippy_x, slick_thrust = 0.0, grippy_thrust = 0.0;
+	softest_and_hardest(rock, 0, 10.0, 370.0, slick_x, grippy_x);
+	CHECK(rut_under(rock, t, slick_x, 3700.0, 6.0, &slick_thrust) == 0.0, "rock sank");
+	rut_under(rock, t, grippy_x, 3700.0, 6.0, &grippy_thrust);
+	const double grips = rock.patch(0, grippy_x).grip / rock.patch(0, slick_x).grip;
+	NOTE("rock: %.0f N of thrust on its slickest patch, %.0f N on its grippiest (grip %.2fx apart)", slick_thrust, grippy_thrust, grips);
+	CHECK(std::fabs(grippy_thrust / slick_thrust - grips) < 0.03 * grips, "thrust %.3fx apart, grip %.3fx", grippy_thrust / slick_thrust, grips);
+}
+
+// A drive over sand, part throttle then full: where the rig ends up and how deep a rut it left on the way.
+static void sand_drive(double varies_by, double varies_over, uint32_t seed, double &x, double &rut, double *seconds = nullptr) {
+	Sim s;
+	std::vector<SoilMaterial> soils = fixtures::soils();
+	for (SoilMaterial &m : soils) {
+		m.varies_by = varies_by;
+		m.varies_over = varies_over;
+	}
+	s.ground.set_materials(soils);
+	s.ground.set_place_seed(seed);
+	fixtures::fill(s.ground, -8, 40, 1);
+	s.place_rig(fixtures::buggy(), 5.0);
+	s.rig.controls.drive.selector = Selector::Drive;
+	const std::clock_t began = std::clock();
+	for (int k = 0; k < 120 * 6; k++) {
+		s.rig.controls.drive.throttle = (k / 60) % 2 ? 1.0 : 0.3;
+		s.step_fixed(1);
+	}
+	if (seconds) *seconds = double(std::clock() - began) / CLOCKS_PER_SEC;
+	x = chassis_x(s);
+	rut = s.ground.at(Ground::column_at(x) - 40)->top;
+}
+
+static void test_no_variation_is_the_ground_as_it_was() {
+	// set not to vary, a soil is the same ground whatever its patch length and wherever it lies: the same
+	// drive ends at the same place to the last bit (and the numbers every other test prints did not move
+	// when patches were added: see the note in the report of that change)
+	double plain_x, plain_rut, x, rut, plain_s = 0.0, patchy_s = 0.0;
+	sand_drive(0.0, 50.0, 0, plain_x, plain_rut, &plain_s);
+	sand_drive(0.0, 7.0, 987654321, x, rut);
+	CHECK(x == plain_x && rut == plain_rut, "a soil that does not vary drove differently: %.12f vs %.12f", x, plain_x);
+	// set to vary, the drive is another drive: the setting reaches the tyres
+	double patchy_x, patchy_rut;
+	sand_drive(0.3, 20.0, 31, patchy_x, patchy_rut, &patchy_s);
+	CHECK(patchy_x != plain_x, "sand that varies 30%% drove exactly as sand that does not");
+	// the same every time it is driven, and other country for another seed
+	sand_drive(0.3, 20.0, 31, x, rut);
+	CHECK(x == patchy_x && rut == patchy_rut, "the same patchy ground drove differently twice: %.12f vs %.12f", x, patchy_x);
+	sand_drive(0.3, 20.0, 32, x, rut);
+	CHECK(x != patchy_x, "another seed laid the same patches");
+	NOTE("6 s over sand: %.2f m unvarying (%.0f ms to work out), %.2f m varying 30%% over 20 m (%.0f ms)", plain_x - 5.0, plain_s * 1000, patchy_x - 5.0, patchy_s * 1000);
 }
 
 // ---------------------------------------------------------------- driveline
@@ -805,6 +978,9 @@ int main(int argc, char **argv) {
 		{ "a bar ploughs soil too soft to stop it, and only that", test_bar_ploughs_soft_soil_only },
 		{ "tyre stiffness on rock matches its spec", test_tyre_stiffness_on_rock },
 		{ "tyre sinks in sand, and no further on a second pass", test_tyre_sinks_in_sand_and_less_the_second_time },
+		{ "soft and hard patches: smooth, the same every time, every value physical", test_patches_are_smooth_repeatable_and_bounded },
+		{ "a soft patch sinks a tyre deeper and grips it less than a hard one", test_a_soft_patch_sinks_deeper_and_grips_less },
+		{ "soil set not to vary is the ground as it was; set to vary, the same every drive", test_no_variation_is_the_ground_as_it_was },
 		{ "torque converter stall and idle", test_converter_stall },
 		{ "ignition off stops the engine, on starts it again", test_ignition_off_and_on },
 		{ "rig settles and carries its weight", test_rig_settles_and_carries_its_weight },

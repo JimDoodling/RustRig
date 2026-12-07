@@ -75,11 +75,12 @@ TyreForces tyre_step(Ground &ground, const TyreSpec &spec, TyreState &state, con
 			const double d = std::hypot(ex, ey);
 			if (clear <= 0.0 || d >= R) return;
 			const double z0 = packed_depth(*c, spec.width);
-			if (kr * (R - d) <= m.bearing(z0, spec.width)) return;
+			const double firm = ground.patch(c->layers[0].material, double(i) * dx).firm; // a soft patch bears less
+			if (kr * (R - d) <= firm * m.bearing(z0, spec.width)) return;
 			double lo = 0.0, hi = clear;
 			for (int it = 0; it < 20; it++) {
 				const double mid = 0.5 * (lo + hi);
-				if (kr * (R - std::hypot(ex, ey + mid)) > m.bearing(z0 + mid, spec.width)) lo = mid; else hi = mid;
+				if (kr * (R - std::hypot(ex, ey + mid)) > firm * m.bearing(z0 + mid, spec.width)) lo = mid; else hi = mid;
 			}
 			const double wanted = 0.5 * (lo + hi);
 			const bool whole_layer = c->count > 1 && wanted >= double(c->layers[0].thickness);
@@ -102,6 +103,8 @@ TyreForces tyre_step(Ground &ground, const TyreSpec &spec, TyreState &state, con
 	int count = 0;
 	double load_ds = 0.0, slip_sum = 0.0, length = 0.0, tau_lim_ds = 0.0, rim_ds = 0.0;
 	double load_by_material[256] = {};
+	Patch kept_patch;
+	int64_t kept_for = i0 - 2; // the column kept_patch is of: none yet
 	for (int64_t i = i0 - 1; i <= i1; i++) {
 		const Column *a = ground.at(i), *b = ground.at(i + 1);
 		if (!a || !b || a->count == 0 || b->count == 0) continue;
@@ -110,6 +113,10 @@ TyreForces tyre_step(Ground &ground, const TyreSpec &spec, TyreState &state, con
 		const double seg = std::sqrt(dx * dx + rise * rise);
 		const int parts = std::min(40, std::max(2, int(std::ceil(seg / (0.5 * dx)))));
 		const double gnx = -rise / seg, gny = dx / seg; // the ground's own normal here
+		// How the soil of each of the two columns lies just here, on a soft patch or a hard one: worked out
+		// only once the tyre is found to touch this stretch, and the far column's kept for the next stretch.
+		Patch patch_a, patch_b;
+		bool patches_known = false;
 		for (int s = 0; s < parts && count < kMaxSamples; s++) {
 			const double u = (s + 0.5) / parts;
 			const double ex = wheel.x - (ax + dx * u), ey = wheel.y - (ay + rise * u);
@@ -126,15 +133,22 @@ TyreForces tyre_step(Ground &ground, const TyreSpec &spec, TyreState &state, con
 			if (past_sidewall > 0.0) sigma += spec.rim_stiffening * kr * past_sidewall;
 			if (sigma <= 0.0) continue;
 			if (past_sidewall > 0.0) rim_ds += spec.rim_stiffening * kr * past_sidewall * (seg / parts);
+			if (!patches_known) {
+				patch_a = kept_for == i ? kept_patch : ground.patch(a->layers[0].material, ax);
+				kept_patch = patch_b = ground.patch(b->layers[0].material, ax + dx);
+				kept_for = i + 1;
+				patches_known = true;
+			}
 			const Column *under = u < 0.5 ? a : b;
+			const Patch &here = u < 0.5 ? patch_a : patch_b;
 			const Layer &top = under->layers[0];
 			const SoilMaterial &m = ground.material(top.material);
 			// Grip gives way at the weaker of two places: rubber sliding on the surface, or the soil shearing
 			// within itself. Lugs that have bitten in can no longer slide on top, so there only the soil counts.
-			const double rubber = m.rubber_mu * sigma;
+			const double rubber = m.rubber_mu_at(here) * sigma;
 			double tau_lim = rubber;
 			if (!m.rigid) {
-				const double soil = m.cohesion + sigma * m.tan_phi;
+				const double soil = m.cohesion_at(here) + sigma * m.tan_phi_at(here);
 				const double bite = std::min(1.0, double(top.sink) / spec.lug_depth);
 				tau_lim = std::min(rubber, soil) * (1.0 - bite) + soil * bite;
 			}
@@ -196,6 +210,9 @@ TyreForces tyre_step(Ground &ground, const TyreSpec &spec, TyreState &state, con
 	out.contact_length = length;
 	out.slip_speed = slip;
 	out.material = dominant;
+	const Patch under_wheel = ground.patch(uint8_t(dominant), wheel.x);
+	out.patch_firm = under_wheel.firm;
+	out.patch_grip = under_wheel.grip;
 
 	// 4. Digging. Tread that is shearing loose soil carries some away in its grooves and throws it out behind.
 	//    Two things limit how much: the grooves can only hold so much each time round, and the soil leaves at

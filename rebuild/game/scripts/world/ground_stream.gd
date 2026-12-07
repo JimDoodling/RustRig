@@ -20,6 +20,7 @@ func _init(sim: RigSim, source: GroundSource) -> void:
 	_sim = sim
 	_source = source
 	_width = RigSim.chunk_columns() * RigSim.column_width()
+	sim.set_place_seed(source.place_seed & 0x7fffffff)
 	for pool in source.water:
 		sim.add_water(pool["from"], pool["to"], pool["level"])
 

@@ -106,7 +106,8 @@ func tallest_shape() -> float:
 	var most := 0.0
 	for surface in surfaces:
 		var soil: int = surface["top_soil"]
-		var reach := TerrainDetail.tallest(surface["detail"], soils.value(soil, SoilTable.BUMPS), soils.value(soil, SoilTable.HUMPS))
+		var rough := soils.roughest(soil)   # its roughest stretch
+		var reach := TerrainDetail.tallest(surface["detail"], rough * soils.value(soil, SoilTable.BUMPS), rough * soils.value(soil, SoilTable.HUMPS))
 		most = maxf(most, reach + (ford_depth_m if surface["ford"] else 0.0))
 	return most
 

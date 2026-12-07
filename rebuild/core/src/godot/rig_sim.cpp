@@ -186,9 +186,31 @@ void RigSim::set_soils(const Array &soils) {
 		m.repose_tan = num(d, "repose_tan", m.repose_tan);
 		m.tread_fill = num(d, "tread_fill", m.tread_fill);
 		m.density = num(d, "density", m.density);
+		m.varies_by = std::max(0.0, std::min(1.0, num(d, "varies_by", m.varies_by)));
+		m.varies_over = std::max(1.0, num(d, "varies_over", m.varies_over));
 		out.push_back(m);
 	}
 	sim_->ground.set_materials(out);
+}
+
+// Which stretch of country the ground is: decides where each soil's soft and hard patches lie.
+void RigSim::set_place_seed(int seed) {
+	sim_->ground.set_place_seed(uint32_t(seed));
+}
+
+// How a soil lies at x against its usual self: { packing: -1 loosest .. +1 hardest, firm: the multiplier on what
+// it bears and its cohesion, grip: the multiplier on its two friction values }.
+Dictionary RigSim::soil_patch(int soil, double x) const {
+	Dictionary out;
+	if (soil < 0 || soil >= int(sim_->ground.materials().size())) {
+		UtilityFunctions::push_error("RigSim.soil_patch: unknown soil ", soil);
+		return out;
+	}
+	const rr::Patch here = sim_->ground.patch(uint8_t(soil), x);
+	out["packing"] = here.packing;
+	out["firm"] = here.firm;
+	out["grip"] = here.grip;
+	return out;
 }
 
 void RigSim::set_ground_chunk(int chunk, const PackedFloat64Array &tops, const PackedByteArray &materials, const PackedFloat32Array &thicknesses) {
@@ -249,7 +271,9 @@ PackedInt32Array RigSim::take_changed_chunks() {
 
 // One chunk as a small float image for the ground shader: a column per pixel across (plus the first column of
 // the next chunk, so neighbours join), a layer per row. Each pixel is
-//   R: the height of that layer's top, in metres above "base"   G: its soil   B: how far it is pressed   A: 1 if it exists
+//   R: the height of that layer's top, in metres above "base"   G: its soil   B: how far it is pressed
+//   A: 0 if there is no such layer, else how firm its soil lies just there against its usual self (1 as usual,
+//      less on a soft patch, more on a hard one: never under a half)
 Dictionary RigSim::chunk_pixels(int chunk) const {
 	Dictionary out;
 	const rr::Ground &g = sim_->ground;
@@ -273,7 +297,7 @@ Dictionary RigSim::chunk_pixels(int chunk) const {
 				p[0] = float(top - base);
 				p[1] = float(c->layers[l].material);
 				p[2] = c->layers[l].sink;
-				p[3] = 1.0f;
+				p[3] = float(g.patch(c->layers[l].material, double(first + k) * rr::kColumnWidth).firm);
 				top -= c->layers[l].thickness;
 			} else {
 				p[0] = -1e6f;
@@ -467,6 +491,8 @@ Dictionary RigSim::rig_readings() const {
 		s["sinkage"] = st.tyre.sinkage;
 		s["contact_length"] = st.tyre.contact_length;
 		s["soil"] = st.tyre.material;
+		s["patch_firm"] = st.tyre.patch_firm;
+		s["patch_grip"] = st.tyre.patch_grip;
 		s["drive_torque"] = st.drive_torque;
 		s["wheel_speed"] = st.wheel_speed;
 		s["shock_length"] = st.shock_length;
@@ -536,6 +562,8 @@ Dictionary RigSim::soil_ledger() const {
 void RigSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("soil_ledger"), &RigSim::soil_ledger);
 	ClassDB::bind_method(D_METHOD("set_soils", "soils"), &RigSim::set_soils);
+	ClassDB::bind_method(D_METHOD("set_place_seed", "seed"), &RigSim::set_place_seed);
+	ClassDB::bind_method(D_METHOD("soil_patch", "soil", "x"), &RigSim::soil_patch);
 	ClassDB::bind_method(D_METHOD("set_ground_chunk", "chunk", "tops", "materials", "thicknesses"), &RigSim::set_ground_chunk);
 	ClassDB::bind_method(D_METHOD("drop_ground_chunk", "chunk"), &RigSim::drop_ground_chunk);
 	ClassDB::bind_method(D_METHOD("has_ground_chunk", "chunk"), &RigSim::has_ground_chunk);
@@ -575,6 +603,8 @@ void RigSim::_bind_methods() {
 	ClassDB::bind_static_method("RigSim", D_METHOD("chunk_columns"), &RigSim::chunk_columns);
 	ClassDB::bind_static_method("RigSim", D_METHOD("column_width"), &RigSim::column_width);
 	ClassDB::bind_static_method("RigSim", D_METHOD("max_layers"), &RigSim::max_layers);
+	ClassDB::bind_static_method("RigSim", D_METHOD("patch_noise", "x", "length", "seed"), &RigSim::patch_noise);
+	ClassDB::bind_static_method("RigSim", D_METHOD("swing", "by", "at"), &RigSim::swing);
 	BIND_ENUM_CONSTANT(SELECT_REVERSE);
 	BIND_ENUM_CONSTANT(SELECT_NEUTRAL);
 	BIND_ENUM_CONSTANT(SELECT_DRIVE);

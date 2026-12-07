@@ -11,6 +11,8 @@ const RIGS := "user://game_check_rigs"
 const PANELS := "user://game_check_panels.json"
 const DUG := "user://game_check_diggings.json"
 const LAYERS := "user://game_check_map_layers.json"
+## What the tuning panel says after saving, with the game unpacked somewhere with a long name: two lines of it.
+const SAVED_FAR_AWAY := "Saved to C:/Users/Somebody With A Long Name/Documents/Games/RustRig as it was unpacked/soil_tuning.json"
 
 var _failed := 0
 var _main: Node
@@ -73,6 +75,16 @@ func _process(_delta: float) -> bool:
 		var unlit: Driving = _main.driving
 		_check(not unlit.driver.has_lamps and not unlit.driver.lamps_on and not unlit.lamps.on and not unlit.dash._shown["lamps"] and unlit.dash._notice.begins_with("No lamps on this rig"),
 				"the buggy carries no lamps: the light switch does nothing, the dash has no lamp for them and says why (%s)" % unlit.dash._notice)
+	if _frames == 386:   # the three tuning panels, opened as T opens them on a 1920 x 1080 screen; laid out by the next frames
+		_screen_was = root.size
+		root.size = Vector2i(1920, 1080)
+		_main.driving.show_tuning(true)
+		_main.driving.tuning._status.text = SAVED_FAR_AWAY
+	if _frames == 390:
+		_the_panels_fit(_main.driving, "on a route")
+		_main.driving.show_tuning(false)
+		_main.driving.tuning._status.text = ""
+		root.size = _screen_was
 	if _frames == 400:
 		Input.action_release("go")
 		var x: float = _main.driving.position_x()
@@ -94,6 +106,7 @@ func _process(_delta: float) -> bool:
 		_check(_land_lies_as_ground(driving, x) < 1e-4, "and the land behind is laid again with it")
 		_main.soils.set_value(under, SoilTable.BUMPS, 1.0)
 		_main.soils.set_value(under, SoilTable.HUMPS, 1.0)
+		_the_surface_varies(driving, x, under)
 		_the_day_goes_by(driving)
 		_the_damage_settings(driving)
 		# a hole is dug beside the route, to be found again later
@@ -114,6 +127,16 @@ func _process(_delta: float) -> bool:
 		_check(_main.driving.ground is Track, "the proving ground still opens")
 		_check(_main.driving.backdrop.get_child_count() == 0 and _main.driving.land_starts == null, "and has no land behind it, being nowhere on the map")
 		_check(_main.driving.top_map_panel.visible and not _main.driving.mini_map_panel.visible, "it has the top map, and no mini map")
+	if _frames == 404:   # the panels again on the track, where there is no land behind and no mini map
+		root.size = Vector2i(1920, 1080)
+		_main.driving.show_tuning(true)
+		_main.driving.tuning._status.text = SAVED_FAR_AWAY
+	if _frames == 410:
+		_the_panels_fit(_main.driving, "on the track")
+		_every_slider_moved(_main.driving)
+		_main.driving.show_tuning(false)
+		_main.driving.tuning._status.text = ""
+		root.size = _screen_was
 	if _frames == 430:
 		_main.back_to_map()
 		_check(Trip.load_saved(SAVE).at_km > 100.0, "a spin on the test track leaves the trip alone")
@@ -377,6 +400,165 @@ func _standing_abreast(scatter: Scatter, x: float) -> int:
 
 # The mini map and the top map on a route drive, and the panels they sit in, worked with the mouse as a
 # player would. Called every frame from 340 to 370: events sent in one frame have landed by the next step.
+# The soil under the rig varies along the drive as shipped: the ground that is drawn and the ground the
+# physics drives on are one, the panel's three sliders retune it, and setting the rig down again changes nothing.
+func _the_surface_varies(driving: Driving, x: float, under: int) -> void:
+	var soils: SoilTable = _main.soils
+	var sim := driving.sim
+	driving.relay_ground()   # as the soil table has it now
+	var by := soils.value(under, SoilTable.STRENGTH_VARIES) / 100.0
+	var softest := 1.0
+	var soft_x := x
+	var hardest := 1.0
+	for step in 2000:
+		var firm: float = sim.soil_patch(under, x + step)["firm"]
+		hardest = maxf(hardest, firm)
+		if firm < softest:
+			softest = firm
+			soft_x = x + step
+	_check(by >= 0.05 and driving.ground.place_seed != 0 and softest >= 1.0 / (1.0 + by) - 1e-9 and hardest <= 1.0 + by + 1e-9 and softest < 1.0 - 0.4 * by and hardest > 1.0 + 0.5 * by,
+			"on the drive the %s ahead varies as shipped: from %.2fx to %.2fx as firm over the next 2 km (set to vary %d%%)" % [soils.names[under].to_lower(), softest, hardest, roundi(by * 100.0)])
+
+	# what is drawn is the physics' own ground, patches and all (the chunk 20 m ahead, where no wheel has been)
+	var chunk := driving.stream.chunk_at(x + 20.0)
+	var drawn := _drawn_off(driving, chunk)
+	_check(not driving.ground_view.look_of(chunk).is_empty() and drawn.x < 1e-4 and drawn.y < 1e-5,
+			"the ground drawn ahead is the ground the physics has, which is the route's own: heights within %.2f mm, and each soil tinted by how firm its patch is there (within %.5f)" % [drawn.x * 1000.0, drawn.y])
+
+	# the three sliders
+	var sliders := {}
+	for row: Dictionary in driving.tuning._rows:
+		sliders[row["spec"]["key"]] = row["slider"]
+	driving.tuning._pick(under, true)
+	var strength: HSlider = sliders[SoilTable.STRENGTH_VARIES]
+	var bumps: HSlider = sliders[SoilTable.BUMPS_VARY]
+	var over: HSlider = sliders[SoilTable.PATCH_LENGTH]
+	var shipped := [soils.value(under, SoilTable.STRENGTH_VARIES), soils.value(under, SoilTable.BUMPS_VARY), soils.value(under, SoilTable.PATCH_LENGTH)]
+	_check(strength.value == snappedf(shipped[0], strength.step) and bumps.value == snappedf(shipped[1], bumps.step) and over.value == snappedf(shipped[2], over.step) and bumps.value > 0.0,
+			"the tuning panel shows them: grip and firmness vary %d%%, bumps vary %d%%, over %d m" % [roundi(strength.value), roundi(bumps.value), roundi(over.value)])
+	strength.value = 0.0
+	var steady: float = sim.soil_patch(under, soft_x)["firm"]
+	var steady_drawn := _drawn_off(driving, chunk)
+	strength.value = 100.0
+	var wild: float = sim.soil_patch(under, soft_x)["firm"]
+	_check(steady == 1.0 and steady_drawn.y < 1e-5 and wild < softest - 0.1 and absf(driving.position_x() - x) < 0.01,
+			"'Grip and firmness vary' works at once under the tyres, with the rig left where it is: at 0%% the softest patch ahead is as firm as the rest, at 100%% %.2fx as firm" % wild)
+	soils.set_value(under, SoilTable.STRENGTH_VARIES, shipped[0])
+
+	var before := _heights_ahead(driving, x)
+	bumps.value = 100.0
+	var off := _off_ahead(driving, x)
+	bumps.drag_ended.emit(true)
+	var rougher := _heights_ahead(driving, x)
+	_check(off > 0.002 and _off_ahead(driving, x) < 1e-4 and rougher != before and absf(driving.position_x() - x) < 0.5,
+			"'Bumps vary' let go at 100%% lays the ground again with rougher and smoother stretches (it was up to %.0f mm off the new shape)" % (off * 1000.0))
+	var patch_before: Dictionary = sim.soil_patch(under, soft_x)
+	over.value = 5.0
+	over.drag_ended.emit(true)
+	_check(_off_ahead(driving, x) < 1e-4 and _heights_ahead(driving, x) != rougher and sim.soil_patch(under, soft_x) != patch_before and _land_lies_as_ground(driving, x) < 1e-4,
+			"'Varies over' let go at 5 m lays it again in shorter stretches, moves the soft and hard patches with them, and the land behind follows")
+	var rock := soils.index_of("rock")
+	var name := soils.names[under]
+	_check(driving._patch_words({ "soil": under, "patch_firm": 0.85, "patch_grip": 0.92 }) == "Soft " + name.to_lower() and driving._patch_words({ "soil": under, "patch_firm": 1.15, "patch_grip": 1.07 }) == "Hard " + name.to_lower()
+			and driving._patch_words({ "soil": under, "patch_firm": 1.04, "patch_grip": 1.02 }) == name and driving._patch_words({ "soil": rock, "patch_firm": 0.92, "patch_grip": 0.94 }) == "Slick rock"
+			and driving._patch_words({ "soil": rock, "patch_firm": 1.1, "patch_grip": 1.06 }) == "Grippy rock" and sim.rig_readings()["stations"][0].has("patch_firm"),
+			"the dash names a patch that is soft or hard enough to feel ('%s'; on rock, slick or grippy), and says nothing of one that is not" % driving._patch_words({ "soil": under, "patch_firm": 0.85, "patch_grip": 0.92 }))
+	# the rig set down again: the land is the same land
+	var laid := _heights_ahead(driving, x)
+	var patch_laid: Dictionary = sim.soil_patch(under, soft_x)
+	driving.place_rig_at(driving.position_x())
+	_check(_heights_ahead(driving, x) == laid and sim.soil_patch(under, soft_x) == patch_laid, "setting the rig down again leaves the ground and its patches as they were")
+	soils.set_value(under, SoilTable.BUMPS_VARY, shipped[1])
+	soils.set_value(under, SoilTable.PATCH_LENGTH, shipped[2])
+	driving.tuning.ground_shape_changed.emit()
+	_check(_heights_ahead(driving, x) == before and soils.value(under, SoilTable.STRENGTH_VARIES) == shipped[0] and soils.value(under, SoilTable.BUMPS_VARY) == shipped[1]
+			and soils.value(under, SoilTable.PATCH_LENGTH) == shipped[2], "and set back as they were the ground is the ground it was")
+	driving.tuning._follow = true
+	driving.tuning._follow_box.set_pressed_no_signal(true)
+
+
+# The physics' ground from 4 m to 104 m ahead of x, every quarter metre.
+func _heights_ahead(driving: Driving, x: float) -> PackedFloat64Array:
+	var heights := PackedFloat64Array()
+	for k in 400:
+		heights.append(driving.sim.ground_height(x + 4.0 + k * 0.25))
+	return heights
+
+
+# The furthest the physics' ground over those 100 m is from what its source now says it should be.
+func _off_ahead(driving: Driving, x: float) -> float:
+	var heights := _heights_ahead(driving, x)
+	var most := 0.0
+	for k in heights.size():
+		most = maxf(most, absf(heights[k] - driving.ground.height(x + 4.0 + k * 0.25)))
+	return most
+
+
+# How far the picture the ground view draws a chunk from is from the ground's source and the physics'
+# patches: x the most any column's top is off the source's height (m), y the most any layer's tint is off
+# how firm the physics says that soil lies there.
+func _drawn_off(driving: Driving, chunk: int) -> Vector2:
+	var pixels := driving.sim.chunk_pixels(chunk)
+	var image := Image.create_from_data(pixels["width"], pixels["height"], false, Image.FORMAT_RGBAF, pixels["data"])
+	var worst := Vector2.ZERO
+	for column in RigSim.chunk_columns():
+		var at := (chunk * RigSim.chunk_columns() + column) * RigSim.column_width()
+		worst.x = maxf(worst.x, absf(pixels["base"] + image.get_pixel(column, 0).r - driving.ground.height(at)))
+		for layer: int in pixels["height"]:
+			var pixel := image.get_pixel(column, layer)
+			if pixel.a > 0.0:
+				worst.y = maxf(worst.y, absf(pixel.a - driving.sim.soil_patch(roundi(pixel.g), at)["firm"]))
+	return worst
+
+
+# The surface tuning panel, the damage panel and the day panel all open together, each whole on a
+# 1920 x 1080 screen and clear of one another, of the dash and of where the mini map starts.
+func _the_panels_fit(driving: Driving, when: String) -> void:
+	var screen := driving.get_viewport().get_visible_rect()
+	var tuning := driving.tuning.get_global_rect()
+	var damage := driving.damage_panel.get_global_rect()
+	var day := driving.day_panel.get_global_rect()
+	var dash := driving.dash.get_global_rect()
+	var whole := screen.grow(-8.0)
+	var map_top := screen.size.y - FloatingPanel.EDGE - driving.mini_map_panel.starts_size.y   # the mini map starts in the bottom right corner
+	_check(screen.size == Vector2(1920.0, 1080.0) and driving.tuning.visible and driving.damage_panel.visible and driving.day_panel.visible
+			and whole.encloses(tuning) and whole.encloses(damage) and whole.encloses(day)
+			and not tuning.intersects(dash) and not tuning.intersects(damage) and not tuning.intersects(day) and not damage.intersects(day) and not day.intersects(dash) and day.end.y < map_top
+			and driving.tuning.get_combined_minimum_size().y <= tuning.size.y + 0.5,
+			"%s the three tuning panels fit the screen, whole and clear of each other and the dash: surfaces %d to %d down and %d wide, damage %d to %d, land and day %d to %d (the screen is %d x %d, the dash starts %d across, the mini map %d down)" % [
+			when, roundi(tuning.position.y), roundi(tuning.end.y), roundi(tuning.size.x), roundi(damage.position.y), roundi(damage.end.y), roundi(day.position.y), roundi(day.end.y), roundi(screen.size.x), roundi(screen.size.y), roundi(dash.position.x), roundi(map_top)])
+
+
+var _screen_was := Vector2i.ZERO   # the size of the test's own window
+
+
+# The surface tuning panel is at its biggest with a slider moved, when the row says where it started as
+# well: with every slider of a soil moved as far as it goes, soil by soil, the panel must still fit.
+func _every_slider_moved(driving: Driving) -> void:
+	var tuning := driving.tuning
+	var tuned_were: Array[Dictionary] = _main.soils._tuned.duplicate(true)
+	var whole := driving.get_viewport().get_visible_rect().grow(-8.0)
+	var dash := driving.dash.get_global_rect()
+	var fits := true
+	var widest := 0.0
+	var tallest := 0.0
+	for soil in _main.soils.ids.size():
+		tuning._pick(soil, true)
+		for row: Dictionary in tuning._rows:
+			var slider: HSlider = row["slider"]
+			slider.value = slider.min_value if slider.value > 0.5 * (slider.min_value + slider.max_value) else slider.max_value - slider.step
+		tuning._status.text = SAVED_FAR_AWAY
+		var needs := Rect2(tuning.global_position, tuning.get_combined_minimum_size())
+		fits = fits and whole.encloses(needs) and not needs.intersects(dash) and not needs.intersects(driving.damage_panel.get_global_rect()) and not needs.intersects(driving.day_panel.get_global_rect())
+		widest = maxf(widest, needs.size.x)
+		tallest = maxf(tallest, needs.end.y)
+	_check(fits, "with every slider of a soil moved, and the line saying where it was saved, the surface panel still fits whichever soil it shows (%d wide at its widest, down to %d at its tallest)" % [roundi(widest), roundi(tallest)])
+	_main.soils._tuned.assign(tuned_were)   # not by the sliders: one cannot give back a value that lies between its steps
+	_main.soils.changed.emit()
+	tuning._follow = true
+	tuning._follow_box.set_pressed_no_signal(true)
+
+
 # The damage panel opens with the tuning panel, and what is set on it is what the drive goes by.
 func _the_damage_settings(driving: Driving) -> void:
 	var panel := driving.damage_panel

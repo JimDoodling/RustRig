@@ -8,6 +8,9 @@ var _failed := 0
 func _init() -> void:
 	var soils := SoilTable.load_file("res://data/soils.json")
 	soils.load_tuning("res://data/soil_tuning.json")
+	# As shipped every soil varies from place to place. What is measured below is the buggy and the track, so
+	# the soils are held the same everywhere; _soft_and_hard_patches measures the variation itself.
+	soils.stop_varying()
 	var rig := RigModel.load_file("res://data/rigs/long_travel_buggy.json", PartsCatalog.load_file("res://data/parts.json"))
 	var track := Track.load_file("res://data/tracks/proving_ground.json", soils)
 	_check(soils.ids.size() == 8 and soils.is_rock(soils.index_of("ice")) and not soils.is_rock(soils.index_of("snow")), "eight soils load: Australia's five, and loam, snow and ice")
@@ -124,6 +127,7 @@ func _init() -> void:
 	_check(_away(soils, track, bent_only) > 0.95 * _away(soils, track, rig), "and stood on its wheels again, the bend alone costs it nothing: it drives away as it did when straight (%.0f m in six seconds)" % _went)
 	_check(owned.put_right() and owned.to_data() == rig.to_data(), "and put right it is the rig that set off")
 
+	_soft_and_hard_patches(rig)
 	_rough_and_fast(soils, track, rig)
 	_damage_settings(soils, track, rig)
 
@@ -408,6 +412,148 @@ func _winching(soils: SoilTable, track: Track, rig: RigModel) -> void:
 	said = blows.tell()
 	_check(said.contains("Winch rope parted") and blows.breaks == 1 and RigWinch.parted(driven) and RigWinch.parted(owned) and RigWinch.of(driven).is_empty() and driven.to_data() == owned.to_data(),
 			"made fast to rock and driven flat out past it, the rope comes tight at %d km/h and parts, on the drive and on the player's own rig alike: '%s'" % [roundi(fastest * 3.6), said])
+
+
+## Level ground of one soil, as deep as it goes.
+class Level extends GroundSource:
+	var soil := 0
+
+	func stack(_x: float, _top: float) -> Array:
+		return [[soil, 0.0]]
+
+
+# Every soil varies along a drive as shipped: the setting reaches the physics, lays the same patches every
+# time, is saved with the rest of the tuning, and a soft patch really is softer and slicker than a hard one.
+func _soft_and_hard_patches(rig: RigModel) -> void:
+	var soils := SoilTable.load_file("res://data/soils.json")
+	soils.load_tuning("res://data/soil_tuning.json")
+	var modest := true
+	for soil in soils.ids.size():
+		var by := soils.book_value(soil, SoilTable.STRENGTH_VARIES)
+		var rough := soils.book_value(soil, SoilTable.BUMPS_VARY)
+		var over := soils.book_value(soil, SoilTable.PATCH_LENGTH)
+		modest = modest and by >= 5.0 and by <= 40.0 and rough >= 5.0 and rough <= 40.0 and over >= 20.0 and over <= 100.0
+	var rock := soils.index_of("rock")
+	var mud := soils.index_of("mud")
+	_check(modest and soils.book_value(mud, SoilTable.STRENGTH_VARIES) > soils.book_value(rock, SoilTable.STRENGTH_VARIES),
+			"as shipped every soil varies along the drive, modestly, and mud more than rock (%d%% and %d%%)" % [roundi(soils.book_value(mud, SoilTable.STRENGTH_VARIES)), roundi(soils.book_value(rock, SoilTable.STRENGTH_VARIES))])
+
+	# the setting reaches the physics
+	var level := Level.new()
+	level.place_seed = 20261207
+	level.soil = mud
+	var sim := RigSim.new()
+	sim.set_soils(soils.physics_rows())
+	GroundStream.new(sim, level)
+	var by := soils.value(mud, SoilTable.STRENGTH_VARIES) / 100.0
+	var shipped := _patches(sim, mud)
+	_check(shipped["softest"] >= 1.0 / (1.0 + by) - 1e-9 and shipped["hardest"] <= 1.0 + by + 1e-9 and shipped["softest"] < 1.0 - 0.5 * by and shipped["hardest"] > 1.0 + 0.7 * by,
+			"the physics has mud's patches as the soil table sets them: over 3 km its firmness runs from %.2fx to %.2fx at %d%%" % [shipped["softest"], shipped["hardest"], roundi(by * 100.0)])
+	var again := RigSim.new()
+	again.set_soils(soils.physics_rows())
+	GroundStream.new(again, level)
+	var elsewhere := RigSim.new()
+	elsewhere.set_soils(soils.physics_rows())
+	level.place_seed += 1
+	GroundStream.new(elsewhere, level)
+	level.place_seed -= 1
+	_check(_patches(again, mud)["firm"] == shipped["firm"] and _patches(elsewhere, mud)["firm"] != shipped["firm"] and _patches(sim, soils.index_of("dry_sand"))["firm"] != shipped["firm"],
+			"the same ground has the same patches every time it is laid; other ground has others, and so has another soil on the same ground")
+	soils.set_value(mud, SoilTable.STRENGTH_VARIES, 80.0)
+	sim.set_soils(soils.physics_rows())
+	var wide := _patches(sim, mud)
+	soils.set_value(mud, SoilTable.PATCH_LENGTH, 300.0)
+	sim.set_soils(soils.physics_rows())
+	var long := _patches(sim, mud)
+	soils.set_value(mud, SoilTable.STRENGTH_VARIES, 0.0)
+	sim.set_soils(soils.physics_rows())
+	var none := _patches(sim, mud)
+	_check(wide["softest"] < 0.62 and wide["hardest"] > 1.6 and long["patches"] * 4 < wide["patches"] and none["softest"] == 1.0 and none["hardest"] == 1.0,
+			"set to vary 80%% it runs from %.2fx to %.2fx; set to vary over 300 m in place of 30 m it has %d soft patches in 3 km in place of %d; set to 0 it is the same everywhere" % [
+			wide["softest"], wide["hardest"], long["patches"], wide["patches"]])
+
+	# saved with the rest of the tuning, and put back by the reset
+	var path := "user://drive_check_soil_tuning.json"
+	soils.set_value(mud, SoilTable.STRENGTH_VARIES, 55.0)
+	soils.set_value(mud, SoilTable.BUMPS_VARY, 70.0)
+	soils.set_value(mud, SoilTable.PATCH_LENGTH, 125.0)
+	var saved := soils.save_tuning(path)
+	var read := SoilTable.load_file("res://data/soils.json")
+	read.load_tuning(path)
+	var row: Dictionary = read.physics_rows()[mud]
+	_check(saved and read.value(mud, SoilTable.STRENGTH_VARIES) == 55.0 and read.value(mud, SoilTable.BUMPS_VARY) == 70.0 and read.value(mud, SoilTable.PATCH_LENGTH) == 125.0
+			and read.value(rock, SoilTable.STRENGTH_VARIES) == read.book_value(rock, SoilTable.STRENGTH_VARIES) and absf(row["varies_by"] - 0.55) < 1e-9 and row["varies_over"] == 125.0,
+			"how far a soil varies and over what length is saved with its tuning and read back")
+	read.reset(mud)
+	_check(read.value(mud, SoilTable.STRENGTH_VARIES) == read.book_value(mud, SoilTable.STRENGTH_VARIES) and read.value(mud, SoilTable.PATCH_LENGTH) == read.book_value(mud, SoilTable.PATCH_LENGTH)
+			and read.value(mud, SoilTable.BUMPS_VARY) == read.book_value(mud, SoilTable.BUMPS_VARY), "and 'back to measured values' puts them back as shipped")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	read.stop_varying()
+	var steady := true
+	for soil in read.ids.size():
+		steady = steady and read.physics_rows()[soil]["varies_by"] == 0.0 and read.roughness(soil, 123.0, 5) == 1.0
+	_check(steady, "a soil table told to stop varying hands the physics soils that are the same everywhere")
+
+	# the buggy stood on the softest and the hardest patch of mud and of sand within 3 km, then driven off flat out
+	soils = SoilTable.load_file("res://data/soils.json")
+	soils.load_tuning("res://data/soil_tuning.json")
+	for id: String in ["mud", "dry_sand"]:
+		level.soil = soils.index_of(id)
+		sim.set_soils(soils.physics_rows())
+		var found := _patches(sim, level.soil)
+		var soft := _stood_and_driven(soils, level, rig, found["soft_x"])
+		var hard := _stood_and_driven(soils, level, rig, found["hard_x"])
+		_check(soft["stands"] > 1.15 * hard["stands"] and soft["pull"] < 0.9 * hard["pull"] and soft["went"] < 0.9 * hard["went"],
+				"on %s's softest patch (%.2fx as firm) the buggy stands %.1f cm deep, pulls %.2f g at best and gets %.2f m in a second flat out; on its hardest (%.2fx) %.1f cm, %.2f g and %.2f m" % [
+				soils.names[level.soil].to_lower(), found["softest"], soft["stands"] * 100.0, soft["pull"], soft["went"], found["hardest"], hard["stands"] * 100.0, hard["pull"], hard["went"]])
+		_check(soft["says"] < found["softest"] + 0.05 and hard["says"] > found["hardest"] - 0.05, "and the wheels' readings say which patch they are on (%.2fx and %.2fx)" % [soft["says"], hard["says"]])
+
+
+# A soil's patches over the first 3 km of a sim's ground: { firm: how firm at every half metre, softest,
+# hardest, soft_x, hard_x: where those two are, patches: how many soft patches there are }.
+func _patches(sim: RigSim, soil: int) -> Dictionary:
+	var firm := PackedFloat64Array()
+	var out := { "softest": 1.0, "hardest": 1.0, "soft_x": 50.0, "hard_x": 50.0, "patches": 0 }
+	for step in 5900:
+		var x := 50.0 + step * 0.5
+		var here: float = sim.soil_patch(soil, x)["firm"]
+		if here < 1.0 and (firm.is_empty() or firm[firm.size() - 1] >= 1.0):
+			out["patches"] += 1
+		firm.append(here)
+		if here < out["softest"]:
+			out["softest"] = here
+			out["soft_x"] = x
+		if here > out["hardest"]:
+			out["hardest"] = here
+			out["hard_x"] = x
+	out["firm"] = firm
+	return out
+
+
+# The buggy stood on level ground at x with the brake on, then driven off flat out in first and four wheel
+# drive for a second: { stands: how deep under the rear hub (m), pull: the tyres' best push as a share of
+# its weight, went: metres in that second, says: how firm the rear wheels' reading says the patch is }.
+func _stood_and_driven(soils: SoilTable, level: Level, rig: RigModel, x: float) -> Dictionary:
+	var sim := RigSim.new()
+	sim.set_soils(soils.physics_rows())
+	GroundStream.new(sim, level).load_all_around(x)
+	sim.place_rig(RigPhysics.spec(rig), x)
+	sim.set_selector(RigSim.SELECT_FIRST)
+	sim.set_four_wheel_drive(true)
+	sim.set_drive(0.0, 1.0, false)
+	sim.step_fixed(120 * 4)
+	var out := { "stands": -sim.ground_height(sim.rig_bodies()[6]), "says": sim.rig_readings()["stations"][0]["patch_firm"], "pull": 0.0 }
+	var weight: float = sim.rig_readings()["mass"] * 9.81
+	var from: float = sim.rig_bodies()[0]
+	sim.set_drive(1.0, 0.0, false)
+	for k in 120:
+		sim.step_fixed(1)
+		var pull := 0.0
+		for station: Dictionary in sim.rig_readings()["stations"]:
+			pull += station["thrust"]
+		out["pull"] = maxf(out["pull"], pull / weight)
+	out["went"] = sim.rig_bodies()[0] - from
+	return out
 
 
 func sim_hooked(sim: RigSim) -> bool:

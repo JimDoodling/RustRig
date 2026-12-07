@@ -21,6 +21,7 @@ static func load_file(path: String, soils: SoilTable) -> Track:
 		push_error("%s: this build reads track format 1" % path)
 		return track
 	track.name = data["name"]
+	track.place_seed = hash(track.name)
 	track.start_x = data["start"]
 	for point: Array in data["profile"]:
 		track._profile.append(Vector3(point[0], point[1], point[2] if point.size() > 2 else 0.0))
@@ -52,7 +53,7 @@ func height(x: float) -> float:
 	if section.has("detail"):
 		# fades out toward the section's ends so neighbouring sections meet at the same height
 		var fade := clampf(minf(x - section["from"], section.get("to", INF) - x) / ROUGHNESS_FADE, 0.0, 1.0)
-		y += fade * _soils.shaped(section["top_soil"], section["detail"], x)
+		y += fade * _soils.shaped(section["top_soil"], section["detail"], x, true, place_seed)
 	return y
 
 
