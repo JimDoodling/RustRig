@@ -14,6 +14,8 @@ func _init(in_folder: String) -> void:
 ## The names of the rigs kept, in the order of the alphabet.
 func names() -> PackedStringArray:
 	var out := PackedStringArray()
+	if not DirAccess.dir_exists_absolute(folder):
+		return out   # nothing has been kept yet
 	for file in DirAccess.get_files_at(folder):
 		if file.get_extension() == "json":
 			var data: Variant = JsonFile.read(folder.path_join(file))

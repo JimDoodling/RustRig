@@ -30,6 +30,8 @@ var _drive_view := 0.0      # the view the player had before stepping out, to go
 var front: FrontGround      # the ground a person on foot stands on
 var _dug: DigSites          # every digging, kept by its place
 var _dug_since_kept := false
+var clock := DayClock.new()     # the time of day; the trip's own when the drive is given it
+var _day_tint := CanvasModulate.new()   # the daylight on the rig, the road and all that stands by them
 
 @onready var sky: ColorRect = $Sky/Fill
 @onready var backdrop: Backdrop = $Land/Backdrop
@@ -56,7 +58,10 @@ var _dug_since_kept := false
 
 ## Start driving the rig as built on `on` (a track or a route) from x. Whatever on the rig is not held on
 ## stays behind. Call once, after the scene is in the tree.
-func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: float, built: RigModel, panels: PanelPlaces, dug: DigSites) -> void:
+func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: float, built: RigModel, panels: PanelPlaces, dug: DigSites, day: DayClock = null) -> void:
+	if day != null:
+		clock = day
+	$World.add_child(_day_tint)
 	soils = soil_table
 	ground = on
 	rig = RigCheck.new(built).held_copy()
@@ -103,6 +108,10 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 		land_starts = tuning.add_slider({ "label": "Land behind starts", "hint": "this far under the road's edge", "min": 0.0,
 				"max": Backdrop.STARTS_BELOW_MOST, "step": 0.25, "unit": " m lower", "value": backdrop.starts_below,
 				"book": backdrop.starts_below_shipped }, backdrop.start_below, backdrop.save_tuning.bind(land_path))
+	tuning.add_slider({ "label": "Time of day", "hint": "0 is midnight, 12 midday", "min": 0.0, "max": 23.75, "step": 0.25, "unit": " h",
+			"value": snappedf(clock.hour, 0.25), "book": DayClock.START_HOUR }, func(to: float) -> void: clock.hour = to, func() -> void: pass)
+	tuning.add_slider({ "label": "A day lasts", "hint": "0 stops the clock", "min": 0.0, "max": 120.0, "step": 5.0, "unit": " min",
+			"value": clock.day_minutes, "book": DayClock.DAY_MINUTES }, func(to: float) -> void: clock.day_minutes = to, func() -> void: pass)
 	tuning.visible = false
 	tuning.ground_shape_changed.connect(relay_ground)
 	soils.changed.connect(_soils_changed)
@@ -218,6 +227,8 @@ func _process(delta: float) -> void:
 	if on_foot.out:
 		prompt.text = "E: get in" if _beside_the_seat() else ""
 	backdrop.look_from(camera.centre_x(), camera.centre_y(), camera.view_metres())
+	clock.pass_time(delta)
+	_show_the_day(ground.on_map(focus.x))
 	roost.add_throws(sim.take_throws())
 	var under := PackedStringArray()
 	for station: Dictionary in readings["stations"]:
@@ -234,10 +245,43 @@ func _process(delta: float) -> void:
 	_progress_in -= delta
 	if _progress_in <= 0.0:
 		_progress_in = PROGRESS_EVERY
-		progress.text = ground.progress(bodies[0])
+		progress.text = "%s    %s" % [ground.progress(bodies[0]), clock.words()]
 	if not _arrived and bodies[0] >= ground.end_x:
 		_arrived = true
 		dash.flash("You have arrived.  Drive on if you like, or M for the map")
+
+
+# Light the land, the sky and everything on the drive for the time of day at a place on the map
+# ([longitude, latitude, east, north], the last two the way the drive runs; empty for ground on no map).
+func _show_the_day(place: PackedFloat64Array) -> void:
+	var latitude := place[1] if place.size() >= 4 else DayClock.NO_PLACE
+	var along := Vector2(place[2], place[3]) if place.size() >= 4 else Vector2.RIGHT
+	var daylight := clock.daylight(latitude)
+	var haze_light := clock.haze_light(latitude)
+	_day_tint.color = daylight
+	RenderingServer.global_shader_parameter_set("daylight", Vector3(daylight.r, daylight.g, daylight.b))
+	RenderingServer.global_shader_parameter_set("haze_light", Vector3(haze_light.r, haze_light.g, haze_light.b))
+	var look: ShaderMaterial = sky.material
+	var screen := sky.get_viewport_rect().size
+	var height := clock.sun_height(latitude)
+	look.set_shader_parameter("horizon", backdrop.haze * haze_light)
+	look.set_shader_parameter("zenith", clock.zenith(latitude))
+	look.set_shader_parameter("aspect", screen.x / screen.y)
+	look.set_shader_parameter("sun_at", _on_the_sky(clock.sun(latitude), along))
+	look.set_shader_parameter("moon_at", _on_the_sky(clock.moon(latitude), along))
+	look.set_shader_parameter("sun_colour", Color(1.0, 0.5, 0.22).lerp(Color(1.0, 0.96, 0.86), smoothstep(0.0, 14.0, height)))
+	look.set_shader_parameter("glow", 1.0 - smoothstep(4.0, 20.0, absf(height)))
+	look.set_shader_parameter("night", clock.night(latitude))
+
+
+# Where something in the sky (east, north, up) shows on the screen for an eye looking to the left of the
+# way the drive runs: screen heights right of the middle and above the horizon. Far off when it is behind the eye.
+func _on_the_sky(toward: Vector3, along: Vector2) -> Vector2:
+	var ahead := toward.x * along.x + toward.y * along.y
+	var out := toward.y * along.x - toward.x * along.y   # to the left of the drive: into the screen
+	if out < 0.05:
+		return Vector2(-99.0, -99.0)
+	return Vector2(ahead, toward.z) / out * backdrop.eye_per_view()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

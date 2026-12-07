@@ -200,7 +200,7 @@ func _read(map: MapData, info_path: String) -> bool:
 	_wander = Vector2(_tell["border_km"] / (KM_PER_DEGREE * cos(middle)), _tell["border_km"] / KM_PER_DEGREE)
 	_paddock = Vector2(_tell["paddock_km"] / (KM_PER_DEGREE * cos(middle)), _tell["paddock_km"] / KM_PER_DEGREE)
 	_make_waves()
-	var sound := _read_layers(data["layers"]) and _read_limits(data["limits"]) and _read_stands(data["stands"])
+	var sound := _read_layers(data["layers"]) and _read_limits(data["limits"]) and _read_stands(data["stands"], data.get("scarce", {}))
 	return sound and _read_regions(data["ecoregions"])
 
 
@@ -242,7 +242,9 @@ func _read_limits(limits: Dictionary) -> bool:
 	return sound
 
 
-func _read_stands(stands: Dictionary) -> bool:
+# scarce: kinds that stand only a share as often as the stands' own numbers say, wherever they are named.
+# The other kinds of a stand keep their numbers.
+func _read_stands(stands: Dictionary, scarce: Dictionary) -> bool:
 	var sound := true
 	for name: String in stands:
 		stand_names.append(name)
@@ -251,9 +253,12 @@ func _read_stands(stands: Dictionary) -> bool:
 		stone_colour.append(Color(String(stones[1])))
 		for layer in LAYERS.size():
 			var row: Array = stands[name].get(LAYERS[layer], [0.0, {}])
-			var shares: Dictionary = row[1]
+			var shares: Dictionary = row[1].duplicate()
+			var written := 0.0
 			var total := 0.0
 			for kind_name: String in shares:
+				written += shares[kind_name]
+				shares[kind_name] *= float(scarce.get(kind_name, 1.0))
 				total += shares[kind_name]
 			var these := PackedInt32Array()
 			var running := PackedFloat32Array()
@@ -275,7 +280,7 @@ func _read_stands(stands: Dictionary) -> bool:
 				running[running.size() - 1] = 1.0
 			kinds.append(these)
 			upto.append(running)
-			per_m2.append(0.0 if these.is_empty() else row[0] / HA)
+			per_m2.append(0.0 if these.is_empty() or written <= 0.0 else row[0] / HA * total / written)
 			least.append(row[2] if row.size() > 2 else _layer_least[layer])
 			area.append(maxf(footprint, 0.01))
 			tallest.append(top)

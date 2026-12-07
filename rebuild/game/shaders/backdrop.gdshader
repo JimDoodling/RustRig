@@ -29,6 +29,7 @@ const int GRAINS = 7;
 const float GRAIN_TALL = 8.0;        // pixels a grain must stand tall on the screen to be drawn in full,
 const float GRAIN_WIDE = 2.0;        // and be wide; at half of either it is gone
 
+const int PINNED = 2;                 // times the eye looks again to find where its line meets the ground between two strips
 const float STONE = 0.09;            // metres across a stone; one in a few is STONE_BIG times that
 const float STONE_BIG = 2.6;
 const float STONE_BIG_SHARE = 0.4;   // how thick the big ones lie, to the small
@@ -44,6 +45,8 @@ uniform sampler2D stones : filter_nearest, repeat_disable;
 uniform float sun_along = 0.0;   // how much brighter ground gets per unit of fall along the route, while the fall is gentle
 uniform float shade = 0.45;      // how bright ground is with no sun on it, where level ground in the sun is 1
 uniform float haze_per_m = 0.0001;
+global uniform vec3 daylight;     // what the time of day makes of the land's own colour,
+global uniform vec3 haze_light;   // and of the haze it is lost in far off
 
 varying vec2 at;         // where this pixel is in the strip's own metres (y down)
 varying float skyline;   // height of the strip's smooth skyline above it
@@ -151,6 +154,24 @@ void fragment() {
 	float gap = strip.x - nearer.x;
 	float over = (there_height - top) - down * gap;
 	float share = over < -1e-6 ? clamp(((eye.x - top) - down * strip.x) / over, 0.0, 1.0) : 1.0;
+	// That took the ground to run straight along the eye's own line, which is not a place on the land: it
+	// would rise and fall as the eye went by. The ground between two strips is pinned to the land instead: at
+	// a place along the route it runs straight from the far strip's height THERE to the nearer strip's height
+	// THERE. Where the eye's line meets that is found by looking again from the answer so far.
+	float far_top = top;
+	if (nearer.w >= 0.0) {
+		for (int again = 0; again < PINNED; again++) {
+			float along_m = aside * (strip.x - share * gap);   // metres along the route from the eye
+			here = reading((strip.z + along_m) / strip.y, int(strip.w));
+			shaped = lie.z > 0.0 ? shape(along_m, strip.x - eye.y) * lie.z : vec2(0.0);
+			far_top = here.r + shaped.x;
+			there = reading((nearer.z + along_m) / nearer.y, int(nearer.w));
+			there_shaped = lie.w > 0.0 ? shape(along_m, nearer.x - eye.y) * lie.w : vec2(0.0);
+			there_height = there.r + there_shaped.x;
+			over = (there_height - far_top) - down * gap;
+			share = over < -1e-6 ? clamp(((eye.x - far_top) - down * strip.x) / over, 0.0, 1.0) : 1.0;
+		}
+	}
 	float away = strip.x - share * gap;   // metres from the eye
 	vec3 colour = mix(here.gba, there.gba, share);
 	// a hump's face toward the sun is brighter, its far face darker
@@ -162,7 +183,7 @@ void fragment() {
 	// is then another strip.
 	float pixel = abs(dFdy(at.y));   // metres of the strip's own plane in one pixel
 	float along = pixel * away / strip.x;
-	float deep = over < -1e-6 ? gap * pixel * abs(over + (at.y + top) * gap / strip.x) / (over * over) : 0.0;
+	float deep = over < -1e-6 ? gap * pixel * abs(over + (at.y + far_top) * gap / strip.x) / (over * over) : 0.0;
 	float covers = max(along * GRAIN_WIDE, deep * GRAIN_TALL);
 	float size = FINEST_GRAIN;
 	float grain = 0.0;
@@ -176,7 +197,8 @@ void fragment() {
 
 	vec4 stone = stony(at.x / strip.y, int(strip.w));
 	if (nearer.w >= 0.0) {
-		stone = mix(stone, stony((nearer.z + aside * nearer.x) / nearer.y, int(nearer.w)), share);
+		float along_m = aside * away;
+		stone = mix(stony((strip.z + along_m) / strip.y, int(strip.w)), stony((nearer.z + along_m) / nearer.y, int(nearer.w)), share);
 	}
 	if (stone.r > 0.004) {
 		// patches with ragged edges; the stonier the ground, the more of it they take
@@ -188,5 +210,5 @@ void fragment() {
 			colour *= mix(vec3(1.0), strewn(ground, aside, thick, stone.gba, along, squash), clear);
 		}
 	}
-	COLOR = vec4(colour, 1.0);
+	COLOR = vec4(colour * mix(haze_light, daylight, clear), 1.0);
 }

@@ -152,6 +152,11 @@ func relay() -> void:
 		look_from(_looked.x, _looked.y, _looked.z)
 
 
+## How far back the eye stands, in screen heights: what a slope of one in the sky is on the screen.
+func eye_per_view() -> float:
+	return _eye_per_view
+
+
 ## Call every frame with where the middle of the screen is on the drive (metres) and how many metres of the
 ## drive the screen shows from top to bottom.
 func look_from(x: float, y: float, view_m: float) -> void:
@@ -173,7 +178,9 @@ func look_from(x: float, y: float, view_m: float) -> void:
 	var changed := false
 	for n in _slices.size():
 		var slice := _slices[n]
-		var reach := half * (eye + slice.out) / eye
+		# the ground between this strip and the one behind it is read from both at the same place along the
+		# route, so a strip holds as far along as the one behind it is seen
+		var reach := half * (eye + _slices[mini(n + 1, _slices.size() - 1)].out) / eye
 		if slice.hold(x - reach, x + reach) or _rows_stale:
 			slice.write_row(_numbers, n * ROW * 4)
 			slice.write_stones(_stone_numbers, n * ROW * 4)

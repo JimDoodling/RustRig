@@ -23,6 +23,7 @@ func _init() -> void:
 		_things_are_their_real_size()
 		_the_country_is_told_right()
 		_kinds_keep_to_their_country()
+		_scarce_kinds_are_scarce()
 		_a_cell_of_land()
 		_far_land_and_sea()
 		_cells_meet_without_a_seam()
@@ -124,6 +125,32 @@ func _kinds_keep_to_their_country() -> void:
 	_check(_flora.grows(marbles, 134.26, -20.57) and not _flora.grows(marbles, 133.9, -23.7) and not _flora.grows(marbles, 117.5, -31.5),
 			"stacked red marbles stand round the Devils Marbles, and not at Alice Springs or in the wheatbelt")
 	_check(_flora.grows(ash, 146.0, -37.6) and not _flora.grows(ash, 152.0, -29.0), "mountain ash grows in Victoria and Tasmania, not northern New South Wales")
+
+
+# Jim's long flat ledges stand a twentieth as often as the stands' numbers say, and nothing else changes.
+func _scarce_kinds_are_scarce() -> void:
+	var written: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Flora.COUNTRY))
+	var scarce: Dictionary = written["scarce"]
+	var found := 0
+	var wrong := ""
+	for stand in _flora.stand_names.size():
+		for layer in Flora.LAYERS.size():
+			var row: Array = written["stands"][_flora.stand_names[stand]].get(Flora.LAYERS[layer], [0.0, {}])
+			var all := 0.0
+			for kind_name: String in row[1]:
+				all += row[1][kind_name]
+			var at := stand * Flora.LAYERS.size() + layer
+			var before := 0.0
+			for n in _flora.kinds[at].size():
+				var kind_name := _flora.art.kinds[_flora.kinds[at][n]]
+				var stands := _flora.per_m2[at] * (_flora.upto[at][n] - before) * Flora.HA
+				before = _flora.upto[at][n]
+				var share := float(scarce[kind_name]) if scarce.has(kind_name) and kind_name != "about" else 1.0
+				found += 1 if share < 1.0 else 0
+				var should: float = row[0] * row[1][kind_name] / all * share
+				if absf(stands - should) > 0.02 * should + 1e-6 and _flora.kinds[at].size() > 1:
+					wrong = "%s in %s: %.4f to the hectare, should be %.4f" % [kind_name, _flora.stand_names[stand], stands, should]
+	_check(found >= 5 and wrong == "", "the long flat ledges stand a twentieth as often in the %d places they are named, and every other kind keeps its number%s" % [found, "" if wrong == "" else " (" + wrong + ")"])
 
 
 func _a_cell_of_land() -> void:

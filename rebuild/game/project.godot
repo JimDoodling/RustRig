@@ -40,3 +40,11 @@ baked_light={
 "type": "float",
 "value": 1.0
 }
+daylight={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+haze_light={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}

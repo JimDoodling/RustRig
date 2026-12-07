@@ -26,6 +26,7 @@ func _init() -> void:
 	_the_sea_stops_a_route()
 	_the_land_beside_a_route()
 	_a_trip_saves_and_comes_back()
+	_the_day_turns()
 	_a_place_is_found_again()
 	_the_names_on_the_map()
 	_the_drive_carries_on_past_the_end()
@@ -244,10 +245,52 @@ func _a_trip_saves_and_comes_back() -> void:
 	var trip := Trip.new()
 	trip.route = _route([ADELAIDE, [137.812345678, -32.512345678], ALICE])
 	trip.at_km = 412.75
+	trip.clock.hour = 21.5
+	trip.clock.day_minutes = 15.0
 	trip.save(path)
 	var back := Trip.load_saved(path)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	_check(back.route.lons == trip.route.lons and back.route.lats == trip.route.lats and back.at_km == trip.at_km, "a saved trip comes back exactly")
+	_check(back.clock.hour == 21.5 and back.clock.day_minutes == 15.0, "with the time of day it was, and how long its days last")
+
+
+# The clock, the sun and the moon over Alice Springs, and the light they give.
+func _the_day_turns() -> void:
+	var clock := DayClock.new()
+	var south: float = ALICE[1]
+	_check(clock.hour == DayClock.START_HOUR and clock.words() == "9:00 AM", "a new trip sets off at nine in the morning (%s)" % clock.words())
+	clock.pass_time(DayClock.DAY_MINUTES * 60.0 / 4.0)
+	_check(absf(clock.hour - 15.0) < 1e-6 and clock.words() == "3:00 PM", "a quarter of a day's minutes on it is three in the afternoon (%s)" % clock.words())
+	clock.pass_time(DayClock.DAY_MINUTES * 60.0 / 2.0)
+	_check(absf(clock.hour - 3.0) < 1e-6 and clock.words() == "3:00 AM", "half a day more and it is three the next morning (%s)" % clock.words())
+	clock.day_minutes = 0.0
+	clock.pass_time(1000.0)
+	_check(absf(clock.hour - 3.0) < 1e-6, "a day of no minutes stops the clock")
+	clock.hour = 12.0
+	var noon := clock.sun(south)
+	_check(noon.y > 0.3 and absf(noon.x) < 1e-6 and absf(clock.sun_height(south) - (90.0 + south)) < 0.01 and clock.moon(south).z < 0.0,
+			"at noon the sun stands in the north, %.0f degrees up, and the moon is down" % clock.sun_height(south))
+	_check(clock.daylight(south) == Color.WHITE and clock.night(south) == 0.0, "and things show in their own colours")
+	clock.hour = 6.0
+	var rising := clock.sun(south)
+	clock.hour = 18.0
+	var setting := clock.sun(south)
+	_check(absf(rising.z) < 1e-6 and rising.x > 0.99 and absf(setting.z) < 1e-6 and setting.x < -0.99 and clock.moon(south).x > 0.99,
+			"the sun comes up in the east at six and goes down in the west at six, as the moon comes up")
+	var dusk := clock.daylight(south)
+	_check(dusk.r > dusk.b * 1.5 and dusk.r < 1.0, "the low sun warms the light")
+	clock.hour = 0.0
+	var dark := clock.daylight(south)
+	_check(clock.sun_height(south) < -60.0 and clock.night(south) == 1.0 and dark.get_luminance() < 0.3 and dark.b > dark.r and clock.moon(south).z > 0.9 and clock.words() == "12:00 AM",
+			"at midnight the sun is far under, the moon stands high, and the light is dim and blue (%.2f of day)" % dark.get_luminance())
+	var before := 2.0
+	var steady := true
+	for step in 97:   # from midnight to noon the light only grows, with no jump in it
+		clock.hour = 12.0 * step / 96.0
+		var light := clock.daylight(south).get_luminance()
+		steady = steady and (step == 0 or (light >= before - 1e-6 and light - before < 0.2))
+		before = light
+	_check(steady, "from midnight to noon the light grows without a jump")
 
 
 # West from Alice Springs: red dirt, then sand, then the rock of the ranges. Four wheel drive, 30 km/h.

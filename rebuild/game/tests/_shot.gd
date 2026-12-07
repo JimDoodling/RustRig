@@ -3,7 +3,7 @@ extends SceneTree
 ## route on the map (and drives it, with --drive).
 ## xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-driver opengl3 --path rebuild/game -s tests/_shot.gd -- --out=/tmp/shot.png
 ##   [--route=lon,lat,lon,lat,...] [--drive] [--km=120] [--look=lon,lat,zoom] [--grid]      the map, or a drive along a route from km
-##   [--at=120] [--go=0.6] [--seconds=3] [--view=10] [--low] [--numbers] [--tuning] [--nohelp] [--shape=bumps,spacing,humps] [--mouse=x,y]      the drive
+##   [--at=120] [--go=0.6] [--seconds=3] [--view=10] [--low] [--numbers] [--tuning] [--nohelp] [--shape=bumps,spacing,humps] [--mouse=x,y] [--hour=17.5] [--hold]      the drive
 ##   [--foot=3] [--walk]      the driver gets out and stands this many metres along from the seat; --walk: still walking
 ##   [--work=1.5]             with --foot: the person breaks the ground a step ahead for this many seconds
 ##   [--dig] [--down=3]       with --foot: diggings round the person (a pit, a shaft with a tunnel, a heap); --down: stand them this deep in the shaft
@@ -50,6 +50,9 @@ func _process(_delta: float) -> bool:
 				driving.place_rig_at(float(_args["at"]))
 			if _args.has("view"):
 				driving.camera.view_height = float(_args["view"])
+			if _args.has("hour"):   # the time of day, held there
+				driving.clock.hour = float(_args["hour"])
+				driving.clock.day_minutes = 0.0
 			if _args.has("low"):
 				driving.driver.low_range = true
 			if _args.has("numbers"):
@@ -87,6 +90,8 @@ func _process(_delta: float) -> bool:
 			Input.action_press("foot_right")
 	if _frames > 30 and _args.has("go") and not _args.has("foot"):
 		Input.action_press("go", float(_args["go"]))
+	if _frames > 2 and _args.has("hold"):   # the handbrake, so the rig stands where it was put
+		Input.action_press("handbrake")
 	if _frames > 30 and _args.has("back"):
 		Input.action_press("back", float(_args["back"]))
 	if _frames == _target + 30:

@@ -78,6 +78,7 @@ func _process(_delta: float) -> bool:
 		_check(_land_lies_as_ground(driving, x) < 1e-4, "and the land behind is laid again with it")
 		_main.soils.set_value(under, SoilTable.BUMPS, 1.0)
 		_main.soils.set_value(under, SoilTable.HUMPS, 1.0)
+		_the_day_goes_by(driving)
 		# a hole is dug beside the route, to be found again later
 		var hole := Diggings.cell_at(x + 3.0, driving.front.surface(x + 3.0) - 0.3)
 		_dug_at = driving.ground.place_of(Diggings.middle(hole.x))
@@ -89,6 +90,7 @@ func _process(_delta: float) -> bool:
 		var kept := Trip.load_saved(SAVE)
 		_check(kept.route.waypoints() == 2 and absf(kept.at_km - x / _main.rules.game_m_per_real_km) < 0.001 and kept.at_km > 100.0,
 				"the trip is saved where the rig got to (%.2f km)" % kept.at_km)
+		_check(absf(kept.clock.hour - 13.5) < 0.01, "with the time of day it was there (%s)" % kept.clock.words())
 		_check(_main.planner._drive.text == "Carry on", "the map offers to carry on")
 		_main.drive_track()
 		_check(_main.driving.ground is Track, "the proving ground still opens")
@@ -207,6 +209,28 @@ func _standing_abreast(scatter: Scatter, x: float) -> int:
 
 # The mini map and the top map on a route drive, and the panels they sit in, worked with the mouse as a
 # player would. Called every frame from 340 to 370: events sent in one frame have landed by the next step.
+# The clock runs as the rig drives, and the light on the land, the rig and the sky follows it.
+func _the_day_goes_by(driving: Driving) -> void:
+	var clock: DayClock = driving.clock
+	_check(clock == _main.trip.clock and clock.hour > DayClock.START_HOUR and clock.hour < DayClock.START_HOUR + 0.5 and driving.progress.text.ends_with("AM"),
+			"the trip's clock has run on from nine as the rig drove (%s), and shows by the distance" % clock.words())
+	var place := driving.ground.on_map(driving.position_x())
+	var look: ShaderMaterial = driving.sky.material
+	clock.hour = 12.0
+	driving._show_the_day(place)
+	var noon: Color = driving._day_tint.color
+	var noon_sky: Color = look.get_shader_parameter("zenith")
+	clock.hour = 23.0
+	driving._show_the_day(place)
+	var night: Color = driving._day_tint.color
+	var night_sky: Color = look.get_shader_parameter("zenith")
+	_check(noon == Color.WHITE and night.get_luminance() < 0.3 and night.b > night.r and night_sky.get_luminance() < noon_sky.get_luminance() * 0.2
+			and float(look.get_shader_parameter("night")) == 1.0,
+			"at noon the rig shows in its own colours, at eleven at night it and the land are dim and blue and the stars are out")
+	clock.hour = 13.5
+	driving._show_the_day(place)
+
+
 func _the_two_maps(driving: Driving) -> void:
 	var panel := driving.top_map_panel
 	var strip := driving.top_map

@@ -43,6 +43,8 @@ uniform float per_m = 100.0;                 // pixels to a metre at the drive i
 uniform vec3 haze = vec3(0.86, 0.82, 0.74);
 uniform float haze_per_m = 0.0001;
 uniform float wind = 1.0;
+global uniform vec3 daylight;     // what the time of day makes of a thing's own colour,
+global uniform vec3 haze_light;   // and of the haze it is lost in far off
 uniform float sink_most = 0.95;   // the most of its height a rock, log or mound is sunk in the ground
 
 varying vec3 where;          // where in the sheet this pixel is: x, y within the layer (0..1), the layer
@@ -53,16 +55,16 @@ varying flat vec3 cut;       // where the ground cuts a sunk thing off, down the
 varying flat float firm;     // how much to firm up thin edges: small far pictures would fade to nothing otherwise
 
 // Height of the ground `from_eye` metres along the route from the eye and `away` metres from it,
-// between this band's far strip and its near one.
+// between this band's far strip and its near one: at that place along the route it runs straight from
+// the far strip's height there to the near strip's height there, so it is the same wherever the eye is.
 float ground_at(float from_eye, float away) {
-	float aside = from_eye / away;
-	float far_height = reading((strip.z + aside * strip.x) / strip.y, int(strip.w)).r;
+	float far_height = reading((strip.z + from_eye) / strip.y, int(strip.w)).r;
 	if (lie.z > 0.0) {
-		far_height += shape(aside * strip.x, strip.x - eye.y).x * lie.z;
+		far_height += shape(from_eye, strip.x - eye.y).x * lie.z;
 	}
-	float near_height = reading((nearer.z + aside * nearer.x) / nearer.y, int(nearer.w)).r;
+	float near_height = reading((nearer.z + from_eye) / nearer.y, int(nearer.w)).r;
 	if (lie.w > 0.0) {
-		near_height += shape(aside * nearer.x, nearer.x - eye.y).x * lie.w;
+		near_height += shape(from_eye, nearer.x - eye.y).x * lie.w;
 	}
 	return mix(far_height, near_height, clamp((strip.x - away) / (strip.x - nearer.x), 0.0, 1.0));
 }
@@ -147,5 +149,5 @@ void fragment() {
 	float above_ground = cut.x - where.y;   // down the layer: under 0 is below the ground
 	float shown = smoothstep(-cut.y, cut.y, above_ground);
 	float shade = mix(BURIED_SHADE, 1.0, smoothstep(0.0, cut.z, above_ground));
-	COLOR = vec4(mix(paint.rgb * look.rgb * shade, haze, lost), clamp(paint.a * firm, 0.0, 1.0) * look.a * shown);
+	COLOR = vec4(mix(paint.rgb * look.rgb * shade * daylight, haze * haze_light, lost), clamp(paint.a * firm, 0.0, 1.0) * look.a * shown);
 }

@@ -117,7 +117,7 @@ func _drive(ground: GroundSource, x: float) -> void:
 	map_layer.visible = false
 	driving = DRIVING.instantiate()
 	add_child(driving)
-	driving.begin(soils, _beside_game(TUNING_FILE), ground, x, rig, panels, dug)
+	driving.begin(soils, _beside_game(TUNING_FILE), ground, x, rig, panels, dug, trip.clock)
 	driving.map_requested.connect(back_to_map)
 
 

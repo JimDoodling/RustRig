@@ -7,6 +7,7 @@ const FORMAT := 1
 
 var route := Route.new()
 var at_km := 0.0  # real kilometres along the route
+var clock := DayClock.new()  # the time of day there
 
 
 static func load_saved(path: String) -> Trip:
@@ -21,6 +22,8 @@ static func load_saved(path: String) -> Trip:
 		return trip
 	trip.route = Route.from_rows(data["route"])
 	trip.at_km = clampf(data["at_km"], 0.0, trip.route.length_km())
+	trip.clock.hour = fposmod(data.get("hour", DayClock.START_HOUR), 24.0)
+	trip.clock.day_minutes = maxf(data.get("day_minutes", DayClock.DAY_MINUTES), 0.0)
 	return trip
 
 
@@ -29,7 +32,7 @@ func save(path: String) -> bool:
 	if file == null:
 		push_error("Could not write %s" % path)
 		return false
-	file.store_string(JSON.stringify({ "format": FORMAT, "route": route.to_rows(), "at_km": at_km }, "\t", false, true))
+	file.store_string(JSON.stringify({ "format": FORMAT, "route": route.to_rows(), "at_km": at_km, "hour": clock.hour, "day_minutes": clock.day_minutes }, "\t", false, true))
 	return true
 
 
