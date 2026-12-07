@@ -70,6 +70,7 @@ func _begin() -> void:
 	_main.save_path = "user://perf_trip.json"
 	_main.rig_path = "user://perf_rig.json"
 	_main.garage.save_path = "user://perf_rig.json"
+	_main.rig.read(JsonFile.read(_main.STARTING_RIG))   # the buggy as shipped: the player's own rig may be broken down
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	if _main.trip.route.waypoints() >= 2:
 		_main.drive_route()
