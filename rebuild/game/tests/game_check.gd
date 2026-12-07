@@ -95,6 +95,7 @@ func _process(_delta: float) -> bool:
 		_main.soils.set_value(under, SoilTable.BUMPS, 1.0)
 		_main.soils.set_value(under, SoilTable.HUMPS, 1.0)
 		_the_day_goes_by(driving)
+		_the_damage_settings(driving)
 		# a hole is dug beside the route, to be found again later
 		var hole := Diggings.cell_at(x + 3.0, driving.front.surface(x + 3.0) - 0.3)
 		_dug_at = driving.ground.place_of(Diggings.middle(hole.x))
@@ -376,6 +377,31 @@ func _standing_abreast(scatter: Scatter, x: float) -> int:
 
 # The mini map and the top map on a route drive, and the panels they sit in, worked with the mouse as a
 # player would. Called every frame from 340 to 370: events sent in one frame have landed by the next step.
+# The damage panel opens with the tuning panel, and what is set on it is what the drive goes by.
+func _the_damage_settings(driving: Driving) -> void:
+	var panel := driving.damage_panel
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_T
+	key.pressed = true
+	driving._unhandled_key_input(key)
+	var shown := panel.visible and driving.tuning.visible
+	driving._unhandled_key_input(key)
+	_check(shown and not panel.visible and not driving.tuning.visible, "T opens the damage settings with the tuning panel, and shuts them again")
+	var tyres: HSlider = panel.sliders["tyres"]
+	tyres.value = 3.0
+	var set_to: float = driving.blows.tuning.strength["tyres"]
+	tyres.value = tyres.max_value
+	var top: float = driving.blows.tuning.holds("tyres")
+	tyres.value = 1.0
+	_check(driving.blows.tuning == driving.damage and set_to == 3.0 and top == 0.0 and driving.damage.strength["tyres"] == 1.0,
+			"a strength slider sets what the drive goes by (tyres to 3x, then all the way up to never, then back to as built)")
+	driving.damage.on = false
+	var marks := driving.blows.bends
+	var spared := driving.blows.land(Vector2(0.0, 0.0), Vector2.UP, 5.0e6, 5.0e4)
+	driving.damage.on = true
+	_check(spared == 0 and driving.blows.bends == marks, "and with damage off a blow that would fold the frame leaves it as it was")
+
+
 # The clock runs as the rig drives, and the light on the land, the rig and the sky follows it.
 func _the_day_goes_by(driving: Driving) -> void:
 	var clock: DayClock = driving.clock

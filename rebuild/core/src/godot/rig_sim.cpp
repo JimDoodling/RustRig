@@ -344,6 +344,12 @@ PackedFloat64Array RigSim::take_breaks() {
 	return out;
 }
 
+// The driver's damage settings: how much tyres, coilovers and shafts take before they break, as a share of
+// what their parts say (1 = as built, 0 = never). Kept when the rig is set down again.
+void RigSim::set_break_strength(double tyres, double coilovers, double shafts) {
+	sim_->rig.set_break_strength(tyres, coilovers, shafts);
+}
+
 // Mend or break by hand: how many tyres are flat (BREAK_TYRE) or coilovers blown (BREAK_COILOVER) at a
 // station. A shaft is put back with set_axle_driven.
 void RigSim::set_fault(int station, int kind, int count) {
@@ -553,6 +559,7 @@ void RigSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("take_hits"), &RigSim::take_hits);
 	ClassDB::bind_method(D_METHOD("take_breaks"), &RigSim::take_breaks);
 	ClassDB::bind_method(D_METHOD("set_fault", "station", "kind", "count"), &RigSim::set_fault);
+	ClassDB::bind_method(D_METHOD("set_break_strength", "tyres", "coilovers", "shafts"), &RigSim::set_break_strength);
 	BIND_ENUM_CONSTANT(BREAK_TYRE);
 	BIND_ENUM_CONSTANT(BREAK_COILOVER);
 	BIND_ENUM_CONSTANT(BREAK_SHAFT);

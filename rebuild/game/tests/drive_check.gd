@@ -125,6 +125,7 @@ func _init() -> void:
 	_check(owned.put_right() and owned.to_data() == rig.to_data(), "and put right it is the rig that set off")
 
 	_rough_and_fast(soils, track, rig)
+	_damage_settings(soils, track, rig)
 
 	# flat out off a ledge with an eight metre fall to rock: the frame crumples under the engine
 	var drop := Track.load_file("res://tests/the_drop.json", soils)
@@ -199,7 +200,7 @@ func _unbreakable(spec: Dictionary) -> Dictionary:
 
 # Through the rock garden at a held speed: [what broke, in the driver's words; how far it got], the rig
 # given marked with it.
-func _through_the_rocks(soils: SoilTable, track: Track, rigs: Array[RigModel], kmh: float) -> Array:
+func _through_the_rocks(soils: SoilTable, track: Track, rigs: Array[RigModel], kmh: float, tuning: DamageTuning = null) -> Array:
 	var sim := RigSim.new()
 	sim.set_soils(soils.physics_rows())
 	var road := GroundStream.new(sim, track)
@@ -207,6 +208,8 @@ func _through_the_rocks(soils: SoilTable, track: Track, rigs: Array[RigModel], k
 	road.load_all_around(from)
 	sim.place_rig(RigPhysics.spec(rigs[0]), from)
 	var blows := Blows.new(sim, rigs)
+	if tuning != null:
+		blows.retune(tuning)
 	sim.set_selector(RigSim.SELECT_DRIVE)
 	sim.set_four_wheel_drive(true)
 	var said := PackedStringArray()
@@ -222,10 +225,50 @@ func _through_the_rocks(soils: SoilTable, track: Track, rigs: Array[RigModel], k
 			said.append(blows.tell())
 		road.update(sim.rig_bodies()[0], 1, sim.rig_bodies()[0])
 	_breaks = blows.breaks
+	_bends = blows.bends
 	return [".  ".join(said), sim.rig_bodies()[0] - from]
 
 
 var _breaks := 0
+var _bends := 0
+
+
+# The player's damage settings: off is no damage at all, strong parts outlast what breaks them as built,
+# weak ones give to what they shrug off as built, and the settings come back from their file.
+func _damage_settings(soils: SoilTable, track: Track, rig: RigModel) -> void:
+	var off := DamageTuning.new()
+	off.on = false
+	var spared := rig.copy()
+	var run := _through_the_rocks(soils, track, [spared], 60.0, off)
+	_check(_breaks == 0 and _bends == 0 and spared.to_data() == rig.to_data(), "with damage off, the rock garden at 60 km/h leaves the rig without a mark (%.0f m)" % run[1])
+	var strong := DamageTuning.new()
+	var weak := DamageTuning.new()
+	for part: String in strong.strength:
+		strong.set_strength(part, DamageTuning.MOST)
+		weak.set_strength(part, DamageTuning.LEAST)
+	var tough := rig.copy()
+	_through_the_rocks(soils, track, [tough], 60.0, strong)
+	var strong_breaks := _breaks
+	var strong_bends := _bends
+	var tyres := DamageTuning.new()
+	tyres.set_strength("tyres", DamageTuning.MOST)
+	var shod := rig.copy()
+	var shod_told := _through_the_rocks(soils, track, [shod], 60.0, tyres)
+	var flats := 0
+	for station in shod.stations:
+		flats += station["flats"]
+	_check(strong_breaks == 0 and strong_bends == 0 and flats == 0 and _breaks >= 1, "at 60 km/h a rig with every strength at the top breaks and bends nothing; with only the tyres there it keeps its tyres and breaks the rest (%s)" % shod_told[0])
+	var frail := rig.copy()
+	var told := _through_the_rocks(soils, track, [frail], 20.0, weak)
+	_check(_breaks + _bends >= 1 and frail.to_data() != rig.to_data(), "and one set %sx as strong is hurt at the 20 km/h that costs the rig as built nothing (%d things broken, %d bends): %s" % [DamageTuning.LEAST, _breaks, _bends, told[0]])
+	var path := "user://damage_tuning_check.json"
+	weak.on = false
+	weak.set_strength("frame", 1.75)
+	var back := DamageTuning.new()
+	_check(weak.save(path), "the settings are written to their file")
+	back.load_file(path)
+	DirAccess.remove_absolute(path)
+	_check(not back.on and back.strength == weak.strength, "and read back as they were set")
 
 
 # Speed over rough ground costs tyres and coilovers; care costs nothing.

@@ -665,12 +665,14 @@ static void test_a_coilover_driven_onto_its_stop_blows() {
 
 // A shaft twisted past its strength snaps: its axle is driven no more, the other still pulls.
 static void test_a_shaft_twisted_too_hard_snaps() {
-	for (int weak = 0; weak < 2; weak++) {
+	for (int weak = 0; weak < 4; weak++) { // 0: strong; 1: weak; 2: weak, set never to break; 3: strong, set to a hundred-thousandth
 		RigSpec spec = fixtures::buggy();
-		spec.driveline.axles[0].shaft_strength = weak ? 2500.0 : 1e9;
+		spec.driveline.axles[0].shaft_strength = weak == 1 || weak == 2 ? 2500.0 : 1e9;
 		Sim s;
 		make_world(s, 0);
 		s.place_rig(spec, 5.0);
+		if (weak == 2) s.rig.set_break_strength(1.0, 1.0, 0.0);
+		if (weak == 3) s.rig.set_break_strength(1.0, 1.0, 2500.0 / 1e9);
 		s.rig.controls.drive.selector = Selector::First;
 		s.rig.controls.drive.low_range = true;
 		s.rig.controls.drive.throttle = 1.0;
@@ -685,8 +687,8 @@ static void test_a_shaft_twisted_too_hard_snaps() {
 			}
 		}
 		NOTE("flat out in low first on rock, rear shaft good for %s: hardest twist %.0f N m, snapped %d, went %.1f m", weak ? "2500 N m" : "anything", hardest, snapped, chassis_x(s) - 5.0);
-		if (!weak) {
-			CHECK(snapped == 0 && hardest > 2500.0, "a strong shaft snapped, or was never twisted (%.0f N m)", hardest);
+		if (weak == 0 || weak == 2) {
+			CHECK(snapped == 0 && hardest > 2500.0, "a shaft that should hold snapped, or was never twisted (%.0f N m)", hardest);
 			continue;
 		}
 		CHECK(snapped == 1, "the weak shaft snapped %d times", snapped);

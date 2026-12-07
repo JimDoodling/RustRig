@@ -85,6 +85,9 @@ public:
 	std::vector<Break> take_breaks();
 	// Mend or break by hand: how many tyres are flat, or coilovers blown, at a station. (A shaft: driveline.connect.)
 	void set_fault(size_t station, BreakKind kind, int count);
+	// How much tyres, coilovers and shafts take before they break, as a share of what the spec says (1 = as
+	// built, 2 = twice as much, 0 or less = they never break). The driver's damage settings.
+	void set_break_strength(double tyres, double coilovers, double shafts) { strength_[0] = tyres; strength_[1] = coilovers; strength_[2] = shafts; }
 	bool exists() const { return B2_IS_NON_NULL(chassis_); }
 
 	// Work out every force on the rig for one physics step of dt and apply it. Call just before the world steps.
@@ -108,6 +111,7 @@ private:
 	std::vector<Bar> bars_;
 	std::vector<double> wheel_speeds_, torques_;
 	std::vector<Break> breaks_;
+	double strength_[3] = { 1.0, 1.0, 1.0 }; // tyres, coilovers, shafts: see set_break_strength
 	Line line_;
 	b2ShapeId add_tube(const TubeSpec &tube);
 	double mass_ = 0.0;

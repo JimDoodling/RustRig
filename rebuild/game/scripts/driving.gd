@@ -19,6 +19,8 @@ var sim := RigSim.new()
 var soils: SoilTable
 var rig: RigModel  # what was held on the rig that came out of the garage
 var blows: Blows       # what the ground does to the frame
+var damage := DamageTuning.new()   # how easily the rig is hurt, as the player has set it
+var damage_panel := DamagePanel.new()   # shown and hidden with the tuning panel
 var _spec_stale := false
 var _redraw_in := -1.0
 var _said := ""        # a line for the person on foot (the dash is put away then)
@@ -135,6 +137,14 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 			"value": snappedf(clock.hour, 0.25), "book": DayClock.START_HOUR }, func(to: float) -> void: clock.hour = to, func() -> void: pass)
 	tuning.add_slider({ "label": "A day lasts", "hint": "0 stops the clock", "min": 0.0, "max": 120.0, "step": 5.0, "unit": " min",
 			"value": clock.day_minutes, "book": DayClock.DAY_MINUTES }, func(to: float) -> void: clock.day_minutes = to, func() -> void: pass)
+	var damage_path := tuning_path.get_base_dir().path_join(DamageTuning.FILE)
+	damage.load_file(damage_path)
+	blows.retune(damage)
+	damage_panel.setup(damage, damage_path)
+	damage_panel.changed.connect(func() -> void: blows.retune(damage))
+	$Hud.add_child(damage_panel)
+	damage_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 20)
+	damage_panel.visible = false
 	tuning.visible = false
 	tuning.ground_shape_changed.connect(relay_ground)
 	soils.changed.connect(_soils_changed)
@@ -405,6 +415,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			help.visible = not help.visible
 		KEY_T:
 			tuning.visible = not tuning.visible
+			damage_panel.visible = tuning.visible
 		KEY_N:
 			if _on_a_map:
 				mini_map_panel.turn(not mini_map_panel.visible)

@@ -83,6 +83,7 @@ func _process(_delta: float) -> bool:
 				driving.telemetry.visible = true
 			if _args.has("tuning"):
 				driving.tuning.visible = true
+				driving.damage_panel.visible = true
 			if _args.has("nohelp"):
 				driving.help.visible = false
 			if _args.has("shape"):  # retune the lie of every soil, as the tuning panel's last three sliders do

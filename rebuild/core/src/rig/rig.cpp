@@ -213,7 +213,7 @@ void Rig::apply_forces(Ground &ground, double dt) {
 	driveline.step(controls.drive, wheel_speeds_, dt, torques_);
 	// a shaft twisted harder than it can bear snaps, and its axle is driven no more
 	for (size_t i = 0; i < torques_.size() && i < spec_.driveline.axles.size(); i++) {
-		const double strength = spec_.driveline.axles[i].shaft_strength;
+		const double strength = spec_.driveline.axles[i].shaft_strength * std::max(0.0, strength_[2]);
 		if (strength <= 0.0 || std::fabs(torques_[i]) <= strength) continue;
 		breaks_.push_back({ int(i), BreakKind::Shaft, std::fabs(torques_[i]) });
 		driveline.connect(i, false);
@@ -249,7 +249,8 @@ void Rig::apply_forces(Ground &ground, double dt) {
 		if (length > co.max_length) force -= co.bump_stop_rate * (length - co.max_length);
 		// hard down, metal to metal, a coilover can only take so much: one goes, and its oil with it
 		st.since_blown += dt;
-		if (co.blow_force > 0.0 && length <= co.min_length && force > co.blow_force && st.blown < co.count && st.since_blown > kBreakGap) {
+		const double blows_at = co.blow_force * std::max(0.0, strength_[1]);
+		if (blows_at > 0.0 && length <= co.min_length && force > blows_at && st.blown < co.count && st.since_blown > kBreakGap) {
 			st.blown++;
 			st.since_blown = 0.0;
 			breaks_.push_back({ int(i), BreakKind::Coilover, force });
@@ -275,7 +276,8 @@ void Rig::apply_forces(Ground &ground, double dt) {
 		st.tyre = tyre_step(ground, tyre, st.tyre_state, motion, dt);
 		// crushed between rim and ground harder than it can bear, a tyre is cut and goes flat
 		st.since_flat += dt;
-		if (tyre.pinch_load > 0.0 && st.tyre.rim_load > tyre.pinch_load && st.flats < tyre.count && st.since_flat > kBreakGap) {
+		const double cuts_at = tyre.pinch_load * std::max(0.0, strength_[0]);
+		if (cuts_at > 0.0 && st.tyre.rim_load > cuts_at && st.flats < tyre.count && st.since_flat > kBreakGap) {
 			st.flats++;
 			st.since_flat = 0.0;
 			breaks_.push_back({ int(i), BreakKind::Tyre, st.tyre.rim_load });

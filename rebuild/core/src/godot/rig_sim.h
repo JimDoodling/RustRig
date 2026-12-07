@@ -50,6 +50,7 @@ public:
 	godot::PackedFloat64Array take_hits();
 	godot::PackedFloat64Array take_breaks();
 	void set_fault(int station, int kind, int count);
+	void set_break_strength(double tyres, double coilovers, double shafts);
 	bool winch_hook(double x, double y, double holds);
 	void winch_unhook();
 	void set_winch(int motor);

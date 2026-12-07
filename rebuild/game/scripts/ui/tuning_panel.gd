@@ -116,6 +116,16 @@ func setup(soils: SoilTable, tuning_path: String) -> void:
 ## "value" (where it stands) and "book" (where it stands as shipped). moved is called with each new value
 ## while it is dragged, let_go once when it is released.
 func add_slider(spec: Dictionary, moved: Callable, let_go: Callable) -> HSlider:
+	var box := slider_row(spec, moved, let_go)
+	_column.add_child(box)
+	_column.move_child(box, _buttons.get_index())
+	return box.get_child(1)
+
+
+## A slider under its name, hint and value, for any panel: spec, moved and let_go as add_slider's, and
+## spec may have "top", words to show in place of the value when the slider is at its top. The slider is
+## the row's second child.
+static func slider_row(spec: Dictionary, moved: Callable, let_go: Callable, width := 430.0) -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 0)
 	var heading := HBoxContainer.new()
@@ -132,10 +142,10 @@ func add_slider(spec: Dictionary, moved: Callable, let_go: Callable) -> HSlider:
 	slider.step = spec["step"]
 	slider.value = spec["value"]
 	slider.focus_mode = Control.FOCUS_NONE
-	slider.custom_minimum_size = Vector2(430.0, 20.0)
+	slider.custom_minimum_size = Vector2(width, 20.0)
 	var show := func(now: float) -> void:
 		var changed := not is_equal_approx(now, spec["book"])
-		value.text = "%s%s" % [_number(now), spec["unit"]]
+		value.text = spec["top"] if spec.has("top") and now >= spec["max"] else "%s%s" % [_number(now), spec["unit"]]
 		value.add_theme_color_override("font_color", AMBER if changed else INK)
 	show.call(slider.value)
 	slider.value_changed.connect(func(now: float) -> void:
@@ -145,9 +155,7 @@ func add_slider(spec: Dictionary, moved: Callable, let_go: Callable) -> HSlider:
 		if changed:
 			let_go.call())
 	box.add_child(slider)
-	_column.add_child(box)
-	_column.move_child(box, _buttons.get_index())
-	return slider
+	return box
 
 
 ## Tell the panel which soil the rear wheels are on, so it can follow along.

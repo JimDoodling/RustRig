@@ -21,6 +21,7 @@ var bends := 0     # how many times the frame has given since the drive began
 var breaks := 0    # how many tyres, coilovers and shafts have gone since the drive began
 var hardest := 0.0 # N, the hardest blow so far
 var news := PackedStringArray()   # what is broken that the driver has not been told yet, a plain line each (see tell)
+var tuning := DamageTuning.new()  # how easily the rig is hurt: set it with retune
 
 var _sim: RigSim
 var _rigs: Array[RigModel]
@@ -44,6 +45,13 @@ func _init(sim: RigSim, rigs: Array[RigModel]) -> void:
 	sim.set_hit_floor(SCRAPE_FLOOR)
 	sim.take_hits()
 	_note_broken()   # a rig that sets off with something broken says so
+
+
+## Take the player's damage settings, and hand the physics its share of them (tyres, coilovers, shafts).
+func retune(to: DamageTuning) -> void:
+	tuning = to
+	var live := 1.0 if to.on else 0.0   # the physics breaks nothing whose strength is 0
+	_sim.set_break_strength(live * to.holds("tyres"), live * to.holds("coilovers"), live * to.holds("shafts"))
 
 
 ## Call after every physics step. 0: nothing happened; 1: the rig was scraped; 2: its frame bent.
@@ -127,14 +135,20 @@ func land(at: Vector2, push: Vector2, force: float, work: float, slide := 0.0) -
 
 func _land(at: Vector2, push: Vector2, force: float, work: float, slide: float) -> int:
 	hardest = maxf(hardest, force)
+	if not tuning.on:
+		return 0
 	var op := {}
-	if force >= _bends_at:
+	# a frame set twice as strong feels a blow as half the blow: its steel gives at twice the force and
+	# soaks up twice the work for the same bend
+	var holds := tuning.holds("frame")
+	var felt := 1.0 / holds if holds > 0.0 else 0.0   # one that never gives feels nothing
+	if felt > 0.0 and force * felt >= _bends_at:
 		# a blow takes a few steps to land: what its earlier steps brought and did not spend is still behind it
 		var spot := Vector2i((at / BLOW_CELL).round())
 		var landing: Array = _landing.get(spot, [0, 0.0, false])
 		if _step - landing[0] > BLOW_LASTS:
 			landing = [0, 0.0, false]
-		op = RigBend.blow(_rigs[0], at, push, force, work + landing[1], landing[2])
+		op = RigBend.blow(_rigs[0], at, push, force * felt, (work + landing[1]) * felt, landing[2])
 		_landing[spot] = [_step, work + landing[1], false] if op.is_empty() else [_step, 0.0, true]
 	if op.is_empty():
 		var cell := Vector2i((at / SCRAPE_CELL).round())
