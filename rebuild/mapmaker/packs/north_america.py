@@ -30,7 +30,7 @@ LAKE_FILES = ("ne_10m_lakes", "ne_10m_lakes_north_america")
 
 # Sloping ground is rock (range country) unless it keeps its soil: forested hills and mountainsides do until
 # they are very steep (0.45 is 24 degrees over a kilometre: cliffs and couloirs), grassed and farmed hills
-# until 0.12. Desert, shrub steppe and tundra slopes stay rock. A judgement, not a measurement: without it
+# and tundra until 0.12. Desert and shrub steppe slopes stay rock. A judgement, not a measurement: without it
 # 31% of the continent's land came out as rock, the Appalachians and the boreal hills with it.
 SOIL_ON_SLOPES = {"forest": 0.35, "forest_slope": 0.45, "grass": 0.6, "grass_slope": 0.12}
 SAND = "sand_guess"  # the module that says where the sand is: nothing measures it here, so a guess (see the module)

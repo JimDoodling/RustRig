@@ -25,9 +25,10 @@ def slope_of(metres: np.ndarray, grid: Grid) -> np.ndarray:
 
 def soil_on_slopes(slope: np.ndarray, cover: Cover, rule: dict) -> np.ndarray:
     """Where sloping ground keeps its soil, by a pack's rule: under forest (at least `forest` of the ground
-    under trees) unless steeper than `forest_slope`, on grassed hills (at least `grass` under grass or crops)
-    unless steeper than `grass_slope`. Without this every hill is taken for bare range country."""
-    green = cover["grass"] + cover["crop"]
+    under trees) unless steeper than `forest_slope`, on grassed hills (at least `grass` under grass, crops or
+    the moss and lichen of the tundra) unless steeper than `grass_slope`. Without this every hill is taken
+    for bare range country."""
+    green = cover["grass"] + cover["crop"] + cover["moss"]
     return ((cover["tree"] >= rule["forest"]) & (slope < rule["forest_slope"])) | ((green >= rule["grass"]) & (slope < rule["grass_slope"]))
 
 
