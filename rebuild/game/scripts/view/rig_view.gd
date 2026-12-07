@@ -5,6 +5,8 @@ extends Node2D
 ## shape: coilovers and prop shafts).
 
 const FAR_SIDE_OFFSET := Vector2(0.05, 0.06)  # the far side of the frame peeks out up and ahead of the near side
+const ASKEW := deg_to_rad(5.0)   # how far an engine torn off its mounts hangs out of line,
+const DROPPED := 0.04            # and how far it has dropped, m
 
 var _model: RigModel
 var _space: ViewSpace
@@ -47,6 +49,10 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 	for piece in model.fitted():
 		var picture := PartArt.of(piece)
 		if picture != null:
+			if model.parts[piece["of"]]["broken"]:   # torn off its mounts, it hangs askew
+				var about := ViewSpace.local(model.parts[piece["of"]]["at"])
+				picture.position = about + (picture.position - about).rotated(ASKEW) + ViewSpace.local(Vector2(0.0, -DROPPED))
+				picture.rotation += ASKEW
 			_frame.add_child(picture)
 			if piece["id"] == RigModel.DRIVER:
 				_driver = picture

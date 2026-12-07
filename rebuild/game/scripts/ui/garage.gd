@@ -259,6 +259,7 @@ func take_rig(rig_name: String) -> void:
 	in_hand.cancel()
 	remember()
 	model.read(data)
+	model.put_right()   # a rig put by bent comes off the shelf straight
 	changed()
 	refresh_panel()
 	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)

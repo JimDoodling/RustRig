@@ -2,20 +2,20 @@ class_name FrameArt
 extends Node2D
 ## A rig's welded tube frame, drawn once in the rig's own frame and then only moved.
 ##
-## Each line of tube is drawn whole, as a frame is built: where two tubes meet, or two of several run
-## nearly straight on through a joint, they are one tube bent there (an elbow), and the others butt onto
-## it. A line runs on through whatever bends blows have put in it too: a bow is rounded into a curve, a
-## kink is a crisp fold with a crease where the wall has buckled in. The whole frame is laid down a coat
-## at a time (outline, paint, shade, shine), so where tubes meet they run into one another like welded
-## pipe: no knuckle at the joint, and the shade and shine of a tube stop where it butts onto another.
+## Each line of tube is drawn whole, as a frame is built: of the tubes that meet at a joint, the two most
+## nearly in line are one tube bent there (an elbow), and the others butt onto it. A line runs on through
+## whatever bends blows have put in it too: a bow is rounded into a curve, a kink is a crisp fold with a
+## crease where the wall has buckled in. The whole frame is laid down a coat at a time (outline, paint,
+## shade, shine), so where tubes meet they run into one another like welded pipe: no knuckle at the
+## joint, and the shade and shine of a tube stop where it butts onto another.
 
 const RUSTING := preload("res://shaders/tube.gdshader")
 const LIGHT := Vector2(-0.33, -0.94)   # where the light comes from on the canvas: above, a little from the left
-const RUNS_ON := -0.5         # of several tubes at a joint, the two most nearly in line are one tube bent through it if the ways they leave are this near opposite (cosine)
 const WELD := 1.15            # tube radii from a joint's middle at which a butting tube's shade and shine stop, at the least
 const LONGEST_WELD := 3.5     # and at the most, where it meets the tube it butts onto at a slant
 const KINK_EASED := 1.3       # tube radii each side of a kink that its fold is eased over
 const ELBOW := 2.5            # tube radii each side of a corner between two tubes that its elbow is eased over
+const TIGHT_ELBOW := 1.0      # the same where other tubes butt onto the corner, which they must still cover
 const CURVE_STEPS := 6
 
 var _lines: Array[PackedVector2Array] = []    # each length of tube down its middle, canvas pixels
@@ -41,25 +41,27 @@ func setup(model: RigModel, paint: Color) -> void:
 	_creases.clear()
 	var metal := RigBend.steel(model)
 	var runs := model.runs()
-	var ends := {}   # for each welded joint, the lengths of tube that end there: each [which run, the way it leaves]
+	var ends := {}   # for each welded joint, the lengths of tube that end there: each [which run, the way it leaves, the way it left as built]
 	for k in runs.size():
 		var run := runs[k]
-		for end: Array in [[run[0], run[1]], [run[run.size() - 1], run[run.size() - 2]]]:
+		for end: Array in [[run[0], run[1], run[run.size() - 1]], [run[run.size() - 1], run[run.size() - 2], run[0]]]:
 			if not ends.has(end[0]):
 				ends[end[0]] = []
-			ends[end[0]].append([k, (model.nodes[end[1]] - model.nodes[end[0]]).normalized()])
-	# the two at each joint that are one tube bent through it
+			ends[end[0]].append([k, (model.nodes[end[1]] - model.nodes[end[0]]).normalized(), (RigBend.built_at(model, end[2]) - RigBend.built_at(model, end[0])).normalized()])
+	# the two at each joint that are one tube bent through it: the two most nearly in line as the rig was
+	# built, so that no blow changes which they are
 	var through := {}
 	for joint: String in ends:
 		var at: Array = ends[joint]
-		var best := RUNS_ON if at.size() > 2 else 2.0
+		var best := 2.0
 		for i in at.size():
 			for k in range(i + 1, at.size()):
-				if (at[i][1] as Vector2).dot(at[k][1]) < best:
-					best = (at[i][1] as Vector2).dot(at[k][1])
+				if (at[i][2] as Vector2).dot(at[k][2]) < best:
+					best = (at[i][2] as Vector2).dot(at[k][2])
 					through[joint] = [at[i], at[k]]
-	for chain in _chains(runs, through):
-		var closed: bool = chain.size() > 2 and chain[0] == chain[chain.size() - 1] and through.has(chain[0])
+	for found: Array in _chains(runs, through):
+		var chain: PackedStringArray = found[0]
+		var closed: bool = found[1]
 		var places := PackedVector2Array()
 		for node in chain:
 			places.append(ViewSpace.local(model.nodes[node]))
@@ -75,7 +77,7 @@ func setup(model: RigModel, paint: Color) -> void:
 			if kinked:
 				eased = minf(eased, KINK_EASED * _radius)
 			elif not model.is_bend(chain[k]):
-				eased = minf(eased, ELBOW * _radius)
+				eased = minf(eased, (ELBOW if ends[chain[k]].size() == 2 else TIGHT_ELBOW) * _radius)
 			var from := at + (before - at).normalized() * eased
 			var to := at + (after - at).normalized() * eased
 			for step in CURVE_STEPS + 1:
@@ -103,10 +105,10 @@ func setup(model: RigModel, paint: Color) -> void:
 
 
 # The lengths of tube joined end to end at every joint that two of them run through as one (through: for
-# such a joint, the two, each as [which run, the way it leaves]): each line of tube as its points in order.
-# A ring of tube that butts onto nothing comes back with its first point again at its end.
-static func _chains(runs: Array[PackedStringArray], through: Dictionary) -> Array[PackedStringArray]:
-	var out: Array[PackedStringArray] = []
+# such a joint, the two, each as [which run, ...]). Each line of tube comes back as [its points in order,
+# whether it is a ring: a line that runs on into its own other end].
+static func _chains(runs: Array[PackedStringArray], through: Dictionary) -> Array:
+	var out := []
 	var used := {}
 	for first in runs.size():
 		if used.has(first):
@@ -114,15 +116,19 @@ static func _chains(runs: Array[PackedStringArray], through: Dictionary) -> Arra
 		used[first] = true
 		var chain := runs[first].duplicate()
 		var last := [first, first]   # the run at the chain's tail, and at its head
+		var ring := false
 		for forward: bool in [true, false]:
-			while chain[0] != chain[chain.size() - 1]:
+			while not ring:
 				var end := chain[chain.size() - 1] if forward else chain[0]
 				var next := -1
 				for pair: Array in through.get(end, []):
 					if pair[0] == last[0 if forward else 1]:
 						for other: Array in through[end]:
 							next = other[0] if other[0] != pair[0] else next
-				if next < 0 or used.has(next):
+				if next >= 0 and used.has(next):
+					ring = chain.size() > 2 and next == last[1 if forward else 0] and chain[0] == chain[chain.size() - 1]
+					break
+				if next < 0:
 					break
 				used[next] = true
 				last[0 if forward else 1] = next
@@ -133,7 +139,7 @@ static func _chains(runs: Array[PackedStringArray], through: Dictionary) -> Arra
 					chain.append_array(more.slice(1))
 				else:
 					chain = more.slice(0, more.size() - 1) + chain
-		out.append(chain)
+		out.append([chain, ring])
 	return out
 
 
