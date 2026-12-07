@@ -12,6 +12,7 @@ var _catalog: PartsCatalog
 func _init() -> void:
 	_soils = SoilTable.load_file("res://data/soils.json")
 	_soils.load_tuning("res://data/soil_tuning.json")
+	_soils.stop_varying()   # what is measured here is the parts: the soils are held the same everywhere (drive_check measures how they vary)
 	_track = Track.load_file("res://data/tracks/proving_ground.json", _soils)
 	_catalog = PartsCatalog.load_file("res://data/parts.json")
 

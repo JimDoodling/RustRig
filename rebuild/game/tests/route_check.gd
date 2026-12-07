@@ -23,6 +23,7 @@ func _init() -> void:
 	_same_route_same_ground()
 	_ground_has_no_breaks()
 	_roughness_can_be_tuned()
+	_the_lie_of_the_ground_varies()
 	_the_sea_stops_a_route()
 	_the_land_beside_a_route()
 	_a_trip_saves_and_comes_back()
@@ -152,6 +153,88 @@ func _roughness_can_be_tuned() -> void:
 	_soils.set_value(dirt, SoilTable.BUMPS, 0.0)
 	_check(before != 0.0 and track.height(165.3) == 0.0 and track.height(120.0) != 0.0, "the test track's dirt lies flat with its bumps off, and its sand does not")
 	_soils.set_value(dirt, SoilTable.BUMPS, 1.0)
+
+
+# As shipped the height of a soil's bumps and humps varies along a route, in smooth stretches and rough ones
+# (every check in this file is run with that as shipped). The route west out of Alice Springs sets out over red dirt.
+func _the_lie_of_the_ground_varies() -> void:
+	var ground := _ground([ALICE, [132.2, -23.9]])
+	var dirt := _soils.index_of("red_dirt")
+	var shipped := _soils.value(dirt, SoilTable.BUMPS_VARY)
+	var by := shipped / 100.0
+	var xs := PackedFloat64Array()
+	var x := 30.0
+	while ground.place_name(x) == "Red dirt" and ground.place_name(x + 30.0) == "Red dirt" and x < 4000.0:
+		xs.append(x)
+		x += 0.5
+	var varying := PackedFloat64Array()
+	for at in xs:
+		varying.append(ground.shape(at))
+	_soils.set_value(dirt, SoilTable.BUMPS_VARY, 0.0)
+	# over the rough stretches and over the smooth ones, how far the ground stands off the map's height with
+	# the variation on, against the same ground without it
+	var rough := Vector2.ZERO
+	var smooth := Vector2.ZERO
+	var smoothest := 1.0
+	var roughest := 1.0
+	var plain := true
+	for k in xs.size():
+		var steady := ground.shape(xs[k])
+		_soils.set_value(dirt, SoilTable.BUMPS_VARY, shipped)
+		var here := _soils.roughness(dirt, xs[k], ground.place_seed)
+		_soils.set_value(dirt, SoilTable.BUMPS_VARY, 0.0)
+		plain = plain and _soils.roughness(dirt, xs[k], ground.place_seed) == 1.0
+		smoothest = minf(smoothest, here)
+		roughest = maxf(roughest, here)
+		if here > 1.0 + 0.4 * by:
+			rough += Vector2(absf(varying[k]), absf(steady))
+		elif here < 1.0 - 0.4 * by:
+			smooth += Vector2(absf(varying[k]), absf(steady))
+	_check(xs.size() > 1000 and by >= 0.05 and smoothest >= 1.0 / (1.0 + by) - 1e-9 and roughest <= 1.0 + by + 1e-9 and smoothest < 1.0 - 0.4 * by and roughest > 1.0 + 0.5 * by and plain,
+			"over %.1f km of red dirt its bumps and humps stand from %.2fx to %.2fx their set height (set to vary %d%%), and 1x everywhere when set not to vary" % [xs.size() * 0.0005, smoothest, roughest, roundi(shipped)])
+	_check(rough.y > 0.0 and smooth.y > 0.0 and rough.x > (1.0 + 0.4 * by) * rough.y and smooth.x < (1.0 - 0.3 * by) * smooth.y,
+			"its rough stretches stand %.0f%% further off the map's height than the same ground unvarying, its smooth ones %.0f%% less" % [(rough.x / rough.y - 1.0) * 100.0, (1.0 - smooth.x / smooth.y) * 100.0])
+
+	# turned right up: still within what the rules say the ground can reach, the same every time it is
+	# laid, and the land beside and the physics have the same ground
+	var reach_before := _rules.tallest_shape()
+	for soil in _soils.ids.size():
+		_soils.set_value(soil, SoilTable.BUMPS_VARY, 100.0)
+	var long := _ground([ALICE, DARWIN])
+	var tallest := 0.0
+	for step in 4000:
+		tallest = maxf(tallest, absf(long.shape(step * 37.3)))
+	_check(tallest <= _rules.tallest_shape() and _rules.tallest_shape() > 1.5 * reach_before, "set to vary 100%% the ground still stays within what the rules say it can reach (%.2f m of %.2f m; %.2f m as shipped)" % [tallest, _rules.tallest_shape(), reach_before])
+	var again := _ground([ALICE, [132.2, -23.9]])
+	var elsewhere := _ground([[133.5, -23.9], [132.2, -23.9]])
+	var land := ground.beside()
+	var same := true
+	var beside_same := true
+	var other := false
+	for k in range(0, xs.size(), 7):
+		same = same and ground.height(xs[k]) == again.height(xs[k])
+		beside_same = beside_same and land.shape(xs[k]) == ground.shape(xs[k], false)
+		other = other or absf(_soils.roughness(dirt, xs[k], ground.place_seed) - _soils.roughness(dirt, xs[k], elsewhere.place_seed)) > 0.2
+	_check(same and other and ground.place_seed == again.place_seed and ground.place_seed != elsewhere.place_seed, "the same route has the same smooth and rough stretches every time it is laid, and another route has others")
+	_check(beside_same, "the land beside the route takes the same varied humps")
+	var sim := RigSim.new()
+	sim.set_soils(_soils.physics_rows())
+	var stream := GroundStream.new(sim, ground)
+	stream.load_all_around(1000.0)
+	var off := 0.0
+	var wide := RigSim.column_width()
+	for column in range(roundi(900.0 / wide), roundi(1100.0 / wide)):
+		off = maxf(off, absf(sim.ground_height(column * wide) - ground.height(column * wide)))
+	var second := RigSim.new()
+	second.set_soils(_soils.physics_rows())
+	GroundStream.new(second, again)
+	var unplaced := RigSim.new()
+	unplaced.set_soils(_soils.physics_rows())
+	_check(off < 1e-9 and sim.soil_patch(dirt, 1000.0) == second.soil_patch(dirt, 1000.0) and sim.soil_patch(dirt, 1000.0) != unplaced.soil_patch(dirt, 1000.0),
+			"the physics drives on that same ground (%.1f mm off at most over 200 m), with the route's own soft and hard patches" % (off * 1000.0))
+	for soil in _soils.ids.size():
+		_soils.set_value(soil, SoilTable.BUMPS_VARY, _soils.book_value(soil, SoilTable.BUMPS_VARY))
+	_check(_soils.value(dirt, SoilTable.BUMPS_VARY) == shipped and ground.shape(xs[100]) == varying[100], "and set back as shipped the ground is as it was")
 
 
 # How sharply the ground changes slope from half metre to half metre, on average, in metres.
