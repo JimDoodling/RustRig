@@ -1,6 +1,7 @@
 """How sandy the bare ground is at each map pixel, from the ASTER Geoscience Map of Australia "Silica index"
 (CSIRO / Geoscience Australia, CC BY; thermal-infrared band ratio 13/10: high where the surface is quartz
-sand). It is the one continent-wide measurement that tells dune fields from clay plains."""
+sand). It is the one continent-wide measurement that tells sand from clay plains. It does not tell a dune field
+from a sand plain: the pack lists the ecoregions that are dune country (DUNE_REGIONS), and the sand in those is dunes."""
 import os
 import re
 import urllib.request
@@ -9,6 +10,8 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import rasterio
 
+import country
+import surfaces
 from grid import Grid
 
 SAND = 90.0     # the index of the dune fields and sand plains
@@ -24,11 +27,13 @@ def _read(key):
         return data, sheet.bounds
 
 
-def find(grid: Grid, work: str, *_) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Where the ground is sand, where it surely is not, and where steep ground is dunes (nowhere that
-    the index can tell: a steep reading of quartz is taken for a range)."""
+def find(grid: Grid, work: str, cover, slope: np.ndarray, pack) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Where the ground is sand, where it surely is not, and where the sand is a dune field: in the pack's
+    dune country, unless it is steep (a steep reading of quartz is taken for a range, there as anywhere)."""
     index = load(grid, work)
-    return index >= SAND, index < NO_SAND, np.zeros(grid.shape, bool)
+    sand = index >= SAND
+    dunes = sand & (slope < surfaces.ROCK_SLOPE) & country.within(grid, work, names=pack.DUNE_REGIONS)
+    return sand, index < NO_SAND, dunes
 
 
 def load(grid: Grid, work: str) -> np.ndarray:

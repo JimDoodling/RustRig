@@ -25,7 +25,8 @@ class Colours:
     def __init__(self, pack, regions: np.ndarray, biomes: list[str], shrink: int):
         """`regions` is the ecoregion of each pixel of the land map (`shrink` map pixels to one of its own),
         `biomes` the biome of each ecoregion."""
-        self.cover, self.tint, self.shrink = pack.COVER_COLOURS, pack.SURFACE_TINT, shrink
+        self.cover, self.shrink = pack.COVER_COLOURS, shrink
+        self.tint = {"dunes": pack.SURFACE_TINT["sand"], **pack.SURFACE_TINT}  # dunes look like sand unless the pack says otherwise
         self.by_biome = []  # (how much of the land about each land map pixel is the biome, its own colours)
         for biome, colours in pack.BIOME_COLOURS.items():
             here = np.isin(regions, [n for n, name in enumerate(biomes) if name == biome])

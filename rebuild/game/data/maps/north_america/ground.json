@@ -1,6 +1,6 @@
 {
 	"format": 1,
-	"about": "North America's own ground, laid over data/route_ground.json surface by surface (a surface not named here is as it is there). The continent's ordinary dirt is brown loam, not Australia's red; it lies under the water, the mud and the sand too. One rule for the whole continent: the red dirt of the canyon country is brown here too.",
+	"about": "North America's own ground, laid over data/route_ground.json surface by surface (a surface not named here is as it is there). The continent's ordinary dirt is brown loam, not Australia's red; it lies under the water, the mud, the sand and the dunes too. One rule for the whole continent: the red dirt of the canyon country is brown here too.",
 	"scales_about": "This continent has real mountains, so its heights are stretched less than Australia's 0.55: at 150 m to the km, 0.15 would drive every slope as steep as it really is, and 0.2 leaves them a third steeper. A straight line over the Rockies is still a hard climb. Both can be changed on the map screen, and are kept apart from Australia's (route_scale_north_america.json).",
 	"height_scale": 0.2,
 	"surfaces": [
@@ -20,9 +20,14 @@
 			"detail": [{ "kind": "roll", "height": 1.4, "length": 45 }, { "kind": "roll", "height": 0.3, "length": 9 }, { "kind": "roll", "height": 0.04, "length": 2 }]
 		},
 		{
+			"id": "dunes", "name": "Dunes",
+			"layers": [{ "soil": "dry_sand", "thickness": 15.0 }, { "soil": "loam", "thickness": 1.5 }, { "soil": "rock" }],
+			"detail": [{ "kind": "dunes", "height": 9, "least": 4, "spacing": 90, "chance": 0.85, "windward_deg": 12, "slip_deg": 30, "crest": 1.0, "foot": 1.5 }, { "kind": "roll", "height": 0.15, "length": 9 }, { "kind": "roll", "height": 0.03, "length": 2 }]
+		},
+		{
 			"id": "dirt", "name": "Dirt",
 			"layers": [{ "soil": "loam", "thickness": 1.5 }, { "soil": "rock" }],
-			"detail": [{ "kind": "roll", "height": 0.25, "length": 18 }, { "kind": "roll", "height": 0.05, "length": 1.6 }, { "kind": "gullies", "depth": 0.5, "width": 5, "every": 150, "chance": 0.5 }]
+			"detail": [{ "kind": "roll", "height": 0.25, "length": 18 }, { "kind": "roll", "height": 0.05, "length": 1.6 }, { "kind": "washouts", "depth": 0.5, "width": 5, "every": 300, "steepest_deg": 30, "bed": { "soil": "creek_bed", "thickness": 0.25 } }]
 		}
 	]
 }

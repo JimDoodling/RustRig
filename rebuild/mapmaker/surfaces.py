@@ -6,8 +6,8 @@ from scipy import ndimage
 from grid import Grid
 from landcover import Cover
 
-NAMES = ["sea", "water", "mud", "sand", "dirt", "rock", "ice"]  # a pixel's value in the surface map is its place here
-SEA, WATER, MUD, SAND, DIRT, ROCK, ICE = range(7)
+NAMES = ["sea", "water", "mud", "sand", "dirt", "rock", "ice", "dunes"]  # a pixel's value in the surface map is its place here
+SEA, WATER, MUD, SAND, DIRT, ROCK, ICE, DUNES = range(8)  # new ones go on the end: maps already built keep their values
 
 WATER_SHARE = 0.5        # of the pixel under open water
 WETLAND_SHARE = 0.3      # under swamp or mangrove: mud
@@ -34,7 +34,8 @@ def soil_on_slopes(slope: np.ndarray, cover: Cover, rule: dict) -> np.ndarray:
 
 def classify(slope: np.ndarray, cover: Cover, sand: np.ndarray, no_sand: np.ndarray, dunes: np.ndarray, soil: np.ndarray | None = None) -> np.ndarray:
     """`sand` is where the ground is sand; `no_sand` where it is surely not, so that bare flat ground is a
-    crust; `dunes` where steep ground is sand all the same; `soil` where sloping ground is not rock."""
+    crust; `dunes` where the land is a dune field: sand there is the dunes surface, and steep ground there is
+    not taken for rock; `soil` where sloping ground is not rock."""
     wet = (cover["mapped"] < 0.5) | (cover["water"] >= WATER_SHARE)
     # the sea is the water joined to the edge of the map; any other water is a lake or a river
     regions, _ = ndimage.label(wet)
@@ -57,6 +58,10 @@ def classify(slope: np.ndarray, cover: Cover, sand: np.ndarray, no_sand: np.ndar
         votes = ndimage.uniform_filter((first == kind).astype(np.float32), 3)
         out[votes > most] = kind
         np.maximum(most, votes, out=most)
+    # sand is dunes where most of the sand around it lies in a dune field. Told apart after the vote, in which
+    # the two are one, so that marking dunes moves no edge between sand and anything else
+    in_field = ndimage.uniform_filter(((first == SAND) & dunes).astype(np.float32), 3)
+    out[(out == SAND) & (in_field >= 0.5 * most)] = DUNES
     out[wet] = WATER
     out[sea] = SEA
     return out

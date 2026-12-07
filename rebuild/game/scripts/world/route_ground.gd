@@ -7,6 +7,11 @@ const LEAST_WATER := 0.1  # metres: a crossing with less water than this anywher
 const ON_ROUTE_KM := 0.03 # a saved place this close to the route's line (real km) is on the route
 const ONWARD_STEP_KM := 0.1  # past the route's end the surface is looked at this often (a map pixel is about 0.5 km)
 const ONWARD_EDGE_KM := 0.005
+const DRAIN_STEP_M := 15.0      # the ground is looked at this often for where water would run across it,
+const DRAIN_REACH := 8          # a low point is the lowest ground for this many steps either way,
+const DRAIN_RISE_M := 0.3       # with ground at least this much higher (game metres) on both sides within that;
+const DRAIN_FULL_RISE_M := 3.0  # a dip this deep is as big as they are told apart
+const CREEK_LEAST := 0.04       # the smallest creek line (0 to 1, of the map's country) that counts
 
 var route: Route
 var _map: MapData
@@ -33,14 +38,18 @@ func _init(survey: RouteSurvey, map: MapData, rules: RouteRules) -> void:
 	var found_along := survey.stretches(rules.shortest_stretch_m / rules.game_m_per_real_km)
 	_carry_on(found_along, by_value, rules.shortest_stretch_m / rules.game_m_per_real_km)
 	for found in found_along:
-		var rule := by_value[found["surface"]]
 		_stretches.append({
 			"from": found["from_km"] * rules.game_m_per_real_km, "to": found["to_km"] * rules.game_m_per_real_km,
-			"rule": rule, "detail": TerrainDetail.new(rule["detail"], seed),
+			"rule": by_value[found["surface"]],
 		})
 	# the first surface carries on before the start, and the last past where the line stops
 	_stretches[0]["from"] = -INF
 	_stretches[_stretches.size() - 1]["to"] = INF
+	for stretch in _stretches:
+		# a stretch's shapes fade out over the blend distance at each end: its dunes keep clear of that
+		var detail := TerrainDetail.new(stretch["rule"]["detail"], seed, stretch["from"] + rules.blend_m, stretch["to"] - rules.blend_m, water_runs)
+		stretch["detail"] = detail
+		stretch["bed"] = rules.soil_order.find(rules.soils.index_of(detail.bed_soil())) if detail.bed_soil() != "" else -1
 	for stretch in _stretches:
 		if stretch["rule"]["ford"]:
 			_fill(stretch)
@@ -61,6 +70,54 @@ func shape(x: float, with_bumps: bool = true) -> float:
 	return y
 
 
+## Where water would run across the driven ground between two x, as [x, size (0 to 1), x, size ...]: the
+## bottoms of the dips in the map's own ground (the deeper the dip, the bigger) and the creek lines the map
+## has worked out from its heights (the more land drains through, the bigger). Washouts lie there.
+func water_runs(from: float, to: float) -> PackedFloat64Array:
+	var first := ceili(from / DRAIN_STEP_M)
+	var count := ceili(to / DRAIN_STEP_M) - first
+	var country := _map.country()
+	# the ground and its creek lines, read two reaches further each way than the places asked about
+	var high := PackedFloat64Array()
+	var creek := PackedFloat64Array()
+	for n in count + 4 * DRAIN_REACH:
+		var x := (first - 2 * DRAIN_REACH + n) * DRAIN_STEP_M
+		var place := _place(line_km(x))
+		high.append(_smooth(x))
+		creek.append(country.creek_at(place[0], place[1]) if country != null else 0.0)
+	# a low point: the lowest ground for a reach either way, with ground that much higher on both sides
+	var lows := PackedFloat64Array()
+	lows.resize(high.size())
+	for n in range(DRAIN_REACH, high.size() - DRAIN_REACH):
+		var before := -INF
+		var after := -INF
+		var lowest := true
+		for k in range(1, DRAIN_REACH + 1):
+			before = maxf(before, high[n - k])
+			after = maxf(after, high[n + k])
+			lowest = lowest and high[n - k] > high[n] and high[n + k] >= high[n]
+		if lowest and minf(before, after) - high[n] >= DRAIN_RISE_M:
+			lows[n] = clampf((minf(before, after) - high[n]) / DRAIN_FULL_RISE_M, 0.05, 1.0)
+	var found := PackedFloat64Array()
+	for n in range(2 * DRAIN_REACH, 2 * DRAIN_REACH + count):
+		# a creek line crosses where it is at its biggest along the route
+		var crossing := creek[n] >= CREEK_LEAST and creek[n] > creek[n - 1] and creek[n] >= creek[n + 1]
+		var low_near := false
+		var creek_near := 0.0
+		for k in range(-DRAIN_REACH, DRAIN_REACH + 1):
+			low_near = low_near or lows[n + k] > 0.0
+			if creek[n + k] >= CREEK_LEAST and creek[n + k] > creek[n + k - 1] and creek[n + k] >= creek[n + k + 1]:
+				creek_near = maxf(creek_near, 0.3 + 0.7 * creek[n + k])
+		if lows[n] > 0.0:   # the creek that crosses near a low point runs in it
+			var bend := high[n - 1] - 2.0 * high[n] + high[n + 1]
+			found.append((first + n - 2 * DRAIN_REACH + (0.5 * (high[n - 1] - high[n + 1]) / bend if bend > 0.0 else 0.0)) * DRAIN_STEP_M)
+			found.append(maxf(lows[n], creek_near))
+		elif crossing and not low_near:
+			found.append((first + n - 2 * DRAIN_REACH) * DRAIN_STEP_M)
+			found.append(0.3 + 0.7 * creek[n])
+	return found
+
+
 func stack(x: float, _top: float) -> Array:
 	var at := _stretch_at(x)
 	var stretch := _stretches[at]
@@ -78,6 +135,9 @@ func stack(x: float, _top: float) -> Array:
 	var last := thickness.size() - 1
 	for i in last:
 		var thick := lerpf(thickness[i], other[i], share)
+		if i == stretch["bed"]:   # what a washout's water left on its bed lies over the ground's own soils
+			thick += (stretch["detail"].bed(x) * smoothstep(0.0, _rules.blend_m, minf(x - stretch["from"], stretch["to"] - x))
+					* minf(_rules.soils.value(stretch["rule"]["top_soil"], SoilTable.HUMPS), 1.0))
 		if thick >= 0.005:
 			soils.append([_rules.soil_order[i], thick])
 	soils.append([_rules.soil_order[last], 0.0])

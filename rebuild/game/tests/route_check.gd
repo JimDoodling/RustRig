@@ -31,6 +31,11 @@ func _init() -> void:
 	_the_names_on_the_map()
 	_the_drive_carries_on_past_the_end()
 	_the_buggy_drives_a_route()
+	_dunes_are_dunes()
+	_the_simpson_desert()
+	_rolls_come_unevenly()
+	_washouts_are_washouts()
+	_washouts_lie_where_water_runs()
 	_north_america()
 	print("route_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
@@ -44,7 +49,7 @@ func _the_map_is_australia() -> void:
 	var alice := _map.height_at(ALICE[0], ALICE[1])
 	_check(absf(alice - 580.0) < 60.0, "Alice Springs is near 580 m (%.0f m)" % alice)
 	_check(_map.height_at(120.0, -40.0) == 0.0 and _surface(120.0, -40.0) == "sea", "the Southern Ocean is sea, and level")
-	_check(_surface(137.5, -25.5) == "sand", "the Simpson Desert is sand")
+	_check(_surface(137.5, -25.5) == "dunes", "the Simpson Desert is dunes")
 	_check(_surface(137.3, -28.5) == "mud", "Lake Eyre's bed is mud")
 	_check(_surface(150.3, -33.7) == "rock", "the Blue Mountains are rock")
 	_check(_surface(136.0, -19.5) == "dirt", "the Barkly Tableland is dirt")
@@ -128,30 +133,47 @@ func _roughness_can_be_tuned() -> void:
 	var ground := _ground([ALICE, [132.2, -23.9]])
 	var dirt := _soils.index_of("red_dirt")
 	_check(ground.place_name(100.0) == "Red dirt" and ground.place_name(200.0) == "Red dirt", "the route sets out over red dirt")
-	var as_laid := _chatter(ground, 20.0, 200.0)
+	var from := _clear_of_washouts(ground, 20.0, 180.0)   # a washout's banks are no part of the dirt's roughness
+	var to := from + 180.0
+	_check(from < 2000.0 and ground.place_name(from) == "Red dirt" and ground.place_name(to) == "Red dirt", "and has 180 m of it with no washout in it, %.0f m out" % from)
+	var as_laid := _chatter(ground, from, to)
 	_soils.set_value(dirt, SoilTable.BUMPS, 3.0)
-	var rough := _chatter(ground, 20.0, 200.0)
+	var rough := _chatter(ground, from, to)
 	_soils.set_value(dirt, SoilTable.BUMPS, 0.0)
-	var smooth := _chatter(ground, 20.0, 200.0)
+	var smooth := _chatter(ground, from, to)
 	_check(rough > 2.5 * as_laid and smooth < 0.2 * as_laid, "bumps turned up make the dirt rougher, turned off smoother (chatter %.1f, %.1f, %.1f mm)" % [smooth * 1000.0, as_laid * 1000.0, rough * 1000.0])
 	_soils.set_value(dirt, SoilTable.HUMPS, 0.0)
 	var off_the_map := 0.0
-	for x in range(20, 200):
+	for x in range(20, 200):   # (a washout and all)
 		off_the_map = maxf(off_the_map, absf(ground.height(x) - ground._smooth(x)))
 	_check(off_the_map < 1e-6, "with bumps and humps both off the ground is the map's own height")
 	_soils.set_value(dirt, SoilTable.BUMPS, 1.0)
 	_soils.set_value(dirt, SoilTable.BUMP_SPACING, 2.0)
-	var wider := _chatter(ground, 20.0, 200.0)
+	var wider := _chatter(ground, from, to)
 	_check(wider < 0.5 * as_laid, "bumps spaced twice as far apart are gentler (chatter %.1f mm)" % (wider * 1000.0))
 	_soils.reset(dirt)
 	_soils.load_tuning("res://data/soil_tuning.json")
-	_check(is_equal_approx(_chatter(ground, 20.0, 200.0), as_laid), "and back at its own values the ground is as it was laid")
+	_check(is_equal_approx(_chatter(ground, from, to), as_laid), "and back at its own values the ground is as it was laid")
 
 	var track := Track.load_file("res://data/tracks/proving_ground.json", _soils)
 	var before := track.height(165.3)
 	_soils.set_value(dirt, SoilTable.BUMPS, 0.0)
 	_check(before != 0.0 and track.height(165.3) == 0.0 and track.height(120.0) != 0.0, "the test track's dirt lies flat with its bumps off, and its sand does not")
 	_soils.set_value(dirt, SoilTable.BUMPS, 1.0)
+
+
+# Where the first stretch of a route's ground `length` metres long at or after `from` begins that has no
+# washout in it or within 80 m of it (the hollow a washout lies in reaches 70 m at the most).
+func _clear_of_washouts(ground: RouteGround, from: float, length: float) -> float:
+	while true:
+		var last := -INF   # the furthest washout in the way
+		for stretch: Dictionary in ground._stretches:
+			for washout: Dictionary in stretch["detail"].washouts(from - 80.0, from + length + 80.0):
+				last = maxf(last, washout["at"])
+		if last == -INF:
+			break
+		from = last + 81.0
+	return from
 
 
 # How sharply the ground changes slope from half metre to half metre, on average, in metres.
@@ -209,10 +231,11 @@ func _the_land_beside_a_route() -> void:
 	for step in 4000:
 		tallest = maxf(tallest, absf(ground.shape(step * 37.3)))
 	_check(tallest > 0.3 and tallest <= _rules.tallest_shape(), "the ground's humps and dips stay within what the rules say they can reach (%.2f m of %.2f m)" % [tallest, _rules.tallest_shape()])
-	var bumpiest := 0.0   # the steepest the ground gets over 10 cm, with its bumps and without
+	var bumpiest := 0.0   # the steepest the ground gets over 10 cm, with its bumps and without (off the banks of any washout)
 	var smoothest := 0.0
+	var clear := _clear_of_washouts(ground, 5000.0, 400.0)
 	for step in 4000:
-		var along := 5000.0 + step * 0.1
+		var along := clear + step * 0.1
 		bumpiest = maxf(bumpiest, absf(ground.shape(along + 0.1) - ground.shape(along)))
 		smoothest = maxf(smoothest, absf(ground.shape(along + 0.1, false) - ground.shape(along, false)))
 	_check(smoothest < bumpiest and absf(east.shape(5000.0) - _ground([[132.6, -23.95], [134.6, -23.95]]).shape(5000.0, false)) < 1e-9,
@@ -336,6 +359,393 @@ func _drive(ground: RouteGround, far: float) -> Array:
 	return [trouble, ", ".join(seen.keys())]
 
 
+# The dunes the rules lay on dune country, on level ground with no map under them: 20 km of the train.
+func _dunes_are_dunes() -> void:
+	var rule: Dictionary = _rules.surfaces.filter(func(surface: Dictionary) -> bool: return surface["id"] == "dunes")[0]
+	var sand := _soils.index_of("dry_sand")
+	var term: Dictionary = rule["detail"].filter(func(row: Dictionary) -> bool: return row["kind"] == "dunes")[0]
+	_check(rule["name"] == "Dunes" and rule["top_soil"] == sand and rule["thickness"][_rules.soil_order.find(sand)] > term["height"],
+			"dune country is sand, and deeper than its tallest dune stands (%.0f m of sand, dunes to %.0f m)" % [rule["thickness"][_rules.soil_order.find(sand)], term["height"]])
+	var far := 20000.0
+	var bare := TerrainDetail.new([term], 4711)   # the dunes alone, without the ripples that lie on them
+	var dunes := _dunes(func(x: float) -> float: return bare.height(x), 0.0, far)
+	var lowest := INF
+	var tallest := 0.0
+	var nearest := INF
+	var furthest := 0.0
+	var flats := 0
+	var up := Vector2(INF, 0.0)     # the least and the most of each dune's steepest climb, in degrees
+	var down := Vector2(INF, 0.0)   # and of its slip face
+	var mean_up := Vector2(INF, 0.0)   # and of its whole windward side, foot to crest
+	for k in dunes.size():
+		var dune: Dictionary = dunes[k]
+		lowest = minf(lowest, dune["height"])
+		tallest = maxf(tallest, dune["height"])
+		up = Vector2(minf(up.x, dune["up"]), maxf(up.y, dune["up"]))
+		down = Vector2(minf(down.x, dune["down"]), maxf(down.y, dune["down"]))
+		var whole := rad_to_deg(atan(dune["height"] / (dune["crest"] - dune["from"])))
+		mean_up = Vector2(minf(mean_up.x, whole), maxf(mean_up.y, whole))
+		if k > 0:
+			nearest = minf(nearest, dune["crest"] - dunes[k - 1]["crest"])
+			furthest = maxf(furthest, dune["crest"] - dunes[k - 1]["crest"])
+			flats += int(dune["from"] - dunes[k - 1]["to"] > 0.5 * term["spacing"])
+	var cells := far / float(term["spacing"])
+	_check(dunes.size() > 0.7 * cells and dunes.size() < cells, "the ground is a train of dunes: %d in %.0f km, and %d flats between them wider than half the %.0f m from one dune to the next" % [dunes.size(), far / 1000.0, flats, term["spacing"]])
+	_check(flats >= 10, "some dunes have a flat between them")
+	_check(lowest >= term["least"] - 0.05 and lowest < term["least"] + 1.0 and tallest <= term["height"] and tallest > term["height"] - 1.0,
+			"they stand from %.1f to %.1f m tall (the rules say %.0f to %.0f m)" % [lowest, tallest, term["least"], term["height"]])
+	_check(nearest > 30.0 and nearest < 0.7 * term["spacing"] and furthest > 1.5 * term["spacing"] and furthest < 4.0 * term["spacing"], "crest follows crest unevenly: %.0f to %.0f m apart" % [nearest, furthest])
+	_check(up.x > term["windward_deg"] - 0.5 and up.y < term["windward_deg"] + 0.05 and mean_up.x > 7.5 and mean_up.y < 10.0,
+			"the windward side is a long gentle climb: %.1f to %.1f degrees from foot to crest, %.1f at its steepest" % [mean_up.x, mean_up.y, up.y])
+	_check(down.x > term["slip_deg"] - 0.5 and down.y < term["slip_deg"] + 0.05 and down.x > 2.0 * up.y, "the slip face is steep: %.1f to %.1f degrees" % [down.x, down.y])
+	# with the ripples on, as it is driven
+	var driven := TerrainDetail.new(rule["detail"], 4711)
+	var steepest := 0.0
+	var x := 0.0
+	while x < far:
+		steepest = maxf(steepest, absf(_soils.shaped(sand, driven, x + 0.1) - _soils.shaped(sand, driven, x)) / 0.1)
+		x += 0.1
+	var repose := _soils.value(sand, "repose_deg")
+	_check(rad_to_deg(atan(steepest)) < repose and term["slip_deg"] < repose, "with its ripples on it no dune is steeper than sand stands: %.1f degrees at the steepest 10 cm, and sand stands at %.0f" % [rad_to_deg(atan(steepest)), repose])
+	_check(is_equal_approx(driven.height(7777.7), TerrainDetail.new(rule["detail"], 4711).height(7777.7)) and _dunes(func(at: float) -> float: return TerrainDetail.new([term], 4712).height(at), 0.0, 1000.0)[0]["crest"] != dunes[0]["crest"],
+			"the same route always has the same dunes, and another route has its own")
+	# Humps on the tuning panel makes dunes taller or lower, never steeper
+	var half := _dunes(func(at: float) -> float: return bare.height(at, 1.0, 1.0, 0.5), 0.0, 3000.0, 0.1)
+	var twice := _dunes(func(at: float) -> float: return bare.height(at, 1.0, 1.0, 2.0), 0.0, 3000.0)
+	var tall := 0.0
+	var steep := 0.0
+	for dune: Dictionary in half + twice:
+		tall = maxf(tall, dune["height"])
+		steep = maxf(steep, dune["down"])
+	_check(half.size() > 20 and half.all(func(dune: Dictionary) -> bool: return dune["height"] < 0.5 * term["height"] + 0.01 and dune["down"] > term["slip_deg"] - 1.5) and tall > term["height"] and tall < 1.1 * term["height"]
+			and steep < term["slip_deg"] + 0.05 and bare.height(1234.5, 1.0, 1.0, 0.0) == 0.0 and TerrainDetail.tallest([term], 1.0, 2.0) >= tall,
+			"Humps at a half makes the dunes half as tall and at twice as tall as fits between them (%.1f m), with the same slip face (%.1f degrees at most); at nothing the sand lies flat" % [tall, steep])
+	# on a stretch of dune country 400 m long, only the dunes that fit on it whole
+	var fenced := TerrainDetail.new([term], 4711, 1000.0, 1400.0)
+	var inside := _dunes(func(at: float) -> float: return fenced.height(at), 900.0, 1500.0)
+	var as_before := not inside.is_empty()
+	for dune: Dictionary in inside:
+		as_before = as_before and dune["from"] >= 999.5 and dune["to"] <= 1400.5 and dunes.any(func(other: Dictionary) -> bool: return other["crest"] == dune["crest"] and other["height"] == dune["height"])
+	_check(as_before and fenced.height(1000.0) == 0.0 and fenced.height(1400.0) == 0.0 and bare.height(1400.0) > 1.0,
+			"where dune country ends, a dune that would be cut off is left out: %d stand whole on 400 m of it, as they would anywhere" % inside.size())
+	# a map built before there were dunes knows seven surfaces: each still has its rule
+	var old := MapData.new()
+	old.surface_names = PackedStringArray(["sea", "water", "mud", "sand", "dirt", "rock", "ice"])
+	var old_rules := _rules.for_map(old)
+	_check(old_rules.size() == 7 and old_rules.all(func(found: Dictionary) -> bool: return not found.is_empty() and found["id"] != "dunes") and old_rules[3]["name"] == "Sand",
+			"a map built before there were dunes still gets a rule for each of its seven surfaces")
+
+
+# West from Birdsville along 25.9 S, across the Simpson Desert: the map calls it dunes, the ground is dunes,
+# and the buggy gets over them.
+func _the_simpson_desert() -> void:
+	var dunes_value := _map.surface_names.find("dunes")
+	_check(dunes_value == 7 and _map.surface_names.slice(0, 7) == PackedStringArray(["sea", "water", "mud", "sand", "dirt", "rock", "ice"]), "dunes are the map's eighth surface: the seven before it keep their values")
+	_check(_surface(123.0, -20.5) == "dunes" and _surface(128.0, -28.5) == "dunes" and _surface(114.5, -25.5) == "sand",
+			"the Great Sandy and the Great Victoria deserts are dunes too; the sand plain inland of Shark Bay is sand and no dune field")
+	var survey := RouteSurvey.new(_route([[139.35, -25.90], [136.5, -25.9]]), _map)
+	var summary := survey.summary()
+	_check(summary["km_by_surface"][dunes_value] > 0.9 * summary["length_km"], "a route west from Birdsville is dunes nearly all the way (%.0f of %.0f km)" % [summary["km_by_surface"][dunes_value], summary["length_km"]])
+	var ground := RouteGround.new(survey, _map, _rules)
+	var term: Dictionary = _rules.for_map(_map)[dunes_value]["detail"].filter(func(row: Dictionary) -> bool: return row["kind"] == "dunes")[0]
+	var dunes := _dunes(func(x: float) -> float: return ground.shape(x, false), 300.0, 3300.0)
+	var lowest := INF
+	var tallest := 0.0
+	var gentlest_slip := INF
+	var steepest_slip := 0.0
+	var steepest_climb := 0.0
+	for dune: Dictionary in dunes:
+		lowest = minf(lowest, dune["height"])
+		tallest = maxf(tallest, dune["height"])
+		gentlest_slip = minf(gentlest_slip, dune["down"])
+		steepest_slip = maxf(steepest_slip, dune["down"])
+		steepest_climb = maxf(steepest_climb, dune["up"])
+	# the long ripples (15 cm in 9 m) count as part of the shape here: they add up to a degree and a half
+	_check(ground.place_name(1000.0) == "Dunes" and dunes.size() >= 25 and lowest > term["least"] - 0.2 and tallest < term["height"] + 0.2 and tallest > lowest + 2.0,
+			"the first 3 km of its sand has %d dunes, %.1f to %.1f m tall" % [dunes.size(), lowest, tallest])
+	_check(gentlest_slip > 28.0 and steepest_slip < _soils.value(_soils.index_of("dry_sand"), "repose_deg") and steepest_climb < 14.0,
+			"each with a slip face (%.1f to %.1f degrees) and a windward side no steeper than %.1f" % [gentlest_slip, steepest_slip, steepest_climb])
+	var crest: float = dunes[0]["crest"]
+	var under: Array = ground.stack(crest, ground.height(crest))
+	_check(_soils.ids[under[0][0]] == "dry_sand" and under[0][1] > dunes[0]["height"] and _soils.ids[under[under.size() - 1][0]] == "rock", "a dune is sand right through (%.0f m of it under a crest %.1f m up)" % [under[0][1], dunes[0]["height"]])
+	var joins := 0
+	var cut := 0.0   # the most any dune stands where its sand meets another surface
+	for stretch: Dictionary in ground._stretches:
+		if stretch["rule"]["id"] == "dunes":
+			for edge: float in [stretch["from"], stretch["to"]]:
+				if is_finite(edge):
+					joins += 1
+					for k in range(-40, 41):
+						cut = maxf(cut, ground.shape(edge + k * 0.25, false))
+	var laid := _laid(ground, 7)
+	_check(joins >= 2 and cut < 1.0 and laid[0] < 0.08 and laid[1], "no dune is cut off where the dunes meet other ground (%d joins), and there is no step anywhere (%.0f mm at most between columns)" % [joins, laid[0] * 1000.0])
+	# six dunes at 25 km/h with a light foot: the buggy flat out digs itself into sand
+	var from: float = dunes[0]["from"] - 20.0
+	var to: float = dunes[5]["to"] + 20.0
+	var drove := _cross(ground, from, to, 25.0, 0.5)
+	_check(drove["trouble"] == "" and drove["slowest"] > 10.0 / 3.6, "the buggy crosses six dunes at 25 km/h with half throttle and never bogs (%.0f m in %.0f s, never slower than %.0f km/h)%s" % [
+			to - from, drove["seconds"], drove["slowest"] * 3.6, "" if drove["trouble"] == "" else ": " + drove["trouble"]])
+	_check(drove["bends"] == 0 and drove["breaks"] == 0 and drove["steepest"] > 25.0 and drove["steepest"] < 60.0,
+			"and breaks nothing: no tyre, coilover, shaft or tube, nose down %.0f degrees at the most on the slip faces (hardest knock %.0f kN)" % [drove["steepest"], drove["hardest"] / 1000.0])
+
+
+# The rolls every surface is made of: a crest or a hollow to about every unit of length, as before, but no
+# longer at even distances and no longer level at every knot (which read as a row of even steps).
+func _rolls_come_unevenly() -> void:
+	var numbers := []
+	for rolls: Callable in [TerrainDetail.rolling, TerrainDetail.noise]:   # as they are now, and as they were
+		var low := INF
+		var high := -INF
+		var off := 0.0      # how far from the middle, on average
+		var steep := 0.0    # the slope, on average
+		var crests := PackedFloat64Array()
+		var turns := 0      # crests and hollows
+		var levels := 0     # places where the ground lies level
+		var was_level := false
+		var before := 0.0
+		var slope_before := 0.0
+		for k in 200000:
+			var x := k * 0.01
+			var here: float = rolls.call(x, 77)
+			var slope := (here - before) / 0.01
+			low = minf(low, here)
+			high = maxf(high, here)
+			off += absf(here - 0.5) / 200000.0
+			steep += absf(slope) / 200000.0
+			if k > 1:
+				if slope_before > 0.0 and slope <= 0.0:
+					crests.append(x)
+				turns += int(slope_before * slope < 0.0)
+				levels += int(absf(slope) < 0.03 and not was_level)
+				was_level = absf(slope) < 0.03
+			before = here
+			slope_before = slope
+		var whole := 0   # crests a whole number of lengths after the one before
+		for k in range(1, crests.size()):
+			whole += int(absf(crests[k] - crests[k - 1] - roundf(crests[k] - crests[k - 1])) < 0.03)
+		numbers.append({ "low": low, "high": high, "off": off, "steep": steep, "crests": crests.size(), "turns": turns, "levels": levels, "whole": float(whole) / (crests.size() - 1) })
+	var now: Dictionary = numbers[0]
+	var was: Dictionary = numbers[1]
+	_check(now["low"] >= 0.0 and now["high"] <= 1.0 and now["high"] - now["low"] > 0.98 and absf(now["off"] - was["off"]) < 0.05 * was["off"] and absf(now["steep"] - was["steep"]) < 0.05 * was["steep"] and absi(now["crests"] - was["crests"]) < 0.03 * was["crests"],
+			"rolls are as tall, as steep and as many as they were (%d crests in 2000 lengths, %d before; %.3f from the middle on average, %.3f before)" % [now["crests"], was["crests"], now["off"], was["off"]])
+	_check(now["whole"] < 0.2 and was["whole"] > 0.99, "but crest follows crest at uneven distances: %.0f%% of them a whole number of lengths after the one before, where all were" % (now["whole"] * 100.0))
+	_check(now["levels"] < 1.05 * now["turns"] and was["levels"] > 1.3 * was["turns"], "and the ground lies level only at its crests and hollows (%d level places for %d of those; it was %d for %d: a step at every knot)" % [now["levels"], now["turns"], was["levels"], was["turns"]])
+
+
+# The washouts the rules cut in dirt, on level ground with no map under them, where they fall by chance: 60 km of them.
+func _washouts_are_washouts() -> void:
+	var rule: Dictionary = _rules.surfaces.filter(func(surface: Dictionary) -> bool: return surface["id"] == "dirt")[0]
+	var term: Dictionary = rule["detail"].filter(func(row: Dictionary) -> bool: return row["kind"] == "washouts")[0]
+	var ice: Array = _rules.surfaces.filter(func(surface: Dictionary) -> bool: return surface["id"] == "ice")[0]["detail"]
+	_check(ice.any(func(row: Dictionary) -> bool: return row["kind"] == "washouts") and _rules.surfaces.all(func(surface: Dictionary) -> bool: return surface["detail"].all(func(row: Dictionary) -> bool: return row["kind"] != "gullies")),
+			"dirt and ice have washouts, and no surface has the old gullies")
+	var far := 60000.0
+	var lone := TerrainDetail.new([term], 4711)   # the washouts alone, without the rolls of the dirt they are cut in
+	var washouts := lone.washouts(0.0, far)
+	var every: float = far / washouts.size()
+	_check(every > 0.6 * term["every"] and every < 1.6 * term["every"], "there is a washout to about every %.0f m on the whole (%d in %.0f km: one to %.0f m)" % [term["every"], washouts.size(), far / 1000.0, every])
+	var gaps := PackedFloat64Array()
+	var mean := 0.0
+	var near := 0       # washouts within 30 m of the one before
+	var swales := 0
+	var ditches := 0
+	var lopsided := 0   # ditches with one bank at least a third steeper than the other
+	var widths := Vector2(INF, 0.0)
+	var depths := Vector2(INF, 0.0)
+	var narrowest_bed := INF
+	var deep_for_wide := 0.0   # the most any is deep for its width from lip to lip
+	var steepest := 0.0
+	var deepest := 0.0
+	var straightest := INF   # the least any ditch's bank is steeper at its steepest than from lip to toe
+	var sharpest_end := 0.0  # the most any ditch's bank slopes in the gentler of its first and last tenth, against from lip to toe
+	var shapes := {}
+	var shoulders := 0
+	for n in washouts.size():
+		var washout := washouts[n]
+		if n > 0:
+			gaps.append(washout["at"] - washouts[n - 1]["at"])
+			mean += gaps[n - 1] / (washouts.size() - 1)
+			near += int(washout["from"] - washouts[n - 1]["to"] < 30.0)
+		var wide: float = washout["lip_to"] - washout["lip"]
+		widths = Vector2(minf(widths.x, wide), maxf(widths.y, wide))
+		depths = Vector2(minf(depths.x, washout["depth"]), maxf(depths.y, washout["depth"]))
+		narrowest_bed = minf(narrowest_bed, washout["toe_to"] - washout["toe"])
+		deep_for_wide = maxf(deep_for_wide, washout["depth"] / wide)
+		shapes["%.2f %.2f %.2f %.2f" % [wide, washout["depth"], washout["toe"] - washout["lip"], washout["lip_to"] - washout["toe_to"]]] = true
+		var banks := [0.0, 0.0]   # the steepest 10 cm of the bank met first and of the one climbed out by
+		var highest := -INF
+		var x: float = washout["from"]
+		while x < washout["to"]:
+			var slope := (lone.height(x + 0.1) - lone.height(x)) / 0.1
+			banks[0] = maxf(banks[0], -slope)
+			banks[1] = maxf(banks[1], slope)
+			deepest = maxf(deepest, -lone.height(x))
+			highest = maxf(highest, lone.height(x) - lone.height(washout["from"]))
+			x += 0.1
+		steepest = maxf(steepest, maxf(banks[0], banks[1]))
+		shoulders += int(highest > 0.01)
+		swales += int(washout["swale"])
+		if washout["swale"]:
+			continue
+		ditches += 1
+		lopsided += int(maxf(banks[0], banks[1]) > 1.33 * minf(banks[0], banks[1]))
+		for side in 2:
+			var lip: float = washout["lip"] if side == 0 else washout["lip_to"]
+			var toe: float = washout["toe"] if side == 0 else washout["toe_to"]
+			var fall: float = (lone.height(lip) - lone.height(toe)) / absf(toe - lip)   # the bank's slope from lip to toe
+			straightest = minf(straightest, banks[side] / fall)
+			sharpest_end = maxf(sharpest_end, minf(absf(lone.height(lip) - lone.height(lerpf(lip, toe, 0.1))), absf(lone.height(toe) - lone.height(lerpf(lip, toe, 0.9)))) / (0.1 * absf(toe - lip)) / fall)
+	var spread := 0.0
+	for gap in gaps:
+		spread += (gap - mean) ** 2 / gaps.size()
+	gaps.sort()
+	_check(gaps[0] < 0.1 * term["every"] and gaps[gaps.size() - 1] > 4.0 * term["every"] and sqrt(spread) > mean and near > 0.15 * washouts.size(),
+			"they come in groups, not at even distances: from %.0f m to %.0f m from one to the next (half of them within %.0f m), and %d of the %d within 30 m of the one before" % [gaps[0], gaps[gaps.size() - 1], gaps[gaps.size() / 2], near, washouts.size()])
+	_check(shapes.size() == washouts.size(), "no two have the same shape (%d widths, depths and banks among %d)" % [shapes.size(), washouts.size()])
+	_check(widths.x >= Washouts.DITCH_WIDE.x * term["width"] - 0.01 and widths.y <= Washouts.SWALE_WIDE.y * term["width"] + 0.01 and depths.y <= Washouts.DITCH_DEEP.y * term["depth"] and depths.x > 0.1
+			and deepest > term["depth"] and deepest <= Washouts.deepest(term) and TerrainDetail.tallest([term], 1.0, 1.0) == Washouts.deepest(term),
+			"they are %.1f to %.1f m from lip to lip and %.2f to %.2f m deep; with the hollow it lies in the deepest is %.2f m down (the rules allow %.2f)" % [widths.x, widths.y, depths.x, depths.y, deepest, Washouts.deepest(term)])
+	_check(rad_to_deg(atan(steepest)) <= term["steepest_deg"] + 0.01 and rad_to_deg(atan(steepest)) > term["steepest_deg"] - 3.0 and deep_for_wide < 0.15,
+			"none is deep or steep out of all proportion to its width: the deepest for its width is a %.0fth as deep as it is wide, and the steepest bank is %.1f degrees (the rules allow %.0f)" % [1.0 / deep_for_wide, rad_to_deg(atan(steepest)), term["steepest_deg"]])
+	_check(straightest > 1.3 and sharpest_end < 0.5 and narrowest_bed > 0.5, "none is a straight-sided V: every bank is at least %.2f times steeper at its steepest than from lip to toe and eases off at its lip or its toe (to %.2f of that at the most in its first or last tenth), and every bed is at least %.1f m across" % [straightest, sharpest_end, narrowest_bed])
+	_check(lopsided > 0.5 * ditches and swales > 0.15 * washouts.size() and swales < 0.4 * washouts.size() and shoulders > 0.2 * washouts.size() and shoulders < 0.8 * washouts.size(),
+			"%d of the %d ditches have a cut bank a third steeper than the other; %d more are wide shallow swales; %d have a shoulder at a lip" % [lopsided, ditches, swales, shoulders])
+	var again := TerrainDetail.new([term], 4711).washouts(0.0, 3000.0)
+	var other := TerrainDetail.new([term], 4712).washouts(0.0, 3000.0)
+	var at: float = washouts[0]["at"]
+	_check(again.size() > 0 and again[0]["at"] == at and again[0]["depth"] == washouts[0]["depth"] and (other.is_empty() or other[0]["at"] != at) and lone.height(at) == TerrainDetail.new([term], 4711).height(at),
+			"the same route always has the same washouts, and another route has its own")
+	var ditch: Dictionary = washouts.filter(func(washout: Dictionary) -> bool: return not washout["swale"])[0]
+	var swale: Dictionary = washouts.filter(func(washout: Dictionary) -> bool: return washout["swale"])[0]
+	_check(lone.height(at, 1.0, 1.0, 0.0) == 0.0 and is_equal_approx(lone.height(at, 1.0, 1.0, 2.0), 2.0 * lone.height(at)) and lone.bed(ditch["at"]) == term["bed"]["thickness"] and lone.bed(ditch["lip"]) == 0.0
+			and lone.bed(swale["at"]) == 0.0 and lone.bed_soil() == "creek_bed",
+			"Humps on the tuning panel makes them deeper or does away with them; %.2f m of creek bed lies on a ditch's bed, none at its lip and none in a swale" % lone.bed(ditch["at"]))
+	var old := TerrainDetail.new([{ "kind": "gullies", "depth": 0.5, "width": 5, "every": 150, "chance": 0.5 }], 4711).washouts(0.0, far)
+	_check(absf(old.size() - washouts.size()) < 0.3 * washouts.size(), "a ground file that still asks for gullies gets washouts (%d in %.0f km)" % [old.size(), far / 1000.0])
+
+
+# On a route the washouts lie where water would run: at the bottoms of the dips in the map's own ground and
+# where its creek lines cross. East from west of Alice Springs along 23.95 S, south of the MacDonnell Ranges.
+func _washouts_lie_where_water_runs() -> void:
+	var ground := _ground([[132.6, -23.95], [134.6, -23.95]])
+	var far := ground.end_x
+	var runs := ground.water_runs(0.0, far)
+	var in_dips := 0     # places water runs that are the lowest ground for 100 m either way
+	for n in runs.size() / 2:
+		var x := runs[2 * n]
+		in_dips += int(ground._smooth(x) < ground._smooth(x - 100.0) and ground._smooth(x) < ground._smooth(x + 100.0))
+	var washouts: Array[Dictionary] = []
+	var dirt := 0.0
+	for stretch: Dictionary in ground._stretches:
+		if stretch["rule"]["id"] == "dirt":
+			dirt += maxf(minf(far, stretch["to"]) - maxf(0.0, stretch["from"]), 0.0)
+			washouts.append_array(stretch["detail"].washouts(maxf(0.0, stretch["from"]), minf(far, stretch["to"])))
+	var by_water := 0
+	var deepest := 0.0
+	for washout in washouts:
+		var nearest := INF
+		for n in runs.size() / 2:
+			nearest = minf(nearest, absf(runs[2 * n] - washout["at"]))
+		by_water += int(nearest < 40.0)
+		deepest = maxf(deepest, washout["depth"])
+	_check(runs.size() / 2 > 20 and in_dips > 0.8 * runs.size() / 2 and ground.water_runs(1000.0, 2000.0) == ground.water_runs(0.0, 3000.0).slice(ground.water_runs(0.0, 1000.0).size(), ground.water_runs(0.0, 2000.0).size()),
+			"water runs across the route at %d places in %.0f km of driving, %d of them the bottom of a dip in the map's own ground; asked for a part of the route, the same places are found" % [runs.size() / 2, far / 1000.0, in_dips])
+	_check(washouts.size() > 20 and by_water > 0.8 * washouts.size() and dirt / washouts.size() > 300.0,
+			"%d of its %d washouts lie within 40 m of one of those places; the rest are strays (a washout to %.0f m of dirt on the whole)" % [by_water, washouts.size(), dirt / washouts.size()])
+	# a creek line with no dip to run in gets a washout too
+	var country := _map.country()
+	var creeks := 0
+	for n in runs.size() / 2:
+		var place := ground.on_map(runs[2 * n])
+		creeks += int(country.creek_at(place[0], place[1]) >= RouteGround.CREEK_LEAST)
+	_check(country.creek_at(ALICE[0], ALICE[1]) > 0.1 and country.creek_at(137.5, -25.5) == 0.0 and creeks > 0, "the map's creek lines are read (the Todd runs through Alice Springs, nothing through the dunes of the Simpson), and %d of the places are on one" % creeks)
+	# three washouts in a row, driven
+	var first := 0
+	while first + 2 < washouts.size() - 1 and (washouts[first + 2]["at"] - washouts[first]["at"] > 900.0 or washouts[first]["swale"] or washouts[first]["depth"] < 0.4):
+		first += 1
+	var from: float = washouts[first]["from"] - 40.0
+	var to: float = washouts[first + 2]["to"] + 40.0
+	var bed: Array = ground.stack(washouts[first]["at"], 0.0)
+	_check(_soils.ids[bed[0][0]] == "creek_bed" and bed[0][1] < 0.3 and _soils.ids[bed[1][0]] == "red_dirt" and _soils.ids[ground.stack(washouts[first]["lip"], 0.0)[0][0]] == "red_dirt",
+			"a washout's bed is creek bed (%.2f m of it) over the dirt it is cut in; its banks are dirt" % bed[0][1])
+	for kmh: float in [12.0, 30.0]:
+		var drove := _cross(ground, from, to, kmh, 1.0)
+		_check(drove["trouble"] == "" and drove["bends"] == 0 and drove["breaks"] == 0 and drove["slowest"] > 0.5 * kmh / 3.6,
+				"the buggy crosses three washouts in a row (%.2f, %.2f and %.2f m deep) at %.0f km/h and breaks nothing (%.0f m in %.0f s, never slower than %.0f km/h, hardest knock %.0f kN)%s" % [
+				washouts[first]["depth"], washouts[first + 1]["depth"], washouts[first + 2]["depth"], kmh, to - from, drove["seconds"], drove["slowest"] * 3.6, drove["hardest"] / 1000.0, "" if drove["trouble"] == "" else ": " + drove["trouble"]])
+
+
+# The dunes in a stretch of ground, from its shape (metres above the flat at x): each { from, to (its feet),
+# crest, height, up, down (the steepest 25 cm of its climb and of its slip face, in degrees) }. Ground lower
+# than `flat` metres is the flat between dunes, ripples and all.
+func _dunes(shape: Callable, from: float, to: float, flat: float = 0.3) -> Array[Dictionary]:
+	const STEP := 0.25
+	var found: Array[Dictionary] = []
+	var dune := {}
+	var before: float = shape.call(from)
+	var x := from
+	while x < to:
+		x += STEP
+		var here: float = shape.call(x)
+		if dune.is_empty() and before < flat and here >= flat:
+			dune = { "from": x - STEP, "crest": x, "height": here, "up": 0.0, "down": 0.0 }
+		if not dune.is_empty():
+			var slope := rad_to_deg(atan((here - before) / STEP))
+			dune["up"] = maxf(dune["up"], slope)
+			dune["down"] = maxf(dune["down"], -slope)
+			if here > dune["height"]:
+				dune["height"] = here
+				dune["crest"] = x
+			if here < flat:
+				dune["to"] = x
+				found.append(dune)
+				dune = {}
+		before = here
+	return found
+
+
+# The starting buggy driven over a route's ground from `from` to `to` in four wheel drive at `kmh`, the
+# driver's foot never further down than `foot`: { trouble ("" if none), seconds, slowest (m/s, once under
+# way), steepest (the most it pitched, degrees), bends, breaks, hardest (N) }.
+func _cross(ground: RouteGround, from: float, to: float, kmh: float, foot: float) -> Dictionary:
+	var rig := RigModel.load_file("res://data/rigs/long_travel_buggy.json", PartsCatalog.load_file("res://data/parts.json"))
+	var sim := RigSim.new()
+	sim.set_soils(_soils.physics_rows())
+	var stream := GroundStream.new(sim, ground)
+	stream.load_all_around(from)
+	sim.place_rig(RigPhysics.spec(rig), from)
+	sim.set_selector(RigSim.SELECT_DRIVE)
+	sim.set_four_wheel_drive(true)
+	sim.step_fixed(240)
+	var blows := Blows.new(sim, [rig])
+	var target := kmh / 3.6
+	var stuck_for := 0.0
+	var out := { "trouble": "", "slowest": INF, "steepest": 0.0 }
+	while out["trouble"] == "":
+		var bodies := sim.rig_bodies()
+		var speed: float = sim.rig_readings()["speed"]
+		if bodies[0] > to:
+			break
+		out["steepest"] = maxf(out["steepest"], absf(rad_to_deg(bodies[2])))
+		if bodies[0] > from + 20.0:
+			out["slowest"] = minf(out["slowest"], speed)
+		stuck_for = stuck_for + 0.1 if absf(speed) < 0.15 else 0.0
+		if absf(rad_to_deg(bodies[2])) > 100.0:
+			out["trouble"] = "rolled over at %.0f m" % bodies[0]
+		elif stuck_for > 8.0:
+			out["trouble"] = "stuck at %.0f m" % bodies[0]
+		elif sim.time() > 600.0:
+			out["trouble"] = "only got to %.0f m in %.0f s" % [bodies[0], sim.time()]
+		sim.set_drive(clampf((target - speed) * 0.6, 0.0, foot), clampf((speed - target - 1.0) * 0.3, 0.0, 1.0), false)
+		for k in 12:
+			blows.hold()
+			sim.step_fixed(1)
+			blows.take()
+		stream.update(bodies[0], 4)
+	out.merge({ "seconds": sim.time(), "bends": blows.bends, "breaks": blows.breaks, "hardest": blows.hardest })
+	return out
+
+
 # The second continent: its map in sheets, its own ground, a route planned, surveyed and driven, and no
 # more of the map held in memory than the sheets' limits allow.
 func _north_america() -> void:
@@ -362,6 +772,9 @@ func _north_america() -> void:
 	_check(dirt["name"] == "Dirt" and _soils.ids[dirt["top_soil"]] == "loam" and red["name"] == "Red dirt" and _soils.ids[red["top_soil"]] == "red_dirt",
 			"North America's dirt is brown loam; Australia's is still red")
 	_check(_soils.ids[ice["top_soil"]] == "snow" and by_value.size() == map.surface_names.size(), "every surface on the map has its rule, and ice lies under snow")
+	var dunes: Dictionary = rules.surfaces.filter(func(surface: Dictionary) -> bool: return surface["id"] == "dunes")[0]
+	_check(_soils.ids[dunes["top_soil"]] == "dry_sand" and dunes["thickness"][rules.soil_order.find(_soils.index_of("loam"))] > 0.0 and dunes["thickness"][rules.soil_order.find(_soils.index_of("red_dirt"))] == 0.0,
+			"North America's dunes are sand over loam, with no red dirt under them")
 	# a route across the high plains east of Denver
 	var route := _route([[-104.6, 39.7], [-102.0, 39.5]])
 	var survey := RouteSurvey.new(route, map)

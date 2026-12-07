@@ -6,7 +6,8 @@ is. Three kinds of ground are called sand:
       neither dead flat (that is a dry lake: crust over mud) nor as steep as an alluvial fan or a range. Sand
       sheets, low dunes and the sandy toes of fans are like this; so are some gravel plains and clay flats,
       which the guess wrongly takes for sand
-  the pack's SAND_UNDER_COVER: ecoregions that are sand under their grass (the Nebraska Sand Hills)
+  the pack's SAND_UNDER_COVER: ecoregions that are sand under their grass (the Nebraska Sand Hills): dunes
+      that the grass holds still, so they are dune fields too
   the pack's DUNE_FIELDS: ovals drawn by hand round dune fields known from general knowledge, in which
       ground at least half bare is sand whatever its slope (big dunes are as steep as ranges at this scale,
       and gypsum dunes lie on dead flat basin floors). An oval is not the shape of a dune field: where
@@ -29,11 +30,12 @@ KM_PER_DEGREE = 111.195  # of latitude
 
 def find(grid: Grid, work: str, cover: Cover, slope: np.ndarray, pack) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Where the ground is likely sand, where bare dead flat ground is a dry lake (in the deserts, off the
-    sand), and where steep ground is dunes."""
+    sand), and where the sand is a dune field (in the listed ovals steep ground is sand all the same)."""
     bare = cover["bare"]
     desert = country.within(grid, work, biomes=pack.SAND_BIOMES)
     sand = desert & (bare >= BASIN_BARE) & (slope >= surfaces.SALT_LAKE_SLOPE) & (slope < BASIN_STEEPEST)
-    sand |= (slope < surfaces.ROCK_SLOPE) & country.within(grid, work, names=pack.SAND_UNDER_COVER)
+    under_cover = (slope < surfaces.ROCK_SLOPE) & country.within(grid, work, names=pack.SAND_UNDER_COVER)
+    sand |= under_cover
     dunes = np.zeros(grid.shape, bool)
     for _, lon, lat, across_km, down_km in pack.DUNE_FIELDS:
         across = across_km / (KM_PER_DEGREE * np.cos(np.radians(lat)))  # the oval's half width and half height, in degrees
@@ -43,4 +45,4 @@ def find(grid: Grid, work: str, cover: Cover, slope: np.ndarray, pack) -> tuple[
         inside = ((grid.lon[None, columns] - lon) / across) ** 2 + ((grid.lat[rows, None] - lat) / down) ** 2 <= 1.0
         dunes[rows, columns] |= inside & (bare[rows, columns] >= DUNE_BARE)
     sand |= dunes
-    return sand, desert & ~sand, dunes
+    return sand, desert & ~sand, dunes | under_cover
