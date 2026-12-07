@@ -147,7 +147,9 @@ vec3 strewn(vec2 ground, float aside, float thick, vec3 tint, float along, float
 // stands for its width. lying: 0 to 1, how thick they stand. form: 0 a pebble, 1 a tuft of blades, 2 a
 // leaf lying nearly flat (some pale, some dark), 3 a peg, 4 a stick.
 vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float squash, float size, float tall, int form, float seed) {
-	float shows = 1.0 - smoothstep(0.3, 0.7, along / size);
+	// blades and pegs are thin: they need about three times the pixels a pebble does before they are more than blocks
+	float needs = (form == 1 || form == 3) ? 0.35 : 1.0;
+	float shows = 1.0 - smoothstep(0.3 * needs, 0.7 * needs, along / size);
 	if (shows <= 0.0 || lying <= 0.0) {
 		return vec3(1.0);
 	}
@@ -209,7 +211,7 @@ vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float
 			inside = (1.0 - smoothstep(1.0 - soft, 1.0 + soft, length(from))) * clamp(2.0 * thin / rise, 0.0, 1.0);
 			light = fair > 0.35 ? 0.7 + 0.5 * fair : 0.55;
 		} else {
-			float wide = 0.3 * (1.0 - 0.3 * up);
+			float wide = 0.2 * (1.0 - 0.3 * up);
 			inside = (1.0 - smoothstep(wide - edge, wide + edge, abs(x - 0.15 * (fair - 0.5) * up))) * smoothstep(-rise, rise, 2.0 - up);
 			light = 0.7 + 0.5 * fair;
 		}
@@ -328,16 +330,17 @@ vec3 floored(int kind, float much, vec3 tint, vec2 ground, float aside, float al
 		vec2 drill = vec2(0.9, 0.44);
 		float gap = 0.3;
 		float shows = 1.0 - smoothstep(0.25, 0.5, (abs(drill.x) * along + abs(drill.y) * deep) / gap);
-		float in_row = 1.0 - smoothstep(0.12, 0.3, abs(fract(dot(ground, drill) / gap) - 0.5) * 2.0);
-		look *= mix(vec3(1.0), mix(vec3(0.88), tint, in_row), 0.3 * much * shows);
-		look *= dotted(ground, aside, 0.7 * much * mix(0.2, 1.0, in_row), mix(vec3(1.0), tint, 0.8), along, squash, 0.06, 1.6, 3, 71.0);
+		float in_row = 1.0 - smoothstep(0.1, 0.6, abs(fract(dot(ground, drill) / gap) - 0.5) * 2.0);
+		vec3 straw = mix(vec3(1.0), tint, 0.55);
+		look *= mix(vec3(1.0), mix(vec3(0.86), straw, in_row), 0.2 * much * shows);
+		look *= dotted(ground, aside, 0.55 * much * mix(0.25, 1.0, in_row), straw * 0.92, along, squash, 0.06, 1.6, 3, 71.0);
 	} else if (kind == MUD) {
 		// sheets of standing water that take the sky's light, and peg roots standing out of the mud
 		float wet = lumps(ground * vec2(1.0, 0.45) / 2.2 + 83.3, GRAIN_REPEAT / 2.2) + 0.3 * lumps(ground / 0.5 + 7.7, GRAIN_REPEAT / 0.5);
-		float water = smoothstep(0.62, 0.68, wet) * much;
-		look *= mix(vec3(1.0), vec3(1.1, 1.3, 1.6), 0.75 * water);
-		look *= 1.0 - 0.25 * much * smoothstep(0.5, 0.62, wet) * (1.0 - water);
-		look *= dotted(ground, aside, 0.8 * much * (1.0 - water), tint, along, squash, 0.09, 2.4, 3, 73.0);
+		float water = smoothstep(0.7, 0.74, wet) * much;
+		look *= mix(vec3(1.0), vec3(0.95, 1.1, 1.3), 0.6 * water);
+		look *= 1.0 - 0.25 * much * smoothstep(0.55, 0.7, wet) * (1.0 - water);
+		look *= dotted(ground, aside, 0.3 * much * (1.0 - water), tint, along, squash, 0.12, 2.4, 3, 73.0);
 	} else if (kind == ROCK) {
 		float size = 1.5;
 		float shows = 1.0 - smoothstep(0.2, 0.5, max(along, 0.35 * deep) / size);
