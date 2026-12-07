@@ -1,8 +1,8 @@
 class_name TuningPanel
 extends PanelContainer
-## Sliders for how each surface behaves and how rough it lies, changed while driving. Every slider starts at
-## the soil's measured value and shows it, so it is always clear what has been moved and by how much. Save
-## writes the differences to a tuning file.
+## Sliders for how each surface behaves, how rough it lies and how far both vary from place to place,
+## changed while driving. Every slider starts at the soil's measured value and shows it, so it is always
+## clear what has been moved and by how much. Save writes the differences to a tuning file.
 
 signal saved(path: String)
 ## The shape of the ground was retuned and the slider let go: the ground must be laid again to show it.

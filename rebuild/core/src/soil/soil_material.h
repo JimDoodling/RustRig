@@ -39,7 +39,7 @@ inline double swing(double by, double at) {
 
 // A soil as it lies at one place, against its usual self. Everything is 1 (and packing 0) where it does not vary.
 struct Patch {
-	double packing = 0.0; // -1 the loosest and dampest it gets .. +1 the hardest packed
+	double packing = 0.0; // -1 the loosest it gets .. +1 the hardest packed
 	double firm = 1.0;    // multiplier on its strengths: what it bears (kc, kphi) and its cohesion
 	double grip = 1.0;    // multiplier on its two friction values: tan_phi and rubber_mu
 };
