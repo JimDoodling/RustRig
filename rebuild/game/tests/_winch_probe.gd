@@ -48,7 +48,7 @@ func _init() -> void:
 		for second in int(args.get("seconds", "40")):
 			for k in 10:
 				sim.step_fixed(12)
-				stream.update(sim.rig_bodies()[0], 4)
+				stream.update(sim.rig_bodies()[0])
 				var line: Dictionary = sim.rig_readings()["winch"]
 				most = maxf(most, line["tension"])
 			var line: Dictionary = sim.rig_readings()["winch"]

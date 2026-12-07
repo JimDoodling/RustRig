@@ -279,6 +279,7 @@ func _beside_the_seat() -> bool:
 func _physics_process(delta: float) -> void:
 	if ground == null:
 		return
+	Prof.start()
 	if FootInput.door():
 		if on_foot.out:
 			get_in()
@@ -294,7 +295,9 @@ func _physics_process(delta: float) -> void:
 	if not on_foot.out:
 		driver.drive(sim, sim.rig_readings()["speed"], delta)
 	blows.hold()   # what a bent frame has broken stays broken
+	Prof.mark("physics: driver and winch")
 	sim.step(delta)
+	Prof.mark("physics: rig and soil")
 	var marked := blows.take()
 	if Input.is_action_just_pressed("go"):
 		blows.remind()   # a driver who asks a dead engine to go is told again why it will not
@@ -304,7 +307,9 @@ func _physics_process(delta: float) -> void:
 		_redraw_in = REDRAW_AFTER
 	_spec_stale = _spec_stale or marked > 0
 	front.diggings.settle()
-	stream.update(_focus().x, 1, position_x())
+	Prof.mark("physics: breaks and diggings")
+	stream.update(_focus().x, position_x())
+	Prof.mark("physics: new ground ahead")
 
 
 # Where the player is: the person when they are out on foot, otherwise the rig.
@@ -318,6 +323,7 @@ func _focus() -> Vector2:
 func _process(delta: float) -> void:
 	if ground == null:
 		return
+	Prof.start()
 	if _redraw_in >= 0.0:
 		_redraw_in -= delta
 		if _redraw_in < 0.0:
@@ -334,6 +340,7 @@ func _process(delta: float) -> void:
 	space.follow(focus.x, focus.y)
 	rig_view.show_bodies(bodies)
 	var rope := winching.show_line(readings)
+	Prof.mark("rig drawn")
 	dash.set_winch(rope)
 	camera.track(focus.x, focus.y, on_foot.walker.speed if on_foot.out else readings["speed"], delta)
 	if on_foot.out:
@@ -354,9 +361,11 @@ func _process(delta: float) -> void:
 			lines.append("E: get in")
 		prompt.text = "\n".join(lines)
 	backdrop.look_from(camera.centre_x(), camera.centre_y(), camera.view_metres())
+	Prof.mark("land behind: the rest")
 	clock.pass_time(delta)
 	_show_the_day(ground.on_map(focus.x))
 	lamps.show_from(bodies, driver.lamps_on, _day_tint.color, camera.centre_x())   # as left when the driver got out
+	Prof.mark("day and lamps")
 	roost.add_throws(sim.take_throws())
 	var under := PackedStringArray()
 	for station: Dictionary in readings["stations"]:
@@ -374,6 +383,7 @@ func _process(delta: float) -> void:
 	if _progress_in <= 0.0:
 		_progress_in = PROGRESS_EVERY
 		progress.text = "%s    %s" % [ground.progress(bodies[0]), clock.words()]
+	Prof.mark("dash, maps, sound and words")
 	if not _arrived and bodies[0] >= ground.end_x:
 		_arrived = true
 		dash.flash("You have arrived.  Drive on if you like, or M for the map")

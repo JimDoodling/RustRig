@@ -95,7 +95,7 @@ func _run(sim: RigSim, throttle: float, to: float, seconds: float, kmh: float) -
 		var speed: float = sim.rig_readings()["speed"]
 		sim.set_drive(throttle if speed * 3.6 < kmh else 0.0, 0.0, false)
 		sim.step_fixed(12)
-		_stream.update(sim.rig_bodies()[0], 4)
+		_stream.update(sim.rig_bodies()[0])
 		for station: Dictionary in sim.rig_readings()["stations"]:
 			deepest = maxf(deepest, station["sinkage"])
 		top = maxf(top, speed)

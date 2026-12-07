@@ -476,7 +476,7 @@ func _up_the_hill(rig: RigModel) -> float:
 	sim.set_drive(0.5, 0.0, false)
 	while sim.time() - began < 30.0 and sim.rig_bodies()[0] < 486.0:
 		sim.step_fixed(12)
-		stream.update(sim.rig_bodies()[0], 4)
+		stream.update(sim.rig_bodies()[0])
 	return sim.time() - began
 
 
