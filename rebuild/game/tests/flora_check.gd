@@ -24,6 +24,7 @@ func _init() -> void:
 		_the_country_is_told_right()
 		_kinds_keep_to_their_country()
 		_scarce_kinds_are_scarce()
+		_every_country_has_its_floor()
 		_a_cell_of_land()
 		_far_land_and_sea()
 		_cells_meet_without_a_seam()
@@ -151,6 +152,31 @@ func _scarce_kinds_are_scarce() -> void:
 				if absf(stands - should) > 0.02 * should + 1e-6 and _flora.kinds[at].size() > 1:
 					wrong = "%s in %s: %.4f to the hectare, should be %.4f" % [kind_name, _flora.stand_names[stand], stands, should]
 	_check(found >= 5 and wrong == "", "the long flat ledges stand a twentieth as often in the %d places they are named, and every other kind keeps its number%s" % [found, "" if wrong == "" else " (" + wrong + ")"])
+
+
+# Every stand says what fine things lie on its ground, and the shader that paints them numbers the kinds
+# of floor as Flora does.
+func _every_country_has_its_floor() -> void:
+	var bare := PackedStringArray()
+	var kinds := {}
+	for stand in _flora.stand_names.size():
+		kinds[_flora.floor_kind[stand]] = true
+		if _flora.floor_kind[stand] <= 0 or _flora.floor_much[stand] <= 0.0 or _flora.floor_colour[stand].get_luminance() <= 0.0:
+			bare.append(_flora.stand_names[stand])
+	_check(bare.is_empty() and kinds.size() == Flora.FLOORS.size() - 1, "all %d stands have a floor with a strength and a colour, and every kind of floor is used somewhere%s" % [
+			_flora.stand_names.size(), "" if bare.is_empty() else " (none: %s)" % ", ".join(bare)])
+	var shader := FileAccess.get_file_as_string("res://shaders/backdrop.gdshader")
+	var out_of_step := PackedStringArray()
+	for kind in range(1, Flora.FLOORS.size()):
+		if not shader.contains("const int %s = %d;" % [Flora.FLOORS[kind].to_upper(), kind]):
+			out_of_step.append(Flora.FLOORS[kind])
+	_check(out_of_step.is_empty(), "the shader that paints the floors numbers them as the stands do%s" % ("" if out_of_step.is_empty() else " (not %s)" % ", ".join(out_of_step)))
+	for want: Array in [["the Simpson's dunes", 135.761, -25.896, "sand"], ["Lake Eyre", 137.374, -29.323, "salt"], ["the Mitchell grass downs", 144.214, -23.060, "clay"],
+			["the karri forest", 116.079, -34.758, "litter"], ["a wheatbelt paddock", 118.324, -31.907, "crop"], ["Arnhem Land's stone country", 132.674, -13.511, "rock"],
+			["a mangrove shore", 147.260, -19.442, "mud"]]:
+		var stand := _flora.stand_names.find(_stand_at(want[1], want[2]))
+		var has: String = Flora.FLOORS[_flora.floor_kind[stand]] if stand >= 0 else "nothing"
+		_check(has == want[3], "%s has a floor of %s (%s)" % [want[0], want[3], has])
 
 
 func _a_cell_of_land() -> void:

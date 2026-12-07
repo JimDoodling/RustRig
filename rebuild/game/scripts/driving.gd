@@ -114,6 +114,8 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 		land_starts = tuning.add_slider({ "label": "Land behind starts", "hint": "this far under the road's edge", "min": 0.0,
 				"max": Backdrop.STARTS_BELOW_MOST, "step": 0.25, "unit": " m lower", "value": backdrop.starts_below,
 				"book": backdrop.starts_below_shipped }, backdrop.start_below, backdrop.save_tuning.bind(land_path))
+		tuning.add_slider({ "label": "Ground detail", "hint": "the fine things painted on the land; 0 is none, and the quickest to draw", "min": 0.0, "max": 1.0, "step": 0.1, "unit": "",
+				"value": 1.0, "book": 1.0 }, func(to: float) -> void: RenderingServer.global_shader_parameter_set("floor_detail", to), func() -> void: pass)
 	tuning.add_slider({ "label": "Time of day", "hint": "0 is midnight, 12 midday", "min": 0.0, "max": 23.75, "step": 0.25, "unit": " h",
 			"value": snappedf(clock.hour, 0.25), "book": DayClock.START_HOUR }, func(to: float) -> void: clock.hour = to, func() -> void: pass)
 	tuning.add_slider({ "label": "A day lasts", "hint": "0 stops the clock", "min": 0.0, "max": 120.0, "step": 5.0, "unit": " min",

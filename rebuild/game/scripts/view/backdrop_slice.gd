@@ -31,6 +31,8 @@ var _ground := PackedColorArray()     # the land's own colour
 var _heading := PackedVector2Array()  # the way the route runs past each reading (east, north)
 var _lit := PackedColorArray()        # the colour each reading shows
 var _stony := PackedColorArray()      # r: the share of the ground under loose stones; g, b, a: their colour over the land's own
+var _floor := PackedColorArray()      # r: the kind of floor the country has there (Flora.FLOORS); g: how strongly
+var _floor_tint := PackedColorArray() # its things' colour over the land's own
 var _flora: Flora                     # says where stones lie; null if nothing does
 
 
@@ -83,6 +85,10 @@ func hold(x0: float, x1: float) -> bool:
 	ground.resize(count)
 	heading.resize(count)
 	stony.resize(count)
+	var lies := PackedColorArray()
+	var lies_tint := PackedColorArray()
+	lies.resize(count)
+	lies_tint.resize(count)
 	grows.resize(Flora.LOOK_ROOM)
 	var step := _land.grain * SLOPE_OVER
 	for k in count:
@@ -93,6 +99,8 @@ func hold(x0: float, x1: float) -> bool:
 			ground[k] = _ground[had]
 			heading[k] = _heading[had]
 			stony[k] = _stony[had]
+			lies[k] = _floor[had]
+			lies_tint[k] = _floor_tint[had]
 			continue
 		var x := (from + k) * spacing
 		var at := _land.place(x, out)
@@ -102,31 +110,36 @@ func hold(x0: float, x1: float) -> bool:
 		back[k] = (_land.height(beyond[0], beyond[1]) - height) / step
 		ground[k] = _land.colour(at[0], at[1])
 		heading[k] = Vector2(at[2], at[3])
-		stony[k] = _stones_at(at[0], at[1], ground[k], grows)
+		var stand := _flora.look(at[0], at[1], grows) if _flora != null else -1
+		stony[k] = _stones_of(stand, ground[k])
+		lies[k] = Color(_flora.floor_kind[stand], _flora.floor_much[stand], 0.0) if stand >= 0 else Color(0.0, 0.0, 0.0)
+		lies_tint[k] = _over(_flora.floor_colour[stand], ground[k]) if stand >= 0 else Color.WHITE
 	_first = from
 	_heights = heights
 	_back = back
 	_ground = ground
 	_heading = heading
 	_stony = stony
+	_floor = lies
+	_floor_tint = lies_tint
 	_build()
 	return true
 
 
-# The loose stones on the ground at a place: how much of it they cover, and their colour as a share of
-# the land's own (so the land's light and haze fall on them too). `room` is for Flora.look to work in.
-func _stones_at(lon: float, lat: float, land_colour: Color, room: PackedFloat32Array) -> Color:
-	var none := Color(0.0, 1.0, 1.0, 1.0)
-	if _flora == null:
-		return none
-	var stand := _flora.look(lon, lat, room)
+# The loose stones a stand has on its ground: how much of it they cover, and their colour as a share of
+# the land's own (so the land's light and haze fall on them too). stand: -1 for none.
+func _stones_of(stand: int, land_colour: Color) -> Color:
 	if stand < 0 or _flora.stone_cover[stand] <= 0.0:
-		return none
-	var stone := _flora.stone_colour[stand]
-	return Color(_flora.stone_cover[stand],
-			clampf(stone.r / maxf(land_colour.r, 0.02), STONE_TINT_LEAST, STONE_TINT_MOST),
-			clampf(stone.g / maxf(land_colour.g, 0.02), STONE_TINT_LEAST, STONE_TINT_MOST),
-			clampf(stone.b / maxf(land_colour.b, 0.02), STONE_TINT_LEAST, STONE_TINT_MOST))
+		return Color(0.0, 1.0, 1.0, 1.0)
+	var over := _over(_flora.stone_colour[stand], land_colour)
+	return Color(_flora.stone_cover[stand], over.r, over.g, over.b)
+
+
+# A thing's colour as a share of the colour of the land it lies on.
+static func _over(thing: Color, land_colour: Color) -> Color:
+	return Color(clampf(thing.r / maxf(land_colour.r, 0.02), STONE_TINT_LEAST, STONE_TINT_MOST),
+			clampf(thing.g / maxf(land_colour.g, 0.02), STONE_TINT_LEAST, STONE_TINT_MOST),
+			clampf(thing.b / maxf(land_colour.b, 0.02), STONE_TINT_LEAST, STONE_TINT_MOST))
 
 
 ## Draw the strip this many metres lower than the map has it.
@@ -149,14 +162,23 @@ func write_row(numbers: PackedFloat32Array, at: int) -> void:
 		at += 4
 
 
-## Put the stones at each reading in a row of the shared stones picture's numbers, starting at `at`.
-func write_stones(numbers: PackedFloat32Array, at: int) -> void:
-	for stony in _stony:
+## Put the stones at each reading in a row of the shared stones picture's numbers, starting at `at`, and
+## the floor and its colour in the rows starting at `floor_at` and `tint_at`.
+func write_stones(numbers: PackedFloat32Array, at: int, floor_at: int, tint_at: int) -> void:
+	for k in _stony.size():
+		var stony := _stony[k]
 		numbers[at] = stony.r
 		numbers[at + 1] = stony.g
 		numbers[at + 2] = stony.b
 		numbers[at + 3] = stony.a
+		numbers[floor_at] = _floor[k].r
+		numbers[floor_at + 1] = _floor[k].g
+		numbers[tint_at] = _floor_tint[k].r
+		numbers[tint_at + 1] = _floor_tint[k].g
+		numbers[tint_at + 2] = _floor_tint[k].b
 		at += 4
+		floor_at += 4
+		tint_at += 4
 
 
 ## How far the driven ground's shapes can wander along the route for each metre out from the drive.

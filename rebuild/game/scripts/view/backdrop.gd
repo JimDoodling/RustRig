@@ -68,7 +68,7 @@ func setup(land: LandBeside) -> void:
 		outs.append(nearest * pow(farthest / nearest, float(n) / (count - 1)))
 	_numbers.resize(ROW * outs.size() * 4)
 	_picture = ImageTexture.create_from_image(_image(outs.size()))
-	_stone_numbers.resize(ROW * outs.size() * 4)
+	_stone_numbers.resize(ROW * outs.size() * 4 * 3)   # the stones' rows, then the floors', then the floors' colours
 	_stone_picture = ImageTexture.create_from_image(_stone_image(outs.size()))
 	var flora := Flora.shared(land.map(), Scatter.MAP)   # null: nothing is known to grow or lie anywhere
 	_shapes.resize(SHAPES)
@@ -183,7 +183,7 @@ func look_from(x: float, y: float, view_m: float) -> void:
 		var reach := half * (eye + _slices[mini(n + 1, _slices.size() - 1)].out) / eye
 		if slice.hold(x - reach, x + reach) or _rows_stale:
 			slice.write_row(_numbers, n * ROW * 4)
-			slice.write_stones(_stone_numbers, n * ROW * 4)
+			slice.write_stones(_stone_numbers, n * ROW * 4, (_slices.size() + n) * ROW * 4, (2 * _slices.size() + n) * ROW * 4)
 			changed = true
 		var pixels := screen.y / view_m * eye / (eye + slice.out)  # per metre at this distance
 		slice.scale = Vector2(pixels, pixels)
@@ -236,7 +236,7 @@ func _image(rows: int) -> Image:
 
 
 func _stone_image(rows: int) -> Image:
-	return Image.create_from_data(ROW, rows, false, Image.FORMAT_RGBAF, _stone_numbers.to_byte_array())
+	return Image.create_from_data(ROW, rows * 3, false, Image.FORMAT_RGBAF, _stone_numbers.to_byte_array())
 
 
 func _shapes_image() -> Image:
