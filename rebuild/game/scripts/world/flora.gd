@@ -203,7 +203,7 @@ func _ground_at(lon: float, lat: float, shares: PackedFloat32Array, grounds: Pac
 			return FARM
 	if surface == "rock" and grounds[ROCK] != grounds[PLAIN]:
 		return ROCK
-	if surface == "sand" and grounds[SAND] != grounds[PLAIN]:
+	if (surface == "sand" or surface == "dunes") and grounds[SAND] != grounds[PLAIN]:
 		return SAND
 	return PLAIN
 

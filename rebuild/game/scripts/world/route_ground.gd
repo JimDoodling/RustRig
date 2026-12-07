@@ -33,14 +33,16 @@ func _init(survey: RouteSurvey, map: MapData, rules: RouteRules) -> void:
 	var found_along := survey.stretches(rules.shortest_stretch_m / rules.game_m_per_real_km)
 	_carry_on(found_along, by_value, rules.shortest_stretch_m / rules.game_m_per_real_km)
 	for found in found_along:
-		var rule := by_value[found["surface"]]
 		_stretches.append({
 			"from": found["from_km"] * rules.game_m_per_real_km, "to": found["to_km"] * rules.game_m_per_real_km,
-			"rule": rule, "detail": TerrainDetail.new(rule["detail"], seed),
+			"rule": by_value[found["surface"]],
 		})
 	# the first surface carries on before the start, and the last past where the line stops
 	_stretches[0]["from"] = -INF
 	_stretches[_stretches.size() - 1]["to"] = INF
+	for stretch in _stretches:
+		# a stretch's shapes fade out over the blend distance at each end: its dunes keep clear of that
+		stretch["detail"] = TerrainDetail.new(stretch["rule"]["detail"], seed, stretch["from"] + rules.blend_m, stretch["to"] - rules.blend_m)
 	for stretch in _stretches:
 		if stretch["rule"]["ford"]:
 			_fill(stretch)
