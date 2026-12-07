@@ -69,6 +69,11 @@ func let_shapes_wander(per_metre: float) -> void:
 ## the drive either side of it, and the eye stands `eye` metres back.
 func look_from(x: float, half: float, eye: float) -> void:
 	_x = x
+	if Prof.without == "new plants" and _begun:
+		for strip_band in _bands:
+			if strip_band != null:
+				strip_band.place(x)
+		return
 	for number in _bands.size():
 		var strip_band := _bands[number]
 		if strip_band == null:

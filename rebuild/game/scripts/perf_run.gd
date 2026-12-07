@@ -1,17 +1,20 @@
 class_name PerfRun
 extends Node
 ## A measuring run, started with `--perf` (or `--perf=<seconds a stage>`) after `--` on the command line:
-## the game drives the trip it was left on by itself, in stages (as played; with the fine ground detail off;
-## with the plants hidden; with the land behind hidden too; standing still), and writes what each frame cost
-## to perf_log.txt beside the game, then quits: the frame times, what the engine says of itself, what each
-## part of the game's own work took (Prof), and where the time went in the slowest frames. It is for finding what makes a drive slow on the player's own computer. The trip,
+## the game drives the trip it was left on by itself, in stages, each from the same place, and writes what
+## each frame cost to perf_log.txt beside the game, then quits: the frame times, what the engine says of
+## itself, what each part of the game's own work took (Prof), and where the time went in the slowest frames.
+## Each stage after the first leaves one thing out or hides it, to show what that thing costs. It is for finding what makes a drive slow on the player's own computer. The trip,
 ## the rig and the settings the player left are not touched: the run saves to files of its own, and
 ## nothing on it can break the rig.
 
 const FILE := "perf_log.txt"
-const STAGES: Array[String] = ["as played", "fine ground detail off", "plants hidden", "plants and the land behind hidden", "standing still, all shown"]
+const STAGES: Array[String] = ["as played", "not waiting for the screen (vsync off)", "new plants not taken in", "ruts not redrawn",
+		"the land's pictures not sent again", "new ground not drawn", "fine ground detail off", "plants hidden",
+		"plants and the land behind hidden", "standing still, all shown"]
+const WITHOUT := { 2: "new plants", 3: "ruts", 4: "land pictures", 5: "new ground" }   # what Prof has the game leave out, by stage
 const SLOWEST := 6    # frames of a stage whose time is set out part by part
-const SETTLE := 1.5   # seconds at the start of a stage that are not counted
+const SETTLE := 3.0   # seconds at the start of a stage that are not counted: the drive is begun again and gets up to speed
 const SPEED := 12.0   # m/s the run holds, about 43 km/h
 
 var _main: Node
@@ -26,7 +29,9 @@ var _begun := false
 var _last_tick := 0   # microseconds on the clock at the last frame: the engine's own delta is capped when frames are slow
 var _frame_began := 0 # and when this frame's own work began, after its physics
 var _parts := {}      # Prof's parts, summed over the stage's counted frames, in microseconds
-var _told: Array[Array] = []   # of each counted frame: [ms in all, ms of the game's own work, ms of physics, its biggest part, ms of that]
+var _told: Array[Array] = []   # of each counted frame: [ms in all, ms of the game's own work, ms of physics, its biggest part, ms of that, ms on the graphics card]
+var _at_km := 0.0     # where on the trip every stage sets off from
+var _vsync := DisplayServer.VSYNC_ENABLED
 
 
 func _init(main: Node, seconds: float) -> void:
@@ -61,7 +66,8 @@ func _process(delta: float) -> void:
 		Input.action_press("go", clampf((SPEED - speed) * 0.4, 0.0, 1.0))
 	if _in_stage >= SETTLE:
 		_frames.append(delta)
-		_told.append([delta * 1000.0, (now - _frame_began) / 1000.0, physics / 1000.0, biggest, Prof.parts.get(biggest, 0) / 1000.0])
+		_told.append([delta * 1000.0, (now - _frame_began) / 1000.0, physics / 1000.0, biggest, Prof.parts.get(biggest, 0) / 1000.0,
+				RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())])
 		for part: String in Prof.parts:
 			_parts[part] = _parts.get(part, 0) + Prof.parts[part]
 		var rid := get_viewport().get_viewport_rid()
@@ -90,15 +96,10 @@ func _begin() -> void:
 	_main.garage.save_path = "user://perf_rig.json"
 	_main.rig.read(JsonFile.read(_main.STARTING_RIG))   # the buggy as shipped: the player's own rig may be broken down
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
-	if _main.trip.route.waypoints() >= 2:
-		_main.drive_route()
-	else:
-		_main.drive_track()
+	_at_km = _main.trip.at_km
+	_vsync = DisplayServer.window_get_vsync_mode()
+	_set_off()
 	var driving: Driving = _main.driving
-	driving.damage = DamageTuning.new()   # the player's own settings stay in their file
-	driving.damage.on = false
-	driving.blows.retune(driving.damage)
-	driving.help.visible = false
 	var screen := DisplayServer.window_get_current_screen()
 	_lines.append("RustRig measuring run, %s" % Time.get_datetime_string_from_system())
 	_lines.append("graphics card: %s (%s), drawn with %s" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_vendor(), RenderingServer.get_current_rendering_method()])
@@ -109,6 +110,22 @@ func _begin() -> void:
 	_lines.append("continent %s; trip of %.0f km, at km %.1f; %s; %.1f s a stage" % [_main.map.pack, _main.trip.route.length_km() if _main.trip.route.waypoints() >= 2 else 0.0,
 			_main.trip.at_km, _main.driving.clock.words(), _seconds])
 	_next_stage(driving)
+
+
+# Begin the drive, or begin it again from where the trip was left.
+func _set_off() -> void:
+	if _main.driving != null:
+		_main.driving.queue_free()
+	_main.trip.at_km = _at_km
+	if _main.trip.route.waypoints() >= 2:
+		_main.drive_route()
+	else:
+		_main.drive_track()
+	var driving: Driving = _main.driving
+	driving.damage = DamageTuning.new()   # the player's own settings stay in their file
+	driving.damage.on = false
+	driving.blows.retune(driving.damage)
+	driving.help.visible = false
 
 
 func _next_stage(driving: Driving) -> void:
@@ -122,11 +139,17 @@ func _next_stage(driving: Driving) -> void:
 	if _stage >= STAGES.size():
 		_finish()
 		return
-	var plants := _stage <= 1 or _stage == STAGES.size() - 1
-	RenderingServer.global_shader_parameter_set("floor_detail", 0.0 if _stage == 1 else 1.0)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED if _stage == 1 else _vsync)
+	Prof.without = ""
+	if _stage > 0:
+		_set_off()
+		driving = _main.driving
+	Prof.without = WITHOUT.get(_stage, "")   # once the drive has begun: what was there at the start is drawn
+	var plants := _stage < 7 or _stage == STAGES.size() - 1
+	RenderingServer.global_shader_parameter_set("floor_detail", 0.0 if _stage == 6 else 1.0)
 	for child in driving.backdrop.get_children():
 		if child is BackdropSlice:
-			child.visible = _stage != 3
+			child.visible = _stage != 8
 		else:
 			child.visible = plants   # the bands of plants, rocks and mounds
 	driving.backdrop.visible = true
@@ -162,8 +185,8 @@ func _end_stage(driving: Driving) -> void:
 	_told.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	var slowest := PackedStringArray()
 	for frame: Array in _told.slice(0, SLOWEST):
-		slowest.append("%.1f = %.1f + %.1f + %.1f (%s %.1f)" % [frame[0], frame[1], frame[2], frame[0] - frame[1] - frame[2], frame[3], frame[4]])
-	_lines.append("    the slowest frames, ms (the whole frame = the game's own work + physics + drawing, showing and waiting; and its biggest part): " + "; ".join(slowest))
+		slowest.append("%.1f = %.1f + %.1f + %.1f (%s %.1f; card %.1f)" % [frame[0], frame[1], frame[2], frame[0] - frame[1] - frame[2], frame[3], frame[4], frame[5]])
+	_lines.append("    the slowest frames, ms (the whole frame = the game's own work + physics + drawing, showing and waiting; its biggest part; what the graphics card said it took): " + "; ".join(slowest))
 	var held := PackedStringArray()
 	for layer: MapSheets in (_main.map.layers() if _main.map != null else []):
 		held.append("%.0f MB" % layer.held_mb())
