@@ -72,6 +72,7 @@ func change_pack(to: String) -> void:
 	if to == map.pack or to not in packs or driving != null:
 		return
 	trip.save(_trip_path())
+	Flora.forget()   # the plants and the map of the continent left behind
 	_load_pack(to)
 	planner.change_map(map, rules, trip)
 	var file := FileAccess.open(_pack_path(), FileAccess.WRITE)

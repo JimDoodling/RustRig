@@ -28,6 +28,7 @@ func _init() -> void:
 		_far_land_and_sea()
 		_cells_meet_without_a_seam()
 		_look_alikes_keep_apart()
+		_another_continent()
 	print("flora_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
 
@@ -338,6 +339,76 @@ func _cells_meet_without_a_seam() -> void:
 	var inside := float(in_cells.y) / maxi(in_cells.x, 1)
 	_check(at_joins.x > 20000 and join < inside * 1.25 + 0.02,
 			"where two cells of a mountain side meet they hold alike: the two sides of a join differ by %.0f%%, neighbours inside a cell by %.0f%%" % [join * 100.0, inside * 100.0])
+
+
+# North America: its own plant lists if it has them yet, and the things its country needs that Australia's
+# does not (ice ground, moss, snow and moss floors, a region cut at a longitude), tried on its real maps
+# with a trial list made from Australia's.
+func _another_continent() -> void:
+	var map := MapData.load_pack("north_america")
+	var has_lists := FileAccess.file_exists(map.beside(Flora.COUNTRY)) and FileAccess.file_exists(map.beside(FloraArt.LIST))
+	var into := PackedFloat32Array()
+	into.resize(Flora.LOOK_ROOM)
+	if has_lists:
+		var its_own := Flora.shared(map)
+		_check(its_own != null, "North America's plant lists, pictures and country maps load and agree with each other")
+		if its_own != null:
+			var seen := {}
+			var hasher := RandomNumberGenerator.new()
+			hasher.seed = 11
+			var on_land := 0
+			var bare := 0
+			for n in 40000:
+				var stand := its_own.look(hasher.randf_range(map.west, map.east), hasher.randf_range(map.south, map.north), into)
+				if stand >= 0:
+					seen[stand] = true
+					on_land += 1
+					bare += int(into[0] + into[1] + into[2] + into[3] <= 0.0)
+			_check(seen.size() > its_own.stand_names.size() * 0.7 and bare < on_land / 50, "%d of its %d stands are met at 40,000 places taken at random, and all but %d of the %d on land have something standing" % [
+					seen.size(), its_own.stand_names.size(), bare, on_land])
+			var ice := its_own.look(-151.007, 63.069, into)
+			_check(ice >= 0 and its_own.floor_kind[ice] == Flora.FLOORS.find("snow") and into[0] == 0.0, "Denali's ice has a floor of snow and no trees (%s)" % (its_own.stand_names[ice] if ice >= 0 else "nothing"))
+	else:
+		_check(Flora.shared(map) == null, "North America has no plant lists yet, so nothing is stood on its land (and no error is raised)")
+	# the trial list
+	var trial: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_map.beside(Flora.COUNTRY)))
+	var any_stand: String = trial["stands"].keys()[0]
+	trial["telling"]["ice"] = 0.5
+	trial["layers"]["ground"]["follows"]["moss"] = 1.0
+	trial["stands"]["trial_ice"] = { "about": "Ice.", "thing": [10, { "granite_boulder": 1 }], "floor": ["snow", 0.8, "c9d6e6"] }
+	trial["stands"]["trial_tundra"] = { "about": "Tundra.", "ground": [8000, { "green_tussock": 1 }], "floor": ["moss", 0.7, "7a8450"] }
+	trial["stands"]["trial_west"] = { "about": "West.", "ground": [8000, { "dry_grass": 1 }], "floor": ["grit", 0.5, "8a7a60"] }
+	trial["stands"]["trial_east"] = { "about": "East.", "ground": [8000, { "pasture": 1 }], "floor": ["grass", 0.5, "8a9a50"] }
+	var country := FloraMap.load_file(map.info_path())
+	for region in country.regions:
+		trial["ecoregions"][region] = { "plain": any_stand, "ice": "trial_ice" }
+	trial["ecoregions"]["Canadian Low Arctic tundra"] = { "plain": "trial_tundra", "ice": "trial_ice" }
+	trial["ecoregions"]["Great Basin shrub steppe"] = { "split": { "lon": -116.0, "west": "Great Basin, west", "east": "Great Basin, east" } }
+	trial["ecoregions"]["Great Basin, west"] = { "plain": "trial_west" }
+	trial["ecoregions"]["Great Basin, east"] = { "plain": "trial_east" }
+	var path := "user://flora_check_country.json"
+	FileAccess.open(path, FileAccess.WRITE).store_string(JSON.stringify(trial))
+	var flora := Flora.from_files(map, path, _map.beside(FloraArt.LIST))
+	_check(flora != null, "a plant list with ice ground, a moss-following layer, snow and moss floors and a region cut at a longitude is read")
+	if flora != null:
+		var stand := flora.look(-151.007, 63.069, into)
+		_check(stand == flora.stand_of("trial_ice") and flora.floor_kind[stand] == Flora.FLOORS.find("snow"), "Denali, where the surface is ice, is ice ground with a floor of snow")
+		stand = flora.look(-121.7, 46.85, into)
+		_check(stand == flora.stand_of("trial_ice"), "so is the top of Mount Rainier")
+		stand = flora.look(-95.0, 63.0, into)
+		var shares := PackedFloat32Array()
+		shares.resize(FloraMap.READINGS)
+		country.read(-95.0, 63.0, shares)
+		var at := flora.stand_of("trial_tundra") * 4 + 2
+		_check(stand == flora.stand_of("trial_tundra") and flora.floor_kind[stand] == Flora.FLOORS.find("moss") and shares[FloraMap.MOSS] > 0.3 and shares[FloraMap.GRASS] < 0.3
+				and into[2] > flora.per_m2[at] * 0.6, "on the Barren Lands the ground is %d%% moss and lichen, and the ground layer that follows moss stands thick there (%d%% of whole)" % [
+				roundi(shares[FloraMap.MOSS] * 100.0), roundi(into[2] / flora.per_m2[at] * 100.0)])
+		country.read(-112.07, 33.45, shares)
+		_check(shares[FloraMap.BUILT] > 0.8 and shares[FloraMap.SNOW] == 0.0 and shares[FloraMap.MOSS] == 0.0, "the map knows Phoenix is built over (%d%%), with no snow or moss" % roundi(shares[FloraMap.BUILT] * 100.0))
+		var west := flora.look(-118.0, 40.5, into)
+		var east := flora.look(-114.0, 40.0, into)
+		_check(west == flora.stand_of("trial_west") and east == flora.stand_of("trial_east"), "the Great Basin cut at 116 W has its western stand in Nevada's west and its eastern in the east")
+	Flora.shared(_map)   # the pictures are Australia's again for anything that follows
 
 
 func _stand_at(lon: float, lat: float) -> String:

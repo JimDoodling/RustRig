@@ -33,6 +33,10 @@ static func shared(path: String) -> FloraArt:
 	return _only
 
 
+static func forget() -> void:
+	_only = null
+
+
 ## A kind's number, or -1 if there are no pictures of it.
 func kind_of(name: String) -> int:
 	return kinds.find(name)

@@ -11,13 +11,15 @@ var shade := 0.45     # how bright ground is with no sun on it, where level grou
 var _sun := 0.55       # how much the sun adds to ground square on to it
 
 
-func _init(look: Dictionary) -> void:
+## look: the "sun", "shade" and haze of data/backdrop.json. The sun's bearing there is for the southern
+## half of the world, where it stands in the north; north of the equator it stands as far round to the south.
+func _init(look: Dictionary, north_of_equator: bool = false) -> void:
 	haze = Color(String(look["haze"]))
 	haze_km = look["haze_km"]
 	var bearing := deg_to_rad(look["sun"]["bearing_deg"])
 	var height := deg_to_rad(look["sun"]["height_deg"])
 	_sun_east = sin(bearing) * cos(height)
-	_sun_north = cos(bearing) * cos(height)
+	_sun_north = cos(bearing) * cos(height) * (-1.0 if north_of_equator else 1.0)
 	_sun_up = sin(height)
 	shade = look["shade"]
 	_sun = (1.0 - shade) / _sun_up  # level ground in the sun shows its own colour

@@ -4,6 +4,8 @@ extends SceneTree
 ## godot --headless --path rebuild/game -s tests/game_check.gd      (exit code 0 = all passed)
 
 const SAVE := "user://game_check_trip.json"
+const NORTH_SAVE := "user://game_check_trip_north_america.json"   # where the game keeps the trip on its second continent
+const PACK_SAVE := "user://game_check_trip_pack.json"             # and which continent the map was left on
 const RIG_SAVE := "user://game_check_rig.json"
 const RIGS := "user://game_check_rigs"
 const PANELS := "user://game_check_panels.json"
@@ -40,6 +42,8 @@ func _process(_delta: float) -> bool:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(DUG))
 		_main.dug = DigSites.load_saved(DUG)
 		_main.rig.read(JsonFile.read(_main.STARTING_RIG))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(NORTH_SAVE))
+		_main.change_pack("australia")   # whichever continent the player's own game was left on
 		_main.trip.route.clear()
 		_main.trip.at_km = 0.0
 		var planner: RoutePlanner = _main.planner
@@ -104,6 +108,7 @@ func _process(_delta: float) -> bool:
 				"the trip is saved where the rig got to (%.2f km)" % kept.at_km)
 		_check(absf(kept.clock.hour - 13.5) < 0.01, "with the time of day it was there (%s)" % kept.clock.words())
 		_check(_main.planner._drive.text == "Carry on", "the map offers to carry on")
+		_another_continent()
 		_main.drive_track()
 		_check(_main.driving.ground is Track, "the proving ground still opens")
 		_check(_main.driving.backdrop.get_child_count() == 0 and _main.driving.land_starts == null, "and has no land behind it, being nowhere on the map")
@@ -263,6 +268,39 @@ func _process(_delta: float) -> bool:
 		quit(1 if _failed > 0 else 0)
 		return true
 	return false
+
+
+# The map screen is turned to North America, a route laid and set off on there, and turned back: each
+# continent keeps its own trip.
+func _another_continent() -> void:
+	var planner: RoutePlanner = _main.planner
+	var left_at: float = _main.trip.at_km
+	_check(planner._continent.item_count == 2 and planner._continent.get_item_text(planner._continent.selected) == "Australia", "the map screen offers the continents, and is on Australia")
+	planner._continent.select(1)
+	planner._continent.item_selected.emit(1)
+	_check(_main.map.pack == "north_america" and planner._view._map == _main.map and _main.trip.route.waypoints() == 0 and planner._drive.disabled
+			and planner._credits.text.contains("Sand: not measured"), "North America chosen: its map is up, with no route on it yet")
+	planner._add(-85.0, 60.0)
+	_check(_main.trip.route.waypoints() == 0 and planner._notice.text == "That is the sea.", "a click on Hudson Bay is not taken")
+	planner._add(-104.6, 39.7)
+	planner._add(-102.0, 39.5)
+	_check(not planner._drive.disabled and planner._numbers.text.contains("224 km on the map") and planner._numbers.text.contains("Dirt 100%"), "a route east from Denver can be driven: 224 km of dirt")
+	_main.drive_route()
+	var driving: Driving = _main.driving
+	_check(driving != null and driving.ground.place_name(driving.position_x()) == "Dirt" and driving.backdrop.get_child_count() > 20 and driving.mini_map_panel.visible,
+			"Drive sets off over North America's dirt, the land beside the route laid out behind it")
+	var under: int = driving.ground.stack(driving.position_x(), 0.0)[0][0]
+	_check(_main.soils.ids[under] == "loam", "which is brown loam, not red dirt")
+	_main.back_to_map()
+	_check(Trip.load_saved(NORTH_SAVE).route.waypoints() == 2, "the trip there is saved in a file of its own")
+	planner._continent.select(0)
+	planner._continent.item_selected.emit(0)
+	_check(_main.map.pack == "australia" and _main.trip.route.waypoints() == 2 and absf(_main.trip.at_km - left_at) < 1e-6 and planner._drive.text == "Carry on",
+			"back on Australia the trip there is as it was left (%.1f km along)" % _main.trip.at_km)
+	var kept: Variant = JsonFile.read(PACK_SAVE)
+	_check(kept is Dictionary and kept.get("pack", "") == "australia" and Trip.load_saved(NORTH_SAVE).route.waypoints() == 2, "the game remembers which continent the map was left on, and North America keeps its trip")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(NORTH_SAVE))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PACK_SAVE))
 
 
 # How far the skyline of the nearest strip of land behind the drive is from the route's own smooth height at x.

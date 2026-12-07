@@ -79,9 +79,24 @@ static func shared(map: MapData) -> Flora:
 		_only = null
 		if FileAccess.file_exists(map.beside(COUNTRY)) and FileAccess.file_exists(map.beside(FloraArt.LIST)):
 			var flora := Flora.new()
-			if flora._read(map):
+			if flora._read(map, map.beside(COUNTRY), map.beside(FloraArt.LIST)):
 				_only = flora
 	return _only
+
+
+## Let go of the plants kept (and of the map they were read for, and their pictures): call when the game
+## turns to another map.
+static func forget() -> void:
+	_only = null
+	_only_of = null
+	FloraArt.forget()
+
+
+## The plants of a map as two files say (a plant list and a list of plant pictures), read afresh and not
+## kept: for trying a list out. Null if they could not be read.
+static func from_files(map: MapData, country_path: String, pictures_path: String) -> Flora:
+	var flora := Flora.new()
+	return flora if flora._read(map, country_path, pictures_path) else null
 
 
 ## What stands at a place: the stand's number (-1 where nothing grows: water, or off the land), and in
@@ -200,10 +215,10 @@ static func _chance(a: int, b: int) -> float:
 	return float((s ^ (s >> 16)) & 0xFFFFFF) / 16777216.0
 
 
-func _read(map: MapData) -> bool:
+func _read(map: MapData, country_path: String, pictures_path: String) -> bool:
 	_map = map
-	_list = map.beside(COUNTRY)
-	art = FloraArt.shared(map.beside(FloraArt.LIST))
+	_list = country_path
+	art = FloraArt.shared(pictures_path)
 	_country = FloraMap.load_file(map.info_path())
 	var data: Variant = JsonFile.read(_list)
 	if art == null or data == null or not _country.is_ready():

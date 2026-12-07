@@ -51,7 +51,7 @@ func setup(land: LandBeside) -> void:
 		push_error("%s: this build reads backdrop format 1" % LOOK)
 		return
 	_land = land
-	_light = LandLight.new(look)
+	_light = LandLight.new(look, land.map().north + land.map().south > 0.0)
 	haze = _light.haze
 	var half_angle := deg_to_rad(look["view_angle_deg"]) * 0.5
 	_eye_per_view = 0.5 / tan(half_angle)

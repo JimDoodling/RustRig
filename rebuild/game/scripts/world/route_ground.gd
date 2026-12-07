@@ -81,6 +81,16 @@ func stack(x: float, _top: float) -> Array:
 		if thick >= 0.005:
 			soils.append([_rules.soil_order[i], thick])
 	soils.append([_rules.soil_order[last], 0.0])
+	# the physics keeps so many layers to a column: where two surfaces of many soils run together, the
+	# thinnest soil above the bedrock is taken into the one under it
+	while soils.size() > RigSim.max_layers():
+		var thinnest := 0
+		for n in soils.size() - 1:
+			if soils[n][1] < soils[thinnest][1]:
+				thinnest = n
+		if thinnest < soils.size() - 2:
+			soils[thinnest + 1][1] += soils[thinnest][1]
+		soils.remove_at(thinnest)
 	return soils
 
 

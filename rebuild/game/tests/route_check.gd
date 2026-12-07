@@ -1,5 +1,5 @@
 extends SceneTree
-## Test: the map of Australia, routes across it, and the ground they become.
+## Test: the maps of Australia and North America, routes across them, and the ground they become.
 ## godot --headless --path rebuild/game -s tests/route_check.gd      (exit code 0 = all passed)
 
 const ADELAIDE := [138.60, -34.93]
@@ -31,6 +31,7 @@ func _init() -> void:
 	_the_names_on_the_map()
 	_the_drive_carries_on_past_the_end()
 	_the_buggy_drives_a_route()
+	_north_america()
 	print("route_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
 
@@ -298,6 +299,13 @@ func _the_day_turns() -> void:
 # West from Alice Springs: red dirt, then sand, then the rock of the ranges. Four wheel drive, 30 km/h.
 func _the_buggy_drives_a_route() -> void:
 	var ground := _ground([ALICE, [132.2, -23.9], [131.04, -25.34]])
+	var drove := _drive(ground, 1500.0)
+	_check(drove[0] == "", "the buggy drives the first 1.5 km out of Alice Springs (over %s)%s" % [drove[1], "" if drove[0] == "" else ": " + drove[0]])
+
+
+# The starting buggy driven along a route's ground from its start, in Drive at 30 km/h, as far as `far`
+# metres: [what went wrong ("" if nothing), the surfaces it crossed].
+func _drive(ground: RouteGround, far: float) -> Array:
 	var rig := RigModel.load_file("res://data/rigs/long_travel_buggy.json", PartsCatalog.load_file("res://data/parts.json"))
 	var sim := RigSim.new()
 	sim.set_soils(_soils.physics_rows())
@@ -306,7 +314,6 @@ func _the_buggy_drives_a_route() -> void:
 	sim.place_rig(RigPhysics.spec(rig), 0.0)
 	sim.set_selector(RigSim.SELECT_DRIVE)
 	var target := 30.0 / 3.6
-	var far := 1500.0
 	var stuck_for := 0.0
 	var trouble := ""
 	var seen := {}
@@ -324,8 +331,83 @@ func _the_buggy_drives_a_route() -> void:
 		sim.set_drive(clampf((target - speed) * 0.6, 0.0, 0.8), clampf((speed - target - 1.0) * 0.3, 0.0, 1.0), false)
 		sim.step_fixed(12)
 		stream.update(bodies[0], 4)
-	_check(trouble == "" and sim.rig_bodies()[0] > far, "the buggy drives the first %.1f km out of Alice Springs (over %s)%s" % [
-			far / 1000.0, ", ".join(seen.keys()), "" if trouble == "" else ": " + trouble])
+	if trouble == "" and sim.rig_bodies()[0] <= far:
+		trouble = "only got %.0f m in %.0f s" % [sim.rig_bodies()[0], sim.time()]
+	return [trouble, ", ".join(seen.keys())]
+
+
+# The second continent: its map in sheets, its own ground, a route planned, surveyed and driven, and no
+# more of the map held in memory than the sheets' limits allow.
+func _north_america() -> void:
+	_check("north_america" in MapData.packs() and MapData.packs()[0] == "australia", "the game has its continents: %s" % ", ".join(MapData.packs()))
+	var began := Time.get_ticks_msec()
+	var map := MapData.load_pack("north_america")
+	_check(map.is_ready() and map.name == "North America" and map.pack == "north_america" and Time.get_ticks_msec() - began < 1000,
+			"North America's maps open (%d x %d, in %d ms: no sheet is read until it is wanted)" % [map.width, map.height, Time.get_ticks_msec() - began])
+	var denali := map.height_at(-151.007, 63.069)
+	_check(denali > 5500.0 and denali < 6250.0 and map.surface_names[map.surface_at(-151.007, 63.069)] == "ice", "Denali stands about 6,190 m, under ice (%.0f m on the map's half-kilometre pixels)" % denali)
+	var badwater := map.height_at(-116.83, 36.24)
+	_check(badwater < -50.0 and badwater > -100.0, "Death Valley lies below the sea (%.0f m)" % badwater)
+	_check(map.surface_names[map.surface_at(-87.5, 47.7)] == "water" and absf(map.height_at(-87.5, 47.7) - 183.0) < 5.0, "Lake Superior is water, 183 m up (%.0f m)" % map.height_at(-87.5, 47.7))
+	_check(map.surface_names[map.surface_at(-85.0, 60.0)] == "sea" and map.height_at(-85.0, 60.0) == 0.0, "Hudson Bay is sea, and level")
+	_check(map.nearest_place(-105.0, 39.7)["name"] == "Denver", "the nearest town to 39.7 N 105.0 W is Denver")
+	_check(map.names().words.size() > 20000 and map.names().words.has("Mississippi River"), "the map has its names (%d)" % map.names().words.size())
+	_check(MapData.gps(-104.99, 39.74) == "39°44.4'N 104°59.4'W", "a place there is written north and west (%s)" % MapData.gps(-104.99, 39.74))
+	# its own ground
+	var rules := RouteRules.load_file("res://data/route_ground.json", _soils, map.beside("ground.json"))
+	var by_value := rules.for_map(map)
+	var dirt: Dictionary = by_value[map.surface_names.find("dirt")]
+	var ice: Dictionary = by_value[map.surface_names.find("ice")]
+	var red: Dictionary = _rules.for_map(_map)[_map.surface_names.find("dirt")]
+	_check(dirt["name"] == "Dirt" and _soils.ids[dirt["top_soil"]] == "loam" and red["name"] == "Red dirt" and _soils.ids[red["top_soil"]] == "red_dirt",
+			"North America's dirt is brown loam; Australia's is still red")
+	_check(_soils.ids[ice["top_soil"]] == "snow" and by_value.size() == map.surface_names.size(), "every surface on the map has its rule, and ice lies under snow")
+	# a route across the high plains east of Denver
+	var route := _route([[-104.6, 39.7], [-102.0, 39.5]])
+	var survey := RouteSurvey.new(route, map)
+	var summary := survey.summary()
+	_check(absf(summary["length_km"] - 224.0) < 3.0 and summary["lowest_m"] > 1000.0 and summary["highest_m"] < 1900.0 and summary["km_by_surface"][map.surface_names.find("dirt")] > 200.0,
+			"a route east from Denver is surveyed: %.0f km over the high plains, %.0f to %.0f m" % [summary["length_km"], summary["lowest_m"], summary["highest_m"]])
+	var ground := RouteGround.new(survey, map, rules)
+	var top: Array = ground.stack(500.0, ground.height(500.0))
+	_check(ground.place_name(500.0) == "Dirt" and _soils.ids[top[0][0]] == "loam" and _soils.ids[top[top.size() - 1][0]] == "rock", "its ground is loam over rock")
+	var laid := _laid(ground, 7)
+	_check(laid[0] < 0.08 and laid[1], "with no step in it (the biggest rise between columns is %.0f mm) and soil down to bedrock in every column of %d looked at" % [laid[0] * 1000.0, laid[2]])
+	var drove := _drive(ground, 1000.0)
+	_check(drove[0] == "", "the buggy drives the first kilometre of it (over %s)%s" % [drove[1], "" if drove[0] == "" else ": " + drove[0]])
+	var beside := ground.beside()
+	var north := beside.place(2000.0, beside.out_at(10.0))
+	_check(north[1] > 39.7 and beside.colour(north[0], north[1]).get_luminance() > 0.05, "and has the map's land beside it")
+	# up the Kahiltna Glacier under Denali
+	var glacier := RouteGround.new(RouteSurvey.new(_route([[-151.2, 62.95], [-151.05, 63.03]]), map), map, rules)
+	var on_ice: Array = glacier.stack(300.0, glacier.height(300.0))
+	_check(glacier.place_name(300.0) == "Snow and ice" and _soils.ids[on_ice[0][0]] == "snow" and _soils.ids[on_ice[1][0]] == "ice", "a route on a glacier is snow over ice")
+	# from the sea at Anchorage up onto Denali: sea, water, mud, dirt, rock and ice, and every join between them
+	var climb := RouteGround.new(RouteSurvey.new(_route([[-149.9, 61.2], [-151.0, 63.07]]), map), map, rules)
+	laid = _laid(climb, 5)
+	_check(laid[1] and laid[2] > 20000, "where snow and ice run into mud, sand or water the ground still goes down to bedrock (%d columns looked at)" % laid[2])
+	# the whole map looked at: what is held stays within the sheets' limits
+	began = Time.get_ticks_msec()
+	var reads := 0
+	for j in 45:
+		for i in 80:
+			var lon := lerpf(map.west, map.east, (i + 0.5) / 80.0)
+			var lat := lerpf(map.north, map.south, (j + 0.5) / 45.0)
+			map.height_at(lon, lat)
+			map.surface_at(lon, lat)
+			map.land_colour(lon, lat)
+	var held := 0.0
+	var within := true
+	var whole := 0.0
+	for layer in map.layers():
+		held += layer.held_mb()
+		reads += layer.loads
+		whole += layer.width * layer.height * layer.bytes / 1048576.0
+		within = within and layer.held_mb() <= layer.most_mb()
+	_check(within and held < 320.0 and reads > 100, "3,600 places right across the continent: %d sheets were read, and %.0f MB of the map's %.0f MB is held, each layer within its limit (%d ms)" % [
+			reads, held, whole, Time.get_ticks_msec() - began])
+	var again := map.height_at(-151.007, 63.069)
+	_check(again == denali, "and a place whose sheet was let go reads the same when it is wanted again")
 
 
 # Past the end of a route the ground carries straight on over the real land, as far as the sea or the map's edge.
@@ -367,6 +449,29 @@ func _the_drive_carries_on_past_the_end() -> void:
 	var long := _ground([[117.0, -26.0], [117.5, -26.0]])  # east from the Murchison: right across the continent
 	took = Time.get_ticks_msec() - began
 	_check(long.far_x() - long.end_x > 2500.0 * m_per_km and took < 5000, "a line right across Australia is worked out too (%d km in %d ms)" % [roundi((long.far_x() - long.end_x) / m_per_km), took])
+
+
+# The ground of a route as the physics is given it, every `every`th chunk: [the biggest rise from one
+# column to the next (m), whether every column has soil down to bedrock, how many columns were looked at].
+func _laid(ground: RouteGround, every: int) -> Array:
+	var rock := _soils.index_of("rock")
+	var layers := RigSim.max_layers()
+	var biggest_step := 0.0
+	var sound := true
+	var columns := 0
+	for chunk in range(0, int(ground.end_x / (RigSim.chunk_columns() * RigSim.column_width())), every):
+		var data := ground.chunk_columns(chunk)
+		var tops: PackedFloat64Array = data["tops"]
+		for k in tops.size():
+			columns += 1
+			if k > 0:
+				biggest_step = maxf(biggest_step, absf(tops[k] - tops[k - 1]))
+			var last := -1
+			for slot in layers:
+				if data["materials"][k * layers + slot] != 255:
+					last = slot
+			sound = sound and last >= 0 and data["materials"][k * layers + last] == rock and data["thicknesses"][k * layers + last] == 0.0
+	return [biggest_step, sound, columns]
 
 
 func _route(points: Array) -> Route:

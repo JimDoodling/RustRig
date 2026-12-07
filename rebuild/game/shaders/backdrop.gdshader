@@ -381,9 +381,9 @@ vec3 floored(int kind, float much, vec3 tint, vec2 ground, float aside, float al
 			if (shows > 0.0) {
 				float bend = lumps(ground * vec2(1.3, 1.0) / wave / 4.0 + float(n) * 19.3, GRAIN_REPEAT * 1.3 / wave / 4.0);
 				float v = fract(dot(ground, crest) / wave + 2.6 * bend);
-				float shade = smoothstep(0.78, 1.0, v);
-				look *= mix(vec3(1.0), tint, (n == 0 ? 0.6 : 0.3) * much * shows * shade);
-				look *= 1.0 + 0.05 * much * shows * (1.0 - shade) * (v - 0.4);
+				float lee = smoothstep(0.78, 1.0, v);
+				look *= mix(vec3(1.0), tint, (n == 0 ? 0.6 : 0.3) * much * shows * lee);
+				look *= 1.0 + 0.05 * much * shows * (1.0 - lee) * (v - 0.4);
 			}
 			wave = 0.22;
 			crest = vec2(0.99, 0.12);

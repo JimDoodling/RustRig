@@ -3,6 +3,7 @@ extends SceneTree
 ## route on the map (and drives it, with --drive).
 ## xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-driver opengl3 --path rebuild/game -s tests/_shot.gd -- --out=/tmp/shot.png
 ##   [--route=lon,lat,lon,lat,...] [--drive] [--km=120] [--look=lon,lat,zoom] [--grid]      the map, or a drive along a route from km
+##   [--pack=north_america] [--map]      the continent (Australia if not said); --map: the map screen with no route laid
 ##   [--at=120] [--go=0.6] [--seconds=3] [--view=10] [--low] [--numbers] [--tuning] [--nohelp] [--shape=bumps,spacing,humps] [--mouse=x,y] [--hour=17.5] [--hold]      the drive
 ##   [--rig=file.json]        the rig to drive (as built or as bent), in place of the starting buggy
 ##   [--lamps] [--lights]     a light bar on the roof and a spotlight on the nose of the rig; the lamps switched on
@@ -38,6 +39,7 @@ func _process(_delta: float) -> bool:
 		if _args.has("winch") or _args.has("carry"):   # on the front of the buggy's nose
 			built["parts"].append({ "part": "winch", "at": [2.15, 0.3] })
 		_main.rig.read(built)
+		_main.change_pack(_args.get("pack", _main.packs[0]))
 		_main.trip.route.clear()
 		_main.trip.at_km = 0.0
 		if _args.has("route"):
@@ -53,6 +55,11 @@ func _process(_delta: float) -> bool:
 				MapLayers.shared().grid = true
 			if _args.has("drive"):
 				_main.drive_route()
+		elif _args.has("map"):
+			_main.planner.show_trip()
+			if _args.has("look"):
+				var look: PackedStringArray = _args["look"].split(",")
+				_main.planner._view.look_at_place(float(look[0]), float(look[1]), float(look[2]))
 		else:
 			_main.drive_track()
 		var driving: Driving = _main.driving
@@ -123,6 +130,10 @@ func _process(_delta: float) -> bool:
 			var bodies: PackedFloat64Array = _main.driving.sim.rig_bodies()
 			print("rig at %.2f m, height %.2f, pitch %.1f deg, speed %.1f km/h" % [bodies[0], bodies[1], rad_to_deg(bodies[2]), _main.driving.sim.rig_readings()["speed"] * 3.6])
 			print("%d plants, rocks and mounds standing" % _main.driving.backdrop.standing())
+			var held := 0.0
+			for layer: MapSheets in _main.map.layers():
+				held += layer.held_mb()
+			print("%s: %.0f MB of map sheets held (heights, surfaces, land); %.0f MB of memory in use in all" % [_main.map.name, held, OS.get_static_memory_usage() / 1048576.0])
 			if _args.has("plants") and _main.driving.backdrop._scatter != null:
 				print(_main.driving.backdrop._scatter.standing_by_band())
 				print("view %.1f m, x %.1f" % [_main.driving.camera.view_metres(), _main.driving.camera.centre_x()])
