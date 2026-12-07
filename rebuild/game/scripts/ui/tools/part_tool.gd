@@ -166,9 +166,15 @@ func fill_panel(into: VBoxContainer) -> void:
 		into.add_child(HSeparator.new())
 	_fill_engines(into)
 	into.add_child(HSeparator.new())
+	var groups := {}   # the bolt-on parts, by the heading they are listed under
 	for id in model.catalog.placeable():
 		var def := model.catalog.part(id)
 		if def.has("engine"):
+			continue
+		if def.has("group"):
+			if not groups.has(def["group"]):
+				groups[def["group"]] = PackedStringArray()
+			groups[def["group"]].append(id)
 			continue
 		var pick := PanelKit.button("%s   %d kg" % [def["name"], roundi(_weight(id))], func() -> void: pass)
 		pick.button_down.connect(pick_up.bind(id))
@@ -176,6 +182,17 @@ func fill_panel(into: VBoxContainer) -> void:
 		pick.custom_minimum_size.y = 32.0
 		pick.disabled = id == _carrying
 		into.add_child(pick)
+	# one list a heading: picking a part from it puts it on the mouse
+	for group: String in groups:
+		var ids: PackedStringArray = groups[group]
+		var names := PackedStringArray(["%s: pick one to carry" % group])
+		for id in ids:
+			names.append("%s   %d kg" % [model.catalog.part(id)["name"], roundi(_weight(id))])
+		into.add_child(PanelKit.chooser(names, 0, func(at: int) -> void:
+			if at > 0:
+				pick_up(ids[at - 1])))
+	if not groups.is_empty():
+		into.add_child(PanelKit.text(Label.new(), "These add their weight where you put them and do nothing else yet: no fuel is used, no winch pulls, no light shines.", 13, PanelKit.DIM))
 
 
 # The engines in one list, each with what it makes and weighs. With an engine on the rig the list changes

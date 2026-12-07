@@ -21,6 +21,7 @@ var _built := {}   # engine parts as built with their upgrades, by "part|upgrade
 var name := "My rig"
 var paint := Color("c23b22")
 var rust := 0.0    # how far the frame's paint has gone to rust, 0 to 1
+var transfer_case := ""   # the transfer case fitted when two axles are driven; "": the one the gearbox comes with
 var width := 1.4
 var drag_area := 1.6
 var tube_stock := "dom_175_120"
@@ -71,6 +72,10 @@ func read(data: Dictionary) -> void:
 	name = data.get("name", "My rig")
 	paint = Color(String(data.get("paint", "c23b22")))
 	rust = clampf(data.get("rust", 0.0), 0.0, 1.0)
+	transfer_case = data.get("transfer_case", "")
+	if transfer_case != "" and not (catalog.has("parts", transfer_case) and catalog.part(transfer_case).has("transfer")):
+		push_warning("Rig '%s': no transfer case '%s' on the shelf; the gearbox's own is fitted" % [name, transfer_case])
+		transfer_case = ""
 	width = data.get("width", 1.4)
 	drag_area = data.get("drag_area", 1.6)
 	tube_stock = data.get("tube_stock", "dom_175_120")
@@ -143,6 +148,8 @@ func to_data() -> Dictionary:
 		"format": FORMAT, "name": name, "paint": paint.to_html(false), "rust": rust, "width": width, "drag_area": drag_area,
 		"tube_stock": tube_stock, "nodes": {}, "tubes": [], "parts": [], "stations": [],
 	}
+	if transfer_case != "":
+		out["transfer_case"] = transfer_case
 	for key in nodes:
 		out["nodes"][key] = _pair(nodes[key])
 	for tube in tubes:
@@ -446,6 +453,24 @@ func remove_part(index: int) -> void:
 		station["shaft"] = null
 
 
+## The transfer cases on the shelf, the standard one first.
+func transfer_cases() -> PackedStringArray:
+	var out := PackedStringArray()
+	for id in catalog.ids("parts"):
+		if catalog.part(id).has("transfer"):
+			out.append(id)
+	return out
+
+
+## The axle gear set on the shelf nearest a station's final drive.
+func gears_of(station: int) -> String:
+	var best := ""
+	for id in catalog.ids("axle_gears"):
+		if best == "" or absf(catalog.entry("axle_gears", id)["ratio"] - stations[station]["final_drive"]) < absf(catalog.entry("axle_gears", best)["ratio"] - stations[station]["final_drive"]):
+			best = id
+	return best
+
+
 # ---- panels ----
 
 const PANEL_MOST_POINTS := 40     # the picture of a panel takes no more edges than this
@@ -557,7 +582,10 @@ func _fit(out: Array[Dictionary], id: String, at: Vector2, flip: bool, of: int, 
 		def = _built[key]
 	var bolted: Array = def.get("with", []).duplicate()
 	if two_driven and def.has("transfer_case"):
-		bolted.append(def["transfer_case"])
+		var case: Dictionary = def["transfer_case"].duplicate()
+		if transfer_case != "":
+			case["part"] = transfer_case
+		bolted.append(case)
 	for behind: bool in [true, false]:  # the list is in drawing order: what sits behind a part comes before it
 		for extra: Dictionary in bolted:
 			if extra.get("behind", false) == behind:

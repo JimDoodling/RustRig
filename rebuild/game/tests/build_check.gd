@@ -172,6 +172,7 @@ func _the_shelf(buggy: RigModel) -> void:
 	_engine_upgrades(buggy)
 	_paint_and_rust(buggy)
 	_panels(buggy)
+	_bolt_ons_and_gearing(buggy)
 	var fitted := 0
 	for coilover in _catalog.ids("coilovers"):
 		var rig := _with(buggy, "coilover", coilover)
@@ -381,6 +382,58 @@ func _panels(buggy: RigModel) -> void:
 	for outline: PackedVector2Array in [again.panels[door]["points"], PackedVector2Array([Vector2(0.18, 0.74), Vector2(-1.43, 0.79), Vector2(-1.06, 0.02), Vector2(0.22, 0.02)])]:
 		plated.panels[plated.add_panel(outline)]["stock"] = "steel_3"
 	_fits_and_drives(plated, "skinned in 3 mm plate (%d kg more)" % roundi(RigWeights.new(plated, RigDriveline.new(plated)).mass - before.mass))
+
+
+# The bolt-on parts (weight where they are put), axle gear sets and transfer cases.
+func _bolt_ons_and_gearing(buggy: RigModel) -> void:
+	var grouped := PackedStringArray()
+	var drawn := true
+	for id in _catalog.placeable():
+		var def := _catalog.part(id)
+		if def.has("group"):
+			grouped.append(id)
+			drawn = drawn and ResourceLoader.exists(PartArt.ART + String(def["sprite"]["file"])) and def["mass"] > 0.0 and def["size"][0] > 0.0
+	_check(grouped.size() >= 17 and drawn, "the %d bolt-on parts each have a picture, a size and a weight" % grouped.size())
+	var before := RigWeights.new(buggy, RigDriveline.new(buggy))
+	var loaded := buggy.copy()
+	loaded.parts.append({ "part": "drum_200", "at": Vector2(-1.75, 1.0), "flip": false, "paint": "", "wear": 0.0 })
+	loaded.parts.append({ "part": "jerry_can", "at": Vector2(4.0, 3.0), "flip": false, "paint": "", "wear": 0.0 })
+	var check := RigCheck.new(loaded)
+	var held := check.held_copy()
+	var after := RigWeights.new(held, RigDriveline.new(held))
+	_check(check.parts[-2] == "" and check.parts[-1] != "" and absf(after.mass - before.mass - 185.0) < 0.001 and after.centre.x < before.centre.x - 0.05,
+			"a full drum on the tail is held, adds its 185 kg and moves the rig's balance back %d cm; a jerry can in mid air is not held" % roundi((before.centre.x - after.centre.x) * 100.0))
+	_fits_and_drives(held, "with the drum on the tail")
+
+	var gears := _catalog.ids("axle_gears")
+	_check(gears.size() >= 6 and buggy.gears_of(0) == "g456" and not buggy.to_data().has("transfer_case"), "the buggy as shipped has the standard 4.56 gears and its gearbox's own transfer case")
+	var weak := _with(buggy, "engine", "i6_49")
+	var tall := weak.copy()
+	var short := weak.copy()
+	for station in tall.stations:
+		station["final_drive"] = _catalog.entry("axle_gears", "g373")["ratio"]
+	for station in short.stations:
+		station["final_drive"] = _catalog.entry("axle_gears", "g538")["ratio"]
+	var tall_time := _up_the_hill(tall)
+	var short_time := _up_the_hill(short)
+	var standard_time := _up_the_hill(weak)
+	_check(short_time < standard_time - 1.0 and standard_time < tall_time - 1.0 and short.gears_of(1) == "g538",
+			"axle gears change how the truck six climbs at half throttle: %.1f s with 5.38, %.1f s with the standard 4.56, %s with 3.73" % [short_time, standard_time, "not at all" if tall_time >= 30.0 else "%.1f s" % tall_time])
+
+	var cases := buggy.transfer_cases()
+	var crawler := buggy.copy()
+	crawler.transfer_case = "tcase_40"
+	var again := RigModel.new(_catalog)
+	again.read(JSON.parse_string(JSON.stringify(crawler.to_data())))
+	var odd: Dictionary = crawler.to_data()
+	odd["transfer_case"] = "no_such_case"
+	var fallen := RigModel.new(_catalog)
+	fallen.read(odd)
+	_check(cases.size() == 3 and cases[0] == "tcase_272" and again.transfer_case == "tcase_40" and RigDriveline.new(again).transfer["id"] == "tcase_40"
+			and is_equal_approx(RigPhysics.spec(again)["driveline"]["transfer"]["low"], 4.0) and is_equal_approx(RigPhysics.spec(buggy)["driveline"]["transfer"]["low"], 2.72)
+			and absf(RigWeights.new(again, RigDriveline.new(again)).mass - before.mass - 7.0) < 0.001 and RigDriveline.new(fallen).transfer["id"] == "tcase_272",
+			"a crawler transfer case chosen for the rig is fitted in place of the gearbox's own (4.0 low range, 7 kg more), is saved with it, and one not on the shelf falls back to the standard case")
+	_fits_and_drives(again, "with the crawler transfer case")
 
 
 func _upgraded(rig: RigModel, upgrades: Array) -> RigModel:

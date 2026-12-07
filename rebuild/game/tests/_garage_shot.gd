@@ -5,6 +5,7 @@ extends SceneTree
 ##   [--tool=N]  the tool in hand for the first picture (0 frame, 1 wheels, 2 parts, 3 driveline, 4 panels)
 ##   [--panels [--panel-paint=hex] [--panel-wear=0..1] [--panel-stock=id] [--half]] [--baked=0] [--zoom=2]   panels cut onto the rig; the baked shading off; closer in
 ##   [--engine=id] [--upgrades=id,id] [--paint=hex [--all]] [--wear=0..1] [--rim-paint=hex] [--rim-wear=0..1] [--rust=0..1] [--tyre=id] [--rim=id] [--rear-tyre=id] [--coilover=id]   the starting rig with these swapped in
+##   [--load]   bolt-on parts put about the rig
 ##   [--carry=N] [--click]   pick the Nth part of the list with the real mouse and drag it onto the rig (or click, move, click)
 ##   [--drive] [--seconds=4] [--go=0.7]   then take it for a test drive and take a picture of that too
 
@@ -38,6 +39,11 @@ func _process(_delta: float) -> bool:
 				part["paint"] = _args["paint"]
 			if _args.has("wear"):
 				part["wear"] = float(_args["wear"])
+		if _args.has("load"):  # bolt-on parts about the rig
+			for put: Array in [["roof_rack", 0.42, 1.7], ["spotlight", 1.08, 1.57], ["winch", 2.33, 0.47], ["spare_wheel", -2.05, 1.03], ["jerry_can", -2.42, 0.52],
+					["rear_bar", -2.3, 0.2], ["aerial", -0.02, 2.05], ["toolbox", -1.0, 1.15], ["mud_flap", -2.3, -0.1]]:
+				built["parts"].append({ "part": put[0], "at": [put[1], put[2]] })
+			built["transfer_case"] = "tcase_40"
 		if _args.has("rust"):
 			built["rust"] = float(_args["rust"])
 		for station: Dictionary in built["stations"]:

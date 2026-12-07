@@ -106,8 +106,26 @@ func fill_panel(into: VBoxContainer) -> void:
 	elif driveline.shafts.size() == 1:
 		lines.append("One shaft straight from the gearbox: no transfer case, no low range.")
 	into.add_child(PanelKit.text(Label.new(), "\n".join(lines), 15, PanelKit.INK))
+	if driveline.has_transfer_case():
+		var cases := garage.model.transfer_cases()
+		var fitted: String = driveline.transfer["id"]
+		var case_names := PackedStringArray()
+		for id in cases:
+			var case := garage.model.catalog.part(id)
+			case_names.append("%s   %d kg" % [case["name"], roundi(case["mass"])])
+		into.add_child(PanelKit.line("Transfer case", 14, PanelKit.DIM))
+		into.add_child(PanelKit.chooser(case_names, cases.find(fitted), func(at: int) -> void: fit_transfer_case(cases[at])))
+		into.add_child(PanelKit.text(Label.new(), garage.model.catalog.part(fitted).get("about", ""), 13, PanelKit.DIM))
 	if selected >= 0:
 		into.add_child(PanelKit.button("Take the shaft to the %s wheels off (Delete)" % names[selected].to_lower(), delete))
+
+
+## Fit another transfer case in place of the one on the gearbox.
+func fit_transfer_case(id: String) -> void:
+	garage.remember()
+	garage.model.transfer_case = id
+	garage.changed()
+	garage.refresh_panel.call_deferred()
 
 
 func draw(marks: GarageMarks) -> void:

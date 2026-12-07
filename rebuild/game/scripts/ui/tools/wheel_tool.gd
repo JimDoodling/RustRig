@@ -151,6 +151,18 @@ func fill_panel(into: VBoxContainer) -> void:
 	_choice(into, "Coilovers", "coilovers", "coilover")
 	into.add_child(PanelKit.text(Label.new(), model.coilover_of(selected).get("about", ""), 13, PanelKit.DIM))
 
+	var gears := catalog_gears()
+	var gear_names := PackedStringArray()
+	for id in gears:
+		gear_names.append(model.catalog.entry("axle_gears", id)["name"])
+	var gear_row := PanelKit.row()
+	into.add_child(gear_row)
+	var gear_name := PanelKit.line("Axle gears", 15, PanelKit.INK)
+	gear_name.custom_minimum_size.x = 84.0
+	gear_row.add_child(gear_name)
+	gear_row.add_child(PanelKit.chooser(gear_names, gears.find(model.gears_of(selected)), func(at: int) -> void: fit_gears(gears[at])))
+	into.add_child(PanelKit.text(Label.new(), model.catalog.entry("axle_gears", model.gears_of(selected)).get("about", ""), 13, PanelKit.DIM))
+
 	var row := PanelKit.row()
 	into.add_child(row)
 	row.add_child(PanelKit.line("Ride", 15, PanelKit.INK))
@@ -250,6 +262,18 @@ func _choice(into: VBoxContainer, label: String, shelf: String, key: String) -> 
 		garage.model.stations[selected][key] = ids[at]
 		garage.changed()
 		garage.refresh_panel.call_deferred()))
+
+
+func catalog_gears() -> PackedStringArray:
+	return garage.model.catalog.ids("axle_gears")
+
+
+## Give the wheels picked out another ring and pinion.
+func fit_gears(id: String) -> void:
+	garage.remember()
+	garage.model.stations[selected]["final_drive"] = garage.model.catalog.entry("axle_gears", id)["ratio"]
+	garage.changed()
+	garage.refresh_panel.call_deferred()
 
 
 func _set_ride(value: float) -> void:

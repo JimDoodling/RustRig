@@ -1,5 +1,5 @@
 {
-	"about": "Everything a rig can be built from. Masses in kg, lengths in metres unless the name says otherwise. The first tyre, rim and coilover are what new wheels are hung on until others are chosen. A tyre's mass and inertia are the tyre alone; its rim's are worked out from the rim's kg_per_m2 (the weight of its metal for each square metre of disc and barrel) and the tyre's own rim size and width. A rim's paint is the colour it comes in ('' for bare metal). A tyre's or rim's 'look' is what rebuild/artmaker/make_wheel_art.py draws its pictures from (art/wheels); 'wheel_art' gives those pictures' sizes. New tyres' numbers are from general knowledge of such tyres, not from a maker's sheet. A part with 'like' is the part it names with what is written here laid over it (lists are replaced whole). The engines' power, torque and weight are the published figures of well-known engines of each kind under plain names, written from general knowledge; each has an automatic gearbox whose torque converter is sized to it, because the driveline models no clutch yet. An engine's 'kind' says what upgrades fit it and its 'intake' is where a blower sits on it. 'engine_upgrades' are parts fitted to an engine (scripts/data/engine_build.gd): 'fits' is what the engine's kind has to say, 'torque_x_at_revs' is what the upgrade multiplies full-throttle torque by against revs as a share of the engine's own redline, and 'part' is something it bolts on that can be seen. Their gains are rules of thumb from general knowledge of such parts, not a dyno sheet. A part's picture can be painted and rusted in the garage unless it says 'paints': false (rebuild/artmaker/make_part_finish.py makes the layer for that beside each picture). 'panel_stock' is the sheet a panel can be cut from in the garage's panel builder (kg for each square metre; 'bare' is its colour with no paint; one that does not rust wears back to bare metal; 'rivet_every_m' puts a row of rivets that far apart along its edges, and plate with none is welded on). 'stickers' are the stencils that can be painted on a panel: white shapes in art/stickers drawn by rebuild/artmaker/make_sticker_art.py, shown in whatever colour is picked. A part with 'one_per_rig' can only be fitted if nothing else on the rig says the same word there. A sprite's pivot is the pixel that sits on the part's own position (its centre of mass). A part's 'with' lists what comes bolted to it: where ('at', from the part's own position, as drawn facing the nose) and whether it faces the other way ('mirrored') or is drawn behind it ('behind'). A 'fitted_only' part is never placed by hand.",
+	"about": "Everything a rig can be built from. Masses in kg, lengths in metres unless the name says otherwise. The first tyre, rim and coilover are what new wheels are hung on until others are chosen. A tyre's mass and inertia are the tyre alone; its rim's are worked out from the rim's kg_per_m2 (the weight of its metal for each square metre of disc and barrel) and the tyre's own rim size and width. A rim's paint is the colour it comes in ('' for bare metal). A tyre's or rim's 'look' is what rebuild/artmaker/make_wheel_art.py draws its pictures from (art/wheels); 'wheel_art' gives those pictures' sizes. New tyres' numbers are from general knowledge of such tyres, not from a maker's sheet. A part with 'like' is the part it names with what is written here laid over it (lists are replaced whole). The engines' power, torque and weight are the published figures of well-known engines of each kind under plain names, written from general knowledge; each has an automatic gearbox whose torque converter is sized to it, because the driveline models no clutch yet. An engine's 'kind' says what upgrades fit it and its 'intake' is where a blower sits on it. 'engine_upgrades' are parts fitted to an engine (scripts/data/engine_build.gd): 'fits' is what the engine's kind has to say, 'torque_x_at_revs' is what the upgrade multiplies full-throttle torque by against revs as a share of the engine's own redline, and 'part' is something it bolts on that can be seen. Their gains are rules of thumb from general knowledge of such parts, not a dyno sheet. A part's picture can be painted and rusted in the garage unless it says 'paints': false (rebuild/artmaker/make_part_finish.py makes the layer for that beside each picture). 'panel_stock' is the sheet a panel can be cut from in the garage's panel builder (kg for each square metre; 'bare' is its colour with no paint; one that does not rust wears back to bare metal; 'rivet_every_m' puts a row of rivets that far apart along its edges, and plate with none is welded on). 'stickers' are the stencils that can be painted on a panel: white shapes in art/stickers drawn by rebuild/artmaker/make_sticker_art.py, shown in whatever colour is picked. 'axle_gears' are the ring and pinion sets an axle can be given in the garage (a station's final_drive). A transfer case other than the gearbox's own can be chosen for the rig (the rig file's 'transfer_case'). A part's 'group' is the heading it is listed under in the garage; the bolt-on parts under those headings add their weight where they are put and do nothing else yet (no fuel is used, no winch pulls, no light shines), and their weights are from general knowledge of such things. A part with 'one_per_rig' can only be fitted if nothing else on the rig says the same word there. A sprite's pivot is the pixel that sits on the part's own position (its centre of mass). A part's 'with' lists what comes bolted to it: where ('at', from the part's own position, as drawn facing the nose) and whether it faces the other way ('mirrored') or is drawn behind it ('behind'). A 'fitted_only' part is never placed by hand.",
 
 	"wheel_art": { "tyre_px": 512, "tyre_margin": 16, "rim_px": 256, "rim_margin": 8, "rim_lip_m": 0.018 },
 
@@ -192,6 +192,15 @@
 			"shaft_stiffness_nm_rad": 12000, "shaft_damping_nms_rad": 120,
 			"housing_radius": 0.19, "pinion_reach": 0.26
 		}
+	},
+
+	"axle_gears": {
+		"g373": { "name": "3.73 to 1", "about": "Tall: easy revs and the most top speed, the least pull. For small tyres and strong engines.", "ratio": 3.73 },
+		"g410": { "name": "4.10 to 1", "about": "A little taller than standard.", "ratio": 4.1 },
+		"g456": { "name": "4.56 to 1", "about": "Standard, and right for tyres near 37 inches.", "ratio": 4.56 },
+		"g488": { "name": "4.88 to 1", "about": "A little shorter: gets big tyres moving.", "ratio": 4.88 },
+		"g513": { "name": "5.13 to 1", "about": "Short: for tyres of 40 inches and over.", "ratio": 5.13 },
+		"g538": { "name": "5.38 to 1", "about": "The shortest: the most pull at the wheels and the least top speed. For the biggest tyres and small engines.", "ratio": 5.38 }
 	},
 
 	"panel_stock": {
@@ -640,10 +649,25 @@
 		},
 		"tcase_272": {
 			"name": "Part-time transfer case, 2.72 low range",
+			"about": "The standard case: low range near three to one.",
 			"fitted_only": true,
 			"mass": 45, "size": [0.42, 0.3],
 			"sprite": { "file": "transfer_case.png", "px_per_m": 440, "pivot": [96, 64] },
 			"transfer": { "high": 1.0, "low": 2.72, "shift_time_s": 0.5, "outputs": [[0.19, -0.09], [-0.19, -0.09]] }
+		},
+		"tcase_20": {
+			"like": "tcase_272",
+			"name": "Light chain-drive transfer case, 2.0 low range",
+			"about": "Lighter, with a mild low range: enough for sand and tracks, short of it on rock and steep climbs.",
+			"mass": 34,
+			"transfer": { "high": 1.0, "low": 2.0, "shift_time_s": 0.5, "outputs": [[0.19, -0.09], [-0.19, -0.09]] }
+		},
+		"tcase_40": {
+			"like": "tcase_272",
+			"name": "Crawler transfer case, 4.0 low range",
+			"about": "A deep low range for crawling: half as much again at the wheels as the standard case, at walking pace.",
+			"mass": 52,
+			"transfer": { "high": 1.0, "low": 4.0, "shift_time_s": 0.5, "outputs": [[0.19, -0.09], [-0.19, -0.09]] }
 		},
 		"cockpit": {
 			"name": "Seats, steering and pedals, with the driver",
@@ -678,6 +702,100 @@
 			"name": "Aluminium floor and skid plate",
 			"mass": 29, "size": [2.3, 0.01],
 			"plate": true
+		},
+		"jerry_can": {
+			"name": "20 litre jerry can, full", "group": "Fuel and water",
+			"mass": 19, "size": [0.24, 0.48],
+			"sprite": { "file": "jerry_can.png", "px_per_m": 267, "pivot": [32, 64] }
+		},
+		"long_range_tank": {
+			"name": "120 litre long-range tank, full", "group": "Fuel and water",
+			"mass": 111, "size": [0.9, 0.6],
+			"sprite": { "file": "long_range_tank.png", "px_per_m": 213, "pivot": [96, 64] }
+		},
+		"water_tank_100": {
+			"name": "100 litre water tank, full", "group": "Fuel and water",
+			"mass": 112, "size": [0.8, 0.6],
+			"sprite": { "file": "water_tank_100.png", "px_per_m": 320, "pivot": [128, 96] }
+		},
+		"drum_200": {
+			"name": "200 litre drum of diesel", "group": "Fuel and water",
+			"mass": 185, "size": [0.44, 0.88],
+			"sprite": { "file": "drum_200.png", "px_per_m": 145, "pivot": [32, 64] }
+		},
+		"winch": {
+			"name": "Electric winch with its rope", "group": "Recovery and tools",
+			"paints": false,
+			"mass": 45, "size": [0.56, 0.28],
+			"sprite": { "file": "winch.png", "px_per_m": 457, "pivot": [128, 64] }
+		},
+		"spare_wheel": {
+			"name": "Spare wheel on a carrier", "group": "Recovery and tools",
+			"paints": false,
+			"mass": 60, "size": [0.94, 0.47],
+			"sprite": { "file": "spare_wheel.png", "px_per_m": 136, "pivot": [64, 32] }
+		},
+		"toolbox": {
+			"name": "Toolbox with recovery gear", "group": "Recovery and tools",
+			"mass": 35, "size": [0.66, 0.44],
+			"sprite": { "file": "toolbox.png", "px_per_m": 291, "pivot": [96, 64] }
+		},
+		"crate": {
+			"name": "Crate of spares", "group": "Recovery and tools",
+			"paints": false,
+			"mass": 45, "size": [0.7, 0.35],
+			"sprite": { "file": "crate.png", "px_per_m": 183, "pivot": [64, 32] }
+		},
+		"battery_bank": {
+			"name": "Twin battery bank", "group": "Recovery and tools",
+			"mass": 48, "size": [0.6, 0.4],
+			"sprite": { "file": "battery_bank.png", "px_per_m": 320, "pivot": [96, 64] }
+		},
+		"rear_bar": {
+			"name": "Rear bar with a tow hitch", "group": "Bars, racks and lights",
+			"mass": 32, "size": [0.6, 0.3],
+			"sprite": { "file": "rear_bar.png", "px_per_m": 213, "pivot": [64, 32] }
+		},
+		"roof_rack": {
+			"name": "Roof rack with swags", "group": "Bars, racks and lights",
+			"paints": false,
+			"mass": 38, "size": [1.2, 0.4],
+			"sprite": { "file": "roof_rack.png", "px_per_m": 160, "pivot": [96, 32] }
+		},
+		"tarped_load": {
+			"name": "Tarped load", "group": "Bars, racks and lights",
+			"paints": false,
+			"mass": 160, "size": [1.4, 0.7],
+			"sprite": { "file": "tarped_load.png", "px_per_m": 274, "pivot": [192, 96] }
+		},
+		"light_bar": {
+			"name": "Bar of four spotlights", "group": "Bars, racks and lights",
+			"paints": false,
+			"mass": 9, "size": [1.0, 0.25],
+			"sprite": { "file": "light_bar.png", "px_per_m": 256, "pivot": [128, 32] }
+		},
+		"spotlight": {
+			"name": "Spotlight", "group": "Bars, racks and lights",
+			"paints": false,
+			"mass": 3, "size": [0.25, 0.25],
+			"sprite": { "file": "spotlight.png", "px_per_m": 256, "pivot": [32, 32] }
+		},
+		"aerial": {
+			"name": "Radio mast", "group": "Bars, racks and lights",
+			"paints": false,
+			"mass": 3, "size": [0.3, 1.2],
+			"sprite": { "file": "aerial.png", "px_per_m": 213, "pivot": [32, 128] }
+		},
+		"exhaust_stack": {
+			"name": "Exhaust stack with its muffler", "group": "Bars, racks and lights",
+			"mass": 14, "size": [0.25, 0.75],
+			"sprite": { "file": "exhaust_stack.png", "px_per_m": 256, "pivot": [32, 96] }
+		},
+		"mud_flap": {
+			"name": "Mud flap", "group": "Bars, racks and lights",
+			"paints": false,
+			"mass": 2, "size": [0.3, 0.3],
+			"sprite": { "file": "mud_flap.png", "px_per_m": 213, "pivot": [32, 32] }
 		}
 	}
 }
