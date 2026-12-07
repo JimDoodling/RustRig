@@ -771,8 +771,8 @@
 		"light_bar": {
 			"name": "Bar of four spotlights", "group": "Bars, racks and lights",
 			"paints": false,
-			"mass": 9, "size": [1.0, 0.25],
-			"sprite": { "file": "light_bar.png", "px_per_m": 256, "pivot": [128, 32] }
+			"mass": 9, "size": [0.44, 0.31],
+			"sprite": { "file": "light_bar.png", "px_per_m": 256, "pivot": [56, 40] }
 		},
 		"spotlight": {
 			"name": "Spotlight", "group": "Bars, racks and lights",
