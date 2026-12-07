@@ -60,9 +60,7 @@ func setup(soils: SoilTable, tuning_path: String) -> void:
 		button.pressed.connect(_pick.bind(soil, true))
 		picker.add_child(button)
 		_soil_buttons.append(button)
-	_follow_box.text = "Show whatever the rear wheels are on"
-	_follow_box.button_pressed = true
-	_follow_box.focus_mode = Control.FOCUS_NONE
+	PanelKit.tick_box(_follow_box, "Show whatever the rear wheels are on", true)
 	_follow_box.toggled.connect(func(on: bool) -> void: _follow = on)
 	column.add_child(_follow_box)
 

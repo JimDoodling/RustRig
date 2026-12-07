@@ -1,0 +1,72 @@
+class_name MapNames
+extends RefCounted
+## The names a map can show (its GPS layer): towns, mountains and landmarks, rivers and lakes, deserts and
+## other country, capes, islands and seas, and the lines of the rivers. Built by rebuild/mapmaker/names.py
+## into the names file beside the map. A name has a level: how far the map must be zoomed in before it
+## shows, where 1 is the whole map on a 1080p screen (WHOLE_MAP screen pixels to a map pixel).
+
+const GROUPS: Array[String] = ["Towns", "Mountains", "Rivers and lakes", "Country", "Coast and sea"]
+const GROUP_OF := { "capital": 0, "city": 0, "town": 0, "peak": 1, "range": 1, "landmark": 1, "river": 2, "lake": 2,
+		"desert": 3, "country": 3, "cape": 4, "island": 4, "sea": 4 }
+const WRIT_LARGE: Array[String] = ["desert", "country", "sea"]   # kinds whose names are spelt in capitals, as on a printed map
+const FIRST := { "capital": 0, "city": 1 }   # which names win a place when two that show together would overlap
+const WHOLE_MAP := 0.163
+
+# One entry for each name, the first to show first:
+var words := PackedStringArray()    # as written on the map
+var kind := PackedStringArray()
+var group := PackedByteArray()      # which of GROUPS it is in
+var at := PackedVector2Array()      # where, in map pixels
+var level := PackedFloat32Array()
+# and for each reach of a river:
+var rivers: Array[PackedVector2Array] = []   # its line, in map pixels
+var river_level := PackedFloat32Array()
+var river_box: Array[Rect2] = []
+var credit := ""
+
+
+## The names beside a map's own file (…/australia.json has …/australia_names.json). Empty if there are none.
+static func load_beside(map_path: String, map: MapData) -> MapNames:
+	var found := MapNames.new()
+	var listing: Variant = JsonFile.read(map_path.get_basename() + "_names.json")
+	if listing == null:
+		return found
+	if int(listing.get("format", 0)) != 1:
+		push_error("%s: this build reads names format 1" % map_path)
+		return found
+	found.credit = listing["credit"]
+	var kinds: Array = listing["kinds"]
+	var rows: Array = listing["names"]
+	# first to show first; of names that show together the capitals win a place, then cities, then the rest
+	for n in rows.size():
+		var its_kind: String = kinds[int(rows[n][1])]
+		rows[n].append(FIRST.get(its_kind, FIRST.size()))
+		rows[n].append(n)
+	rows.sort_custom(func(a: Array, b: Array) -> bool:
+		if a[4] != b[4]:
+			return a[4] < b[4]
+		if a[7] != b[7]:
+			return a[7] < b[7]
+		return a[8] < b[8])
+	for row: Array in rows:
+		var its_kind: String = kinds[int(row[1])]
+		var name: String = row[0]
+		if int(row[5]) > 0:
+			name += "  %d m" % int(row[5])
+		found.words.append(name.to_upper() if its_kind in WRIT_LARGE else name)
+		found.kind.append(its_kind)
+		found.group.append(GROUP_OF[its_kind])
+		found.at.append(map.pixel_of(row[2], row[3]))
+		found.level.append(row[4])
+	for reach: Array in listing["rivers"]:
+		var line := PackedVector2Array()
+		var numbers: Array = reach[1]
+		for n in range(0, numbers.size(), 2):
+			line.append(map.pixel_of(numbers[n], numbers[n + 1]))
+		var box := Rect2(line[0], Vector2.ZERO)
+		for point in line:
+			box = box.expand(point)
+		found.rivers.append(line)
+		found.river_level.append(reach[0])
+		found.river_box.append(box.grow(1.0))
+	return found

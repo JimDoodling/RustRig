@@ -27,6 +27,7 @@ func _init() -> void:
 	_the_land_beside_a_route()
 	_a_trip_saves_and_comes_back()
 	_a_place_is_found_again()
+	_the_names_on_the_map()
 	_the_drive_carries_on_past_the_end()
 	_the_buggy_drives_a_route()
 	print("route_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
@@ -344,6 +345,44 @@ func _a_place_is_found_again() -> void:
 	_check(MapData.distance_km(spot["lon"], spot["lat"], back["lon"], back["lat"]) < 0.001, "and on another route that runs through it")
 	_check(is_nan(other.x_of(ground.place_of(ground.x_at(300.0)))), "but not on a route that does not go there")
 	_check(is_nan(ground.x_of({ "track": "Proving ground", "x": 12.0 })), "a place on a test track is nowhere on the map")
+
+
+func _the_names_on_the_map() -> void:
+	var names := _map.names()
+	_check(names.words.size() > 2000 and names.rivers.size() > 200, "the map has its names (%d) and rivers (%d reaches)" % [names.words.size(), names.rivers.size()])
+	var in_order := true
+	var on_the_map := true
+	var first := 0
+	for n in names.words.size():
+		in_order = in_order and (n == 0 or names.level[n] >= names.level[n - 1])
+		on_the_map = on_the_map and Rect2(0.0, 0.0, _map.width, _map.height).has_point(names.at[n]) and names.group[n] >= 0 and names.group[n] < MapNames.GROUPS.size()
+		first += int(names.level[n] <= 1.0)
+	_check(in_order and on_the_map, "the first to show come first, and every one lies on the map")
+	_check(first >= 40 and first <= 110, "the whole map shows enough names to find your way, not a crowd (%d)" % first)
+	for known: Array in [["Sydney", 151.21, -33.87, 1.0], ["Alice Springs", 133.88, -23.70, 1.0], ["Birdsville", 139.35, -25.90, 4.0],
+			["Mount Kosciuszko  2228 m", 148.263, -36.456, 1.0], ["SIMPSON DESERT", 137.5, -25.0, 3.0], ["Lake Eyre North", 137.3, -28.4, 3.0]]:
+		var n := names.words.find(known[0])
+		var km := INF if n < 0 else MapData.distance_km(_map.lon_of(names.at[n].x), _map.lat_of(names.at[n].y), known[1], known[2])
+		_check(km < (150.0 if names.kind[maxi(n, 0)] in ["desert", "lake"] else 12.0) and names.level[n] <= known[3],
+				"%s is where it should be (%.0f km off) and shows by zoom %.0f" % [known[0], km, known[3]])
+	var off := 0   # a sharp little peak is lost in a map of 500 m squares, so a few may read low
+	var peaks := 0
+	for n in names.words.size():
+		if names.kind[n] == "peak":
+			peaks += 1
+			var said := float(names.words[n].get_slice("  ", 1))
+			off += int(absf(_map.height_at(_map.lon_of(names.at[n].x), _map.lat_of(names.at[n].y)) - said) > said * 0.2)
+	_check(peaks > 40 and off <= peaks / 6, "the %d peaks stand on high ground (%d of them more than a fifth off the map's own height)" % [peaks, off])
+	var mildura: Vector2 = _map.pixel_of(142.16, -34.19)
+	var nearest := INF
+	for line in names.rivers:
+		for point in line:
+			nearest = minf(nearest, point.distance_to(mildura))
+	_check(nearest < 12.0 and names.words.has("Murray River"), "the Murray runs past Mildura (%.0f map pixels off)" % nearest)
+	_check(MapData.gps(133.88, -23.698) == "23°41.9'S 133°52.8'E" and MapData.gps(-0.5, 10.9999, 0) == "11°00'N 0°30'W" and MapData.gps(133.88, -23.698, 2) == "23°41.88'S 133°52.80'E",
+			"a place is written as a GPS set shows it (%s)" % MapData.gps(133.88, -23.698))
+	_check(MapData.compass(133.88, -23.7, 133.88, -22.0) == "N" and MapData.compass(133.88, -23.7, 135.0, -24.7) == "SE" and MapData.compass(133.88, -23.7, 130.0, -23.6) == "W",
+			"and the way from one place to another as a point of the compass")
 
 
 func _ground(points: Array) -> RouteGround:

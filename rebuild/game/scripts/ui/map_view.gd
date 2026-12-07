@@ -1,7 +1,10 @@
 class_name MapView
 extends Control
 ## The map on screen. Drag to move it, roll the wheel to zoom, click to pick a place, right-click to take
-## the last pick back. It draws the route and the named places over the picture; it decides nothing.
+## the last pick back. Over the picture it draws the route, where the rig is with its coordinates, and the
+## GPS layer: the names of places (those groups of them that MapLayers has switched on, more of them the
+## closer the map is looked at), the lines of the rivers, and the lines of latitude and longitude. It
+## decides nothing.
 
 signal place_clicked(lon: float, lat: float)
 signal back_requested
@@ -17,7 +20,22 @@ const TICK_LENGTH := 9.0
 const DRAG_BEFORE_MOVING := 6.0   # pixels the mouse travels before a press is a drag and not a click
 const ZOOM_STEP := 1.25
 const CLOSEST := 6.0              # screen pixels per map pixel at the closest zoom
-const RANKS_BY_ZOOM := [[1.6, 3], [3.0, 4], [6.0, 6]]  # zoom (1 = whole map in view): smallest place rank named
+const WATER := Color(0.66, 0.85, 1.0)
+const RIVER := Color(0.42, 0.66, 0.9, 0.85)
+const HIGH := Color(1.0, 0.87, 0.64)
+const COUNTRY := Color(0.97, 0.93, 0.78)
+const SHORE := Color(0.88, 0.93, 0.98)
+const GRID := Color(1.0, 1.0, 1.0, 0.22)
+# How each kind of name is written: letter size, colour, and its mark (a dot of this many pixels across;
+# 0 none, the name then sits on the place itself; under 0 a peak's triangle or a landmark's diamond).
+const STYLE := { "capital": [18, INK, 5.0], "city": [16, INK, 4.0], "town": [14, INK, 3.0],
+		"peak": [13, HIGH, -1.0], "landmark": [13, HIGH, -2.0], "range": [14, HIGH, 0.0],
+		"river": [13, WATER, 0.0], "lake": [13, WATER, 0.0], "desert": [14, COUNTRY, 0.0], "country": [14, COUNTRY, 0.0],
+		"cape": [13, SHORE, 2.0], "island": [13, SHORE, 0.0], "sea": [14, WATER, 0.0] }
+const MOST_NAMES := 160           # written at once
+const RIVERS_EARLY := 1.0         # a river's line shows this much further out than its name
+const GRID_STEPS: Array[float] = [10.0, 5.0, 2.0, 1.0, 0.5, 0.25, 0.1]   # degrees between the lines of the grid
+const GRID_APART := 110.0         # screen pixels: the lines are never closer
 
 var _map: MapData
 var _picture: Texture2D
@@ -29,11 +47,22 @@ var _blocked_legs: Array[bool] = []
 var _rig := PackedFloat64Array()  # [lon, lat] of the rig, or empty
 var _pressed_at := Vector2()
 var _moving := false
+var _names: MapNames
+var _layers := MapLayers.shared()
+var _name_widths := PackedFloat32Array()  # how wide each name is written: worked out when first wanted
+var _written: Array[Rect2] = []           # where the names were written when last drawn
+var _shown := PackedInt32Array()          # which names those were, as places in MapNames' lists
+var _whole_names_only := false          # leave out a name that would run off the edge
 
 
 func setup(map: MapData) -> void:
 	_map = map
 	_picture = map.picture()
+	_names = map.names()
+	_name_widths.resize(_names.words.size())
+	_name_widths.fill(-1.0)
+	if not _layers.changed.is_connected(queue_redraw):
+		_layers.changed.connect(queue_redraw)
 	_centre = Vector2(map.width, map.height) * 0.5
 	clip_contents = true
 	resized.connect(_fit)
@@ -89,31 +118,119 @@ func _draw() -> void:
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), BEYOND)
 	draw_texture_rect(_picture, Rect2(_on_screen(Vector2.ZERO), Vector2(_map.width, _map.height) * _zoom), false)
-	_draw_places()
+	if _layers.grid:
+		_draw_grid()
+	if _layers.groups[MapNames.GROUP_OF["river"]]:
+		_draw_rivers()
 	if _route != null:
 		_draw_route()
+	_draw_names()
+	if not _rig.is_empty():
+		_draw_rig()
 	_draw_scale()
 
 
-func _draw_places() -> void:
-	var closeness := _zoom / _whole_map_zoom()
-	var smallest := 99
-	for row: Array in RANKS_BY_ZOOM:
-		if closeness < row[0]:
-			smallest = row[1]
-			break
+# The names, the first to show first; one that would lie over a name already written is left out.
+func _draw_names() -> void:
+	_written.clear()
+	_shown.clear()
+	_written.append_array(_kept_clear())
+	var kept := _written.size()
+	var closeness := maxf(_zoom / MapNames.WHOLE_MAP, 1.0)   # the first names always show
 	var view := Rect2(Vector2.ZERO, size).grow(40.0)
-	for place: Dictionary in _map.places:
-		if place["rank"] > smallest:
+	for n in _names.words.size():
+		if _names.level[n] > closeness or _written.size() - kept >= MOST_NAMES:
+			break
+		if not _layers.groups[_names.group[n]]:
 			continue
-		var at := _on_screen(_map.pixel_of(place["lon"], place["lat"]))
+		var at := _on_screen(_names.at[n])
 		if not view.has_point(at):
 			continue
-		draw_circle(at, 4.0, CASING)
-		draw_circle(at, 2.5, INK)
-		var text_at := at + Vector2(8.0, 5.0)
-		draw_string_outline(_font, text_at, place["name"], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, 5, CASING)
-		draw_string(_font, text_at, place["name"], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, INK)
+		var style: Array = STYLE[_names.kind[n]]
+		var letters: int = style[0]
+		var mark: float = style[2]
+		if _name_widths[n] < 0.0:
+			_name_widths[n] = _font.get_string_size(_names.words[n], HORIZONTAL_ALIGNMENT_LEFT, -1.0, letters).x
+		var wide := _name_widths[n]
+		var text_at := at + (Vector2(-wide * 0.5, letters * 0.35) if mark == 0.0 else Vector2(absf(mark) + 6.0, letters * 0.35))
+		var box := Rect2(text_at.x - 4.0, text_at.y - letters, wide + 8.0, letters + 6.0)
+		if mark != 0.0:
+			box = box.expand(at - Vector2(6.0, 0.0))
+		var clear := not _whole_names_only or Rect2(Vector2.ZERO, size).encloses(box)
+		for other in _written:
+			if other.intersects(box):
+				clear = false
+				break
+		if not clear:
+			continue
+		_written.append(box)
+		_shown.append(n)
+		if mark > 0.0:
+			draw_circle(at, mark + 1.5, CASING)
+			draw_circle(at, mark, style[1])
+		elif mark < 0.0:
+			var shape := PackedVector2Array([at + Vector2(0.0, -6.0), at + Vector2(5.5, 4.0), at + Vector2(-5.5, 4.0)]) if mark == -1.0 \
+					else PackedVector2Array([at + Vector2(0.0, -5.5), at + Vector2(5.5, 0.0), at + Vector2(0.0, 5.5), at + Vector2(-5.5, 0.0)])
+			draw_colored_polygon(shape, style[1])
+			shape.append(shape[0])
+			draw_polyline(shape, CASING, 1.5, true)
+		_write(text_at, _names.words[n], letters, style[1])
+
+
+func _write(at: Vector2, words: String, letters: int, colour: Color) -> void:
+	draw_string_outline(_font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, letters, 5, CASING)
+	draw_string(_font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, letters, colour)
+
+
+# The lines of the rivers, the big ones from furthest out. They are kept in map pixels and the whole
+# drawing is moved and stretched to fit, so nothing is worked out a point at a time.
+func _draw_rivers() -> void:
+	var closeness := maxf(_zoom / MapNames.WHOLE_MAP, 1.0) + RIVERS_EARLY
+	var view := Rect2(_map_pixel(Vector2.ZERO), size / _zoom)
+	draw_set_transform(size * 0.5 - _centre * _zoom, 0.0, Vector2(_zoom, _zoom))
+	for n in _names.rivers.size():
+		if _names.river_level[n] <= closeness and view.intersects(_names.river_box[n]):
+			draw_polyline(_names.rivers[n], RIVER, (2.4 if _names.river_level[n] < 3.0 else 1.6) / _zoom)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# Lines of latitude and longitude, as many as keep GRID_APART apart, each with its number at the edge.
+func _draw_grid() -> void:
+	var per_degree := _map.width / (_map.east - _map.west) * _zoom
+	var step := GRID_STEPS[0]
+	for finer in GRID_STEPS:
+		if finer * per_degree < GRID_APART:
+			break
+		step = finer
+	var corner := _map_pixel(Vector2.ZERO)
+	var far_corner := _map_pixel(size)
+	var west := maxf(_map.lon_of(corner.x), _map.west)
+	var east := minf(_map.lon_of(far_corner.x), _map.east)
+	var north := minf(_map.lat_of(corner.y), _map.north)
+	var south := maxf(_map.lat_of(far_corner.y), _map.south)
+	var top := _on_screen(_map.pixel_of(west, north))
+	var bottom := _on_screen(_map.pixel_of(east, south))
+	for n in range(ceili(west / step), floori(east / step) + 1):
+		var x := _on_screen(_map.pixel_of(n * step, north)).x
+		draw_line(Vector2(x, top.y), Vector2(x, bottom.y), GRID, 1.0)
+		_write(Vector2(x + 4.0, maxf(top.y, 0.0) + _grid_numbers_from().y), _degrees(n * step, step, "E", "W"), 12, INK)
+	for n in range(ceili(south / step), floori(north / step) + 1):
+		var y := _on_screen(_map.pixel_of(west, n * step)).y
+		draw_line(Vector2(top.x, y), Vector2(bottom.x, y), GRID, 1.0)
+		_write(Vector2(minf(bottom.x, size.x) - _grid_numbers_from().x, y - 4.0), _degrees(n * step, step, "N", "S"), 12, INK)
+
+
+# How far in from the right-hand edge and down from the top the grid's numbers are written.
+func _grid_numbers_from() -> Vector2:
+	return Vector2(64.0, 16.0)
+
+
+static func _degrees(degrees: float, step: float, above: String, below: String) -> String:
+	var side := below if degrees < 0.0 else above
+	var whole := floori(absf(degrees) + 1e-6)
+	if step >= 1.0:
+		return "%d°%s" % [whole, side]
+	return "%d°%02d'%s" % [whole, roundi((absf(degrees) - whole) * 60.0), side]
 
 
 func _draw_route() -> void:
@@ -130,10 +247,28 @@ func _draw_route() -> void:
 	for n in points.size():
 		draw_circle(points[n], 8.0 if n == 0 else 6.0, CASING)
 		draw_circle(points[n], 5.5 if n == 0 else 4.0, INK if n == 0 else ROUTE)
+
+
+# Where the rig is: a ring, and its coordinates beside it.
+func _draw_rig() -> void:
+	var at := _on_screen(_map.pixel_of(_rig[0], _rig[1]))
+	draw_circle(at, 12.0, CASING, false, 5.0, true)
+	draw_circle(at, 12.0, INK, false, 2.5, true)
+	_write(at + Vector2(18.0, -8.0), _rig_words(), 15, ROUTE)
+
+
+func _rig_words() -> String:
+	return "Rig  " + MapData.gps(_rig[0], _rig[1])
+
+
+# Parts of the map no name may be written over.
+func _kept_clear() -> Array[Rect2]:
+	var kept: Array[Rect2] = []
 	if not _rig.is_empty():
 		var at := _on_screen(_map.pixel_of(_rig[0], _rig[1]))
-		draw_circle(at, 12.0, CASING, false, 5.0, true)
-		draw_circle(at, 12.0, INK, false, 2.5, true)
+		var wide := _font.get_string_size(_rig_words(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15).x
+		kept.append(Rect2(at.x - 16.0, at.y - 24.0, wide + 38.0, 40.0))
+	return kept
 
 
 # Ticks along one leg on the side the drive looks out to: the left of the way it is going.

@@ -1,7 +1,8 @@
 class_name MiniMap
 extends MapView
 ## The map kept small on the drive's screen: north up, the route drawn on it, and the rig always in the
-## middle with an arrow for the way it is heading. Roll the wheel over it to see more land or less.
+## middle with an arrow for the way it is heading and its coordinates written along the bottom. Roll the
+## wheel over it to see more land or less.
 
 signal kept_changed  # how much land it shows was changed
 
@@ -22,6 +23,7 @@ var _marks: Array[Vector2] = []  # places to mark, as (longitude, latitude): the
 ## Show a route on the map. Call once, before follow().
 func setup_route(map: MapData, route: Route) -> void:
 	setup(map)
+	_whole_names_only = true
 	var open: Array[bool] = []
 	open.resize(route.legs())
 	show_route(route, open, PackedFloat64Array())
@@ -73,6 +75,7 @@ func _draw() -> void:
 	draw_colored_polygon(shape, INK)
 	shape.append(shape[0])
 	draw_polyline(shape, CASING, 2.0, true)
+	_write(Vector2(8.0, size.y - 9.0), _here(), 14, INK)   # where the rig is
 	draw_rect(Rect2(Vector2.ZERO, size), CASING, false, 2.0)
 
 
@@ -91,9 +94,26 @@ func _set_zoom() -> void:
 	_zoom = minf(size.x * km_per_map_pixel / _km_across, CLOSEST)
 
 
-# Bottom right, clear of the bar a FloatingPanel lays over the top.
+# Bottom right, clear of the bar a FloatingPanel lays over the top and of the rig's coordinates along the bottom.
 func _scale_ends_at() -> Vector2:
-	return Vector2(size.x - 26.0, size.y - 12.0)
+	return Vector2(size.x - 26.0, size.y - 34.0)
+
+
+func _grid_numbers_from() -> Vector2:
+	return Vector2(64.0, 44.0)
+
+
+# No name over the arrow, the rig's coordinates or the scale.
+func _kept_clear() -> Array[Rect2]:
+	var middle := size * 0.5
+	var ends := _scale_ends_at()
+	return [Rect2(middle - Vector2(ARROW, ARROW), Vector2(ARROW, ARROW) * 2.0),
+			Rect2(0.0, size.y - 26.0, _font.get_string_size(_here(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 14).x + 14.0, 26.0),
+			Rect2(ends.x - 130.0, ends.y - 22.0, 156.0, 30.0)]
+
+
+func _here() -> String:
+	return MapData.gps(_map.lon_of(_centre.x), _map.lat_of(_centre.y), 2)
 
 
 func _show_km(km: float) -> void:

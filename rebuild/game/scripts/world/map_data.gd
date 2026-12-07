@@ -23,6 +23,8 @@ var _land_height := 0
 var _step := 0.1
 var _offset := -10000.0
 var _picture_path := ""
+var _info_path := ""
+var _names: MapNames
 
 
 static func load_file(info_path: String) -> MapData:
@@ -34,6 +36,7 @@ static func load_file(info_path: String) -> MapData:
 		push_error("%s: this build reads map format 1" % info_path)
 		return map
 	var folder := info_path.get_base_dir()
+	map._info_path = info_path
 	map.west = info["west"]
 	map.east = info["east"]
 	map.north = info["north"]
@@ -60,6 +63,13 @@ func is_ready() -> bool:
 
 func picture() -> Texture2D:
 	return load(_picture_path)
+
+
+## The names that can be written on the map, read when first asked for.
+func names() -> MapNames:
+	if _names == null:
+		_names = MapNames.load_beside(_info_path, self)
+	return _names
 
 
 func contains(lon: float, lat: float) -> bool:
@@ -132,7 +142,28 @@ func nearest_place(lon: float, lat: float) -> Dictionary:
 		if km < best_km:
 			best_km = km
 			best = place
-	return { "name": best.get("name", ""), "km": best_km }
+	return { "name": best.get("name", ""), "km": best_km, "lon": best.get("lon", lon), "lat": best.get("lat", lat) }
+
+
+## A place as a GPS set shows it, in degrees and minutes: 23°41.9'S 133°52.8'E.
+static func gps(lon: float, lat: float, decimals: int = 1) -> String:
+	return "%s%s %s%s" % [_degrees_minutes(absf(lat), decimals), "S" if lat < 0.0 else "N", _degrees_minutes(absf(lon), decimals), "W" if lon < 0.0 else "E"]
+
+
+static func _degrees_minutes(degrees: float, decimals: int) -> String:
+	var minutes := snappedf((degrees - floorf(degrees)) * 60.0, pow(10.0, -decimals))
+	var whole := int(degrees)
+	if minutes >= 60.0:
+		whole += 1
+		minutes = 0.0
+	return "%d°%s'" % [whole, ("%0*.*f" % [decimals + 3, decimals, minutes]) if decimals > 0 else "%02d" % int(minutes)]
+
+
+## The way from one place to another, as a point of the compass: N, NE, E ...
+static func compass(lon0: float, lat0: float, lon1: float, lat1: float) -> String:
+	var east := (lon1 - lon0) * cos(deg_to_rad((lat0 + lat1) * 0.5))
+	var north := lat1 - lat0
+	return ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][posmod(roundi(atan2(east, north) / (PI / 4.0)), 8)]
 
 
 ## Distance over the ground between two places (great circle).

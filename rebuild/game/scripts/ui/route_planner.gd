@@ -1,7 +1,8 @@
 class_name RoutePlanner
 extends Control
 ## The map screen: lay a route by clicking the map, see how long it is, what it climbs and what it crosses,
-## and set off. It edits the trip's route and asks to drive; the map data and the survey do the working out.
+## choose which names the maps show, find the rig, and set off. It edits the trip's route and asks to
+## drive; the map data and the survey do the working out.
 
 signal drive_requested
 signal proving_ground_requested
@@ -34,6 +35,7 @@ var _distance := HSlider.new()
 var _distance_value := Label.new()
 var _heights := HSlider.new()
 var _heights_value := Label.new()
+var _find_rig: Button
 
 
 ## scale_path: where the two scale sliders are kept between runs.
@@ -70,6 +72,7 @@ func show_trip() -> void:
 	_profile.show_survey(survey, _rules, _colours, _trip.at_km if under_way else -1.0)
 	_drive.text = "Carry on" if under_way else "Drive"
 	_drive.disabled = route.legs() == 0 or blocked.has(true) or _trip.at_km >= route.length_km()
+	_find_rig.disabled = not under_way
 	_distance_value.text = "%d m" % roundi(_rules.game_m_per_real_km)
 	_heights_value.text = "x %.2f" % _rules.height_scale
 	if route.legs() == 0:
@@ -88,7 +91,9 @@ func show_trip() -> void:
 			shares.append("%s %d%%" % [_by_value[value]["name"], roundi(share * 100.0)])
 	lines.append("   ".join(shares))
 	if under_way:
-		lines.append("You are %s km in." % _whole(_trip.at_km))
+		var rig := route.place_at(_trip.at_km)
+		var near := _map.nearest_place(rig[0], rig[1])
+		lines.append("You are %s km in, at %s,\n%s." % [_whole(_trip.at_km), MapData.gps(rig[0], rig[1]), _from_place(rig[0], rig[1], near)])
 	_numbers.text = "\n".join(lines)
 	if blocked.has(true):
 		_notice.text = "The red part crosses the sea. Take it back, or go round."
@@ -122,9 +127,20 @@ func _point(lon: float, lat: float) -> void:
 	if not _map.contains(lon, lat):
 		_pointer.text = ""
 		return
-	var near := _map.nearest_place(lon, lat)
-	_pointer.text = "%.2f S  %.2f E    %d m    %s\n%d km from %s" % [-lat, lon, roundi(_map.height_at(lon, lat)),
-			_by_value[_map.surface_at(lon, lat)]["name"], roundi(near["km"]), near["name"]]
+	_pointer.text = "%s    %d m    %s\n%s" % [MapData.gps(lon, lat), roundi(_map.height_at(lon, lat)),
+			_by_value[_map.surface_at(lon, lat)]["name"], _from_place(lon, lat, _map.nearest_place(lon, lat))]
+
+
+# "35 km NE of Alice Springs"
+func _from_place(lon: float, lat: float, near: Dictionary) -> String:
+	if near["km"] < 1.0:
+		return "at %s" % near["name"]
+	return "%d km %s of %s" % [roundi(near["km"]), MapData.compass(near["lon"], near["lat"], lon, lat), near["name"]]
+
+
+func _look_at_rig() -> void:
+	var rig := _trip.route.place_at(_trip.at_km)
+	_view.look_at_place(rig[0], rig[1], 6.0)
 
 
 func _scale_changed(_value: float) -> void:
@@ -169,7 +185,18 @@ func _build() -> void:
 	column.add_child(places)
 	places.add_child(PanelKit.button("The garage: build your rig", func() -> void: garage_requested.emit()))
 	places.add_child(PanelKit.button("Proving ground", func() -> void: proving_ground_requested.emit()))
-	column.add_child(PanelKit.text(Label.new(), "Map data: " + "  ".join(_map.credits), 11, DIM))
+	_find_rig = PanelKit.button("Find the rig", _look_at_rig)
+	places.add_child(_find_rig)
+	column.add_child(HSeparator.new())
+	column.add_child(PanelKit.text(Label.new(), "Show on the maps", 15, INK))
+	var layers := MapLayers.shared()
+	var switches := HFlowContainer.new()
+	switches.add_theme_constant_override("h_separation", 12)
+	column.add_child(switches)
+	for group in MapNames.GROUPS.size():
+		switches.add_child(_switch(MapNames.GROUPS[group], layers.groups[group], layers.show_group.bind(group)))
+	switches.add_child(_switch("Latitude and longitude", layers.grid, layers.show_grid))
+	column.add_child(PanelKit.text(Label.new(), "Map data: " + "  ".join(_map.credits) + "  " + _map.names().credit, 11, DIM))
 
 	var strip := PanelContainer.new()
 	strip.add_theme_stylebox_override("panel", PANEL)
@@ -182,6 +209,14 @@ func _build() -> void:
 	add_child(strip)
 	_profile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	strip.add_child(_profile)
+
+
+# A tick box that tells `changed` whether it is ticked.
+func _switch(words: String, on: bool, changed: Callable) -> CheckBox:
+	var box := PanelKit.tick_box(CheckBox.new(), words, on)
+	box.add_theme_font_size_override("font_size", 14)
+	box.toggled.connect(func(now: bool) -> void: changed.call(now))
+	return box
 
 
 func _slider_row(title: String, slider: HSlider, value: Label, least: float, most: float, step: float, now: float) -> Control:

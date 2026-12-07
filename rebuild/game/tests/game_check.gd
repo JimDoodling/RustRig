@@ -7,6 +7,7 @@ const SAVE := "user://game_check_trip.json"
 const RIG_SAVE := "user://game_check_rig.json"
 const PANELS := "user://game_check_panels.json"
 const DUG := "user://game_check_diggings.json"
+const LAYERS := "user://game_check_map_layers.json"
 
 var _failed := 0
 var _main: Node
@@ -17,6 +18,8 @@ var _panel_was := Rect2()  # where the top map's panel stood before the mouse to
 
 
 func _initialize() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(LAYERS))
+	MapLayers.save_path = LAYERS  # before any map asks which names to show
 	_main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_main)
 
@@ -214,6 +217,14 @@ func _the_two_maps(driving: Driving) -> void:
 			var on_map: Vector2 = _main.map.pixel_of(place[0], place[1])
 			_check(driving.mini_map_panel.visible and driving.mini_map._centre.distance_to(on_map) < 0.05,
 					"the mini map keeps the rig in its middle (%.3f of a map pixel off)" % driving.mini_map._centre.distance_to(on_map))
+			var mini_map := driving.mini_map
+			var apart := true
+			for a in mini_map._written.size():
+				for b in a:
+					apart = apart and not mini_map._written[a].intersects(mini_map._written[b])
+			_check(mini_map._shown.size() >= 2 and apart, "it names the country round the rig, no name over another (%d names)" % mini_map._shown.size())
+			_check(mini_map._here().begins_with("22°") and mini_map._here().contains("S 13"), "and gives the rig's coordinates (%s)" % mini_map._here())
+			MapLayers.shared().show_group(MapNames.GROUPS.find("Towns"), false)
 			var heading := driving.mini_map._heading
 			_check(heading.y > 0.9 and absf(heading.x) < 0.3, "and its arrow points the way the route runs, north from Alice Springs")
 			var reading := roundi(x / strip._step)
@@ -225,6 +236,11 @@ func _the_two_maps(driving: Driving) -> void:
 			_panel_was = panel.get_rect()
 			_mouse_moves(panel.position + Vector2(40.0, 12.0), Vector2.ZERO, false)
 		342:
+			var towns := 0
+			for n in driving.mini_map._shown:
+				towns += int(_main.map.names().group[n] == MapNames.GROUPS.find("Towns"))
+			_check(towns == 0 and FileAccess.file_exists(LAYERS), "with Towns switched off no town is named, and the switch is kept")
+			MapLayers.shared().show_group(MapNames.GROUPS.find("Towns"), true)
 			_check(panel._bar.visible and panel._grip.visible, "and show when it is")
 			_mouse_button(MOUSE_BUTTON_LEFT, panel.position + Vector2(40.0, 12.0), true)
 		344:
