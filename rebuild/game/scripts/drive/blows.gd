@@ -3,61 +3,129 @@ extends RefCounted
 ## What the ground does to a rig's frame as it is driven. Each physics step it takes the blows the physics
 ## reports: a hard enough one bends the frame (RigBend says how), a lighter one, or a slide along the
 ## ground, scrapes it. The bent shape is handed back to the physics, and the same damage is done to every
-## copy of the rig it was given: the one on the drive and the one the player keeps.
+## copy of the rig it was given: the one on the drive and the one the player keeps. A bend can break what
+## the frame carries (RigHarm says what): that is told to the driver, and held broken in the physics.
 
 const SCRAPE_FLOOR := 3000.0         # N: a touch lighter than this leaves no mark
 const SCRAPE_PER_J := 1.0 / 3000.0   # m of bare steel for each joule a blow lands
 const SCRAPE_PRESS := 40000.0        # N: pressed this hard, a metre's slide leaves a metre of bare steel
 const SCRAPE_SHOWS := 0.03           # m of scrape before it shows
 const SCRAPE_CELL := 0.1             # m: scrapes this near each other add up to one
+const BLOW_CELL := 0.25              # m: hard hits this near each other, a step or two apart, are one blow still landing
+const BLOW_LASTS := 3                # physics steps
 
 var bends := 0     # how many times the frame has given since the drive began
 var hardest := 0.0 # N, the hardest blow so far
+var news := PackedStringArray()   # what is broken that the driver has not been told yet, a plain line each (see tell)
 
 var _sim: RigSim
 var _rigs: Array[RigModel]
+var _built: Array[RigModel] = []   # each rig as it was built, to measure its bends from
 var _bends_at := 0.0   # N: no blow lighter than this bends anything on the rig
 var _scraped := {}     # m of scrape gathering at each spot (by SCRAPE_CELL) that does not show yet
+var _told := {}        # the lines the driver has been given
+var _landing := {}     # blows still landing, by BLOW_CELL: [the step last felt, J brought and not yet spent, whether the steel has given]
+var _step := 0
 
 
 ## rigs: the rig the physics is driving first, then any other copy of it that should take the same damage.
 func _init(sim: RigSim, rigs: Array[RigModel]) -> void:
 	_sim = sim
 	_rigs = rigs
-	_bends_at = RigBend.weakest(rigs[0])
+	for rig in rigs:
+		_built.append(rig.as_built())
+	# a frame that has already folded somewhere gives to less than one fresh from the workshop
+	_bends_at = RigBend.weakest(_built[0]) * RigBend.FLATTENED
 	sim.set_hit_floor(SCRAPE_FLOOR)
 	sim.take_hits()
+	_note_broken()   # a rig that sets off with something broken says so
 
 
 ## Call after every physics step. 0: nothing happened; 1: the rig was scraped; 2: its frame bent.
 func take() -> int:
 	var hits := _sim.take_hits()
+	_step += 1
+	if _landing.size() > 32:
+		_landing.clear()
 	var done := 0
 	for k in range(0, hits.size(), 8):
-		var at := Vector2(hits[k + 1], hits[k + 2])
-		var force := hits[k + 5]
-		var work := hits[k + 6]
-		hardest = maxf(hardest, force)
-		var op := {}
-		if force >= _bends_at:
-			op = RigBend.blow(_rigs[0], at, Vector2(hits[k + 3], hits[k + 4]), force, work)
-		if op.is_empty():
-			var cell := Vector2i((at / SCRAPE_CELL).round())
-			var gathered: float = _scraped.get(cell, 0.0) + work * SCRAPE_PER_J + hits[k + 7] * force / SCRAPE_PRESS
-			if gathered < SCRAPE_SHOWS:
-				_scraped[cell] = gathered
-				continue
-			_scraped.erase(cell)
-			op = RigBend.scrape(_rigs[0], at, gathered)
-			if op.is_empty():
-				continue
-			done = maxi(done, 1)
-		else:
-			done = 2
-			bends += 1
-		for rig in _rigs:
-			RigBend.apply(rig, op)
+		done = maxi(done, _land(Vector2(hits[k + 1], hits[k + 2]), Vector2(hits[k + 3], hits[k + 4]), hits[k + 5], hits[k + 6], hits[k + 7]))
 	if done == 2:
-		var shape := RigPhysics.shape(_rigs[0])
-		_sim.reshape_rig(shape[0], shape[1])
+		_bent()
 	return done
+
+
+## Land one blow on the frame, as the physics would report it: where (rig metres), the way it pushes (unit
+## length), N at its hardest, J of work, m of slide. Returns what take() would.
+func land(at: Vector2, push: Vector2, force: float, work: float, slide := 0.0) -> int:
+	_step += 1
+	var done := _land(at, push, force, work, slide)
+	if done == 2:
+		_bent()
+	return done
+
+
+func _land(at: Vector2, push: Vector2, force: float, work: float, slide: float) -> int:
+	hardest = maxf(hardest, force)
+	var op := {}
+	if force >= _bends_at:
+		# a blow takes a few steps to land: what its earlier steps brought and did not spend is still behind it
+		var spot := Vector2i((at / BLOW_CELL).round())
+		var landing: Array = _landing.get(spot, [0, 0.0, false])
+		if _step - landing[0] > BLOW_LASTS:
+			landing = [0, 0.0, false]
+		op = RigBend.blow(_rigs[0], at, push, force, work + landing[1], landing[2])
+		_landing[spot] = [_step, work + landing[1], false] if op.is_empty() else [_step, 0.0, true]
+	if op.is_empty():
+		var cell := Vector2i((at / SCRAPE_CELL).round())
+		var gathered: float = _scraped.get(cell, 0.0) + work * SCRAPE_PER_J + slide * force / SCRAPE_PRESS
+		if gathered < SCRAPE_SHOWS:
+			_scraped[cell] = gathered
+			return 0
+		_scraped.erase(cell)
+		op = RigBend.scrape(_rigs[0], at, gathered)
+		if op.is_empty():
+			return 0
+	for rig in _rigs:
+		RigBend.apply(rig, op)
+	if op["what"] != "bend":
+		return 1
+	bends += 1
+	return 2
+
+
+# The frame has bent: see what that has broken, and give the physics the new shape.
+func _bent() -> void:
+	var broke := false
+	for i in _rigs.size():
+		broke = RigHarm.take_stock(_rigs[i], _built[i]) or broke
+	if broke:
+		_note_broken()
+	var shape := RigPhysics.shape(_rigs[0])
+	_sim.reshape_rig(shape[0], shape[1])
+
+
+## Call before every physics step: what is broken stays broken, whatever the driver asks of it. A dead
+## engine gets no spark, and a shaft that is out of line turns no axle.
+func hold() -> void:
+	if _told.is_empty():
+		return
+	if not RigHarm.engine_runs(_rigs[0]):
+		_sim.set_ignition(false)
+	for i in _rigs[0].stations.size():
+		if _rigs[0].stations[i]["shaft_out"]:
+			_sim.set_axle_driven(i, false)
+
+
+## What has broken since this was last asked, in plain words for the driver ("" if nothing has).
+func tell() -> String:
+	var said := ".  ".join(news)
+	news.clear()
+	return said
+
+
+func _note_broken() -> void:
+	for line in RigHarm.words(_rigs[0]):
+		if not _told.has(line):
+			_told[line] = true
+			news.append(line)

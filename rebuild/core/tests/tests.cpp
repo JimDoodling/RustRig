@@ -297,6 +297,28 @@ static void test_no_drive_no_motion() {
 	CHECK(s.rig.driveline.engine.speed > 500.0, "engine should be on its limiter, at %.0f rad/s", s.rig.driveline.engine.speed);
 }
 
+static void test_a_shaft_out_of_line_turns_nothing() {
+	// the rear shaft out: in two wheel drive nothing drives; in four, the front axle alone pulls it away
+	for (int four = 0; four < 2; four++) {
+		Sim s;
+		make_world(s, 2);
+		s.place_rig(fixtures::buggy(), 5.0);
+		s.rig.driveline.connect(0, false);
+		s.rig.controls.drive.selector = Selector::First;
+		s.rig.controls.drive.four_wheel_drive = four == 1;
+		s.rig.controls.drive.throttle = 0.6;
+		s.step_fixed(120 * 4);
+		NOTE("rear shaft out, %s wheel drive: went %.2f m, rear torque %.0f N m, front %.0f N m", four ? "four" : "two", chassis_x(s) - 5.0, s.rig.stations()[0].drive_torque, s.rig.stations()[1].drive_torque);
+		CHECK(s.rig.stations()[0].drive_torque == 0.0, "the rear wheels are still driven: %.0f N m", s.rig.stations()[0].drive_torque);
+		if (four) CHECK(chassis_x(s) > 8.0, "the front axle alone moved it only %.2f m", chassis_x(s) - 5.0);
+		else CHECK(std::fabs(chassis_x(s) - 5.0) < 0.05, "moved %.3f m with no shaft turning", chassis_x(s) - 5.0);
+		s.rig.driveline.connect(0, true);
+		s.rig.controls.drive.four_wheel_drive = false;
+		s.step_fixed(120 * 3);
+		CHECK(s.rig.forward_speed() > 1.0, "put back, the rear shaft does not drive: %.2f m/s", s.rig.forward_speed());
+	}
+}
+
 static void test_climbs_30_degrees_of_rock() {
 	Sim s;
 	make_world(s, 0, std::tan(30.0 * M_PI / 180.0), -4, 20);
@@ -534,6 +556,7 @@ int main(int argc, char **argv) {
 		{ "rig settles and carries its weight", test_rig_settles_and_carries_its_weight },
 		{ "rig holds on a slope with the brakes on", test_rig_holds_on_a_slope_with_the_handbrake },
 		{ "no drive, no motion", test_no_drive_no_motion },
+		{ "a shaft out of line turns nothing, and the other axle still drives", test_a_shaft_out_of_line_turns_nothing },
 		{ "climbs 30 degrees of rock, not 40", test_climbs_30_degrees_of_rock },
 		{ "flat out on hardpack", test_flat_out_on_hardpack },
 		{ "wheelspin digs in sand, a light foot drives away", test_wheelspin_digs_in_sand },
