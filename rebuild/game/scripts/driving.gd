@@ -4,16 +4,21 @@ extends Node
 ## world and each frame passes the physics' results to the things that show them. No game rules live here.
 
 signal map_requested
+signal rig_marked   # the rig was bent or scraped: it wants saving
 
 const PROGRESS_EVERY := 0.25  # seconds between updates of the line at the top
 const LAND_TUNING := "land_tuning.json"  # kept beside the soil tuning file
 const DOOR_SPEED := 0.5       # m/s: the rig must be going slower than this to get out
 const DOOR_REACH := 2.0       # metres from the seat within which the person can get in
 const FOOT_VIEW := 7.0        # metres of world top to bottom when the person steps out
+const REDRAW_AFTER := 0.06    # seconds from a mark to the rig being drawn again (blows come in bursts)
 
 var sim := RigSim.new()
 var soils: SoilTable
 var rig: RigModel  # what was held on the rig that came out of the garage
+var blows: Blows       # what the ground does to the frame
+var _spec_stale := false
+var _redraw_in := -1.0
 var ground: GroundSource
 var stream: GroundStream
 var space := ViewSpace.new()
@@ -74,6 +79,7 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	stream = GroundStream.new(sim, ground)
 	stream.load_all_around(x)
 	sim.place_rig(_spec, x)
+	blows = Blows.new(sim, [rig, built])  # what marks the rig on the drive marks the player's own rig too
 
 	space.follow(x, ground.height(x))
 	ground_view.setup(sim, space, stream, soils)
@@ -203,6 +209,10 @@ func _physics_process(delta: float) -> void:
 	else:
 		driver.drive(sim, sim.rig_readings()["speed"], delta)
 	sim.step(delta)
+	var marked := blows.take()
+	if marked > 0 and _redraw_in < 0.0:
+		_redraw_in = REDRAW_AFTER
+	_spec_stale = _spec_stale or marked == 2
 	front.diggings.settle()
 	stream.update(_focus().x, 1, position_x())
 
@@ -218,6 +228,13 @@ func _focus() -> Vector2:
 func _process(delta: float) -> void:
 	if ground == null:
 		return
+	if _redraw_in >= 0.0:
+		_redraw_in -= delta
+		if _redraw_in < 0.0:
+			rig_view.setup(rig, space)
+			rig_view.seat_driver(not on_foot.out)
+			_seat = rig.seat()
+			rig_marked.emit()
 	var bodies := sim.rig_bodies()
 	var readings := sim.rig_readings()
 	var focus := _focus()
@@ -322,7 +339,11 @@ func relay_ground() -> void:
 ## Stand the rig upright on the ground at x, stopped. Used for "get me unstuck" and by tests.
 func place_rig_at(x: float) -> void:
 	stream.load_all_around(x)
+	if _spec_stale:
+		_spec_stale = false
+		_spec = RigPhysics.spec(rig)
 	sim.place_rig(_spec, x)
+	sim.take_hits()
 	driver.reversing = false
 	camera.snap()
 	if on_foot.out:

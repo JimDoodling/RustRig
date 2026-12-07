@@ -65,8 +65,22 @@ func setup(rig: RigModel, rig_file: String, starting_rig: String, rigs_folder: S
 ## Call when the garage comes on screen.
 func open() -> void:
 	_notice.text = ""
+	_put_right()
 	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
 	changed(false)
+
+
+## Call when a test drive ends and the rig rolls back in.
+func back_from_a_drive() -> void:
+	_put_right()
+	changed(false)
+
+
+# A rig that comes in bent or scraped is straightened and touched up before anything else is done to it.
+func _put_right() -> void:
+	if model.put_right():
+		_notice.text = "The workshop has straightened the frame and touched up the scrapes."
+		_save_in = 0.0
 
 
 ## Pick up one of the tools, by its place in the row.

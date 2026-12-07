@@ -430,6 +430,76 @@ static void test_driving_into_a_bog() {
 	CHECK(hardest_stop < 4.0 * 9.81, "stopped at %.1f g", hardest_stop / 9.81);
 }
 
+// A bare frame (no wheels to take the blow) dropped flat onto rock: the ground's blows are reported, and
+// the work they took out of it is the energy it fell with.
+static void test_a_dropped_frame_reports_the_blow() {
+	Sim s;
+	make_world(s, 0);
+	RigSpec frame = fixtures::buggy();
+	frame.stations.clear();
+	frame.driveline.axles.clear();
+	s.place_rig(frame, 5.0);
+	s.step_fixed(120 * 2);
+	s.take_hits();
+	const double rest_y = chassis_y(s), drop = 1.0;
+	b2Pos up = b2Body_GetPosition(s.rig.chassis());
+	up.y += drop;
+	b2Body_SetTransform(s.rig.chassis(), up, b2Body_GetRotation(s.rig.chassis()));
+	b2Body_SetLinearVelocity(s.rig.chassis(), { 0.0f, 0.0f });
+	double work = 0.0, hardest = 0.0;
+	int blows = 0;
+	bool all_up = true, all_on_the_bottom_rail = true;
+	for (int k = 0; k < 120 * 2; k++) {
+		s.step_fixed(1);
+		for (const Hit &h : s.take_hits()) {
+			work += h.work;
+			hardest = std::max(hardest, h.force);
+			blows++;
+			all_up = all_up && h.push.y > 0.9;
+			all_on_the_bottom_rail = all_on_the_bottom_rail && h.tube != 1 && h.at.y < 0.05;
+		}
+	}
+	const double energy = s.rig.mass() * 9.81 * drop, weight = s.rig.mass() * 9.81;
+	NOTE("dropped %.1f m: %d blows, %.0f J of work for %.0f J of fall, hardest %.0f kN (it weighs %.1f kN), came to rest %.3f m from where it lay",
+			drop, blows, work, energy, hardest / 1000.0, weight / 1000.0, chassis_y(s) - rest_y);
+	CHECK(blows > 0 && all_up && all_on_the_bottom_rail, "the blows should come up through the bottom rail (%d blows)", blows);
+	CHECK(work > 0.6 * energy && work < 1.3 * energy, "the blows took %.0f J out of a fall of %.0f J", work, energy);
+	CHECK(hardest > 5.0 * weight, "a metre's fall onto rock is far harder than its weight: %.0f N", hardest);
+	s.hit_floor = 1e9;
+	s.step_fixed(60);
+	CHECK(s.take_hits().empty(), "lying still it is under the floor and reports nothing");
+}
+
+// The frame is bent while the rig stands: the tubes meet the ground in their new places, and an arm
+// follows its pivot to where the bend took it.
+static void test_a_bent_frame_keeps_its_wheels_and_meets_the_ground() {
+	Sim s;
+	make_world(s, 0);
+	s.place_rig(fixtures::buggy(), 5.0);
+	s.rig.controls.handbrake = true;
+	s.step_fixed(120 * 3);
+	const double y0 = chassis_y(s), front0 = s.rig.stations()[1].shock_length;
+	RigSpec bent = s.rig.spec();
+	bent.tubes.push_back({ { 0.0, 0.0 }, { 0.0, -1.1 }, 0.022, 6.0 }); // a leg hanging under the middle, longer than the wheels reach
+	std::vector<Vec2> pivots, tops;
+	for (const StationSpec &st : bent.stations) {
+		pivots.push_back(st.arm_pivot);
+		tops.push_back(st.shock_top);
+	}
+	pivots[1].y -= 0.06; // the front arm's pivot is knocked down
+	s.rig.reshape(bent.tubes, pivots, tops);
+	s.step_fixed(120 * 4);
+	const b2Pos arm = b2Body_GetPosition(s.rig.stations()[1].arm);
+	const b2Pos pivot = b2Body_GetWorldPoint(s.rig.chassis(), { float(pivots[1].x), float(pivots[1].y) });
+	const b2Vec2 v = b2Body_GetLinearVelocity(s.rig.chassis());
+	NOTE("with a leg under it the frame stands %.3f m higher; the front arm is %.4f m from its new pivot; front coilover %.3f -> %.3f m",
+			chassis_y(s) - y0, std::hypot(arm.x - pivot.x, arm.y - pivot.y), front0, s.rig.stations()[1].shock_length);
+	CHECK(chassis_y(s) - y0 > 0.1, "the new tube should hold the frame up: it rose %.3f m", chassis_y(s) - y0);
+	CHECK(std::hypot(arm.x - pivot.x, arm.y - pivot.y) < 0.002, "the arm is %.4f m off its pivot", std::hypot(arm.x - pivot.x, arm.y - pivot.y));
+	CHECK(std::hypot(v.x, v.y) < 0.02, "still moving at %.3f m/s", std::hypot(v.x, v.y));
+	CHECK(s.rig.tube_of(s.rig.bars()[4].shape) == 4 && s.rig.bars().size() == 7, "five tubes and two arms, tubes first");
+}
+
 static void test_same_inputs_same_result() {
 	double xs[2], ys[2];
 	for (int run = 0; run < 2; run++) {
@@ -468,6 +538,8 @@ int main(int argc, char **argv) {
 		{ "flat out on hardpack", test_flat_out_on_hardpack },
 		{ "wheelspin digs in sand, a light foot drives away", test_wheelspin_digs_in_sand },
 		{ "driving into a bog: slowed by the mud, not stopped by a wall", test_driving_into_a_bog },
+		{ "a dropped frame reports the blow it takes", test_a_dropped_frame_reports_the_blow },
+		{ "a bent frame keeps its wheels and meets the ground", test_a_bent_frame_keeps_its_wheels_and_meets_the_ground },
 		{ "same inputs, same result", test_same_inputs_same_result },
 	};
 	const char *filter = nullptr;

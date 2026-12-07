@@ -4,6 +4,7 @@ extends SceneTree
 ## xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-driver opengl3 --path rebuild/game -s tests/_shot.gd -- --out=/tmp/shot.png
 ##   [--route=lon,lat,lon,lat,...] [--drive] [--km=120] [--look=lon,lat,zoom] [--grid]      the map, or a drive along a route from km
 ##   [--at=120] [--go=0.6] [--seconds=3] [--view=10] [--low] [--numbers] [--tuning] [--nohelp] [--shape=bumps,spacing,humps] [--mouse=x,y] [--hour=17.5] [--hold]      the drive
+##   [--rig=file.json]        the rig to drive (as built or as bent), in place of the starting buggy
 ##   [--foot=3] [--walk]      the driver gets out and stands this many metres along from the seat; --walk: still walking
 ##   [--work=1.5]             with --foot: the person breaks the ground a step ahead for this many seconds
 ##   [--dig] [--down=3]       with --foot: diggings round the person (a pit, a shaft with a tunnel, a heap); --down: stand them this deep in the shaft
@@ -27,6 +28,8 @@ func _process(_delta: float) -> bool:
 	_frames += 1
 	if _frames == 2:
 		_main.save_path = "user://probe_trip.json"  # a probe leaves the player's trip alone
+		_main.garage.save_path = "user://probe_rig.json"   # and their rig
+		_main.rig.read(JsonFile.read(_args.get("rig", _main.STARTING_RIG)))   # --rig=file: drive that rig; else the buggy
 		_main.trip.route.clear()
 		_main.trip.at_km = 0.0
 		if _args.has("route"):

@@ -5,8 +5,10 @@ class_name RigPhysics
 
 
 static func spec(model: RigModel) -> Dictionary:
-	var driveline := RigDriveline.new(model)
-	var weights := RigWeights.new(model, driveline)
+	# a bent rig still has the springs and the weights it was built with: only its shape is as it now lies
+	var built := model if model.straight.is_empty() else model.as_built()
+	var driveline := RigDriveline.new(built)
+	var weights := RigWeights.new(built, driveline)
 	var out := { "drag_area": model.drag_area, "frame_width": model.width, "tubes": [], "masses": weights.lumps, "stations": [] }
 	var radius := model.tube_radius()
 	var kg_per_m := model.tube_kg_per_m() * RigWeights.STEEL_SIDES
@@ -14,9 +16,22 @@ static func spec(model: RigModel) -> Dictionary:
 		var ends := model.tube_ends(i)
 		out["tubes"].append({ "a": ends[0], "b": ends[1], "radius": radius, "kg_per_m": kg_per_m })
 	for i in model.stations.size():
-		out["stations"].append(_station(model, i, weights))
-	out["driveline"] = _driveline(model, driveline)
+		out["stations"].append(_station(model, built, i, weights))
+	out["driveline"] = _driveline(built, driveline)
 	return out
+
+
+## The shape of a rig's frame alone, as RigSim.reshape_rig takes it: [its tubes' ends, each station's arm
+## pivot and coilover top].
+static func shape(model: RigModel) -> Array[PackedFloat64Array]:
+	var tubes := PackedFloat64Array()
+	for i in model.tubes.size():
+		var ends := model.tube_ends(i)
+		tubes.append_array([ends[0].x, ends[0].y, ends[1].x, ends[1].y])
+	var mounts := PackedFloat64Array()
+	for station in model.stations:
+		mounts.append_array([station["arm_pivot"].x, station["arm_pivot"].y, station["shock_top"].x, station["shock_top"].y])
+	return [tubes, mounts]
 
 
 ## The same list RigSim.rig_bodies() gives, for the rig standing as drawn with its frame at (0, 0).
@@ -29,7 +44,8 @@ static func design_pose(model: RigModel) -> PackedFloat64Array:
 	return out
 
 
-static func _station(model: RigModel, index: int, weights: RigWeights) -> Dictionary:
+# built: the same rig before anything bent it, which is what its springs were fitted to.
+static func _station(model: RigModel, built: RigModel, index: int, weights: RigWeights) -> Dictionary:
 	var station := model.stations[index]
 	var tyre := model.tyre_of(index)
 	var axle := model.axle_of(index)
@@ -56,7 +72,7 @@ static func _station(model: RigModel, index: int, weights: RigWeights) -> Dictio
 			"mass": model.wheel_mass(index),
 			"inertia": model.wheel_inertia(index),
 		},
-		"coilover": SpringFit.coilover(model, index, weights),
+		"coilover": SpringFit.coilover(built, index, weights),
 	}
 
 

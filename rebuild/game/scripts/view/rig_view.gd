@@ -54,6 +54,10 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 	near.setup(model, model.paint)
 	_frame.add_child(near)
 	_add_panels(model, false)
+	if not model.scars.is_empty():
+		var scars := ScarArt.new()
+		scars.setup(model)
+		_frame.add_child(scars)
 
 	for i in model.stations.size():
 		var station := model.stations[i]

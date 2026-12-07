@@ -14,6 +14,9 @@ const RIDE_HZ := 1.1          # how a newly fitted axle is sprung: bounces a sec
 const DRIVER := "driver"      # the part that is the person in the seat
 const RIM_WIDTH_SHARE := 0.72 # a rim's barrel is this much of its tyre's width
 const RIM_GYRATION := 0.82    # a rim's weight sits this far out, as a share of its radius
+const MOST_SCARS := 60        # the smallest is rubbed out to make room for one more
+const SCARS_MERGE := 0.07     # m: a scrape this near another is the same scrape, grown
+const BIGGEST_SCAR := 0.3     # m across
 
 var catalog: PartsCatalog
 var panels: Array[Dictionary] = []   # sheet cut to an outline: { stock, points, paint, wear, behind, stickers }
@@ -32,6 +35,11 @@ var parts: Array[Dictionary] = []         # { part: id, at: Vector2, flip: bool 
 ## shock_on_arm, ride_hz (how many times a second the rig bounces on these springs), shaft (null: not
 ## driven; or the bends of the prop shaft that drives it, a PackedVector2Array).
 var stations: Array[Dictionary] = []
+## The rig's shape as it was built (see _shape), kept from its first bend until it is put right. Empty on
+## a rig that has never been bent.
+var straight := {}
+## Scrapes and dents: { at (rig metres), along (radians: the way the scratches run), size (metres across) }.
+var scars: Array[Dictionary] = []
 var _next_node := 1
 
 
@@ -140,6 +148,15 @@ func read(data: Dictionary) -> void:
 				panel["stickers"].append({ "art": stuck["art"], "at": JsonFile.vec(stuck["at"]), "size": _single(stuck.get("size", 0.3)), "turn": _single(stuck.get("turn", 0.0)), "colour": stuck.get("colour", "ffffff") })
 		panels.append(panel)
 	_next_node = 1
+	straight = {}
+	scars.clear()
+	var damage: Dictionary = data.get("damage", {})
+	var was: Dictionary = damage.get("straight", {})
+	# a shape noted for other parts than the rig now has cannot be gone back to: the rig stays as it is
+	if not was.is_empty() and was.get("stations", []).size() == stations.size() and was.get("parts", []).size() == parts.size() and was.get("panels", []).size() == panels.size():
+		straight = _as_written(was)
+	for scar: Dictionary in damage.get("scars", []):
+		scars.append({ "at": JsonFile.vec(scar["at"]), "along": _single(scar.get("along", 0.0)), "size": _single(scar.get("size", 0.05)) })
 
 
 ## The rig as a rig file holds it.
@@ -187,6 +204,10 @@ func to_data() -> Dictionary:
 		for stuck: Dictionary in panel["stickers"]:
 			saved["stickers"].append({ "art": stuck["art"], "at": _pair(stuck["at"]), "size": _single(stuck["size"]), "turn": _single(stuck["turn"]), "colour": stuck["colour"] })
 		out["panels"].append(saved)
+	if is_damaged():
+		out["damage"] = { "straight": straight.duplicate(true), "scars": [] }
+		for scar in scars:
+			out["damage"]["scars"].append({ "at": _pair(scar["at"]), "along": _single(scar["along"]), "size": _single(scar["size"]) })
 	return out
 
 
@@ -397,10 +418,16 @@ func add_tube(a: String, b: String) -> bool:
 	return true
 
 
-## Cut a tube in two at the spot nearest `at` and put a node there. Returns the new node.
-func split_tube(tube: int, at: Vector2) -> String:
+## Cut a tube in two at the spot nearest `at` and put a node there. Returns the new node, which is called
+## `named` if a name is given.
+func split_tube(tube: int, at: Vector2, named := "") -> String:
 	var ends := tube_ends(tube)
-	var key := add_node(Geometry2D.get_closest_point_to_segment(at, ends[0], ends[1]))
+	var spot := Geometry2D.get_closest_point_to_segment(at, ends[0], ends[1])
+	var key := named
+	if key == "":
+		key = add_node(spot)
+	else:
+		nodes[key] = spot
 	var far := tubes[tube][1]
 	tubes[tube] = PackedStringArray([tubes[tube][0], key])
 	tubes.append(PackedStringArray([key, far]))
@@ -434,6 +461,114 @@ func remove_node(node: String) -> void:
 			tubes.remove_at(i)
 	nodes.erase(node)
 	_drop_loose_nodes()
+
+
+# ---- damage ----
+
+func is_damaged() -> bool:
+	return not straight.is_empty() or not scars.is_empty()
+
+
+## Note the shape the rig was built in. Call before bending anything; only the first call does anything.
+func keep_straight() -> void:
+	if straight.is_empty():
+		straight = _shape()
+
+
+## Straighten the frame and everything that went with it, and rub out the scars. False if the rig had no
+## damage to put right.
+func put_right() -> bool:
+	if not is_damaged():
+		return false
+	if not straight.is_empty():
+		_take_shape(straight)
+	straight = {}
+	scars.clear()
+	return true
+
+
+## This rig as it was before anything bent it.
+func as_built() -> RigModel:
+	var rig := copy()
+	rig.put_right()
+	return rig
+
+
+## A station, placed part or panel has been taken off: forget where it used to be. what: "stations",
+## "parts" or "panels".
+func forget_straight(what: String, index: int) -> void:
+	if not straight.is_empty():
+		straight[what].remove_at(index)
+
+
+## Leave a scrape at a spot, or grow the one already there.
+func add_scar(at: Vector2, along: float, size: float) -> void:
+	for scar in scars:
+		if scar["at"].distance_to(at) < SCARS_MERGE:
+			scar["size"] = minf(BIGGEST_SCAR, sqrt(scar["size"] * scar["size"] + size * size))
+			return
+	scars.append({ "at": at, "along": along, "size": minf(size, BIGGEST_SCAR) })
+	if scars.size() > MOST_SCARS:
+		var least := 0
+		for i in scars.size():
+			if scars[i]["size"] < scars[least]["size"]:
+				least = i
+		scars.remove_at(least)
+
+
+# Where everything that a bend can move is, as a rig file would hold it.
+func _shape() -> Dictionary:
+	var out := { "nodes": {}, "tubes": [], "stations": [], "parts": [], "panels": [] }
+	for key in nodes:
+		out["nodes"][key] = _pair(nodes[key])
+	for tube in tubes:
+		out["tubes"].append([tube[0], tube[1]])
+	for station in stations:
+		var kept := { "hub": _pair(station["hub"]), "arm_pivot": _pair(station["arm_pivot"]), "shock_top": _pair(station["shock_top"]) }
+		if station["shaft"] != null:
+			kept["shaft"] = []
+			for bend: Vector2 in station["shaft"]:
+				kept["shaft"].append(_pair(bend))
+		out["stations"].append(kept)
+	for placed in parts:
+		out["parts"].append(_pair(placed["at"]))
+	for panel in panels:
+		var kept := { "points": [], "stickers": [] }
+		for point: Vector2 in panel["points"]:
+			kept["points"].append(_pair(point))
+		for stuck: Dictionary in panel["stickers"]:
+			kept["stickers"].append(_pair(stuck["at"]))
+		out["panels"].append(kept)
+	return out
+
+
+func _take_shape(shape: Dictionary) -> void:
+	nodes.clear()
+	tubes.clear()
+	for key: String in shape["nodes"]:
+		nodes[key] = JsonFile.vec(shape["nodes"][key])
+	for pair: Array in shape["tubes"]:
+		tubes.append(PackedStringArray([pair[0], pair[1]]))
+	for i in mini(stations.size(), shape["stations"].size()):
+		var kept: Dictionary = shape["stations"][i]
+		for key: String in ["hub", "arm_pivot", "shock_top"]:
+			stations[i][key] = JsonFile.vec(kept[key])
+		if stations[i]["shaft"] != null and kept.has("shaft"):
+			var bends := PackedVector2Array()
+			for bend: Array in kept["shaft"]:
+				bends.append(JsonFile.vec(bend))
+			stations[i]["shaft"] = bends
+	for i in mini(parts.size(), shape["parts"].size()):
+		parts[i]["at"] = JsonFile.vec(shape["parts"][i])
+	for i in mini(panels.size(), shape["panels"].size()):
+		var kept: Dictionary = shape["panels"][i]
+		var outline := PackedVector2Array()
+		for point: Array in kept["points"]:
+			outline.append(JsonFile.vec(point))
+		panels[i]["points"] = outline
+		for k in mini(panels[i]["stickers"].size(), kept["stickers"].size()):
+			panels[i]["stickers"][k]["at"] = JsonFile.vec(kept["stickers"][k])
+	_next_node = 1
 
 
 # ---- changing what is on it ----
@@ -543,6 +678,24 @@ func panel_at(point: Vector2) -> int:
 
 # A number as the rig file keeps it: to a single float's worth, like the points beside it, so that what is
 # read back from a file is what was written to it.
+# A shape read from a file, with every number as _pair would write it, so that a rig read from its file
+# and the rig that was written to it are the same to the last figure.
+static func _as_written(value: Variant) -> Variant:
+	if value is Dictionary:
+		var out := {}
+		for key: String in value:
+			out[key] = _as_written(value[key])
+		return out
+	if value is Array:
+		var out := []
+		for item: Variant in value:
+			out.append(_as_written(item))
+		return out
+	if value is float:
+		return snappedf(_single(value), 0.0001)
+	return value
+
+
 static func _single(value: float) -> float:
 	return Vector2(value, 0.0).x
 

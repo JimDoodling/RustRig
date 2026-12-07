@@ -43,6 +43,9 @@ public:
 	void set_four_wheel_drive(bool on);
 	void set_ignition(bool on);
 	godot::PackedFloat64Array rig_bodies() const;
+	void reshape_rig(const godot::PackedFloat64Array &tubes, const godot::PackedFloat64Array &mounts);
+	void set_hit_floor(double newtons);
+	godot::PackedFloat64Array take_hits();
 	godot::Dictionary rig_readings() const;
 
 	// time

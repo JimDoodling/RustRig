@@ -14,7 +14,48 @@ b2Pos pos(double x, double y) {
 	p.y = y;
 	return p;
 }
+
+// What a bar of the rig is to the collision world: it meets the ground, and nothing else.
+b2ShapeDef bar_shape() {
+	b2ShapeDef shape = b2DefaultShapeDef();
+	shape.density = 0.0f;
+	shape.updateBodyMass = false;
+	shape.material.friction = 0.6f;
+	shape.enablePreSolveEvents = true; // the world asks Sim whether each touch with the ground counts
+	shape.filter.categoryBits = kFrameBit;
+	shape.filter.maskBits = kGroundBit;
+	return shape;
+}
 } // namespace
+
+b2ShapeId Rig::add_tube(const TubeSpec &t) {
+	const b2ShapeDef shape = bar_shape();
+	const b2Capsule cap = { v2(t.a.x, t.a.y), v2(t.b.x, t.b.y), float(t.radius) };
+	return b2CreateCapsuleShape(chassis_, &shape, &cap);
+}
+
+int Rig::tube_of(b2ShapeId shape) const {
+	for (size_t i = 0; i < spec_.tubes.size(); i++)
+		if (B2_ID_EQUALS(bars_[i].shape, shape)) return int(i);
+	return -1;
+}
+
+// The tubes come first in bars_, so the old ones are taken off its front and the new ones put there.
+void Rig::reshape(const std::vector<TubeSpec> &tubes, const std::vector<Vec2> &arm_pivots, const std::vector<Vec2> &shock_tops) {
+	if (!exists()) return;
+	const size_t old = spec_.tubes.size();
+	for (size_t i = 0; i < old; i++) b2DestroyShape(bars_[i].shape, false);
+	bars_.erase(bars_.begin(), bars_.begin() + long(old));
+	std::vector<Bar> bent;
+	for (const TubeSpec &t : tubes) bent.push_back({ chassis_, add_tube(t), t.a, t.b, t.radius });
+	bars_.insert(bars_.begin(), bent.begin(), bent.end());
+	spec_.tubes = tubes;
+	for (size_t i = 0; i < stations_.size() && i < arm_pivots.size() && i < shock_tops.size(); i++) {
+		spec_.stations[i].arm_pivot = arm_pivots[i];
+		spec_.stations[i].shock_top = shock_tops[i];
+		b2Joint_SetLocalFrameA(stations_[i].pivot, { v2(arm_pivots[i].x, arm_pivots[i].y), b2Rot_identity });
+	}
+}
 
 void Rig::build(b2WorldId world, const RigSpec &spec, double x, double y) {
 	destroy();
@@ -51,17 +92,8 @@ void Rig::build(b2WorldId world, const RigSpec &spec, double x, double y) {
 	bd.position = pos(x, y);
 	bd.enableSleep = false;
 	chassis_ = b2CreateBody(world, &bd);
-	b2ShapeDef frame_shape = b2DefaultShapeDef();
-	frame_shape.density = 0.0f;
-	frame_shape.updateBodyMass = false;
-	frame_shape.material.friction = 0.6f;
-	frame_shape.enablePreSolveEvents = true; // the world asks Sim whether each touch with the ground counts
-	frame_shape.filter.categoryBits = kFrameBit;
-	frame_shape.filter.maskBits = kGroundBit;
-	for (const TubeSpec &t : spec.tubes) {
-		b2Capsule cap = { v2(t.a.x, t.a.y), v2(t.b.x, t.b.y), float(t.radius) };
-		bars_.push_back({ chassis_, b2CreateCapsuleShape(chassis_, &frame_shape, &cap), t.a, t.b, t.radius });
-	}
+	const b2ShapeDef frame_shape = bar_shape();
+	for (const TubeSpec &t : spec.tubes) bars_.push_back({ chassis_, add_tube(t), t.a, t.b, t.radius });
 	b2Body_SetMassData(chassis_, { float(m), v2(com_.x, com_.y), float(inertia) });
 	mass_ = m;
 
@@ -94,7 +126,7 @@ void Rig::build(b2WorldId world, const RigSpec &spec, double x, double y) {
 		pivot.base.bodyIdB = st.arm;
 		pivot.base.localFrameA.p = v2(s.arm_pivot.x, s.arm_pivot.y);
 		pivot.base.localFrameB.p = v2(0, 0);
-		b2CreateRevoluteJoint(world, &pivot);
+		st.pivot = b2CreateRevoluteJoint(world, &pivot);
 
 		b2RevoluteJointDef axle = b2DefaultRevoluteJointDef();
 		axle.base.bodyIdA = st.arm;

@@ -92,6 +92,7 @@ void Sim::fixed_step() {
 			throws_.push_back(t);
 		}
 		b2World_Step(world_, float(h), 1);
+		note_hits(h);
 	}
 	ground.slump(kStep);
 	steps_++;
@@ -130,6 +131,61 @@ bool Sim::meets_ground(b2ShapeId a, b2ShapeId b, b2Pos point, b2Vec2, void *cont
 		return sim.ground.material(sim.ground.top_material(at)).rigid;
 	}
 	return true;
+}
+
+// What the ground did to the frame in the step just taken. A blow's work is its impulse times the speed
+// the tube was closing on the ground at, taken as the mean of that speed before the step and after it.
+void Sim::note_hits(double dt) {
+	if (!rig.exists()) return;
+	const b2BodyId frame = rig.chassis();
+	b2ContactData touching[48];
+	const int count = b2Body_GetContactData(frame, touching, 48);
+	for (int c = 0; c < count; c++) {
+		const b2ContactData &touch = touching[c];
+		const bool frame_is_a = B2_ID_EQUALS(b2Shape_GetBody(touch.shapeIdA), frame);
+		const int tube = rig.tube_of(frame_is_a ? touch.shapeIdA : touch.shapeIdB);
+		if (tube < 0) continue;
+		const b2Vec2 normal = touch.manifold.normal; // from shape A toward shape B
+		const b2Vec2 push = frame_is_a ? b2Vec2{ -normal.x, -normal.y } : normal;
+		const b2Pos centre_a = b2Body_GetWorldCenter(b2Shape_GetBody(touch.shapeIdA));
+		for (int k = 0; k < touch.manifold.pointCount; k++) {
+			const b2ManifoldPoint &point = touch.manifold.points[k];
+			const double force = double(point.totalNormalImpulse) / dt;
+			if (force < hit_floor) continue;
+			const b2Pos where = b2OffsetPos(centre_a, point.anchorA);
+			const b2Vec2 v = b2Body_GetWorldPointVelocity(frame, where);
+			const double closing_after = std::max(0.0, -double(v.x * push.x + v.y * push.y));
+			const double closing_before = std::max(0.0, -double(point.normalVelocity));
+			const b2Vec2 at = b2Body_GetLocalPoint(frame, where), way = b2Body_GetLocalVector(frame, push);
+			Hit hit;
+			hit.tube = tube;
+			hit.at = { double(at.x), double(at.y) };
+			hit.push = { double(way.x), double(way.y) };
+			hit.force = force;
+			hit.work = double(point.totalNormalImpulse) * 0.5 * (closing_before + closing_after);
+			hit.slide = std::fabs(double(v.x * push.y - v.y * push.x)) * dt;
+			bool merged = false;
+			for (Hit &known : hits_) { // the same spot, a moment later
+				if (known.tube != tube || std::hypot(known.at.x - hit.at.x, known.at.y - hit.at.y) > 0.05) continue;
+				if (hit.force > known.force) {
+					known.force = hit.force;
+					known.at = hit.at;
+					known.push = hit.push;
+				}
+				known.work += hit.work;
+				known.slide += hit.slide;
+				merged = true;
+				break;
+			}
+			if (!merged) hits_.push_back(hit);
+		}
+	}
+}
+
+std::vector<Hit> Sim::take_hits() {
+	std::vector<Hit> out;
+	out.swap(hits_);
+	return out;
 }
 
 std::vector<Throw> Sim::take_throws() {

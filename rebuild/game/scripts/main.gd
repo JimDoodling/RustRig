@@ -33,6 +33,7 @@ var driving: Driving       # null while the map is up
 var _route: RouteGround    # the route being driven; null on the map and on the test track
 var _save_in := SAVE_EVERY
 var _test_driving := false # true on a drive that set off from the garage, and goes back to it
+var _rig_marked := false   # the rig was bent or scraped on the drive since it was last saved
 
 @onready var map_layer: CanvasLayer = $Map
 @onready var planner: RoutePlanner = $Map/Planner
@@ -107,7 +108,7 @@ func back_to_map() -> void:
 	if _test_driving:
 		_test_driving = false
 		garage_layer.visible = true
-		garage.changed(false)
+		garage.back_from_a_drive()
 	else:
 		map_layer.visible = true
 		planner.show_trip()
@@ -119,6 +120,7 @@ func _drive(ground: GroundSource, x: float) -> void:
 	add_child(driving)
 	driving.begin(soils, _beside_game(TUNING_FILE), ground, x, rig, panels, dug, trip.clock)
 	driving.map_requested.connect(back_to_map)
+	driving.rig_marked.connect(func() -> void: _rig_marked = true)
 
 
 func _process(delta: float) -> void:
@@ -158,6 +160,9 @@ func _quit() -> void:
 
 # Note how far along the route the rig is, and save it. Diggings are saved too, wherever they were dug.
 func _keep_place() -> void:
+	if _rig_marked:
+		_rig_marked = false
+		rig.save_file(garage.save_path)
 	if driving != null:
 		driving.keep_diggings()
 	if driving != null and _route != null:

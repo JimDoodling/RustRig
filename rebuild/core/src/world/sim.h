@@ -19,6 +19,15 @@ struct Throw { // soil a tyre flung out
 	int material = 0;
 };
 
+struct Hit { // a blow the ground dealt one of the frame's tubes during a fixed step
+	int tube = 0;       // which tube of the rig's spec
+	Vec2 at;            // where on it, in the rig's frame
+	Vec2 push;          // the way the ground pushed it, in the rig's frame (unit length)
+	double force = 0.0; // N, at its hardest
+	double work = 0.0;  // J the blow took out of the rig's motion
+	double slide = 0.0; // m the tube slid along the ground while pressed against it
+};
+
 class Sim {
 public:
 	Sim();
@@ -37,10 +46,14 @@ public:
 	void step_fixed(int n);
 	double time() const { return steps_ * kStep; }
 	std::vector<Throw> take_throws();
+	// The blows the frame has taken since this was last asked. Lighter ones than hit_floor are not kept.
+	std::vector<Hit> take_hits();
+	double hit_floor = 4000.0; // N
 
 private:
 	void fixed_step();
 	void plough_soil();
+	void note_hits(double dt);
 	static bool meets_ground(b2ShapeId a, b2ShapeId b, b2Pos point, b2Vec2 normal, void *context);
 	// Rebuild the collision outlines of ground that has changed.
 	void sync_ground_collision();
@@ -57,6 +70,7 @@ private:
 	b2WorldId world_;
 	std::unordered_map<int, Collider> colliders_;
 	std::vector<Throw> throws_;
+	std::vector<Hit> hits_;
 	std::vector<Push> pushes_;
 	std::vector<b2ShapeId> ploughing_; // the rig's bars that are ploughing soil this step
 	double carry_ = 0.0;

@@ -108,8 +108,19 @@ func _process(_delta: float) -> bool:
 		var x: float = _main.driving.position_x()
 		_check(x > 12.0 + 8.0, "the rig built in the garage drives on the test track (%.0f m)" % (x - 12.0))
 		_check(_main.driving.rig.parts.size() == 2, "the part that touched nothing stayed in the garage")
+		# a blow that bends the frame on the drive bends the player's own rig; back in the garage it is put right
+		var bent: Driving = _main.driving
+		var ends := bent.rig.tube_ends(0)
+		var blow := RigBend.blow(bent.rig, (ends[0] + ends[1]) * 0.5, (ends[1] - ends[0]).orthogonal().normalized(), 5e6, 1e5)
+		var as_built: Dictionary = _main.rig.to_data()
+		for copy: RigModel in [bent.rig, _main.rig]:
+			RigBend.apply(copy, blow)
+		bent.rig_marked.emit()
+		_check(not blow.is_empty() and _main.rig.is_damaged() and _main._rig_marked and bent.blows != null, "a blow hard enough bends the frame, on the drive and on the rig the player keeps")
 		_main.back_to_map()
 		_check(_main.driving == null and _main.garage_layer.visible and not _main.map_layer.visible, "a test drive ends back in the garage")
+		_check(not _main.rig.is_damaged() and _main.rig.to_data() == as_built and _main.garage._notice.text.begins_with("The workshop") and RigModel.load_file(RIG_SAVE, _main.catalog).is_damaged(),
+				"where the workshop straightens the frame and says so (the rig was saved bent on the way in)")
 		_main.garage._leave(_main.garage.done)
 		_check(_main.map_layer.visible and not _main.garage_layer.visible, "and the garage leads back to the map")
 		var kept := RigModel.load_file(RIG_SAVE, _main.catalog)

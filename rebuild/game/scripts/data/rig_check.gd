@@ -12,11 +12,13 @@ var parts := PackedStringArray()     # for each placed part: "" if it is held, e
 var stations := PackedStringArray()  # for each station: "" if it is held, else why not
 var shafts := PackedStringArray()    # for each station: "" if its shaft is sound or it has none, else why not
 var panels := PackedStringArray()    # for each panel: "" if it is held, else why not
-var _model: RigModel
+var _model: RigModel   # the rig as it was built: a bend in the field does not unbolt anything
+var _given: RigModel
 
 
 func _init(model: RigModel) -> void:
-	_model = model
+	_given = model
+	_model = model if model.straight.is_empty() else model.as_built()
 	_check_parts()
 	_check_stations()
 	_check_shafts()
@@ -60,18 +62,21 @@ func problems() -> PackedStringArray:
 
 ## The rig with everything that is not held taken off: the rig that goes out of the garage door.
 func held_copy() -> RigModel:
-	var out := _model.copy()
+	var out := _given.copy()
 	for i in range(stations.size() - 1, -1, -1):
 		if stations[i] != "":
 			out.stations.remove_at(i)
+			out.forget_straight("stations", i)
 		elif shafts[i] != "":
 			out.stations[i]["shaft"] = null
 	for i in range(parts.size() - 1, -1, -1):
 		if parts[i] != "":
 			out.parts.remove_at(i)
+			out.forget_straight("parts", i)
 	for i in range(panels.size() - 1, -1, -1):
 		if panels[i] != "":
 			out.panels.remove_at(i)
+			out.forget_straight("panels", i)
 	return out
 
 

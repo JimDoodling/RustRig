@@ -339,6 +339,52 @@ PackedFloat64Array RigSim::rig_bodies() const {
 	return out;
 }
 
+// The frame bent: its tubes as they now lie (ax, ay, bx, by each, rig frame), and for each station where
+// its arm pivot and its coilover top now are (pivot x, y, top x, y). The rig keeps moving as it was.
+void RigSim::reshape_rig(const PackedFloat64Array &tubes, const PackedFloat64Array &mounts) {
+	rr::Rig &rig = sim_->rig;
+	if (!rig.exists() || tubes.size() < 4 || tubes.size() % 4 != 0 || mounts.size() != int64_t(rig.stations().size()) * 4) {
+		UtilityFunctions::push_error("RigSim.reshape_rig: needs a rig, four numbers a tube and four a station");
+		return;
+	}
+	const rr::TubeSpec like = rig.spec().tubes.front();
+	std::vector<rr::TubeSpec> bent;
+	for (int64_t k = 0; k < tubes.size(); k += 4) {
+		rr::TubeSpec t = like;
+		t.a = { tubes[k], tubes[k + 1] };
+		t.b = { tubes[k + 2], tubes[k + 3] };
+		bent.push_back(t);
+	}
+	std::vector<rr::Vec2> pivots, tops;
+	for (int64_t k = 0; k < mounts.size(); k += 4) {
+		pivots.push_back({ mounts[k], mounts[k + 1] });
+		tops.push_back({ mounts[k + 2], mounts[k + 3] });
+	}
+	rig.reshape(bent, pivots, tops);
+}
+
+void RigSim::set_hit_floor(double newtons) {
+	sim_->hit_floor = std::max(0.0, newtons);
+}
+
+// The blows the ground has dealt the frame's tubes since this was last asked, eight numbers each:
+//   tube, x, y (where, rig frame), push x, y (the way the ground pushed, rig frame), force N at its hardest,
+//   work J it took out of the rig, slide m along the ground
+PackedFloat64Array RigSim::take_hits() {
+	PackedFloat64Array out;
+	for (const rr::Hit &h : sim_->take_hits()) {
+		out.push_back(h.tube);
+		out.push_back(h.at.x);
+		out.push_back(h.at.y);
+		out.push_back(h.push.x);
+		out.push_back(h.push.y);
+		out.push_back(h.force);
+		out.push_back(h.work);
+		out.push_back(h.slide);
+	}
+	return out;
+}
+
 Dictionary RigSim::rig_readings() const {
 	Dictionary out;
 	const rr::Rig &rig = sim_->rig;
@@ -429,6 +475,9 @@ void RigSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_ignition", "on"), &RigSim::set_ignition);
 	ClassDB::bind_method(D_METHOD("rig_bodies"), &RigSim::rig_bodies);
 	ClassDB::bind_method(D_METHOD("rig_readings"), &RigSim::rig_readings);
+	ClassDB::bind_method(D_METHOD("reshape_rig", "tubes", "mounts"), &RigSim::reshape_rig);
+	ClassDB::bind_method(D_METHOD("set_hit_floor", "newtons"), &RigSim::set_hit_floor);
+	ClassDB::bind_method(D_METHOD("take_hits"), &RigSim::take_hits);
 	ClassDB::bind_method(D_METHOD("step", "delta"), &RigSim::step);
 	ClassDB::bind_method(D_METHOD("step_fixed", "steps"), &RigSim::step_fixed);
 	ClassDB::bind_method(D_METHOD("time"), &RigSim::time);

@@ -4,7 +4,7 @@
 	"wheel_art": { "tyre_px": 512, "tyre_margin": 16, "rim_px": 256, "rim_margin": 8, "rim_lip_m": 0.018 },
 
 	"tube_stock": {
-		"dom_175_120": { "name": "1.75 in x .120 wall DOM steel tube", "outside_mm": 44.45, "wall_mm": 3.05, "density_kg_m3": 7850 }
+		"dom_175_120": { "name": "1.75 in x .120 wall DOM steel tube", "outside_mm": 44.45, "wall_mm": 3.05, "density_kg_m3": 7850, "yield_mpa": 480, "stiffness_gpa": 200 }
 	},
 
 	"tyres": {

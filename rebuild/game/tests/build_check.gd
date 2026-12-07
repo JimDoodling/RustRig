@@ -158,8 +158,63 @@ func _init() -> void:
 	_check(loose.shafted().is_empty(), "taking the engine out takes the shafts with it")
 
 	_the_shelf(buggy)
+	_damage(buggy)
 	print("build_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
+
+
+# What a blow does to the frame: nothing if the steel holds, a kink or a driven joint if it does not, the
+# same to every copy of the rig, kept in its file, and all put right again in the workshop.
+func _damage(buggy: RigModel) -> void:
+	var weight: float = _stand(buggy).rig_readings()["mass"] * 9.81
+	var least := RigBend.weakest(buggy)
+	var roof := Vector2(0.5, 1.476)       # the middle of the roof tube,
+	var down := Vector2(0.0, -1.0)        # which the ground pushes toward the floor when the rig lands on it
+	_check(least > weight * 1.3 and RigBend.blow(buggy, roof, down, least * 0.9, 5000.0).is_empty(),
+			"the rig's own weight bends nothing: the lightest blow that could is %.0f kN and it weighs %.0f kN" % [least / 1000.0, weight / 1000.0])
+	var op := RigBend.blow(buggy, roof, down, 90000.0, 2500.0)
+	var rig := buggy.copy()
+	var kept := buggy.copy()
+	_check(op.get("what", "") == "bend" and (op["by"] as Vector2).y < 0.0 and (op["by"] as Vector2).length() <= RigBend.MOST_AT_ONCE + 1e-6 and float(op["held"]) < 90000.0,
+			"a 90 kN blow on the roof tube is more than it holds (%.0f kN): it gives %.0f mm, %s" % [float(op.get("held", 0.0)) / 1000.0, (op.get("by", Vector2.ZERO) as Vector2).length() * 1000.0,
+			"kinking where it was hit" if op.get("kink", "") != "" else "at the joint %s" % op.get("node", "")])
+	if op.is_empty():
+		return
+	RigBend.apply(rig, op)
+	RigBend.apply(kept, op)
+	_check(rig.is_damaged() and rig.to_data() == kept.to_data() and rig.to_data() != buggy.to_data() and rig.scars.size() == 1,
+			"the same bend done to two copies of a rig leaves them the same, with a scar where the blow landed")
+	var back := _as_rig(JSON.parse_string(JSON.stringify(rig.to_data())))
+	_check(back == rig.to_data(), "a bent rig comes back from its file as bent as it went in")
+	_check(RigCheck.new(rig).problems().is_empty() and RigPhysics.spec(rig)["stations"][0]["coilover"] == RigPhysics.spec(buggy)["stations"][0]["coilover"],
+			"a bend unbolts nothing, and the rig keeps the springs it was built with")
+	# the same spot hammered over and over: steel folds only so far
+	for blow in 40:
+		for at: Vector2 in [roof, Vector2(-2.15, 0.9), Vector2(2.12, 0.4)]:
+			var push := down if at == roof else Vector2(-signf(at.x), -0.5).normalized()
+			var next := RigBend.blow(rig, at, push, 600000.0, 20000.0)
+			if not next.is_empty():
+				RigBend.apply(rig, next)
+	var furthest := 0.0
+	for key: String in rig.nodes:
+		furthest = maxf(furthest, rig.nodes[key].distance_to(RigBend._built_at(rig, key)))
+	var sound := true
+	for i in rig.tubes.size():
+		var ends := rig.tube_ends(i)
+		sound = sound and ends[0].distance_to(ends[1]) > 0.02
+	_check(furthest > 0.1 and furthest <= RigBend.MOST_IN_ALL + 1e-4 and sound and rig.scars.size() <= RigModel.MOST_SCARS,
+			"hammered forty times over, no joint is driven more than %.0f cm from where it was built (%.0f cm) and no tube is crushed to nothing" % [RigBend.MOST_IN_ALL * 100.0, furthest * 100.0])
+	var sim := _stand(rig)
+	var bodies := sim.rig_bodies()
+	_check(absf(bodies[2]) < 0.35 and _drive(sim) > 10.0, "the battered rig still stands on its wheels and drives (%.0f m in six seconds)" % _drive_result)
+	var scraped := buggy.copy()
+	var scrape := RigBend.scrape(scraped, Vector2(0.7, -0.06), 0.08)
+	RigBend.apply(scraped, scrape)
+	RigBend.apply(scraped, scrape)
+	_check(scraped.scars.size() == 1 and scraped.scars[0]["size"] > 0.08 and absf(scraped.scars[0]["at"].y) < 1e-6 and scraped.straight.is_empty() and scraped.nodes == buggy.nodes,
+			"a scrape marks the tube it ran along and bends nothing, and a second on the same spot grows the first")
+	_check(rig.put_right() and scraped.put_right() and not rig.put_right() and rig.to_data() == buggy.to_data() and scraped.to_data() == buggy.to_data(),
+			"the workshop puts both right: each is exactly the rig that was built")
 
 
 # Every tyre, coilover and engine on the shelf, swapped onto the buggy: it fits or says why not, stands as

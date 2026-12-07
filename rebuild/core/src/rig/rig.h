@@ -18,7 +18,7 @@ class Rig {
 public:
 	struct Station {
 		b2BodyId arm = b2_nullBodyId, wheel = b2_nullBodyId;
-		b2JointId axle = b2_nullJointId;
+		b2JointId axle = b2_nullJointId, pivot = b2_nullJointId;
 		Vec2 shock_on_arm;       // the coilover's bottom eye, in the arm's frame
 		TyreState tyre_state;
 		TyreForces tyre;         // last step's tyre forces
@@ -39,6 +39,11 @@ public:
 
 	void build(b2WorldId world, const RigSpec &spec, double x, double y);
 	void destroy();
+	// Give the frame a new shape while it is moving: bent tubes, and the mounts that went with them. Each
+	// station's arm pivot and coilover top are given in the order the stations were built. Nothing's weight moves.
+	void reshape(const std::vector<TubeSpec> &tubes, const std::vector<Vec2> &arm_pivots, const std::vector<Vec2> &shock_tops);
+	// Which frame tube a collision shape is, or -1 if it is not one.
+	int tube_of(b2ShapeId shape) const;
 	bool exists() const { return B2_IS_NON_NULL(chassis_); }
 
 	// Work out every force on the rig for one physics step of dt and apply it. Call just before the world steps.
@@ -61,6 +66,7 @@ private:
 	std::vector<Station> stations_;
 	std::vector<Bar> bars_;
 	std::vector<double> wheel_speeds_, torques_;
+	b2ShapeId add_tube(const TubeSpec &tube);
 	double mass_ = 0.0;
 	Vec2 com_;
 };
