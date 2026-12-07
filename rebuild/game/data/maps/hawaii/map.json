@@ -1,0 +1,110 @@
+{
+	"format": 2,
+	"name": "Hawaii",
+	"about": "The Hawaii maps. They share one grid in plain longitude and latitude: pixel (i, j) has its centre at west + (i + 0.5) * (east - west) / width, north - (j + 0.5) * (north - south) / height. The land map covers the same ground with fewer, larger pixels. All but the picture are cut into sheets: <folder>/<row>_<column>.sheet is a PNG or a JPEG (`as`), `sheet` pixels square but in the last column and the last row, which hold what is left over; row 0, column 0 is the north-west corner. Built by rebuild/mapmaker/build_maps.py; do not edit by hand.",
+	"west": -160.6,
+	"east": -154.6,
+	"north": 22.4,
+	"south": 18.8,
+	"width": 16384,
+	"height": 9830,
+	"heights": {
+		"folder": "heights",
+		"as": "png",
+		"sheet": 2048,
+		"metres_per_step": 0.1,
+		"offset_m": -10000.0
+	},
+	"surfaces": {
+		"folder": "surfaces",
+		"as": "png",
+		"sheet": 2048,
+		"values": [
+			"sea",
+			"water",
+			"mud",
+			"sand",
+			"dirt",
+			"rock",
+			"ice"
+		]
+	},
+	"picture": "picture.jpg",
+	"land": {
+		"folder": "land",
+		"as": "jpg",
+		"sheet": 1024,
+		"width": 8192,
+		"height": 4915
+	},
+	"country": {
+		"about": "On the land map's grid. country: red is the ecoregion (a place in `ecoregions`; 0 is the sea), green the creek lines (0 none, 255 the biggest rivers: worked out from the heights, with the rivers Natural Earth maps laid over them), blue how near the sea is (255 at the shore and on the sea, 0 by coast_km inland). cover: the share of the ground under trees, shrubs and grass; cover2: under crops, swamp or mangrove, and bare; cover3: under snow and ice the year round, moss and lichen, and buildings. 255 is all of it.",
+		"folder": "country",
+		"as": "png",
+		"cover": "cover",
+		"cover2": "cover2",
+		"cover3": "cover3",
+		"covers_as": "jpg",
+		"sheet": 1024,
+		"coast_km": 2.0,
+		"ecoregions": [
+			"none",
+			"Hawai'i tropical dry forests",
+			"Hawai'i tropical high shrublands",
+			"Hawai'i tropical low shrublands",
+			"Hawai'i tropical moist forests"
+		]
+	},
+	"credits": [
+		"Heights: Terrain Tiles (Mapzen/Tilezen on AWS), from 3DEP and SRTM (USGS/NASA) and ETOPO1 (NOAA).",
+		"Map colour: ESA WorldCover 2021 Sentinel-2 annual composite, (c) ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021), CC BY 4.0.",
+		"Land cover: (c) ESA WorldCover project 2021, contains modified Copernicus Sentinel data, CC BY 4.0.",
+		"Sand: beaches found from the colour of the same Sentinel-2 composite at the water's edge; black and green sand beaches listed by hand from general knowledge.",
+		"Place names: Natural Earth, public domain.",
+		"Ecoregions: Ecoregions 2017 (Dinerstein et al.), (c) Resolve, CC BY 4.0."
+	],
+	"places": [
+		{
+			"name": "Honolulu",
+			"lon": -157.8599,
+			"lat": 21.3088,
+			"people": 786000,
+			"rank": 2
+		},
+		{
+			"name": "Wahiawa",
+			"lon": -158.0236,
+			"lat": 21.5031,
+			"people": 174766,
+			"rank": 7
+		},
+		{
+			"name": "Hilo",
+			"lon": -155.09,
+			"lat": 19.7,
+			"people": 52391,
+			"rank": 4
+		},
+		{
+			"name": "Wailuku",
+			"lon": -156.5047,
+			"lat": 20.8915,
+			"people": 52148,
+			"rank": 7
+		},
+		{
+			"name": "Lihue",
+			"lon": -159.371,
+			"lat": 21.9815,
+			"people": 15536,
+			"rank": 7
+		},
+		{
+			"name": "Kailua-Kona",
+			"lon": -155.9837,
+			"lat": 19.6524,
+			"people": 9870,
+			"rank": 7
+		}
+	]
+}

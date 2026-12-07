@@ -84,12 +84,13 @@ def within(grid: Grid, work: str, names: tuple = (), biomes: tuple = ()) -> np.n
     return rasterio.features.rasterize(shapes, out_shape=grid.shape, transform=_to_map(grid), fill=0, dtype="uint8") > 0
 
 
-def creek_lines(metres: np.ndarray, sea: np.ndarray, pixel_km2: np.ndarray) -> np.ndarray:
-    """0 where no creek runs, up to 255 for the biggest rivers: see CREEK_FROM_KM2."""
+def creek_lines(metres: np.ndarray, sea: np.ndarray, pixel_km2: np.ndarray, from_km2: float = CREEK_FROM_KM2, full_km2: float = CREEK_FULL_KM2) -> np.ndarray:
+    """0 where no creek runs, up to 255 for the biggest rivers: see CREEK_FROM_KM2. A pack of small islands
+    may say its own two sizes (its CREEK_KM2)."""
     order, toward = _drain(metres.astype(np.float64), sea)
     gathered = _gather(order, toward, np.broadcast_to(pixel_km2[:, None], metres.shape).astype(np.float64).ravel().copy())
     gathered = gathered.reshape(metres.shape)
-    size = np.log(np.maximum(gathered, CREEK_FROM_KM2) / CREEK_FROM_KM2) / np.log(CREEK_FULL_KM2 / CREEK_FROM_KM2)
+    size = np.log(np.maximum(gathered, from_km2) / from_km2) / np.log(full_km2 / from_km2)
     out = np.clip(np.rint(size * 255.0), 0, 255).astype(np.uint8)
     out[sea] = 0
     return out
@@ -121,10 +122,10 @@ def mapped_rivers(grid: Grid, work: str, files: tuple) -> np.ndarray:
     return rasterio.features.rasterize(lines, out_shape=grid.shape, transform=_to_map(grid), fill=0, dtype="uint8")
 
 
-def coast(sea: np.ndarray, pixel_km: float) -> np.ndarray:
-    """255 at the shore and on the sea, falling to 0 COAST_KM inland."""
+def coast(sea: np.ndarray, pixel_km: float, reach_km: float = COAST_KM) -> np.ndarray:
+    """255 at the shore and on the sea, falling to 0 `reach_km` inland (COAST_KM unless the pack says its own)."""
     km = ndimage.distance_transform_edt(~sea) * pixel_km
-    return np.clip(np.rint((1.0 - km / COAST_KM) * 255.0), 0, 255).astype(np.uint8)
+    return np.clip(np.rint((1.0 - km / reach_km) * 255.0), 0, 255).astype(np.uint8)
 
 
 def _drain(metres: np.ndarray, sea: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
