@@ -458,7 +458,8 @@ def _moss(rng, boughs, moss):
         count = rng.poisson(per_m * bough["long"])
         if count == 0:
             continue
-        s = rng.uniform(0.15, 1.0, count)
+        hanks = rng.uniform(0.2, 1.0, max(1, count // 6))  # it hangs in hanks, not evenly along the bough
+        s = np.clip(rng.choice(hanks, count) + rng.normal(0.0, 0.035, count), 0.1, 1.0)
         hung = rng.uniform(0.25, 1.0, count) ** 1.3 * long * np.sin(np.pi * s ** 0.8 * 0.92 + 0.15)
         side = rng.normal(0.0, 0.12, count)
         for piece in range(3):  # a strand is three strokes, end to end, swaying
@@ -577,7 +578,7 @@ def add_conifer(plant: Plant, rng: np.random.Generator, spec: dict, at=(0.0, 0.0
             plant.line(z + at[1], np.array(points) + [at[0], 0.0], leaf.get("twig_wide", 0.02 + 0.0008 * height), dark * (1.25 if z > 0 else 1.0))
         _paint_strokes(plant, rng, strokes, leaf["colours"], leaf["wide"], shade, at, leaf.get("vary", 0.07), leaf.get("odd"), contrast=leaf.get("contrast", 1.3), dim=1.08)
         if moss is not None:
-            _paint_strokes(plant, rng, moss, spec["moss"][2], spec["moss"][3] if len(spec["moss"]) > 3 else 0.05, shade, at, 0.05, dim=1.15)
+            _paint_strokes(plant, rng, moss, spec["moss"][2], spec["moss"][3] if len(spec["moss"]) > 3 else 0.05, shade, at, 0.05, dim=1.7)
 
 
 def _dead_limb(plant, rng, foot, angle, long, thick, colours, z, forks=2):
@@ -723,12 +724,12 @@ SITKA = [(12, 30, 26), (38, 72, 56), (104, 138, 104)]
 REDWOOD = [(12, 30, 18), (36, 70, 40), (96, 130, 74)]
 SEQUOIA = [(18, 36, 26), (52, 88, 58), (118, 150, 100)]
 WHITE_PINE = [(22, 42, 38), (62, 100, 84), (140, 172, 144)]
-SOUTHERN = [(22, 40, 20), (64, 98, 46), (140, 170, 86)]
+SOUTHERN = [(22, 38, 20), (62, 92, 46), (136, 162, 88)]
 PINYON = [(24, 36, 22), (62, 84, 48), (128, 146, 86)]
 JUNIPER = [(30, 40, 24), (78, 96, 54), (150, 164, 98)]
 CYPRESS_LEAF = [(34, 56, 28), (94, 136, 62), (176, 204, 112)]
 TAMARACK = [(40, 62, 40), (104, 144, 86), (186, 210, 138)]
-MEXICAN = [(22, 42, 22), (62, 104, 50), (136, 176, 92)]
+MEXICAN = [(20, 40, 22), (58, 98, 50), (128, 166, 92)]
 KRUMMHOLZ = [(14, 30, 24), (40, 70, 50), (100, 130, 90)]
 SPANISH_MOSS = [(92, 100, 90), (150, 158, 142), (200, 206, 190)]
 DEAD_NEEDLE = (150, 96, 60)
@@ -809,9 +810,9 @@ KINDS = {
                                               leaf={"inner": 0.3, "spread": 0.36, "sag": -0.1, "habit": "any", "size": 1.3, "flat": 0.8, "cover": 2.0, "count": 70000, "long": 0.6, "wide": 0.2, "twigs": True, "most": 80},
                                               each=[{"height": 74}, {"height": 80, "girth": 7.4, "live_top": 0.93, "zones": [(0.93, 2.0, SILVER_WOOD)]}, {"height": 62, "girth": 5.6, "bole": 0.4}])),
     "eastern_white_pine": ("conifer", "T", 3, tree(32, 0.9, WHITE_PINE_BARK, WHITE_PINE, bole=0.36, hold=0.8, stubs=[6, 0.2, 1.5],
-                                                   crown={"profile": [(0.0, 0.6), (0.2, 1.0), (0.6, 0.9), (0.85, 0.7), (1.0, 0.35)], "wide": 0.2, "tier": 1.7, "per": 4.0, "ragged": 0.45, "rise": (-4.0, 14.0, 6.0, 26.0), "limb": 0.024, "bend": 1.6, "leader": 0.0},
-                                                   leaf={"inner": 0.3, "spread": 0.3, "sag": 0.0, "habit": "plume", "size": 0.45, "flat": 0.4, "long": 0.42, "wide": 0.04, "cover": 1.3, "twigs": True, "count": 50000},
-                                                   each=[{"height": 33}, {"height": 39, "girth": 1.1, "bole": 0.45, "crown": {"flag": (1.0, 0.35)}}, {"height": 26, "girth": 0.7, "bole": 0.28, "crown": {"profile": [(0.0, 0.7), (0.2, 1.0), (1.0, 0.15)], "wide": 0.18}}])),
+                                                   crown={"profile": [(0.0, 0.6), (0.2, 1.0), (0.6, 0.9), (0.85, 0.75), (1.0, 0.45)], "wide": 0.2, "tier": 1.7, "per": 4.0, "ragged": 0.55, "rise": (-6.0, 14.0, 22.0, 48.0), "unruly": 9.0, "limb": 0.024, "bend": 1.6, "leader": 0.0, "closer": 0.2},
+                                                   leaf={"inner": 0.25, "spread": 0.34, "sag": 0.05, "hang": 0.15, "habit": "plume", "size": 0.5, "flat": 0.45, "long": 0.42, "wide": 0.04, "cover": 1.7, "twigs": True, "count": 60000},
+                                                   each=[{"height": 33}, {"height": 39, "girth": 1.1, "bole": 0.45, "crown": {"flag": (1.0, 0.4)}}, {"height": 26, "girth": 0.7, "bole": 0.28, "crown": {"profile": [(0.0, 0.7), (0.2, 1.0), (1.0, 0.3)], "wide": 0.18, "tier": 1.4}}])),
     "southern_pine": ("conifer", "T", 3, tree(26, 0.6, SOUTHERN_BARK, SOUTHERN, bole=0.62, hold=0.8, taper=0.75, flare=(0.2, 0.03), stubs=[4, 0.3, 1.0],
                                               crown={"profile": [(0.0, 0.6), (0.4, 1.0), (0.8, 0.85), (1.0, 0.5)], "wide": 0.13, "tier": 0.9, "per": 3.0, "ragged": 0.4, "rise": (0.0, 30.0, 30.0, 60.0), "limb": 0.03, "bend": 1.5, "leader": 0.0},
                                               leaf={"inner": 0.4, "spread": 0.3, "sag": -0.3, "habit": "out", "size": 0.55, "flat": 0.9, "long": 0.6, "wide": 0.04, "cover": 0.8, "twigs": True, "count": 36000},
@@ -823,7 +824,7 @@ KINDS = {
     "bald_cypress": ("conifer", "T", 3, tree(28, 1.1, CYPRESS_BARK, CYPRESS_LEAF, bole=0.32, hold=0.62, taper=0.8, flare=(1.5, 0.075), flutes=7, knees=[8, 4.0, 1.3],
                                              crown={"whorled": False, "profile": [(0.0, 0.7), (0.3, 1.0), (0.8, 0.9), (1.0, 0.55)], "wide": 0.2, "tier": 1.2, "per": 3.4, "ragged": 0.4, "rise": (-6.0, 4.0, 14.0, 34.0), "limb": 0.026, "leader": 0.0},
                                              leaf={"inner": 0.25, "spread": 0.34, "sag": 0.15, "hang": 0.3, "habit": "droop", "flat": 0.45, "cover": 1.0, "count": 46000, "long": 0.26, "wide": 0.045, "size": 0.45, "twigs": True},
-                                             moss=[1.1, 2.4, SPANISH_MOSS, 0.05],
+                                             moss=[3.2, 3.0, SPANISH_MOSS, 0.07],
                                              each=[{"height": 29}, {"height": 22, "girth": 0.8, "crown": {"profile": [(0.0, 0.8), (0.15, 1.0), (1.0, 0.1)], "wide": 0.17, "leader": 0.6}, "knees": [5, 3.0, 0.9]}, {"height": 34, "girth": 1.4, "bole": 0.42, "knees": [10, 5.0, 1.5]}])),
     "tamarack": ("conifer", "T", 3, tree(13, 0.24, TAMARACK_BARK, TAMARACK, bole=0.14, wave=0.008, flare=(0.25, 0.04), stubs=[6, 0.04, 0.5],
                                          crown={"profile": [(0.0, 0.8), (0.15, 1.0), (1.0, 0.04)], "wide": 0.14, "tier": 0.42, "per": 2.6, "ragged": 0.45, "gaps": 0.12, "rise": (-12.0, 4.0, 12.0, 30.0), "leader": 0.5},
