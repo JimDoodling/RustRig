@@ -58,7 +58,7 @@ def grow(kind: str, number: int):
         forms.prop_roots(plant, rng, 0.0, spec["height"] * 0.3, spec["height"] * 0.35, spec["props"], spec["girth"] * 0.35, spec["bark"]["colours"])
     image, where = plant.paint(*CELLS[cell])
     if not edges_clear(image):
-        raise SystemExit(f"{kind} {number}: the plant comes too near the edge of its picture")
+        raise RuntimeError(f"{kind} {number}: the plant comes too near the edge of its picture")  # not SystemExit: that would hang the pool
     where["foot"] = _foot(image, where)
     return kind, number, image, where
 

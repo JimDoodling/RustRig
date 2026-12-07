@@ -1,0 +1,29 @@
+[remap]
+
+importer="2d_array_texture"
+type="CompressedTexture2DArray"
+uid="uid://bc2bfsfwsrgcy"
+path.s3tc="res://.godot/imported/flora_S.png-a2618a15891e78e681a134fb4a952256.s3tc.ctexarray"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://art/flora/north_america/flora_S.png"
+dest_files=["res://.godot/imported/flora_S.png-a2618a15891e78e681a134fb4a952256.s3tc.ctexarray"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
+compress/hdr_compression=1
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+slices/horizontal=16
+slices/vertical=9
