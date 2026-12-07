@@ -25,6 +25,7 @@ var _shown := {}
 var _notice := ""
 var _notice_left := 0.0
 var _faults := PackedStringArray()
+var _winch := ""
 
 
 ## axles: what to call each station, in station order.
@@ -41,6 +42,13 @@ func setup(redline_rpm: float, axles: PackedStringArray, has_transfer_case: bool
 func set_faults(lines: PackedStringArray) -> void:
 	_faults = lines
 	queue_redraw()
+
+
+## A line on what the winch is doing ("" for nothing): it stands over the dash with what is broken.
+func set_winch(line: String) -> void:
+	if line != _winch:
+		_winch = line
+		queue_redraw()
 
 
 func flash(text: String) -> void:
@@ -89,14 +97,16 @@ func _draw() -> void:
 	_draw_ground(Vector2(410.0, 98.0))
 	if _shown["notice"] != "":
 		_text(Vector2(0.0, -14.0), _shown["notice"], 26, AMBER, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x)
-	if not _faults.is_empty():   # what is broken stands on its own dark plate over the dash, to read on any ground
+	var over := PackedStringArray([_winch] if _winch != "" else [])
+	over.append_array(_faults)
+	if not over.is_empty():   # the winch's line and what is broken stand on their own dark plate over the dash, to read on any ground
 		var widest := 0.0
-		for line in _faults:
+		for line in over:
 			widest = maxf(widest, _font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17).x)
-		var tall := 24.0 * _faults.size() + 12.0
+		var tall := 24.0 * over.size() + 12.0
 		draw_style_box(_panel(), Rect2((SIZE.x - widest) / 2.0 - 16.0, -44.0 - tall, widest + 32.0, tall))
-		for k in _faults.size():
-			_text(Vector2(0.0, -56.0 - 24.0 * (_faults.size() - 1 - k)), _faults[k], 17, FAULT, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x)
+		for k in over.size():
+			_text(Vector2(0.0, -56.0 - 24.0 * (over.size() - 1 - k)), over[k], 17, INK if k == 0 and _winch != "" else FAULT, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x)
 
 
 func _draw_tach(centre: Vector2, radius: float) -> void:

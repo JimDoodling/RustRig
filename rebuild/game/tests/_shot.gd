@@ -6,6 +6,8 @@ extends SceneTree
 ##   [--at=120] [--go=0.6] [--seconds=3] [--view=10] [--low] [--numbers] [--tuning] [--nohelp] [--shape=bumps,spacing,humps] [--mouse=x,y] [--hour=17.5] [--hold]      the drive
 ##   [--rig=file.json]        the rig to drive (as built or as bent), in place of the starting buggy
 ##   [--lamps] [--lights]     a light bar on the roof and a spotlight on the nose of the rig; the lamps switched on
+##   [--winch=12] [--winchin] a winch on the nose, its rope made fast this many metres ahead; --winchin: winding in
+##   [--carry=6,1]            a winch on the nose, its hook in the hand this far ahead of it and above it
 ##   [--foot=3] [--walk]      the driver gets out and stands this many metres along from the seat; --walk: still walking
 ##   [--work=1.5]             with --foot: the person breaks the ground a step ahead for this many seconds
 ##   [--dig] [--down=3]       with --foot: diggings round the person (a pit, a shaft with a tunnel, a heap); --down: stand them this deep in the shaft
@@ -33,6 +35,8 @@ func _process(_delta: float) -> bool:
 		var built: Dictionary = JsonFile.read(_args.get("rig", _main.STARTING_RIG))   # --rig=file: drive that rig; else the buggy
 		if _args.has("lamps"):   # where they sit on the buggy's roof tube and the top of its nose
 			built["parts"].append_array([{ "part": "light_bar", "at": [0.9, 1.61] }, { "part": "spotlight", "at": [2.05, 0.77] }])
+		if _args.has("winch") or _args.has("carry"):   # on the front of the buggy's nose
+			built["parts"].append({ "part": "winch", "at": [2.15, 0.3] })
 		_main.rig.read(built)
 		_main.trip.route.clear()
 		_main.trip.at_km = 0.0
@@ -97,6 +101,17 @@ func _process(_delta: float) -> bool:
 			_target -= 150 - int(float(_args["work"]) * 60.0)
 		if _args.has("walk"):
 			Input.action_press("foot_right")
+	if _frames == 40 and _main.driving != null and (_args.has("winch") or _args.has("carry")):
+		var winching: Winching = _main.driving.winching
+		winching.use_mouse = false
+		print("took the hook: '%s'" % winching.take())
+		if _args.has("winch"):
+			print("made fast: %s" % winching.let_go(winching.hook_place().x + float(_args["winch"])))
+			if _args.has("winchin"):
+				Input.action_press("winch_in")
+		else:
+			var by: PackedStringArray = _args["carry"].split(",")
+			winching.carried = winching.hook_place() + Vector2(float(by[0]), float(by[1]))
 	if _frames > 30 and _args.has("go") and not _args.has("foot"):
 		Input.action_press("go", float(_args["go"]))
 	if _frames > 2 and _args.has("hold"):   # the handbrake, so the rig stands where it was put

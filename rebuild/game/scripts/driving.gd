@@ -42,6 +42,7 @@ var _dug_since_kept := false
 var clock := DayClock.new()     # the time of day; the trip's own when the drive is given it
 var _day_tint := CanvasModulate.new()   # the daylight on the rig, the road and all that stands by them
 var lamps := LampLight.new()    # the light of the rig's lamps, on the drive and on the land beside it
+var winching := Winching.new()  # the rig's winch: its rope, and the hand that carries the hook
 
 @onready var sky: ColorRect = $Sky/Fill
 @onready var backdrop: Backdrop = $Land/Backdrop
@@ -101,6 +102,9 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	dug.lay_on(ground, front)
 	front.diggings.changed.connect(func(_cell: Vector2i) -> void: _dug_since_kept = true)
 	on_foot.setup(front, space, soils)
+	$World.add_child(winching)   # last, so the hand that takes the hook is asked before the hand that digs
+	winching.setup(rig, sim, space, ground, front, soils)
+	winching.told.connect(_tell)
 	diggings_view.setup(front, space, ground_view, soils)
 	roost.setup(sim, space, soils)
 	camera.setup(space)
@@ -242,6 +246,14 @@ func _say(line: String) -> void:
 	_said_left = SAY_FOR
 
 
+# A line for whoever is there to read it: the driver at the dash, or the person on foot.
+func _tell(line: String) -> void:
+	if on_foot.out:
+		_say(line)
+	else:
+		dash.flash(line)
+
+
 func _beside_the_seat() -> bool:
 	var seat := seat_place()
 	return absf(on_foot.walker.x - seat.x) <= DOOR_REACH and absf(on_foot.walker.y - seat.y) <= DOOR_REACH + Walker.HEIGHT
@@ -260,7 +272,9 @@ func _physics_process(delta: float) -> void:
 		on_foot.walk(delta)
 		if FootInput.mend():
 			mend_in_reach()
-	else:
+	winching.work(not on_foot.out)
+	driver.winching_in = winching.motor > 0
+	if not on_foot.out:
 		driver.drive(sim, sim.rig_readings()["speed"], delta)
 	blows.hold()   # what a bent frame has broken stays broken
 	sim.step(delta)
@@ -292,6 +306,7 @@ func _process(delta: float) -> void:
 		if _redraw_in < 0.0:
 			rig_view.setup(rig, space)
 			lamps.setup(rig, space)   # a lamp may have moved with the frame
+			winching.setup(rig, sim, space, ground, front, soils)   # and the winch, or its rope may have parted
 			rig_view.seat_driver(not on_foot.out)
 			_seat = rig.seat()
 			dash.set_faults(RigHarm.words(rig))
@@ -301,17 +316,23 @@ func _process(delta: float) -> void:
 	var focus := _focus()
 	space.follow(focus.x, focus.y)
 	rig_view.show_bodies(bodies)
+	var rope := winching.show_line(readings)
+	dash.set_winch(rope)
 	camera.track(focus.x, focus.y, on_foot.walker.speed if on_foot.out else readings["speed"], delta)
 	if on_foot.out:
 		_said_left -= delta
 		var lines := PackedStringArray()
 		if _said_left > 0.0:
 			lines.append(_said)
+		elif winching.dragging:
+			lines.append(rope)
 		else:
 			var job := job_in_reach()
 			if not job.is_empty():
 				var words: String = job["words"]
 				lines.append("Cannot %s: %s" % [words, job["cannot"]] if job["cannot"] != "" else "R: %s (%d minutes)" % [words, roundi(job["minutes"])])
+		if rope != "" and not winching.dragging:
+			lines.append(rope)
 		if _beside_the_seat():
 			lines.append("E: get in")
 		prompt.text = "\n".join(lines)

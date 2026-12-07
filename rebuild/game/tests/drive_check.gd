@@ -178,6 +178,7 @@ func _init() -> void:
 	_check(_away(soils, track, kept) < 0.2, "and set off again as it is, still goes nowhere (%.2f m)" % _went)
 	_check(own.put_right() and own.to_data() == rig.to_data() and _away(soils, track, own) > 50.0, "until the workshop has put it right: then it is the rig that set off, and drives (%.0f m in six seconds)" % _went)
 
+	_winching(soils, track, rig)
 	print("drive_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
 
@@ -253,6 +254,121 @@ func _rough_and_fast(soils: SoilTable, track: Track, rig: RigModel) -> void:
 	var lame := _away(soils, track, driven)
 	_check(lame < sound, "as it is, it drives away slower than it did sound (%.0f m in six seconds against %.0f m)" % [lame, sound])
 	_check(owned.put_right() and owned.to_data() == kitted.to_data(), "and the workshop makes it the rig that set off")
+
+
+# The buggy with a winch on its nose, standing at x on the track out of gear: [the sim, the ground it
+# streams, what marks the rigs given].
+func _winched(soils: SoilTable, track: Track, rigs: Array[RigModel], x: float) -> Array:
+	var sim := RigSim.new()
+	sim.set_soils(soils.physics_rows())
+	var road := GroundStream.new(sim, track)
+	road.load_all_around(x)
+	sim.place_rig(_unbreakable(RigPhysics.spec(rigs[0])), x)
+	var blows := Blows.new(sim, rigs)
+	sim.set_selector(RigSim.SELECT_NEUTRAL)
+	sim.set_drive(0.0, 1.0, false)
+	sim.step_fixed(240)
+	return [sim, road, blows]
+
+
+# Make the rope fast to the ground `ahead` metres along from the rig, as the game does. True if it reaches.
+func _hook_ahead(sim: RigSim, track: Track, soils: SoilTable, rig: RigModel, ahead: float) -> bool:
+	var winch := RigWinch.of(rig)
+	var x: float = sim.rig_bodies()[0] + ahead
+	var y := track.height(x)
+	return sim.winch_hook(x, y, RigWinch.holds(winch, soils, RigWinch.soil_at_depth(track.stack(x, y), winch["depth"])))
+
+
+# The winch pulls the buggy up the hill out of gear and holds it there; its anchor comes out of the bog's
+# mud but holds in the firm ground past it; a rope the rig is driven off against parts.
+func _winching(soils: SoilTable, track: Track, rig: RigModel) -> void:
+	var fitted := rig.copy()
+	var nose := Vector2(-INF, 0.0)
+	for key: Variant in fitted.nodes:
+		if fitted.nodes[key].x > nose.x:
+			nose = fitted.nodes[key]
+	fitted.add_part("winch", nose, false)
+	var weight := 0.0
+
+	# up the hill
+	var hill := track.section_start("Hill climb") + 14.0
+	var loose := _winched(soils, track, [fitted.copy()], hill)
+	var sim: RigSim = loose[0]
+	weight = sim.rig_readings()["mass"] * 9.81
+	sim.set_drive(0.0, 0.0, false)
+	sim.step_fixed(120 * 3)
+	var rolled: float = hill - sim.rig_bodies()[0]
+	var on_rope := _winched(soils, track, [fitted.copy()], hill)
+	sim = on_rope[0]
+	var reached := _hook_ahead(sim, track, soils, fitted, 12.0)
+	var too_far := not sim.winch_hook(hill + 40.0, track.height(hill + 40.0), 0.0)
+	sim.set_drive(0.0, 0.0, false)
+	sim.set_winch(1)
+	var pull := 0.0
+	for second in 20:
+		sim.step_fixed(120)
+		(on_rope[1] as GroundStream).update(sim.rig_bodies()[0], 4)
+		pull = maxf(pull, sim.rig_readings()["winch"]["tension"])
+	var climbed: float = sim.rig_bodies()[0] - hill
+	var slope: float = sim.rig_bodies()[2]
+	sim.set_winch(0)
+	sim.step_fixed(120 * 3)
+	var slipped: float = hill + climbed - sim.rig_bodies()[0]
+	_check(rolled > 1.0 and reached and too_far and climbed > 2.0 and pull > 0.7 * weight * sin(slope) and pull < 2.0 * weight * sin(slope) and absf(slipped) < 0.05 and sim.rig_readings()["winch"]["hooked"],
+			"out of gear on the hill the buggy rolls back %.1f m in three seconds; on its winch it is pulled %.1f m up in twenty at %.1f kN (its weight down the %d degree slope is %.1f kN) and held there; 40 m off is out of the rope's reach" % [
+			rolled, climbed, pull / 1000.0, roundi(rad_to_deg(slope)), weight * sin(slope) / 1000.0])
+
+	# in the bog: the anchor comes out of mud, and holds in the firm ground past it
+	var bog_ends := track.section_start("Hill climb")
+	var in_mud := fitted.copy()
+	var mud := _winched(soils, track, [in_mud], bog_ends - 30.0)
+	sim = mud[0]
+	var blows: Blows = mud[2]
+	_hook_ahead(sim, track, soils, in_mud, 15.0)
+	sim.set_drive(0.0, 0.0, false)
+	sim.set_winch(1)
+	for k in 120 * 20:
+		sim.step_fixed(1)
+		blows.take()
+		if not sim.rig_readings()["winch"]["hooked"]:
+			break
+	var said := blows.tell()
+	var firm := _winched(soils, track, [fitted.copy()], bog_ends - 26.0)
+	sim = firm[0]
+	var from: float = sim.rig_bodies()[0]
+	var made_fast := _hook_ahead(sim, track, soils, fitted, 27.0)
+	sim.set_drive(0.0, 0.0, false)
+	sim.set_winch(1)
+	for second in 20:
+		sim.step_fixed(120)
+		(firm[1] as GroundStream).update(sim.rig_bodies()[0], 4)
+	_check(said.contains("anchor pulled out") and not sim_hooked(mud[0]) and not in_mud.is_damaged() and blows.breaks == 0 and made_fast and sim_hooked(sim) and sim.rig_bodies()[0] - from > 2.0,
+			"sunk in the bog, the anchor comes out of the mud before the buggy moves far ('%s') and nothing is the worse for it; made fast to the firm ground past the bog, the rope pulls it %.1f m through in twenty seconds" % [said, sim.rig_bodies()[0] - from])
+
+	# driven off against the rope
+	var driven := fitted.copy()
+	var owned := fitted.copy()
+	var rocks := _winched(soils, track, [driven, owned], track.section_start("Rock garden") + 12.0)
+	sim = rocks[0]
+	blows = rocks[2]
+	_hook_ahead(sim, track, soils, driven, 8.0)
+	sim.set_selector(RigSim.SELECT_DRIVE)
+	sim.set_drive(1.0, 0.0, false)
+	var fastest := 0.0
+	for k in 120 * 12:
+		blows.hold()
+		sim.step_fixed(1)
+		blows.take()
+		fastest = maxf(fastest, sim.rig_readings()["speed"])
+		if not sim_hooked(sim):
+			break
+	said = blows.tell()
+	_check(said.contains("Winch rope parted") and blows.breaks == 1 and RigWinch.parted(driven) and RigWinch.parted(owned) and RigWinch.of(driven).is_empty() and driven.to_data() == owned.to_data(),
+			"made fast to rock and driven flat out past it, the rope comes tight at %d km/h and parts, on the drive and on the player's own rig alike: '%s'" % [roundi(fastest * 3.6), said])
+
+
+func sim_hooked(sim: RigSim) -> bool:
+	return sim.rig_readings()["winch"]["hooked"]
 
 
 func _away(soils: SoilTable, track: Track, rig: RigModel) -> float:

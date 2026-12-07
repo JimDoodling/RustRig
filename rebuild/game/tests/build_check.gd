@@ -368,6 +368,7 @@ func _the_shelf(buggy: RigModel) -> void:
 	_bolt_ons_and_gearing(buggy)
 	_lamps(buggy)
 	_breakdowns(buggy)
+	_winch(buggy)
 	var fitted := 0
 	for coilover in _catalog.ids("coilovers"):
 		var rig := _with(buggy, "coilover", coilover)
@@ -839,6 +840,49 @@ func _breakdowns(buggy: RigModel) -> void:
 		more += 1
 	_check(not RigHarm.engine_runs(crumpled) and more >= 1, "hammered again (%d more blows) it tears loose again" % more)
 	_check(crumpled.put_right() and crumpled.to_data() == kitted.to_data(), "and the workshop puts all of it right")
+
+
+# The winch: what the parts list says of it, where its rope leaves a rig, what its anchor holds in each
+# soil, and what a parted rope leaves the rig with.
+func _winch(buggy: RigModel) -> void:
+	var def := _catalog.part("winch")
+	var nose := Vector2(-INF, 0.0)
+	for key: Variant in buggy.nodes:
+		if buggy.nodes[key].x > nose.x:
+			nose = buggy.nodes[key]
+	var fitted := buggy.copy()
+	var on := fitted.add_part("winch", nose, false)
+	var turned := buggy.copy()
+	turned.add_part("winch", nose, true)
+	var winch := RigWinch.of(fitted)
+	var spec := RigPhysics.spec(fitted)
+	_check(RigWinch.of(buggy).is_empty() and not RigPhysics.spec(buggy).has("winch") and RigCheck.new(fitted).problems().is_empty() and def.has("about"),
+			"the buggy as shipped has no winch; one bolted to its nose is held on")
+	_check(winch["part"] == on and (winch["at"] as Vector2).distance_to(nose + Vector2(0.16, -0.07)) < 0.001 and (RigWinch.of(turned)["at"] as Vector2).distance_to(nose + Vector2(-0.16, -0.07)) < 0.001,
+			"its rope leaves through the rollers at its front, 16 cm ahead of its middle and 7 cm down (and behind, on one turned round)")
+	_check(spec["winch"]["at"] == winch["at"] and is_equal_approx(spec["winch"]["pull"], def["winch"]["pull_kn"] * 1000.0) and is_equal_approx(spec["winch"]["rope"], def["winch"]["rope_m"])
+			and is_equal_approx(spec["winch"]["speed"], def["winch"]["line_m_per_s"]) and is_equal_approx(spec["winch"]["strength"], def["winch"]["rope_breaks_kn"] * 1000.0)
+			and spec["winch"]["strength"] > 2.0 * spec["winch"]["pull"],
+			"the physics is told of it: %.0f kN of pull on %d m of rope that parts at %.0f kN, wound in at %.0f m a minute" % [
+			spec["winch"]["pull"] / 1000.0, roundi(spec["winch"]["rope"]), spec["winch"]["strength"] / 1000.0, spec["winch"]["speed"] * 60.0])
+	var holds := {}
+	for id: String in ["rock", "red_dirt", "dry_sand", "mud"]:
+		holds[id] = RigWinch.holds(winch, _soils, _soils.index_of(id))
+	var weight: float = _stand(fitted).rig_readings()["mass"] * 9.81
+	_check(holds["rock"] == 0.0 and holds["red_dirt"] > 3.0 * holds["dry_sand"] and holds["dry_sand"] > 1.5 * holds["mud"] and holds["mud"] > 0.4 * weight and holds["mud"] < weight
+			and holds["red_dirt"] > winch["pull"],
+			"its anchor holds %.0f kN dug into red dirt, %.0f kN in dry sand and %.0f kN in mud, which is less than the buggy weighs (%.0f kN); rock holds whatever the rope can pull" % [
+			holds["red_dirt"] / 1000.0, holds["dry_sand"] / 1000.0, holds["mud"] / 1000.0, weight / 1000.0])
+	_check(RigWinch.soil_at_depth([[3, 0.4], [1, 1.2], [0, 0.0]], 0.6) == 1 and RigWinch.soil_at_depth([[3, 0.8], [1, 1.2], [0, 0.0]], 0.6) == 3 and RigWinch.soil_at_depth([[0, 0.0]], 0.6) == 0,
+			"the plate is dug 60 cm down, and holds as the soil at that depth does")
+	var parted := fitted.copy()
+	RigWinch.part_rope(parted)
+	var back := RigModel.new(_catalog)
+	back.read(JSON.parse_string(JSON.stringify(parted.to_data())))
+	_check(RigWinch.parted(parted) and RigWinch.of(parted).is_empty() and not RigPhysics.spec(parted).has("winch") and parted.is_damaged() and RigHarm.words(parted).size() == 1
+			and RigHarm.words(parted)[0].begins_with("Winch rope parted") and RigWinch.parted(back) and RigHarm.mending(parted).contains("new rope") and not RigHarm.mending(parted).contains("spares"),
+			"a winch whose rope has parted is no winch: '%s', kept in the rig's file, and the workshop's to mend: '%s'" % [RigHarm.words(parted)[0], RigHarm.mending(parted)])
+	_check(parted.put_right() and not RigWinch.of(parted).is_empty() and parted.to_data() == fitted.to_data(), "and the workshop fits a new rope")
 
 
 func _upgraded(rig: RigModel, upgrades: Array) -> RigModel:

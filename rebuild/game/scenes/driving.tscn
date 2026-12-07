@@ -211,6 +211,8 @@ Space: handbrake
 L: low range (when stopped)
 F: four wheel drive on and off
 K: lamps on and off (if the rig has any)
+Winch (if the rig has one): stop, drag its hook with the mouse to the ground and let go
+I: winch in.  O: pay out.  U, or take the hook again: unhook
 Backspace: put the rig back on its wheels
 E: get out and walk (when stopped), get back in
 On foot: A, D walk.  Shift: jog.  W or Space: jump.  W, S: ladders

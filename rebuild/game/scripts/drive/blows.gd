@@ -6,8 +6,8 @@ extends RefCounted
 ## copy of the rig it was given: the one on the drive and the one the player keeps. A bend can break what
 ## the frame carries (RigHarm says what): that is told to the driver, and held broken in the physics.
 ## It also takes what the physics says has broken with no help from the frame (a tyre cut on its rim, a
-## coilover that has lost its oil, a shaft twisted in two), marks that on the rigs too, and does the
-## mending a driver on foot can do by the road.
+## coilover that has lost its oil, a shaft twisted in two, a winch rope parted), marks that on the rigs
+## too, and does the mending a driver on foot can do by the road.
 
 const SCRAPE_FLOOR := 3000.0         # N: a touch lighter than this leaves no mark
 const SCRAPE_PER_J := 1.0 / 3000.0   # m of bare steel for each joule a blow lands
@@ -67,7 +67,15 @@ func take() -> int:
 
 # The physics says something at a wheel station has broken: mark it on every copy of the rig.
 func _broke(station: int, kind: int) -> void:
+	if kind == RigSim.BREAK_ANCHOR:   # nothing on the rig is the worse for it
+		news.append("The winch anchor pulled out of the ground")
+		return
 	breaks += 1
+	if kind == RigSim.BREAK_ROPE:
+		for rig in _rigs:
+			RigWinch.part_rope(rig)
+		_note_broken()
+		return
 	for rig in _rigs:
 		if station >= rig.stations.size():
 			continue

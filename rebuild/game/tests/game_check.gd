@@ -19,6 +19,8 @@ var _panel_was := Rect2()  # where the top map's panel stood before the mouse to
 var _as_built := {}        # the rig built in the garage, before anything bent it
 var _bent_from := 0.0      # where the rig was when its frame was bent
 var _saw_notice := false   # the dash has said what broke
+var _hook_from := Vector2.ZERO   # where the winch's hook hung before it was taken
+var _rope_out := 0.0       # metres of rope out when the hook was made fast
 
 
 func _initialize() -> void:
@@ -197,6 +199,11 @@ func _process(_delta: float) -> bool:
 		_check(_main.map_layer.visible and not _main.garage_layer.visible, "and the garage leads back to the map")
 		var kept := RigModel.load_file(RIG_SAVE, _main.catalog)
 		_check(kept != null and kept.to_data() == _main.rig.to_data(), "the rig is saved as built")
+		var nose := Vector2(-INF, 0.0)   # a winch on the nose for this drive
+		for key: Variant in _main.rig.nodes:
+			if _main.rig.nodes[key].x > nose.x:
+				nose = _main.rig.nodes[key]
+		_main.rig.add_part("winch", nose, false)
 		_main.drive_route()
 		_check(_main.driving.rig.to_data() == RigCheck.new(_main.rig).held_copy().to_data(), "the built rig is the one that sets off along the route")
 		var front: FrontGround = _main.driving.front
@@ -209,6 +216,45 @@ func _process(_delta: float) -> bool:
 		_check(again.size.is_equal_approx(_panel_was.size + Vector2(90.0, 50.0)) and again.position.distance_to(_panel_was.position + Vector2(-200.0, 300.0)) < 1.0
 				and absf(again.solid - 0.55) < 1e-6 and _main.driving.top_map._span < TopMap.STARTS_M and _main.driving.mini_map._km_across < MiniMap.STARTS_KM,
 				"on the next drive the maps are where and how they were left")
+		# the winch, worked as the player works it: the hook taken with the mouse and let go over the ground ahead
+		_main.driving.top_map_panel.visible = false   # out of the mouse's way
+		_main.driving.mini_map_panel.visible = false
+		_main.driving.help.visible = false
+	if _frames == 1080:
+		var driving: Driving = _main.driving
+		_hook_from = driving.winching.hook_place()
+		var at := _on_screen(driving, _hook_from)
+		_mouse_moves(at, Vector2.ZERO, false)
+		_mouse_button(MOUSE_BUTTON_LEFT, at, true)
+	if _frames == 1084:
+		var driving: Driving = _main.driving
+		_check(not driving.winching.winch.is_empty() and driving.winching.dragging and InputMap.has_action("winch_in"), "the mouse pressed on the winch's hook takes it in hand")
+		var surface: float = driving.front.surface(_hook_from.x + 5.0)
+		_mouse_moves(_on_screen(driving, Vector2(_hook_from.x + 5.0, surface + 1.0)), Vector2(100.0, 0.0), true)
+	if _frames == 1090:
+		var driving: Driving = _main.driving
+		_check(driving.dash._winch.begins_with("Let go to dig the anchor in") and driving.dash._winch.contains("kN") and absf(driving.winching.carried.x - _hook_from.x - 5.0) < 0.2,
+				"carried five metres ahead, the dash says what the ground there would hold: '%s'" % driving.dash._winch)
+		_mouse_button(MOUSE_BUTTON_LEFT, _on_screen(driving, Vector2(_hook_from.x + 5.0, driving.front.surface(_hook_from.x + 5.0) + 1.0)), false)
+	if _frames == 1096:
+		var driving: Driving = _main.driving
+		var line: Dictionary = driving.sim.rig_readings()["winch"]
+		_rope_out = line["out"]
+		_check(line["hooked"] and not driving.winching.dragging and absf(line["x"] - _hook_from.x - 5.0) < 0.2 and absf(line["y"] - driving.front.surface(line["x"])) < 0.01
+				and absf(_rope_out - 5.0) < 0.6 and driving.dash._notice.begins_with("Anchor dug into") and not driving.on_foot.digging,
+				"let go a metre above the ground, the hook is made fast to the ground under it, %.1f m of rope out: '%s'" % [_rope_out, driving.dash._notice])
+		Input.action_press("winch_in")
+	if _frames == 1216:
+		var driving: Driving = _main.driving
+		var line: Dictionary = driving.sim.rig_readings()["winch"]
+		_check(line["hooked"] and line["out"] < _rope_out - 0.05 and driving.dash._winch.begins_with("Winch winding in") and driving.driver.winching_in,
+				"I held a while winds %.2f m of rope in: '%s'" % [_rope_out - line["out"], driving.dash._winch])
+		Input.action_release("winch_in")
+		_key(KEY_U)
+	if _frames == 1226:
+		var driving: Driving = _main.driving
+		_check(not driving.sim.rig_readings()["winch"]["hooked"] and driving.dash._winch == "" and not driving.winching.visible and driving.dash._notice.begins_with("Winch rope unhooked"),
+				"U unhooks it and winds it home: '%s'" % driving.dash._notice)
 		_main.back_to_map()
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(RIG_SAVE))
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(PANELS))
@@ -397,6 +443,11 @@ func _the_two_maps(driving: Driving) -> void:
 			_key(KEY_N)
 		362:
 			_check(panel.visible and driving.mini_map_panel.visible, "and bring them back")
+
+
+# Where a place in the drive's world is on the game's screen.
+func _on_screen(driving: Driving, place: Vector2) -> Vector2:
+	return driving.winching.get_viewport().get_canvas_transform() * driving.space.point(place.x, place.y)
 
 
 func _mouse_moves(to: Vector2, by: Vector2, held: bool) -> void:

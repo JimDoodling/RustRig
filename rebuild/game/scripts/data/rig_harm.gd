@@ -74,6 +74,8 @@ static func words(model: RigModel) -> PackedStringArray:
 			out.append("%s tyre flat" % names[i] if station["flats"] == 1 else "Both %s tyres flat" % lower)
 		if station["blown"] > 0:
 			out.append("%s coilover blown: nothing damps that corner" % names[i] if station["blown"] == 1 else "Both %s coilovers blown: nothing damps that end" % lower)
+	if RigWinch.parted(model):
+		out.append("Winch rope parted: no winch until the workshop")
 	return out
 
 
@@ -99,8 +101,10 @@ static func mending(model: RigModel) -> String:
 		jobs.append("the blown coilover is replaced" if blown == 1 else "the blown coilovers are replaced")
 	if snapped > 0:
 		jobs.append("the snapped shaft is replaced" if snapped == 1 else "the snapped shafts are replaced")
+	if RigWinch.parted(model):
+		jobs.append("the winch has a new rope")
 	for placed in model.parts:
-		if placed["used"] > 0:
+		if placed["used"] > 0 and not model.catalog.part(placed["part"]).has("winch"):
 			jobs.append("the spares are restocked")
 			break
 	var said := " and ".join(jobs)

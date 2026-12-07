@@ -46,6 +46,7 @@ var four_wheel_drive := true
 var has_transfer_case := true  # false: one shaft straight from the gearbox, so no low range and no second axle to engage
 var lamps_on := false          # the light switch. It stays as it was left when the driver gets out
 var has_lamps := false         # false: no lamp is bolted to the rig, so the switch does nothing
+var winching_in := false       # the winch is winding in: set by whoever works it
 var _still_for := 0.0
 
 
@@ -88,7 +89,7 @@ func drive(sim: RigSim, speed: float, delta: float) -> void:
 	throttle = back if reversing else go
 	brake = go if reversing else back
 	# An automatic creeps in gear. Stopped with both feet off, the driver rests a foot on the brake.
-	if go < 0.05 and back < 0.05 and absf(speed) < STANDSTILL:
+	if go < 0.05 and back < 0.05 and absf(speed) < STANDSTILL and not winching_in:   # and lifts it to let the winch pull
 		brake = HOLD_BRAKE
 
 	if Input.is_action_just_pressed("hold_first"):

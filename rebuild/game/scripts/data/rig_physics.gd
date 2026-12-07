@@ -20,6 +20,9 @@ static func spec(model: RigModel) -> Dictionary:
 	out["driveline"] = _driveline(built, driveline)
 	for i in model.stations.size():   # a shaft that has snapped, or that the bent frame has pulled out of line, turns nothing
 		out["driveline"]["axles"][i]["connected"] = out["driveline"]["axles"][i]["connected"] and not model.stations[i]["shaft_out"] and not model.stations[i]["snapped"]
+	var winch := RigWinch.of(model)
+	if not winch.is_empty():
+		out["winch"] = RigWinch.spec(winch)
 	return out
 
 

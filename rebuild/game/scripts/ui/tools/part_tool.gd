@@ -192,7 +192,7 @@ func fill_panel(into: VBoxContainer) -> void:
 			if at > 0:
 				pick_up(ids[at - 1])))
 	if not groups.is_empty():
-		into.add_child(PanelKit.text(Label.new(), "These add their weight where you put them. The lamps shine on a drive (K switches them); the rest do nothing else yet: no fuel is used, no winch pulls.", 13, PanelKit.DIM))
+		into.add_child(PanelKit.text(Label.new(), "These add their weight where you put them. The lamps shine on a drive (K switches them), the winch pulls (drag its hook with the mouse), and spares and tools mend what breaks; the rest do nothing else yet.", 13, PanelKit.DIM))
 
 
 # The engines in one list, each with what it makes and weighs. With an engine on the rig the list changes
