@@ -64,6 +64,9 @@ func _ready() -> void:
 	garage.done.connect(close_garage)
 	garage.test_drive_requested.connect(test_drive)
 	garage_layer.visible = false
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--perf"):   # a measuring run of the trip as it was left: see PerfRun
+			add_child(PerfRun.new(self, float(arg.get_slice("=", 1)) if arg.contains("=") else 8.0))
 
 
 ## Turn the map screen to another continent (a folder name from `packs`). The trip on the one it leaves
