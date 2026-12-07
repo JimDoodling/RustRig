@@ -37,6 +37,7 @@ var _dug: DigSites          # every digging, kept by its place
 var _dug_since_kept := false
 var clock := DayClock.new()     # the time of day; the trip's own when the drive is given it
 var _day_tint := CanvasModulate.new()   # the daylight on the rig, the road and all that stands by them
+var lamps := LampLight.new()    # the light of the rig's lamps, on the drive and on the land beside it
 
 @onready var sky: ColorRect = $Sky/Fill
 @onready var backdrop: Backdrop = $Land/Backdrop
@@ -85,6 +86,11 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	ground_view.setup(sim, space, stream, soils)
 	water_view.setup(space, ground.water)
 	rig_view.setup(rig, space)
+	# the lamps: drawn over the rig and under the ground, so the lit dust before them is not seen through the earth
+	$World.add_child(lamps)
+	$World.move_child(lamps, rig_view.get_index() + 1)
+	lamps.setup(rig, space)
+	driver.has_lamps = lamps.any()
 	_seat = rig.seat()
 	front = FrontGround.new(sim, ground, soils)
 	_dug = dug
@@ -239,6 +245,7 @@ func _process(delta: float) -> void:
 		_redraw_in -= delta
 		if _redraw_in < 0.0:
 			rig_view.setup(rig, space)
+			lamps.setup(rig, space)   # a lamp may have moved with the frame
 			rig_view.seat_driver(not on_foot.out)
 			_seat = rig.seat()
 			rig_marked.emit()
@@ -253,6 +260,7 @@ func _process(delta: float) -> void:
 	backdrop.look_from(camera.centre_x(), camera.centre_y(), camera.view_metres())
 	clock.pass_time(delta)
 	_show_the_day(ground.on_map(focus.x))
+	lamps.show_from(bodies, driver.lamps_on, _day_tint.color, camera.centre_x())   # as left when the driver got out
 	roost.add_throws(sim.take_throws())
 	var under := PackedStringArray()
 	for station: Dictionary in readings["stations"]:

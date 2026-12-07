@@ -45,6 +45,7 @@ uniform float haze_per_m = 0.0001;
 uniform float wind = 1.0;
 global uniform vec3 daylight;     // what the time of day makes of a thing's own colour,
 global uniform vec3 haze_light;   // and of the haze it is lost in far off
+#include "res://shaders/lamps.gdshaderinc"   // and the rig's lamps: lamplit()
 uniform float sink_most = 0.95;   // the most of its height a rock, log or mound is sunk in the ground
 
 varying vec3 where;          // where in the sheet this pixel is: x, y within the layer (0..1), the layer
@@ -53,6 +54,7 @@ varying flat vec4 look;      // tint (rgb) and how solid (a)
 varying flat float lost;     // share of its colour gone to the haze
 varying flat vec3 cut;       // where the ground cuts a sunk thing off, down the sheet's layer (over 1: nowhere); a screen pixel in that measure; the shaded band
 varying flat float firm;     // how much to firm up thin edges: small far pictures would fade to nothing otherwise
+varying vec3 lamp_place;     // where this pixel of the thing is, as lamplit() wants it
 
 // Height of the ground `from_eye` metres along the route from the eye and `away` metres from it,
 // between this band's far strip and its near one: at that place along the route it runs straight from
@@ -133,6 +135,7 @@ void vertex() {
 	look = vec4(INSTANCE_CUSTOM.rgb, smoothstep(SMALLEST, SMALLEST * 2.0, shown));
 	lost = 1.0 - exp(-max(away - eye.y, 0.0) * haze_per_m);
 	firm = min(1.0 + 0.3 * log2(shrunk), FIRMEST);
+	lamp_place = vec3(from_eye + from_foot.x, ground + from_foot.y, away - eye.y);
 }
 
 void fragment() {
@@ -149,5 +152,5 @@ void fragment() {
 	float above_ground = cut.x - where.y;   // down the layer: under 0 is below the ground
 	float shown = smoothstep(-cut.y, cut.y, above_ground);
 	float shade = mix(BURIED_SHADE, 1.0, smoothstep(0.0, cut.z, above_ground));
-	COLOR = vec4(mix(paint.rgb * look.rgb * shade * daylight, haze * haze_light, lost), clamp(paint.a * firm, 0.0, 1.0) * look.a * shown);
+	COLOR = vec4(mix(paint.rgb * look.rgb * shade * lamplit(daylight, lamp_place), haze * haze_light, lost), clamp(paint.a * firm, 0.0, 1.0) * look.a * shown);
 }

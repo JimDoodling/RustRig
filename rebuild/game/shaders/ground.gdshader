@@ -13,6 +13,8 @@ uniform vec2 soil_style[MAX_SOILS];   // x: pattern (0 packed, 1 blocks, 2 grain
 uniform float column_width = 0.05;
 uniform vec2 pattern_origin;          // where this chunk's bottom-left corner sits in the pattern (m), kept small
 
+#include "res://shaders/lamp_skin.gdshaderinc"
+
 float hash(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1030));
 	p += dot(p, p.yx + 33.33);
@@ -118,5 +120,6 @@ void fragment() {
 	colour = mix(colour, light * (pattern == 3 ? 1.5 : 1.22), skin * 0.6);
 
 	float edge = max(fwidth(depth), 1e-5);
+	lamp_depth = depth;
 	COLOR = vec4(colour, clamp(depth / edge + 0.5, 0.0, 1.0));
 }
