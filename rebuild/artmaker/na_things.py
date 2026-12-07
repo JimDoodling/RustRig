@@ -1325,6 +1325,1045 @@ def _blades(solid, rng, spec, side):
     _karst_foot(solid, rng, -1.7, 1.65, look, tall=0.4)
 
 
+# ---- the fallen giants of the Pacific forest ----
+
+def _wood_settings(s, **changed):
+    """A part's settings as timber.wood wants them, some of them changed."""
+    base = {key: s[key] for key in timber.wood.settings}
+    for key, value in changed.items():
+        base[key] = np.full(len(s["tone"]), value)
+    return base
+
+
+@material(**timber.wood.settings, rot=0.0)
+def conifer(p, own, n, s):
+    """A great conifer long down in the rain forest: timber.wood's grain and cracks under its own skin.
+    Its bark is thick, red-brown and deeply furrowed, and comes off in slabs; where it is bare and
+    old the wood has gone to red rot, breaking into brick-shaped blocks (`rot`); and moss lies thick
+    on it, yellow-green in the light and deep green in the folds, with the forest's brown needles
+    caught on top."""
+    colour, relief = timber.wood(p, own, n, _wood_settings(s, moss=0.0, bark=0.0, tone=1.0))
+    cube = dabs(own, (0.14, 0.09, 0.09), 20.0)
+    rotten = ramp(cloud(p, 0.5, 21.0) + (s["rot"] - 0.5), 0.42, 0.58) * (s["rot"] > 0.0)
+    colour = mix(colour, mix(_rgb(156, 88, 56), _rgb(108, 60, 42), cube), rotten * 0.85)
+    relief = relief - rotten * 0.02 * ramp(cube, 0.3, 0.2)
+    sheet = ramp(cloud(own / np.array([2.5, 0.6, 0.6]), 0.5, 5.0), 0.62 - 0.5 * s["bark"], 0.66 - 0.5 * s["bark"]) * (s["bark"] > 0.0)
+    ridge = dabs(own, (0.9, 0.08, 0.08), 22.0)
+    furrow = ramp(noise(own / np.array([1.2, 0.05, 0.05]), 1.0, 23.0), 0.56, 0.68)
+    rind = mix(_rgb(136, 98, 76), _rgb(116, 102, 92), s["black"]) * (0.78 + 0.4 * ridge)[:, None]
+    rind = mix(rind, _rgb(56, 42, 36), furrow * 0.85)
+    colour = mix(colour, rind, sheet)
+    relief = relief + sheet * (0.03 - 0.04 * furrow)
+    grows = n[:, 1] * 0.85 + 0.3 * n[:, 0] + 1.3 * (cloud(p, 0.7, 10.0, 2) - 0.5) + 0.4 * (dabs(p, 0.15, 15.0) - 0.5)
+    cap = ramp(grows, 1.05 - 1.6 * s["moss"], 1.2 - 1.6 * s["moss"]) * (s["moss"] > 0.0)
+    green = mix(_rgb(126, 144, 58), _rgb(70, 98, 44), dabs(p, 0.09, 11.0)) * (0.86 + 0.28 * dabs(p, 0.04, 12.0))[:, None]
+    green = mix(green, _rgb(152, 158, 70), ramp(cloud(p, 0.35, 14.0), 0.6, 0.7) * 0.6)
+    green = mix(green, _rgb(112, 86, 58), ramp(n[:, 1], 0.75, 0.92) * ramp(dabs(p, 0.1, 16.0), 0.66, 0.74) * 0.7)
+    colour = mix(colour, green, cap)
+    relief = relief + cap * (0.03 + 0.05 * cloud(p, 0.16, 13.0))
+    return colour * s["tone"][:, None], relief
+
+
+@material(**timber.end_wood.settings, ring=0.035, silver=0.0)
+def ring_end(p, own, n, s):
+    """The end of a big log, sawn or broken: its growth rings round the heart (as many as the picture can
+    show), red-brown heartwood inside a pale band of sapwood, brown rot round any hollow; `silver` is
+    the same bleached by the sea."""
+    base = {key: s[key] for key in timber.end_wood.settings}
+    colour, relief = timber.end_wood(p, own, n, {**base, "tone": np.ones(len(p))})
+    r = np.maximum(s["r"], 1e-6)
+    across = np.hypot(own[:, 1], own[:, 2]) / r
+    rings = np.sin((across + 0.04 * noise(own, 0.3, 30.0)) * r / s["ring"] * 2.0 * np.pi)
+    hole = ramp(-across, -s["pipe"] - 0.06, -s["pipe"] + 0.03) * (s["pipe"] > 0.0)
+    heart = mix(_rgb(212, 172, 124), _rgb(176, 104, 68), np.clip(ramp(-across, -0.8, -0.55) * (0.55 + 0.45 * s["red"]), 0.0, 1.0))
+    heart = mix(heart, _rgb(204, 200, 192), s["silver"] * 0.85) * (1.0 + (0.07 - 0.03 * s["silver"]) * rings)[:, None]
+    colour = mix(colour, heart, (1.0 - hole) * (0.72 - 0.25 * s["silver"]) * (1.0 - s["char"]))
+    colour = mix(colour, _rgb(122, 70, 48), ramp(-across, -s["pipe"] - 0.3, -s["pipe"]) * (s["pipe"] > 0.0) * (s["pipe"] < 2.0) * (1.0 - hole) * 0.7)
+    return colour * s["tone"][:, None], relief - 0.004 * rings
+
+
+@material(tone=1.0, dry=0.0)
+def frond(p, own, n, s):
+    """A sword fern's frond: dark shining green, toothed down both edges."""
+    green = mix(_rgb(48, 94, 40), _rgb(100, 146, 56), dabs(own, (0.08, 0.2, 0.2), 1.0))
+    gap = ramp(np.sin(own[:, 0] / 0.03 * 2.0 * np.pi), 0.3, 0.9)
+    colour = mix(green * (1.0 - 0.4 * gap)[:, None], _rgb(150, 110, 64), s["dry"])
+    return colour * s["tone"][:, None], -0.006 * gap
+
+
+@material(tone=1.0)
+def needles(p, own, n, s):
+    """A young hemlock's sprays: flat, dark blue-green above, paler where the light catches the new growth."""
+    green = mix(_rgb(36, 76, 50), _rgb(82, 124, 70), dabs(p, 0.05, 1.0)) * (0.85 + 0.3 * dabs(p, 0.02, 2.0))[:, None]
+    green = mix(green, _rgb(126, 160, 86), ramp(n[:, 1], 0.5, 0.95) * ramp(dabs(p, 0.03, 4.0), 0.5, 0.7) * 0.6)
+    return green * s["tone"][:, None], cloud(p, 0.05, 3.0, 2) * 0.02
+
+
+def _reskin(solid, start, wood=conifer, end=ring_end, settings=None):
+    """Give every part timber.py has laid since `start` this module's own wood and log ends (timber's
+    shapes take no material of their own)."""
+    for at in range(start, len(solid._look)):
+        stuff, along, look = solid._look[at]
+        if stuff is timber.wood:
+            solid._look[at] = (wood, along, {**look, **(settings or {})})
+        elif stuff is timber.end_wood and look.get("pipe", 0.0) < 2.0:
+            solid._look[at] = (end, along, {**look, **(settings or {})})
+
+
+def _fern(solid, rng, at, size, fronds=None):
+    """A sword fern: a shuttlecock of arching fronds from one crown, `size` metres long."""
+    at = np.asarray(at, np.float64)
+    t = np.linspace(0.03, 1.0, 9)
+    for n in range(fronds or int(rng.integers(7, 12))):
+        turn = rng.uniform(0.0, 2.0 * np.pi)
+        out = np.array([np.cos(turn), 0.0, np.sin(turn) * 0.8])
+        long = size * rng.uniform(0.7, 1.15)
+        rise, droop = rng.uniform(0.6, 1.2), rng.uniform(0.9, 1.5)
+        line = at + out[None, :] * (long * t * (1.0 - 0.2 * t))[:, None] + UP[None, :] * (long * (rise * t - droop * t * t))[:, None]
+        wide = long * 0.1 * np.sin(np.pi * t ** 0.75) ** 0.8 + 0.018
+        solid.limb(line, wide, frond, {"tone": rng.uniform(0.8, 1.15), "dry": float(rng.random() < 0.1)}, squash=(0.5, 1.0), grounded=False, start=rng.uniform(0.0, 5.0))
+
+
+def _seedling(solid, rng, at, high, stilts=0.0):
+    """A young western hemlock started on a log: a thin stem with a nodding tip and flat drooping sprays in
+    tiers, widest low down. With `stilts`, its roots have gone down round the log to the ground."""
+    at = np.asarray(at, np.float64)
+    lean = rng.normal(0.0, 0.05)
+    top = at + np.array([lean * high, high, 0.0])
+    nod = top + np.array([rng.choice([-1.0, 1.0]) * high * 0.08, -high * 0.02, 0.0])
+    r = 0.012 + high * 0.012
+    solid.limb(np.array([at - UP * 0.05, (at + top) * 0.5, top, nod]), np.array([r, r * 0.8, r * 0.5, r * 0.45]), timber.wood, {"warm": 0.6, "dark": 0.3, "bark": 1.0}, grounded=False)
+    tiers = int(high / 0.17) + 2
+    for k in range(tiers):
+        share = (k + 0.5) / tiers
+        y = high * (0.2 + 0.8 * share)
+        reach = high * 0.3 * (1.0 - share) ** 0.8 + 0.06
+        for b in range(int(rng.integers(2, 5))):
+            turn = rng.uniform(0.0, 2.0 * np.pi)
+            out = np.array([np.cos(turn), -rng.uniform(0.15, 0.4), np.sin(turn) * 0.7])
+            out /= np.linalg.norm(out)
+            solid.stone(at + np.array([lean * y, y, 0.0]) + out * reach * 0.55, (reach * 0.55, reach * 0.14 + 0.02, reach * 0.32), needles, frame_along(out), [], {"tone": rng.uniform(0.85, 1.15)}, grounded=False)
+    for n in range(int(stilts)):
+        turn = rng.uniform(-0.3, 3.44)
+        out = np.array([np.cos(turn), 0.0, abs(np.sin(turn)) * 0.8 + 0.1])
+        drop = at[1]
+        solid.limb(np.array([at + UP * 0.1, at + out * drop * 0.5 - UP * drop * 0.2, at + out * drop * 0.75 - UP * (drop + 0.1)]), np.array([r * 1.6, r * 1.3, r * 0.9]), timber.wood, {"warm": 0.6, "dark": 0.3, "bark": 1.0})
+
+
+def _conk(solid, rng, at, r):
+    """A bracket fungus on the side of a log: a shelf, brown above and pale under."""
+    solid.stone(at, (r, r * 0.34, r * 0.7), cobble, None, [(np.array([0.0, -1.0, 0.0]), 0.12, None)], {"hue": float(rng.choice([0.55, 0.25])), "tone": rng.uniform(0.95, 1.15)}, grounded=False)
+
+
+def _dress(solid, rng, line, wide, ferns=0, seedlings=0, conks=0, cushions=0, tall=(0.4, 2.0), span=(0.06, 0.94), stilts=0):
+    """What grows on a nurse log: young hemlocks in a row along its back, sword ferns on its back and
+    shoulder, cushions of moss, and brackets on its side."""
+    t = np.linspace(0.0, 1.0, len(line))
+
+    def upon(share, off):
+        centre = np.array([np.interp(share, t, line[:, k]) for k in range(3)])
+        w = float(np.interp(share, t, wide))
+        ahead = np.array([np.interp(min(share + 0.05, 1.0), t, line[:, k]) for k in range(3)]) - np.array([np.interp(max(share - 0.05, 0.0), t, line[:, k]) for k in range(3)])
+        toward = np.cross(ahead, UP)
+        toward = toward / max(np.linalg.norm(toward), 1e-9) * (1.0 if toward[2] >= 0.0 else -1.0)
+        return centre + UP * w * 0.9 * np.cos(off) + toward * w * np.sin(off), w
+
+    for n in range(cushions):
+        at, w = upon(rng.uniform(*span), rng.uniform(-0.3, 0.8))
+        solid.stone(at, (rng.uniform(0.25, 0.6), rng.uniform(0.07, 0.14), 0.3), timber.moss, None, [], {"tone": rng.uniform(0.9, 1.2)}, grounded=False)
+    for n in range(seedlings):
+        at, w = upon(rng.uniform(*span), rng.normal(0.0, 0.25))
+        _seedling(solid, rng, at - UP * 0.04, tall[0] + (tall[1] - tall[0]) * rng.random() ** 1.6, stilts=stilts if n == 0 else 0)
+    for n in range(ferns):
+        at, w = upon(rng.uniform(*span), rng.uniform(-0.2, 1.0))
+        _fern(solid, rng, at - UP * 0.03, rng.uniform(0.5, 0.95))
+    for n in range(conks):
+        at, w = upon(rng.uniform(*span), rng.uniform(1.25, 1.75))
+        _conk(solid, rng, at, rng.uniform(0.1, 0.22))
+
+
+def _conifer_look(rng, spec, **more):
+    return {**spec["look"], "tone": spec["look"].get("tone", 1.0) * rng.normal(1.0, 0.04), **more}
+
+
+def _ground_ferns(solid, rng, low, high, count):
+    for n in range(count):
+        _fern(solid, rng, (rng.uniform(low, high), 0.02, rng.uniform(2.2, 2.6)), rng.uniform(0.5, 0.85))
+
+
+def _nurse_log(solid, rng, spec, side):
+    """The nurse log: a giant lying across the picture, green all along its back, a row of young hemlocks
+    and ferns growing on it."""
+    look = _conifer_look(rng, spec, moss=rng.uniform(0.75, 0.92), bark=rng.uniform(0.1, 0.4), rot=rng.uniform(0.3, 0.7))
+    long, r = rng.uniform(9.0, 11.5), rng.uniform(0.75, 1.1)
+    line, wide = timber.lying(solid, rng, long, r, look, side, yaw=rng.uniform(0.05, 0.3), sunk=rng.uniform(0.2, 0.3), taper=0.82, pipe=float(rng.choice([0.0, 0.45])), squash=(0.9, 1.0), wobble=0.02, lumps=0.07, swell=0.25, end_look={"red": 0.5})
+    timber.litter(solid, rng, -long * 0.5, long * 0.5, int(rng.integers(6, 12)), {**look, "wet": 0.6}, long=(0.4, 1.4))
+    _reskin(solid, 0)
+    _dress(solid, rng, line, wide, ferns=int(rng.integers(3, 7)), seedlings=int(rng.integers(4, 8)), conks=int(rng.integers(0, 4)), cushions=int(rng.integers(2, 5)), tall=(0.4, 2.4))
+    _ground_ferns(solid, rng, -long * 0.45, long * 0.45, int(rng.integers(1, 4)))
+
+
+def _bucked(solid, rng, spec, side):
+    """A windfall the trail crew or the loggers sawed through: two or three lengths with clean round ends, rings showing."""
+    look = _conifer_look(rng, spec, moss=rng.uniform(0.2, 0.5), bark=rng.uniform(0.6, 0.95))
+    r = rng.uniform(0.65, 1.0)
+    yaw = rng.uniform(0.5, 0.9)
+    x = -side * 3.2
+    pieces = []
+    for n in range(int(rng.integers(2, 4))):
+        part = rng.uniform(1.8, 3.4)
+        mine = yaw + rng.normal(0.0, 0.12)
+        reach = part * np.cos(mine) + 2.0 * r * np.sin(mine)
+        pieces.append(timber.lying(solid, rng, part, r * rng.uniform(0.92, 1.0), {**look, "tone": look["tone"] * rng.normal(1.0, 0.03)}, side, yaw=mine, sunk=rng.uniform(0.08, 0.16), taper=0.97, swell=0.0, broken="no", middle=x + side * reach * 0.5,
+                                   end_look={"red": rng.uniform(0.4, 0.9)}, lumps=0.04, wobble=0.005))
+        x += side * (reach + rng.uniform(0.2, 0.7))
+    timber.litter(solid, rng, -3.5, 3.5, int(rng.integers(5, 10)), {**look, "wet": 0.5}, long=(0.3, 1.0))
+    _reskin(solid, 0)
+    for line, wide in pieces:
+        _dress(solid, rng, line, wide, ferns=int(rng.integers(0, 2)), seedlings=int(rng.integers(0, 2)), cushions=1, tall=(0.3, 0.9), span=(0.2, 0.8))
+    _ground_ferns(solid, rng, -3.5, 3.5, int(rng.integers(1, 3)))
+
+
+def _springboard_stump(solid, rng, spec, side):
+    """An old-growth stump as the hand fallers left it: cut two or three metres up, above the swell of the
+    butt, with the notches their springboards stood in still in its sides; grey, part charred by the slash
+    fire, with moss, a fern and a young tree on its top."""
+    look = _conifer_look(rng, spec, moss=rng.uniform(0.3, 0.6), wet=0.2, warm=0.2, pale=0.2)
+    high, r = rng.uniform(2.4, 3.6), rng.uniform(0.85, 1.25)
+    timber._stump(solid, rng, {**spec, "look": look}, side, high=high, r=r, char=float(rng.choice([0.0, 0.45])), flare=rng.uniform(0.45, 0.62))
+    _reskin(solid, 0, settings={"rot": rng.uniform(0.0, 0.5)})
+    for n in range(int(rng.integers(2, 5))):
+        solid.stone((rng.uniform(-0.6, 0.6) * r, high + 0.03, rng.uniform(-0.2, 0.6) * r), (rng.uniform(0.25, 0.5), rng.uniform(0.08, 0.16), 0.35), timber.moss, None, [], {"tone": rng.uniform(0.9, 1.2)}, grounded=False)
+    if rng.random() < 0.8:
+        _seedling(solid, rng, (rng.uniform(-0.4, 0.4) * r, high, 0.2 * r), rng.uniform(0.7, 1.8))
+    for n in range(int(rng.integers(1, 3))):
+        _fern(solid, rng, (rng.uniform(-0.6, 0.6) * r, high + 0.02, rng.uniform(0.0, 0.7) * r), rng.uniform(0.4, 0.7))
+    _ground_ferns(solid, rng, -r * 2.2, r * 2.2, int(rng.integers(1, 4)))
+
+
+def _root_wad(solid, rng, spec, side):
+    """A giant the wind threw: its plate of roots standing three metres on edge, earth and stones in it, the trunk run out behind."""
+    look = _conifer_look(rng, spec, moss=rng.uniform(0.4, 0.7))
+    long, r, plate = rng.uniform(7.0, 9.0), rng.uniform(0.7, 0.95), rng.uniform(2.2, 2.9)
+    timber._root_plate(solid, rng, {**spec, "look": look}, side, long=long, r=r, plate=plate)
+    _reskin(solid, 0)
+    butt, end = np.array([-side * long * 0.35, plate * 0.82, 0.0]), np.array([-side * long * 0.35 + side * long * 0.97, r * 0.75, 0.0])
+    line = butt + (end - butt) * np.linspace(0.0, 1.0, 9)[:, None] + np.array([0.0, 0.0, r * 0.6])   # near enough to where timber laid it
+    _dress(solid, rng, line, np.full(9, r * 0.92), ferns=int(rng.integers(2, 5)), seedlings=int(rng.integers(1, 4)), cushions=int(rng.integers(1, 4)), tall=(0.3, 1.2), span=(0.25, 0.9))
+    for n in range(int(rng.integers(1, 3))):   # ferns have taken to the top of the root plate
+        _fern(solid, rng, (butt[0] + rng.normal(0.0, 0.2), plate * 1.55, 0.3), rng.uniform(0.4, 0.7))
+    _ground_ferns(solid, rng, -long * 0.3, long * 0.5, int(rng.integers(1, 3)))
+
+
+def _butt_on(solid, rng, spec, side):
+    """A giant lying nearly end on: the great round of its butt, two metres and more across, rot at its heart, moss and ferns over its top."""
+    look = _conifer_look(rng, spec, moss=rng.uniform(0.6, 0.85), bark=rng.uniform(0.3, 0.8), rot=0.3)
+    long, r = rng.uniform(7.0, 10.0), rng.uniform(1.0, 1.4)
+    line, wide = timber.lying(solid, rng, long, r, look, side, yaw=rng.uniform(1.25, 1.46), sunk=rng.uniform(0.1, 0.18), pipe=float(rng.choice([0.0, 0.3, 0.5])), taper=0.8, swell=0.2, end_look={"red": rng.uniform(0.3, 0.8)}, lumps=0.05, wobble=0.01)
+    timber.litter(solid, rng, -r * 2.5, r * 2.5, int(rng.integers(4, 9)), {**look, "wet": 0.6})
+    _reskin(solid, 0)
+    _dress(solid, rng, line, wide, ferns=int(rng.integers(2, 5)), seedlings=int(rng.integers(1, 4)), cushions=2, tall=(0.4, 1.6), span=(0.03, 0.45))
+    _ground_ferns(solid, rng, -r * 2.2, r * 2.2, int(rng.integers(1, 4)))
+
+
+def _top_toward(solid, rng, spec, side):
+    """A giant lying slantwise, its butt away in the trees and its broken top come toward the eye."""
+    look = _conifer_look(rng, spec, moss=rng.uniform(0.5, 0.8), bark=rng.uniform(0.2, 0.7), rot=rng.uniform(0.0, 0.5))
+    long, r = rng.uniform(10.0, 13.0), rng.uniform(0.75, 1.05)
+    line, wide = timber.lying(solid, rng, long, r, look, side, yaw=-rng.uniform(0.75, 1.1), sunk=rng.uniform(0.12, 0.2), pipe=float(rng.choice([0.0, 0.4])), taper=0.62, swell=0.25, wobble=0.02, lumps=0.06)
+    timber.stubs(solid, rng, line, wide, look, int(rng.integers(1, 4)), long=(1.0, 2.5), thick=(0.14, 0.24))
+    timber.litter(solid, rng, line[0][0], line[-1][0], int(rng.integers(5, 10)), {**look, "wet": 0.6})
+    _reskin(solid, 0)
+    _dress(solid, rng, line, wide, ferns=int(rng.integers(2, 6)), seedlings=int(rng.integers(2, 5)), conks=int(rng.integers(0, 3)), cushions=2, tall=(0.4, 1.8), span=(0.4, 0.95))
+    _ground_ferns(solid, rng, -3.0, 3.0, int(rng.integers(1, 3)))
+
+
+def _snapped(solid, rng, spec, side):
+    """A trunk the wind snapped four or five metres up: the splintered stub still standing in its bark, and the top lying beside it."""
+    look = _conifer_look(rng, spec, moss=rng.uniform(0.2, 0.45), bark=rng.uniform(0.6, 0.95))
+    high, r = rng.uniform(3.6, 5.4), rng.uniform(0.6, 0.85)
+    lean = side * rng.uniform(0.0, 0.05) * high
+    x = -side * 3.2
+    top = timber.end_face(solid, (x + lean, high, 0.0), (side * 0.3, 1.0, 0.2), r * 0.8, {"pipe": 0.5, "red": 0.6})
+    line, wide = timber.trunk(solid, rng, (x, -0.2, 0.0), (x + lean, high, 0.0), r * 1.3, r * 0.82, look, swell=0.45, wobble=0.012, lumps=0.06, sawn=(None, top))
+    timber.splinters(solid, rng, line[-1], (side * rng.normal(0.2, 0.1), 1.0, 0.0), wide[-1], {**look, "bark": 0.0, "moss": 0.0, "warm": 0.8}, count=12, long=3.0)
+    for n in range(int(rng.integers(4, 7))):   # the spurs of its roots
+        turn = rng.uniform(-0.2, 3.34)
+        out = np.array([np.cos(turn), 0.0, abs(np.sin(turn)) * 0.8 + 0.1])
+        solid.limb(np.array([x, 0.0, 0.0]) + np.array([out * r * 0.8 + UP * r * rng.uniform(0.8, 1.3), out * r * 1.4 + UP * r * 0.35, out * r * rng.uniform(1.8, 2.4) - UP * 0.1]), np.array([r * 0.45, r * 0.36, r * 0.2]), timber.wood, look, squash=(1.3, 0.6))
+    fallen = timber.lying(solid, rng, rng.uniform(5.0, 6.5), r * 0.8, {**look, "moss": look["moss"] * 0.6}, side, yaw=rng.uniform(0.1, 0.4), sunk=0.14, middle=side * rng.uniform(1.6, 2.0), taper=0.6, pipe=0.0, end_look={"red": 0.7}, swell=0.0)
+    timber.stubs(solid, rng, fallen[0], fallen[1], look, int(rng.integers(1, 4)), long=(1.0, 2.5), thick=(0.14, 0.24))
+    timber.litter(solid, rng, -4.0, 4.5, int(rng.integers(8, 14)), {**look, "bark": 1.0}, long=(0.4, 1.4))
+    _reskin(solid, 0)
+    for n in range(int(rng.integers(1, 4))):
+        _conk(solid, rng, (x + lean * 0.5 + rng.uniform(-0.5, 0.5) * r, high * rng.uniform(0.3, 0.8), r * 1.0), rng.uniform(0.12, 0.22))
+    _dress(solid, rng, fallen[0], fallen[1], ferns=int(rng.integers(1, 3)), seedlings=int(rng.integers(0, 2)), cushions=1, tall=(0.3, 0.9))
+    _ground_ferns(solid, rng, -4.0, 4.0, int(rng.integers(2, 4)))
+
+
+def _crossed_giants(solid, rng, spec, side):
+    """One giant fallen across another that lies end on to the eye."""
+    under = _conifer_look(rng, spec, moss=rng.uniform(0.6, 0.85), bark=rng.uniform(0.2, 0.6), rot=0.4)
+    r0 = rng.uniform(0.8, 1.05)
+    low = timber.lying(solid, rng, rng.uniform(5.0, 7.0), r0, under, -side, yaw=rng.uniform(0.95, 1.25), sunk=0.18, pipe=float(rng.choice([0.0, 0.45])), broken="no", middle=side * 1.4, end_look={"red": 0.5}, lumps=0.05)
+    look = _conifer_look(rng, spec, moss=rng.uniform(0.3, 0.6), bark=rng.uniform(0.5, 0.9))
+    long, r = rng.uniform(9.0, 11.0), rng.uniform(0.45, 0.62)
+    rise = np.arcsin(np.clip((r0 * 2.0 * 0.8) / (long * 0.6), 0.0, 0.5))
+    way = np.array([side * np.cos(rise), np.sin(rise), -0.12])
+    a = np.array([-side * long * 0.45, r * 0.7, 1.3])
+    face = timber.end_face(solid, a, -way, r * 1.1, {"pipe": 0.0, "red": 0.7})
+    line, wide = timber.trunk(solid, rng, a, a + way * long, r, r * 0.72, look, sawn=(face, None), swell=0.14, wobble=0.012, lumps=0.05)
+    timber.splinters(solid, rng, line[-1], line[-1] - line[-2], wide[-1], {**look, "bark": 0.0, "moss": 0.0, "warm": 0.8})
+    timber.stubs(solid, rng, line, wide, look, int(rng.integers(1, 4)), long=(1.2, 3.0), thick=(0.16, 0.26))
+    timber.litter(solid, rng, -long * 0.5, long * 0.5, int(rng.integers(6, 12)), {**look, "wet": 0.6}, long=(0.4, 1.4))
+    _reskin(solid, 0)
+    _dress(solid, rng, low[0], low[1], ferns=int(rng.integers(1, 4)), seedlings=int(rng.integers(1, 3)), cushions=1, tall=(0.4, 1.4), span=(0.03, 0.3))
+    _dress(solid, rng, line, wide, ferns=int(rng.integers(1, 3)), cushions=1, span=(0.05, 0.4))
+    _ground_ferns(solid, rng, -long * 0.4, long * 0.4, int(rng.integers(2, 4)))
+
+
+def _mouldering(solid, rng, spec, side):
+    """A log two centuries down: slumped, broken into lengths of red rot, all moss, a sapling astride it with its roots gone down to the ground."""
+    look = _conifer_look(rng, spec, moss=rng.uniform(0.9, 1.0), wet=0.7, rot=1.0)
+    long, r = rng.uniform(7.0, 9.5), rng.uniform(0.75, 1.0)
+    x = -side * long * 0.5
+    yaw = rng.uniform(0.05, 0.3)
+    pieces = []
+    for n in range(int(rng.integers(2, 4))):
+        part = long * rng.uniform(0.28, 0.42)
+        pieces.append(timber.lying(solid, rng, part, r, look, side, yaw=yaw + rng.normal(0.0, 0.12), sunk=rng.uniform(0.25, 0.36), taper=0.9, squash=(rng.uniform(0.55, 0.75), 1.1), wobble=0.03, lumps=0.14, broken="no", middle=x + side * part * 0.5, swell=0.0,
+                                   pipe=0.35, end_look={"red": 1.0}))
+        x += side * (part * np.cos(yaw) + rng.uniform(0.1, 0.5))
+        r *= rng.uniform(0.8, 0.94)
+    carpet(solid, rng, cobble, long * 0.9, 0.5, int(rng.integers(20, 40)), (0.03, 0.09), {"hue": 0.7, "tone": 0.9}, flat=0.7, square=1.5, front=0.02)   # crumbs of red rot
+    _reskin(solid, 0)
+    for n, (line, wide) in enumerate(pieces):
+        _dress(solid, rng, line, wide * 0.72, ferns=int(rng.integers(1, 4)), seedlings=int(rng.integers(1, 3)), cushions=int(rng.integers(1, 3)), tall=(1.4, 3.2) if n == 0 else (0.4, 1.6), stilts=4 if n == 0 else 0, span=(0.15, 0.85))
+    _ground_ferns(solid, rng, -long * 0.45, long * 0.45, int(rng.integers(2, 5)))
+
+
+def _butt_toward(solid, rng, spec, side):
+    """A giant not long down, lying at a slant with its butt toward the eye: bark still on it in its furrows, slabs of it shed on the ground."""
+    look = _conifer_look(rng, spec, moss=rng.uniform(0.15, 0.4), bark=rng.uniform(0.75, 1.0), wet=0.2)
+    long, r = rng.uniform(8.0, 10.0), rng.uniform(0.85, 1.2)
+    line, wide = timber.lying(solid, rng, long, r, look, side, yaw=rng.uniform(0.5, 0.85), sunk=0.12, taper=0.72, pipe=0.0, end_look={"red": rng.uniform(0.6, 1.0)}, wobble=0.015, lumps=0.05, swell=0.3)
+    timber.stubs(solid, rng, line, wide, look, int(rng.integers(1, 4)), long=(1.0, 2.2), thick=(0.14, 0.24))
+    timber.litter(solid, rng, line[0][0], line[-1][0], int(rng.integers(6, 12)), {**look, "bark": 1.0}, long=(0.5, 1.6))
+    for n in range(int(rng.integers(2, 5))):   # slabs of bark
+        w = rng.uniform(0.3, 0.6)
+        block(solid, rng, (line[0][0] + side * rng.uniform(-0.5, 3.0), 0.02, 2.2 + rng.uniform(0.0, 0.3)), (w, 0.05, w * 0.5), timber.wood, 1.5, turned(rng.uniform(0.0, 3.14), rng.normal(0.0, 0.15)), 2, {**look, "bark": 1.0, "moss": 0.0}, grounded=False)
+    _reskin(solid, 0)
+    _dress(solid, rng, line, wide, ferns=int(rng.integers(0, 3)), conks=int(rng.integers(1, 4)), cushions=1, span=(0.1, 0.9))
+    _ground_ferns(solid, rng, -long * 0.4, long * 0.4, int(rng.integers(1, 4)))
+
+
+# ---- the thin dead wood of the north ----
+
+def _pole_look(rng, spec, char=0.0):
+    return {**spec["look"], "tone": spec["look"].get("tone", 1.0) * rng.normal(1.0, 0.06), "bark": float(rng.choice([0.0, 0.0, 0.3, 0.6])) * (char < 0.5), "char": char * rng.uniform(0.75, 1.1) if char else 0.0, "pale": rng.uniform(0.2, 0.6)}
+
+
+def _pole(solid, rng, a, b, r, look, stubs=1.0, grounded=True, taper=0.5, plate=0.0, snapped=False):
+    """One spruce or pine pole from butt `a` to top `b`: straight, thin, evenly tapered, and bristling with
+    the stubs of its dead branches. With `plate`, the flat plate of its roots (so wide) stands at its butt."""
+    a, b = np.asarray(a, np.float64), np.asarray(b, np.float64)
+    long = np.linalg.norm(b - a)
+    way = (b - a) / long
+    face = timber.end_face(solid, a, -way, r, {"tone": look.get("tone", 1.0), "char": look.get("char", 0.0)})
+    line, wide = timber.trunk(solid, rng, a, b, r, r * taper, look, wobble=0.005, lumps=0.03, sawn=(None if plate else face, None), grounded=grounded, swell=0.25)
+    if snapped:
+        timber.splinters(solid, rng, line[-1], way, wide[-1], look, count=5, long=2.4)
+    frame = frame_along(way)
+    for n in range(int(long * rng.uniform(1.6, 3.2) * stubs)):
+        share = rng.uniform(0.2, 0.97)
+        turn = rng.uniform(0.0, 2.0 * np.pi)
+        out = frame @ np.array([rng.uniform(-0.1, 0.5), np.cos(turn), np.sin(turn)])
+        tip = a + (b - a) * share + out / np.linalg.norm(out) * rng.uniform(0.12, 0.5) * (0.5 + share)
+        if tip[1] > 0.03 or not grounded:
+            solid.limb(np.array([a + (b - a) * share, tip]), np.array([max(r * (1.0 + (taper - 1.0) * share) * 0.24, 0.013), 0.011]), timber.wood, {**look, "bark": 0.0}, grounded=grounded)
+    if plate:
+        solid.stone(a - way * 0.06, (0.1, plate * 0.5, plate * 0.5), timber.soil, frame, [], {"tone": 0.9})
+        for n in range(int(rng.integers(7, 12))):
+            turn = rng.uniform(0.0, 2.0 * np.pi)
+            out = frame @ np.array([0.0, np.cos(turn), np.sin(turn)])
+            reach = plate * rng.uniform(0.6, 1.1)
+            tip = a + out * reach - way * rng.uniform(-0.1, 0.25)
+            solid.limb(np.array([a, a + out * reach * 0.5 - way * 0.12, tip]), np.array([r * 0.6, r * 0.4, 0.014]), timber.wood, {**look, "bark": 0.0, "dark": 0.4, "tone": rng.uniform(0.7, 0.95)}, grounded=grounded)
+    return a, b, r
+
+
+def _crossing(a, b, c, d):
+    """Where, seen from above, the line a-b crosses c-d: the share of the way along each, or None."""
+    p, q, w = (b - a)[[0, 2]], (d - c)[[0, 2]], (c - a)[[0, 2]]
+    cross = p[0] * q[1] - p[1] * q[0]
+    if abs(cross) < 1e-9:
+        return None
+    s, t = (w[0] * q[1] - w[1] * q[0]) / cross, (w[0] * p[1] - w[1] * p[0]) / cross
+    return (s, t) if 0.03 < s < 0.97 and 0.03 < t < 0.97 else None
+
+
+def _jackstraw(solid, rng, spec, count, char=0.0, spread=1.3, same_way=None, plates=0.0, stubs=1.0):
+    """Poles fallen across each other. Each lies where it must: flat on the ground, or with one end on the
+    ground and its length propped on whatever it fell across."""
+    placed = []
+    for n in range(count):
+        look = _pole_look(rng, spec, char)
+        long, r = rng.uniform(4.5, 7.5), rng.uniform(0.055, 0.17)
+        if same_way is None:
+            yaw = float(rng.choice([rng.uniform(-0.45, 0.45), rng.uniform(0.5, 1.15), -rng.uniform(0.5, 1.15)]))
+            flip = float(rng.choice([-1.0, 1.0]))
+        else:
+            yaw, flip = same_way[1] + rng.normal(0.0, 0.14), same_way[0]
+        way = np.array([flip * np.cos(yaw), 0.0, -np.sin(yaw)])
+        mid = np.array([rng.normal(0.0, spread), 0.0, rng.normal(0.0, 0.5)])
+        a, b = mid - way * long * 0.5, mid + way * long * 0.5
+        needs = []   # (share of the way from a, height its middle line must have there)
+        for c, d, other in placed:
+            met = _crossing(a, b, c, d)
+            if met:
+                needs.append((met[0], c[1] + (d[1] - c[1]) * met[1] + other + r * 0.9))
+        low = r * 0.75
+        rise_b = max([(h - low) / s for s, h in needs], default=0.0)          # butt on the ground
+        rise_a = max([(h - low) / (1.0 - s) for s, h in needs], default=0.0)  # top on the ground
+        a[1], b[1] = (low, low + max(rise_b, 0.0)) if rise_b <= rise_a else (low + max(rise_a, 0.0), low)
+        _pole(solid, rng, a, b, r, look, stubs=stubs, grounded=True, plate=(rng.uniform(0.5, 0.9) if rng.random() < plates else 0.0), snapped=rng.random() < 0.4)
+        placed.append((a, b, r))
+    return placed
+
+
+def _pick_up_sticks(solid, rng, spec, side):
+    """Jackstraws: six or eight poles down across each other every way."""
+    _jackstraw(solid, rng, spec, int(rng.integers(5, 9)))
+    timber.litter(solid, rng, -3.0, 3.0, int(rng.integers(8, 16)), _pole_look(rng, spec), long=(0.3, 1.2))
+
+
+def _burn(solid, rng, spec, side):
+    """An old burn: the poles black, or silver where the char has weathered off, down across each other under a snag that still stands."""
+    _jackstraw(solid, rng, spec, int(rng.integers(4, 7)), char=rng.uniform(0.6, 1.0), stubs=0.5)
+    look = _pole_look(rng, spec, 1.0)
+    x = side * rng.uniform(1.5, 2.8)
+    high = rng.uniform(2.6, 4.2)
+    _pole(solid, rng, (x, -0.1, -0.3), (x + rng.normal(0.0, 0.1), high, -0.3), rng.uniform(0.1, 0.16), look, stubs=0.6, taper=0.7, snapped=True)
+    carpet(solid, rng, cobble, 5.0, 0.5, int(rng.integers(14, 28)), (0.015, 0.06), {"hue": 0.4, "tone": 0.35}, flat=0.7, square=1.5, front=0.0)   # charcoal
+
+
+def _windthrow(solid, rng, spec, side):
+    """One gust's work: three to five poles thrown the same way, their flat root plates tipped up at their butts."""
+    _jackstraw(solid, rng, spec, int(rng.integers(3, 6)), same_way=(side, rng.uniform(0.1, 0.5)), plates=0.8, spread=0.9)
+    timber.litter(solid, rng, -3.0, 3.0, int(rng.integers(6, 12)), _pole_look(rng, spec), long=(0.3, 1.2))
+
+
+def _leaners(solid, rng, spec, side):
+    """Poles hung up on a snag: they slant up out of the tangle and lean in its fork of stubs."""
+    look = _pole_look(rng, spec)
+    high = rng.uniform(2.8, 4.0)
+    x = side * rng.uniform(0.8, 1.6)
+    _pole(solid, rng, (x, -0.1, 0.0), (x + rng.normal(0.0, 0.08), high, 0.0), rng.uniform(0.11, 0.17), look, stubs=0.8, taper=0.7, snapped=True)
+    for n in range(int(rng.integers(2, 4))):
+        long, r = rng.uniform(5.0, 7.0), rng.uniform(0.06, 0.13)
+        up = high * rng.uniform(0.45, 0.85)
+        foot = np.array([x - side * np.sqrt(max(long * long * 0.7 ** 2 - up * up, 1.0)) * rng.uniform(0.9, 1.1), r * 0.7, rng.uniform(0.2, 0.9)])
+        meet = np.array([x, up, 0.12 + 0.1 * n])
+        _pole(solid, rng, foot, foot + (meet - foot) / 0.7, r, _pole_look(rng, spec), grounded=True, snapped=rng.random() < 0.5)
+    _jackstraw(solid, rng, spec, int(rng.integers(1, 3)), spread=1.0)
+    timber.litter(solid, rng, -3.0, 3.0, int(rng.integers(6, 12)), look, long=(0.3, 1.2))
+
+
+def _one_down(solid, rng, spec, side):
+    """A single pole, snapped where it fell across a rock or a rise, its two lengths at an angle."""
+    look = _pole_look(rng, spec, float(rng.choice([0.0, 0.0, 0.7])))
+    long, r = rng.uniform(5.5, 7.5), rng.uniform(0.1, 0.17)
+    yaw = rng.uniform(0.0, 0.4)
+    way = np.array([side * np.cos(yaw), 0.0, -np.sin(yaw)])
+    a = -way * long * 0.5 + np.array([0.0, r * 0.75, 0.0])
+    knee = a + way * long * rng.uniform(0.45, 0.6) + np.array([0.0, rng.uniform(0.0, 0.25), 0.0])
+    _pole(solid, rng, a, knee, r, look, plate=rng.uniform(0.6, 1.0) if rng.random() < 0.6 else 0.0, taper=0.75, snapped=True)
+    turn = yaw + rng.normal(0.0, 0.35)
+    b = knee + np.array([side * np.cos(turn), 0.0, -np.sin(turn)]) * long * 0.45
+    b[1] = r * 0.4
+    _pole(solid, rng, knee + np.array([side * 0.15, -0.03, 0.05]), b, r * 0.74, look, taper=0.5)
+    timber.litter(solid, rng, -3.0, 3.0, int(rng.integers(5, 10)), look, long=(0.3, 1.0))
+
+
+# ---- driftwood ----
+
+@material(**timber.wood.settings, sand=-9.0)
+def silvered(p, own, n, s):
+    """Wood the sea has had: barkless, rubbed smooth and bleached silver, with long fine checks along the grain,
+    dark eyes where the limbs were, a little warm where it is newer, and sand blown against its foot."""
+    grain = dabs(own, (0.9, 0.035, 0.035), 1.0)
+    fine = dabs(own, (0.3, 0.012, 0.012), 2.0)
+    colour = mix(_rgb(210, 206, 198), _rgb(224, 208, 182), np.clip(ramp(cloud(p, 0.8, 3.0), 0.45, 0.7) * 0.6 + s["warm"] * 0.5, 0.0, 1.0))
+    colour = mix(colour, _rgb(134, 118, 104), s["dark"] * 0.8)
+    colour = colour * (0.9 + 0.12 * grain + 0.06 * fine)[:, None]
+    check = ramp(noise(own / np.array([1.2, 0.02, 0.02]), 1.0, 4.0), 0.74, 0.8) * ramp(cloud(own, 0.6, 5.0), 0.4, 0.6)
+    colour = mix(colour, _rgb(98, 92, 88), check * 0.8)
+    eye = ramp(noise(own / np.array([0.16, 0.07, 0.07]), 1.0, 6.0), 0.84, 0.88)
+    colour = mix(colour, _rgb(124, 110, 98), eye * 0.7)
+    colour = mix(colour, colour * _rgb(0.8, 0.8, 0.82), ramp(-n[:, 1], 0.1, 0.8) * 0.5)
+    under = ramp(-p[:, 1], -s["sand"] - 0.08 * cloud(p, 0.4, 7.0), -s["sand"] + 0.05)
+    colour = mix(colour, _rgb(218, 202, 168) * (0.94 + 0.1 * fine)[:, None], under * 0.85)
+    return colour * s["tone"][:, None], -0.014 * check + 0.004 * grain - 0.006 * eye
+
+
+def _drift_look(rng, spec, **more):
+    return {**spec["look"], "tone": spec["look"].get("tone", 1.0) * rng.normal(1.0, 0.04), "warm": rng.uniform(0.0, 0.7), "sand": rng.uniform(0.02, 0.2), "dark": float(rng.random() < 0.15) * rng.uniform(0.4, 0.8), **more}
+
+
+def _wad(solid, rng, butt, out, r, look, reach=(1.6, 3.4)):
+    """The root wad of a drifted tree: no earth left in it, the roots worn back to blunt arms round a swollen knob."""
+    out = np.asarray(out, np.float64) / np.linalg.norm(out)
+    frame = frame_along(out)
+    solid.stone(np.asarray(butt) + out * r * 0.2, (r * 0.9, r * 1.35, r * 1.35), timber.wood, frame, [], look)
+    for n in range(int(rng.integers(8, 13))):
+        turn = rng.uniform(0.0, 2.0 * np.pi)
+        way = frame @ np.array([rng.uniform(0.0, 0.7), np.cos(turn), np.sin(turn)])
+        way /= np.linalg.norm(way)
+        bend = frame @ np.array([rng.uniform(0.0, 0.5), -np.sin(turn), np.cos(turn)]) * rng.normal(0.0, 0.35)
+        long = r * rng.uniform(*reach)
+        thick = r * rng.uniform(0.22, 0.42)
+        tip = np.asarray(butt) + (way + bend) * long
+        tip[1] = max(tip[1], thick * 0.3)
+        solid.limb(np.array([np.asarray(butt), np.asarray(butt) + (way + bend * 0.4) * long * 0.55, tip]), np.array([thick * 1.5, thick, thick * 0.4]), timber.wood, {**look, "tone": look["tone"] * rng.uniform(0.92, 1.05)}, start=rng.uniform(0.0, 50.0))
+
+
+def _drift_log(solid, rng, spec, long, r, side, yaw, middle=0.0, wad=False, sawn=False, lift=0.0, taper=0.7, z=0.0, stubs=0):
+    """One drift log; with `wad` its root wad is still on its butt. `lift` raises its far end onto another."""
+    look = _drift_look(rng, spec)
+    way = np.array([side * np.cos(yaw), 0.0, -np.sin(yaw)])
+    a = np.array([middle, r * 0.72 + (r * 0.5 if wad else 0.0), z]) - way * long * 0.5
+    b = a + way * long
+    b[1] = r * taper * 0.72 + lift
+    near = timber.end_face(solid, a, -way, r * 1.1, {"tone": look["tone"]})
+    far = timber.end_face(solid, b, way, r * taper, {"tone": look["tone"]})
+    line, wide = timber.trunk(solid, rng, a, b, r, r * taper, look, wobble=0.012, lumps=0.05, sawn=((near if sawn else None) if not wad else None, far if sawn else None), swell=0.0 if sawn else 0.3)
+    if wad:
+        _wad(solid, rng, a, -way, r, look)
+    if stubs:
+        timber.stubs(solid, rng, line, wide, look, stubs, long=(0.8, 2.2), thick=(0.2, 0.34))
+    return line, wide
+
+
+def _drift_sticks(solid, rng, low, high, count, spec):
+    timber.litter(solid, rng, low, high, count, _drift_look(rng, spec), long=(0.3, 1.4))
+
+
+def _wad_log(solid, rng, spec, side):
+    """A whole tree come down a river and thrown up the beach: ten metres of silver trunk and the root wad at its butt."""
+    long, r = rng.uniform(8.5, 11.0), rng.uniform(0.45, 0.72)
+    _drift_log(solid, rng, spec, long, r, side, rng.uniform(0.05, 0.35), wad=True, stubs=int(rng.integers(0, 3)))
+    if rng.random() < 0.7:
+        _drift_log(solid, rng, spec, rng.uniform(3.0, 5.0), rng.uniform(0.15, 0.25), -side, rng.uniform(-0.3, 0.3), middle=side * rng.uniform(0.5, 2.5), z=1.2)
+    _drift_sticks(solid, rng, -long * 0.5, long * 0.5, int(rng.integers(8, 16)), spec)
+    _reskin(solid, 0, wood=silvered, settings={"silver": 1.0})
+
+
+def _drift_pile(solid, rng, spec, side):
+    """The drift line after a winter storm: logs of every size laid along the beach by the same waves, some ridden up on others."""
+    lie = rng.uniform(0.05, 0.3)
+    r0 = rng.uniform(0.5, 0.72)
+    _drift_log(solid, rng, spec, rng.uniform(8.0, 11.0), r0, side, lie, z=-0.6, sawn=rng.random() < 0.5)
+    for n in range(int(rng.integers(3, 6))):
+        r = rng.uniform(0.16, 0.42)
+        long = rng.uniform(3.5, 8.0)
+        _drift_log(solid, rng, spec, long, r, float(rng.choice([-1.0, 1.0])), lie + rng.normal(0.0, 0.14), middle=rng.normal(0.0, 1.6), z=0.3 + 0.5 * n, sawn=rng.random() < 0.4,
+                   lift=rng.uniform(0.0, 0.5) if rng.random() < 0.4 else 0.0, wad=rng.random() < 0.2)
+    _drift_log(solid, rng, spec, rng.uniform(4.0, 6.0), rng.uniform(0.14, 0.22), side, rng.uniform(0.7, 1.1), middle=rng.normal(0.0, 1.5), z=0.5, lift=r0 * 1.7)   # one thrown across the rest
+    _drift_sticks(solid, rng, -5.0, 5.0, int(rng.integers(10, 20)), spec)
+    _reskin(solid, 0, wood=silvered, settings={"silver": 1.0})
+
+
+def _drift_butt(solid, rng, spec, side):
+    """A big saw log lost from a boom, lying at a slant with its sawn butt to the eye, a metre and more across."""
+    long, r = rng.uniform(6.0, 8.5), rng.uniform(0.55, 0.75)
+    _drift_log(solid, rng, spec, long, r, side, rng.uniform(0.7, 1.05), sawn=True, taper=0.85)
+    for n in range(int(rng.integers(1, 3))):
+        _drift_log(solid, rng, spec, rng.uniform(3.0, 5.0), rng.uniform(0.15, 0.28), float(rng.choice([-1.0, 1.0])), rng.uniform(-0.3, 0.4), middle=-side * rng.uniform(1.0, 3.0), z=1.6 + 0.4 * n)
+    _drift_sticks(solid, rng, -4.0, 4.0, int(rng.integers(8, 16)), spec)
+    _reskin(solid, 0, wood=silvered, settings={"silver": 1.0})
+
+
+def _drift_stump(solid, rng, spec, side):
+    """A root wad on its own, its trunk broken off short: a silver star of worn roots taller than a man."""
+    r = rng.uniform(0.5, 0.75)
+    look = _drift_look(rng, spec)
+    way = np.array([side * np.cos(0.3), 0.12, -np.sin(0.3)])
+    butt = np.array([-side * 0.8, r * 2.0, 0.0])
+    far = timber.end_face(solid, butt + way * r * 4.5, way, r * 0.9, {"tone": look["tone"]})
+    line, wide = timber.trunk(solid, rng, butt, butt + way * r * rng.uniform(3.5, 5.0), r, r * 0.85, look, wobble=0.01, lumps=0.05, swell=0.3)
+    timber.splinters(solid, rng, line[-1], way, wide[-1], look, count=6, long=1.2)
+    _wad(solid, rng, butt, -way, r, look, reach=(2.2, 3.8))
+    _drift_log(solid, rng, spec, rng.uniform(3.0, 5.0), rng.uniform(0.14, 0.24), -side, rng.uniform(-0.2, 0.4), middle=side * rng.uniform(1.0, 2.5), z=1.5)
+    _drift_sticks(solid, rng, -3.5, 3.5, int(rng.integers(8, 16)), spec)
+    _reskin(solid, 0, wood=silvered, settings={"silver": 1.0})
+
+
+def _spar(solid, rng, spec, side):
+    """A long thin spar, limb stubs still on it, lying with one end up on a stouter log."""
+    r0 = rng.uniform(0.35, 0.55)
+    _drift_log(solid, rng, spec, rng.uniform(3.5, 5.0), r0, -side, rng.uniform(0.9, 1.25), middle=side * rng.uniform(2.0, 3.0), sawn=True, taper=0.9)
+    _drift_log(solid, rng, spec, rng.uniform(10.0, 12.0), rng.uniform(0.2, 0.3), side, rng.uniform(0.02, 0.15), z=0.6, lift=r0 * 1.9, taper=0.5, stubs=int(rng.integers(3, 7)))
+    _drift_sticks(solid, rng, -5.0, 5.0, int(rng.integers(8, 16)), spec)
+    _reskin(solid, 0, wood=silvered, settings={"silver": 1.0})
+
+
+def _drift_bucked(solid, rng, spec, side):
+    """Sawn lengths rolled together by the surf, round ends every way."""
+    x = -side * 3.0
+    for n in range(int(rng.integers(3, 5))):
+        r = rng.uniform(0.3, 0.7)
+        long = rng.uniform(1.6, 3.6)
+        yaw = float(rng.choice([rng.uniform(-0.3, 0.3), rng.uniform(0.6, 1.0), rng.uniform(1.2, 1.45), -rng.uniform(0.6, 1.0)]))
+        reach = long * abs(np.cos(yaw)) + 2.0 * r * abs(np.sin(yaw))
+        _drift_log(solid, rng, spec, long, r, side, yaw, middle=x + side * reach * 0.5, sawn=True, taper=rng.uniform(0.9, 1.0), z=rng.normal(0.0, 0.2))
+        x += side * (reach + rng.uniform(0.0, 0.6))
+    _drift_sticks(solid, rng, -4.0, 4.0, int(rng.integers(8, 16)), spec)
+    _reskin(solid, 0, wood=silvered, settings={"silver": 1.0})
+
+
+# ---- what animals build ----
+
+@material(tone=1.0, dry=0.3)
+def mud(p, own, n, s):
+    """Pond mud packed on a lodge: dark where it is wet, drying pale on top, with weed and grass in it."""
+    colour = mix(_rgb(92, 80, 68), _rgb(146, 130, 108), ramp(cloud(p, 0.5, 1.0) + 0.5 * (s["dry"] - 0.5) + 0.2 * n[:, 1], 0.4, 0.7)) * (0.9 + 0.2 * dabs(p, 0.08, 2.0))[:, None]
+    colour = mix(colour, _rgb(120, 116, 72), ramp(noise(p, 0.05, 3.0), 0.76, 0.82) * 0.5)
+    return colour * s["tone"][:, None], cloud(p, 0.12, 4.0, 2) * 0.035
+
+
+@material(tone=1.0, fresh=0.0, bark=0.0)
+def stick(p, own, n, s):
+    """A stick a beaver has peeled: cream when new, grey in a year; some lengths still in their bark."""
+    colour = mix(_rgb(186, 180, 168), _rgb(234, 214, 170), s["fresh"]) * (0.88 + 0.2 * dabs(own, (0.3, 0.02, 0.02), 1.0))[:, None]
+    rind = ramp(_level(p, own[:, 0], 0.3, 2.0) + (s["bark"] - 0.5), 0.5, 0.6) * (s["bark"] > 0.0)
+    colour = mix(colour, _rgb(88, 72, 62) * (0.85 + 0.3 * dabs(own, (0.1, 0.02, 0.02), 3.0))[:, None], rind)
+    return colour * s["tone"][:, None], np.zeros(len(p))
+
+
+def _rod(solid, rng, a, b, r, stuff, look, belly=1.25, grounded=True):
+    """A straight stick from a to b as one piece: a round length cut off square at both ends, a little thinner toward them."""
+    a, b = np.asarray(a, np.float64), np.asarray(b, np.float64)
+    long = np.linalg.norm(b - a)
+    frame = frame_along((b - a) / long)
+    solid.stone((a + b) * 0.5, (long * 0.5 * belly, r, r), stuff, frame, [(np.array([1.0, 0.0, 0.0]), 1.0 / belly, None), (np.array([-1.0, 0.0, 0.0]), 1.0 / belly, None)], look, grounded, tube=True, along=rng.uniform(0.0, 50.0))
+
+
+def _stick_look(rng, age):
+    kind = rng.random()
+    return {"tone": rng.uniform(0.85, 1.1), "fresh": max(rng.uniform(0.5, 1.0) - age, 0.0) if kind < 0.45 else 0.0, "bark": rng.uniform(0.5, 1.0) if kind > 0.8 else 0.0}
+
+
+def _lodge(solid, rng, wide, high, age=0.0, sticks=1.0):
+    """A beaver lodge: a dome of mud with sticks laid all over it, most of them pointing down its sides,
+    their ends bristling from its outline; the heaviest poles low down."""
+    centre = np.array([0.0, -high * 0.35, 0.0])
+    radii = np.array([wide / np.sqrt(1.0 - (0.35 / 1.35) ** 2), high * 1.35, wide * 0.6])
+    solid.stone(centre, radii, mud, None, [], {"dry": 0.3 + 0.5 * age})
+    for n in range(int(rng.integers(3, 6))):   # it is heaped, not turned: shoulders and slumps
+        way = np.array([rng.uniform(-0.9, 0.9), rng.uniform(0.2, 0.9), rng.uniform(0.2, 0.7)])
+        way /= np.linalg.norm(way)
+        r = wide * rng.uniform(0.25, 0.45)
+        solid.stone(centre + radii * way * 0.86, (r, r * rng.uniform(0.4, 0.7), r * 0.7), mud, turned(rng.uniform(0.0, 3.14)), [], {"dry": 0.3 + 0.5 * age, "tone": rng.uniform(0.92, 1.05)})
+    for n in range(int(wide * high * 46 * sticks)):
+        u = np.array([rng.uniform(-1.0, 1.0), 0.0, rng.uniform(0.05, 1.0)])
+        if u @ u >= 0.98:
+            continue
+        u[1] = np.sqrt(1.0 - u @ u)
+        at = centre + radii * u
+        if at[1] < 0.03:
+            continue
+        out = u / radii
+        out /= np.linalg.norm(out)
+        down = -UP + (UP @ out) * out
+        down = down / max(np.linalg.norm(down), 1e-6)
+        across = np.cross(out, down)
+        spin = rng.normal(0.0, 0.6) if rng.random() < 0.8 else rng.uniform(0.0, 3.14)
+        way = down * np.cos(spin) + across * np.sin(spin) + out * rng.uniform(-0.04, 0.3)
+        way /= np.linalg.norm(way)
+        low = at[1] / (centre[1] + radii[1])
+        r = rng.uniform(0.014, 0.03) + 0.035 * rng.random() ** 3 * (1.3 - low)
+        long = rng.uniform(0.5, 1.9) * (1.2 - 0.4 * low)
+        middle = at + out * (r + rng.uniform(0.0, 0.07)) + way * rng.uniform(-0.2, 0.2) * long
+        a, b = middle - way * long * 0.5, middle + way * long * 0.5
+        a[1], b[1] = max(a[1], r), max(b[1], r)
+        _rod(solid, rng, a, b, r, stick, _stick_look(rng, age))
+    for n in range(int(rng.integers(6, 14))):   # sticks dropped at its foot
+        long, r = rng.uniform(0.6, 1.8), rng.uniform(0.015, 0.04)
+        x, before, turn = rng.uniform(-1.1, 1.1) * wide, rng.uniform(0.05, 0.5), rng.normal(0.0, 0.5)
+        a = np.array([x, -before * 0.22 + r, 3.0 + before])
+        _rod(solid, rng, a, a + np.array([np.cos(turn) * long, -np.sin(turn) * long * 0.22, np.sin(turn) * long]), r, stick, _stick_look(rng, age), grounded=False)
+
+
+def _gnawed(solid, rng, x, r, high, z=0.4, felled=0.0, side=1.0):
+    """A stump a beaver cut: bark below, and above it the wood whittled to a blunt pencil point, pale and
+    new, in a ring of chips. With `felled`, the tree lies beside it, so long, its butt pointed to match."""
+    _rod(solid, rng, (x, -0.05, z), (x, high, z), r, stick, {"bark": 2.0, "tone": 0.9}, belly=3.0)
+    solid.limb(np.array([[x, high - r * 0.2, z], [x + rng.normal(0.0, 0.2) * r, high + r * rng.uniform(1.0, 1.5), z]]), np.array([r * 0.98, r * 0.22]), stick, {"fresh": rng.uniform(0.7, 1.0), "tone": 1.05})
+    carpet(solid, rng, stick, r * 9.0, 0.35, int(rng.integers(10, 22)), (0.012, 0.03), {"fresh": 0.9}, flat=0.4, square=1.5, middle=x, front=0.02)
+    if felled:
+        yaw = rng.uniform(0.1, 0.5)
+        way = np.array([side * np.cos(yaw), 0.0, -np.sin(yaw)])
+        a = np.array([x + side * r * 2.5, r * 0.9, z + 0.3])
+        _rod(solid, rng, a, a + way * felled, r * 0.9, stick, {"bark": 2.0, "tone": 0.9}, belly=1.6)
+        solid.limb(np.array([a + way * r * 0.2, a - way * r * rng.uniform(1.0, 1.4)]), np.array([r * 0.9, r * 0.2]), stick, {"fresh": 0.9, "tone": 1.05})
+        for n in range(int(rng.integers(2, 5))):   # the limbs he has not yet cut off
+            at = a + way * felled * rng.uniform(0.4, 0.95)
+            _rod(solid, rng, at, at + np.array([side * rng.uniform(0.2, 0.8), rng.uniform(0.2, 0.8), rng.normal(0.0, 0.4)]) * rng.uniform(0.6, 1.3), r * 0.3, stick, {"bark": 2.0, "tone": 0.85})
+
+
+def _plain_lodge(solid, rng, spec, side):
+    """A lodge in use: two metres high and six across, fresh mud and new cream-coloured sticks on it."""
+    _lodge(solid, rng, rng.uniform(2.4, 3.6), rng.uniform(1.6, 2.3))
+
+
+def _lodge_and_stumps(solid, rng, spec, side):
+    """A lodge with the stumps of the aspens that went into it, and one felled and not yet cut up."""
+    wide = rng.uniform(2.1, 2.9)
+    _lodge(solid, rng, wide, rng.uniform(1.5, 2.1))
+    x = side * (wide + 0.5)
+    for n in range(int(rng.integers(2, 5))):
+        r = rng.uniform(0.05, 0.13)
+        _gnawed(solid, rng, x, r, rng.uniform(0.25, 0.5), z=rng.uniform(0.2, 0.8), felled=rng.uniform(1.6, 2.6) if n == 0 else 0.0, side=side)
+        x += side * rng.uniform(0.4, 0.9)
+
+
+def _old_lodge(solid, rng, spec, side):
+    """An old lodge, given up: slumped lower and wider, every stick weathered grey, the mud dried and washing out."""
+    _lodge(solid, rng, rng.uniform(2.6, 3.8), rng.uniform(1.2, 1.6), age=1.0, sticks=0.8)
+
+
+@material(tone=1.0, fresh=0.0, pale=0.0, gravel=0.0)
+def tamped(p, own, n, s):
+    """Prairie earth thrown out of a burrow and tamped hard: buff, cloddy, crazed where it has dried,
+    darker and crumbly where it was dug today; `gravel` is a harvester ant's roof of fine gravel instead."""
+    colour = mix(_rgb(192, 166, 128), _rgb(216, 198, 162), s["pale"]) * (0.92 + 0.16 * cloud(p, 0.3, 1.0))[:, None]
+    clod = dabs(p, 0.05, 2.0)
+    colour = colour * (0.92 + 0.16 * clod)[:, None]
+    new = ramp(cloud(p, 0.25, 3.0) + (s["fresh"] - 0.5), 0.5, 0.62) * (s["fresh"] > 0.0)
+    colour = mix(colour, _rgb(150, 122, 92) * (0.85 + 0.3 * dabs(p, 0.03, 4.0))[:, None], new * 0.85)
+    craze = ramp(np.abs(noise(p, 0.14, 5.0) - 0.5), 0.012, 0.003) * (1.0 - new) * (1.0 - s["gravel"])
+    colour = mix(colour, colour * 0.72, craze)
+    stones = np.array([(182, 166, 146), (150, 128, 110), (204, 190, 170), (122, 110, 102), (176, 124, 98), (212, 204, 190)], np.float64)
+    grit = stones[(dabs(p, 0.016, 6.0) * 5.999).astype(int)] * (0.9 + 0.2 * noise(p, 0.012, 7.0))[:, None]
+    colour = mix(colour, grit, s["gravel"] * 0.9)
+    return colour * (s["tone"] * _speckle(p, 8.0, 0.04))[:, None], cloud(p, 0.06, 9.0, 2) * (0.012 + 0.02 * new) - 0.008 * craze + s["gravel"] * dabs(p, 0.016, 6.0) * 0.006
+
+
+def _heap(solid, rng, x, wide, high, deep, stuff, look, peak=0.0, sharp=0.75, z=0.0, grounded=True, base=0.0):
+    """A heap built of lumps whose tops follow a tent (as _hummock, of anything)."""
+    count = int(rng.integers(7, 11))
+    for n in range(count):
+        at = (n / (count - 1) * 2.0 - 1.0) * 0.72 + rng.normal(0.0, 0.05)
+        reach = 1.0 - np.sign(at - peak) * peak
+        up = high * max(1.0 - (abs(at - peak) / reach) ** (1.0 / max(sharp, 0.3)) * 0.92, 0.1) ** sharp * rng.uniform(0.92, 1.04)
+        r = wide * rng.uniform(0.3, 0.42) * (0.75 + 0.25 * up / high)
+        solid.stone((x + at * wide * 0.8, base - up * 0.5, z + rng.uniform(-0.2, 0.2) * deep), (r * 1.06, up * 1.5, deep * rng.uniform(0.7, 0.9)), stuff, turned(rng.uniform(-0.3, 0.3)), [], _toned(look, rng, 0.03), grounded)
+
+
+def _mouth(solid, rng, at, wide, tilt=0.0):
+    """The dark mouth of a burrow, seen a little from above."""
+    solid.stone(at, (wide, wide * rng.uniform(0.5, 0.7), 0.04), timber.end_wood, turned(0.0, tilt), [], {"pipe": 3.0, "r": 1.0}, grounded=False)
+
+
+def _rim_crater(solid, rng, spec, side):
+    """A rim crater: a steep little volcano of tamped earth, knee high, the burrow's mouth in its top."""
+    look = {**spec["look"], "pale": rng.uniform(0.0, 0.8), "fresh": float(rng.choice([0.0, 0.5]))}
+    wide, high = rng.uniform(0.6, 0.95), rng.uniform(0.32, 0.5)
+    _heap(solid, rng, 0.0, wide, high, wide * 0.6, tamped, look, peak=side * rng.uniform(0.0, 0.15), sharp=0.85)
+    rim = wide * rng.uniform(0.2, 0.28)
+    for n in range(12):   # the rim: higher at the back, lower in front, so the mouth shows
+        turn = n / 12.0 * 2.0 * np.pi
+        r = rim * rng.uniform(0.32, 0.46)
+        solid.stone((np.cos(turn) * rim * 1.1, high * 0.93 + np.sin(turn) * rim * 0.3 + rng.normal(0.0, 0.01), wide * 0.35 - np.sin(turn) * rim * 0.8), (r * 1.3, r, r), tamped, None, [], _toned(look, rng, 0.04))
+    _mouth(solid, rng, (0.0, high * 0.95, wide * 0.38), rim * 0.82)
+    _spoil(solid, rng, wide, look)
+
+
+def _spoil(solid, rng, wide, look):
+    """Loose earth and pellets scattered round a mound, on ground cropped bare."""
+    carpet(solid, rng, tamped, wide * 2.4, 0.45, int(rng.integers(10, 22)), (0.012, 0.04), look, flat=0.6, square=1.2, front=0.02)
+
+
+def _dome_mound(solid, rng, spec, side):
+    """A dome mound: low and broad, shin high, the hole a little off its top, a fan of new diggings down one side."""
+    look = {**spec["look"], "pale": rng.uniform(0.0, 0.8)}
+    wide, high = rng.uniform(0.7, 1.05), rng.uniform(0.18, 0.3)
+    _heap(solid, rng, 0.0, wide, high, wide * 0.6, tamped, look, peak=side * rng.uniform(0.0, 0.2), sharp=0.5)
+    solid.stone((-side * wide * 0.3, high * 0.3, wide * 0.45), (wide * 0.45, high * 0.6, wide * 0.3), tamped, None, [], {**look, "fresh": 1.0})
+    _mouth(solid, rng, (side * wide * 0.08, high * 0.86, wide * 0.5), wide * rng.uniform(0.14, 0.18), tilt=-side * 0.2)
+    _spoil(solid, rng, wide, {**look, "fresh": 0.5})
+
+
+def _twin_holes(solid, rng, spec, side):
+    """Two mounds of one burrow close together: a crater and a lower dome."""
+    look = {**spec["look"], "pale": rng.uniform(0.0, 0.8)}
+    wide, high = rng.uniform(0.45, 0.6), rng.uniform(0.28, 0.42)
+    x = -side * 0.5
+    _heap(solid, rng, x, wide, high, wide * 0.6, tamped, look, sharp=0.85)
+    rim = wide * 0.26
+    for n in range(10):
+        turn = n / 10.0 * 2.0 * np.pi
+        r = rim * rng.uniform(0.32, 0.46)
+        solid.stone((x + np.cos(turn) * rim * 1.1, high * 0.93 + np.sin(turn) * rim * 0.3, wide * 0.35 - np.sin(turn) * rim * 0.8), (r * 1.3, r, r), tamped, None, [], _toned(look, rng, 0.04))
+    _mouth(solid, rng, (x, high * 0.95, wide * 0.38), rim * 0.82)
+    _heap(solid, rng, side * 0.55, wide * 0.9, high * 0.55, wide * 0.5, tamped, {**look, "fresh": 0.5}, sharp=0.5, z=0.1)
+    _mouth(solid, rng, (side * 0.55, high * 0.48, wide * 0.52), wide * 0.16)
+    _spoil(solid, rng, 1.0, look)
+
+
+def _old_mound(solid, rng, spec, side):
+    """An old mound, rained on for years: spread wide and low, pale and crazed, the hole fallen in to a dimple."""
+    look = {**spec["look"], "pale": rng.uniform(0.6, 1.0)}
+    wide, high = rng.uniform(0.8, 1.0), rng.uniform(0.16, 0.24)
+    _heap(solid, rng, 0.0, wide, high, wide * 0.6, tamped, look, peak=side * rng.uniform(0.0, 0.2), sharp=0.45)
+    _mouth(solid, rng, (side * wide * 0.1, high * 0.8, wide * 0.5), wide * 0.1)
+    _spoil(solid, rng, wide, look)
+
+
+@material(tone=1.0)
+def thatch(p, own, n, s):
+    """A thatch ant's roof: short bits of twig, grass stem and needle laid every way, brown, grey and straw."""
+    bits = np.array([(128, 102, 78), (166, 146, 118), (98, 82, 68), (188, 172, 146), (148, 118, 90), (112, 106, 94)], np.float64)
+    a = dabs(p, (0.07, 0.01, 0.01), 1.0)
+    b = dabs(p @ turned(0.0, 1.0, 0.4), (0.07, 0.01, 0.01), 2.0)
+    c = dabs(p @ turned(0.9, -0.7, 0.0), (0.07, 0.01, 0.01), 3.0)
+    which = noise(p, 0.025, 4.0)
+    lay = np.where(which < 0.42, a, np.where(which < 0.58, b, c))
+    return bits[(lay * 5.999).astype(int)] * (s["tone"] * (0.9 + 0.2 * cloud(p, 0.2, 5.0)))[:, None], lay * 0.012
+
+
+def _cleared(solid, rng, wide, look):
+    """The disc the ants keep bare round the nest, seen a little from above, with the gravel they have carried out on it."""
+    thick = min(wide * 0.1, 0.09)   # a wide disc is no deeper: it must not run off the foot of the picture
+    solid.stone((0.0, -thick - 0.02, 2.0), (wide, thick, 0.3), tamped, None, [], {**look, "gravel": 0.25, "pale": 0.7, "tone": 1.04}, grounded=False)
+
+
+def _gravel_cone(solid, rng, spec, side):
+    """A harvester ant's nest: a cone of fine gravel a metre across and shin to knee high, a little steeper to
+    one side, its door low on the sunny flank, in the middle of a disc of ground the ants keep bare."""
+    look = {**spec["look"], "gravel": 1.0, "tone": rng.normal(1.0, 0.04), "pale": rng.uniform(0.0, 0.6)}
+    wide, high = rng.uniform(0.45, 0.72), rng.uniform(0.2, 0.42)
+    _cleared(solid, rng, wide * rng.uniform(1.9, 2.4), look)
+    drop = min(wide * 0.16, 0.085)
+    _heap(solid, rng, 0.0, wide, high, wide * 0.6, tamped, look, peak=side * rng.uniform(0.05, 0.25), sharp=1.0, grounded=False, base=-drop, z=1.0)
+    _mouth(solid, rng, (-side * wide * rng.uniform(0.25, 0.45), high * 0.22 - drop, 1.0 + wide * 0.56), 0.035)
+
+
+def _thatch_dome(solid, rng, spec, side):
+    """A thatch ant's nest: a dome of twigs and stems on a low base of earth, knee to thigh high, loose bits bristling from it."""
+    look = {"tone": rng.normal(1.0, 0.05)}
+    wide, high = rng.uniform(0.38, 0.7), rng.uniform(0.3, 0.75)
+    solid.stone((0.0, -0.03, 0.0), (wide * 1.45, 0.09, wide * 0.8), tamped, None, [], {**spec["look"], "pale": 0.3})
+    _heap(solid, rng, 0.0, wide, high, wide * 0.65, thatch, look, peak=side * rng.uniform(0.0, 0.15), sharp=0.5)
+    for n in range(int(wide * high * 260)):   # loose twigs on it
+        u = np.array([rng.uniform(-1.0, 1.0), rng.uniform(0.05, 1.0), rng.uniform(0.0, 1.0)])
+        u /= np.linalg.norm(u)
+        at = np.array([u[0] * wide * 0.9, u[1] * high * 0.95, u[2] * wide * 0.6])
+        way = rng.normal(0.0, 1.0, 3) + u * 0.6
+        way /= np.linalg.norm(way)
+        long = rng.uniform(0.06, 0.2)
+        _rod(solid, rng, at - way * long * 0.3, at + way * long * 0.7, rng.uniform(0.006, 0.011), stick, {"tone": rng.uniform(0.6, 1.0), "bark": float(rng.choice([0.0, 2.0]))})
+    carpet(solid, rng, thatch, wide * 2.6, 0.4, int(rng.integers(10, 20)), (0.01, 0.03), look, flat=0.5, square=1.3, front=0.02)
+
+
+# ---- ice and snow ----
+
+class Cold(Solid):
+    """Snow and ice are not lit as rock is: their shade is light and blue, since the light goes into them
+    and comes back out. So for these the painter's tones are changed while it paints, and put back."""
+    TONES = np.array([0.62, 0.72, 0.83, 0.93, 1.0])
+
+    def paint(self, width, height):
+        kept = lit.TONES, lit.COOL, lit.WARM, lit.SHADOW
+        lit.TONES, lit.COOL, lit.WARM, lit.SHADOW = self.TONES, np.array([0.84, 0.93, 1.07]), np.array([1.02, 1.0, 0.97]), np.array([66.0, 84.0, 110.0])
+        try:
+            return super().paint(width, height)
+        finally:
+            lit.TONES, lit.COOL, lit.WARM, lit.SHADOW = kept
+
+
+@material(tone=1.0, blue=0.5, dirt=0.3, seed=0.0, rock=0.0)
+def ice(p, own, n, s):
+    """Glacier ice: its weathered top white and granular, its broken faces blue-white, bluer the deeper
+    the crack or hollow; grey bands of dirt lie through it, tilted with the block, and grit has melted out
+    on its top. `rock` is debris lying on it."""
+    seed = float(s["seed"][0])
+    face = ramp(-n[:, 1], -0.8, -0.15)
+    deep = cloud(p, 0.5, 1.0 + seed, 2)
+    colour = mix(_rgb(240, 246, 252), mix(_rgb(196, 230, 246), _rgb(118, 186, 228), ramp(deep, 0.38, 0.68)), face * (0.45 + 0.55 * s["blue"]))
+    hollow = ramp(noise(p * np.array([1.0, 0.6, 1.0]), 0.3, 2.0 + seed), 0.64, 0.74) * face
+    colour = mix(colour, _rgb(64, 146, 208), hollow * 0.8)
+    crack = ramp(np.abs(noise(p * np.array([1.0, 0.25, 1.0]), 0.5, 3.0 + seed) - 0.5), 0.014, 0.004) * face
+    colour = mix(colour, _rgb(52, 128, 196), crack * 0.85)
+    layer = own[:, 1] + 0.04 * noise(own, 0.4, 4.0)
+    band = ramp(_level(p, layer, 0.16, 5.0 + seed), 0.7, 0.76) * ramp(_level(p, layer, 0.5, 6.0 + seed), 0.35, 0.5) * s["dirt"]
+    colour = mix(colour, _rgb(126, 120, 114), np.clip(band * 1.6, 0.0, 1.0) * 0.75)
+    grit = ramp(cloud(p, 0.3, 7.0 + seed) + 0.4 * (s["dirt"] - 0.5), 0.56, 0.72) * ramp(n[:, 1], 0.2, 0.8)
+    colour = mix(colour, _rgb(150, 146, 140) * (0.8 + 0.4 * dabs(p, 0.03, 8.0))[:, None], grit * 0.55)
+    colour = mix(colour, _rgb(96, 92, 90) * (0.75 + 0.5 * dabs(p, 0.05, 9.0))[:, None], s["rock"])
+    cup = noise(p, 0.16, 10.0)
+    return colour * s["tone"][:, None], (cup - 0.5) * 0.03 * (1.0 - face * 0.6) - 0.03 * crack - 0.05 * hollow + cloud(p, 0.6, 11.0, 2) * 0.05
+
+
+def _ice_look(rng, spec):
+    return {**spec["look"], "seed": float(rng.uniform(0.0, 9.0)), "blue": rng.uniform(0.3, 0.9), "dirt": rng.uniform(0.15, 0.7)}
+
+
+def _ice(solid, rng, centre, half, look, tilt=0.0, square=None, chips=3, yaw=None):
+    block(solid, rng, centre, half, ice, square or rng.uniform(1.5, 1.7), turned(rng.uniform(0.0, 3.14) if yaw is None else yaw, tilt, rng.normal(0.0, 0.08)), chips, _toned(look, rng, 0.02))
+
+
+def _ice_rubble(solid, rng, low, high, count, look, size=(0.1, 0.4)):
+    for n in range(count):
+        r = size[0] + (size[1] - size[0]) * rng.random() ** 2.0
+        _ice(solid, rng, (rng.uniform(low, high), r * rng.uniform(0.2, 0.5), 0.8 + rng.uniform(0.0, 0.6)), (r * rng.uniform(1.0, 1.5), r * rng.uniform(0.6, 0.9), r), look, tilt=rng.normal(0.0, 0.4), chips=2)
+
+
+def _serac(solid, rng, spec, side):
+    """A serac: a tower of ice split off at a crevasse, five or six metres, leaning, its dirt bands tipped with it."""
+    look = _ice_look(rng, spec)
+    high, wide = rng.uniform(4.2, 5.8), rng.uniform(1.1, 1.6)
+    lean = side * rng.uniform(0.04, 0.16)
+    _ice(solid, rng, (0.0, high * 0.42, 0.0), (wide, high * 0.6, wide * 0.8), look, tilt=lean, square=rng.uniform(1.5, 1.62), chips=5, yaw=rng.normal(0.0, 0.3))
+    _ice(solid, rng, (-side * wide * 0.9, high * 0.2, 0.3), (wide * 0.7, high * 0.32, wide * 0.6), look, tilt=-lean * 0.5, chips=4)
+    solid.stone((lean * high * 0.5, high * 1.0, 0.0), (wide * 0.7, 0.14, wide * 0.5), ice, turned(0.0, lean), [], {**look, "blue": 0.0, "dirt": 0.0})   # old snow on its top
+    _ice_rubble(solid, rng, -wide * 2.0, wide * 2.0, int(rng.integers(5, 11)), look)
+
+
+def _ice_blocks(solid, rng, spec, side):
+    """Icefall debris: blocks from the size of a chair to the size of a car, tumbled every way."""
+    look = _ice_look(rng, spec)
+    x = -2.0
+    for n in range(int(rng.integers(3, 6))):
+        r = rng.uniform(0.45, 1.1)
+        _ice(solid, rng, (x + r, r * rng.uniform(0.45, 0.7), rng.normal(0.0, 0.2)), (r * rng.uniform(1.0, 1.4), r * rng.uniform(0.65, 1.0), r * 0.9), look, tilt=rng.normal(0.0, 0.45), chips=4)
+        x += r * rng.uniform(1.3, 2.1)
+    _ice_rubble(solid, rng, -2.2, x, int(rng.integers(6, 14)), look)
+
+
+def _ice_fin(solid, rng, spec, side):
+    """A pinnacle: a thin blade of ice the sun has left standing, three or four metres, sharp along its top."""
+    look = {**_ice_look(rng, spec), "blue": rng.uniform(0.6, 1.0)}
+    high, wide = rng.uniform(2.8, 4.2), rng.uniform(0.8, 1.2)
+    for n in range(int(rng.integers(2, 4))):
+        mine = high * (1.0 if n == 0 else rng.uniform(0.4, 0.75))
+        cuts = []
+        for flank in (-1.0, 1.0):
+            for j in range(int(rng.integers(2, 4))):
+                off = rng.uniform(0.15, 0.7)
+                way = np.array([flank * np.cos(off), np.sin(off), rng.normal(0.0, 0.25)])
+                cuts.append((way / np.linalg.norm(way), rng.uniform(0.3, 0.6), None))
+        way = np.array([rng.normal(0.0, 0.3), rng.uniform(0.15, 0.4), 1.0])
+        cuts.append((way / np.linalg.norm(way), rng.uniform(0.4, 0.7), None))
+        x = 0.0 if n == 0 else rng.choice([-1.0, 1.0]) * wide * rng.uniform(0.6, 1.1)
+        solid.stone((x, -mine * 0.3, 0.1 * n), (wide * (1.3 if n == 0 else 0.9), mine * 1.3, wide * 0.6), ice, turned(rng.normal(0.0, 0.3), side * rng.uniform(0.0, 0.12)), cuts, _toned(look, rng, 0.02))
+    _ice_rubble(solid, rng, -wide * 2.0, wide * 2.0, int(rng.integers(4, 9)), look, size=(0.08, 0.3))
+
+
+def _glacier_table(solid, rng, spec, side):
+    """A glacier table: a boulder that has shaded the ice under it while all the rest melted down, left perched on a stalk of ice."""
+    look = _ice_look(rng, spec)
+    high, r = rng.uniform(0.8, 1.5), rng.uniform(0.7, 1.1)
+    lean = side * rng.uniform(0.02, 0.1)
+    solid.stone((0.0, -0.1, 0.0), (r * 0.62, high * 1.15, r * 0.5), ice, turned(0.0, lean), [(UP, 0.92, None)], look)
+    solid.stone((0.0, -0.05, 0.1), (r * 1.2, high * 0.35, r * 0.8), ice, None, [], {**look, "blue": 0.2})
+    _erratic(solid, rng, lean * high, r, {"lichen": 0.0, "stain": 0.2, "band": float(rng.choice([0.0, 1.0])), "tone": 0.82}, str(rng.choice(["between", "angular"])), z=0.0, sink=-high * 0.95 / (2.0 * r * 0.6) + 0.1, tilt=lean * 1.5, flat=rng.uniform(0.5, 0.65))
+    _ice_rubble(solid, rng, -r * 2.0, r * 2.0, int(rng.integers(2, 6)), look, size=(0.06, 0.2))
+    carpet(solid, rng, carried, r * 3.5, 0.5, int(rng.integers(6, 14)), (0.03, 0.1), {"lichen": 0.0, "tone": 0.8}, flat=0.7, square=1.4, front=0.02)
+
+
+def _ice_slab(solid, rng, spec, side):
+    """A great slab tipped on edge, its underside deep blue, its top still carrying last winter's snow."""
+    look = {**_ice_look(rng, spec), "blue": rng.uniform(0.6, 1.0)}
+    long, thick = rng.uniform(2.2, 3.0), rng.uniform(0.6, 0.9)
+    tilt = side * rng.uniform(0.3, 0.6)
+    _ice(solid, rng, (0.0, long * np.sin(abs(tilt)) * 0.8 + thick * 0.4, 0.0), (long, thick, long * 0.5), look, tilt=tilt, square=1.62, chips=4, yaw=rng.normal(0.0, 0.25))
+    _ice(solid, rng, (side * long * 0.9, 0.5, 0.4), (long * 0.4, 0.5, long * 0.3), look, tilt=-tilt * 0.6, chips=3)
+    _ice_rubble(solid, rng, -long * 1.2, long * 1.2, int(rng.integers(6, 12)), look)
+
+
+def _dirt_cone(solid, rng, spec, side):
+    """A dirt cone: a cone of ice kept from melting by the skin of grit on it, grey outside, the ice showing where the grit has slid."""
+    look = {**_ice_look(rng, spec), "dirt": 1.0}
+    wide, high = rng.uniform(1.2, 2.0), rng.uniform(1.0, 1.8)
+    _heap(solid, rng, 0.0, wide, high, wide * 0.6, ice, {**look, "rock": 0.85}, peak=side * rng.uniform(0.0, 0.2), sharp=1.0)
+    for n in range(int(rng.integers(2, 5))):   # where the grit has slid off
+        x = rng.uniform(-0.5, 0.5) * wide
+        solid.stone((x, high * rng.uniform(0.2, 0.6), wide * 0.42), (wide * rng.uniform(0.12, 0.25), high * rng.uniform(0.15, 0.3), 0.12), ice, turned(0.0, rng.normal(0.0, 0.3)), [], {**look, "blue": 0.9, "dirt": 0.2})
+    _ice_rubble(solid, rng, -wide * 1.3, wide * 1.3, int(rng.integers(3, 8)), look, size=(0.08, 0.3))
+    carpet(solid, rng, carried, wide * 2.4, 0.5, int(rng.integers(10, 20)), (0.03, 0.1), {"lichen": 0.0, "tone": 0.8}, flat=0.7, square=1.4, front=0.02)
+
+
+@material(tone=1.0, dirt=0.4, pink=0.0, seed=0.0)
+def snow(p, own, n, s):
+    """Old snow in summer: white, dished all over into sun cups, grey with dust, needles and grit that
+    gather as it melts down (most toward its edges), faintly pink in patches with snow algae, and
+    blue-grey where its melting edge stands as a little wall or overhangs."""
+    seed = float(s["seed"][0])
+    cup = noise(p * np.array([1.0, 0.6, 1.0]), 0.26, 1.0 + seed)
+    edge = ramp(p[:, 1], 0.28, 0.0)
+    dirty = ramp(cloud(p, 0.7, 2.0 + seed, 3) + 0.4 * edge + 0.25 * (0.5 - cup) + (s["dirt"] - 0.5) * 0.7, 0.5, 0.8)
+    colour = mix(_rgb(246, 249, 253), _rgb(184, 176, 162), dirty * 0.6)
+    colour = mix(colour, _rgb(112, 104, 96), ramp(noise(p, 0.028, 3.0), 0.8, 0.86) * (0.15 + 0.6 * dirty))   # needles and grit
+    colour = mix(colour, _rgb(240, 206, 208), ramp(cloud(p, 0.8, 4.0 + seed), 0.6, 0.72) * s["pink"] * 0.5)
+    steep = ramp(-n[:, 1], -0.55, 0.05)
+    colour = mix(colour, _rgb(150, 178, 212), steep * 0.75)
+    return colour * s["tone"][:, None], (cup - 0.5) * 0.075 + cloud(p, 0.9, 5.0, 2) * 0.04
+
+
+def _drift(solid, rng, x, wide, high, deep, look, bank=0.0, z=0.0):
+    """One lens of old snow, `high` at its thickest. With `bank` (-1 or 1) that end is melting back as a
+    scalloped wall a hand or two high, undercut, instead of thinning to nothing."""
+    under = high * rng.uniform(1.8, 2.6)
+    radii = np.array([wide / np.sqrt(1.0 - (under / (under + high)) ** 2), under + high, deep])
+    cuts = []
+    if bank:
+        for n in range(int(rng.integers(2, 5))):
+            way = np.array([bank, rng.uniform(-0.45, 0.1), rng.normal(0.0, 0.5)])
+            cuts.append(_plane(radii, way, wide * rng.uniform(0.62, 0.82)))
+    solid.stone((x, -under, z), radii, snow, turned(0.0, rng.normal(0.0, 0.015)), cuts, _toned(look, rng, 0.015))
+
+
+def _snow_look(rng, spec):
+    return {**spec["look"], "seed": float(rng.uniform(0.0, 9.0)), "dirt": rng.uniform(0.2, 0.75), "pink": float(rng.choice([0.0, 0.0, 0.7]))}
+
+
+def _snowbank(solid, rng, spec, side):
+    """A snowbank lying in a hollow: thickest toward one end, where it stands as a low melting wall; thinning away to nothing at the other."""
+    look = _snow_look(rng, spec)
+    wide, high = rng.uniform(2.2, 3.6), rng.uniform(0.45, 0.85)
+    _drift(solid, rng, 0.0, wide, high, wide * 0.4, look, bank=side)
+    _drift(solid, rng, -side * wide * rng.uniform(0.5, 0.8), wide * rng.uniform(0.5, 0.7), high * rng.uniform(0.35, 0.6), wide * 0.35, look, z=0.3)
+    _outliers(solid, rng, side * wide * 1.0, side, look)
+
+
+def _outliers(solid, rng, x, side, look, count=None):
+    """The last scraps left where the bank has melted back."""
+    for n in range(int(rng.integers(1, 4)) if count is None else count):
+        w = rng.uniform(0.25, 0.6)
+        x += side * w * rng.uniform(1.2, 2.2)
+        _drift(solid, rng, x, w, rng.uniform(0.06, 0.16), w * 0.5, {**look, "dirt": min(look["dirt"] + 0.3, 1.0)}, z=rng.uniform(0.0, 0.5))
+
+
+def _long_bank(solid, rng, spec, side):
+    """A long thin bank, shin high, as lies all summer under a north-facing lip: its edges grey with what has melted out of it."""
+    look = {**_snow_look(rng, spec), "dirt": rng.uniform(0.5, 0.9)}
+    wide, high = rng.uniform(3.0, 4.0), rng.uniform(0.25, 0.45)
+    _drift(solid, rng, 0.0, wide, high, wide * 0.3, look)
+    _drift(solid, rng, side * wide * 0.3, wide * 0.5, high * rng.uniform(1.1, 1.5), wide * 0.25, look, z=-0.2)
+    _outliers(solid, rng, -side * wide * 0.95, -side, look)
+
+
+def _two_lobes(solid, rng, spec, side):
+    """A bank melted nearly through in the middle: two swells joined by a thin grey saddle."""
+    look = _snow_look(rng, spec)
+    wide, high = rng.uniform(1.3, 2.0), rng.uniform(0.4, 0.8)
+    _drift(solid, rng, -side * wide * 0.95, wide, high, wide * 0.5, look, bank=-side if rng.random() < 0.5 else 0.0)
+    _drift(solid, rng, side * wide * 0.85, wide * rng.uniform(0.7, 0.95), high * rng.uniform(0.5, 0.8), wide * 0.45, look, z=0.2)
+    _drift(solid, rng, 0.0, wide * 0.8, high * 0.22, wide * 0.4, {**look, "dirt": 0.9}, z=0.3)
+    _outliers(solid, rng, side * wide * 1.8, side, look, count=int(rng.integers(0, 3)))
+
+
 # ---- the painter ----
 
 def things(rng: np.random.Generator, spec: dict) -> Solid:
@@ -1332,7 +2371,7 @@ def things(rng: np.random.Generator, spec: dict) -> Solid:
     number picks which; a second picture of a form lies the other way."""
     number = spec.get("number", 0)
     forms = spec["forms"]
-    solid = Solid(seed=int(rng.integers(1, 10000)), foot=spec.get("foot", 0.035), shadow=spec.get("shadow", 0.4))
+    solid = (Cold if spec.get("cold") else Solid)(seed=int(rng.integers(1, 10000)), foot=spec.get("foot", 0.035), shadow=spec.get("shadow", 0.4))
     side = (-1.0 if (number // len(forms)) % 2 else 1.0) * (-1.0 if (number % len(forms)) % 2 else 1.0)
     FORMS[forms[number % len(forms)]](solid, rng, spec, side)
     return solid
@@ -1347,10 +2386,19 @@ FORMS = {"perched": _perched, "rolled": _rolled, "banded": _banded, "frost split
          "spire": _one_spire, "capped": _capped, "pair of": _pair_of, "fin": _fin, "totem": _totem, "goblin": _goblin, "cluster of": _cluster_of,
          "dome of": _dome_of, "fin of": _fin_of, "turtlebacks": _turtlebacks, "tiered": _tiered,
          "pile": _pile, "loaf": _loaf, "stacked two": _stacked_two, "lone": _lone, "tafoni": _tafoni,
-         "teeth": _teeth, "pinnacle": _pinnacle, "knobs": _knobs, "blades": _blades}
+         "teeth": _teeth, "pinnacle": _pinnacle, "knobs": _knobs, "blades": _blades,
+         "nurse log": _nurse_log, "bucked": _bucked, "springboard stump": _springboard_stump, "root wad": _root_wad, "butt on": _butt_on, "top toward": _top_toward, "snapped": _snapped,
+         "crossed giants": _crossed_giants, "mouldering": _mouldering, "butt toward": _butt_toward,
+         "pick up sticks": _pick_up_sticks, "burn": _burn, "windthrow": _windthrow, "leaners": _leaners, "one down": _one_down,
+         "wad log": _wad_log, "drift pile": _drift_pile, "drift butt": _drift_butt, "drift stump": _drift_stump, "spar": _spar, "drift bucked": _drift_bucked,
+         "plain lodge": _plain_lodge, "lodge and stumps": _lodge_and_stumps, "old lodge": _old_lodge,
+         "rim crater": _rim_crater, "dome mound": _dome_mound, "twin holes": _twin_holes, "old mound": _old_mound,
+         "gravel cone": _gravel_cone, "thatch dome": _thatch_dome,
+         "serac": _serac, "ice blocks": _ice_blocks, "ice fin": _ice_fin, "glacier table": _glacier_table, "ice slab": _ice_slab, "dirt cone": _dirt_cone,
+         "snowbank": _snowbank, "long bank": _long_bank, "two lobes": _two_lobes}
 
 KINDS = {
-    "glacial_erratic": ("na_thing", "M", 12, {"forms": ["perched", "rolled", "banded", "trio", "frost split", "strewn", "table", "standing"], "look": {"lichen": 0.55}}),
+    "glacial_erratic": ("na_thing", "M", 16, {"forms": ["perched", "rolled", "banded", "trio", "frost split", "strewn", "table", "standing"], "look": {"lichen": 0.55}}),
     "shield_outcrop": ("na_thing", "M", 8, {"forms": ["back", "moutonnee", "pavement", "swells"], "look": {"lichen": 0.55}}),
     "talus": ("na_thing", "M", 8, {"forms": ["fan", "apron", "block field", "slabs"], "look": {"lichen": 0.25}}),
     "moraine_rubble": ("na_thing", "M", 8, {"forms": ["knob", "ridge", "boulder till", "sharp crest"], "look": {}}),
@@ -1360,6 +2408,15 @@ KINDS = {
     "slickrock_dome": ("na_thing", "M", 8, {"forms": ["dome of", "fin of", "turtlebacks", "tiered"], "look": {}}),
     "varnished_boulders": ("na_thing", "M", 10, {"forms": ["pile", "lone", "loaf", "stacked two", "tafoni"], "look": {}}),
     "karst_pinnacle": ("na_thing", "M", 8, {"forms": ["teeth", "pinnacle", "knobs", "blades"], "look": {}}),
+    "log_conifer": ("na_thing", "W", 10, {"forms": ["nurse log", "springboard stump", "butt on", "root wad", "bucked", "top toward", "snapped", "mouldering", "crossed giants", "butt toward"], "foot": 0.05, "shadow": 0.45,
+                                          "look": {"wet": 0.4, "warm": 0.45, "tone": 0.92}}),
+    "log_boreal": ("na_thing", "M", 10, {"forms": ["pick up sticks", "burn", "windthrow", "leaners", "one down"], "foot": 0.05, "shadow": 0.45, "look": {}}),
+    "driftwood": ("na_thing", "W", 6, {"forms": ["wad log", "drift pile", "drift butt", "drift stump", "spar", "drift bucked"], "foot": 0.05, "shadow": 0.45, "look": {}}),
+    "beaver_lodge": ("na_thing", "M", 6, {"forms": ["plain lodge", "lodge and stumps", "old lodge"], "foot": 0.03, "shadow": 0.45, "look": {}}),
+    "prairie_dog_town": ("na_thing", "S", 10, {"forms": ["rim crater", "dome mound", "twin holes", "old mound", "rim crater"], "foot": 0.02, "shadow": 0.4, "look": {}}),
+    "ant_mound": ("na_thing", "S", 10, {"forms": ["gravel cone", "thatch dome"], "foot": 0.02, "shadow": 0.4, "look": {}}),
+    "ice_block": ("na_thing", "M", 8, {"forms": ["serac", "ice blocks", "ice fin", "glacier table", "ice slab", "ice blocks", "dirt cone", "serac"], "cold": True, "shadow": 0.3, "look": {}}),
+    "snow_patch": ("na_thing", "M", 6, {"forms": ["snowbank", "long bank", "two lobes"], "cold": True, "shadow": 0.22, "foot": 0.02, "look": {}}),
 }
 PAINTERS = {"na_thing": {"grow": things, "sway": 0.0, "lies": True},
             "na_stander": {"grow": things, "sway": 0.0, "lies": False}}   # a hoodoo stands upright whatever the slope
