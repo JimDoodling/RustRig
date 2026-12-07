@@ -78,12 +78,14 @@ func depth(x: float) -> float:
 	return deep if washout.is_empty() else deep + _depth_in(washout, x)
 
 
-## How thick the washed soil lies at x: on a washout's bed, thinning out up its banks.
+## How thick the washed soil lies at x: on a washout's bed, thinning out up its banks (a swale has none).
 func bed(x: float) -> float:
 	if _bed_m <= 0.0:
 		return 0.0
 	var washout := _at(x)
-	return 0.0 if washout.is_empty() else _bed_m * smoothstep(0.5, 0.9, _depth_in(washout, x) / washout["depth"])
+	if washout.is_empty() or washout["swale"]:   # water spreads over a swale and leaves it its own soil
+		return 0.0
+	return _bed_m * smoothstep(0.5, 0.9, _depth_in(washout, x) / washout["depth"])
 
 
 ## The washouts whose lowest point lies between two x, in order: each { at (its lowest point), from, to (where
