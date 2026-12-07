@@ -296,6 +296,8 @@ SAGUAROS = [
     {"high": 8.2, "arms": [(0.6, 2.9, 0.3, 0.0, "bud"), (0.66, 0.4, 0.3, 0.0, "bud")], "lean": 0.03},
     {"high": 10.0, "arms": [(0.5, 0.0, 1.2, 3.4, "up"), (0.62, 3.4, 0.4, 0.0, "bud")], "lean": -0.04, "holes": 2, "bark": 1.0},
     {"high": 12.8, "arms": [(0.38, 3.1, 1.1, 4.6, "up"), (0.4, 0.0, 1.0, 4.0, "twist"), (0.5, 2.2, 0.9, 3.2, "up"), (0.52, 5.4, 0.8, 2.8, "up")], "holes": 2, "bark": 1.3, "fruit": 1},
+    {"high": 9.0, "arms": [(0.5, 3.14, 0.9, 2.6, "up"), (0.52, 0.0, 0.9, 2.9, "up")], "bloom": 1, "fat": 1.05},
+    {"high": 13.2, "arms": [(0.34, 0.3, 1.2, 5.4, "up"), (0.42, 2.8, 1.0, 4.4, "up"), (0.47, 1.7, 0.9, 3.0, "up"), (0.55, 4.4, 0.7, 2.4, "up"), (0.66, 3.3, 0.4, 0.0, "bud")], "holes": 3, "bark": 1.8, "lean": 0.02},
 ]
 
 
@@ -339,7 +341,7 @@ def saguaro(rng: np.random.Generator, spec: dict) -> Plant:
             stems.add(arm, arm_s, _girth(arm_s, thick * 0.95, cap=1.6, neck=0.3), skin, ribs - 4, 0.11, spines, groove=1.25)
             continue
         if how == "droop":   # an arm a frost has bent: it hangs, and its tip turns up again
-            pitches = [(0.0, 0.0), (reach, -0.9), (rise * 0.55, -1.25), (rise * 0.45, 0.6)]
+            pitches = [(0.0, 0.1), (reach, -0.7), (rise * 0.6, -1.2), (rise * 0.4, 0.1)]
         elif how == "twist":
             pitches = [(0.0, -0.35), (reach * 0.8, -0.2), (1.0, 1.2), (rise * 0.5, 1.75), (rise * 0.5, 1.45)]
         else:
@@ -570,7 +572,7 @@ def prickly_pear(rng: np.random.Generator, spec: dict) -> Plant:
     todo = []
     for k in range(shape["starts"]):
         x = (k + rng.uniform(0.1, 0.9)) / shape["starts"] * 1.3 - 0.65
-        todo.append((np.array([x * half, -0.09, rng.uniform(-0.3, 0.3) * half]), 0, rng.uniform(0.0, 6.28)))
+        todo.append((np.array([x * half, -0.06, rng.uniform(-0.3, 0.3) * half]), 0, rng.uniform(0.0, 6.28)))
     while todo and len(pads) < 420:
         foot, age, turn = todo.pop(int(rng.integers(len(todo))))
         tip_over = min(abs(rng.normal(0.45, 0.35)) / shape.get("upright", 1.0), 1.3)
@@ -1310,8 +1312,8 @@ RABBIT_WOOD = {"colours": [(84, 90, 72), (150, 158, 128), (206, 210, 180)]}
 RABBIT_LEAF = [(56, 74, 54), (112, 136, 98), (176, 192, 148)]
 SHAD_WOOD = {"colours": [(92, 82, 68), (154, 142, 120), (204, 194, 170)]}
 SHAD_LEAF = [(84, 90, 80), (140, 146, 130), (192, 196, 178)]
-GREASEWOOD_LEAF = [(48, 76, 40), (102, 142, 70), (168, 194, 112)]
-BRITTLE_LEAF = [(86, 100, 94), (146, 164, 152), (206, 218, 204)]
+GREASEWOOD_LEAF = [(48, 70, 40), (98, 128, 68), (160, 180, 110)]
+BRITTLE_LEAF = [(84, 98, 88), (142, 160, 142), (204, 216, 196)]
 CHAMISE_WOOD = {"colours": [(50, 34, 28), (98, 70, 56), (146, 114, 94)], "marks": ("streak", [(36, 26, 22), (160, 140, 124)], 1.4)}
 CHAMISE_LEAF = [(22, 34, 20), (60, 82, 40), (124, 140, 74)]
 MANZANITA_BARK = {"colours": [(64, 18, 18), (136, 44, 34), (198, 96, 68)], "marks": ("streak", [(150, 144, 136), (90, 30, 26), (176, 170, 160)], 0.35)}
@@ -1460,70 +1462,77 @@ PALMETTO_GREEN = [(30, 54, 28), (78, 116, 52), (154, 182, 94)]
 PALMETTO_SILVER = [(52, 72, 60), (112, 140, 116), (184, 204, 172)]
 PALMETTO_DEAD = [(86, 66, 44), (146, 118, 80), (190, 164, 120)]
 PALMETTOS = [
-    {"high": 1.4, "crowns": 5, "colours": PALMETTO_GREEN},
-    {"high": 1.0, "crowns": 3, "colours": PALMETTO_GREEN},
-    {"high": 1.9, "crowns": 7, "colours": PALMETTO_SILVER, "trunk": 0.5},
-    {"high": 1.5, "crowns": 6, "colours": PALMETTO_GREEN, "wide": 1.4},
+    {"high": 1.4, "crowns": 4, "colours": PALMETTO_GREEN},
+    {"high": 1.0, "crowns": 2, "colours": PALMETTO_GREEN},
+    {"high": 1.9, "crowns": 5, "colours": PALMETTO_SILVER, "trunk": 0.45},
+    {"high": 1.5, "crowns": 5, "colours": PALMETTO_GREEN, "wide": 1.5},
 ]
 
 
 def _fan(plant, rng, hub, aim, size, colours, lit, z, ribs=20):
-    """One palmetto fan seen as it stands: stiff folded segments spread from the end of its stalk through
-    most of a circle, split to half their length. `aim` is the way its middle segment points (in space)."""
-    first, second = _basis(aim)
+    """One palmetto fan: stiff folded segments spread from the end of its stalk through more than half a
+    circle, joined for the inner half of their length and split beyond. `aim` is the way its middle segment
+    points (in space); the fan's face is turned mostly toward the eye or away, never quite edge on."""
+    face = np.array([rng.normal(0.0, 0.5), rng.normal(0.0, 0.5), 1.0])
+    face -= aim * (face @ aim)
+    face /= np.linalg.norm(face)
+    first = np.cross(face, aim)
+    reach = 1.85
+    turns = (np.arange(ribs) / (ribs - 1) - 0.5) * 2.0 * reach
+    ways = aim[None, :] * np.cos(turns)[:, None] + first[None, :] * np.sin(turns)[:, None] + face[None, :] * 0.12
+    ways /= np.linalg.norm(ways, axis=1, keepdims=True)
+    longs = size * (1.0 - 0.16 * (np.abs(turns) / reach) ** 2) * rng.uniform(0.92, 1.05, ribs)
+    web = hub[:2][None, :] + ways[:, :2] * (longs * 0.5)[:, None]
+    plant.polygon(z, np.concatenate([[hub[:2]], web]), _tone(colours, lit * 0.55))   # the joined heart of the fan
     for k in range(ribs):
-        around = (k / (ribs - 1) - 0.5) * 4.4 + rng.normal(0.0, 0.03)
-        way = aim * np.cos(around * 0.5) * 0.9 + (first * np.sin(around) + second * np.cos(around) * 0.0) * 1.0 + aim * 0.25
-        way = aim * np.cos(around / 1.4) + first * np.sin(around / 1.4)
-        way = way + second * rng.normal(0.0, 0.08)
-        way /= np.linalg.norm(way)
-        seen = np.hypot(way[0], way[1])
-        long = size * rng.uniform(0.88, 1.05) * (1.0 - 0.12 * abs(around) / 2.2)
-        here = float(np.clip(lit + 0.2 * (way @ SUN) + rng.normal(0.0, 0.06), 0.0, 1.0))
-        low, high = _tone(colours, here * 0.5), _tone(colours, 0.3 + 0.7 * here) * rng.normal(1.0, 0.04)
-        tufts.blade(plant, z + 1e-4 * k + way[2] * 0.05, hub[:2], np.arctan2(way[0], way[1]), long * max(seen, 0.25), 0.12, size * 0.085, low, high, pieces=3)
+        here = float(np.clip(lit + 0.22 * (ways[k] @ SUN) + (0.07 if k % 2 else -0.07) + rng.normal(0.0, 0.04), 0.0, 1.0))
+        low, high = _tone(colours, here * 0.6), _tone(colours, 0.25 + 0.75 * here)
+        seen = np.hypot(ways[k, 0], ways[k, 1])
+        tufts.blade(plant, z + 1e-4 * (k + 1), hub[:2], np.arctan2(ways[k, 0], ways[k, 1]), longs[k] * max(seen, 0.2), 0.1, size * 0.105, low, high, pieces=3)
 
 
 def saw_palmetto(rng: np.random.Generator, spec: dict) -> Plant:
-    """One clump of saw palmetto (Serenoa repens): stiff fans a metre across on thin saw-edged stalks, rising
-    in crowns from stems that creep along the ground, with the dead brown fans of other years hanging under."""
+    """One clump of saw palmetto (Serenoa repens): stiff fans the best part of a metre across on thin
+    saw-edged stalks, rising in crowns from stems that creep along the ground, with the dead brown fans of
+    other years hanging under them."""
     shape = spec["shapes"][spec.get("number", 0) % len(spec["shapes"])]
     plant = Plant()
     high = shape["high"] * rng.uniform(0.92, 1.08)
-    half = high * shape.get("wide", 1.0) * 0.75
+    half = high * shape.get("wide", 1.0) * 0.7
     count = shape["crowns"]
     for c in range(count):
         x = ((c + rng.uniform(0.2, 0.8)) / count * 2.0 - 1.0) * half
         depth = rng.uniform(-0.4, 0.4) * half
-        tall = high * rng.uniform(0.62, 1.0) * (1.0 - 0.25 * abs(x) / half)
-        crown = np.array([x, shape.get("trunk", 0.12) * rng.uniform(0.3, 1.0), depth])
-        # the creeping stem it grows from
-        tail = crown + np.array([rng.choice([-1.0, 1.0]) * rng.uniform(0.3, 0.6), -crown[1] - 0.02, 0.0])
-        plant.line(depth - 0.01, [tail[:2], crown[:2]], 0.14, PALMETTO_DEAD[0])
-        plant.line(depth - 0.009, [tail[:2] + np.array([0.0, 0.03]), crown[:2] + np.array([0.0, 0.03])], 0.05, PALMETTO_DEAD[1])
-        fans = int(rng.integers(7, 12))
-        for f in range(fans + 3):
+        tall = high * rng.uniform(0.7, 1.0) * (1.0 - 0.2 * abs(x) / half)
+        crown = np.array([x, shape.get("trunk", 0.1) * rng.uniform(0.4, 1.0), depth])
+        # the creeping stem it grows from: a scaly brown length lying on the ground behind it
+        side = rng.choice([-1.0, 1.0])
+        tail = crown + np.array([side * rng.uniform(0.25, 0.5), -crown[1] + 0.03, 0.0])
+        for n, t in enumerate(np.linspace(0.0, 1.0, 9)):
+            plant.disc(depth - 0.02 + 1e-4 * n, tail[:2] + (crown[:2] - tail[:2]) * t, 0.075 * (0.8 + 0.3 * t), _tone(PALMETTO_DEAD, 0.12 + 0.1 * (n % 2) + 0.2 * t), sides=8, squash=0.9)
+        fans = int(rng.integers(5, 9))
+        for f in range(fans + int(rng.integers(1, 3))):
             dead = f >= fans
             turn = rng.uniform(0.0, 6.28)
-            tip_over = rng.uniform(0.15, 1.15) if not dead else rng.uniform(1.3, 1.9)
+            tip_over = rng.uniform(0.1, 1.0) ** 0.8 * 1.1 if not dead else rng.uniform(1.25, 1.7)
             stalk_way = UP * np.cos(tip_over) + _level(turn) * np.sin(tip_over)
-            reach = tall * rng.uniform(0.42, 0.62) * (0.7 if dead else 1.0)
+            reach = tall * rng.uniform(0.38, 0.56) * (0.8 if dead else 1.0)
             hub = crown + stalk_way * reach
-            hub[1] = max(hub[1], 0.06)
+            hub[1] = max(hub[1], 0.1)
             z = depth + stalk_way[2] * reach
-            lit = float(np.clip(0.5 + 0.3 * stalk_way[2] - 0.15 * stalk_way[0] + 0.2 * hub[1] / high + rng.normal(0.0, 0.07), 0.0, 1.0))
+            lit = float(np.clip(0.46 + 0.3 * stalk_way[2] - 0.14 * stalk_way[0] + 0.24 * hub[1] / high + rng.normal(0.0, 0.07), 0.0, 1.0))
             colours = PALMETTO_DEAD if dead else shape["colours"]
-            plant.line(z - 1e-3, [crown[:2], hub[:2]], 0.018, _tone(colours, lit * 0.6))
-            aim = stalk_way + UP * (0.5 if not dead else -0.8) + _level(turn) * 0.3
+            plant.line(z - 1e-3, [crown[:2], hub[:2]], 0.02, _tone(colours, lit * 0.6))
+            aim = stalk_way + UP * (0.35 if not dead else -1.0)
             aim /= np.linalg.norm(aim)
-            _fan(plant, rng, hub, aim, tall * rng.uniform(0.34, 0.44), colours, lit, z)
+            _fan(plant, rng, hub, aim, tall * rng.uniform(0.4, 0.5) * (0.8 if dead else 1.0), colours, lit * (0.7 if dead else 1.0), z)
     return plant
 
 
 # ---- tumbleweed ----
 
 TUMBLE = [(96, 80, 56), (164, 142, 104), (220, 202, 160)]
-TUMBLEWEEDS = [{"across": 0.7}, {"across": 0.45, "squash": 0.9}, {"across": 1.0, "squash": 0.82}, {"across": 0.6, "grey": 1}, {"across": 0.85, "squash": 0.75}]
+TUMBLEWEEDS = [{"across": 0.7}, {"across": 0.45, "squash": 0.95}, {"across": 1.0, "squash": 0.78}, {"across": 0.6, "grey": 1, "squash": 0.84}, {"across": 0.85, "squash": 0.68}]
 
 
 def tumbleweed(rng: np.random.Generator, spec: dict) -> Plant:
@@ -1536,37 +1545,41 @@ def tumbleweed(rng: np.random.Generator, spec: dict) -> Plant:
     squash = shape.get("squash", 0.88)
     colours = [np.asarray(colour, np.float64) * (np.array([0.92, 0.94, 0.98]) if shape.get("grey") else 1.0) for colour in TUMBLE]
     centre = np.array([0.0, radius * squash, 0.0])
+    lobes = (rng.uniform(0.04, 0.12), rng.uniform(0.0, 6.28), rng.uniform(0.03, 0.09), rng.uniform(0.0, 6.28))
     root_turn = rng.uniform(0.0, 6.28)
     root = centre + (np.array([np.cos(root_turn) * 0.5, -0.75, np.sin(root_turn) * 0.3])) * radius * 0.7
 
     def twig(start, way, long, thick, left):
-        bend = rng.normal(0.0, 0.25, 3)
-        middle = start + way * long * 0.5 + bend * long * 0.2
+        bend = rng.normal(0.0, 0.3, 3)
+        middle = start + way * long * 0.5 + bend * long * 0.22
         end = start + way * long + bend * long * 0.3
         off = (end - centre) / np.array([radius, radius * squash, radius])
-        far = np.linalg.norm(off)
-        if far > 1.0:   # it stops at the ball's rim
+        around = np.arctan2(off[1], off[0])
+        rim = (1.0 + lobes[0] * np.sin(2.0 * around + lobes[1]) + lobes[2] * np.sin(3.0 * around + lobes[3])) * rng.uniform(0.86, 1.06)
+        far = np.linalg.norm(off) / rim
+        if far > 1.0:   # it stops at the ball's rim, which is ragged and never quite round
             end = centre + (end - centre) / far
-        height = (end[1]) / (2.0 * radius * squash)
-        lit = float(np.clip(0.25 + 0.5 * height + 0.2 * end[2] / radius - 0.12 * end[0] / radius + rng.normal(0.0, 0.08), 0.0, 1.0))
-        back = float(np.clip(-end[2] / radius, 0.0, 1.0)) * 0.25
-        colour = _tone(colours, lit) * (1.0 - back) + np.asarray(colours[0]) * 0.8 * back
+            middle = (start + end) * 0.5 + bend * long * 0.1
+        height = end[1] / (2.0 * radius * squash)
+        lit = float(np.clip(0.2 + 0.55 * height + 0.22 * end[2] / radius - 0.12 * end[0] / radius + rng.normal(0.0, 0.08), 0.0, 1.0))
+        back = float(np.clip(-end[2] / radius, 0.0, 1.0)) * 0.3
+        colour = _tone(colours, lit) * (1.0 - back) + np.asarray(colours[0]) * 0.85 * back
         plant.line(float(middle[2]), [start[:2], middle[:2], end[:2]], thick, colour)
-        if left > 0 and far <= 1.0:
+        if left > 0:
             for k in range(int(rng.integers(2, 4))):
-                out = way + rng.normal(0.0, 0.75, 3)
+                out = way * 0.7 + rng.normal(0.0, 0.7, 3)
                 out /= np.linalg.norm(out)
-                twig(start + (end - start) * rng.uniform(0.35, 1.0), out, long * rng.uniform(0.6, 0.85), max(thick * 0.72, 0.0035), left - 1)
+                twig(start + (end - start) * rng.uniform(0.3, 1.0), out, long * rng.uniform(0.55, 0.8), max(thick * 0.66, 0.0026), left - 1)
 
-    for k in range(int(9 + radius * 10)):
-        way = rng.normal(0.0, 1.0, 3) + (centre - root) / radius * 0.8
+    for k in range(int(20 + radius * 30)):
+        way = rng.normal(0.0, 1.0, 3) + (centre - root) / radius * 0.9
         way /= np.linalg.norm(way)
-        twig(root, way, radius * rng.uniform(0.6, 1.0), 0.012 + 0.008 * radius, 5)
+        twig(root, way, radius * rng.uniform(0.7, 1.15), 0.007 + 0.008 * radius, 5)
     return plant
 
 
 KINDS = {
-    "saguaro": ("dryland_saguaro", "T", 7, {"shapes": SAGUAROS, "skin": SAGUARO_SKIN, "spines": SAGUARO_SPINES, "bark": SAGUARO_BARK}),
+    "saguaro": ("dryland_saguaro", "T", 9, {"shapes": SAGUAROS, "skin": SAGUARO_SKIN, "spines": SAGUARO_SPINES, "bark": SAGUARO_BARK}),
     "cardon": ("dryland_cardon", "T", 3, {"shapes": CARDONS, "skin": CARDON_SKIN, "spines": CARDON_SPINES, "bark": CARDON_BARK}),
     "organ_pipe": ("dryland_organ_pipe", "M", 4, {"shapes": ORGAN_PIPES, "skin": ORGAN_SKIN, "spines": ORGAN_SPINES, "bark": [(56, 50, 38), (104, 96, 70), (150, 140, 104)]}),
     "barrel_cactus": ("dryland_barrel", "S", 5, {"shapes": BARRELS, "skin": BARREL_SKIN}),
