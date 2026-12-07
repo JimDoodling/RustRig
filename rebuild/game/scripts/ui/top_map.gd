@@ -17,6 +17,7 @@ const LABELS := 18.0       # pixels along the bottom for the distances
 const LEAST_RANGE := 6.0   # metres of height the strip always spans, so flat ground is drawn flat
 const HEADROOM := 0.12     # share of that span left clear above the highest ground
 const SETTLE := 3.0        # how fast the strip's heights settle to the ground in view, per second
+const SKIN := 0.3          # metres: a soil lying thinner than this over another (the gravel on a washout's bed) does not colour its column
 const INK := Color(0.93, 0.9, 0.84)
 const DIM := Color(0.93, 0.9, 0.84, 0.55)
 const OUTLINE := Color(0.08, 0.08, 0.1)
@@ -176,7 +177,7 @@ func _hold(x0: float, x1: float) -> bool:
 		var height := _ground.height(x)
 		var stack := _ground.stack(x, height)
 		heights[k] = height
-		soils[k] = 0 if stack.is_empty() else int(stack[0][0])
+		soils[k] = 0 if stack.is_empty() else int(stack[1 if stack.size() > 1 and stack[0][1] < SKIN else 0][0])
 	_first = from
 	_heights = heights
 	_soils = soils

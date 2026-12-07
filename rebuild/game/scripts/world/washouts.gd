@@ -4,9 +4,10 @@ extends RefCounted
 ## see TerrainDetail and data/route_ground.json). No two are alike. A washout has two banks, each curved
 ## from lip to toe and one usually the steeper (the cut bank), a bed that sags a little towards the cut
 ## bank, and sometimes a low shoulder of dirt outside a lip; some are wide shallow swales instead. They come
-## in groups with long clean ground between. Where the ground can say where water runs (a route knows the
-## low points of its ground and the creek lines of its map) they lie there, with a stray one elsewhere now
-## and then; where it cannot, the groups fall by chance: a washout to about every `every` metres on the whole.
+## in groups, each group in a long gentle hollow that the ground eases down into, with long clean ground
+## between. Where the ground can say where water runs (a route knows the low points of its ground and the
+## creek lines of its map) they lie there, with a stray one elsewhere now and then; where it cannot, the
+## groups fall by chance: a washout to about every `every` metres on the whole.
 
 const CELL := 2.0   # the ground is dealt with in cells this many `every` long: a washout lies whole in one
 const GAP := 1.0    # metres of whole ground at least between two washouts, and between a washout and its cell's end
@@ -23,6 +24,9 @@ const CURVE := Vector2(0.7, 1.6)       # how a bank bends: under 1 it breaks awa
 const SAG := 0.3                       # the most a bed rises from its lowest point to its far edge, as a share of the depth
 const SHOULDER := 0.2                  # the tallest shoulder outside a lip, as a share of the depth (half the lips have none),
 const SHOULDER_RUN := 0.4              # and how far out it runs, as a share of the width
+const HOLLOW_DEEP := Vector2(0.3, 1.0)     # the hollow a group lies in: how deep, as a share of the term's depth,
+const HOLLOW_REACH := Vector2(4.0, 14.0)   # how far it reaches before the group and beyond it, as a share of the width,
+const HOLLOW_STEEPEST := 0.04              # and the steepest its sides may be (rise over run): one cramped by its cell's end is shallow
 const PAIR_CHANCE := 0.3               # where water runs: two washouts close together, not one
 const STRAY_CHANCE := 0.2              # and one in a cell where no water was found to run
 const NO_GROUP := 0.35                 # where the ground cannot say: the chance a cell has no group of washouts,
@@ -40,7 +44,8 @@ var _cell_m := 600.0
 var _steepest := 0.5        # the steepest any bank may be, as rise over run
 var _bed_m := 0.0           # how thick the bed's own soil lies
 var _seed := 0
-var _cells := {}            # the washouts of each cell asked about so far, in order along the ground
+var _cells := {}            # the washouts of each cell asked about so far, in order along the ground,
+var _hollows := {}          # and the hollows they lie in: each { from, floor, floor_to, to, depth }
 
 
 ## term: { depth, width, every, steepest_deg, bed: { soil, thickness } } (see data/route_ground.json).
@@ -60,8 +65,17 @@ func _init(term: Dictionary, seed: int, where_water_runs: Callable = Callable())
 
 ## How far below the smooth ground a washout puts x, in metres (a shoulder puts it a little above).
 func depth(x: float) -> float:
-	var washout := _at(x)
-	return 0.0 if washout.is_empty() else _depth_in(washout, x)
+	var washout := _at(x)   # (which works out the cell's hollows too)
+	var deep := 0.0
+	for hollow: Dictionary in _hollows[floori(x / _cell_m)]:
+		if x > hollow["from"] and x < hollow["to"]:
+			var out := 0.0   # how far out of the hollow's floor x is, 0 to 1
+			if x < hollow["floor"]:
+				out = (hollow["floor"] - x) / (hollow["floor"] - hollow["from"])
+			elif x > hollow["floor_to"]:
+				out = (x - hollow["floor_to"]) / (hollow["to"] - hollow["floor_to"])
+			deep = maxf(deep, hollow["depth"] * (0.5 + 0.5 * cos(PI * out)))
+	return deep if washout.is_empty() else deep + _depth_in(washout, x)
 
 
 ## How thick the washed soil lies at x: on a washout's bed, thinning out up its banks.
@@ -74,7 +88,7 @@ func bed(x: float) -> float:
 
 ## The washouts whose lowest point lies between two x, in order: each { at (its lowest point), from, to (where
 ## the ground is first and last touched), lip, lip_to (the tops of its banks), toe, toe_to (the ends of its
-## bed), depth, swale }.
+## bed), depth (its own, without the hollow it lies in), swale }.
 func between(from: float, to: float) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	for cell in range(floori(from / _cell_m), floori(to / _cell_m) + 1):
@@ -84,9 +98,9 @@ func between(from: float, to: float) -> Array[Dictionary]:
 	return found
 
 
-## The deepest a term's washouts can be.
+## The deepest a term's washouts can be, hollow and all.
 static func deepest(term: Dictionary) -> float:
-	return float(term["depth"]) * DITCH_DEEP.y
+	return float(term["depth"]) * (DITCH_DEEP.y + HOLLOW_DEEP.y)
 
 
 func _at(x: float) -> Dictionary:
@@ -126,6 +140,21 @@ func _cell(cell: int) -> Array[Dictionary]:
 		if kept.is_empty() or washout["from"] >= kept.back()["to"] + GAP:
 			kept.append(washout)
 	_cells[cell] = kept
+	# each group lies in a hollow, which lies whole in the cell too
+	var hollows: Array[Dictionary] = []
+	for washout in kept:
+		if not hollows.is_empty() and hollows.back()["group"] == washout["group"]:
+			hollows.back()["floor_to"] = washout["at"]
+		else:
+			hollows.append({ "group": washout["group"], "floor": washout["at"], "floor_to": washout["at"] })
+	for hollow in hollows:
+		var group: int = hollow["group"]
+		var before := minf(_width * lerpf(HOLLOW_REACH.x, HOLLOW_REACH.y, _draw(group, 17)), hollow["floor"] - from)
+		var after := minf(_width * lerpf(HOLLOW_REACH.x, HOLLOW_REACH.y, _draw(group, 18)), to - hollow["floor_to"])
+		hollow["from"] = hollow["floor"] - before
+		hollow["to"] = hollow["floor_to"] + after
+		hollow["depth"] = minf(_depth * lerpf(HOLLOW_DEEP.x, HOLLOW_DEEP.y, _draw(group, 19)), HOLLOW_STEEPEST * minf(before, after) / (0.5 * PI))
+	_hollows[cell] = hollows
 	return kept
 
 
@@ -134,6 +163,7 @@ func _cell(cell: int) -> Array[Dictionary]:
 func _add_group(made: Array[Dictionary], at: float, size: float, key: int, count: int, apart: float) -> void:
 	for member in count:
 		var washout := _one(at, size if member == 0 else 0.6 * size, key + member)
+		washout["group"] = key
 		if member > 0:
 			_move(washout, made.back()["to"] + GAP + apart * _width * _draw(key + member, 9) ** 2 - washout["from"])
 		made.append(washout)

@@ -5,7 +5,7 @@ extends SceneTree
 ##   [--route=lon,lat,lon,lat,...] [--drive] [--km=120] [--look=lon,lat,zoom] [--grid]      the map, or a drive along a route from km
 ##   [--pack=north_america] [--map]      the continent (Australia if not said); --map: the map screen with no route laid
 ##   [--lists=country.json,sprites.json]      a plant list and a picture list to try out in place of the map's own
-##   [--at=120] [--go=0.6] [--seconds=3] [--view=10] [--low] [--numbers] [--tuning] [--nohelp] [--shape=bumps,spacing,humps] [--mouse=x,y] [--hour=17.5] [--hold]      the drive
+##   [--at=120] [--go=0.6] [--seconds=3] [--view=10] [--strip=3000] [--low] [--numbers] [--tuning] [--nohelp] [--shape=bumps,spacing,humps] [--mouse=x,y] [--hour=17.5] [--hold]      the drive
 ##   [--rig=file.json]        the rig to drive (as built or as bent), in place of the starting buggy
 ##   [--lamps] [--lights]     a light bar on the roof and a spotlight on the nose of the rig; the lamps switched on
 ##   [--winch=12] [--winchin] a winch on the nose, its rope made fast this many metres ahead; --winchin: winding in
@@ -72,6 +72,9 @@ func _process(_delta: float) -> bool:
 				driving.place_rig_at(float(_args["at"]))
 			if _args.has("view"):
 				driving.camera.view_height = float(_args["view"])
+			if _args.has("strip"):   # how many metres of ground the strip at the top shows, for this picture only
+				driving.top_map._span = float(_args["strip"])
+				driving.top_map._start_again()
 			if _args.has("hour"):   # the time of day, held there
 				driving.clock.hour = float(_args["hour"])
 				driving.clock.day_minutes = 0.0
