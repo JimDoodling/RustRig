@@ -5,7 +5,7 @@ extends SceneTree
 ##   [--route=lon,lat,lon,lat,...] [--drive] [--km=120] [--look=lon,lat,zoom] [--grid]      the map, or a drive along a route from km
 ##   [--pack=north_america] [--map]      the continent (Australia if not said); --map: the map screen with no route laid
 ##   [--lists=country.json,sprites.json]      a plant list and a picture list to try out in place of the map's own
-##   [--at=120] [--go=0.6] [--seconds=3] [--view=10] [--low] [--numbers] [--tuning] [--nohelp] [--shape=bumps,spacing,humps] [--mouse=x,y] [--hour=17.5] [--hold]      the drive
+##   [--at=120] [--go=0.6] [--seconds=3] [--view=10] [--low] [--numbers] [--tuning] [--nohelp] [--shape=bumps,spacing,humps] [--varies=strength,bumps,over] [--mouse=x,y] [--hour=17.5] [--hold]      the drive
 ##   [--rig=file.json]        the rig to drive (as built or as bent), in place of the starting buggy
 ##   [--lamps] [--lights]     a light bar on the roof and a spotlight on the nose of the rig; the lamps switched on
 ##   [--winch=12] [--winchin] a winch on the nose, its rope made fast this many metres ahead; --winchin: winding in
@@ -90,6 +90,12 @@ func _process(_delta: float) -> bool:
 				for soil in _main.soils.ids.size():
 					for k in SoilTable.SHAPE.size():
 						_main.soils.set_value(soil, SoilTable.SHAPE[k], float(shape[k]))
+				driving.relay_ground()
+			if _args.has("varies"):  # how far every soil's strength and its bumps vary (per cent), and over how many metres
+				var varies: PackedStringArray = _args["varies"].split(",")
+				for soil in _main.soils.ids.size():
+					for k in 3:
+						_main.soils.set_value(soil, [SoilTable.STRENGTH_VARIES, SoilTable.BUMPS_VARY, SoilTable.PATCH_LENGTH][k], float(varies[k]))
 				driving.relay_ground()
 	if _frames == _target + 20 and _args.has("mouse"):  # rest the mouse somewhere, to show what it brings up
 		var at: PackedStringArray = _args["mouse"].split(",")

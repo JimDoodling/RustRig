@@ -114,9 +114,6 @@ void fragment() {
 		colour = mix(colour, light * 1.1, 0.5 * step(0.975, speck));
 	}
 
-	// a soft patch lies damp and dark, a hard one dry and pale: a driver can read the ground ahead
-	colour *= 1.0 - 0.45 * clamp(1.0 - firm, 0.0, 0.5);
-	colour = mix(colour, light, 0.3 * clamp(firm - 1.0, 0.0, 1.0));
 	// deeper is darker; pressed soil is darker and smoother at its top
 	colour *= mix(1.0, 0.6, smoothstep(0.0, 5.0, depth));
 	float packed = clamp(pressed / 0.06, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.1, into)) * float(layer == 0);
@@ -124,6 +121,9 @@ void fragment() {
 	// the sunlit skin of the surface
 	float skin = 1.0 - smoothstep(0.0, 0.035, depth);
 	colour = mix(colour, light * (pattern == 3 ? 1.5 : 1.22), skin * 0.6);
+	// a soft patch lies damp and dark, a hard one dry and pale: a driver can read the ground ahead
+	colour *= 1.0 - clamp(1.0 - firm, 0.0, 0.5);
+	colour = mix(colour, light * 1.1, 0.8 * clamp(firm - 1.0, 0.0, 1.0));
 
 	float edge = max(fwidth(depth), 1e-5);
 	lamp_depth = depth;

@@ -52,7 +52,7 @@
 			"repose_deg": 28,
 			"tread_fill": 0.35,
 			"density_kg_m3": 1850,
-			"strength_varies_pct": 35, "bumps_vary_pct": 25, "patch_length_m": 30,
+			"strength_varies_pct": 30, "bumps_vary_pct": 25, "patch_length_m": 30,
 			"dig_s": 0.4, "loose_repose_deg": 28,
 			"look": { "light": "5e4634", "dark": "3a2a20", "pattern": "wet", "grain_m": 0.6 }
 		},
@@ -67,7 +67,7 @@
 			"repose_deg": 38,
 			"tread_fill": 0.2,
 			"density_kg_m3": 1650,
-			"strength_varies_pct": 30, "bumps_vary_pct": 30, "patch_length_m": 25,
+			"strength_varies_pct": 25, "bumps_vary_pct": 30, "patch_length_m": 25,
 			"dig_s": 0.5, "loose_repose_deg": 38,
 			"look": { "light": "a8977a", "dark": "75654f", "pattern": "pebbles", "grain_m": 0.25 }
 		},
@@ -97,7 +97,7 @@
 			"repose_deg": 50,
 			"tread_fill": 0.3,
 			"density_kg_m3": 350,
-			"strength_varies_pct": 30, "bumps_vary_pct": 25, "patch_length_m": 70,
+			"strength_varies_pct": 25, "bumps_vary_pct": 25, "patch_length_m": 70,
 			"dig_s": 0.2, "loose_repose_deg": 38,
 			"look": { "light": "f1f4f8", "dark": "c3cfdc", "pattern": "grains", "grain_m": 0.6 }
 		},
