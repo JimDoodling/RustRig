@@ -11,6 +11,7 @@ called `forms`: the scatter keeps two pictures of one form apart, and a prairie 
 end to end.) Sizes are real, in metres."""
 import numpy as np
 
+import plants
 import wood
 from paint import Plant
 from wood import SKY, SUN
@@ -445,6 +446,435 @@ def mat(rng: np.random.Generator, spec: dict) -> Plant:
     return plant
 
 
+# ---- shrubs ----
+
+# a leaf cut into three lobes (cotton, and any maple-leaved shrub), for wood's leaf painter: along the leaf 0..1, across it -0.5..0.5
+wood._LEAF_SHAPES.setdefault("lobed", np.array([[0.0, 0.0], [0.1, 0.24], [0.5, 0.5], [0.5, 0.2], [0.7, 0.22], [1.0, 0.0], [0.7, -0.22], [0.5, -0.2], [0.5, -0.5], [0.1, -0.24]]))
+
+
+def _woody(plant: Plant, rng, spec: dict, at=(0.0, 0.0)) -> dict:
+    """wood.add, giving back what it grew so flowers and fruit can be set on it."""
+    height = spec["height"] * rng.uniform(0.9, 1.08)
+    nodes, parents = wood._skeleton(rng, spec, height)
+    radii, carried = wood._thickness(nodes, parents, spec, height)
+    leaves = wood._leaves(rng, nodes, parents, radii, carried, spec, height)
+    shade = wood._Shade(leaves["at"], spec.get("dense", 1.0)) if len(leaves["at"]) else None
+    shift = np.array([at[0], 0.0, at[1]])
+    wood._paint_wood(plant, rng, nodes + shift, parents, radii, spec, height, shade, shift)
+    if len(leaves["at"]):
+        wood._paint_leaves(plant, rng, leaves, spec, shade, shift, height)
+    ends = np.bincount(parents[parents >= 0], minlength=len(nodes)) == 0
+    return {"nodes": nodes, "ends": ends, "carried": carried, "shade": shade, "shift": shift, "height": height}
+
+
+def _blooms(plant: Plant, rng, bloom: dict, grown: dict) -> None:
+    """Flowers, fruit, catkins or cones on a shrub: on its twig ends, or (`where`: "twigs") anywhere along
+    its thin twigs; mostly where the sun reaches unless `sun` is False."""
+    nodes, shade, shift = grown["nodes"], grown["shade"], grown["shift"]
+    pool = nodes[grown["carried"] <= bloom.get("leafy", 6.0)] if bloom.get("where") == "twigs" else nodes[grown["ends"]]
+    pool = pool[pool[:, 1] > bloom.get("above", 0.15) * grown["height"]]
+    if len(pool) == 0:
+        return
+    if shade is not None:
+        light = shade.light(pool) * (0.4 + 0.6 * shade.facing(pool))
+        light = np.clip(light / max(np.percentile(light, 95), 1e-6), 0.0, 1.0)
+        back = np.clip((shade.centre[2] - pool[:, 2]) / shade.half[2], -1.0, 1.0)
+    else:
+        light, back = np.full(len(pool), 0.8), np.zeros(len(pool))
+    odds = bloom["share"] * (0.25 + 1.2 * light if bloom.get("sun", True) else 1.0)
+    size = bloom.get("size", 0.05)
+    colours = [np.array(colour, np.float64) for colour in bloom["colours"]]
+    kind = bloom["kind"]
+    for n in np.flatnonzero(rng.uniform(0.0, 1.0, len(pool)) < odds):
+        at = pool[n, :2] + shift[:2]
+        z = pool[n, 2] + shift[2] + max(size * 0.6, bloom.get("forward", 0.0) * grown["height"])
+        lit = float(light[n])
+        dim = lambda colour, b=float(max(back[n], 0.0)), l=lit: _far(np.asarray(colour) * (0.72 + 0.3 * l), b)
+        if back[n] > 0.5 and rng.uniform() < 0.6:
+            continue  # the far side's are hidden in the leaves
+        if kind == "truss":  # rhododendron, Labrador tea: a dome of open flowers, deeper in the throat and in bud
+            big = size * rng.uniform(0.8, 1.15)
+            for k in range(bloom.get("florets", 12)):
+                around = rng.uniform(0.0, np.pi)
+                far = np.sqrt(rng.uniform(0.0, 1.0))
+                off = np.array([np.cos(around) * far, np.sin(around) * far * 0.8 + 0.1]) * big
+                tone = colours[1] if rng.uniform() < 0.25 else colours[0]
+                tone = tone + (colours[2] - tone) * np.clip(0.5 * off[1] / big - 0.5 * off[0] / big + 0.2, 0.0, 1.0) * lit
+                plant.disc(z + 1e-5 * k, at + off, big * rng.uniform(0.3, 0.42), dim(tone * rng.normal(1.0, 0.04)), sides=7, squash=rng.uniform(0.75, 1.0), turn=rng.uniform(0.0, 3.0))
+        elif kind == "boll":  # cotton: the burst boll, four locks of lint in a dry brown burr
+            big = size * rng.uniform(0.75, 1.15)
+            for k in range(4):
+                way = rng.uniform(0.0, 2.0 * np.pi)
+                plant.line(z, [at, at + np.array([np.cos(way), np.sin(way) * 0.7 - 0.5]) * big * 0.75], big * 0.14, dim(colours[2]))
+            for k, off in enumerate([(-0.3, -0.12), (0.3, -0.14), (-0.22, 0.26), (0.24, 0.24)]):
+                off = (np.array(off) + rng.normal(0.0, 0.07, 2)) * big
+                tone = colours[1] if off[1] < 0 and off[0] > -0.1 * big else colours[0]
+                plant.disc(z + 1e-5 * (k + 1), at + off, big * rng.uniform(0.34, 0.44), dim(tone) if lit < 0.4 else tone * (0.9 + 0.1 * lit), sides=8, squash=rng.uniform(0.8, 1.0), turn=rng.uniform(0.0, 3.0))
+        elif kind == "catkin":  # willows hold theirs up; alder's hang
+            hang = bloom.get("hang", False)
+            for k in range(int(rng.integers(1, bloom.get("most", 2) + 1))):
+                way = (np.pi + rng.normal(0.0, 0.25)) if hang else rng.normal(0.0, 0.5)
+                _ribbon(plant, z + 1e-5 * k, at + rng.normal(0.0, size * 0.15, 2), way, size * rng.uniform(0.7, 1.2), rng.normal(0.0, 0.3), size * bloom.get("thick", 0.3), dim(colours[1]), dim(colours[0]), pieces=3, outline="oval")
+        elif kind == "cone":  # alder: a spray of small woody cones
+            for k in range(int(rng.integers(2, 5))):
+                off = rng.normal(0.0, size * 0.9, 2)
+                plant.line(z, [at, at + off], size * 0.2, dim(colours[1]))
+                plant.disc(z + 1e-5, at + off, size * rng.uniform(0.4, 0.55), dim(colours[0]), sides=7, squash=1.5, turn=rng.uniform(0.0, 3.0))
+        elif kind == "bells":  # salal, blueberry: a short one-sided string of small urn flowers
+            way = rng.choice([-1.0, 1.0]) * rng.uniform(1.0, 1.9)
+            for k in range(int(rng.integers(4, 8))):
+                place = at + _way(way) * size * 0.5 * k + np.array([0.0, -size * 0.25])
+                plant.disc(z + 1e-5 * k, place, size * 0.3, dim(colours[k % 2]), sides=6, squash=1.2)
+        else:  # "berry": one, or a few together
+            for k in range(int(rng.integers(1, bloom.get("most", 3) + 1))):
+                place = at + rng.normal(0.0, size * 1.1, 2)
+                plant.disc(z + 1e-5 * k, place, size * 0.5, dim(colours[0]), sides=7)
+                plant.disc(z + 2e-5 * k + 1e-6, place + np.array([-0.3, 0.3]) * size * 0.5, size * 0.18, dim(colours[1]), sides=5)
+
+
+def shrub(rng: np.random.Generator, spec: dict) -> Plant:
+    """A shrub or a thicket of them: `bush` holds what plants.bush is told (height, how wide, leaves and so
+    on); `bushes` [fewest, most] of them stand along `across` metres either side of the middle. `blooms`
+    lists what is set on the twigs (see _blooms)."""
+    s = _look(spec)
+    plant = Plant()
+    fewest, most = s.get("bushes", (1, 1))
+    count = int(rng.integers(fewest, most + 1))
+    across, deep = s.get("across", 0.0), s.get("deep", 0.0)
+    xs = (np.arange(count) + rng.uniform(0.2, 0.8, count)) / count * 2.0 - 1.0 if count > 1 else np.zeros(1)
+    for x in xs:
+        told = dict(s["bush"])
+        told["height"] = told["height"] * (1.0 - s.get("ends", 0.3) * abs(x) ** 2) * rng.uniform(1.0 - s.get("vary", 0.2), 1.0)
+        grown = _woody(plant, rng, plants.bush(**told), (x * across, rng.uniform(-deep, deep)))
+        for bloom in s.get("blooms", []):
+            _blooms(plant, rng, bloom, grown)
+    return plant
+
+
+# ---- ferns ----
+
+def _frond(plant: Plant, rng, z: float, foot, lean: float, long: float, bend: float, colours, lit: float, half: float, pinnae: int, back: float = 0.0, stalk=(96, 70, 44)) -> None:
+    """One once-divided frond: a stalk with a ladder of narrow leaflets down both sides, broadest below the
+    middle and running out to a point. The frond is seen a little from one side, so one row of leaflets
+    looks shorter than the other."""
+    pieces = 9
+    t = np.linspace(0.0, 1.0, pieces + 1)
+    angle = lean + bend * t ** 1.5
+    steps = np.stack([np.sin(angle), np.cos(angle)], axis=1) * (long / pieces)
+    spine = np.asarray(foot, np.float64) + np.concatenate([[[0.0, 0.0]], np.cumsum(steps[:-1], axis=0)])
+    plant.line(z, spine, 0.007, _far(np.array(stalk) * (0.7 + 0.4 * lit), back))
+    turned = rng.uniform(0.35, 1.0)
+    near = rng.choice([-1.0, 1.0])
+    low, high = _far(_tones(colours, lit * 0.45), back), _far(_tones(colours, 0.3 + lit * 0.7), back)
+    for k in range(pinnae):
+        share = 0.1 + 0.9 * (k + rng.uniform(0.2, 0.8)) / pinnae
+        at, heading = _along(spine, angle, share)
+        reach = half * np.sin(np.pi * min(share * 0.9 + 0.12, 1.0) ** 0.7) ** 0.8
+        for side in (-1.0, 1.0):
+            seen = 1.0 if side == near else turned
+            _ribbon(plant, z + 1e-5 * (1 + (side == near)), at, heading + side * (1.3 - 0.45 * share) + rng.normal(0.0, 0.06), reach * seen * rng.uniform(0.85, 1.1), side * 0.3,
+                    half * 0.2, low, high * rng.normal(1.0, 0.05) * (1.0 if side == near else 0.9), pieces=2, outline="lance")
+
+
+def fern(rng: np.random.Generator, spec: dict) -> Plant:
+    """A clump of fronds from one crown on the ground: the inner ones stand, the outer arch over to the
+    ground, and last year's lie brown beneath them."""
+    s = _look(spec)
+    plant = Plant()
+    long = s["long"] * rng.uniform(0.9, 1.08)
+    for n in range(s.get("fronds", 40)):
+        around = rng.uniform(0.0, 2.0 * np.pi)
+        tip_over = s.get("spread", 1.35) * rng.uniform(0.0, 1.0) ** 0.55
+        dead = rng.uniform() < s.get("dead", 0.12)
+        if dead:
+            tip_over = rng.uniform(1.35, 1.6)
+        lean = np.arctan2(np.sin(tip_over) * np.cos(around), np.cos(tip_over))
+        seen = np.hypot(np.sin(tip_over) * np.cos(around), np.cos(tip_over))
+        depth = np.sin(tip_over) * np.sin(around)
+        lit = np.clip(0.5 + 0.35 * np.cos(tip_over) - 0.22 * np.sin(lean) + 0.2 * depth + rng.normal(0.0, 0.08), 0.0, 1.0)
+        here = long * rng.uniform(0.6, 1.05) * max(seen, 0.4)
+        bend = np.sign(lean if lean != 0.0 else 1.0) * s.get("droop", 0.9) * rng.uniform(0.5, 1.3) * (0.4 + 0.6 * tip_over / 1.35)
+        z = depth * 0.3 + 1e-3 * n * 0.01
+        foot = (rng.normal(0.0, 0.04), -0.09 * depth)
+        if dead:
+            _frond(plant, rng, z - 0.2, foot, lean, here * 0.8, bend * 0.3, s["old"], lit, s["half"] * 0.8, s.get("pinnae", 30), back=max(-depth, 0.0))
+        else:
+            _frond(plant, rng, z, foot, lean, here, bend, s["colours"], lit, s["half"] * rng.uniform(0.85, 1.1), s.get("pinnae", 30), back=max(-depth, 0.0))
+    return plant
+
+
+# ---- flowering herbs ----
+
+def _stalk(plant: Plant, rng, z: float, foot, long: float, wide: float, colours, lean: float = 0.08, bend: float = 0.15, lit: float = 0.6):
+    low = np.array(colours[0], np.float64) * (0.8 + 0.25 * lit)
+    high = np.array(colours[1], np.float64) * (0.8 + 0.25 * lit)
+    return _ribbon(plant, z, foot, rng.normal(0.0, lean), long, rng.normal(0.0, bend), wide, low, high, pieces=6, outline="stem", power=1.6)
+
+
+def _stem_leaves(plant: Plant, rng, z: float, spine, angle, leaves: dict, lit: float) -> None:
+    """Leaves up a stem, turn about on either side: `from` and `to` are shares of the stem, `long` is the
+    lowest leaf's length and `short` the top one's as a share of it."""
+    side = rng.choice([-1.0, 1.0])
+    for k in range(leaves["count"]):
+        share = leaves.get("from", 0.1) + (leaves.get("to", 0.7) - leaves.get("from", 0.1)) * (k + rng.uniform(0.0, 1.0)) / leaves["count"]
+        at, heading = _along(spine, angle, share)
+        side = -side
+        t = k / max(leaves["count"] - 1, 1)
+        long = leaves["long"] * (1.0 - (1.0 - leaves.get("short", 0.5)) * t) * rng.uniform(0.5, 1.1)  # some point at the eye and look short
+        here = np.clip(lit + rng.normal(0.0, 0.15) - 0.15 * side, 0.0, 1.0)
+        colours = leaves["colours"]
+        if "tired" in leaves and rng.uniform() < leaves["tired"][0] * (1.0 - t):
+            colours = leaves["tired"][1]
+        _ribbon(plant, z + 1e-5 * (k % 7 + 1), at, heading + side * leaves.get("angle", 1.1) * rng.uniform(0.75, 1.2), long, side * leaves.get("droop", 0.5) * rng.uniform(0.3, 1.5), leaves["wide"],
+                _tones(colours, here * 0.5), _tones(colours, 0.3 + here * 0.7), pieces=3, outline=leaves.get("outline", "lance"))
+
+
+def _daisy(plant: Plant, rng, z: float, at, rays: int, long: float, ray_colours, eye: float, eye_colours, face: float, droop: float = 0.0, lit: float = 0.7) -> None:
+    """A daisy head seen from the side or part face-on (`face` 0 edge-on to 1 full face); with `droop` its
+    rays hang back from the eye, as a coneflower's do."""
+    at = np.asarray(at, np.float64)
+    for k in range(rays):
+        around = 2.0 * np.pi * (k + rng.uniform(0.0, 0.6)) / rays
+        out = np.array([np.cos(around), np.sin(around) * max(face, 0.25)])
+        if droop:
+            out = np.array([np.cos(around) * 0.9, -droop * (0.55 + 0.45 * abs(np.sin(around))) + 0.15 * np.sin(around) * face])
+        tone = np.array(ray_colours[int(rng.integers(len(ray_colours)))], np.float64) * (0.74 + 0.3 * lit) * rng.normal(1.0, 0.05)
+        heading = np.arctan2(out[0], out[1])
+        _ribbon(plant, z + (1e-5 if np.sin(around) < 0 else -1e-5), at + out * eye * 0.5, heading, long * np.hypot(*out) * rng.uniform(0.85, 1.1), rng.normal(0.0, 0.2), long * 0.34, tone * 0.92, tone, pieces=2, outline="oval")
+    dark, bright = (np.array(colour, np.float64) for colour in eye_colours)
+    plant.disc(z + 2e-5, at + np.array([0.0, eye * 0.25 if droop else 0.0]), eye, dark * (0.8 + 0.2 * lit), sides=9, squash=max(face, 0.55) if not droop else 0.85)
+    plant.disc(z + 3e-5, at + np.array([-eye * 0.25, eye * (0.5 if droop else 0.2)]), eye * 0.5, bright * (0.8 + 0.2 * lit), sides=7, squash=0.8)
+
+
+def _fireweed(plant: Plant, rng, z: float, foot, s: dict, lit: float) -> None:
+    """Chamerion angustifolium: one wand, willow leaves all the way up it, the top third a spire that flowers
+    from the bottom up: long thin pods below, open magenta flowers in the middle, drooping buds at the tip."""
+    long = s["height"] * rng.uniform(0.6, 1.05)
+    spine, angle = _stalk(plant, rng, z, foot, long, 0.011, s.get("stalk", [(96, 80, 60), (150, 96, 96)]), 0.09, 0.2, lit)
+    _stem_leaves(plant, rng, z, spine, angle, {**s["leaves"], "count": int(s["leaves"]["count"] * long / s["height"])}, lit)
+    start = s.get("spire", 0.62)
+    pods, buds = s.get("pods", 0.2), s.get("buds", 0.25)
+    count = int(s.get("flowers", 46) * long / s["height"])
+    for k in range(count):
+        share = (k + rng.uniform(0.0, 1.0)) / count
+        at, heading = _along(spine, angle, start + (1.0 - start) * share)
+        side = rng.choice([-1.0, 1.0])
+        wide = 0.05 * (1.0 - 0.55 * share)
+        if share < pods:  # seed pods standing up off the stem, some split and spilling down
+            way = heading + side * rng.uniform(0.45, 0.85)
+            end = at + _way(way) * rng.uniform(0.05, 0.085)
+            plant.line(z + 1e-5, [at, end], 0.005, np.array(s.get("pod", (150, 70, 96))) * (0.8 + 0.3 * lit) * rng.normal(1.0, 0.06))
+            if rng.uniform() < s.get("fluff", 0.0):
+                for j in range(4):
+                    plant.disc(z + 2e-5, end + rng.normal(0.0, 0.014, 2), rng.uniform(0.006, 0.012), np.array((244, 240, 236)) * rng.uniform(0.86, 1.0), sides=6)
+        elif share < 1.0 - buds:  # open flowers: four petals, paler toward the light
+            place = at + np.array([side * rng.uniform(0.3, 1.0) * wide, rng.normal(0.0, 0.008)])
+            plant.line(z + 1e-5, [at, place], 0.003, np.array(s.get("pod", (150, 70, 96))) * 0.9)
+            tone = np.array(s["flower"][int(rng.integers(len(s["flower"])))], np.float64) * rng.normal(1.0, 0.05) * (0.76 + 0.28 * lit)
+            size = s.get("petal", 0.014) * rng.uniform(0.85, 1.15)
+            for j in range(4):
+                around = rng.uniform(0.0, 2.0 * np.pi)
+                plant.disc(z + 2e-5 + 1e-6 * j, place + np.array([np.cos(around), np.sin(around)]) * size * 0.6, size * 0.62, tone * (1.0 if j else 0.82), sides=6, squash=rng.uniform(0.6, 1.0), turn=around)
+            plant.disc(z + 3e-5, place, size * 0.25, (250, 236, 240), sides=5)
+        else:  # buds, hanging at first
+            hang = (share - (1.0 - buds)) / buds
+            way = heading + side * (2.3 - 1.9 * hang)
+            end = at + _way(way) * 0.022 * (1.0 - 0.5 * hang)
+            plant.line(z + 1e-5, [at, end], 0.007 * (1.0 - 0.5 * hang), np.array(s.get("bud", (170, 50, 110))) * (0.8 + 0.3 * lit) * rng.normal(1.0, 0.06))
+
+
+def _lupine(plant: Plant, rng, z: float, foot, s: dict, lit: float) -> None:
+    """A lupine's flower stem: bare below, then whorl on whorl of pea flowers, the lowest oldest and
+    reddest-purple, the tip still tight grey-green bud."""
+    long = s["height"] * rng.uniform(0.6, 1.05)
+    spine, angle = _stalk(plant, rng, z, foot, long, 0.008, s.get("stalk", [(70, 96, 60), (130, 150, 110)]), 0.2, 0.2, lit)
+    start = s.get("spire", 0.5)
+    whorls = int((1.0 - start) * long / 0.016)
+    old, young, pale, bud = (np.array(colour, np.float64) for colour in s["flower"])
+    for k in range(whorls):
+        share = k / max(whorls - 1, 1)
+        at, heading = _along(spine, angle, start + (1.0 - start) * share)
+        wide = s.get("thick", 0.022) * (1.0 - 0.72 * share ** 1.5)
+        pods = share < s.get("pods", 0.0)
+        for j in range(4):
+            off = (j - 1.5) / 1.5
+            place = at + np.array([np.cos(heading), -np.sin(heading)]) * off * wide + rng.normal(0.0, 0.002, 2)
+            tone = old + (young - old) * min(share * 1.6, 1.0)
+            if share > 0.82:
+                tone = young + (bud - young) * (share - 0.82) / 0.18
+            if pods:
+                tone = np.array(s.get("pod", (140, 150, 120)))
+            elif rng.uniform() < 0.3:
+                tone = pale
+            tone = tone * rng.normal(1.0, 0.06) * (0.74 + 0.3 * lit - 0.12 * off)
+            plant.disc(z + 1e-5 + 1e-6 * (j == 1 or j == 2), place, 0.0095 * (1.0 - 0.5 * share), tone, sides=6, squash=1.6 if pods else rng.uniform(0.8, 1.1), turn=-heading + off * 0.8)
+
+
+def _palm_leaf(plant: Plant, rng, z: float, at, size: float, colours, lit: float, fingers: int = 8) -> None:
+    """A lupine leaf: narrow leaflets spread like the fingers of a hand from the top of its stalk, seen at a slant."""
+    tilt = rng.uniform(0.35, 0.9)
+    turn = rng.uniform(0.0, 2.0 * np.pi)
+    for k in range(fingers):
+        around = turn + 2.0 * np.pi * k / fingers
+        out = np.array([np.cos(around), np.sin(around) * tilt])
+        tone = _tones(colours, np.clip(lit + 0.2 * out[1] - 0.15 * out[0] + rng.normal(0.0, 0.08), 0.0, 1.0))
+        _ribbon(plant, z + 1e-6 * k, at, np.arctan2(out[0], out[1]), size * np.hypot(*out) * rng.uniform(0.85, 1.1), 0.0, size * 0.3, tone * 0.85, tone, pieces=2, outline="lance")
+
+
+def _coneflower(plant: Plant, rng, z: float, foot, s: dict, lit: float) -> None:
+    long = s["height"] * rng.uniform(0.6, 1.05)
+    spine, angle = _stalk(plant, rng, z, foot, long, 0.007, s.get("stalk", [(70, 90, 50), (120, 130, 80)]), 0.1, 0.12, lit)
+    _stem_leaves(plant, rng, z, spine, angle, s["leaves"], lit)
+    _daisy(plant, rng, z + 1e-4, spine[-1], 13, s.get("ray", 0.045) * rng.uniform(0.85, 1.15), s["flower"], 0.016, s["eye"], rng.uniform(0.3, 0.8), droop=rng.uniform(0.5, 1.0), lit=lit)
+
+
+def _sunflower(plant: Plant, rng, z: float, foot, s: dict, lit: float) -> None:
+    """A prairie sunflower: a leafy stem with a head at its top and more on short side stalks below it."""
+    long = s["height"] * rng.uniform(0.65, 1.05)
+    spine, angle = _stalk(plant, rng, z, foot, long, 0.011, s.get("stalk", [(70, 90, 50), (126, 140, 84)]), 0.08, 0.15, lit)
+    _stem_leaves(plant, rng, z, spine, angle, s["leaves"], lit)
+    heads = [(spine[-1], 0.0)]
+    for k in range(int(rng.integers(s.get("heads", (2, 5))[0], s.get("heads", (2, 5))[1] + 1))):
+        at, heading = _along(spine, angle, rng.uniform(0.62, 0.95))
+        end = at + _way(heading + rng.choice([-1.0, 1.0]) * rng.uniform(0.4, 0.9)) * rng.uniform(0.06, 0.16)
+        plant.line(z, [at, end], 0.005, np.array(s.get("stalk", [(70, 90, 50), (126, 140, 84)])[1]) * 0.9)
+        heads.append((end, 1e-5 * (k + 1)))
+    for at, front in heads:
+        _daisy(plant, rng, z + 1e-4 + front, at, 15, s.get("ray", 0.034) * rng.uniform(0.8, 1.15), s["flower"], s.get("disc", 0.013), s["eye"], rng.uniform(0.45, 1.0), lit=lit)
+
+
+def _blazing_star(plant: Plant, rng, z: float, foot, s: dict, lit: float) -> None:
+    """Liatris: a stiff wand, grassy leaves crowded up it and shortening, the top half a dense fuzzy spike
+    that opens from the tip downward."""
+    long = s["height"] * rng.uniform(0.6, 1.05)
+    spine, angle = _stalk(plant, rng, z, foot, long, 0.009, s.get("stalk", [(70, 90, 56), (120, 130, 90)]), 0.07, 0.1, lit)
+    _stem_leaves(plant, rng, z, spine, angle, s["leaves"], lit)
+    start = s.get("spire", 0.52)
+    open_, shut = (np.array(colour, np.float64) for colour in s["flower"])
+    count = int((1.0 - start) * long / 0.011)
+    for k in range(count):
+        share = k / max(count - 1, 1)
+        at, heading = _along(spine, angle, start + (1.0 - start) * share)
+        for j in range(3):
+            off = (j - 1.0) + rng.normal(0.0, 0.25)
+            place = at + np.array([np.cos(heading), -np.sin(heading)]) * off * 0.013
+            tone = (shut if share < s.get("shut", 0.3) else open_) * rng.normal(1.0, 0.07) * (0.76 + 0.3 * lit - 0.14 * off)
+            plant.disc(z + 1e-5 + 1e-6 * (j == 1), place, 0.0105, tone, sides=6, squash=rng.uniform(0.7, 1.0), turn=rng.uniform(0.0, 3.0))
+            if share >= s.get("shut", 0.3) and j != 1:  # the fuzz of styles
+                plant.line(z + 2e-5, [place, place + np.array([off * 0.012, rng.uniform(-0.006, 0.01)])], 0.003, np.minimum(tone * 1.15, 255.0))
+
+
+def _goldenrod(plant: Plant, rng, z: float, foot, s: dict, lit: float) -> None:
+    """Solidago: a leafy wand ending in a plume of arching one-sided branches, the flowers along their upper sides."""
+    long = s["height"] * rng.uniform(0.6, 1.05)
+    spine, angle = _stalk(plant, rng, z, foot, long, 0.008, s.get("stalk", [(70, 90, 50), (126, 130, 80)]), 0.09, 0.2, lit)
+    _stem_leaves(plant, rng, z, spine, angle, s["leaves"], lit)
+    start = s.get("spire", 0.74)
+    dull, gold, bright = (np.array(colour, np.float64) for colour in s["flower"])
+    branches = s.get("branches", 11)
+    for k in range(branches):
+        share = k / max(branches - 1, 1)
+        at, heading = _along(spine, angle, start + (1.0 - start) * share)
+        side = 1.0 if k % 2 else -1.0
+        reach = s.get("plume", 0.17) * (1.0 - 0.75 * share) * rng.uniform(0.7, 1.1)
+        branch, branch_angle = _ribbon(plant, z + 1e-5, at, heading + side * rng.uniform(0.5, 0.9), reach, side * rng.uniform(0.6, 1.3), 0.004, dull * 0.8, dull, pieces=4, outline="stem")
+        for j in range(int(reach / 0.007)):
+            place, way = _along(branch, branch_angle, rng.uniform(0.1, 1.0))
+            up = np.array([-np.cos(way), np.sin(way)]) * side  # the upper side of the branch
+            tone = (gold + (bright - gold) * rng.uniform(0.0, 1.0) * lit) if rng.uniform() > 0.2 else dull
+            plant.disc(z + 2e-5, place + up * rng.uniform(0.0, 0.012) + rng.normal(0.0, 0.002, 2), rng.uniform(0.0045, 0.007), tone * rng.normal(1.0, 0.05), sides=6)
+
+
+_HERBS = {"fireweed": _fireweed, "lupine": _lupine, "coneflower": _coneflower, "sunflower": _sunflower, "blazing star": _blazing_star, "goldenrod": _goldenrod}
+
+
+def herbs(rng: np.random.Generator, spec: dict) -> Plant:
+    """A stand of flowering stems: `stems` lists, for each sort, [which of _HERBS, fewest, most, its settings];
+    they stand along `across` metres either side of the middle. `mound` is a clump of hand-shaped leaves at
+    their feet (lupine); `grass` a little bunch grass in among them (see _tuft)."""
+    s = _look(spec)
+    plant = Plant()
+    across, deep = s.get("across", 0.4), s.get("deep", 0.15)
+    mound = s.get("mound")  # [leaves, height, leaf size, colours]
+    if mound:
+        for _ in range(mound[0]):
+            lean = rng.normal(0.0, 0.55)
+            z = rng.uniform(-1.0, 1.0) * deep
+            x = rng.normal(0.0, across * 0.35)
+            lit = np.clip(0.55 - 0.3 * np.sin(lean) + 0.25 * z / max(deep, 1e-6) + rng.normal(0.0, 0.1), 0.0, 1.0)
+            spine, angle = _ribbon(plant, z, (x, -0.3 * z), lean, mound[1] * rng.uniform(0.35, 1.0), rng.normal(0.0, 0.4), 0.004, _tones(mound[3], 0.2), _tones(mound[3], 0.5), pieces=3, outline="stem")
+            _palm_leaf(plant, rng, z + 1e-5, spine[-1], mound[2] * rng.uniform(0.75, 1.15), mound[3], _far(lit, 0.0) if False else lit)
+    if s.get("grass"):
+        for _ in range(s.get("grass_tufts", 2)):
+            _tuft(plant, rng, s["grass"], (rng.uniform(-0.7, 0.7) * across, rng.uniform(-1.0, 0.5) * deep))
+    for name, fewest, most, told in s["stems"]:
+        for _ in range(int(rng.integers(fewest, most + 1))):
+            x = np.clip(rng.normal(0.0, 0.5), -1.0, 1.0) * across
+            z = rng.uniform(-1.0, 1.0) * deep
+            lit = np.clip(0.62 - 0.2 * x / max(across, 1e-6) + 0.22 * z / max(deep, 1e-6) + rng.normal(0.0, 0.08), 0.0, 1.0)
+            size = 1.0 - s.get("ends", 0.3) * abs(x / max(across, 1e-6)) ** 2
+            _HERBS[name](plant, rng, z, (x, -0.3 * z), {**told, "height": told["height"] * size}, lit)
+    return plant
+
+
+# ---- maize ----
+
+def corn(rng: np.random.Generator, spec: dict) -> Plant:
+    """A few plants of a maize row, seen from the side of the row: a jointed stalk, a long arching leaf from
+    every joint turn about, the tassel on top and an ear or two at half height. `dry` is the crop left
+    standing to dry down: tan, its leaves hanging and tattered, the ears tipped over."""
+    s = _look(spec)
+    plant = Plant()
+    dry = s.get("dry", False)
+    count = int(rng.integers(s["plants"][0], s["plants"][1] + 1))
+    colours = s["colours"]
+    for n in range(count):
+        x = ((n + rng.uniform(0.3, 0.7)) / count * 2.0 - 1.0) * s["across"]
+        z = rng.uniform(-1.0, 1.0) * s.get("deep", 0.08)
+        long = s["height"] * rng.uniform(0.86, 1.05)
+        lit = np.clip(0.6 + 0.3 * z / max(s.get("deep", 0.08), 1e-6) + rng.normal(0.0, 0.08), 0.0, 1.0)
+        stalk = [np.array(colour, np.float64) * (0.8 + 0.25 * lit) for colour in s["stalk"]]
+        spine, angle = _ribbon(plant, z, (x, -0.3 * z), rng.normal(0.0, 0.035), long, rng.normal(0.0, 0.07), s.get("thick", 0.03), stalk[0], stalk[1], pieces=8, outline="stem", power=1.5)
+        joints = int(long / 0.19)
+        side = rng.choice([-1.0, 1.0])
+        ear_at = int(joints * rng.uniform(0.4, 0.5))
+        for k in range(1, joints):
+            share = k / joints * 0.93
+            at, heading = _along(spine, angle, share)
+            across = np.array([np.cos(heading), -np.sin(heading)]) * s.get("thick", 0.03) * 0.5 * (1.0 - 0.55 * share)
+            plant.line(z + 1e-5, [at - across, at + across], 0.006, stalk[0] * 0.8)
+            side = -side
+            seen = rng.uniform(0.4, 1.0)
+            reach = s.get("leaf", 0.85) * (0.55 + 0.45 * np.sin(np.pi * min(share * 1.15, 1.0))) * rng.uniform(0.85, 1.1)
+            here = np.clip(lit + 0.2 * share - 0.15 * side + rng.normal(0.0, 0.1), 0.0, 1.0)
+            if dry:
+                reach *= rng.uniform(0.45, 0.9)
+                bend, power, first = side * rng.uniform(1.9, 2.7), 1.0, rng.uniform(0.3, 0.7)
+            else:
+                bend, power, first = side * rng.uniform(1.1, 2.1) * (0.6 + 0.4 * seen), 1.7, rng.uniform(0.35, 0.65)
+            if k <= 2 and not dry:
+                colours_here = s.get("fired", colours)  # the lowest leaves yellow off first
+            else:
+                colours_here = colours
+            _ribbon(plant, z + (2e-5 if side * SUN[0] > 0 else -2e-5) + 1e-6 * k, at, heading + side * first, reach * (0.55 + 0.45 * seen), bend, s.get("leaf_wide", 0.085) * rng.uniform(0.8, 1.1),
+                    _tones(colours_here, here * 0.45), _tones(colours_here, 0.35 + here * 0.65) * rng.normal(1.0, 0.05), pieces=7, outline="lance", power=power, rib=_tones(s["rib"], 0.4 + 0.5 * here))
+            if k == ear_at or (k == ear_at + 1 and rng.uniform() < s.get("second_ear", 0.25)):  # the ear in its husk, silk at its tip
+                way = heading - side * (rng.uniform(2.3, 2.9) if dry else rng.uniform(0.3, 0.5))
+                ear, ear_angle = _ribbon(plant, z + 3e-5, at, way, s.get("ear", 0.24) * rng.uniform(0.85, 1.1), rng.normal(0.0, 0.1), 0.058, _tones(s["husk"], 0.35 * here), _tones(s["husk"], 0.45 + 0.5 * here), pieces=4, outline="oval")
+                for j in range(9):
+                    silk = ear_angle[-1] + rng.normal(0.0, 0.7)
+                    plant.line(z + 4e-5, [ear[-1] - _way(ear_angle[-1]) * 0.02, ear[-1] + _way(silk) * rng.uniform(0.02, 0.06)], 0.004, np.array(s["silk"]) * rng.uniform(0.8, 1.1))
+        if s.get("tassel", True) and rng.uniform() < s.get("tasselled", 1.0):
+            top, heading = spine[-1], float(angle[-1])
+            tone = np.array(s["tassel_colour"], np.float64)
+            _ribbon(plant, z, top, heading, 0.26 * rng.uniform(0.8, 1.1), rng.normal(0.0, 0.2), 0.012, tone * 0.8, tone, pieces=3, outline="stem")
+            for j in range(int(rng.integers(7, 13)) if not dry else int(rng.integers(3, 7))):
+                way = heading + rng.choice([-1.0, 1.0]) * rng.uniform(0.3, 1.1)
+                start = top + _way(heading) * rng.uniform(0.0, 0.1)
+                _ribbon(plant, z + 1e-5, start, way, rng.uniform(0.1, 0.2), np.sign(way - heading) * rng.uniform(0.2, 0.9), 0.007, tone * 0.8, tone * rng.uniform(0.9, 1.1), pieces=3, outline="stem")
+    return plant
+
+
 # ---- colours: dark, middle, sunlit ----
 BLUESTEM = [(38, 64, 46), (84, 124, 82), (148, 180, 118)]
 COPPER = [(92, 46, 30), (164, 88, 50), (220, 146, 88)]
@@ -465,6 +895,52 @@ MEADOW = [(34, 72, 28), (84, 138, 52), (156, 196, 92)]
 COTTONGRASS = [(62, 76, 44), (120, 136, 72), (178, 188, 112)]
 
 STRAW_CULM = [(150, 132, 84), (220, 204, 150)]
+
+BIRCH_GREEN = [(22, 50, 24), (60, 108, 46), (136, 174, 82)]
+BIRCH_GOLD = [(140, 64, 16), (210, 116, 32), (240, 170, 66)]
+BIRCH_RED = [(96, 20, 16), (172, 46, 28), (222, 96, 46)]
+WILLOW_GREY = [(48, 66, 54), (108, 132, 106), (178, 194, 160)]
+WILLOW_FALL = [(96, 90, 40), (168, 158, 70), (220, 208, 110)]
+ALDER = [(12, 38, 20), (38, 90, 40), (102, 152, 68)]
+SALAL = [(8, 30, 18), (28, 72, 36), (96, 144, 72)]
+RHODO = [(8, 26, 16), (26, 62, 32), (82, 122, 62)]
+BLUEBERRY = [(30, 58, 28), (78, 124, 54), (152, 188, 96)]
+BLUEBERRY_FALL = [(88, 14, 22), (164, 30, 36), (220, 74, 56)]
+LABRADOR_TEA = [(22, 38, 24), (58, 82, 48), (118, 138, 86)]
+COTTON_LEAF = [(28, 56, 28), (70, 114, 52), (140, 174, 94)]
+COTTON_DRY = [(84, 60, 40), (136, 104, 70), (180, 150, 108)]
+
+SWORD_FERN = [(10, 34, 18), (32, 84, 38), (104, 154, 72)]
+FERN_OLD = [(70, 50, 30), (124, 92, 56), (170, 136, 90)]
+HERB_LEAF = [(30, 62, 32), (72, 118, 56), (144, 178, 98)]
+FIREWEED_FALL = [(120, 30, 30), (196, 70, 50), (236, 150, 70)]
+LUPINE_LEAF = [(34, 66, 44), (80, 126, 78), (150, 188, 128)]
+CORN_GREEN = [(22, 66, 28), (58, 126, 46), (138, 188, 86)]
+CORN_FIRED = [(110, 104, 40), (176, 164, 70), (220, 206, 110)]
+CORN_DRY = [(128, 100, 58), (194, 166, 108), (232, 212, 158)]
+
+FIREWEED = {"height": 1.6, "spire": 0.6, "flowers": 54, "pods": 0.18, "buds": 0.28, "flower": [(214, 60, 150), (226, 84, 168), (196, 46, 132)], "petal": 0.015,
+            "leaves": {"count": 34, "from": 0.08, "to": 0.62, "long": 0.13, "short": 0.6, "wide": 0.017, "angle": 1.15, "droop": 0.5, "colours": HERB_LEAF, "tired": [0.25, FIREWEED_FALL]}}
+LUPINE = {"height": 0.75, "spire": 0.5, "thick": 0.024, "flower": [(110, 70, 170), (84, 84, 200), (214, 208, 248), (150, 166, 150)]}
+PRAIRIE_LEAF = [(40, 66, 36), (86, 120, 60), (150, 176, 100)]
+CONEFLOWER = {"height": 0.9, "flower": [(214, 124, 180), (196, 96, 164), (230, 150, 196)], "eye": [(104, 50, 26), (206, 116, 40)], "ray": 0.046,
+              "leaves": {"count": 6, "from": 0.05, "to": 0.5, "long": 0.14, "short": 0.5, "wide": 0.03, "angle": 0.8, "droop": 0.4, "colours": PRAIRIE_LEAF}}
+SUNFLOWER = {"height": 1.45, "flower": [(244, 198, 28), (250, 216, 60), (236, 180, 20)], "eye": [(100, 66, 24), (170, 120, 40)], "ray": 0.036, "disc": 0.013, "heads": (2, 5),
+             "leaves": {"count": 16, "from": 0.1, "to": 0.85, "long": 0.16, "short": 0.5, "wide": 0.028, "angle": 1.0, "droop": 0.9, "colours": [(50, 74, 44), (100, 130, 76), (164, 184, 120)]}}
+BLAZING_STAR = {"height": 1.1, "spire": 0.5, "shut": 0.3, "flower": [(186, 84, 190), (120, 96, 110)],
+                "leaves": {"count": 30, "from": 0.03, "to": 0.5, "long": 0.2, "short": 0.2, "wide": 0.007, "angle": 0.6, "droop": 0.5, "outline": "blade", "colours": PRAIRIE_LEAF}}
+GOLDENROD = {"height": 1.2, "spire": 0.74, "plume": 0.17, "branches": 11, "flower": [(150, 130, 40), (232, 190, 34), (250, 222, 90)],
+             "leaves": {"count": 26, "from": 0.1, "to": 0.76, "long": 0.1, "short": 0.5, "wide": 0.015, "angle": 1.0, "droop": 0.4, "colours": PRAIRIE_LEAF}}
+PRAIRIE_GRASS = {"height": 0.45, "blades": 90, "foot": 0.1, "splay": 0.6, "droop": 0.7, "wide": 0.008, "colours": BLUESTEM, "dry": (190, 170, 110), "dry_share": 0.3}
+
+# woods: dark, middle, sunlit (and what marks the bark)
+BIRCH_TWIG = {"colours": [(26, 20, 20), (58, 44, 40), (96, 78, 70)]}
+WILLOW_WOOD = {"colours": [(70, 56, 32), (128, 108, 62), (182, 162, 104)]}
+ALDER_BARK = {"colours": [(62, 60, 56), (116, 112, 104), (164, 160, 148)], "marks": ("fleck", [(196, 190, 176), (80, 76, 70)], 0.7)}
+SALAL_TWIG = {"colours": [(66, 34, 30), (120, 68, 54), (168, 110, 86)]}
+RHODO_BARK = {"colours": [(60, 42, 36), (110, 82, 68), (156, 126, 106)], "marks": ("streak", [(84, 60, 50), (140, 112, 94)], 0.8)}
+BLUEBERRY_TWIG = {"colours": [(60, 62, 34), (110, 104, 56), (160, 150, 90)]}
+COTTON_STALK = {"colours": [(66, 46, 34), (116, 86, 62), (164, 132, 100)]}
 
 # what a cushion of the tundra's mat is covered in (see mat)
 _TWIG = (70, 50, 40)
@@ -647,9 +1123,157 @@ KINDS = {
             {"wide": 1.0, "height": 0.12, "covers": [LICHEN_GREY, LICHEN_CREAM, LICHEN_GREEN, SPRIGS]},
             {"wide": 0.9, "height": 0.14, "lumps": (8, 10), "covers": [LICHEN_GREEN, LICHEN_CREAM, SPRIGS]},
         ]}),
+    # ---- dwarf shrubs and thickets of the north ----
+    # Betula nana and glandulosa: thin dark ascending stems and coin-round leaves no bigger than a thumbnail; orange to red in autumn
+    "dwarf_birch": ("shrub", "S", 5, {
+        "bush": {"height": 0.7, "wide": 0.8, "leaves": BIRCH_GREEN, "wood": BIRCH_TWIG, "stems": 14, "count": 3000, "leaf_long": 0.02, "shape": "oval", "habit": "any", "outline": "dome",
+                 "leaf": {"wide": 0.019, "spread": 0.02}, "girth": 0.012, "splay": 0.8, "gnarl": 0.3, "dense": 0.6, "dead": 0.5, "up": 0.3, "twig": 0.003, "leafy": 16.0, "stems_spread": 0.2,
+                 "crown": {"from": 0.8, "clumps": 26, "clump": 0.07, "shell": 0.45, "points": 1400}},
+        "looks": [
+            {},
+            {"bush": {"height": 0.42, "wide": 1.1, "count": 2400}},
+            {"bush": {"height": 0.98, "wide": 0.65, "count": 3800, "stems": 11}},
+            {"bush": {"height": 0.6, "wide": 0.9, "leaves": BIRCH_GOLD}},
+            {"bush": {"height": 0.85, "wide": 0.7, "leaves": BIRCH_RED, "count": 2600}},
+        ]}),
+    # the low willows of tundra and northern rivers (diamondleaf, grayleaf, feltleaf): many upright wands, grey-green lance leaves, pale catkins in spring
+    "arctic_willow": ("shrub", "M", 4, {
+        "bushes": (2, 3), "across": 0.5, "deep": 0.2,
+        "bush": {"height": 1.3, "wide": 0.5, "leaves": WILLOW_GREY, "wood": WILLOW_WOOD, "stems": 8, "count": 4200, "leaf_long": 0.06, "shape": "lance", "habit": "up", "outline": "vee",
+                 "leaf": {"wide": 0.017, "spread": 0.04}, "splay": 0.45, "gnarl": 0.16, "up": 0.3, "dense": 0.9, "dead": 0.25},
+        "looks": [
+            {},
+            {"bushes": (3, 4), "across": 0.6, "bush": {"height": 0.5, "wide": 0.9, "count": 2600, "outline": "dome", "leaf_long": 0.045}},
+            {"bush": {"height": 2.0, "wide": 0.42, "count": 5200}, "across": 0.7, "blooms": [{"kind": "catkin", "share": 0.16, "size": 0.05, "thick": 0.32, "most": 1, "colours": [(238, 232, 190), (176, 176, 120)]}]},
+            {"bush": {"height": 0.9, "wide": 0.65, "leaves": WILLOW_FALL, "count": 3400}},
+        ]}),
+    # Alnus viridis: a wall of brush, the stems bowed out and up from the root, dark green toothed oval leaves, little dark cones
+    "alder_thicket": ("shrub", "M", 4, {
+        "bushes": (3, 4), "across": 1.5, "deep": 0.5, "ends": 0.2,
+        "bush": {"height": 3.0, "wide": 0.48, "leaves": ALDER, "wood": ALDER_BARK, "stems": 9, "count": 6000, "leaf_long": 0.09, "shape": "oval", "habit": "any", "outline": "dome",
+                 "leaf": {"wide": 0.066, "spread": 0.03}, "splay": 0.7, "wave": 0.08, "gnarl": 0.2, "up": 0.3, "dense": 1.3, "dead": 0.15, "girth": 0.07, "leafy": 9.0, "stems_spread": 0.16,
+                 "crown": {"from": 1.2, "clumps": 22, "clump": 0.08, "shell": 0.6, "points": 1400}},
+        "blooms": [{"kind": "cone", "share": 0.07, "size": 0.022, "colours": [(50, 36, 28), (84, 64, 48)], "sun": False}],
+        "looks": [
+            {},
+            {"bush": {"height": 2.2}, "across": 1.1, "bushes": (2, 3)},
+            {"bush": {"height": 3.8, "wide": 0.42}, "bushes": (3, 3), "across": 1.5},
+            {"bush": {"height": 2.8}, "blooms": [{"kind": "catkin", "share": 0.14, "size": 0.07, "thick": 0.16, "most": 3, "hang": True, "colours": [(196, 186, 96), (140, 120, 60)]}]},
+        ]}),
+    # ---- forest understorey ----
+    # Gaultheria shallon: a dense bank of leathery egg-shaped leaves on zigzag reddish twigs; pinkish bells, then dark berries
+    "salal": ("shrub", "M", 4, {
+        "bushes": (2, 3), "across": 0.6, "deep": 0.3, "ends": 0.25,
+        "bush": {"height": 1.2, "wide": 0.75, "leaves": SALAL, "wood": SALAL_TWIG, "stems": 8, "count": 4600, "leaf_long": 0.085, "shape": "oval", "habit": "any", "outline": "dome",
+                 "leaf": {"wide": 0.058, "spread": 0.04, "vary": 0.09}, "gnarl": 0.3, "dense": 1.5, "dead": 0.1, "splay": 0.6},
+        "looks": [
+            {"blooms": [{"kind": "bells", "share": 0.1, "size": 0.03, "colours": [(240, 214, 214), (226, 170, 180)]}]},
+            {"bush": {"height": 0.6, "wide": 1.0, "count": 3200}, "bushes": (3, 4), "across": 0.7},
+            {"bush": {"height": 1.9, "wide": 0.6, "count": 5600}, "across": 0.8, "blooms": [{"kind": "berry", "share": 0.08, "size": 0.022, "colours": [(30, 24, 50), (90, 84, 130)]}]},
+            {"bush": {"height": 0.95, "wide": 0.85}},
+        ]}),
+    # great laurel, Catawba and Pacific rhododendron: crooked bare limbs under whorls of long leathery leaves; domed trusses of rose-pink flowers
+    "rhododendron": ("shrub", "M", 5, {
+        "bush": {"height": 3.0, "wide": 0.62, "leaves": RHODO, "wood": RHODO_BARK, "stems": 5, "count": 5200, "leaf_long": 0.15, "shape": "lance", "habit": "any", "outline": "dome",
+                 "leaf": {"wide": 0.05, "spread": 0.022, "curl": 0.12}, "leafy": 3.0, "gnarl": 0.3, "wave": 0.1, "lean": 0.16, "splay": 0.55, "dense": 1.4, "dead": 0.1, "girth": 0.1,
+                 "crown": {"clumps": 18, "clump": 0.09}},
+        "looks": [
+            {},
+            {"blooms": [{"kind": "truss", "share": 0.6, "size": 0.11, "florets": 16, "forward": 0.06, "colours": [(222, 96, 152), (190, 60, 120), (248, 176, 208)]}]},
+            {"bush": {"height": 2.2, "wide": 0.75}, "blooms": [{"kind": "truss", "share": 0.3, "size": 0.11, "florets": 16, "forward": 0.06, "colours": [(230, 124, 168), (200, 80, 134), (250, 196, 220)]}]},
+            {"bush": {"height": 3.8, "wide": 0.55, "stems": 4, "count": 6000}},
+            {"bush": {"height": 2.6, "wide": 0.7}, "blooms": [{"kind": "truss", "share": 0.45, "size": 0.1, "florets": 16, "forward": 0.06, "colours": [(244, 226, 232), (232, 170, 196), (255, 248, 248)]}]},  # great laurel: white flushed pink
+        ]}),
+    # lowbush blueberry and huckleberry of the barrens, with Labrador tea: knee-high and twiggy; the barrens go crimson in autumn
+    "blueberry_heath": ("shrub", "S", 6, {
+        "bushes": (3, 5), "across": 0.4, "deep": 0.15, "ends": 0.35, "vary": 0.3,
+        "bush": {"height": 0.35, "wide": 0.7, "leaves": BLUEBERRY, "wood": BLUEBERRY_TWIG, "stems": 9, "count": 1700, "leaf_long": 0.026, "shape": "oval", "habit": "up", "outline": "dome",
+                 "leaf": {"wide": 0.014, "spread": 0.03}, "girth": 0.009, "splay": 0.7, "dense": 0.8, "dead": 0.3, "twig": 0.003, "leafy": 12.0, "up": 0.3, "crown": {"from": 1.0, "clumps": 20, "clump": 0.08}},
+        "looks": [
+            {"blooms": [{"kind": "berry", "share": 0.12, "size": 0.012, "most": 3, "colours": [(60, 70, 130), (140, 150, 196)]}]},
+            {"bush": {"height": 0.22, "wide": 0.9, "count": 1100}, "bushes": (4, 6)},
+            {"bush": {"height": 0.7, "wide": 0.55, "count": 2600, "leaves": LABRADOR_TEA, "leaf_long": 0.04, "shape": "lance", "leaf": {"wide": 0.011}, "wood": BIRCH_TWIG}, "bushes": (2, 3), "across": 0.3,
+             "blooms": [{"kind": "truss", "share": 0.3, "size": 0.028, "florets": 8, "colours": [(244, 244, 236), (220, 224, 206), (255, 255, 250)]}]},
+            {"bush": {"leaves": BLUEBERRY_FALL}},
+            {"bush": {"height": 0.24, "wide": 0.9, "count": 1100, "leaves": BLUEBERRY_FALL}, "bushes": (4, 6)},
+            {"bush": {"height": 0.5, "wide": 0.6, "count": 2000, "leaves": [(96, 30, 20), (176, 80, 36), (230, 150, 60)]}, "bushes": (2, 4)},   # huckleberry turning
+        ]}),
+    # ---- crops ----
+    # upland cotton at picking: a waist-high bush on one stem, the bolls burst white all through it, the leaves going or gone
+    "cotton": ("shrub", "S", 5, {
+        "bushes": (2, 3), "across": 0.28, "deep": 0.08, "ends": 0.1, "vary": 0.15,
+        "bush": {"height": 1.05, "wide": 0.3, "leaves": COTTON_LEAF, "wood": COTTON_STALK, "stems": 1, "count": 620, "leaf_long": 0.1, "shape": "lobed", "habit": "any", "outline": "tall",
+                 "leaf": {"wide": 0.1, "spread": 0.04, "curl": 0.0, "odd": [(0.12, (150, 110, 60), "any")]}, "girth": 0.022, "gnarl": 0.2, "dense": 0.8, "dead": 0.2, "bole": 0.08, "up": 0.2,
+                 "crown": {"clumps": 12, "clump": 0.12, "from": 1.5}},
+        "blooms": [{"kind": "boll", "share": 0.2, "size": 0.05, "where": "twigs", "leafy": 5.0, "sun": False, "above": 0.2, "forward": 0.06, "colours": [(252, 252, 248), (212, 214, 220), (110, 80, 56)]}],
+        "looks": [
+            {},
+            {"bush": {"height": 0.85, "count": 500}},
+            {"bush": {"count": 110, "leaves": COTTON_DRY}, "blooms": [{"kind": "boll", "share": 0.24, "size": 0.05, "where": "twigs", "leafy": 5.0, "sun": False, "above": 0.2, "forward": 0.06, "colours": [(252, 252, 248), (212, 214, 220), (110, 80, 56)]}]},   # defoliated for the picker
+            {"bush": {"height": 1.25, "count": 720}, "bushes": (2, 2)},
+            {"bush": {"height": 0.95, "count": 60, "leaves": COTTON_DRY}, "bushes": (3, 3), "blooms": [{"kind": "boll", "share": 0.28, "size": 0.05, "where": "twigs", "leafy": 5.0, "sun": False, "above": 0.2, "forward": 0.06, "colours": [(252, 252, 248), (212, 214, 220), (110, 80, 56)]}]},
+        ]}),
+    # Polystichum munitum: a big round shuttlecock of dark leathery fronds, each a ladder of sword-shaped leaflets; old brown fronds lie under it
+    "sword_fern": ("fern", "M", 4, {
+        "long": 1.1, "fronds": 46, "half": 0.09, "pinnae": 34, "spread": 1.4, "droop": 0.9, "dead": 0.12, "colours": SWORD_FERN, "old": FERN_OLD,
+        "looks": [
+            {},
+            {"long": 0.7, "fronds": 30, "half": 0.065, "pinnae": 28},
+            {"long": 1.5, "fronds": 60, "half": 0.11, "pinnae": 40, "spread": 1.3},
+            {"long": 1.25, "fronds": 38, "half": 0.1, "spread": 1.5, "droop": 1.2, "dead": 0.22},
+        ]}),
+    # ---- wildflowers ----
+    # Chamerion angustifolium: drifts of leafy wands topped with magenta spires; late in summer the pods split and it goes to fluff and red leaves
+    "fireweed": ("herbs", "M", 4, {
+        "across": 0.55, "deep": 0.2, "ends": 0.35,
+        "stems": [["fireweed", 12, 16, FIREWEED]],
+        "looks": [
+            {},
+            {"across": 0.4, "stems": [["fireweed", 7, 9, {**FIREWEED, "height": 1.2, "flowers": 44}]]},
+            {"across": 0.7, "stems": [["fireweed", 16, 20, {**FIREWEED, "height": 1.95, "flowers": 62}]]},
+            {"stems": [["fireweed", 11, 15, {**FIREWEED, "height": 1.5, "pods": 0.62, "buds": 0.12, "fluff": 0.45, "leaves": {**FIREWEED["leaves"], "tired": [0.9, FIREWEED_FALL]}}]]},
+        ]}),
+    # Lupinus: a mound of hand-shaped leaves with blue-purple spires standing out of it
+    "lupine": ("herbs", "S", 5, {
+        "across": 0.3, "deep": 0.12, "ends": 0.3, "mound": [70, 0.36, 0.055, LUPINE_LEAF],
+        "stems": [["lupine", 7, 10, LUPINE]],
+        "looks": [
+            {},
+            {"across": 0.2, "mound": [40, 0.22, 0.04, LUPINE_LEAF], "stems": [["lupine", 3, 5, {**LUPINE, "height": 0.42, "thick": 0.02}]]},
+            {"across": 0.38, "mound": [100, 0.48, 0.07, LUPINE_LEAF], "stems": [["lupine", 10, 14, {**LUPINE, "height": 1.0, "thick": 0.028}]]},
+            {"stems": [["lupine", 5, 8, {**LUPINE, "height": 0.6, "flower": [(120, 60, 150), (104, 76, 190), (236, 226, 250), (150, 166, 150)]}]]},
+            {"mound": [80, 0.4, 0.06, LUPINE_LEAF], "stems": [["lupine", 5, 7, {**LUPINE, "height": 0.8, "pods": 0.45, "pod": (132, 146, 116)}]]},   # going to seed from the bottom up
+        ]}),
+    # the prairie's forbs: purple coneflower, sunflower, blazing star and goldenrod, standing through the grass
+    "prairie_flowers": ("herbs", "M", 4, {
+        "across": 0.5, "deep": 0.2, "ends": 0.2, "grass": PRAIRIE_GRASS, "grass_tufts": 3,
+        "stems": [["coneflower", 6, 9, CONEFLOWER], ["blazing star", 3, 5, BLAZING_STAR]],
+        "looks": [
+            {},
+            {"stems": [["sunflower", 3, 5, SUNFLOWER], ["goldenrod", 3, 4, GOLDENROD]]},
+            {"stems": [["goldenrod", 6, 8, GOLDENROD], ["coneflower", 2, 4, CONEFLOWER]]},
+            {"stems": [["blazing star", 6, 8, BLAZING_STAR], ["sunflower", 1, 2, {**SUNFLOWER, "height": 1.2}], ["coneflower", 2, 3, CONEFLOWER]]},
+        ]}),
+    # Zea mays, a few plants of a row: tasselled and green in summer; left standing to dry, tan with hanging leaves and tipped ears
+    "corn": ("corn", "M", 4, {
+        "plants": (4, 5), "across": 0.48, "deep": 0.08, "height": 2.6, "thick": 0.032, "leaf": 0.9, "leaf_wide": 0.09, "ear": 0.24,
+        "colours": CORN_GREEN, "fired": CORN_FIRED, "rib": [(120, 150, 80), (170, 200, 120), (214, 232, 160)], "stalk": [(60, 100, 44), (120, 160, 80)],
+        "husk": [(70, 120, 50), (130, 176, 84), (190, 214, 130)], "silk": (140, 70, 40), "tassel_colour": (214, 194, 124),
+        "looks": [
+            {},
+            {"height": 2.9, "plants": (3, 4), "silk": (226, 214, 150)},
+            {"dry": True, "height": 2.4, "colours": CORN_DRY, "rib": [(150, 124, 80), (206, 184, 130), (238, 224, 180)], "stalk": [(130, 104, 60), (200, 176, 120)],
+             "husk": [(150, 124, 80), (214, 194, 140), (240, 228, 186)], "silk": (80, 50, 34), "tassel_colour": (176, 150, 104)},
+            {"dry": True, "height": 2.15, "plants": (4, 6), "tasselled": 0.6, "colours": CORN_DRY, "rib": [(150, 124, 80), (206, 184, 130), (238, 224, 180)], "stalk": [(130, 104, 60), (200, 176, 120)],
+             "husk": [(150, 124, 80), (214, 194, 140), (240, 228, 186)], "silk": (80, 50, 34), "tassel_colour": (176, 150, 104)},
+        ]}),
 }
 
 PAINTERS = {
     "grass": {"grow": grass, "sway": 0.05, "lies": False},
     "mat": {"grow": mat, "sway": 0.004, "lies": False},
+    "shrub": {"grow": shrub, "sway": 0.012, "lies": False},
+    "fern": {"grow": fern, "sway": 0.02, "lies": False},
+    "herbs": {"grow": herbs, "sway": 0.04, "lies": False},
+    "corn": {"grow": corn, "sway": 0.03, "lies": False},
 }
