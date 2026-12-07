@@ -227,7 +227,7 @@ func _the_lie_of_the_ground_varies() -> void:
 	var tallest := 0.0
 	for step in 4000:
 		tallest = maxf(tallest, absf(long.shape(step * 37.3)))
-	_check(tallest <= _rules.tallest_shape() and _rules.tallest_shape() > 1.5 * reach_before, "set to vary 100%% the ground still stays within what the rules say it can reach (%.2f m of %.2f m; %.2f m as shipped)" % [tallest, _rules.tallest_shape(), reach_before])
+	_check(tallest <= _rules.tallest_shape() and _rules.tallest_shape() > reach_before, "set to vary 100%% the ground still stays within what the rules say it can reach (%.2f m of %.2f m; %.2f m as shipped)" % [tallest, _rules.tallest_shape(), reach_before])
 	var again := _ground([ALICE, [132.2, -23.9]])
 	var elsewhere := _ground([[133.5, -23.9], [132.2, -23.9]])
 	var land := ground.beside()

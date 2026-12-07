@@ -44,8 +44,9 @@ func _process(_delta: float) -> bool:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(DUG))
 		_main.dug = DigSites.load_saved(DUG)
 		_main.rig.read(JsonFile.read(_main.STARTING_RIG))
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(NORTH_SAVE))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))   # a trip an earlier run left is not this run's
 		_main.change_pack("australia")   # whichever continent the player's own game was left on
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(NORTH_SAVE))   # leaving another continent saved the trip on it
 		_main.trip.route.clear()
 		_main.trip.at_km = 0.0
 		var planner: RoutePlanner = _main.planner

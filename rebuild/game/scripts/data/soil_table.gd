@@ -104,7 +104,7 @@ func reset(soil: int) -> void:
 ## rough ones lie where they lay the last time.
 func shaped(soil: int, detail: TerrainDetail, x: float, with_bumps: bool = true, place_seed: int = 0) -> float:
 	var rough := roughness(soil, x, place_seed)
-	return detail.height(x, rough * value(soil, BUMPS) if with_bumps else 0.0, value(soil, BUMP_SPACING), rough * value(soil, HUMPS))
+	return detail.height(x, rough * value(soil, BUMPS) if with_bumps else 0.0, value(soil, BUMP_SPACING), rough * value(soil, HUMPS), value(soil, HUMPS))   # a dune keeps its shape: see TerrainDetail.height
 
 
 ## How tall this soil's bumps and humps stand at x against their set height: under 1 on a smooth stretch,

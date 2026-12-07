@@ -44,6 +44,12 @@ DUNE_FIELDS = [  # name, longitude, latitude, half width (km east-west), half he
     ("Killpecker Dunes", -108.95, 41.98, 30, 8), ("Little Sahara", -112.35, 39.68, 9, 10), ("Monahans Sandhills", -102.85, 31.65, 18, 15),
     ("St. Anthony Dunes", -111.75, 44.0, 18, 8), ("Athabasca Sand Dunes", -109.05, 59.08, 50, 12),
     ("Great Kobuk Sand Dunes", -158.95, 67.04, 8, 7),
+    # smaller fields, from a list looked up for this map on 2026-12-07; the sizes are kept tight on purpose
+    ("Oregon Dunes", -124.12, 43.69, 4, 35), ("Winnemucca Dunes", -117.70, 41.11, 25, 6), ("Vizcaino Dunes", -114.20, 27.80, 12, 14),
+    ("Christmas Valley Dunes", -120.40, 43.34, 7, 5), ("Sleeping Bear Dunes", -86.03, 44.90, 3, 10), ("Coral Pink Sand Dunes", -112.71, 37.05, 2, 5),
+    ("Mesquite Flat Dunes", -117.11, 36.62, 4, 3), ("Dumont Dunes", -116.22, 35.68, 3, 3), ("Bruneau Dunes", -115.70, 42.90, 3, 2),
+    ("Big Dune", -116.58, 36.65, 2, 2), ("Little Sahara", -98.88, 36.53, 3, 3), ("Eureka Dunes", -117.68, 37.10, 2, 4),
+    ("Dunas de Bilbao", -102.89, 25.42, 3, 3), ("Jockey's Ridge", -75.63, 35.96, 1.5, 1.5),
 ]
 
 COVER_COLOURS = {  # what each kind of cover looks like from above, where the biome does not say otherwise

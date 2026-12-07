@@ -38,8 +38,10 @@ func _init(terms: Array, seed: int, from: float = -INF, to: float = INF, water_r
 
 
 ## Metres above or below the smooth ground at x. bumps and humps multiply the heights of the small and the
-## large shapes; bump_spacing multiplies the length of the small ones.
-func height(x: float, bumps: float = 1.0, bump_spacing: float = 1.0, humps: float = 1.0) -> float:
+## large shapes; bump_spacing multiplies the length of the small ones. A dune goes by `dunes` and not by
+## humps: humps may change from place to place along the ground, and a dune that grew along its own length
+## would be bent out of shape, its slip face steeper than sand stands.
+func height(x: float, bumps: float = 1.0, bump_spacing: float = 1.0, humps: float = 1.0, dunes: float = humps) -> float:
 	var y := 0.0
 	for i in _terms.size():
 		var term := _terms[i]
@@ -60,7 +62,7 @@ func height(x: float, bumps: float = 1.0, bump_spacing: float = 1.0, humps: floa
 			WASHOUTS:
 				y -= humps * term["washouts"].depth(x)
 			DUNES:
-				y += _dune(term, x, seed, humps)
+				y += _dune(term, x, seed, dunes)
 	return y
 
 
@@ -91,7 +93,7 @@ func washouts(from: float, to: float) -> Array[Dictionary]:
 
 
 ## The furthest above or below the smooth ground a set of terms can reach, with the same multipliers.
-static func tallest(terms: Array, bumps: float, humps: float) -> float:
+static func tallest(terms: Array, bumps: float, humps: float, dunes: float = humps) -> float:
 	var most := 0.0
 	for term: Dictionary in terms:
 		match String(term["kind"]):
@@ -102,7 +104,7 @@ static func tallest(terms: Array, bumps: float, humps: float) -> float:
 			"washouts", "gullies":
 				most += Washouts.deepest(term) * humps
 			"dunes":
-				most += minf(float(term["height"]) * humps, _dune_fitting(term))
+				most += minf(float(term["height"]) * dunes, _dune_fitting(term))
 	return most
 
 
