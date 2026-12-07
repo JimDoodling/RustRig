@@ -674,8 +674,12 @@ def _crown(plant, rng, hub, heading: float, crown: dict) -> None:
         else:
             _feather(plant, rng, z, hub, lean, long, seen, crown, lit, droop, crown["colours"])
     for n in range(crown.get("heart", 0)):  # fans that point at the eye, over the middle of the head
-        _fan(plant, rng, 0.62 + 1e-3 * n, np.asarray(hub) + rng.normal(0.0, 0.12, 2) * crown["long"], rng.normal(0.0, 1.2), crown["long"] * rng.uniform(0.75, 0.95), rng.uniform(0.05, 0.3), crown,
+        _fan(plant, rng, 0.62 + 1e-3 * n, np.asarray(hub) + (np.array([0.0, 0.3]) + rng.normal(0.0, 0.2, 2)) * crown["long"], rng.normal(0.0, 1.2), crown["long"] * rng.uniform(0.75, 0.95), rng.uniform(0.05, 0.3), crown,
              float(np.clip(rng.normal(0.62, 0.1), 0.0, 1.0)), crown.get("droop", 0.8))
+    for n in range(crown.get("heart", 0)):  # and as many behind it, in its shade, so no sky shows through the middle
+        around = (n + rng.uniform(0.0, 1.0)) * 2.0 * np.pi / crown["heart"]
+        _fan(plant, rng, -0.5 + 1e-3 * n, np.asarray(hub) + (np.array([0.0, 0.3]) + np.array([np.cos(around), np.sin(around)]) * rng.uniform(0.05, 0.26)) * crown["long"], rng.normal(0.0, 1.5),
+             crown["long"] * rng.uniform(0.75, 0.92), rng.uniform(0.02, 0.12), {**crown, "open": 6.2}, float(np.clip(rng.normal(0.12, 0.05), 0.0, 1.0)), crown.get("droop", 0.8))
     skirt = crown.get("skirt")
     if skirt:
         for n in range(skirt[0]):
@@ -737,7 +741,7 @@ def _fan(plant, rng, z, foot, lean, long, seen, crown, lit, droop) -> None:
     hub = spine[-1]
     heading = angle[-1] + droop * 0.35 * sign * seen
     ribs = crown.get("ribs", 17)
-    open_ = crown.get("open", 2.5) + (5.6 - crown.get("open", 2.5)) * (1.0 - seen) ** 1.5
+    open_ = crown.get("open", 2.5) + (max(5.6, crown.get("open", 2.5)) - crown.get("open", 2.5)) * (1.0 - seen) ** 1.5
     blade_long = long * (1.0 - crown.get("stalk", 0.42))
     web = crown.get("web", 0.46)
     ways, sizes, ends = [], [], []
@@ -785,12 +789,12 @@ def _palm(**settings) -> dict:
 
 KINDS = {
     # ---- the eastern forest ----
-    "sugar_maple": ("broadleaf_tree", "T", 4, each(leafy, dict(girth=0.8, bark=MAPLE_BARK, leaves=MAPLE, outline="na_egg", clumps=22, cover=7.5, up=0.35, dense=1.8, gnarl=0.1, wood_light=0.42,
-                                                              crown={"clump": 0.1, "shell": 0.8}),
+    "sugar_maple": ("broadleaf_tree", "T", 4, each(leafy, dict(girth=0.8, bark=MAPLE_BARK, leaves=MAPLE, outline="na_egg", clumps=30, cover=7.5, up=0.35, dense=1.8, gnarl=0.1, wood_light=0.42,
+                                                              crown={"clump": 0.09, "shell": 0.78}),
         dict(height=24, wide=0.27, bole=0.2),
-        dict(height=29, wide=0.21, bole=0.34, girth=0.9, clumps=26, skew=0.12),
-        dict(height=26, wide=0.31, bole=0.16, girth=1.05, outline="round", clumps=18, crown={"clump": 0.12}),
-        dict(height=19, wide=0.26, bole=0.22, girth=0.55, clumps=16, skew=-0.15))),
+        dict(height=29, wide=0.21, bole=0.34, girth=0.9, skew=0.12),
+        dict(height=26, wide=0.31, bole=0.16, girth=1.05, outline="round", clumps=26, crown={"clump": 0.1}),
+        dict(height=19, wide=0.26, bole=0.22, girth=0.55, clumps=24, skew=-0.15, outline="tall"))),
     "eastern_oak": ("broadleaf_tree", "W", 4, each(leafy, dict(girth=1.3, bark=OAK_BARK, leaves=EAST_OAK, outline="round", clumps=26, cover=7.0, up=0.0, dense=1.6, gnarl=0.2, wave=0.03, pipe=2.8, wood_light=0.4,
                                                               crown={"clump": 0.1, "shell": 0.8, "from": 0.9}, dead=0.08),
         dict(height=24, wide=0.55, bole=0.16, girth=1.5),
@@ -799,22 +803,22 @@ KINDS = {
         dict(height=26, wide=0.48, bole=0.2, bark=RED_OAK_BARK, girth=1.3, tilt=-0.06, skew=-0.12))),
     "tulip_poplar": ("broadleaf_tree", "T", 4, each(leafy, dict(girth=1.1, bark=TULIP_BARK, leaves=TULIP, outline="na_egg", clumps=18, cover=7.0, up=0.3, dense=1.6, gnarl=0.1, lean=0.012, wave=0.008, step=0.011,
                                                                wood_light=0.45, crown={"clump": 0.07, "shell": 0.75}),
-        dict(height=40, wide=0.15, bole=0.5),
-        dict(height=44, wide=0.13, bole=0.56, girth=1.3, outline="na_spire", skew=0.2),
-        dict(height=34, wide=0.17, bole=0.46, girth=0.85, bark=BEECH_BARK, leaves=BEECH_LEAF, outline="round", up=0.1, clumps=22),
-        dict(height=37, wide=0.15, bole=0.5, girth=0.9, bark=HICKORY_BARK, leaves=EAST_OAK, outline="tall", skew=-0.2, clumps=14))),
+        dict(height=40, wide=0.15, bole=0.44),
+        dict(height=44, wide=0.13, bole=0.5, girth=1.3, outline="na_spire", skew=0.2),
+        dict(height=34, wide=0.18, bole=0.4, girth=0.85, bark=BEECH_BARK, leaves=BEECH_LEAF, outline="round", up=0.1, clumps=22),
+        dict(height=37, wide=0.15, bole=0.46, girth=0.9, bark=HICKORY_BARK, leaves=EAST_OAK, outline="tall", skew=-0.2, clumps=16))),
     "live_oak": ("broadleaf_tree", "W", 4, each(leafy, dict(girth=2.0, bark=LIVE_OAK_BARK, leaves=LIVE_OAK, outline="na_spread", clumps=34, cover=6.0, up=0.0, dense=1.6, gnarl=0.24, wave=0.06, pipe=3.1, lean=0.08,
-                                                           crown={"clump": 0.12, "shell": 0.85, "from": 1.0, "flat": 0.5, "points": 2600}, clear=1.4, leafy=6.0, dead=0.06, wood_light=0.4,
+                                                           crown={"clump": 0.12, "shell": 0.85, "from": 1.0, "flat": 0.5, "points": 2600}, clear=2.0, leafy=6.0, dead=0.06, wood_light=0.4,
                                                            leaf={"long": 0.2, "wide": 0.11}),
         dict(height=15, wide=1.0, bole=0.16, sag=1.0, lift=0.14, moss=[420, 3.0]),
-        dict(height=17, wide=0.86, bole=0.18, sag=0.8, lift=0.2, moss=[520, 3.8], girth=2.3),
+        dict(height=16.5, wide=0.88, bole=0.18, sag=0.8, lift=0.2, moss=[520, 3.8], girth=2.3),
         dict(height=13, wide=1.1, bole=0.15, sag=1.1, lift=0.12, moss=[320, 2.6], skew=0.2),
         dict(height=14, wide=0.95, bole=0.17, sag=0.9, lift=0.18, moss=[600, 3.4], skew=-0.18, tilt=-0.05))),
     # ---- the north and the mountains ----
     "quaking_aspen": ("broadleaf_tree", "T", 5, each(leafy, dict(girth=0.3, bark=ASPEN_BARK, leaves=ASPEN, outline="na_egg", clumps=12, cover=4.6, up=0.3, dense=1.1, gnarl=0.1, lean=0.02, wave=0.015, flare=0.25,
                                                                 wood_light=0.6, crown={"clump": 0.07, "shell": 0.7}, dead=0.1, leaf={"long": 0.115, "wide": 0.095, "odd": [(0.02, YELLOW_LEAF, "any")]}),
         dict(height=16, wide=0.12, bole=0.5),
-        dict(height=20, wide=0.1, bole=0.56, girth=0.4, bark={"foot": [0.12, (58, 54, 48)]}),
+        dict(height=19, wide=0.1, bole=0.56, girth=0.4, bark={"foot": [0.12, (58, 54, 48)]}),
         dict(height=12, wide=0.13, bole=0.42, girth=0.2, tilt=0.04, clumps=9),
         dict(height=18, wide=0.11, bole=0.6, girth=0.32, tilt=-0.05, bark={"foot": [0.07, (58, 54, 48)]}, skew=0.25),
         dict(height=14, wide=0.14, bole=0.46, girth=0.26, outline="round", clumps=10))),
@@ -828,7 +832,7 @@ KINDS = {
     "red_alder": ("broadleaf_tree", "T", 4, each(leafy, dict(girth=0.5, bark=ALDER_BARK, leaves=ALDER, outline="na_spire", clumps=18, cover=6.0, up=0.25, dense=1.5, gnarl=0.1, lean=0.03, wave=0.025,
                                                             wood_light=0.55, crown={"clump": 0.07}, dead=0.08),
         dict(height=22, wide=0.16, bole=0.44),
-        dict(height=25, wide=0.14, bole=0.54, girth=0.6, outline="na_egg"),
+        dict(height=24, wide=0.14, bole=0.54, girth=0.6, outline="na_egg"),
         dict(height=17, wide=0.2, bole=0.34, girth=0.4, tilt=0.09),
         dict(height=20, wide=0.17, bole=0.42, trunks=2, stems_spread=0.01, splay=0.07, girth=0.42, tilt=-0.05, outline="na_egg"))),
     # ---- rivers of the plains and the West ----
@@ -850,16 +854,16 @@ KINDS = {
                                                                  wood_light=0.45, crown={"clump": 0.12, "shell": 0.82, "from": 0.85}, dead=0.12, leaf={"long": 0.2, "wide": 0.12}),
         dict(height=18, wide=0.56, bole=0.18, girth=1.5, sag=0.3, clear=2.0, lift=0.12, clumps=28, leaf={"droop": 0.03}),
         dict(height=11, wide=0.6, bole=0.2, girth=0.8, bark=BLUE_OAK_BARK, leaves=BLUE_OAK, dense=1.1, clumps=15, dead=0.3, cover=3.2),
-        dict(height=20, wide=0.5, bole=0.2, girth=1.7, sag=0.4, clear=1.6, lift=0.14, skew=0.2, leaf={"droop": 0.04}),
+        dict(height=19, wide=0.52, bole=0.2, girth=1.7, sag=0.4, clear=2.0, lift=0.14, skew=0.2, leaf={"droop": 0.04}),
         dict(height=13, wide=0.55, bole=0.22, girth=0.9, bark=BLUE_OAK_BARK, leaves=BLUE_OAK, dense=1.1, clumps=14, dead=0.3, cover=3.4, tilt=0.1, skew=0.15))),
     # ---- the deserts and Mexico ----
-    "mesquite": ("broadleaf_tree", "W", 4, each(leafy, dict(bark=MESQUITE_BARK, leaves=MESQUITE, outline="umbrella", clumps=15, cover=2.7, up=0.0, dense=0.85, gnarl=0.26, wave=0.12, lean=0.12, flare=0.1, twig=0.004,
-                                                           wood_light=0.5, crown={"clump": 0.13, "shell": 0.8, "from": 0.8}, dead=0.2, pipe=2.3,
-                                                           leaf={"shape": "lance", "habit": "hang", "long": 0.17, "wide": 0.045, "droop": 0.04, "odd": None}),
-        dict(height=5.5, girth=0.35, wide=0.75, bole=0.22, trunks=3, stems_spread=0.05, splay=0.45, sag=0.35, clear=1.2, lift=0.2),
-        dict(height=7.5, girth=0.5, wide=0.65, bole=0.24, trunks=2, stems_spread=0.04, splay=0.35, sag=0.3, clear=1.6, lift=0.2, tilt=0.1),
-        dict(height=3.6, girth=0.2, wide=0.9, bole=0.2, trunks=5, stems_spread=0.1, splay=0.6, sag=0.3, clear=0.7, lift=0.2),
-        dict(height=6.5, girth=0.45, wide=0.7, bole=0.26, trunks=1, sag=0.4, clear=1.4, lift=0.2, tilt=-0.18, skew=-0.2))),
+    "mesquite": ("broadleaf_tree", "W", 4, each(leafy, dict(bark=MESQUITE_BARK, leaves=MESQUITE, outline="na_spread", clumps=16, cover=2.6, up=0.0, dense=0.85, gnarl=0.26, wave=0.12, lean=0.12, flare=0.1,
+                                                           twig=0.004, wood_light=0.5, crown={"clump": 0.14, "shell": 0.8, "from": 1.0, "flat": 0.5}, dead=0.2, pipe=2.3,
+                                                           leaf={"shape": "lance", "habit": "hang", "long": 0.17, "wide": 0.045, "droop": 0.012, "odd": None}),
+        dict(height=5.5, girth=0.35, wide=0.85, bole=0.34, trunks=3, stems_spread=0.05, splay=0.45, sag=0.5, clear=1.1, lift=0.14),
+        dict(height=7.5, girth=0.5, wide=0.72, bole=0.36, trunks=2, stems_spread=0.04, splay=0.35, sag=0.4, clear=1.6, lift=0.16, tilt=0.1),
+        dict(height=3.6, girth=0.2, wide=1.05, bole=0.3, trunks=5, stems_spread=0.1, splay=0.6, sag=0.5, clear=0.6, lift=0.12),
+        dict(height=6.5, girth=0.45, wide=0.8, bole=0.38, trunks=1, sag=0.5, clear=1.4, lift=0.14, tilt=-0.18, skew=-0.2))),
     "palo_verde": ("broadleaf_tree", "W", 4, each(leafy, dict(bark=PALO_VERDE_BARK, leaves=PALO_VERDE, outline="round", clumps=30, count=26000, up=0.2, dense=0.5, gnarl=0.22,
                                                              wave=0.06, lean=0.08, flare=0.1, step=0.012, crown={"clump": 0.08, "shell": 0.7, "from": 0.8, "points": 3000}, dead=0.1, leafy=7.0, wood_light=0.6,
                                                              leaf={"shape": "needle", "habit": "any", "long": 0.16, "wide": 0.012, "spread": 0.02, "odd": None}),
@@ -874,18 +878,18 @@ KINDS = {
         dict(height=11, girth=0.7, wide=0.52, bole=0.2),
         dict(height=14, girth=0.9, wide=0.46, bole=0.24, trunks=2, stems_spread=0.015, splay=0.16),
         dict(height=8.5, girth=0.55, wide=0.6, bole=0.18, tilt=0.08, skew=0.15))),
-    "tropical_dry_tree": ("broadleaf_tree", "W", 4, each(leafy, dict(bark=BURSERA_BARK, leaves=BURSERA, outline="round", clumps=10, cover=2.2, up=0.05, dense=0.8, gnarl=0.16, wave=0.07, pipe=2.35, lean=0.08, flare=0.2,
+    "tropical_dry_tree": ("broadleaf_tree", "W", 4, each(leafy, dict(bark=BURSERA_BARK, leaves=BURSERA, outline="round", clumps=10, cover=2.2, up=0.05, dense=0.8, gnarl=0.16, wave=0.07, pipe=2.6, lean=0.08, flare=0.2,
                                                                     wood_light=0.6, crown={"clump": 0.13, "shell": 0.85, "from": 0.8, "points": 800}, dead=0.1, twig=0.014, kill=2.6,
                                                                     leaf={"long": 0.2, "wide": 0.1, "odd": [(0.03, YELLOW_LEAF, "any")]}),
-        dict(height=9, girth=0.75, wide=0.62, bole=0.22),
-        dict(height=11, girth=0.95, wide=0.55, bole=0.2, trunks=2, stems_spread=0.02, splay=0.25, cover=0.25, leaf={"odd": [(0.3, YELLOW_LEAF, "any")]}),
+        dict(height=9, girth=0.85, wide=0.62, bole=0.22),
+        dict(height=11, girth=1.1, wide=0.55, bole=0.2, trunks=2, stems_spread=0.02, splay=0.25, cover=0.25, leaf={"odd": [(0.3, YELLOW_LEAF, "any")]}),
         dict(height=7, girth=0.6, wide=0.72, bole=0.2, bark=CUACHALALATE_BARK, tilt=0.1, cover=2.6),
-        dict(height=10, girth=0.85, wide=0.6, bole=0.22, cover=0.08, tilt=-0.08, leaf={"odd": [(0.4, YELLOW_LEAF, "any")]}))),
+        dict(height=10, girth=1.0, wide=0.6, bole=0.22, cover=0.08, tilt=-0.08, leaf={"odd": [(0.4, YELLOW_LEAF, "any")]}))),
     # ---- the wet tropics ----
     "rainforest_canopy": ("broadleaf_tree", "T", 3, each(leafy, dict(bark=PALE_TRUNK, leaves=CANOPY, outline="na_flat", clumps=24, cover=7.0, up=0.15, dense=1.9, gnarl=0.14, lean=0.012, wave=0.012, step=0.011, flare=0.0,
                                                                     wood_light=0.55, crown={"clump": 0.06, "shell": 0.85, "flat": 0.5}, dead=0.0, leaf={"odd": [(0.015, (160, 70, 44), "sun")]}),
         dict(height=35, girth=1.1, wide=0.36, bole=0.54, buttress=[2.4, 2.0, 6], lianas=6),
-        dict(height=39, girth=1.3, wide=0.33, bole=0.58, buttress=[3.0, 2.4, 7], lianas=5, skew=0.15),
+        dict(height=37.5, girth=1.3, wide=0.34, bole=0.58, buttress=[3.0, 2.4, 7], lianas=5, skew=0.15),
         dict(height=31, girth=0.9, wide=0.39, bole=0.5, buttress=[1.8, 1.6, 5], lianas=7, tilt=0.03, skew=-0.15))),
     "ceiba": ("broadleaf_tree", "W", 3, each(leafy, dict(bark=CEIBA_BARK, leaves=CEIBA, outline="na_flat", clumps=22, cover=6.0, up=-0.03, dense=1.4, gnarl=0.16, lean=0.01, wave=0.01, step=0.011, flare=0.0, pipe=3.0,
                                                         wood_light=0.6, crown={"clump": 0.085, "shell": 0.88, "flat": 0.38, "points": 2600}, dead=0.05),
@@ -899,31 +903,31 @@ KINDS = {
         dict(height=4.2, girth=0.16, wide=0.9, bole=0.36, trunks=3, stems_spread=0.08, splay=0.3, props=[15, 0.4, 0.6], drops=6),
         dict(height=7.5, girth=0.26, wide=0.7, bole=0.32, tilt=0.12, props=[14, 0.36, 0.5], drops=10))),
     # ---- Hawaii ----
-    "ohia": ("broadleaf_tree", "M", 5, each(leafy, dict(bark=OHIA_BARK, leaves=OHIA, outline="round", clumps=12, cover=4.5, up=0.2, dense=1.4, gnarl=0.3, wave=0.09, lean=0.1, flare=0.25, pipe=2.6,
-                                                       wood_light=0.5, crown={"clump": 0.11, "shell": 0.85, "from": 0.9}, dead=0.25, leaf={"odd": [(0.03, (150, 70, 60), "sun")]}),
+    "ohia": ("broadleaf_tree", "M", 5, each(leafy, dict(bark=OHIA_BARK, leaves=OHIA, outline="round", clumps=9, cover=3.6, up=0.2, dense=1.4, gnarl=0.3, wave=0.1, lean=0.1, flare=0.25, pipe=2.7,
+                                                       wood_light=0.5, crown={"clump": 0.12, "shell": 0.9, "from": 0.9, "points": 1500}, dead=0.3, leaf={"odd": [(0.03, (150, 70, 60), "sun")]}),
         dict(height=2.0, girth=0.1, wide=0.6, bole=0.12, trunks=4, stems_spread=0.08, splay=0.4, cover=6.0, clumps=16, tufts=[18, 0.085, (212, 30, 34)], leaves=OHIA_GREY, leaf={"long": 0.055}),
         dict(height=5.0, girth=0.25, wide=0.42, bole=0.3, trunks=2, stems_spread=0.03, splay=0.2, tufts=[26, 0.09, (212, 30, 34)], tilt=0.1),
         dict(height=9.0, girth=0.45, wide=0.36, bole=0.34, tufts=[34, 0.11, (206, 28, 32)], leaves=OHIA_GREY),
-        dict(height=15.0, girth=0.8, wide=0.27, bole=0.42, tufts=[40, 0.15, (212, 30, 34)], outline="na_egg", clumps=11, skew=0.2),
+        dict(height=14.5, girth=0.8, wide=0.27, bole=0.42, tufts=[40, 0.15, (212, 30, 34)], outline="tall", clumps=10, skew=0.25),
         dict(height=12.0, girth=0.6, wide=0.34, bole=0.36, tufts=[30, 0.13, (222, 60, 34)], tilt=-0.08, skew=-0.15))),
     # ---- palms ----
     "cabbage_palm": ("broadleaf_palm", "T", 4, each(_palm, dict(girth=0.4, taper=0.9, bark=SABAL_TRUNK, rings=0.08, lean_by=0.03, wave=0.02,
-                                                               crown={"kind": "fan", "fronds": 34, "long": 2.7, "spread": 2.75, "fall": 0.95, "droop": 0.8, "colours": SABAL, "skirt": [8, FROND_DEAD], "heart": 4}),
+                                                               crown={"kind": "fan", "fronds": 34, "long": 2.7, "spread": 2.75, "fall": 0.95, "droop": 0.8, "colours": SABAL, "skirt": [8, FROND_DEAD], "heart": 6}),
         dict(trunk=12, boots=0.3),
-        dict(trunk=16, boots=0.0, girth=0.36),
+        dict(trunk=15, boots=0.0, girth=0.36),
         dict(trunk=8, boots=1.0, girth=0.42),
         dict(trunk=14, boots=0.12, lean=0.08, rise=1.0))),
     "coconut_palm": ("broadleaf_palm", "T", 4, each(_palm, dict(girth=0.34, taper=0.72, swell=0.9, bark=COCONUT_TRUNK, rings=0.22, lean_by=0.03, rise=1.1, rise_power=0.8, nuts=[9, 0.26, [(70, 84, 30), (128, 140, 48), (176, 170, 70)]],
                                                                crown={"kind": "feather", "fronds": 28, "long": 5.6, "spread": 2.6, "fall": 0.85, "droop": 1.25, "colours": COCONUT, "pairs": 46, "leaflet": 1.05, "hang": 0.75, "wide": 0.07,
                                                                       "skirt": [2, FROND_DEAD], "rib": (160, 166, 84)}),
-        dict(trunk=18, lean=0.36),
-        dict(trunk=22, lean=-0.26, girth=0.36),
-        dict(trunk=14, lean=0.5, rise=1.25),
-        dict(trunk=20, lean=-0.42, rise=1.0, rise_power=1.6))),
+        dict(trunk=16, lean=0.36),
+        dict(trunk=19.5, lean=-0.26, girth=0.36),
+        dict(trunk=12.5, lean=0.5, rise=1.25),
+        dict(trunk=18, lean=-0.42, rise=1.0, rise_power=1.6))),
     "royal_palm": ("broadleaf_palm", "T", 3, each(_palm, dict(girth=0.56, taper=0.82, swell=0.25, bark=ROYAL_TRUNK, rings=0.5, lean_by=0.012, hang=[2, 1.0, (206, 196, 150)],
                                                              crown={"kind": "feather", "fronds": 18, "long": 4.8, "spread": 2.3, "fall": 1.0, "droop": 1.1, "colours": ROYAL, "pairs": 54, "leaflet": 0.9, "hang": 0.5, "wide": 0.06,
                                                                     "ruffle": 0.5, "rib": (120, 150, 80)}),
-        dict(trunk=21, bulge=[0.16, 0.5], shaft=[1.9, 0.5, ROYAL_SHAFT]),
-        dict(trunk=25, bulge=[0.1, 0.35], shaft=[2.1, 0.52, ROYAL_SHAFT], girth=0.6),
-        dict(trunk=17, bulge=[0.2, 0.55], shaft=[1.7, 0.46, ROYAL_SHAFT], girth=0.5))),
+        dict(trunk=19, bulge=[0.16, 0.5], shaft=[1.9, 0.5, ROYAL_SHAFT]),
+        dict(trunk=22, bulge=[0.1, 0.35], shaft=[2.1, 0.52, ROYAL_SHAFT], girth=0.6),
+        dict(trunk=15.5, bulge=[0.2, 0.55], shaft=[1.7, 0.46, ROYAL_SHAFT], girth=0.5))),
 }
