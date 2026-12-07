@@ -385,7 +385,7 @@ static func _along(frame: RigModel, run: PackedStringArray, share: float) -> Vec
 
 
 # What a length of tube is called while a blow is worked out: its two welded ends. Each bend carries the
-# name of the length it is in (in place of where it went in, which a frame being tried has no use for).
+# name of the length it is in (in place of where that spot of the tube was built, which a frame being tried has no use for).
 static func _pair_name(a: String, b: String) -> String:
 	return a + "~" + b if a < b else b + "~" + a
 
