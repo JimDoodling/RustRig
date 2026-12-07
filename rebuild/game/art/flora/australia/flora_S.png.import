@@ -2,8 +2,8 @@
 
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
-uid="uid://bf686s74sna5o"
-path.s3tc="res://.godot/imported/flora_W.png-0e20a78a8f0cfedebc4091dde7367ce2.s3tc.ctexarray"
+uid="uid://1m8cyjnyjswr"
+path.s3tc="res://.godot/imported/flora_S.png-0da8d3d7a5c6792c615208bbcf56cbfa.s3tc.ctexarray"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://art/flora/flora_W.png"
-dest_files=["res://.godot/imported/flora_W.png-0e20a78a8f0cfedebc4091dde7367ce2.s3tc.ctexarray"]
+source_file="res://art/flora/australia/flora_S.png"
+dest_files=["res://.godot/imported/flora_S.png-0da8d3d7a5c6792c615208bbcf56cbfa.s3tc.ctexarray"]
 
 [params]
 
@@ -25,5 +25,5 @@ compress/hdr_compression=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
-slices/horizontal=8
-slices/vertical=13
+slices/horizontal=16
+slices/vertical=5

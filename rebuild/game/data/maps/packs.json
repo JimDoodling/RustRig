@@ -1,0 +1,4 @@
+{
+	"about": "The continent packs the game has, in the order the map screen offers them. Each is a folder here holding its map.json (the maps, built by rebuild/mapmaker), names.json, country.json (what grows where) and sprites.json (its plant pictures, painted by rebuild/artmaker into art/flora/<pack>).",
+	"packs": ["australia", "north_america"]
+}

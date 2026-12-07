@@ -3,7 +3,7 @@
 	"about": "The plant and terrain pictures the scatter draws, made by rebuild/artmaker/make_flora_art.py; do not edit by hand. A sheet is a grid of equal cells read left to right, top to bottom; a picture's `layer` is its place in that order. sway is how far the top of the kind leans in a breeze, as a share of its height. forms is how many forms the kind's pictures take turns at (0: every picture is its own): pictures that many apart show the same form, and the scatter keeps them from standing together. per_m is the picture's pixels to a metre of the real plant; x and ground are the column of the plant's middle and the row of the ground it stands on, within its cell. foot is the columns between which it meets the ground: the game sets it on the lowest ground under all of that, and a kind that `lies` (rock, log, mound) is leant to the slope between them, so nothing hangs in the air at one end. Every plant keeps a sheet's `margin` of clear pixels from the edge of its cell (a sixteenth of the cell, less two), so it stays clear of the edge however small it is drawn.",
 	"sheets": {
 		"T": {
-			"file": "res://art/flora/flora_T.png",
+			"file": "res://art/flora/australia/flora_T.png",
 			"cell": [
 				512,
 				1024
@@ -14,7 +14,7 @@
 			"margin": 30
 		},
 		"W": {
-			"file": "res://art/flora/flora_W.png",
+			"file": "res://art/flora/australia/flora_W.png",
 			"cell": [
 				1024,
 				1024
@@ -25,7 +25,7 @@
 			"margin": 62
 		},
 		"M": {
-			"file": "res://art/flora/flora_M.png",
+			"file": "res://art/flora/australia/flora_M.png",
 			"cell": [
 				512,
 				512
@@ -36,7 +36,7 @@
 			"margin": 30
 		},
 		"S": {
-			"file": "res://art/flora/flora_S.png",
+			"file": "res://art/flora/australia/flora_S.png",
 			"cell": [
 				256,
 				256
