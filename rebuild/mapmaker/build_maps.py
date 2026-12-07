@@ -42,8 +42,17 @@ WIDEST = 16384       # the picture is one image, and this is the widest a graphi
 COVERS = {"cover": ("tree", "shrub", "grass"), "cover2": ("crop", "wetland", "bare"), "cover3": ("snow", "moss", "built")}
 
 
-def pictures(out: str, pack, grid: Grid, metres, cover, surface, regions, biomes) -> np.ndarray:
+def pictures(out: str, work: str, pack, grid: Grid, metres, cover, surface, regions, biomes) -> np.ndarray:
     """Writes the picture, and returns the land map."""
+    if hasattr(pack, "SATELLITE_TILES"):  # the real colour of the ground, where the pack has pictures of it
+        import satellite
+        colour, reef = satellite.ground(satellite.load(grid, work, pack.SATELLITE_TILES), cover, surface, pack.SAND_TINT)
+        # the sea's depth colour comes from the coarse height tiles the other packs use: they are whole, where
+        # the fine ones may have blank sheets of sea (Hawaii's have one, off the south-west corner)
+        sea_floor = heights.load(grid, work, False) if hasattr(pack, "HEIGHT_ZOOM") else metres
+        Image.fromarray(satellite.render(grid, metres, sea_floor, surface, colour, reef)).save(os.path.join(out, "picture.jpg"), quality=88, subsampling=0)
+        del sea_floor
+        return satellite.land(surface, colour, LAND_SHRINK)
     colours = picture.Colours(pack, regions, biomes, LAND_SHRINK)
     Image.fromarray(picture.render(grid, metres, cover, surface, colours)).save(os.path.join(out, "picture.jpg"), quality=88, subsampling=0)
     return picture.land(cover, surface, colours)
@@ -64,20 +73,29 @@ def main():
         raise SystemExit(f"the {pack.NAME} map is {pack.WIDTH} pixels wide; the widest picture is {WIDEST}")
     grid = Grid(pack.WEST, pack.EAST, pack.NORTH, pack.SOUTH, pack.WIDTH)
     land_grid = grid.coarser(LAND_SHRINK)
-    metres = heights.load(grid, args.work, pack.MEND_HEIGHTS)
-    cover = landcover.load(grid, args.work)
+    metres = heights.load(grid, args.work, pack.MEND_HEIGHTS, getattr(pack, "HEIGHT_ZOOM", heights.ZOOM))
+    cover = landcover.load(grid, args.work, getattr(pack, "COVER_READ", landcover.READ),
+                           os.path.join(args.work, pack.COVER_TILES) if hasattr(pack, "COVER_TILES") else None)
     slope = surfaces.slope_of(metres, grid)
     soil = surfaces.soil_on_slopes(slope, cover, pack.SOIL_ON_SLOPES) if hasattr(pack, "SOIL_ON_SLOPES") else None
-    surface = surfaces.classify(slope, cover, *importlib.import_module(pack.SAND).find(grid, args.work, cover, slope, pack), soil)
+    fine = {}  # the rules of a pack whose map is fine enough to show a beach, a lava flow and a pond
+    if hasattr(pack, "ROCK"):
+        fine["rock"] = surfaces.seen_rock(slope, cover, pack.ROCK)
+    if hasattr(pack, "LAKES"):
+        tall, across = grid.pixel_metres()
+        fine["lakes"] = (metres, {**pack.LAKES, "pixel_hectares": float(tall * across.mean()) / 10000.0})
+    surface = surfaces.classify(slope, cover, *importlib.import_module(pack.SAND).find(grid, args.work, cover, slope, pack), soil,
+                                sand_as_found=getattr(pack, "SAND_AS_FOUND", False), **fine)
     sea = country.is_sea(surface, LAND_SHRINK)
     regions, region_names, biomes = country.ecoregions(land_grid, ~sea, args.work, pack.REALMS, pack.ECOREGIONS_LEFT_OUT)
-    land = pictures(args.out, pack, grid, metres, cover, surface, regions, biomes)  # uses the sea floor, so before the sea is levelled
+    land = pictures(args.out, args.work, pack, grid, metres, cover, surface, regions, biomes)  # uses the sea floor, so before the sea is levelled
 
     metres = np.where(surface == surfaces.SEA, 0.0, metres)  # the sea is level, and is not somewhere to drive
     ns, ew = land_grid.pixel_metres()
-    creeks = country.creek_lines(country.shrink(metres, LAND_SHRINK), sea, ns * ew / 1e6)
+    creeks = country.creek_lines(country.shrink(metres, LAND_SHRINK), sea, ns * ew / 1e6, *getattr(pack, "CREEK_KM2", ()))
     creeks = np.where(sea, 0, np.maximum(creeks, country.mapped_rivers(land_grid, args.work, pack.RIVER_FILES))).astype(np.uint8)
-    shore = country.coast(sea, ns / 1000.0)
+    coast_km = getattr(pack, "COAST_KM", country.COAST_KM)
+    shore = country.coast(sea, ns / 1000.0, coast_km)
     coded = heights.encode(metres)
     sheets.write(os.path.join(args.out, "heights"), coded, MAP_SHEET, "png")
     sheets.write(os.path.join(args.out, "surfaces"), surface, MAP_SHEET, "png")
@@ -110,7 +128,7 @@ def main():
                      "grass; cover2: under crops, swamp or mangrove, and bare; cover3: under snow and ice the year "
                      "round, moss and lichen, and buildings. 255 is all of it.",
             "folder": "country", "as": "png", **{folder: folder for folder in COVERS}, "covers_as": "jpg", "sheet": LAND_SHEET,
-            "coast_km": country.COAST_KM, "ecoregions": region_names,
+            "coast_km": coast_km, "ecoregions": region_names,
         },
         "credits": pack.CREDITS,
         "places": [places.listed(row) for row in places.rows(grid, args.work, pack.COUNTRIES)],

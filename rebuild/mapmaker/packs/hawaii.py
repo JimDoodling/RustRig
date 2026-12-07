@@ -26,6 +26,8 @@ LAKE_FILES = ()
 # sea cliffs and the valley walls, whatever grows on them). Both numbers are judgements. Old bare red soil
 # (Kaho'olawe, west Moloka'i) is bare too and so comes out as rock, which it is not.
 ROCK = {"bare": 0.5, "slope": 0.9}
+LAKES = {"hectares": 2.0, "level_m": 3.0}  # WorldCover takes patches of black lava for water (round Kona airport,
+# on the 2018 flows in Puna): water that is not the sea is a lake only if it is a level body this big (see surfaces.py)
 SAND = "shore"  # the module that says where the sand is: found from the satellite pictures (see the module)
 SAND_AS_FOUND = True  # a strip of sand one pixel wide is a real beach, not noise to be smoothed away
 DARK_BEACHES = [  # name, longitude, latitude, metres along the shore: beaches of black, grey, red or green sand,

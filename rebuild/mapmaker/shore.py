@@ -16,6 +16,8 @@ cover beside it. Worked out at the full 10 m and then laid on the map grid.
            waterline through sand, so they do not count. Bare pale ground that does touch the sea is taken for
            beach wrongly: the fill and concrete of harbour shores (Pearl Harbor), and ground cleared for building
   dunes    sand reached the same way further inland than that, where it is one body of DUNE_HECTARES or more
+           and has the relief of dunes (DUNE_SLOPE, from the height map): flat pale ground behind a beach is
+           coral fill, cleared building ground or a dry lake bed more often than sand
 
 Black, grey, red and green sand is no brighter than the lava beside it, so colour cannot find it: the pack
 lists such beaches by hand (its DARK_BEACHES: name, longitude, latitude, metres along the shore; from general
@@ -52,6 +54,8 @@ GAP_M = 40.0              # sand this near other sand is the same body of sand
 BEACH_HECTARES = 0.15     # less sand than this in one body is not a beach: a boat ramp, a pier, a patch of bare fill
 BEACH_REACH_M = 120.0     # how far up from the water a beach runs; the widest in Hawaii are about 100 m
 DUNE_HECTARES = 2.0       # sand further up than that is dunes, if it is a body this big
+DUNE_SLOPE = 0.02         # and, on the map, one whose middle pixel slopes at least this much (rise over run across 80 m):
+                          # Hawaii's dune fields measure 0.04 to 0.15, its flat pale fill and lake beds under 0.015
 DARK_BEACH_M = 60.0       # at a listed dark beach: bare ground this near the sea,
 DARK_BEACH_SLACK_M = 150.0  # within half the beach's length and this of the place given,
 DARK_BEACH_NDVI = 0.3     # with no more plant cover than this;
@@ -170,4 +174,13 @@ def find(grid: Grid, work: str, cover: Cover, slope: np.ndarray, pack) -> tuple[
                 np.add.at(counted, (map_row[top + down], map_column[left + across]), 1)
     in_row, in_column = np.bincount(map_row[map_row >= 0], minlength=grid.height), np.bincount(map_column[map_column >= 0], minlength=grid.width)
     sand, dunes = on_the_map(beach_in, dunes_in, in_row, in_column, wet)
+    # dunes have relief. Pale bare ground that is flat is something else: coral fill and ground cleared for
+    # building (the 'Ewa plain), a dry lake bed (Ni'ihau), a graded sand flat
+    bodies, count = ndimage.label(dunes, np.ones((3, 3), bool))
+    if count:
+        among = np.nonzero(dunes)
+        flat = np.concatenate([[False], ndimage.median(slope[among], bodies[among], np.arange(1, count + 1)) < DUNE_SLOPE])[bodies]
+        beach_in[flat] -= dunes_in[flat]
+        dunes_in[flat] = 0
+        sand, dunes = on_the_map(beach_in, dunes_in, in_row, in_column, wet)
     return sand, np.zeros(grid.shape, bool), dunes
