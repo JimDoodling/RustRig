@@ -947,6 +947,8 @@ def joshua_tree(rng: np.random.Generator, spec: dict) -> Plant:
         points, s = _course(rng, start, heading, [(0.0, pitch), (long, min(pitch + bend, 1.75))], step=max(thick * 0.35, 0.03), wander=0.03 if left < forks else 0.012)
         ends = thick * (0.8 if left else 0.9)
         radii = thick + (ends - thick) * s / s[-1]
+        if left == forks and forks:   # the trunk spreads where it meets the ground
+            radii = radii * (1.0 + 0.3 * (1.0 - _ramp(s, 0.0, 0.7)) ** 2)
         stem = stems.add(points, s, radii, spec["bark"], ribs=0)
         limbs.append((stem, left))
         end, way = points[-1], stem["way"][-1]
@@ -982,9 +984,10 @@ def joshua_tree(rng: np.random.Generator, spec: dict) -> Plant:
         else:   # a young one is green daggers for most of its length
             _head(plant, rng, end, way, 620, 0.36, 0.032, spec["leaf"], spread=1.75, deep=stem["s"][-1] * 0.66, dead=THATCH, dry=0.03)
         if shape.get("bloom") and rng.uniform() < shape["bloom"]:   # a tight cream cluster sitting in the head
-            for k in range(60):
-                spot = end[:2] + way[:2] * rng.uniform(0.1, 0.42) + rng.normal(0.0, 0.06, 2)
-                plant.disc(float(end[2]) + 0.2 + 1e-4 * k, spot, 0.03, np.array((236, 232, 200)) * rng.uniform(0.82, 1.04), sides=7, squash=1.3)
+            for k in range(150):
+                t = rng.uniform(0.0, 1.0)
+                spot = end[:2] + way[:2] * (0.08 + 0.4 * t) + rng.normal(0.0, 0.085 * np.sin(np.pi * (0.15 + 0.8 * t)), 2)
+                plant.disc(float(end[2]) + 0.2 + 1e-4 * k, spot, 0.019, np.array((232, 230, 196)) * rng.uniform(0.74, 1.05), sides=7, squash=1.4)
     return plant
 
 
@@ -1159,7 +1162,7 @@ def agave(rng: np.random.Generator, spec: dict) -> Plant:
 
 # ---- boojum ----
 
-BOOJUM_BARK = {"colours": [(96, 96, 78), (170, 168, 140), (226, 222, 196)], "vary": 0.035}
+BOOJUM_BARK = {"colours": [(96, 96, 78), (170, 168, 140), (226, 222, 196)], "vary": 0.012}
 BOOJUM_TWIG = [(70, 62, 50), (126, 114, 92), (178, 166, 138)]
 BOOJUMS = [
     {"high": 11.0, "top": "straight", "leafy": 1},
