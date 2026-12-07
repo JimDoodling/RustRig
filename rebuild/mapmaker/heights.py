@@ -119,11 +119,19 @@ def load(grid: Grid, work: str, mend: bool, zoom: int = ZOOM) -> np.ndarray:
 
 def encode(metres: np.ndarray) -> np.ndarray:
     """Terrain-RGB: height = (R * 65536 + G * 256 + B) * 0.1 - 10000 metres."""
-    code = np.rint((metres.astype(np.float64) + 10000.0) / 0.1).astype(np.uint32)
-    return np.dstack([(code >> 16) & 255, (code >> 8) & 255, code & 255]).astype(np.uint8)
+    out = np.empty(metres.shape + (3,), np.uint8)
+    for start in range(0, metres.shape[0], 512):  # in bands, to keep memory down
+        band = slice(start, start + 512)
+        code = np.rint((metres[band].astype(np.float64) + 10000.0) / 0.1).astype(np.uint32)
+        out[band] = np.dstack([(code >> 16) & 255, (code >> 8) & 255, code & 255])
+    return out
 
 
 def decode(coded: np.ndarray) -> np.ndarray:
     """The heights a Terrain-RGB picture holds, in metres."""
-    steps = (coded[..., 0].astype(np.uint32) << 16) | (coded[..., 1].astype(np.uint32) << 8) | coded[..., 2]
-    return steps * 0.1 - 10000.0
+    out = np.empty(coded.shape[:2], np.float64)
+    for start in range(0, coded.shape[0], 512):
+        band = coded[start:start + 512]
+        steps = (band[..., 0].astype(np.uint32) << 16) | (band[..., 1].astype(np.uint32) << 8) | band[..., 2]
+        out[start:start + 512] = steps * 0.1 - 10000.0
+    return out

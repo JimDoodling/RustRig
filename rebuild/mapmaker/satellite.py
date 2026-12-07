@@ -44,7 +44,7 @@ from landcover import Cover
 RED, GREEN, BLUE, INFRARED, READINGS = range(5)
 FULL = 10000.0  # the composite's number for a surface that sends back all the light that falls on it
 BAND = 128      # map rows of the composite laid on the grid at a time, to keep memory down
-ROWS = 1024     # map rows coloured at a time,
+ROWS = 512      # map rows coloured at a time,
 HOLE = 12       # map pixels: a gap in the composite's sea no further than this from seen sea is filled from it
 ROUND = 48      # and how many more are read either side of them, for what looks at a pixel's surroundings
 
@@ -62,11 +62,10 @@ SAND_DARK, SAND_PALE = 60.0, 130.0  # shown brightness (0..255) below which sand
 RELIEF = 0.55           # how strongly the heights shade the map: 0 none, 1 as a matt surface in that light would be
 
 
-def load(grid: Grid, work: str, folder: str) -> np.ndarray:
-    """(rows, columns, 5) of whole numbers: the mean red, green, blue and near infrared of the composite's
-    readings in each map pixel, and how many readings there were (0: none, and the colours are 0 too). Worked
-    out once and kept in the work folder, and handed back as a file read from disk as it is needed, so it
-    costs next to no memory."""
+def load(grid: Grid, work: str, folder: str) -> str:
+    """The file that holds (rows, columns, 5) of whole numbers: the mean red, green, blue and near infrared of
+    the composite's readings in each map pixel, and how many readings there were (0: none, and the colours are
+    0 too). Worked out once and kept in the work folder; read some rows of it with `rows_of`."""
     kept = os.path.join(work, "satellite", f"{grid.west}_{grid.east}_{grid.north}_{grid.south}_{grid.width}.npy")
     if not os.path.exists(kept):
         os.makedirs(os.path.dirname(kept), exist_ok=True)
@@ -91,7 +90,12 @@ def load(grid: Grid, work: str, folder: str) -> np.ndarray:
         out.flush()
         del out
         os.replace(kept + ".part", kept)
-    return np.load(kept, mmap_mode="r")
+    return kept
+
+
+def rows_of(kept: str, rows: slice) -> np.ndarray:
+    """Some rows of the file `load` keeps, as numbers with a fraction (the file is let go of again at once)."""
+    return np.load(kept, mmap_mode="r")[rows].astype(np.float32)
 
 
 def _rows(height: int):
@@ -105,15 +109,15 @@ def _shown(reflectance: np.ndarray) -> np.ndarray:
     return np.clip(grey + (shown - grey) * COLOURFUL, 0.0, 255.0)
 
 
-def ground(means: np.ndarray, cover: Cover, surface: np.ndarray, sand_tint: tuple) -> tuple[np.ndarray, np.ndarray]:
+def ground(kept: str, cover: Cover, surface: np.ndarray, sand_tint: tuple) -> tuple[np.ndarray, np.ndarray]:
     """The colour drawn for every map pixel with no light or shade added (rows, columns, 3; 0..255), and how
-    much of it the sea keeps (rows, columns; 0..255: nothing but over reef and sand shallows)."""
+    much of it the sea keeps; `kept` is the file `load` gives (rows, columns; 0..255: nothing but over reef and sand shallows)."""
     high, wide = surface.shape
     colour, reef = np.empty((high, wide, 3), np.uint8), np.empty((high, wide), np.uint8)
     for rows in _rows(high):
         wider = slice(max(rows.start - ROUND, 0), min(rows.stop + ROUND, high))
         inner = slice(rows.start - wider.start, rows.stop - wider.start)
-        block = np.asarray(means[wider]).astype(np.float32)
+        block = rows_of(kept, wider)
         seen = block[..., READINGS] > 0
         light = block[..., :INFRARED + 1] / FULL
         dry = surface[wider] != surfaces.SEA

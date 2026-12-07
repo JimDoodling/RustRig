@@ -15,12 +15,28 @@ SALT_LAKE_BARE = 0.8     # a salt lake is bare,
 SALT_LAKE_SLOPE = 0.004  # dead flat, and not sand: crust over mud
 ROCK_SLOPE = 0.03        # real slope (rise over run across ~1 km) of range country
 ICE_SHARE = 0.5          # under snow and ice the year round
+BAND = 1024              # rows worked on at a time
+
+
+def _in_bands(shape: tuple, of_rows) -> np.ndarray:
+    """A yes-or-no map worked out BAND rows at a time (`of_rows` gives it for a slice of rows), to keep memory down."""
+    out = np.empty(shape, bool)
+    for start in range(0, shape[0], BAND):
+        rows = slice(start, min(start + BAND, shape[0]))
+        out[rows] = of_rows(rows)
+    return out
 
 
 def slope_of(metres: np.ndarray, grid: Grid) -> np.ndarray:
     ns, ew = grid.pixel_metres()
-    down, across = np.gradient(metres)
-    return np.hypot(down / ns, across / ew[:, None]).astype(np.float32)
+    out = np.empty(metres.shape, np.float32)
+    for start in range(0, metres.shape[0], BAND):  # in bands, to keep memory down
+        stop = min(start + BAND, metres.shape[0])
+        wider = slice(max(start - 1, 0), min(stop + 1, metres.shape[0]))  # the slope of each row needs the rows either side of it
+        inner = slice(start - wider.start, stop - wider.start)
+        down, across = np.gradient(metres[wider])
+        out[start:stop] = np.hypot(down[inner] / ns, across[inner] / ew[start:stop, None])
+    return out
 
 
 def soil_on_slopes(slope: np.ndarray, cover: Cover, rule: dict) -> np.ndarray:
@@ -36,7 +52,7 @@ def seen_rock(slope: np.ndarray, cover: Cover, rule: dict) -> np.ndarray:
     """Where the ground is rock, by the rule of a pack whose map is fine enough to show single lava flows and
     cliffs (its ROCK): at least `bare` of the pixel bare, or steeper than `slope`. On such a map this takes
     the place of ROCK_SLOPE, which is a slope across a kilometre."""
-    return (cover["bare"] >= rule["bare"]) | (slope >= rule["slope"])
+    return _in_bands(slope.shape, lambda rows: (cover.share("bare", rows) >= rule["bare"]) | (slope[rows] >= rule["slope"]))
 
 
 def real_lakes(wet: np.ndarray, sea: np.ndarray, metres: np.ndarray, rule: dict) -> np.ndarray:
@@ -60,13 +76,15 @@ def classify(slope: np.ndarray, cover: Cover, sand: np.ndarray, no_sand: np.ndar
     is just what was found (it was found at a finer scale than the map: a strip of it one pixel wide is a
     beach and not noise, and it is land even where WorldCover's own waterline, drawn up the beach, puts most
     of the pixel in the water); `lakes` is (the heights, a pack's rule) to tell lakes from lava by."""
-    wet = (cover["mapped"] < 0.5) | (cover["water"] >= WATER_SHARE)
+    wet = _in_bands(slope.shape, lambda rows: (cover.share("mapped", rows) < 0.5) | (cover.share("water", rows) >= WATER_SHARE))
     if sand_as_found:
         wet &= ~sand
     # the sea is the water joined to the edge of the map; any other water is a lake or a river
-    regions, _ = ndimage.label(wet)
-    edge = np.unique(np.concatenate([regions[0], regions[-1], regions[:, 0], regions[:, -1]]))
-    sea = np.isin(regions, edge[edge > 0])
+    regions, count = ndimage.label(wet)
+    at_edge = np.zeros(count + 1, bool)
+    at_edge[np.concatenate([regions[0], regions[-1], regions[:, 0], regions[:, -1]])] = True
+    at_edge[0] = False
+    sea = at_edge[regions]
     del regions
     if lakes is not None:
         wet = sea | real_lakes(wet, sea, *lakes)
@@ -80,16 +98,20 @@ def classify(slope: np.ndarray, cover: Cover, sand: np.ndarray, no_sand: np.ndar
     if soil is not None:
         rock &= ~soil
     first[rock] = ROCK
-    salt_lake = (cover["bare"] >= SALT_LAKE_BARE) & (slope < SALT_LAKE_SLOPE) & no_sand
-    first[salt_lake | (cover["wetland"] >= WETLAND_SHARE)] = MUD
-    first[cover["snow"] >= ICE_SHARE] = ICE
+    first[_in_bands(slope.shape, lambda rows: ((cover.share("bare", rows) >= SALT_LAKE_BARE) & (slope[rows] < SALT_LAKE_SLOPE) & no_sand[rows])
+                    | (cover.share("wetland", rows) >= WETLAND_SHARE))] = MUD
+    first[_in_bands(slope.shape, lambda rows: cover.share("snow", rows) >= ICE_SHARE)] = ICE
     # a lone odd pixel is noise at this scale: each land pixel takes the commonest surface of the 3 x 3 around it
     out = np.empty_like(first)
-    most = np.full(slope.shape, -1.0, np.float32)
-    for kind in (MUD, DIRT, ROCK, ICE) if sand_as_found else (MUD, SAND, DIRT, ROCK, ICE):
-        votes = ndimage.uniform_filter((first == kind).astype(np.float32), 3)
-        out[votes > most] = kind
-        np.maximum(most, votes, out=most)
+    for start in range(0, slope.shape[0], BAND):  # in bands, each with the row above and the row below it
+        stop = min(start + BAND, slope.shape[0])
+        wider = slice(max(start - 1, 0), min(stop + 1, slope.shape[0]))
+        inner = slice(start - wider.start, stop - wider.start)
+        most = np.full((stop - start, slope.shape[1]), -1.0, np.float32)
+        for kind in (MUD, DIRT, ROCK, ICE) if sand_as_found else (MUD, SAND, DIRT, ROCK, ICE):
+            votes = ndimage.uniform_filter((first[wider] == kind).astype(np.float32), 3)[inner]
+            out[start:stop][votes > most] = kind
+            np.maximum(most, votes, out=most)
     if sand_as_found:
         out[sand] = SAND
     out[wet] = WATER

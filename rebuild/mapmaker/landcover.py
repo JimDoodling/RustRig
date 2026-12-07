@@ -79,6 +79,8 @@ def load(grid: Grid, work: str, read: int = READ, on_disk: str | None = None) ->
     that do not exist (open sea)."""
     folder = os.path.join(work, "worldcover")
     os.makedirs(folder, exist_ok=True)
+    if on_disk:  # whole tiles are read once, a band at a time: the reader need keep little of what it has read (MB;
+        os.environ.setdefault("GDAL_CACHEMAX", "128")  # it would keep a twentieth of the machine's memory)
     floor = lambda degrees: int(degrees // TILE_DEGREES) * TILE_DEGREES
     corners = [(lat, lon) for lat in range(floor(grid.south), int(np.ceil(grid.north)), TILE_DEGREES)
                for lon in range(floor(grid.west), int(np.ceil(grid.east)), TILE_DEGREES)]

@@ -176,10 +176,13 @@ def find(grid: Grid, work: str, cover: Cover, slope: np.ndarray, pack) -> tuple[
     sand, dunes = on_the_map(beach_in, dunes_in, in_row, in_column, wet)
     # dunes have relief. Pale bare ground that is flat is something else: coral fill and ground cleared for
     # building (the 'Ewa plain), a dry lake bed (Ni'ihau), a graded sand flat
-    bodies, count = ndimage.label(dunes, np.ones((3, 3), bool))
-    if count:
-        among = np.nonzero(dunes)
-        flat = np.concatenate([[False], ndimage.median(slope[among], bodies[among], np.arange(1, count + 1)) < DUNE_SLOPE])[bodies]
+    if dunes.any():
+        down, across = np.nonzero(dunes)
+        box = (slice(down.min(), down.max() + 1), slice(across.min(), across.max() + 1))  # labelling the whole map would take much memory
+        bodies, count = ndimage.label(dunes[box], np.ones((3, 3), bool))
+        among = np.nonzero(bodies)
+        flat = np.zeros(grid.shape, bool)
+        flat[box] = np.concatenate([[False], ndimage.median(slope[box][among], bodies[among], np.arange(1, count + 1)) < DUNE_SLOPE])[bodies]
         beach_in[flat] -= dunes_in[flat]
         dunes_in[flat] = 0
         sand, dunes = on_the_map(beach_in, dunes_in, in_row, in_column, wet)

@@ -86,6 +86,7 @@ def main():
         fine["lakes"] = (metres, {**pack.LAKES, "pixel_hectares": float(tall * across.mean()) / 10000.0})
     surface = surfaces.classify(slope, cover, *importlib.import_module(pack.SAND).find(grid, args.work, cover, slope, pack), soil,
                                 sand_as_found=getattr(pack, "SAND_AS_FOUND", False), **fine)
+    del slope, soil, fine
     sea = country.is_sea(surface, LAND_SHRINK)
     regions, region_names, biomes = country.ecoregions(land_grid, ~sea, args.work, pack.REALMS, pack.ECOREGIONS_LEFT_OUT)
     land = pictures(args.out, args.work, pack, grid, metres, cover, surface, regions, biomes)  # uses the sea floor, so before the sea is levelled
@@ -102,8 +103,12 @@ def main():
     sheets.write(os.path.join(args.out, "land"), land, LAND_SHEET, "jpg")
     sheets.write(os.path.join(args.out, "country"), np.dstack([regions, creeks, shore]), LAND_SHEET, "png")
     for folder, kinds in COVERS.items():
-        shares = np.dstack([country.shrink(cover[kind], LAND_SHRINK) for kind in kinds])
+        whole = grid.height // LAND_SHRINK * LAND_SHRINK
+        bands = [slice(start, min(start + 1024, whole)) for start in range(0, whole, 1024)]  # to keep memory down
+        shares = np.dstack([np.concatenate([country.shrink(cover.share(kind, rows), LAND_SHRINK) for rows in bands]) for kind in kinds])
         sheets.write(os.path.join(args.out, folder), np.clip(np.rint(shares * 255.0), 0, 255).astype(np.uint8), LAND_SHEET, "jpg")
+
+    del cover
 
     info = {
         "format": 2,
