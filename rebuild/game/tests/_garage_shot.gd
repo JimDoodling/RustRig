@@ -40,7 +40,7 @@ func _process(_delta: float) -> bool:
 			if _args.has("wear"):
 				part["wear"] = float(_args["wear"])
 		if _args.has("load"):  # bolt-on parts about the rig
-			for put: Array in [["roof_rack", 0.42, 1.7], ["light_bar", 0.95, 1.93], ["spotlight", 1.08, 1.57], ["winch", 2.33, 0.47], ["spare_wheel", -2.05, 1.03], ["jerry_can", -2.42, 0.52],
+			for put: Array in [["roof_rack", 0.42, 1.7], ["light_bar", 0.95, 1.9], ["spotlight", 1.08, 1.57], ["winch", 2.28, 0.47], ["spare_wheel", -2.05, 1.03], ["jerry_can", -2.42, 0.52],
 					["rear_bar", -2.3, 0.2], ["aerial", -0.02, 2.05], ["toolbox", -1.0, 1.15], ["mud_flap", -2.3, -0.1]]:
 				built["parts"].append({ "part": put[0], "at": [put[1], put[2]] })
 			built["transfer_case"] = "tcase_40"

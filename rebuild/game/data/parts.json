@@ -726,8 +726,8 @@
 		"winch": {
 			"name": "Electric winch with its rope", "group": "Recovery and tools",
 			"paints": false,
-			"mass": 45, "size": [0.56, 0.28],
-			"sprite": { "file": "winch.png", "px_per_m": 457, "pivot": [128, 64] }
+			"mass": 45, "size": [0.38, 0.29],
+			"sprite": { "file": "winch.png", "px_per_m": 400, "pivot": [76, 58] }
 		},
 		"spare_wheel": {
 			"name": "Spare wheel on a carrier", "group": "Recovery and tools",
@@ -771,8 +771,8 @@
 		"light_bar": {
 			"name": "Bar of four spotlights", "group": "Bars, racks and lights",
 			"paints": false,
-			"mass": 9, "size": [0.44, 0.31],
-			"sprite": { "file": "light_bar.png", "px_per_m": 256, "pivot": [56, 40] }
+			"mass": 9, "size": [0.22, 0.27],
+			"sprite": { "file": "light_bar.png", "px_per_m": 256, "pivot": [28, 35] }
 		},
 		"spotlight": {
 			"name": "Spotlight", "group": "Bars, racks and lights",
