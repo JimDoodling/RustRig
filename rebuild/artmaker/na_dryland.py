@@ -237,7 +237,11 @@ class Stems:
                     long = spines["long"] * rng.uniform(0.5, 1.1) * (0.4 + 0.6 * edge)
                     tip = place[:2] + np.array([np.cos(aim), np.sin(aim)]) * long
                     hook = spines.get("hook", 0.0)
-                    line = [place[:2], tip] if not hook else [place[:2], (place[:2] + tip) * 0.5 + np.array([0.0, long * hook * 0.5]), tip + np.array([0.0, -long * hook])]
+                    if hook:   # a stout spine that curves down to a hooked point
+                        way, sag = tip - place[:2], np.array([0.0, -long * hook])
+                        line = [place[:2], place[:2] + way * 0.4 + sag * 0.05, place[:2] + way * 0.75 + sag * 0.3, tip + sag]
+                    else:
+                        line = [place[:2], tip]
                     plant.line(z + 0.001, line, spines.get("wide", 0.006), colour * rng.uniform(0.85, 1.1))
 
 
@@ -432,14 +436,14 @@ def organ_pipe(rng: np.random.Generator, spec: dict) -> Plant:
 
 
 ORGAN_PIPES = [
-    {"high": 5.4, "stems": 14},
-    {"high": 6.6, "stems": 20, "spread": 0.6},
-    {"high": 4.2, "stems": 9, "spread": 0.35, "young": 0.3},
-    {"high": 5.0, "stems": 16, "spread": 0.7, "splay": 1.3},
+    {"high": 5.4, "stems": 14, "spread": 0.7, "splay": 1.2},
+    {"high": 6.6, "stems": 22, "spread": 0.9, "splay": 1.3},
+    {"high": 4.2, "stems": 9, "spread": 0.5, "young": 0.3, "splay": 1.1},
+    {"high": 5.0, "stems": 17, "spread": 1.0, "splay": 1.6},
 ]
 
 BARREL_SKIN = {"colours": [(34, 56, 40), (76, 116, 76), (136, 168, 108)]}
-BARREL_SPINES = {"every": 0.05, "long": 0.075, "colours": [(110, 44, 40), (222, 124, 104)], "size": 0.022, "fuzz": 5.0, "wide": 0.008, "all_over": 0.8, "hook": 0.35, "fan": 0.9}
+BARREL_SPINES = {"every": 0.045, "long": 0.065, "colours": [(104, 40, 38), (226, 128, 108)], "size": 0.014, "fuzz": 5.5, "wide": 0.0042, "all_over": 0.7, "hook": 0.3, "fan": 0.9}
 BARREL_SPINES_PALE = {**BARREL_SPINES, "colours": [(120, 84, 60), (232, 190, 130)]}
 BARRELS = [
     {"high": 0.9, "lean": 0.2, "bloom": (244, 170, 40)},
@@ -477,15 +481,343 @@ def barrel(rng: np.random.Generator, spec: dict) -> Plant:
     return plant
 
 
+# ---- prickly pear ----
+
+PEAR_SKIN = [(40, 66, 50), (100, 138, 96), (172, 198, 134)]
+PEAR_OLD = [(56, 66, 46), (112, 128, 88), (166, 178, 126)]
+_PAD = np.linspace(0.0, 1.0, 9)
+_PAD_WIDE = np.sin(np.pi * _PAD ** 0.78) ** 0.7   # a pad's half-width from its joint to its tip: widest past the middle
+PEARS = [
+    {"high": 1.2, "starts": 7, "fruit": 0.45},
+    {"high": 0.6, "starts": 4},
+    {"high": 1.9, "starts": 8, "bloom": 0.3, "upright": 1.3, "sprawl": 0.85},
+    {"high": 0.9, "starts": 8, "sprawl": 1.5},
+    {"high": 1.5, "starts": 8, "fruit": 0.5, "sprawl": 1.1},
+    {"high": 0.8, "starts": 5, "bloom": 0.45},
+]
+
+
+def _pad(plant, rng, foot, way, flat, long, wide, colours, lit, spines=True, dress=None):
+    """One flat pad: it grows from `foot` along `way`, and `flat` is the way its face looks (both in space).
+    Seen face on it is an egg, edge on a thick blade. Returns the places along its top rim (x, y, how near)."""
+    across = np.cross(way, flat)
+    side = np.array([-way[1], way[0]]) / max(np.hypot(way[0], way[1]), 1e-6)
+    half = np.hypot(across[:2] @ side * wide * 0.5, flat[:2] @ side * wide * 0.09)   # as wide as it shows from here
+    seen = np.hypot(way[0], way[1]) * long
+    ahead = way[:2] / max(np.hypot(way[0], way[1]), 1e-6)
+    z = float(foot[2] + way[2] * long * 0.5)
+    middle = foot[:2][None, :] + ahead[None, :] * (_PAD * seen)[:, None]
+    left = middle + side[None, :] * (_PAD_WIDE * half)[:, None]
+    right = middle - side[None, :] * (_PAD_WIDE * half)[:, None]
+    rim = np.concatenate([left, right[::-1]])
+    face = _tone(colours, lit) * rng.normal(1.0, 0.04)
+    plant.polygon(z, rim, _tone(colours, lit * 0.45))   # its thick edge, in shade down the side away from the light
+    lift = np.array([-0.035, 0.03]) * half * 2.0
+    centre = middle.mean(axis=0)
+    plant.polygon(z + 1e-4, (rim - centre) * 0.9 + centre + lift, face)
+    showing = abs(flat[2])
+    if showing > 0.3:   # light pooled on the upper shoulder of the face
+        plant.polygon(z + 2e-4, (rim - centre) * np.array([0.62, 0.62]) + centre + lift * 3.2 + ahead * seen * 0.08, _tone(colours, min(lit + 0.16, 1.0)) * rng.normal(1.0, 0.03))
+    if spines and showing > 0.25:   # spine clusters in slanting rows across the face
+        gap = 0.042
+        rows = int(seen / gap)
+        for row in range(1, rows):
+            t = row / rows
+            reach = float(np.interp(t, _PAD, _PAD_WIDE)) * half * 0.86
+            for k in range(-int(reach / gap), int(reach / gap) + 1):
+                spot = foot[:2] + ahead * seen * t + side * (k + 0.5 * (row % 2)) * gap * min(1.0, half / (wide * 0.5) + 0.15)
+                if abs((k + 0.5 * (row % 2)) * gap) > reach:
+                    continue
+                plant.disc(z + 3e-4, spot, 0.006, (150, 116, 70), sides=5)
+                if rng.uniform() < 0.75:
+                    aim = rng.normal(-1.57, 0.7)
+                    plant.line(z + 4e-4, [spot, spot + np.array([np.cos(aim), np.sin(aim)]) * rng.uniform(0.015, 0.035)], 0.004, np.array((236, 228, 196)) * (0.72 + 0.3 * lit))
+    else:   # edge on: its spines stand off both faces
+        for k in range(int(seen / 0.03)):
+            t = rng.uniform(0.15, 1.0)
+            spot = foot[:2] + ahead * seen * t + side * float(np.interp(t, _PAD, _PAD_WIDE)) * half * rng.choice([-1.0, 1.0])
+            aim = rng.uniform(0.0, 6.28)
+            plant.line(z + 4e-4, [spot, spot + np.array([np.cos(aim), np.sin(aim)]) * rng.uniform(0.015, 0.03)], 0.004, np.array((230, 222, 190)) * (0.7 + 0.3 * lit))
+    if dress is not None:   # fruit or flowers standing in a row on the top rim
+        what, colour, heart = dress
+        for k in range(int(rng.integers(2, 6))):
+            t = rng.uniform(0.62, 1.0)
+            edge = rng.choice([-1.0, 1.0]) if t < 0.95 else 0.0
+            spot = foot[:2] + ahead * seen * t + side * float(np.interp(t, _PAD, _PAD_WIDE)) * half * edge * 0.95
+            out = ahead * 0.75 + side * edge * 0.65 + rng.normal(0.0, 0.15, 2)
+            out /= np.hypot(*out)
+            shade = 0.72 + 0.3 * lit
+            if what == "fruit":
+                plant.disc(z + 5e-4, spot + out * 0.025, 0.017, np.asarray(colour, np.float64) * shade * rng.normal(1.0, 0.08), sides=8, squash=1.6, turn=np.arctan2(out[0], out[1]))
+                plant.disc(z + 6e-4, spot + out * 0.03 + np.array([-0.005, 0.005]), 0.006, np.minimum(np.asarray(colour, np.float64) * 1.5 + 30.0, 255.0) * shade, sides=6, squash=1.5, turn=np.arctan2(out[0], out[1]))
+            else:
+                plant.line(z + 5e-4, [spot, spot + out * 0.035], 0.02, np.array((112, 140, 84)) * shade)
+                plant.disc(z + 6e-4, spot + out * 0.05, 0.036, np.asarray(colour, np.float64) * shade * rng.normal(1.0, 0.04), sides=9, squash=0.62, turn=np.arctan2(out[0], out[1]))
+                plant.disc(z + 7e-4, spot + out * 0.055, 0.012, np.asarray(heart, np.float64) * shade, sides=6, squash=0.7, turn=np.arctan2(out[0], out[1]))
+
+
+def prickly_pear(rng: np.random.Generator, spec: dict) -> Plant:
+    """One prickly pear (Opuntia engelmannii and its kin): pad set on pad, each turned its own way, piling
+    into a mound wider than it is high. Old pads at the foot are yellowed and corky; the fruit (tunas) and
+    the flowers stand in rows along the top rims of the outer pads."""
+    shape = spec["shapes"][spec.get("number", 0) % len(spec["shapes"])]
+    plant = Plant()
+    high = shape["high"] * rng.uniform(0.9, 1.1)
+    size = float(np.clip(0.2 + 0.05 * high, 0.2, 0.32))
+    sprawl = shape.get("sprawl", 1.0)
+    half = high * 0.95 * sprawl   # the mound's half-width: it is wider than it is high
+    pads = []   # (foot, way, flat, long, wide, age from the ground, whether it carries younger pads)
+    todo = []
+    for k in range(shape["starts"]):
+        x = (k + rng.uniform(0.1, 0.9)) / shape["starts"] * 1.5 - 0.75
+        todo.append((np.array([x * half, -0.03, rng.uniform(-0.3, 0.3) * half]), 0, rng.uniform(0.0, 6.28)))
+    while todo and len(pads) < 420:
+        foot, age, turn = todo.pop(int(rng.integers(len(todo))))
+        tip_over = min(abs(rng.normal(0.45, 0.35)) / shape.get("upright", 1.0), 1.3)
+        aim = turn + rng.normal(0.0, 1.0)
+        way = UP * np.cos(tip_over) + _level(aim) * np.sin(tip_over)
+        spin = rng.uniform(0.0, np.pi)
+        level = np.cross(way, UP)
+        level = level / np.linalg.norm(level) if np.linalg.norm(level) > 1e-3 else np.array([1.0, 0.0, 0.0])
+        flat = level * np.cos(spin) + np.cross(way, level) * np.sin(spin)
+        if flat[2] < 0.0:
+            flat = -flat
+        long = size * rng.uniform(0.8, 1.15)
+        wide = long * rng.uniform(0.7, 0.92)
+        top = foot + way * long
+        roof = high * max(1.0 - (top[0] / half) ** 2, 0.0) ** 0.6 * rng.uniform(0.85, 1.08)   # the mound's outline
+        if top[1] > roof or abs(top[2]) > half * 0.6:
+            if age and pads:
+                continue
+            way = way * np.array([0.3, 1.0, 0.3])
+            way /= np.linalg.norm(way)
+            long *= 0.75
+            wide *= 0.75
+        room = roof - top[1]
+        children = 0 if room < long * 0.4 else int(rng.choice([1, 2, 3], p=[0.45, 0.42, 0.13]))
+        pads.append((foot, way, flat, long, wide, age, children > 0))
+        for k in range(children):
+            t = rng.uniform(0.72, 1.0)
+            off = np.cross(way, flat) * rng.uniform(-0.4, 0.4) * wide * (1.0 - t) * 3.0
+            todo.append((foot + way * long * t * 0.94 + off, age + 1, aim))
+    top_of = max(foot[1] + way[1] * long for foot, way, flat, long, wide, age, parent in pads)
+    for foot, way, flat, long, wide, age, parent in pads:
+        height = (foot[1] + way[1] * long * 0.5) / max(top_of, 1e-6)
+        lit = _light(flat) * (0.55 + 0.45 * _ramp(height, 0.0, 0.7)) * (0.82 + 0.18 * _ramp(foot[2], -0.5 * high, 0.3 * high)) + rng.normal(0.0, 0.04)
+        old = age == 0 or (age == 1 and rng.uniform() < 0.4)
+        colours = PEAR_OLD if old else PEAR_SKIN
+        if not parent and age > 1 and rng.uniform() < 0.5:
+            long, wide = long * 0.8, wide * 0.8
+            colours = [np.asarray(colour) * np.array([1.04, 1.06, 0.9]) for colour in PEAR_SKIN]   # the year's new pads are a yellower green
+        dress = None
+        outer = not parent and age >= 2
+        if outer and shape.get("fruit") and rng.uniform() < shape["fruit"]:
+            dress = ("fruit", (150, 28, 64), None)
+        if outer and shape.get("bloom") and rng.uniform() < shape["bloom"]:
+            dress = ("bloom", (248, 216, 60), (236, 150, 50))
+        _pad(plant, rng, foot, way, flat, long, wide, colours, lit, dress=dress)
+    return plant
+
+
+# ---- cholla ----
+
+CHOLLAS = [
+    {"high": 1.5, "trunk": 0.45, "arms": 5, "joints": 3},
+    {"high": 2.6, "trunk": 0.5, "arms": 7, "joints": 4, "chains": 9},
+    {"high": 1.1, "trunk": 0.35, "arms": 4, "joints": 2},
+    {"high": 2.0, "trunk": 0.4, "arms": 6, "joints": 4, "lean": 0.2},
+    {"high": 3.0, "trunk": 0.42, "arms": 8, "joints": 5, "chains": 14, "lean": -0.1},
+]
+CHOLLA_TRUNK = [(22, 18, 16), (56, 46, 38), (96, 82, 66)]
+CHOLLA_OLD = [(48, 40, 30), (96, 82, 58), (150, 130, 92)]
+CHOLLA_FLESH = [(70, 84, 50), (128, 142, 84), (186, 190, 120)]
+CHOLLA_SPINES = [(150, 136, 92), (226, 212, 150), (255, 246, 200)]
+
+
+def _joint(plant, rng, a, b, thick, age, lit, glow=1.0):
+    """One joint of a cholla from a to b. age 0 is this year's, sheathed in pale spines that hold the light;
+    by 3 it is dark and its spines are dull."""
+    z = float((a[2] + b[2]) * 0.5)
+    old = min(age / 3.0, 1.0)
+    flesh = _tone(CHOLLA_FLESH, lit) * (1.0 - old) + _tone(CHOLLA_OLD, lit) * old
+    way = (b - a)[:2]
+    long = max(np.hypot(*way), 1e-6)
+    side = np.array([-way[1], way[0]]) / long
+    if side[0] > 0.0:
+        side = -side
+    plant.line(z, [a[:2], b[:2]], thick, flesh * 0.86)
+    plant.line(z + 1e-4, [a[:2] + side * thick * 0.16, b[:2] + side * thick * 0.16], thick * 0.5, flesh * 1.12)
+    plant.disc(z, b[:2], thick * 0.5, flesh * 0.9, sides=8)
+    spines = _tone(CHOLLA_SPINES, 0.3 + 0.7 * lit) * (1.0 - old * 0.62) + np.array((40, 32, 26)) * old * 0.62
+    count = int(np.linalg.norm(b - a) * thick * 5200 * (1.0 - 0.5 * old) * glow)
+    for k in range(count):
+        t = rng.uniform(-0.02, 1.04)
+        off = rng.uniform(-1.0, 1.0)
+        spot = a[:2] + way * t + side * off * thick * 0.5
+        aim = np.arctan2(side[1], side[0]) + (0.0 if off > 0 else np.pi) + rng.normal(0.0, 0.9)
+        reach = rng.uniform(0.018, 0.034) * (0.6 + 0.4 * abs(off))
+        tone = spines * rng.uniform(0.82, 1.12) * (1.08 if off > 0.3 else 0.94)
+        plant.line(z + 2e-4 + 1e-5 * abs(off), [spot, spot + np.array([np.cos(aim), np.sin(aim)]) * reach], 0.0045, tone)
+
+
+def cholla(rng: np.random.Generator, spec: dict) -> Plant:
+    """One cholla (teddy-bear and chain-fruit, Cylindropuntia bigelovii and fulgida): a dark woody trunk
+    under a head of short jointed cylinders, each so thick with straw spines that it has a pale halo; the
+    old joints below are brown, and loose joints lie where they fell."""
+    shape = spec["shapes"][spec.get("number", 0) % len(spec["shapes"])]
+    plant = Plant()
+    high = shape["high"] * rng.uniform(0.92, 1.08)
+    lean = shape.get("lean", 0.0) + rng.normal(0.0, 0.04)
+    thick = 0.05 + 0.012 * high
+    trunk_top = np.array([lean * high * shape["trunk"], high * shape["trunk"], 0.0])
+    bend = np.array([rng.normal(0.0, 0.04), 0.0, 0.0]) * high
+    # the trunk: three or four stout old joints, one on another
+    knots = [np.array([0.0, -0.02, 0.0]), trunk_top * 0.35 + bend, trunk_top * 0.7 - bend * 0.5, trunk_top]
+    for a, b in zip(knots[:-1], knots[1:]):
+        wide = thick * (2.3 - 0.6 * b[1] / trunk_top[1])
+        plant.line(0.0, [a[:2], b[:2]], wide, CHOLLA_TRUNK[1])
+        plant.line(1e-4, [a[:2] + np.array([-wide * 0.2, 0.0]), b[:2] + np.array([-wide * 0.2, 0.0])], wide * 0.36, CHOLLA_TRUNK[2])
+        plant.line(1e-4, [a[:2] + np.array([wide * 0.28, 0.0]), b[:2] + np.array([wide * 0.28, 0.0])], wide * 0.4, CHOLLA_TRUNK[0])
+        for k in range(int(np.linalg.norm(b - a) * 90)):   # dead spines and scars
+            spot = a[:2] + (b - a)[:2] * rng.uniform() + np.array([rng.uniform(-0.5, 0.5) * wide, 0.0])
+            aim = rng.uniform(0.0, 6.28)
+            plant.line(2e-4, [spot, spot + np.array([np.cos(aim), np.sin(aim)]) * rng.uniform(0.015, 0.035)], 0.005, np.array(CHOLLA_TRUNK[rng.integers(0, 3)]) * rng.uniform(0.7, 1.2))
+    joints = []   # (a, b, thick, joints from here to a tip)
+
+    def branch(start, way, left, wide):
+        long = rng.uniform(0.13, 0.22) * (1.0 + 0.12 * high)
+        way = way + rng.normal(0.0, 0.22, 3) + UP * 0.12
+        way /= np.linalg.norm(way)
+        end = start + way * long
+        if end[1] < high * 0.2:
+            end[1] = high * 0.2 + rng.uniform(0.0, 0.1)
+        deepest = 0
+        if left > 0:
+            for k in range(int(rng.choice([1, 2, 3], p=[0.35, 0.45, 0.2]))):
+                turn = rng.uniform(0.0, 6.28)
+                out = _level(turn) * rng.uniform(0.5, 1.1) + UP * rng.uniform(0.1, 0.9)
+                deepest = max(deepest, 1 + branch(end, way * 0.5 + out / np.linalg.norm(out), left - 1 - int(rng.uniform() < 0.3), wide * 0.92))
+        joints.append((start, end, wide, deepest))
+        return deepest
+
+    for k in range(shape["arms"]):
+        turn = 2.4 * k + rng.uniform(0.0, 1.0)
+        up = rng.uniform(0.62, 1.0)
+        out = _level(turn) * rng.uniform(0.5, 1.0) + UP * rng.uniform(0.4, 1.0)
+        branch(trunk_top * up, out / np.linalg.norm(out), shape["joints"], thick)
+    top = max(b[1] for a, b, wide, age in joints)
+    for a, b, wide, age in joints:
+        lit = float(np.clip(0.3 + 0.55 * _ramp(b[1] / top, 0.3, 1.0) + 0.15 * b[2] / high - 0.12 * b[0] / high + rng.normal(0.0, 0.06), 0.0, 1.0))
+        _joint(plant, rng, a, b, wide, age, lit)
+    for k in range(shape.get("chains", 0)):   # chain-fruit: strings of green fruit hanging under the head
+        a, b, wide, age = joints[int(rng.integers(len(joints)))]
+        at = b.copy()
+        for link in range(int(rng.integers(2, 6))):
+            below = at + np.array([rng.normal(0.0, 0.012), -0.045, 0.0])
+            if below[1] < high * 0.25:
+                break
+            plant.disc(float(at[2]) + 3e-4, (at[:2] + below[:2]) * 0.5, 0.018, np.array((122, 140, 84)) * rng.uniform(0.85, 1.1), sides=7, squash=1.5)
+            at = below
+    for k in range(int(rng.integers(2, 6))):   # fallen joints
+        x = rng.normal(0.0, 0.3 * high) + lean * high
+        a = np.array([x, rng.uniform(0.01, 0.04), rng.uniform(0.2, 0.5)])
+        turn = rng.uniform(-0.5, 0.5)
+        b = a + np.array([np.cos(turn), np.sin(turn) * 0.3, 0.0]) * rng.uniform(0.1, 0.17)
+        _joint(plant, rng, a, b, thick * 0.95, int(rng.integers(0, 3)), rng.uniform(0.5, 0.85))
+    return plant
+
+
+# ---- ocotillo ----
+
+OCOTILLOS = [
+    {"high": 4.6, "canes": 24, "leafy": 1, "flame": 0.85},
+    {"high": 5.6, "canes": 30, "leafy": 0, "flame": 0.0, "splay": 0.75},
+    {"high": 3.4, "canes": 14, "leafy": 1, "flame": 0.6, "splay": 0.55},
+    {"high": 4.0, "canes": 20, "leafy": 0, "flame": 0.7, "splay": 0.7},
+    {"high": 5.0, "canes": 36, "leafy": 1, "flame": 0.9, "splay": 0.8},
+]
+CANE = [(74, 70, 62), (136, 132, 118), (196, 190, 170)]
+CANE_GREEN = [(60, 72, 50), (118, 134, 92), (176, 186, 136)]
+OCOTILLO_LEAF = [(38, 70, 30), (86, 132, 54), (150, 190, 84)]
+
+
+def ocotillo(rng: np.random.Generator, spec: dict) -> Plant:
+    """One ocotillo (Fouquieria splendens): long thorny canes that all leave one root crown and lean out
+    in a spray, hardly branching. Bare, they are grey and furrowed; after rain every cane is sleeved in small
+    green leaves, and in spring each ends in a flame of red flowers."""
+    shape = spec["shapes"][spec.get("number", 0) % len(spec["shapes"])]
+    plant = Plant()
+    high = shape["high"] * rng.uniform(0.94, 1.06)
+    splay = shape.get("splay", 0.65)
+    leafy = shape["leafy"]
+    plant.disc(0.0, (0.0, 0.02), 0.1 + 0.015 * high, CANE[1] * np.array([0.8, 0.78, 0.74]) if False else np.asarray(CANE[1]) * 0.8, sides=10, squash=0.45)
+    count = shape["canes"]
+    for k in range(count):
+        turn = 2.4 * k + rng.uniform(0.0, 1.0)
+        tip_over = splay * np.sqrt((k + 0.6) / count) * rng.uniform(0.7, 1.1)
+        heading = _level(turn)
+        long = high * rng.uniform(0.62, 1.0) / max(np.cos(tip_over * 0.8), 0.6)
+        if rng.uniform() < 0.12:
+            long *= rng.uniform(0.35, 0.6)
+        bow = rng.normal(0.0, 0.12)   # canes bow in or out along their length
+        points, s = _course(rng, heading * rng.uniform(0.0, 0.1) + np.array([0.0, 0.0, 0.0]), heading,
+                            [(0.0, np.pi / 2 - tip_over * 0.55), (long * 0.3, np.pi / 2 - tip_over), (long * 0.7, np.pi / 2 - tip_over * (1.0 + bow) - bow * 0.3)], step=0.05, wander=0.035)
+        thick = (0.022 + 0.004 * high) * rng.uniform(0.8, 1.15) * (1.0 - 0.72 * s / s[-1]) + 0.004
+        z = points[:, 2]
+        out = heading[2] * np.sin(tip_over)   # a cane leaning toward the eye shows its lit upper side
+        lit = float(np.clip(0.55 - 0.3 * heading[0] * np.sin(tip_over) + 0.3 * out + rng.normal(0.0, 0.07), 0.0, 1.0))
+        back = float(np.clip(-heading[2] * np.sin(tip_over), 0.0, 1.0)) * 0.22
+        colours = CANE_GREEN if leafy else CANE
+        for n in range(len(points) - 1):
+            colour = _tone(colours, lit * (0.6 + 0.4 * s[n] / s[-1])) * (1.0 - back) + SKY * 0.55 * back
+            plant.line(float(z[n]), [points[n, :2], points[n + 1, :2]], float(thick[n]), colour)
+            if n % 2 == 0:   # the furrows of the bark
+                plant.line(float(z[n]) + 1e-4, [points[n, :2] + np.array([thick[n] * 0.2, 0.0]), points[n + 1, :2] + np.array([thick[n] * 0.2, 0.0])], float(thick[n]) * 0.3, colour * 0.72)
+        ways = np.gradient(points[:, :2], axis=0)
+        ways /= np.maximum(np.linalg.norm(ways, axis=1, keepdims=True), 1e-9)
+        sides = np.stack([-ways[:, 1], ways[:, 0]], axis=1)
+        for far in np.arange(0.12, s[-1], 0.03 if leafy else 0.05):   # leaves in bunches up the cane, or bare thorns
+            n = int(np.searchsorted(s, far))
+            flip = rng.choice([-1.0, 1.0])
+            spot = points[n, :2] + sides[n] * flip * thick[n] * 0.4
+            if leafy:
+                for leaf in range(3):
+                    aim = np.arctan2(sides[n][1] * flip, sides[n][0] * flip) + rng.normal(0.3 * flip * -1.0, 0.7)
+                    size = rng.uniform(0.022, 0.04)
+                    here = float(np.clip(lit + rng.normal(0.1, 0.18), 0.0, 1.0))
+                    colour = _tone(OCOTILLO_LEAF, here) * (1.0 - back) + SKY * 0.55 * back
+                    plant.disc(float(z[n]) + 2e-4, spot + np.array([np.cos(aim), np.sin(aim)]) * size * 0.8, size * 0.5, colour, sides=6, squash=0.55, turn=-aim + np.pi / 2)
+            else:
+                aim = np.arctan2(sides[n][1] * flip, sides[n][0] * flip) + rng.normal(0.0, 0.3)
+                plant.line(float(z[n]) + 2e-4, [spot, spot + np.array([np.cos(aim), np.sin(aim)]) * rng.uniform(0.015, 0.03)], 0.005, _tone(CANE, lit * 0.8))
+        if rng.uniform() < shape["flame"] and long > high * 0.5:   # the flame: a tapering bunch of red tubes at the tip
+            tip, way = points[-1, :2], ways[-1]
+            reach = rng.uniform(0.16, 0.3)
+            for f in range(int(reach * 260)):
+                t = rng.uniform(0.0, 1.0) ** 0.8
+                spot = tip + way * reach * t
+                aim = np.arctan2(way[1], way[0]) + rng.normal(0.0, 0.75) * (1.0 - 0.6 * t)
+                size = rng.uniform(0.018, 0.03)
+                colour = np.array([(224, 52, 30), (240, 84, 36), (196, 36, 30), (250, 120, 50)][int(rng.integers(0, 4))], np.float64) * (0.72 + 0.34 * lit) * (1.0 - back)
+                plant.line(float(z[-1]) + 3e-4 + 1e-5 * f, [spot, spot + np.array([np.cos(aim), np.sin(aim)]) * size], 0.011 * (1.0 - 0.5 * t), colour)
+    return plant
+
+
 KINDS = {
     "saguaro": ("dryland_saguaro", "T", 7, {"shapes": SAGUAROS, "skin": SAGUARO_SKIN, "spines": SAGUARO_SPINES, "bark": SAGUARO_BARK}),
     "cardon": ("dryland_cardon", "T", 3, {"shapes": CARDONS, "skin": CARDON_SKIN, "spines": CARDON_SPINES, "bark": CARDON_BARK}),
     "organ_pipe": ("dryland_organ_pipe", "M", 4, {"shapes": ORGAN_PIPES, "skin": ORGAN_SKIN, "spines": ORGAN_SPINES, "bark": [(56, 50, 38), (104, 96, 70), (150, 140, 104)]}),
     "barrel_cactus": ("dryland_barrel", "S", 5, {"shapes": BARRELS, "skin": BARREL_SKIN}),
+    "prickly_pear": ("dryland_prickly_pear", "M", 6, {"shapes": PEARS}),
+    "cholla": ("dryland_cholla", "M", 5, {"shapes": CHOLLAS}),
+    "ocotillo": ("dryland_ocotillo", "M", 5, {"shapes": OCOTILLOS}),
 }
 PAINTERS = {
     "dryland_saguaro": {"grow": saguaro, "sway": 0.0, "lies": False},
     "dryland_cardon": {"grow": cardon, "sway": 0.0, "lies": False},
     "dryland_organ_pipe": {"grow": organ_pipe, "sway": 0.002, "lies": False},
     "dryland_barrel": {"grow": barrel, "sway": 0.0, "lies": False},
+    "dryland_prickly_pear": {"grow": prickly_pear, "sway": 0.0, "lies": False},
+    "dryland_cholla": {"grow": cholla, "sway": 0.003, "lies": False},
+    "dryland_ocotillo": {"grow": ocotillo, "sway": 0.02, "lies": False},
 }
