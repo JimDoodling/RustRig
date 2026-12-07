@@ -12,7 +12,9 @@ from grid import Grid
 
 TILE_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
 TILE = 256
-ZOOM = 8  # about 600 m a tile pixel at the equator, finer toward the poles
+ZOOM = 8           # about 600 m a tile pixel at the equator, finer toward the poles
+SPIKE_M = 500.0    # further than this from all four of its neighbours, a tile pixel is a fault in the tiles
+ONE_READING = 1.5  # tile pixels (by area) to the map's biggest pixel, up to which one reading a pixel will do
 
 
 def _tile_x(lon):
@@ -33,20 +35,40 @@ def _fetch(job):
         os.replace(path + ".part", path)
 
 
-def _readings(centres: np.ndarray, step: float, to_tile, first_tile: int) -> tuple[np.ndarray, np.ndarray]:
-    """Where along one direction each map pixel reads the tiles. A map pixel no wider than about a tile pixel
-    and a half takes one reading at its centre; a wider one takes as many as the tile pixels it spans, spread
-    evenly across itself, so that none is passed over and the fine relief is averaged, not picked from.
+def _span(centres: np.ndarray, step: float, to_tile) -> np.ndarray:
+    """How many tile pixels each map pixel spans along one direction."""
+    return np.abs(to_tile(centres + step * 0.5) - to_tile(centres - step * 0.5)) * TILE
+
+
+def _readings(centres: np.ndarray, step: float, to_tile, first_tile: int, count: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Where along one direction each map pixel reads the tiles: `count` readings spread evenly across it.
     Returns (place in the mosaic, weight) of every reading: each (most readings, pixels)."""
-    span = np.abs(to_tile(centres + step * 0.5) - to_tile(centres - step * 0.5)) * TILE
-    count = np.maximum(np.rint(span), 1.0)
     nth = np.arange(int(count.max()))[:, None]
     shift = np.where(nth < count, ((nth + 0.5) / count - 0.5) * step, 0.0)
     return (to_tile(centres + shift) - first_tile) * TILE - 0.5, ((nth < count) / count).astype(np.float32)
 
 
-def load(grid: Grid, work: str) -> np.ndarray:
-    """Heights in metres above sea level at every pixel of the grid (float32)."""
+def _mend(mosaic: np.ndarray) -> int:
+    """The tiles have the odd bad pixel, hundreds or thousands of metres off the ground about it (most along
+    the joins of the surveys they were put together from). A pixel that stands more than SPIKE_M above all four
+    of its neighbours, or lies that far below them all, takes their mean. Returns how many were mended."""
+    mended = 0
+    for _ in range(2):  # twice: some come in pairs
+        for start in range(1, mosaic.shape[0] - 1, 1024):  # in bands, to keep memory down
+            stop = min(start + 1024, mosaic.shape[0] - 1)
+            inner = mosaic[start:stop, 1:-1]
+            up, down, left, right = mosaic[start - 1:stop - 1, 1:-1], mosaic[start + 1:stop + 1, 1:-1], mosaic[start:stop, :-2], mosaic[start:stop, 2:]
+            highest = np.maximum(np.maximum(up, down), np.maximum(left, right))
+            lowest = np.minimum(np.minimum(up, down), np.minimum(left, right))
+            bad = (inner - highest > SPIKE_M) | (lowest - inner > SPIKE_M)
+            inner[bad] = ((up + down + left + right) * 0.25)[bad]
+            mended += int(bad.sum())
+    return mended
+
+
+def load(grid: Grid, work: str, mend: bool) -> np.ndarray:
+    """Heights in metres above sea level at every pixel of the grid (float32); with `mend`, without the
+    tiles' bad pixels."""
     folder = os.path.join(work, "tiles")
     os.makedirs(folder, exist_ok=True)
     x0, x1 = int(_tile_x(grid.west)), int(_tile_x(grid.east))
@@ -63,10 +85,20 @@ def load(grid: Grid, work: str) -> np.ndarray:
             metres = rgb[..., 0] * 256.0 + rgb[..., 1] + rgb[..., 2] / 256.0 - 32768.0
             mosaic[(y - y0) * TILE:(y - y0 + 1) * TILE, (x - x0) * TILE:(x - x0 + 1) * TILE] = metres
 
+    if mend:
+        print(f"{_mend(mosaic)} bad pixels of the height tiles mended")
+
     # The tiles are in web mercator; the grid is in plain degrees. Columns line up with longitude in both,
     # rows do not, so the two directions are blended separately (bilinear at each reading).
-    rows, row_weight = _readings(grid.lat, (grid.north - grid.south) / grid.height, np.vectorize(_tile_y), y0)
-    cols, col_weight = _readings(grid.lon, (grid.east - grid.west) / grid.width, _tile_x, x0)
+    # A map as fine as the tiles takes one reading at each pixel's centre. A coarser one takes as many readings
+    # as the tile pixels each of its own spans, so that none is passed over and the fine relief is averaged,
+    # not picked from.
+    tall, wide = (grid.north - grid.south) / grid.height, (grid.east - grid.west) / grid.width
+    row_span, col_span = _span(grid.lat, tall, np.vectorize(_tile_y)), _span(grid.lon, wide, _tile_x)
+    if row_span.max() * col_span.max() <= ONE_READING:
+        row_span, col_span = np.ones_like(row_span), np.ones_like(col_span)
+    rows, row_weight = _readings(grid.lat, tall, np.vectorize(_tile_y), y0, np.ceil(row_span))
+    cols, col_weight = _readings(grid.lon, wide, _tile_x, x0, np.ceil(col_span))
     r0 = np.clip(np.floor(rows).astype(int), 0, mosaic.shape[0] - 2)
     fr = (rows - r0).astype(np.float32)[..., None]
     c0 = np.clip(np.floor(cols).astype(int), 0, mosaic.shape[1] - 2)
@@ -90,5 +122,5 @@ def encode(metres: np.ndarray) -> np.ndarray:
 
 def decode(coded: np.ndarray) -> np.ndarray:
     """The heights a Terrain-RGB picture holds, in metres."""
-    coded = coded.astype(np.int64)
-    return (coded[:, :, 0] * 65536 + coded[:, :, 1] * 256 + coded[:, :, 2]) * 0.1 - 10000.0
+    steps = (coded[..., 0].astype(np.uint32) << 16) | (coded[..., 1].astype(np.uint32) << 8) | coded[..., 2]
+    return steps * 0.1 - 10000.0

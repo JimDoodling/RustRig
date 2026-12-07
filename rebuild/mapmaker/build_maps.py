@@ -42,6 +42,13 @@ WIDEST = 16384       # the picture is one image, and this is the widest a graphi
 COVERS = {"cover": ("tree", "shrub", "grass"), "cover2": ("crop", "wetland", "bare"), "cover3": ("snow", "moss", "built")}
 
 
+def pictures(out: str, pack, grid: Grid, metres, cover, surface, regions, biomes) -> np.ndarray:
+    """Writes the picture, and returns the land map."""
+    colours = picture.Colours(pack, regions, biomes, LAND_SHRINK)
+    Image.fromarray(picture.render(grid, metres, cover, surface, colours)).save(os.path.join(out, "picture.jpg"), quality=88, subsampling=0)
+    return picture.land(cover, surface, colours)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--pack", required=True)
@@ -57,16 +64,13 @@ def main():
         raise SystemExit(f"the {pack.NAME} map is {pack.WIDTH} pixels wide; the widest picture is {WIDEST}")
     grid = Grid(pack.WEST, pack.EAST, pack.NORTH, pack.SOUTH, pack.WIDTH)
     land_grid = grid.coarser(LAND_SHRINK)
-    metres = heights.load(grid, args.work)
+    metres = heights.load(grid, args.work, pack.MEND_HEIGHTS)
     cover = landcover.load(grid, args.work)
     slope = surfaces.slope_of(metres, grid)
-    sand, no_sand = importlib.import_module(pack.SAND).find(grid, args.work, cover, slope, pack)
-    surface = surfaces.classify(slope, cover, sand, no_sand)
+    surface = surfaces.classify(slope, cover, *importlib.import_module(pack.SAND).find(grid, args.work, cover, slope, pack))
     sea = country.is_sea(surface, LAND_SHRINK)
     regions, region_names, biomes = country.ecoregions(land_grid, ~sea, args.work, pack.REALMS, pack.ECOREGIONS_LEFT_OUT)
-    colours = picture.Colours(pack, regions, biomes, LAND_SHRINK)
-    image = picture.render(grid, metres, cover, surface, colours)  # uses the sea floor, so before the sea is levelled
-    land = picture.land(cover, surface, colours)
+    land = pictures(args.out, pack, grid, metres, cover, surface, regions, biomes)  # uses the sea floor, so before the sea is levelled
 
     metres = np.where(surface == surfaces.SEA, 0.0, metres)  # the sea is level, and is not somewhere to drive
     ns, ew = land_grid.pixel_metres()
@@ -76,7 +80,6 @@ def main():
     coded = heights.encode(metres)
     sheets.write(os.path.join(args.out, "heights"), coded, MAP_SHEET, "png")
     sheets.write(os.path.join(args.out, "surfaces"), surface, MAP_SHEET, "png")
-    Image.fromarray(image).save(os.path.join(args.out, "picture.jpg"), quality=88, subsampling=0)
     sheets.write(os.path.join(args.out, "land"), land, LAND_SHEET, "jpg")
     sheets.write(os.path.join(args.out, "country"), np.dstack([regions, creeks, shore]), LAND_SHEET, "png")
     for folder, kinds in COVERS.items():

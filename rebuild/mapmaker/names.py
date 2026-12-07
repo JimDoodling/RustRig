@@ -34,14 +34,18 @@ SPACING = {"town": 80.0, "peak": 150.0}
 CLOSEST = 30.0
 CITY = 100000        # people: from here up a town is drawn as a city
 SPELT_OUT = {"Ra.": "Range", "Mts.": "Mountains", "I.": "Island", "Pen.": "Peninsula", "Pen": "Peninsula", "St.": "St"}
-REGION_KINDS = {"Island": "island", "Island group": "island", "Range/mtn": "range", "Pen/cape": "cape", "Plateau": "country", "Desert": "desert",
-                "Plain": "country", "Coast": "cape", "Geoarea": "country", "Basin": "country", "cape": "cape",
-                "sea": "sea", "gulf": "sea", "bay": "sea", "strait": "sea", "reef": "sea"}
+RIVER_SPELT_OUT = {"Fk.": "Fork", "Br.": "Branch", "Cr.": "Creek", "N.": "North", "S.": "South", "E.": "East", "W.": "West", "M.": "Middle",
+                   "N.E.": "Northeast", "N.W.": "Northwest", "S.E.": "Southeast", "S.W.": "Southwest"}
+REGION_KINDS = {"Island": "island", "Island group": "island", "island": "island", "Range/mtn": "range", "Pen/cape": "cape", "cape": "cape", "Coast": "cape",
+                "Plateau": "country", "Plain": "country", "Geoarea": "country", "Basin": "country", "Valley": "country", "Delta": "country",
+                "Tundra": "country", "Isthmus": "country", "Foothills": "country", "Desert": "desert", "Gorge": "landmark", "waterfall": "landmark",
+                "Lake": "lake", "sea": "sea", "gulf": "sea", "bay": "sea", "strait": "sea", "reef": "sea", "sound": "sea", "channel": "sea",
+                "lagoon": "sea", "inlet": "sea", "fjord": "sea"}
 LEVEL_BY_RANK = [(2, 1.0), (3, 1.3), (4, 1.9), (5, 2.6), (6, 3.6), (8, 5.0), (10, 7.0), (99, 9.0)]
 RIVER_LEVELS = [(1000.0, 1.5), (500.0, 2.4), (250.0, 3.6), (120.0, 5.5), (0.0, 8.0)]   # km long: level
 RIVER_TRUE = 0.004   # degrees a river line may be off after it is thinned: under one map pixel
 
-HAND_LEVELS = {"landmark": 3.0, "range": 2.6, "country": 2.2, "desert": 2.2, "cape": 3.0, "sea": 1.6}
+HAND_LEVELS = {"landmark": 3.0, "range": 2.6, "country": 2.2, "desert": 2.2, "cape": 3.0, "island": 3.0, "sea": 1.6}
 
 
 def fetched(work: str, folder: str, name: str, url: str = NATURAL_EARTH) -> str:
@@ -57,11 +61,12 @@ def fetched(work: str, folder: str, name: str, url: str = NATURAL_EARTH) -> str:
 
 
 def records(path: str):
-    """(fields with lower-case names, shape) of each thing in a layer."""
+    """(fields with lower-case names, shape) of each thing in a layer that has a shape."""
     reader = shapefile.Reader(path, encoding="utf-8")
     names = [field[0].lower() for field in reader.fields[1:]]
     for entry in reader.iterShapeRecords():
-        yield dict(zip(names, entry.record)), entry.shape
+        if entry.shape.points:  # a few rows of some tables have no shape
+            yield dict(zip(names, entry.record)), entry.shape
 
 
 def said(name: str) -> str:
@@ -111,7 +116,7 @@ def towns(grid: Grid, pack, work: str) -> list[dict]:
     for row in places.rows(grid, work, pack.COUNTRIES):
         place = places.listed(row)
         kind = "capital" if row["featurecla"] in pack.CAPITALS else "city" if place["people"] >= CITY else "town"
-        rows.append({"name": place["name"], "kind": kind, "lon": place["lon"], "lat": place["lat"]})
+        rows.append({"name": pack.RENAMED.get(place["name"], place["name"]), "kind": kind, "lon": place["lon"], "lat": place["lat"]})
     known = len(rows)
     path = os.path.join(work, "names", "towns.json")
     if not os.path.exists(path):
@@ -150,7 +155,7 @@ def peaks(grid: Grid, pack, work: str, metres: np.ndarray) -> list[dict]:
     rows = []
     for record, shape in records(fetched(work, "names", "ne_10m_geography_regions_elevation_points")):
         lon, lat = shape.points[0]
-        if grid.holds(lon, lat) and record["name"] and record["featurecla"] == "mountain":
+        if grid.holds(lon, lat) and record["name"] and record["name"] not in pack.NAMES_LEFT_OUT and record["featurecla"] == "mountain":
             rows.append({"name": said(record["name"]), "kind": "peak", "lon": round(lon, 4), "lat": round(lat, 4), "m": int(record["elevation"]), "rank": record["scalerank"]})
     rows.sort(key=lambda row: (row.pop("rank"), -row["m"]))
     for name, lon, lat, m in sorted(pack.BY_HAND["peak"], key=lambda peak: -peak[3]):
@@ -182,8 +187,8 @@ def regions(grid: Grid, pack, work: str) -> list[dict]:
                 continue
             name = said(name)
             rows.append({"name": pack.RENAMED.get(name, name), "kind": pack.OTHER_KIND.get(name, kind), "lon": round(lon, 3), "lat": round(lat, 3), "level": level_of_rank(record["scalerank"])})
-    for kind in ("landmark", "range", "country", "desert", "cape", "sea"):
-        for name, lon, lat in pack.BY_HAND[kind]:
+    for kind in HAND_LEVELS:
+        for name, lon, lat in pack.BY_HAND.get(kind, ()):
             if not any(row["name"] == name for row in rows):
                 rows.append({"name": name, "kind": kind, "lon": lon, "lat": lat, "level": pack.BIG_WATERS.get(name, HAND_LEVELS[kind]), "by": "hand"})
     return rows
@@ -195,7 +200,7 @@ def lakes(grid: Grid, pack, work: str) -> list[dict]:
         for record, shape in records(fetched(work, "names", layer)):
             lon, lat = middle(shape)
             if record["name"] and grid.holds(lon, lat) and record["name"] not in rows:
-                rows[record["name"]] = {"name": record["name"], "kind": "lake", "lon": round(lon, 3), "lat": round(lat, 3), "level": level_of_rank(record["scalerank"] + 1)}
+                rows[record["name"]] = {"name": pack.RENAMED.get(record["name"], record["name"]), "kind": "lake", "lon": round(lon, 3), "lat": round(lat, 3), "level": level_of_rank(record["scalerank"] + 1)}
     return list(rows.values())
 
 
@@ -262,8 +267,10 @@ def rivers(grid: Grid, pack, work: str) -> tuple[list[dict], list[list]]:
             continue
         if name in pack.RENAMED:
             name = pack.RENAMED[name]
-        elif not name.endswith(("River", "Canal")):
-            name += " Creek" if name in pack.CREEKS else " River"
+        else:
+            name = " ".join(RIVER_SPELT_OUT.get(word, word) for word in name.split())
+            if not name.endswith(("River", "Canal", "Creek")) and not name.startswith(("Rio ", "Río ")):
+                name += " Creek" if name in pack.CREEKS else " River"
         ordered = sorted((line for _, line in river), key=km_long, reverse=True)
         marks = []
         for n, line in enumerate(ordered[:3]):

@@ -41,10 +41,8 @@ def _to_map(grid: Grid):
     return rasterio.transform.from_bounds(grid.west, grid.south, grid.east, grid.north, grid.width, grid.height)
 
 
-def ecoregions(grid: Grid, land: np.ndarray, work: str, realms: tuple, left_out: tuple) -> tuple[np.ndarray, list[str], list[str]]:
-    """The ecoregion of every land pixel as a place in the list of names (0 is "none": the sea), the list,
-    and the biome of each name in it. The regions are those of `realms` that reach into the map, less
-    those `left_out`; land in none of them takes the nearest."""
+def _mapped_regions(work: str):
+    """(what Ecoregions 2017 says of it, its shape) of every ecoregion in the world."""
     folder = os.path.join(work, "eco")
     path = os.path.join(folder, "Ecoregions2017")
     if not os.path.exists(path + ".shp"):
@@ -54,13 +52,18 @@ def ecoregions(grid: Grid, land: np.ndarray, work: str, realms: tuple, left_out:
         with zipfile.ZipFile(packed) as files:
             files.extractall(folder)
     reader = shapefile.Reader(path, encoding="latin-1")
-    found, biome_of = {}, {"none": ""}
     for number, record in enumerate(reader.iterRecords()):
-        row = record.as_dict()
-        if row["REALM"] not in realms or row["ECO_NAME"] in left_out:
-            continue
-        if grid.touches(reader.shape(number).bbox):
-            found[row["ECO_NAME"]] = reader.shape(number).__geo_interface__
+        yield record.as_dict(), reader.shape(number)
+
+
+def ecoregions(grid: Grid, land: np.ndarray, work: str, realms: tuple, left_out: tuple) -> tuple[np.ndarray, list[str], list[str]]:
+    """The ecoregion of every land pixel as a place in the list of names (0 is "none": the sea), the list,
+    and the biome of each name in it. The regions are those of `realms` that reach into the map, less
+    those `left_out`; land in none of them takes the nearest."""
+    found, biome_of = {}, {"none": ""}
+    for row, shape in _mapped_regions(work):
+        if row["REALM"] in realms and row["ECO_NAME"] not in left_out and grid.touches(shape.bbox):
+            found[row["ECO_NAME"]] = shape.__geo_interface__
             biome_of[row["ECO_NAME"]] = row["BIOME_NAME"]
     names = ["none"] + sorted(found)
     if len(names) - 1 > MOST_REGIONS:
@@ -72,6 +75,13 @@ def ecoregions(grid: Grid, land: np.ndarray, work: str, realms: tuple, left_out:
     drawn = drawn[nearest[0], nearest[1]]
     drawn[~land] = 0
     return drawn, names, [biome_of[name] for name in names]
+
+
+def within(grid: Grid, work: str, names: tuple = (), biomes: tuple = ()) -> np.ndarray:
+    """Where the grid lies in any of the ecoregions named, or in any ecoregion of the biomes named."""
+    shapes = [(shape.__geo_interface__, 1) for row, shape in _mapped_regions(work)
+              if (row["ECO_NAME"] in names or row["BIOME_NAME"] in biomes) and grid.touches(shape.bbox)]
+    return rasterio.features.rasterize(shapes, out_shape=grid.shape, transform=_to_map(grid), fill=0, dtype="uint8") > 0
 
 
 def creek_lines(metres: np.ndarray, sea: np.ndarray, pixel_km2: np.ndarray) -> np.ndarray:
@@ -101,11 +111,12 @@ def mapped_rivers(grid: Grid, work: str, files: tuple) -> np.ndarray:
                 files_inside.extractall(folder)
         reader = shapefile.Reader(os.path.join(folder, name), encoding="latin-1")
         for number, record in enumerate(reader.iterRecords()):
-            if not grid.touches(reader.shape(number).bbox):
+            shape = reader.shape(number)
+            if not shape.points or not grid.touches(shape.bbox):  # a few rows of the table have no line
                 continue
             rank = min(max(float(record.as_dict()["scalerank"]), RIVER_BIGGEST), RIVER_SMALLEST)
             size = 255 - (rank - RIVER_BIGGEST) / (RIVER_SMALLEST - RIVER_BIGGEST) * (255 - RIVER_LEAST)
-            lines.append((reader.shape(number).__geo_interface__, int(round(size))))
+            lines.append((shape.__geo_interface__, int(round(size))))
     lines.sort(key=lambda line: line[1])  # bigger rivers are drawn over smaller
     return rasterio.features.rasterize(lines, out_shape=grid.shape, transform=_to_map(grid), fill=0, dtype="uint8")
 

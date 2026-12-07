@@ -5,6 +5,8 @@ WEST, EAST = 112.0, 154.0
 NORTH, SOUTH = -10.0, -44.0
 WIDTH = 8192  # pixels across: about 500 m a pixel, the sharpest the free height tiles give at zoom 8
 COUNTRIES = {"AU"}  # whose towns the map names
+MEND_HEIGHTS = False  # the height tiles' bad pixels (121 here, some of them 2 km off the ground) are left in, as in
+# the map the game first shipped with: mending them changes the height of 318 pixels of land
 
 REALMS = ("Australasia",)  # of Ecoregions 2017
 ECOREGIONS_LEFT_OUT = (  # ecoregions whose boxes reach the map's edge but which lie outside the continent: land

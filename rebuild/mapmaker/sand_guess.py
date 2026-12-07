@@ -1,0 +1,46 @@
+"""Where the ground is likely sand, for a continent with no measurement of it. This is a guess from what is
+measured (land cover, slope, ecoregion) and from general knowledge, not a reading of the ground as silica.py
+is. Three kinds of ground are called sand:
+
+  bare basin floors of the deserts: ground that is nearly all bare in an ecoregion of the pack's SAND_BIOMES,
+      neither dead flat (that is a dry lake: crust over mud) nor as steep as an alluvial fan or a range. Sand
+      sheets, low dunes and the sandy toes of fans are like this; so are some gravel plains and clay flats,
+      which the guess wrongly takes for sand
+  the pack's SAND_UNDER_COVER: ecoregions that are sand under their grass (the Nebraska Sand Hills)
+  the pack's DUNE_FIELDS: ovals drawn by hand round dune fields known from general knowledge, in which
+      ground at least half bare is sand whatever its slope (big dunes are as steep as ranges at this scale,
+      and gypsum dunes lie on dead flat basin floors). An oval is not the shape of a dune field: where
+      everything around is bare too, the oval's own edge shows in the map
+
+What it misses: sand under forest or scrub (the Atlantic coastal plain, Florida, the Great Lakes shores),
+dune fields nobody listed, and beaches, which are narrower than a map pixel."""
+import numpy as np
+
+import country
+import surfaces
+from grid import Grid
+from landcover import Cover
+
+BASIN_BARE = 0.8         # of a desert pixel bare
+BASIN_STEEPEST = 0.012   # above this a bare desert slope is a gravel fan or a range (rise over run)
+DUNE_BARE = 0.5          # of a pixel bare, inside a listed dune field
+KM_PER_DEGREE = 111.195  # of latitude
+
+
+def find(grid: Grid, work: str, cover: Cover, slope: np.ndarray, pack) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Where the ground is likely sand, where bare dead flat ground is a dry lake (in the deserts, off the
+    sand), and where steep ground is dunes."""
+    bare = cover["bare"]
+    desert = country.within(grid, work, biomes=pack.SAND_BIOMES)
+    sand = desert & (bare >= BASIN_BARE) & (slope >= surfaces.SALT_LAKE_SLOPE) & (slope < BASIN_STEEPEST)
+    sand |= (slope < surfaces.ROCK_SLOPE) & country.within(grid, work, names=pack.SAND_UNDER_COVER)
+    dunes = np.zeros(grid.shape, bool)
+    for _, lon, lat, across_km, down_km in pack.DUNE_FIELDS:
+        across = across_km / (KM_PER_DEGREE * np.cos(np.radians(lat)))  # the oval's half width and half height, in degrees
+        down = down_km / KM_PER_DEGREE
+        rows = slice(max(int(grid.rows_of(lat + down)), 0), int(grid.rows_of(lat - down)) + 2)
+        columns = slice(max(int(grid.columns_of(lon - across)), 0), int(grid.columns_of(lon + across)) + 2)
+        inside = ((grid.lon[None, columns] - lon) / across) ** 2 + ((grid.lat[rows, None] - lat) / down) ** 2 <= 1.0
+        dunes[rows, columns] |= inside & (bare[rows, columns] >= DUNE_BARE)
+    sand |= dunes
+    return sand, desert & ~sand, dunes

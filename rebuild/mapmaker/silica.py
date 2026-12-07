@@ -24,10 +24,11 @@ def _read(key):
         return data, sheet.bounds
 
 
-def find(grid: Grid, work: str, *_) -> tuple[np.ndarray, np.ndarray]:
-    """Where the ground is sand, and where it surely is not."""
+def find(grid: Grid, work: str, *_) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Where the ground is sand, where it surely is not, and where steep ground is dunes (nowhere that
+    the index can tell: a steep reading of quartz is taken for a range)."""
     index = load(grid, work)
-    return index >= SAND, index < NO_SAND
+    return index >= SAND, index < NO_SAND, np.zeros(grid.shape, bool)
 
 
 def load(grid: Grid, work: str) -> np.ndarray:
