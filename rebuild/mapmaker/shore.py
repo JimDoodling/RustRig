@@ -2,25 +2,30 @@
 the water's edge in ESA WorldCover's 10 m Sentinel-2 composite (see satellite.py) with WorldCover's own land
 cover beside it. Worked out at the full 10 m and then laid on the map grid.
 
-  water   what WorldCover maps as water, the sea beyond the edge of its map, and any pixels joined to those
-          that the composite shows as water (dark in the near infrared, green brighter than it). Bright sand
-          is never water: WorldCover draws its waterline a pixel or two up many beaches
-  sand    bare, bright, sand-coloured ground: bright in red, green and blue, red the strongest (surf is as
-          bright but white or blue), near infrared as bright as red (so not wet), next to no plant cover by the
-          near infrared (NDVI), and not what WorldCover calls built
-  beach   sand within WATERLINE_M of the water, and the sand reached from there through sand, out to
-          BEACH_REACH_M from the water. Roofs, dry grass and bare ground inland are bright too, but are not
-          joined to the waterline through sand, so they do not count
-  dunes   sand reached the same way further inland than that, where it is one body of DUNE_HECTARES or more
+  the sea  what WorldCover maps as water and the sea beyond the edge of its map, with any pixels joined to
+           those that the composite shows as water (dark in the near infrared, green brighter than it), where
+           that makes a body of SEA_HECTARES or more. Smaller water is a pond, a pool or a patch of black lava
+           that WorldCover took for water, and has no beach. Bright sand is never water: WorldCover draws its
+           waterline a pixel or two up many beaches
+  sand     bare, bright, sand-coloured ground: bright in red, green and blue, red the strongest (surf is as
+           bright but white or blue), near infrared as bright as red (so not wet), next to no plant cover by the
+           near infrared (NDVI), and not what WorldCover calls built
+  beach    sand within WATERLINE_M of the sea, and the sand reached from there through sand (across gaps of up
+           to GAP_M: a line of bushes, a track), out to BEACH_REACH_M from the sea. Roofs, dry grass and bare
+           ground inland are bright too, but are not joined to the waterline through sand, so they do not count
+  dunes    sand reached the same way further inland than that, where it is one body of DUNE_HECTARES or more
 
 Black, grey, red and green sand is no brighter than the lava beside it, so colour cannot find it: the pack
-lists such beaches by hand (its DARK_BEACHES: name, longitude, latitude, from general knowledge and good to a
-few hundred metres), and bare ground within DARK_BEACH_M of the water and DARK_BEACH_ROUND_M of each is
-taken for sand.
+lists such beaches by hand (its DARK_BEACHES: name, longitude, latitude, metres along the shore; from general
+knowledge and good to a few hundred metres). Round each, bare ground within DARK_BEACH_M of the sea is taken
+for sand, and so is the wet strip WorldCover gives to the sea but the composite shows is no deep water. That
+takes in the surf, and any rocks at the water's edge that lie inside the circle.
 
-A map pixel is sand where at least SAND_SHARE of it is beach or dunes, so that a beach some 15 to 20 m wide
-is still an unbroken strip a pixel wide. That draws narrow beaches wider than they are (one or two map pixels
-for a strip narrower than one), and a beach narrower than about 15 m, or hidden under trees, is missed."""
+On the map grid a pixel is sand where at least SAND_SHARE of it is beach or dunes, so a beach some 15 to
+20 m wide is still an unbroken strip. A strip narrower than a pixel would come out two pixels wide wherever
+it lies across the line between two rows, so of two such pixels side by side across the shore only the
+sandier stays, unless both are at least WIDE_SHARE sand. So a narrow beach is drawn one pixel (40 m) wide,
+wider than it is; one narrower than about 15 m, or hidden under trees, is missed."""
 import os
 
 import numpy as np
@@ -39,13 +44,17 @@ SAND_DRY = 0.8            # near infrared over red, at least: water in the pixel
 SAND_NDVI = 0.25          # (near infrared - red) / (near infrared + red), below which the ground is all but bare
 WATER_INFRARED = 0.06     # the composite's water: near infrared darker than this,
 WATER_GREENER = 0.3       # and (green - near infrared) / (green + near infrared) above this
-WATERLINE_M = 30.0        # sand this near the water is at the waterline (the swash between is neither)
+SEA_HECTARES = 200.0      # water in one body this big is the sea (or a lake big enough to have a beach)
+WATERLINE_M = 30.0        # sand this near the sea is at the waterline (the swash between is neither)
+GAP_M = 40.0              # sand this near other sand is the same body of sand
 BEACH_REACH_M = 120.0     # how far up from the water a beach runs; the widest in Hawaii are about 100 m
 DUNE_HECTARES = 2.0       # sand further up than that is dunes, if it is a body this big
-DARK_BEACH_M = 60.0       # at a listed dark beach: bare ground this near the water,
-DARK_BEACH_ROUND_M = 500.0  # within this distance of the place given (the places are good to a few hundred metres),
-DARK_BEACH_NDVI = 0.3     # with no more plant cover than this
-SAND_SHARE = 0.15         # of a map pixel beach, for the pixel to be sand
+DARK_BEACH_M = 60.0       # at a listed dark beach: bare ground this near the sea,
+DARK_BEACH_SLACK_M = 150.0  # within half the beach's length and this of the place given,
+DARK_BEACH_NDVI = 0.3     # with no more plant cover than this;
+DARK_WET_INFRARED = 0.08  # and what WorldCover calls water but is this bright in the near infrared (deep water is under 0.05)
+SAND_SHARE = 0.15         # of a map pixel beach or dunes, for the pixel to be sand
+WIDE_SHARE = 0.4          # of a map pixel, from which it is sand whatever lies beside it
 BLOCK, MARGIN = 3072, 384  # the 10 m pixels worked on at a time, and how far round them is read as well (3.5 km:
                            # further than any beach or dune here runs from the water)
 WATER, BUILT, TREES = 80, 50, 10  # WorldCover's class codes
@@ -60,22 +69,49 @@ def beach_and_dunes(colours: np.ndarray, classes: np.ndarray, pixel_m: tuple, da
     bare = (infrared - red) < SAND_NDVI * (infrared + red)
     sand = (seen & (red + green + blue >= 3.0 * SAND_BRIGHT) & (red >= SAND_WARM * blue) & (red <= SAND_RED * blue)
             & (infrared >= SAND_DRY * red) & bare & (classes != BUILT))
+    nothing = np.zeros(sand.shape, bool)
+    if not (sand.any() or dark is not None):
+        return nothing, nothing
     mapped_water = ~sand & ((classes == WATER) | (classes == 0))
     seen_water = seen & ~sand & (infrared < WATER_INFRARED) & (green - infrared > WATER_GREENER * (green + infrared))
     water = ndimage.binary_propagation(mapped_water, mask=mapped_water | seen_water)
-    if not water.any() or not (sand.any() or dark is not None):
-        return np.zeros(sand.shape, bool), np.zeros(sand.shape, bool)
-    from_water = ndimage.distance_transform_edt(~water, sampling=pixel_m).astype(np.float32)
-    reached = ndimage.binary_propagation(sand & (from_water <= WATERLINE_M), mask=sand)
-    beach = reached & (from_water <= BEACH_REACH_M)
-    bodies, count = ndimage.label(reached & ~beach)
-    big = np.bincount(bodies.ravel(), minlength=count + 1) * pixel_m[0] * pixel_m[1] >= DUNE_HECTARES * 10000.0
+    bodies, count = ndimage.label(water)
+    big = np.bincount(bodies.ravel(), minlength=count + 1) * pixel_m[0] * pixel_m[1] >= SEA_HECTARES * 10000.0
     big[0] = False
-    dunes = big[bodies]
+    sea = big[bodies]
+    if not sea.any():
+        return nothing, nothing
+    from_sea = ndimage.distance_transform_edt(~sea, sampling=pixel_m).astype(np.float32)
+    near_sand = ndimage.distance_transform_edt(~sand, sampling=pixel_m) <= GAP_M * 0.5  # two bodies GAP_M apart meet
+    reached = sand & ndimage.binary_propagation(sand & (from_sea <= WATERLINE_M), mask=near_sand)
+    beach = reached & (from_sea <= BEACH_REACH_M)
+    bodies, count = ndimage.label(near_sand)
+    big = np.bincount(bodies[reached & ~beach], minlength=count + 1) * pixel_m[0] * pixel_m[1] >= DUNE_HECTARES * 10000.0
+    big[0] = False
+    dunes = big[bodies] & reached & ~beach
     if dark is not None:
         dark_bare = seen & ((infrared - red) < DARK_BEACH_NDVI * (infrared + red)) & (classes != BUILT) & (classes != TREES)
-        beach |= dark & ~water & dark_bare & (from_water <= DARK_BEACH_M)
+        from_land = ndimage.distance_transform_edt(sea, sampling=pixel_m)
+        wet_strip = sea & (classes == WATER) & seen & (infrared >= DARK_WET_INFRARED) & (from_land <= DARK_BEACH_M)
+        beach |= dark & ((~water & dark_bare & (from_sea <= DARK_BEACH_M)) | wet_strip)
     return beach | dunes, dunes
+
+
+def on_the_map(beach_in: np.ndarray, dunes_in: np.ndarray, whole: np.ndarray, sea: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Which map pixels are sand, and which of those dunes, from how many of each one's `whole` 10 m pixels
+    are beach (dunes among them) and dunes. `sea` is where the map has sea: it says which way the shore runs."""
+    share = beach_in / np.maximum(whole, 1).astype(np.float32)
+    sand = share >= SAND_SHARE
+    dunes = sand & (dunes_in * 2 >= beach_in)
+    # across the shore (north-south or east-west, whichever the sea's edge runs more nearly square to), a
+    # pixel with a sandier one beside it is that one's beach lying over the line between them
+    down, across = np.gradient(ndimage.gaussian_filter(sea.astype(np.float32), 2.0))
+    beside = np.zeros(share.shape, np.float32)  # the sandier of the two pixels beside this one across the shore
+    padded = np.pad(share, 1)
+    north_south = np.abs(down) >= np.abs(across)
+    beside = np.where(north_south, np.maximum(padded[:-2, 1:-1], padded[2:, 1:-1]), np.maximum(padded[1:-1, :-2], padded[1:-1, 2:]))
+    sand &= dunes | (share >= WIDE_SHARE) | (share >= beside)
+    return sand, dunes
 
 
 def find(grid: Grid, work: str, cover: Cover, slope: np.ndarray, pack) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -89,9 +125,10 @@ def find(grid: Grid, work: str, cover: Cover, slope: np.ndarray, pack) -> tuple[
     map_column = np.rint(grid.columns_of((first_column + np.arange(columns) + 0.5) / fine_tiles.PER_DEGREE - 180.0)).astype(np.int64)
     map_row[(map_row < 0) | (map_row >= grid.height)] = -1
     map_column[(map_column < 0) | (map_column >= grid.width)] = -1
-    land = (cover["mapped"] > 0.0) & (cover["water"] < 1.0)  # only blocks with some land in them need a look
+    wet = (cover["mapped"] < 0.5) | (cover["water"] >= 0.5)
     north_south = np.radians(1.0 / fine_tiles.PER_DEGREE) * EARTH_RADIUS_M
-    dark_at = [(fine_tiles.rows_of(lat) - first_row, fine_tiles.columns_of(lon) - first_column) for _, lon, lat in getattr(pack, "DARK_BEACHES", ())]
+    dark_at = [(fine_tiles.rows_of(lat) - first_row, fine_tiles.columns_of(lon) - first_column, long_m * 0.5 + DARK_BEACH_SLACK_M)
+               for _, lon, lat, long_m in getattr(pack, "DARK_BEACHES", ())]
 
     beach_in = np.zeros(grid.shape, np.uint16)  # how many 10 m pixels of each map pixel are beach,
     dunes_in = np.zeros(grid.shape, np.uint16)  # and dunes
@@ -99,18 +136,18 @@ def find(grid: Grid, work: str, cover: Cover, slope: np.ndarray, pack) -> tuple[
         for left in range(0, columns, BLOCK):
             over = (slice(max(map_row[top], 0), map_row[min(top + BLOCK, rows) - 1] + 1),
                     slice(max(map_column[left], 0), map_column[min(left + BLOCK, columns) - 1] + 1))
-            if not land[over].any():
+            if wet[over].all():  # only blocks with some land in them need a look
                 continue
             a, b = max(top - MARGIN, 0), min(top + BLOCK + MARGIN, rows)
             c, d = max(left - MARGIN, 0), min(left + BLOCK + MARGIN, columns)
             east_west = north_south * np.cos(np.radians(90.0 - (first_row + (a + b) * 0.5) / fine_tiles.PER_DEGREE))
             dark = None
-            near = [(row, column) for row, column in dark_at if a <= row < b and c <= column < d]
+            near = [(row, column, round_m) for row, column, round_m in dark_at if a <= row < b and c <= column < d]
             if near:
                 dark = np.zeros((b - a, d - c), bool)
                 down, across = np.ogrid[a:b, c:d]
-                for row, column in near:
-                    dark |= ((down - row) * north_south) ** 2 + ((across - column) * east_west) ** 2 <= DARK_BEACH_ROUND_M ** 2
+                for row, column, round_m in near:
+                    dark |= ((down - row) * north_south) ** 2 + ((across - column) * east_west) ** 2 <= round_m ** 2
             beach, dunes = beach_and_dunes(colours.read(first_row + a, first_column + c, b - a, d - c),
                                            classes.read(first_row + a, first_column + c, b - a, d - c)[0], (north_south, east_west), dark)
             inner = (slice(top - a, top - a + BLOCK), slice(left - c, left - c + BLOCK))
@@ -119,5 +156,5 @@ def find(grid: Grid, work: str, cover: Cover, slope: np.ndarray, pack) -> tuple[
                 down, across = np.nonzero(found[inner] & on_map)
                 np.add.at(counted, (map_row[top + down], map_column[left + across]), 1)
     whole = np.bincount(map_row[map_row >= 0], minlength=grid.height)[:, None] * np.bincount(map_column[map_column >= 0], minlength=grid.width)[None, :]
-    sand = beach_in >= SAND_SHARE * whole
-    return sand, np.zeros(grid.shape, bool), sand & (dunes_in >= SAND_SHARE * whole)
+    sand, dunes = on_the_map(beach_in, dunes_in, whole, wet)
+    return sand, np.zeros(grid.shape, bool), dunes
