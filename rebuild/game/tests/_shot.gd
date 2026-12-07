@@ -4,6 +4,7 @@ extends SceneTree
 ## xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-driver opengl3 --path rebuild/game -s tests/_shot.gd -- --out=/tmp/shot.png
 ##   [--route=lon,lat,lon,lat,...] [--drive] [--km=120] [--look=lon,lat,zoom] [--grid]      the map, or a drive along a route from km
 ##   [--pack=north_america] [--map]      the continent (Australia if not said); --map: the map screen with no route laid
+##   [--lists=country.json,sprites.json]      a plant list and a picture list to try out in place of the map's own
 ##   [--at=120] [--go=0.6] [--seconds=3] [--view=10] [--low] [--numbers] [--tuning] [--nohelp] [--shape=bumps,spacing,humps] [--mouse=x,y] [--hour=17.5] [--hold]      the drive
 ##   [--rig=file.json]        the rig to drive (as built or as bent), in place of the starting buggy
 ##   [--lamps] [--lights]     a light bar on the roof and a spotlight on the nose of the rig; the lamps switched on
@@ -40,6 +41,9 @@ func _process(_delta: float) -> bool:
 			built["parts"].append({ "part": "winch", "at": [2.15, 0.3] })
 		_main.rig.read(built)
 		_main.change_pack(_args.get("pack", _main.packs[0]))
+		if _args.has("lists"):
+			Flora.trial = PackedStringArray(_args["lists"].split(","))
+			Flora.forget()
 		_main.trip.route.clear()
 		_main.trip.at_km = 0.0
 		if _args.has("route"):

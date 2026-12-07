@@ -67,6 +67,7 @@ var _coast_reach := 12.0                      # km inland the map's nearness to 
 var _wander := Vector2.ZERO                   # degrees a border can wander by, east and north
 var _paddock := Vector2.ZERO                  # degrees across a paddock
 
+static var trial := PackedStringArray()   # a plant list and a picture list to use in place of the map's own, for trying them out
 static var _only: Flora
 static var _only_of: MapData   # the map `_only` was read for, or was found to have no plants
 
@@ -77,10 +78,10 @@ static func shared(map: MapData) -> Flora:
 	if _only_of != map:
 		_only_of = map
 		_only = null
-		if FileAccess.file_exists(map.beside(COUNTRY)) and FileAccess.file_exists(map.beside(FloraArt.LIST)):
-			var flora := Flora.new()
-			if flora._read(map, map.beside(COUNTRY), map.beside(FloraArt.LIST)):
-				_only = flora
+		if trial.size() == 2:
+			_only = from_files(map, trial[0], trial[1])
+		elif FileAccess.file_exists(map.beside(COUNTRY)) and FileAccess.file_exists(map.beside(FloraArt.LIST)):
+			_only = from_files(map, map.beside(COUNTRY), map.beside(FloraArt.LIST))
 	return _only
 
 
