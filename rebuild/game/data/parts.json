@@ -1,5 +1,5 @@
 {
-	"about": "Everything a rig can be built from. Masses in kg, lengths in metres unless the name says otherwise. The first tyre, rim and coilover are what new wheels are hung on until others are chosen. A tyre's mass and inertia are the tyre alone; its rim's are worked out from the rim's kg_per_m2 (the weight of its metal for each square metre of disc and barrel) and the tyre's own rim size and width. A rim's paint is the colour it comes in ('' for bare metal). A tyre's or rim's 'look' is what rebuild/artmaker/make_wheel_art.py draws its pictures from (art/wheels); 'wheel_art' gives those pictures' sizes. New tyres' numbers are from general knowledge of such tyres, not from a maker's sheet. A part with 'one_per_rig' can only be fitted if nothing else on the rig says the same word there. A sprite's pivot is the pixel that sits on the part's own position (its centre of mass). A part's 'with' lists what comes bolted to it: where ('at', from the part's own position, as drawn facing the nose) and whether it faces the other way ('mirrored') or is drawn behind it ('behind'). A 'fitted_only' part is never placed by hand.",
+	"about": "Everything a rig can be built from. Masses in kg, lengths in metres unless the name says otherwise. The first tyre, rim and coilover are what new wheels are hung on until others are chosen. A tyre's mass and inertia are the tyre alone; its rim's are worked out from the rim's kg_per_m2 (the weight of its metal for each square metre of disc and barrel) and the tyre's own rim size and width. A rim's paint is the colour it comes in ('' for bare metal). A tyre's or rim's 'look' is what rebuild/artmaker/make_wheel_art.py draws its pictures from (art/wheels); 'wheel_art' gives those pictures' sizes. New tyres' numbers are from general knowledge of such tyres, not from a maker's sheet. A part with 'like' is the part it names with what is written here laid over it (lists are replaced whole). The engines' power, torque and weight are the published figures of well-known engines of each kind under plain names, written from general knowledge; each has an automatic gearbox whose torque converter is sized to it, because the driveline models no clutch yet. A part with 'one_per_rig' can only be fitted if nothing else on the rig says the same word there. A sprite's pivot is the pixel that sits on the part's own position (its centre of mass). A part's 'with' lists what comes bolted to it: where ('at', from the part's own position, as drawn facing the nose) and whether it faces the other way ('mirrored') or is drawn behind it ('behind'). A 'fitted_only' part is never placed by hand.",
 
 	"wheel_art": { "tyre_px": 512, "tyre_margin": 16, "rim_px": 256, "rim_margin": 8, "rim_lip_m": 0.018 },
 
@@ -197,7 +197,7 @@
 	"parts": {
 		"bbv8_74": {
 			"name": "7.4 litre V8 with a 3-speed automatic",
-			"about": "425 hp at 5,500 rpm, 678 N m at 3,500. The most power there is, and 400 kg of iron with its gearbox.",
+			"about": "380 hp at 4,500 rpm, 678 N m at 3,500. The most shove of the petrol engines, and 400 kg of iron with its gearbox.",
 			"mass": 320, "size": [0.85, 0.75],
 			"one_per_rig": "engine",
 			"with": [{ "part": "th400", "at": [-0.677, -0.123], "behind": true }],
@@ -238,7 +238,7 @@
 			"with": [{ "part": "auto_4l60", "at": [-0.659, -0.13], "behind": true }],
 			"sprite": { "file": "lsv8_53.png", "px_per_m": 173, "pivot": [64, 64] },
 			"engine": {
-				"torque_nm_at_rpm": [[800, 330], [1000, 350], [1500, 380], [2000, 400], [2500, 415], [3000, 428], [3500, 437], [4000, 441], [4500, 432], [5000, 405], [5200, 391], [5500, 365], [6000, 320], [6500, 250]],
+				"torque_nm_at_rpm": [[800, 330], [1000, 350], [1500, 380], [2000, 400], [2500, 415], [3000, 428], [3500, 437], [4000, 441], [4500, 432], [5000, 405], [5200, 390], [5500, 365], [6000, 320], [6500, 250]],
 				"idle_rpm": 700, "redline_rpm": 6000,
 				"inertia_kg_m2": 0.22,
 				"friction_nm": 25, "friction_nm_per_1000rpm": 14,
@@ -298,6 +298,260 @@
 				"capacity_at_speed_ratio": [[0, 7.5], [0.4, 7.8], [0.6, 8.3], [0.8, 9.8], [0.9, 12.4]],
 				"torque_ratio_at_speed_ratio": [[0, 2.0], [0.4, 1.55], [0.6, 1.32], [0.8, 1.1], [0.9, 1.0]],
 				"coupling_speed_ratio": 0.9
+			}
+		},
+		"flat4_16": {
+			"name": "1.6 litre air-cooled flat four with a 3-speed automatic",
+			"about": "50 hp at 4,000 rpm, 106 N m at 2,200. The dune buggy classic: 170 kg with its gearbox, a third of what a V8 weighs, and no radiator to hole. It will not hurry a heavy rig anywhere.",
+			"mass": 115, "size": [0.5, 0.5],
+			"one_per_rig": "engine",
+			"with": [{ "part": "auto_3_light", "at": [-0.497, -0.077], "behind": true }],
+			"sprite": { "file": "flat4_16.png", "px_per_m": 233, "pivot": [64, 64] },
+			"engine": {
+				"torque_nm_at_rpm": [[800, 85], [1000, 92], [1500, 101], [2000, 105], [2200, 106], [2500, 105], [3000, 100], [3500, 94], [4000, 89], [4500, 75], [5000, 55]],
+				"idle_rpm": 850, "redline_rpm": 4600,
+				"inertia_kg_m2": 0.1,
+				"friction_nm": 10, "friction_nm_per_1000rpm": 6,
+				"output": [-0.258, -0.077]
+			}
+		},
+		"auto_3_light": {
+			"like": "th400",
+			"name": "Light 3-speed automatic with torque converter",
+			"mass": 55, "size": [0.58, 0.31],
+			"transfer_case": { "at": [-0.474, -0.075] },
+			"sprite": { "px_per_m": 440 },
+			"gearbox": {
+				"ratios": [2.65, 1.59, 1.0], "reverse": 1.8,
+				"upshift_rpm_at_throttle": [[0, 1700], [1, 4200]],
+				"downshift_rpm_at_throttle": [[0, 1100], [1, 2800]],
+				"input": [0.239, 0.0], "output": [-0.34, 0.0]
+			},
+			"converter": {
+				"about": "a small, loose converter: a 1.6 has to get up to 2,000 before it can pull",
+				"capacity_at_speed_ratio": [[0, 20.0], [0.4, 20.8], [0.6, 22.0], [0.8, 26.0], [0.9, 33.0]]
+			}
+		},
+		"i6_49": {
+			"name": "4.9 litre truck straight six with a 3-speed automatic",
+			"about": "150 hp at 3,400 rpm, 353 N m at 2,000. A long-stroke truck six that pulls from walking pace and is finished by 4,000. 318 kg with its gearbox.",
+			"mass": 240, "size": [0.88, 0.58],
+			"one_per_rig": "engine",
+			"with": [{ "part": "auto_3_six", "at": [-0.747, -0.076], "behind": true }],
+			"sprite": { "file": "i6_49.png", "px_per_m": 210, "pivot": [96, 64] },
+			"engine": {
+				"torque_nm_at_rpm": [[600, 270], [800, 295], [1000, 315], [1500, 343], [2000, 353], [2500, 347], [3000, 330], [3400, 314], [3800, 280], [4000, 255], [4400, 190]],
+				"idle_rpm": 650, "redline_rpm": 4000,
+				"inertia_kg_m2": 0.3,
+				"friction_nm": 28, "friction_nm_per_1000rpm": 14,
+				"output": [-0.438, -0.076]
+			}
+		},
+		"auto_3_six": {
+			"like": "th400",
+			"name": "3-speed automatic with torque converter",
+			"mass": 78, "size": [0.75, 0.4],
+			"transfer_case": { "at": [-0.613, -0.097] },
+			"sprite": { "px_per_m": 340 },
+			"gearbox": {
+				"ratios": [2.46, 1.46, 1.0], "reverse": 2.18,
+				"upshift_rpm_at_throttle": [[0, 1500], [1, 3600]],
+				"downshift_rpm_at_throttle": [[0, 950], [1, 2400]],
+				"input": [0.309, 0.0], "output": [-0.44, 0.0]
+			},
+			"converter": {
+				"about": "a tight converter, for an engine that does its work under 2,500",
+				"capacity_at_speed_ratio": [[0, 8.6], [0.4, 8.9], [0.6, 9.5], [0.8, 11.2], [0.9, 14.2]]
+			}
+		},
+		"sbv8_57": {
+			"name": "5.7 litre V8 with a 3-speed automatic",
+			"about": "350 hp at 5,200 rpm, 515 N m at 3,800. The small block that goes in everything: most of the big block's shove for 90 kg less. 310 kg with its gearbox.",
+			"mass": 250, "size": [0.7, 0.68],
+			"one_per_rig": "engine",
+			"with": [{ "part": "auto_3_small", "at": [-0.64, -0.135], "behind": true }],
+			"sprite": { "file": "sbv8_57.png", "px_per_m": 178, "pivot": [64, 64] },
+			"engine": {
+				"torque_nm_at_rpm": [[800, 380], [1000, 400], [1500, 435], [2000, 462], [2500, 485], [3000, 502], [3500, 512], [3800, 515], [4500, 505], [5000, 490], [5200, 479], [5500, 450], [6000, 380], [6400, 300]],
+				"idle_rpm": 750, "redline_rpm": 5800,
+				"inertia_kg_m2": 0.24,
+				"friction_nm": 27, "friction_nm_per_1000rpm": 15,
+				"output": [-0.348, -0.135]
+			}
+		},
+		"auto_3_small": {
+			"like": "th400",
+			"name": "3-speed automatic with torque converter",
+			"mass": 60, "size": [0.71, 0.38],
+			"transfer_case": { "at": [-0.579, -0.092] },
+			"sprite": { "px_per_m": 360 },
+			"gearbox": {
+				"ratios": [2.52, 1.52, 1.0], "reverse": 1.93,
+				"upshift_rpm_at_throttle": [[0, 1900], [1, 5300]],
+				"downshift_rpm_at_throttle": [[0, 1200], [1, 3600]],
+				"input": [0.292, 0.0], "output": [-0.416, 0.0]
+			},
+			"converter": {
+				"capacity_at_speed_ratio": [[0, 10.0], [0.4, 10.4], [0.6, 11.0], [0.8, 13.0], [0.9, 16.5]]
+			}
+		},
+		"ls3_62": {
+			"name": "6.2 litre aluminium V8 with a 4-speed automatic",
+			"about": "430 hp at 5,900 rpm, 575 N m at 4,600. More power than the big block from an engine 130 kg lighter, but it has to be revved to get it. 278 kg with its gearbox.",
+			"mass": 190, "size": [0.72, 0.72],
+			"one_per_rig": "engine",
+			"with": [{ "part": "auto_4_strong", "at": [-0.663, -0.137], "behind": true }],
+			"sprite": { "file": "ls3_62.png", "px_per_m": 175, "pivot": [64, 64] },
+			"engine": {
+				"torque_nm_at_rpm": [[800, 380], [1000, 400], [1500, 440], [2000, 470], [2500, 500], [3000, 525], [3500, 545], [4000, 562], [4600, 575], [5000, 568], [5500, 545], [5900, 519], [6200, 485], [6600, 430], [7000, 350]],
+				"idle_rpm": 700, "redline_rpm": 6600,
+				"inertia_kg_m2": 0.22,
+				"friction_nm": 25, "friction_nm_per_1000rpm": 14,
+				"output": [-0.354, -0.137]
+			}
+		},
+		"auto_4_strong": {
+			"like": "th400",
+			"name": "4-speed automatic with overdrive and torque converter",
+			"mass": 88, "size": [0.75, 0.4],
+			"transfer_case": { "at": [-0.613, -0.097] },
+			"sprite": { "px_per_m": 340 },
+			"gearbox": {
+				"ratios": [3.06, 1.63, 1.0, 0.7], "reverse": 2.29,
+				"upshift_rpm_at_throttle": [[0, 2000], [1, 6100]],
+				"downshift_rpm_at_throttle": [[0, 1250], [1, 4200]],
+				"input": [0.309, 0.0], "output": [-0.44, 0.0]
+			},
+			"converter": {
+				"about": "loose enough to let the engine up toward its power",
+				"capacity_at_speed_ratio": [[0, 10.8], [0.4, 11.2], [0.6, 11.9], [0.8, 14.0], [0.9, 17.8]]
+			}
+		},
+		"i6_d_42": {
+			"name": "4.2 litre straight six diesel with a 4-speed automatic",
+			"about": "129 hp at 3,800 rpm, 285 N m at 2,200. The bush wagon diesel, no turbo: slow, steady, and it pulls evenly from idle to the governor. 395 kg with its gearbox.",
+			"mass": 300, "size": [0.93, 0.62],
+			"one_per_rig": "engine",
+			"with": [{ "part": "auto_4_wagon", "at": [-0.788, -0.089], "behind": true }],
+			"sprite": { "file": "i6_d_42.png", "px_per_m": 202, "pivot": [96, 64] },
+			"engine": {
+				"torque_nm_at_rpm": [[600, 200], [800, 225], [1000, 245], [1400, 268], [1800, 280], [2200, 285], [2600, 280], [3000, 270], [3400, 256], [3800, 241], [4200, 205], [4500, 150]],
+				"idle_rpm": 700, "redline_rpm": 4400,
+				"inertia_kg_m2": 0.4,
+				"friction_nm": 35, "friction_nm_per_1000rpm": 20,
+				"output": [-0.46, -0.089]
+			}
+		},
+		"auto_4_wagon": {
+			"like": "th400",
+			"name": "4-speed automatic with overdrive and torque converter",
+			"mass": 95, "size": [0.8, 0.43],
+			"transfer_case": { "at": [-0.651, -0.103] },
+			"sprite": { "px_per_m": 320 },
+			"gearbox": {
+				"ratios": [2.95, 1.53, 1.0, 0.72], "reverse": 2.68,
+				"upshift_rpm_at_throttle": [[0, 1600], [1, 3900]],
+				"downshift_rpm_at_throttle": [[0, 1000], [1, 2600]],
+				"input": [0.328, 0.0], "output": [-0.468, 0.0]
+			},
+			"converter": {
+				"capacity_at_speed_ratio": [[0, 11.8], [0.4, 12.2], [0.6, 13.0], [0.8, 15.3], [0.9, 19.5]]
+			}
+		},
+		"i4_td_39": {
+			"name": "3.9 litre four cylinder turbo diesel with a 4-speed automatic",
+			"about": "105 hp at 2,500 rpm, 360 N m at 1,700. The swap that goes in everything: tractor torque in a short block, all of it below 2,800. 450 kg with its gearbox.",
+			"mass": 340, "size": [0.76, 0.76],
+			"one_per_rig": "engine",
+			"with": [{ "part": "auto_4_tractor", "at": [-0.717, -0.189], "behind": true }],
+			"sprite": { "file": "i4_td_39.png", "px_per_m": 164, "pivot": [64, 64] },
+			"engine": {
+				"torque_nm_at_rpm": [[600, 210], [800, 250], [1000, 290], [1200, 325], [1500, 352], [1700, 360], [2000, 350], [2300, 320], [2500, 298], [2800, 230], [3000, 150]],
+				"idle_rpm": 750, "redline_rpm": 2800,
+				"inertia_kg_m2": 0.45,
+				"friction_nm": 40, "friction_nm_per_1000rpm": 24,
+				"output": [-0.378, -0.189]
+			}
+		},
+		"auto_4_tractor": {
+			"like": "th400",
+			"name": "Heavy 4-speed automatic with overdrive and torque converter",
+			"mass": 110, "size": [0.82, 0.44],
+			"transfer_case": { "at": [-0.672, -0.106] },
+			"sprite": { "px_per_m": 310 },
+			"gearbox": {
+				"ratios": [2.71, 1.54, 1.0, 0.71], "reverse": 2.18,
+				"upshift_rpm_at_throttle": [[0, 1350], [1, 2550]],
+				"downshift_rpm_at_throttle": [[0, 900], [1, 1750]],
+				"input": [0.339, 0.0], "output": [-0.483, 0.0]
+			},
+			"converter": {
+				"about": "a tight converter: the engine has no revs to waste",
+				"capacity_at_speed_ratio": [[0, 8.5], [0.4, 8.8], [0.6, 9.4], [0.8, 11.1], [0.9, 14.0]]
+			}
+		},
+		"i6_tt_30": {
+			"name": "3.0 litre twin-turbo straight six with a 4-speed automatic",
+			"about": "320 hp at 5,600 rpm, 427 N m at 4,000. Soft until the turbos come in near 2,500, then it pulls hard to 6,800. 305 kg with its gearbox.",
+			"mass": 230, "size": [0.73, 0.73],
+			"one_per_rig": "engine",
+			"with": [{ "part": "auto_4_six", "at": [-0.655, -0.133], "behind": true }],
+			"sprite": { "file": "i6_tt_30.png", "px_per_m": 256, "pivot": [96, 96] },
+			"engine": {
+				"torque_nm_at_rpm": [[800, 200], [1000, 220], [1500, 270], [2000, 330], [2500, 385], [3000, 410], [3500, 422], [4000, 427], [4500, 425], [5000, 418], [5600, 407], [6000, 375], [6500, 345], [6800, 310], [7200, 240]],
+				"idle_rpm": 700, "redline_rpm": 6800,
+				"inertia_kg_m2": 0.2,
+				"friction_nm": 22, "friction_nm_per_1000rpm": 12,
+				"output": [-0.355, -0.133]
+			}
+		},
+		"auto_4_six": {
+			"like": "th400",
+			"name": "4-speed automatic with overdrive and torque converter",
+			"mass": 75, "size": [0.73, 0.39],
+			"transfer_case": { "at": [-0.595, -0.094] },
+			"sprite": { "px_per_m": 350 },
+			"gearbox": {
+				"ratios": [2.8, 1.53, 1.0, 0.71], "reverse": 2.39,
+				"upshift_rpm_at_throttle": [[0, 2000], [1, 6300]],
+				"downshift_rpm_at_throttle": [[0, 1250], [1, 4300]],
+				"input": [0.3, 0.0], "output": [-0.427, 0.0]
+			},
+			"converter": {
+				"about": "a loose converter, so the engine can reach the revs where its turbos work",
+				"capacity_at_speed_ratio": [[0, 13.8], [0.4, 14.3], [0.6, 15.2], [0.8, 17.9], [0.9, 22.8]]
+			}
+		},
+		"rotary_13": {
+			"name": "1.3 litre twin-rotor turbo rotary with a 4-speed automatic",
+			"about": "276 hp at 6,500 rpm, 314 N m at 5,000. Tiny, light and all at the top: little below 3,000 and it spins to 8,000. 205 kg with its gearbox.",
+			"mass": 140, "size": [0.5, 0.5],
+			"one_per_rig": "engine",
+			"with": [{ "part": "auto_4_light", "at": [-0.507, -0.033], "behind": true }],
+			"sprite": { "file": "rotary_13.png", "px_per_m": 246, "pivot": [64, 64] },
+			"engine": {
+				"torque_nm_at_rpm": [[800, 125], [1000, 140], [2000, 190], [3000, 250], [4000, 295], [5000, 314], [6000, 310], [6500, 302], [7000, 278], [7500, 255], [8000, 228], [8500, 175]],
+				"idle_rpm": 800, "redline_rpm": 8000,
+				"inertia_kg_m2": 0.1,
+				"friction_nm": 12, "friction_nm_per_1000rpm": 6,
+				"output": [-0.244, -0.033]
+			}
+		},
+		"auto_4_light": {
+			"like": "th400",
+			"name": "Light 4-speed automatic with overdrive and torque converter",
+			"mass": 65, "size": [0.64, 0.34],
+			"transfer_case": { "at": [-0.521, -0.082] },
+			"sprite": { "px_per_m": 400 },
+			"gearbox": {
+				"ratios": [2.79, 1.55, 1.0, 0.69], "reverse": 2.27,
+				"upshift_rpm_at_throttle": [[0, 2400], [1, 7400]],
+				"downshift_rpm_at_throttle": [[0, 1500], [1, 5000]],
+				"input": [0.263, 0.0], "output": [-0.374, 0.0]
+			},
+			"converter": {
+				"about": "a very loose converter: this engine has nothing until 3,000",
+				"capacity_at_speed_ratio": [[0, 19.5], [0.4, 20.2], [0.6, 21.5], [0.8, 25.4], [0.9, 32.2]]
 			}
 		},
 		"tcase_272": {

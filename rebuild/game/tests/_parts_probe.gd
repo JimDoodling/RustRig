@@ -1,7 +1,7 @@
 extends SceneTree
 ## Dev probe: what a choice of engine, tyres or coilovers does to the buggy. Swaps them in and drives the
 ## same five trials on the test track.
-## godot --headless --path rebuild/game -s tests/_parts_probe.gd -- [--engine=id] [--tyre=id] [--rim=id] [--coilover=id] [--rig=path]
+## godot --headless --path rebuild/game -s tests/_parts_probe.gd -- [--engine=id] [--tyre=id] [--rim=id] [--coilover=id] [--rig=path] [--throttle=1]
 
 var _soils: SoilTable
 var _track: Track
@@ -12,6 +12,7 @@ func _init() -> void:
 	for arg in OS.get_cmdline_user_args():
 		var pair := arg.trim_prefix("--").split("=")
 		args[pair[0]] = pair[1] if pair.size() > 1 else "1"
+	_least_throttle = float(args.get("throttle", "0"))
 	_soils = SoilTable.load_file("res://data/soils.json")
 	_soils.load_tuning("res://data/soil_tuning.json")
 	_track = Track.load_file("res://data/tracks/proving_ground.json", _soils)
@@ -64,6 +65,7 @@ func _init() -> void:
 
 
 var _stream: GroundStream
+var _least_throttle := 0.0   # --throttle=1 drives every trial with at least this much
 
 
 func _stand(spec: Dictionary, x: float) -> RigSim:
@@ -80,6 +82,7 @@ func _stand(spec: Dictionary, x: float) -> RigSim:
 
 # Hold the throttle (lifting above `kmh`) until the rig is past `to`, has sat still for 6 s, or time is up.
 func _run(sim: RigSim, throttle: float, to: float, seconds: float, kmh: float) -> String:
+	throttle = maxf(throttle, _least_throttle)
 	var began := sim.time()
 	var deepest := 0.0
 	var top := 0.0

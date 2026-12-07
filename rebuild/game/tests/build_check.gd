@@ -161,7 +161,14 @@ func _the_shelf(buggy: RigModel) -> void:
 			_fits_and_drives(rig, _catalog.part(id)["name"])
 			mass[id] = RigWeights.new(rig, RigDriveline.new(rig)).mass
 	_check(mass["lsv8_53"] < mass["bbv8_74"] - 90.0 and mass["v8_td_73"] > mass["bbv8_74"] + 120.0,
-			"the 5.3 makes the lightest rig and the diesel the heaviest (%d, %d, %d kg)" % [roundi(mass["lsv8_53"]), roundi(mass["bbv8_74"]), roundi(mass["v8_td_73"])])
+			"the 5.3 makes a lighter rig than the big block and the 7.3 diesel a heavier one (%d, %d, %d kg)" % [roundi(mass["lsv8_53"]), roundi(mass["bbv8_74"]), roundi(mass["v8_td_73"])])
+	var lightest := ""
+	var heaviest := ""
+	for id: String in mass:
+		lightest = id if lightest == "" or mass[id] < mass[lightest] else lightest
+		heaviest = id if heaviest == "" or mass[id] > mass[heaviest] else heaviest
+	_check(mass.size() >= 11 and lightest == "flat4_16" and heaviest == "v8_td_73", "of %d engines the flat four makes the lightest rig and the 7.3 diesel the heaviest (%d and %d kg)" % [mass.size(), roundi(mass[lightest]), roundi(mass[heaviest])])
+	_engines_are_as_described()
 	var fitted := 0
 	for coilover in _catalog.ids("coilovers"):
 		var rig := _with(buggy, "coilover", coilover)
@@ -175,6 +182,30 @@ func _the_shelf(buggy: RigModel) -> void:
 	var narrow := _rut_on_sand(_with(buggy, "tyre", "at_33"))
 	var wide := _rut_on_sand(_with(buggy, "tyre", "sand_35"))
 	_check(wide < 0.75 * narrow, "the wide sand tyre stands higher on sand than the narrow all-terrain (it presses %.0f mm, the other %.0f mm)" % [wide * 1000.0, narrow * 1000.0])
+
+
+# What is written about each engine is what its torque curve makes, its gearbox changes up before the fuel
+# is cut, and its converter lets it pull away without stalling it or letting it scream.
+func _engines_are_as_described() -> void:
+	var numbers := RegEx.create_from_string("([\\d,]+) hp at ([\\d,]+) rpm, ([\\d,]+) N m")
+	for id in _catalog.placeable():
+		var def := _catalog.part(id)
+		if not def.has("engine"):
+			continue
+		var most := PartsCatalog.engine_peaks(def["engine"])
+		var said := numbers.search(def.get("about", ""))
+		var hp := float(said.get_string(1).replace(",", "")) if said else 0.0
+		var at := float(said.get_string(2).replace(",", "")) if said else 0.0
+		var nm := float(said.get_string(3).replace(",", "")) if said else 0.0
+		var box := _catalog.part(def["with"][0]["part"])
+		var up: float = box["gearbox"]["upshift_rpm_at_throttle"][-1][1]
+		var redline: float = def["engine"]["redline_rpm"]
+		var stall: float = box["converter"]["capacity_at_speed_ratio"][0][1] * sqrt(most["nm"]) * 60.0 / TAU
+		_check(absf(most["hp"] - hp) < 0.02 * hp + 1.0 and absf(most["hp_rpm"] - at) < 1.0 and absf(most["nm"] - nm) < 1.0
+				and up < redline and up > most["hp_rpm"] * 0.9 and stall > 1.5 * def["engine"]["idle_rpm"] and stall < 0.8 * most["hp_rpm"]
+				and box.has("sprite") and box["sprite"].has("file") and box.has("transfer_case") and box["converter"].has("torque_ratio_at_speed_ratio"),
+				"%s: its curve makes the %d hp at %d rpm and %d N m it is said to, it changes up at %d under a %d redline, its converter stalls near %d rpm" % [
+				String(def["name"]).get_slice(" with ", 0), roundi(hp), roundi(at), roundi(nm), roundi(up), roundi(redline), roundi(stall)])
 
 
 # The buggy with one kind of thing swapped: "tyre" or "coilover" on every station, or its "engine".

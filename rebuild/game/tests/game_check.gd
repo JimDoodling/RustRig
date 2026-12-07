@@ -365,6 +365,19 @@ func _build_a_rig() -> void:
 	_click(garage, Vector2(-0.55, 0.42))
 	garage.in_hand.pick_up("lsv8_53")
 	_check(garage.in_hand._carrying == "" and _main.rig.parts.size() == 1, "a rig takes one engine: a second is not picked up")
+	var engines := PackedStringArray()
+	for id in _main.catalog.placeable():
+		if _main.catalog.part(id).has("engine"):
+			engines.append(id)
+	var engine_list: OptionButton = garage._tool_panel.find_children("*", "OptionButton", true, false)[0]
+	_check(engine_list.item_count == engines.size() and engine_list.selected == engines.find("bbv8_74"), "the engine list shows every engine, with the one on the rig chosen")
+	var was_at: Vector2 = _main.rig.parts[0]["at"]
+	engine_list.select(4)
+	engine_list.item_selected.emit(4)
+	_check(_main.rig.parts.size() == 1 and _main.rig.parts[0]["part"] == engines[4] and _main.rig.parts[0]["at"] == was_at,
+			"picking another engine from the list swaps it in where the old one sat (%s: %s)" % [_main.rig.parts[0]["part"], "held" if garage.check.parts[0] == "" else garage.check.parts[0]])
+	garage.undo()
+	_check(_main.rig.parts[0]["part"] == "bbv8_74", "and undo puts the old engine back")
 	garage.in_hand.pick_up("cockpit")
 	_click(garage, Vector2(0.75, 0.42))
 	garage.in_hand.pick_up("fuel_cell_60")
