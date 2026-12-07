@@ -53,6 +53,7 @@ slices/vertical={down}
 
 def grow(kind: str, number: int):
     painter, cell, _, spec = KINDS[kind]
+    spec = {**spec, "number": number}  # some painters take a picture's shape or facing from its number
     rng = np.random.default_rng(zlib.crc32(f"{kind} {number}".encode()))
     if painter == "tree":
         plant = wood.grow(rng, spec)
