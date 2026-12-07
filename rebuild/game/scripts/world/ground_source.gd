@@ -53,9 +53,16 @@ func beside() -> LandBeside:
 
 ## One physics chunk of untouched ground, in the arrays RigSim.set_ground_chunk() takes.
 func chunk_columns(chunk: int) -> Dictionary:
+	var work := begin_chunk(chunk)
+	fill_chunk(work, RigSim.chunk_columns())
+	return work
+
+
+## The same chunk a piece at a time, so that no frame waits for a whole one: begin_chunk(), then fill_chunk()
+## with how many more columns to work out, until it says the chunk is whole.
+func begin_chunk(chunk: int) -> Dictionary:
 	var columns := RigSim.chunk_columns()
 	var layers := RigSim.max_layers()
-	var column_width := RigSim.column_width()
 	var tops := PackedFloat64Array()
 	var materials := PackedByteArray()
 	var thicknesses := PackedFloat32Array()
@@ -63,7 +70,20 @@ func chunk_columns(chunk: int) -> Dictionary:
 	materials.resize(columns * layers)
 	materials.fill(255)
 	thicknesses.resize(columns * layers)
-	for k in columns:
+	return { "chunk": chunk, "made": 0, "tops": tops, "materials": materials, "thicknesses": thicknesses }
+
+
+func fill_chunk(work: Dictionary, more: int) -> bool:
+	var columns := RigSim.chunk_columns()
+	var layers := RigSim.max_layers()
+	var column_width := RigSim.column_width()
+	var chunk: int = work["chunk"]
+	var from: int = work["made"]
+	var to := mini(from + more, columns)
+	var tops: PackedFloat64Array = work["tops"]   # packed arrays are handed out as copies: they are put back below
+	var materials: PackedByteArray = work["materials"]
+	var thicknesses: PackedFloat32Array = work["thicknesses"]
+	for k in range(from, to):
 		var x := (float(chunk) * columns + k) * column_width
 		var top := height(x)
 		tops[k] = top
@@ -71,4 +91,8 @@ func chunk_columns(chunk: int) -> Dictionary:
 		for slot in mini(soils.size(), layers):
 			materials[k * layers + slot] = soils[slot][0]
 			thicknesses[k * layers + slot] = soils[slot][1] if slot < soils.size() - 1 else 0.0
-	return { "tops": tops, "materials": materials, "thicknesses": thicknesses }
+	work["tops"] = tops
+	work["materials"] = materials
+	work["thicknesses"] = thicknesses
+	work["made"] = to
+	return to >= columns

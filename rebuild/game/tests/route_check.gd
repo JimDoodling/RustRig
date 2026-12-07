@@ -330,7 +330,7 @@ func _drive(ground: RouteGround, far: float) -> Array:
 			trouble = "stuck on %s at %.0f m" % [ground.place_name(bodies[0]), bodies[0]]
 		sim.set_drive(clampf((target - speed) * 0.6, 0.0, 0.8), clampf((speed - target - 1.0) * 0.3, 0.0, 1.0), false)
 		sim.step_fixed(12)
-		stream.update(bodies[0], 4)
+		stream.update(bodies[0])
 	if trouble == "" and sim.rig_bodies()[0] <= far:
 		trouble = "only got %.0f m in %.0f s" % [sim.rig_bodies()[0], sim.time()]
 	return [trouble, ", ".join(seen.keys())]

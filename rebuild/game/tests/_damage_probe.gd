@@ -28,7 +28,7 @@ func _init() -> void:
 	for k in int(float(args.get("seconds", "12")) * 120.0):
 		blows.hold()
 		sim.step_fixed(1)
-		stream.update(sim.rig_bodies()[0], 1, sim.rig_bodies()[0])
+		stream.update(sim.rig_bodies()[0])
 		var began := Time.get_ticks_usec()
 		var done := blows.take()
 		slowest = maxi(slowest, Time.get_ticks_usec() - began)

@@ -36,9 +36,11 @@ func setup(sim: RigSim, space: ViewSpace, stream: GroundStream, soils: SoilTable
 
 
 func _process(_delta: float) -> void:
+	Prof.start()
 	for chunk in _sim.take_changed_chunks():
 		if _chunks.has(chunk):
 			_refresh(chunk)
+	Prof.mark("ruts redrawn")
 
 
 ## What a chunk of ground is drawn from, for a view that must know where its surface is:

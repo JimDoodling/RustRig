@@ -1,14 +1,16 @@
 class_name PerfRun
 extends Node
 ## A measuring run, started with `--perf` (or `--perf=<seconds a stage>`) after `--` on the command line:
-## the game drives the trip it was left on by itself, in stages (as played; with the plants hidden; with
-## the land behind hidden too; standing still), and writes what each frame cost to perf_log.txt beside
-## the game, then quits. It is for finding what makes a drive slow on the player's own computer. The trip,
+## the game drives the trip it was left on by itself, in stages (as played; with the fine ground detail off;
+## with the plants hidden; with the land behind hidden too; standing still), and writes what each frame cost
+## to perf_log.txt beside the game, then quits: the frame times, what the engine says of itself, what each
+## part of the game's own work took (Prof), and where the time went in the slowest frames. It is for finding what makes a drive slow on the player's own computer. The trip,
 ## the rig and the settings the player left are not touched: the run saves to files of its own, and
 ## nothing on it can break the rig.
 
 const FILE := "perf_log.txt"
-const STAGES: Array[String] = ["as played", "plants hidden", "plants and the land behind hidden", "standing still, all shown"]
+const STAGES: Array[String] = ["as played", "fine ground detail off", "plants hidden", "plants and the land behind hidden", "standing still, all shown"]
+const SLOWEST := 6    # frames of a stage whose time is set out part by part
 const SETTLE := 1.5   # seconds at the start of a stage that are not counted
 const SPEED := 12.0   # m/s the run holds, about 43 km/h
 
@@ -22,6 +24,9 @@ var _lines := PackedStringArray()
 var _sheets_at_start := 0
 var _begun := false
 var _last_tick := 0   # microseconds on the clock at the last frame: the engine's own delta is capped when frames are slow
+var _frame_began := 0 # and when this frame's own work began, after its physics
+var _parts := {}      # Prof's parts, summed over the stage's counted frames, in microseconds
+var _told: Array[Array] = []   # of each counted frame: [ms in all, ms of the game's own work, ms of physics, its biggest part, ms of that]
 
 
 func _init(main: Node, seconds: float) -> void:
@@ -41,6 +46,13 @@ func _process(delta: float) -> void:
 	delta = (now - _last_tick) / 1e6   # the true time since the last frame
 	_last_tick = now
 	_in_stage += delta
+	var physics := 0
+	var biggest := ""
+	for part: String in Prof.parts:
+		if part.begins_with("physics"):
+			physics += Prof.parts[part]
+		if biggest == "" or Prof.parts[part] > Prof.parts[biggest]:
+			biggest = part
 	var speed: float = driving.sim.rig_readings()["speed"]
 	if _stage == STAGES.size() - 1:
 		Input.action_release("go")
@@ -49,9 +61,12 @@ func _process(delta: float) -> void:
 		Input.action_press("go", clampf((SPEED - speed) * 0.4, 0.0, 1.0))
 	if _in_stage >= SETTLE:
 		_frames.append(delta)
+		_told.append([delta * 1000.0, (now - _frame_began) / 1000.0, physics / 1000.0, biggest, Prof.parts.get(biggest, 0) / 1000.0])
+		for part: String in Prof.parts:
+			_parts[part] = _parts.get(part, 0) + Prof.parts[part]
 		var rid := get_viewport().get_viewport_rid()
-		for reading: Array in [["script and engine, ms", Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0],
-				["physics, ms", Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0],
+		for reading: Array in [["the second's slowest frame without its physics, ms", Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0],
+				["the second's slowest physics step, ms", Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0],
 				["drawing on the processor, ms", RenderingServer.viewport_get_measured_render_time_cpu(rid) + RenderingServer.get_frame_setup_time_cpu()],
 				["drawing on the graphics card, ms", RenderingServer.viewport_get_measured_render_time_gpu(rid)],
 				["draw calls", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)],
@@ -59,6 +74,7 @@ func _process(delta: float) -> void:
 				["triangles", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)],
 				["speed, km/h", speed * 3.6]]:
 			_sums[reading[0]] = _sums.get(reading[0], 0.0) + reading[1]
+	Prof.parts.clear()
 	if _in_stage >= SETTLE + _seconds:
 		_end_stage(driving)
 
@@ -66,6 +82,8 @@ func _process(delta: float) -> void:
 func _begin() -> void:
 	_begun = true
 	_last_tick = Time.get_ticks_usec()
+	Prof.on = true
+	get_tree().process_frame.connect(func() -> void: _frame_began = Time.get_ticks_usec())
 	# the run keeps its own trip and rig, so the player's are as they left them
 	_main.save_path = "user://perf_trip.json"
 	_main.rig_path = "user://perf_rig.json"
@@ -98,14 +116,17 @@ func _next_stage(driving: Driving) -> void:
 	_in_stage = 0.0
 	_frames.clear()
 	_sums.clear()
+	_parts.clear()
+	_told.clear()
 	_sheets_at_start = _sheets_read()
 	if _stage >= STAGES.size():
 		_finish()
 		return
-	var plants := _stage == 0 or _stage == STAGES.size() - 1
+	var plants := _stage <= 1 or _stage == STAGES.size() - 1
+	RenderingServer.global_shader_parameter_set("floor_detail", 0.0 if _stage == 1 else 1.0)
 	for child in driving.backdrop.get_children():
 		if child is BackdropSlice:
-			child.visible = _stage != 2
+			child.visible = _stage != 3
 		else:
 			child.visible = plants   # the bands of plants, rocks and mounds
 	driving.backdrop.visible = true
@@ -132,6 +153,17 @@ func _end_stage(driving: Driving) -> void:
 	for key: String in _sums:
 		parts.append("%s %.2f" % [key, _sums[key] / count])
 	_lines.append("    each frame, on average: " + "; ".join(parts))
+	var names := _parts.keys()
+	names.sort_custom(func(a: String, b: String) -> bool: return _parts[a] > _parts[b])
+	var own := PackedStringArray()
+	for part: String in names:
+		own.append("%s %.2f" % [part, _parts[part] / 1000.0 / count])
+	_lines.append("    the game's own work each frame, on average, ms: " + "; ".join(own))
+	_told.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var slowest := PackedStringArray()
+	for frame: Array in _told.slice(0, SLOWEST):
+		slowest.append("%.1f = %.1f + %.1f + %.1f (%s %.1f)" % [frame[0], frame[1], frame[2], frame[0] - frame[1] - frame[2], frame[3], frame[4]])
+	_lines.append("    the slowest frames, ms (the whole frame = the game's own work + physics + drawing, showing and waiting; and its biggest part): " + "; ".join(slowest))
 	var held := PackedStringArray()
 	for layer: MapSheets in (_main.map.layers() if _main.map != null else []):
 		held.append("%.0f MB" % layer.held_mb())

@@ -166,9 +166,12 @@ func look_from(x: float, y: float, view_m: float) -> void:
 	var screen := get_viewport_rect().size
 	var eye := view_m * _eye_per_view
 	var half := 0.5 * view_m * screen.x / screen.y
+	Prof.start()
 	_hold_shapes(x, half * (eye + _shapes_reach) / eye + _shapes_wander * WANDER_MOST * _shapes_reach)
+	Prof.mark("land behind: ground shapes")
 	if _scatter != null:
 		_scatter.look_from(x, half, eye)   # before the strips are told where things stand: a cell that arrives is drawn this frame
+	Prof.mark("land behind: plants taken in")
 	var shapes_from := _shapes_first * SHAPE_STEP - x
 	var heading := _land.place(x, 0.0)
 	var sun_along := _light.along(Vector2(heading[2], heading[3]))
@@ -181,10 +184,12 @@ func look_from(x: float, y: float, view_m: float) -> void:
 		# the ground between this strip and the one behind it is read from both at the same place along the
 		# route, so a strip holds as far along as the one behind it is seen
 		var reach := half * (eye + _slices[mini(n + 1, _slices.size() - 1)].out) / eye
+		Prof.start()
 		if slice.hold(x - reach, x + reach) or _rows_stale:
 			slice.write_row(_numbers, n * ROW * 4)
 			slice.write_stones(_stone_numbers, n * ROW * 4, (_slices.size() + n) * ROW * 4, (2 * _slices.size() + n) * ROW * 4)
 			changed = true
+		Prof.mark("land behind: strips read")
 		var pixels := screen.y / view_m * eye / (eye + slice.out)  # per metre at this distance
 		slice.scale = Vector2(pixels, pixels)
 		slice.position = Vector2(screen.x * 0.5 + (slice.start_x() - x) * pixels, screen.y * 0.5 + y * pixels)
@@ -194,13 +199,16 @@ func look_from(x: float, y: float, view_m: float) -> void:
 		slice.show_from(strip, nearer, eye_at, lie, sun_along)
 		if _scatter != null and _scatter.band(n) != null and _scatter.band(n).holds_any():
 			_scatter.band(n).show_from(strip, nearer, eye_at, lie, screen, screen.y / view_m)
+		Prof.mark("land behind: strips placed")
 		nearer = strip
 		nearer_shapes = slice.shapes
 		filled = minf(filled, slice.position.y - slice.lowest_shaped() * pixels + 1.0)
 	_rows_stale = false
+	Prof.start()
 	if changed:
 		_picture.update(_image(_slices.size()))
 		_stone_picture.update(_stone_image(_slices.size()))
+	Prof.mark("land behind: pictures sent")
 
 
 # Hold the driven ground's small shapes for `reach` metres either side of x, reading only what is new.
