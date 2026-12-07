@@ -15,6 +15,7 @@ func _init() -> void:
 	_least_throttle = float(args.get("throttle", "0"))
 	_soils = SoilTable.load_file("res://data/soils.json")
 	_soils.load_tuning("res://data/soil_tuning.json")
+	_soils.stop_varying()   # what is measured here is the rig: the soils are held the same everywhere
 	_track = Track.load_file("res://data/tracks/proving_ground.json", _soils)
 	var rig := RigModel.load_file(args.get("rig", "res://data/rigs/long_travel_buggy.json"), PartsCatalog.load_file("res://data/parts.json"))
 	for part in rig.parts:

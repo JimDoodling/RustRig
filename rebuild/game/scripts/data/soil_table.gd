@@ -21,6 +21,7 @@ const BUMPS_VARY := "bumps_vary_pct"            # how far the height of its bump
 const PATCH_LENGTH := "patch_length_m"
 ## What the lie of the ground is made from: when one of these changes, the ground must be laid again.
 const LIE: Array[String] = [BUMPS, BUMP_SPACING, HUMPS, BUMPS_VARY, PATCH_LENGTH]
+const LIE_SEED := 0x2545f491   # stirred into a place's seed, so its rough stretches are not its hard patches
 
 var ids: PackedStringArray = []
 var names: PackedStringArray = []
@@ -91,7 +92,7 @@ func roughness(soil: int, x: float, place_seed: int) -> float:
 	var by := value(soil, BUMPS_VARY) / 100.0
 	if by <= 0.0:
 		return 1.0
-	return RigSim.swing(by, RigSim.patch_noise(x, value(soil, PATCH_LENGTH), hash([place_seed, soil, "lie"]) & 0x7fffffff))
+	return RigSim.swing(by, RigSim.patch_noise(x, value(soil, PATCH_LENGTH), ((place_seed ^ LIE_SEED) + 7919 * soil) & 0x7fffffff))
 
 
 ## The tallest roughness() can make this soil's bumps and humps.
