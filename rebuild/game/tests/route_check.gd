@@ -383,6 +383,18 @@ func _packs_and_their_looks() -> void:
 			and hawaii.shortest_stretch_m == 12.0 and _rules.shortest_stretch_m == 30.0 and beach["name"] == "Beach sand" and _soils.ids[beach["top_soil"]] == "dry_sand",
 			"Hawaii is driven at %d m to the km with heights x %.1f, so a real slope of 1 in 10 is driven as 1 in 10 (%.1f degrees); its sand is beach" % [
 			roundi(hawaii.game_m_per_real_km), hawaii.height_scale, hawaii.driven_slope_deg(100.0)])
+	# a route is read off a fine map as finely as the map is drawn
+	var fine := MapData.new()
+	fine.north = 22.4
+	fine.south = 18.8
+	fine.height = 9830   # Hawaii's box at about 40 m a pixel
+	var on_fine := RouteSurvey.new(Route.new(), fine)
+	var on_australia := RouteSurvey.new(Route.new(), _map)
+	var on_north := RouteSurvey.new(Route.new(), MapData.load_pack("north_america"))
+	_check(absf(on_fine._height_step_km - 0.0407) < 0.001 and on_fine._surface_step_km == on_fine._height_step_km
+			and on_australia._height_step_km == RouteSurvey.HEIGHT_STEP_KM and on_australia._surface_step_km == RouteSurvey.SURFACE_STEP_KM
+			and on_north._height_step_km == RouteSurvey.HEIGHT_STEP_KM and on_north._surface_step_km == RouteSurvey.SURFACE_STEP_KM,
+			"a route over a map of 40 m pixels is read every %.0f m, heights and surfaces; over the continents every 250 m and 50 m as before" % (on_fine._height_step_km * 1000.0))
 	_soils.use_looks(_rules.looks)   # Australia, which has none of its own
 	_check(as_book.call() and _soils.looks[sand]["light"] == orange, "and back on Australia the soils are drawn as before (sand %s)" % orange)
 
