@@ -64,7 +64,3 @@ lamp_tight={
 "type": "vec3",
 "value": Vector3(1, 1, 1)
 }
-lamp_warm={
-"type": "vec3",
-"value": Vector3(1, 0.94, 0.82)
-}

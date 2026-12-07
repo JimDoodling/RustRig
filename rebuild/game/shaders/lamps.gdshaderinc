@@ -7,12 +7,12 @@
 
 const float LAMP_HALF_LUX = 20.0;   // as RigLamps.HALF_LUX
 const float LAMP_NEAREST = 0.3;     // and NEAREST
+const vec3 LAMP_WARM = vec3(1.0, 0.94, 0.82);   // and WARM
 
 global uniform vec4 lamp_1;       // a beam. xy: where it shines from, metres along the route from the eye and metres high
 global uniform vec4 lamp_2;       // zw: the way it shines (along the route, up), as long as its candela; none: no beam, or switched off
 global uniform vec4 lamp_3;
 global uniform vec3 lamp_tight;   // how tight each beam is: see RigLamps.tightness
-global uniform vec3 lamp_warm;    // what full lamplight makes of a thing's own colour
 
 // Lux from one beam on a thing at `place`: metres along the route from the eye, metres high, metres out
 // from the route.
@@ -33,5 +33,5 @@ float lamp_lux(vec4 lamp, float tight, vec3 place) {
 // What the light makes of a thing's own colour at `place`, where the time of day alone makes `day` of it.
 vec3 lamplit(vec3 day, vec3 place) {
 	float lux = lamp_lux(lamp_1, lamp_tight.x, place) + lamp_lux(lamp_2, lamp_tight.y, place) + lamp_lux(lamp_3, lamp_tight.z, place);
-	return mix(day, lamp_warm, 1.0 - exp2(-lux / LAMP_HALF_LUX));
+	return mix(day, max(LAMP_WARM, day), 1.0 - exp2(-lux / LAMP_HALF_LUX));   // as RigLamps.full: by day the sun is the brighter
 }

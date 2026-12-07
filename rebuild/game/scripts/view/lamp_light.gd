@@ -26,8 +26,8 @@ var lamps: Array[Dictionary] = []   # every lamp on the rig (RigLamps.of)
 var beams: Array[Dictionary] = []   # the beams they make together
 var on := false                     # shining now
 var to_land: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]   # what the land's shaders were last sent: lamp_1 to lamp_3,
-var tight := Vector3.ONE                                                   # lamp_tight
-var warm := RigLamps.WARM                                                  # and lamp_warm
+var tight := Vector3.ONE                                                   # and lamp_tight
+var warm := RigLamps.WARM           # what full lamplight makes of a thing's own colour at this time of day
 var _space: ViewSpace
 var _lights: Array[PointLight2D] = []
 var _glows: Array[ShaderMaterial] = []
@@ -104,7 +104,6 @@ func show_from(bodies: PackedFloat64Array, switched: bool, daylight: Color, eye_
 	RenderingServer.global_shader_parameter_set("lamp_2", to_land[1])
 	RenderingServer.global_shader_parameter_set("lamp_3", to_land[2])
 	RenderingServer.global_shader_parameter_set("lamp_tight", tight)
-	RenderingServer.global_shader_parameter_set("lamp_warm", Vector3(warm.r, warm.g, warm.b))
 
 
 ## How far the beams lift a thing from the night's tint to full lamplight, 0 to 1, at a place on the land:
