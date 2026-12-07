@@ -7,7 +7,8 @@ Where the names come from:
     marine areas.
   GeoNames (CC BY 4.0), by way of the cities.json list (github.com/lutangar/cities.json): towns of over
     a thousand people. It gives no head counts, so after Natural Earth's places the towns are shown in
-    the order that fills the map most evenly: the most out-of-the-way first.
+    the order that fills the map most evenly: the most out-of-the-way first. A pack may say which towns of
+    either list it leaves out (TOWNS_LEFT_OUT) and which it shows first (TOWNS_FIRST, best known first).
   The pack's BY_HAND: places too small for either list, and peaks, ranges, country and waters that
     Natural Earth leaves out, put in from general knowledge. Their places are good to a few kilometres
     and their heights are the commonly given ones; they are marked "hand" so they can be checked."""
@@ -112,9 +113,12 @@ def spaced(grid: Grid, rows: list[dict], spacing: float) -> None:
 
 
 def towns(grid: Grid, pack, work: str) -> list[dict]:
+    left_out = getattr(pack, "TOWNS_LEFT_OUT", ())  # names of either list that a pack does not show as towns
     rows = []
     for row in places.rows(grid, work, pack.COUNTRIES):
         place = places.listed(row)
+        if place["name"] in left_out:
+            continue
         kind = "capital" if row["featurecla"] in pack.CAPITALS else "city" if place["people"] >= CITY else "town"
         rows.append({"name": pack.RENAMED.get(place["name"], place["name"]), "kind": kind, "lon": place["lon"], "lat": place["lat"]})
     known = len(rows)
@@ -123,7 +127,8 @@ def towns(grid: Grid, pack, work: str) -> list[dict]:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         urllib.request.urlretrieve(TOWNS, path)
     with open(path, encoding="utf-8") as file:
-        more = [(town["name"], float(town["lng"]), float(town["lat"]), "") for town in json.load(file) if town["country"] in pack.COUNTRIES]
+        more = [(pack.RENAMED.get(town["name"], town["name"]), float(town["lng"]), float(town["lat"]), "") for town in json.load(file)
+                if town["country"] in pack.COUNTRIES and town["name"] not in left_out]
     more += [(name, lon, lat, "hand") for name, lon, lat in pack.BY_HAND["town"]]
     where = np.array([[row["lon"], row["lat"]] for row in rows] + [(lon, lat) for _, lon, lat, _ in more])
     for name, lon, lat, by in more:
@@ -135,6 +140,11 @@ def towns(grid: Grid, pack, work: str) -> list[dict]:
         where[len(rows)] = (lon, lat)
         rows.append({"name": name, "kind": "town", "lon": round(lon, 4), "lat": round(lat, 4), **({"by": by} if by else {})})
     where = where[:len(rows)]
+    ranked = list(getattr(pack, "TOWNS_FIRST", ()))  # towns a pack ranks by hand, best known first: they follow Natural Earth's
+    if ranked:
+        order = sorted(range(known, len(rows)), key=lambda n: ranked.index(rows[n]["name"]) if rows[n]["name"] in ranked else len(ranked))
+        rows[known:], where[known:] = [rows[n] for n in order], where[order]
+        known += sum(row["name"] in ranked for row in rows[known:])
     # Natural Earth's places come biggest first; the rest in the order that fills the map most evenly
     rest = list(range(known, len(rows)))
     flat = where * (np.cos(np.radians((grid.north + grid.south) * 0.5)), 1.0)
