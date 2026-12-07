@@ -31,6 +31,8 @@ func _init() -> void:
 	_the_names_on_the_map()
 	_the_drive_carries_on_past_the_end()
 	_the_buggy_drives_a_route()
+	_dunes_are_dunes()
+	_the_simpson_desert()
 	_north_america()
 	print("route_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
@@ -44,7 +46,7 @@ func _the_map_is_australia() -> void:
 	var alice := _map.height_at(ALICE[0], ALICE[1])
 	_check(absf(alice - 580.0) < 60.0, "Alice Springs is near 580 m (%.0f m)" % alice)
 	_check(_map.height_at(120.0, -40.0) == 0.0 and _surface(120.0, -40.0) == "sea", "the Southern Ocean is sea, and level")
-	_check(_surface(137.5, -25.5) == "sand", "the Simpson Desert is sand")
+	_check(_surface(137.5, -25.5) == "dunes", "the Simpson Desert is dunes")
 	_check(_surface(137.3, -28.5) == "mud", "Lake Eyre's bed is mud")
 	_check(_surface(150.3, -33.7) == "rock", "the Blue Mountains are rock")
 	_check(_surface(136.0, -19.5) == "dirt", "the Barkly Tableland is dirt")
@@ -336,6 +338,196 @@ func _drive(ground: RouteGround, far: float) -> Array:
 	return [trouble, ", ".join(seen.keys())]
 
 
+# The dunes the rules lay on dune country, on level ground with no map under them: 20 km of the train.
+func _dunes_are_dunes() -> void:
+	var rule: Dictionary = _rules.surfaces.filter(func(surface: Dictionary) -> bool: return surface["id"] == "dunes")[0]
+	var sand := _soils.index_of("dry_sand")
+	var term: Dictionary = rule["detail"].filter(func(row: Dictionary) -> bool: return row["kind"] == "dunes")[0]
+	_check(rule["name"] == "Dunes" and rule["top_soil"] == sand and rule["thickness"][_rules.soil_order.find(sand)] > term["height"],
+			"dune country is sand, and deeper than its tallest dune stands (%.0f m of sand, dunes to %.0f m)" % [rule["thickness"][_rules.soil_order.find(sand)], term["height"]])
+	var far := 20000.0
+	var bare := TerrainDetail.new([term], 4711)   # the dunes alone, without the ripples that lie on them
+	var dunes := _dunes(func(x: float) -> float: return bare.height(x), 0.0, far)
+	var lowest := INF
+	var tallest := 0.0
+	var nearest := INF
+	var furthest := 0.0
+	var flats := 0
+	var up := Vector2(INF, 0.0)     # the least and the most of each dune's steepest climb, in degrees
+	var down := Vector2(INF, 0.0)   # and of its slip face
+	var mean_up := Vector2(INF, 0.0)   # and of its whole windward side, foot to crest
+	for k in dunes.size():
+		var dune: Dictionary = dunes[k]
+		lowest = minf(lowest, dune["height"])
+		tallest = maxf(tallest, dune["height"])
+		up = Vector2(minf(up.x, dune["up"]), maxf(up.y, dune["up"]))
+		down = Vector2(minf(down.x, dune["down"]), maxf(down.y, dune["down"]))
+		var whole := rad_to_deg(atan(dune["height"] / (dune["crest"] - dune["from"])))
+		mean_up = Vector2(minf(mean_up.x, whole), maxf(mean_up.y, whole))
+		if k > 0:
+			nearest = minf(nearest, dune["crest"] - dunes[k - 1]["crest"])
+			furthest = maxf(furthest, dune["crest"] - dunes[k - 1]["crest"])
+			flats += int(dune["from"] - dunes[k - 1]["to"] > 0.5 * term["spacing"])
+	var cells := far / float(term["spacing"])
+	_check(dunes.size() > 0.7 * cells and dunes.size() < cells, "the ground is a train of dunes: %d in %.0f km, and %d flats between them wider than half the %.0f m from one dune to the next" % [dunes.size(), far / 1000.0, flats, term["spacing"]])
+	_check(flats >= 10, "some dunes have a flat between them")
+	_check(lowest >= term["least"] - 0.05 and lowest < term["least"] + 1.0 and tallest <= term["height"] and tallest > term["height"] - 1.0,
+			"they stand from %.1f to %.1f m tall (the rules say %.0f to %.0f m)" % [lowest, tallest, term["least"], term["height"]])
+	_check(nearest > 30.0 and nearest < 0.7 * term["spacing"] and furthest > 1.5 * term["spacing"] and furthest < 4.0 * term["spacing"], "crest follows crest unevenly: %.0f to %.0f m apart" % [nearest, furthest])
+	_check(up.x > term["windward_deg"] - 0.5 and up.y < term["windward_deg"] + 0.05 and mean_up.x > 6.0 and mean_up.y < 9.0,
+			"the windward side is a long gentle climb: %.1f to %.1f degrees from foot to crest, %.1f at its steepest" % [mean_up.x, mean_up.y, up.y])
+	_check(down.x > term["slip_deg"] - 0.5 and down.y < term["slip_deg"] + 0.05 and down.x > 2.0 * up.y, "the slip face is steep: %.1f to %.1f degrees" % [down.x, down.y])
+	# with the ripples on, as it is driven
+	var driven := TerrainDetail.new(rule["detail"], 4711)
+	var steepest := 0.0
+	var x := 0.0
+	while x < far:
+		steepest = maxf(steepest, absf(_soils.shaped(sand, driven, x + 0.1) - _soils.shaped(sand, driven, x)) / 0.1)
+		x += 0.1
+	var repose := _soils.value(sand, "repose_deg")
+	_check(rad_to_deg(atan(steepest)) < repose and term["slip_deg"] < repose, "with its ripples on it no dune is steeper than sand stands: %.1f degrees at the steepest 10 cm, and sand stands at %.0f" % [rad_to_deg(atan(steepest)), repose])
+	_check(is_equal_approx(driven.height(7777.7), TerrainDetail.new(rule["detail"], 4711).height(7777.7)) and _dunes(func(at: float) -> float: return TerrainDetail.new([term], 4712).height(at), 0.0, 1000.0)[0]["crest"] != dunes[0]["crest"],
+			"the same route always has the same dunes, and another route has its own")
+	# on a stretch of dune country 400 m long, only the dunes that fit on it whole
+	var fenced := TerrainDetail.new([term], 4711, 1000.0, 1400.0)
+	var inside := _dunes(func(at: float) -> float: return fenced.height(at), 900.0, 1500.0)
+	var as_before := not inside.is_empty()
+	for dune: Dictionary in inside:
+		as_before = as_before and dune["from"] >= 999.5 and dune["to"] <= 1400.5 and dunes.any(func(other: Dictionary) -> bool: return other["crest"] == dune["crest"] and other["height"] == dune["height"])
+	_check(as_before and fenced.height(1000.0) == 0.0 and fenced.height(1400.0) == 0.0 and bare.height(1400.0) > 1.0,
+			"where dune country ends, a dune that would be cut off is left out: %d stand whole on 400 m of it, as they would anywhere" % inside.size())
+	# a map built before there were dunes knows seven surfaces: each still has its rule
+	var old := MapData.new()
+	old.surface_names = PackedStringArray(["sea", "water", "mud", "sand", "dirt", "rock", "ice"])
+	var old_rules := _rules.for_map(old)
+	_check(old_rules.size() == 7 and old_rules.all(func(found: Dictionary) -> bool: return not found.is_empty() and found["id"] != "dunes") and old_rules[3]["name"] == "Sand",
+			"a map built before there were dunes still gets a rule for each of its seven surfaces")
+
+
+# West from Birdsville along 25.9 S, across the Simpson Desert: the map calls it dunes, the ground is dunes,
+# and the buggy gets over them.
+func _the_simpson_desert() -> void:
+	var dunes_value := _map.surface_names.find("dunes")
+	_check(dunes_value == 7 and _map.surface_names.slice(0, 7) == PackedStringArray(["sea", "water", "mud", "sand", "dirt", "rock", "ice"]), "dunes are the map's eighth surface: the seven before it keep their values")
+	_check(_surface(123.0, -20.5) == "dunes" and _surface(128.0, -28.5) == "dunes" and _surface(114.5, -25.5) == "sand",
+			"the Great Sandy and the Great Victoria deserts are dunes too; the sand plain inland of Shark Bay is sand and no dune field")
+	var survey := RouteSurvey.new(_route([[139.35, -25.90], [136.5, -25.9]]), _map)
+	var summary := survey.summary()
+	_check(summary["km_by_surface"][dunes_value] > 0.9 * summary["length_km"], "a route west from Birdsville is dunes nearly all the way (%.0f of %.0f km)" % [summary["km_by_surface"][dunes_value], summary["length_km"]])
+	var ground := RouteGround.new(survey, _map, _rules)
+	var term: Dictionary = _rules.for_map(_map)[dunes_value]["detail"].filter(func(row: Dictionary) -> bool: return row["kind"] == "dunes")[0]
+	var dunes := _dunes(func(x: float) -> float: return ground.shape(x, false), 300.0, 3300.0)
+	var lowest := INF
+	var tallest := 0.0
+	var gentlest_slip := INF
+	var steepest_slip := 0.0
+	var steepest_climb := 0.0
+	for dune: Dictionary in dunes:
+		lowest = minf(lowest, dune["height"])
+		tallest = maxf(tallest, dune["height"])
+		gentlest_slip = minf(gentlest_slip, dune["down"])
+		steepest_slip = maxf(steepest_slip, dune["down"])
+		steepest_climb = maxf(steepest_climb, dune["up"])
+	# the long ripples (15 cm in 9 m) count as part of the shape here: they add up to a degree and a half
+	_check(ground.place_name(1000.0) == "Dunes" and dunes.size() >= 25 and lowest > term["least"] - 0.2 and tallest < term["height"] + 0.2 and tallest > lowest + 2.0,
+			"the first 3 km of its sand has %d dunes, %.1f to %.1f m tall" % [dunes.size(), lowest, tallest])
+	_check(gentlest_slip > 28.0 and steepest_slip < _soils.value(_soils.index_of("dry_sand"), "repose_deg") and steepest_climb < 14.0,
+			"each with a slip face (%.1f to %.1f degrees) and a windward side no steeper than %.1f" % [gentlest_slip, steepest_slip, steepest_climb])
+	var crest: float = dunes[0]["crest"]
+	var under: Array = ground.stack(crest, ground.height(crest))
+	_check(_soils.ids[under[0][0]] == "dry_sand" and under[0][1] > dunes[0]["height"] and _soils.ids[under[under.size() - 1][0]] == "rock", "a dune is sand right through (%.0f m of it under a crest %.1f m up)" % [under[0][1], dunes[0]["height"]])
+	var joins := 0
+	var cut := 0.0   # the most any dune stands where its sand meets another surface
+	for stretch: Dictionary in ground._stretches:
+		if stretch["rule"]["id"] == "dunes":
+			for edge: float in [stretch["from"], stretch["to"]]:
+				if is_finite(edge):
+					joins += 1
+					for k in range(-40, 41):
+						cut = maxf(cut, ground.shape(edge + k * 0.25, false))
+	var laid := _laid(ground, 7)
+	_check(joins >= 2 and cut < 1.0 and laid[0] < 0.08 and laid[1], "no dune is cut off where the dunes meet other ground (%d joins), and there is no step anywhere (%.0f mm at most between columns)" % [joins, laid[0] * 1000.0])
+	# six dunes at 25 km/h with a light foot: the buggy flat out digs itself into sand
+	var from: float = dunes[0]["from"] - 20.0
+	var to: float = dunes[5]["to"] + 20.0
+	var drove := _cross(ground, from, to, 25.0, 0.5)
+	_check(drove["trouble"] == "" and drove["slowest"] > 10.0 / 3.6, "the buggy crosses six dunes at 25 km/h with half throttle and never bogs (%.0f m in %.0f s, never slower than %.0f km/h)%s" % [
+			to - from, drove["seconds"], drove["slowest"] * 3.6, "" if drove["trouble"] == "" else ": " + drove["trouble"]])
+	_check(drove["bends"] == 0 and drove["breaks"] == 0 and drove["steepest"] > 25.0 and drove["steepest"] < 60.0,
+			"and breaks nothing: no tyre, coilover, shaft or tube, nose down %.0f degrees at the most on the slip faces (hardest knock %.0f kN)" % [drove["steepest"], drove["hardest"] / 1000.0])
+
+
+# The dunes in a stretch of ground, from its shape (metres above the flat at x): each { from, to (its feet),
+# crest, height, up, down (the steepest 25 cm of its climb and of its slip face, in degrees) }.
+func _dunes(shape: Callable, from: float, to: float) -> Array[Dictionary]:
+	const STEP := 0.25
+	const FLAT := 0.3   # metres: lower than this is the flat between dunes, ripples and all
+	var found: Array[Dictionary] = []
+	var dune := {}
+	var before: float = shape.call(from)
+	var x := from
+	while x < to:
+		x += STEP
+		var here: float = shape.call(x)
+		if dune.is_empty() and before < FLAT and here >= FLAT:
+			dune = { "from": x - STEP, "crest": x, "height": here, "up": 0.0, "down": 0.0 }
+		if not dune.is_empty():
+			var slope := rad_to_deg(atan((here - before) / STEP))
+			dune["up"] = maxf(dune["up"], slope)
+			dune["down"] = maxf(dune["down"], -slope)
+			if here > dune["height"]:
+				dune["height"] = here
+				dune["crest"] = x
+			if here < FLAT:
+				dune["to"] = x
+				found.append(dune)
+				dune = {}
+		before = here
+	return found
+
+
+# The starting buggy driven over a route's ground from `from` to `to` in four wheel drive at `kmh`, the
+# driver's foot never further down than `foot`: { trouble ("" if none), seconds, slowest (m/s, once under
+# way), steepest (the most it pitched, degrees), bends, breaks, hardest (N) }.
+func _cross(ground: RouteGround, from: float, to: float, kmh: float, foot: float) -> Dictionary:
+	var rig := RigModel.load_file("res://data/rigs/long_travel_buggy.json", PartsCatalog.load_file("res://data/parts.json"))
+	var sim := RigSim.new()
+	sim.set_soils(_soils.physics_rows())
+	var stream := GroundStream.new(sim, ground)
+	stream.load_all_around(from)
+	sim.place_rig(RigPhysics.spec(rig), from)
+	sim.set_selector(RigSim.SELECT_DRIVE)
+	sim.set_four_wheel_drive(true)
+	sim.step_fixed(240)
+	var blows := Blows.new(sim, [rig])
+	var target := kmh / 3.6
+	var stuck_for := 0.0
+	var out := { "trouble": "", "slowest": INF, "steepest": 0.0 }
+	while out["trouble"] == "":
+		var bodies := sim.rig_bodies()
+		var speed: float = sim.rig_readings()["speed"]
+		if bodies[0] > to:
+			break
+		out["steepest"] = maxf(out["steepest"], absf(rad_to_deg(bodies[2])))
+		if bodies[0] > from + 20.0:
+			out["slowest"] = minf(out["slowest"], speed)
+		stuck_for = stuck_for + 0.1 if absf(speed) < 0.15 else 0.0
+		if absf(rad_to_deg(bodies[2])) > 100.0:
+			out["trouble"] = "rolled over at %.0f m" % bodies[0]
+		elif stuck_for > 8.0:
+			out["trouble"] = "stuck at %.0f m" % bodies[0]
+		elif sim.time() > 600.0:
+			out["trouble"] = "only got to %.0f m in %.0f s" % [bodies[0], sim.time()]
+		sim.set_drive(clampf((target - speed) * 0.6, 0.0, foot), clampf((speed - target - 1.0) * 0.3, 0.0, 1.0), false)
+		for k in 12:
+			blows.hold()
+			sim.step_fixed(1)
+			blows.take()
+		stream.update(bodies[0], 4)
+	out.merge({ "seconds": sim.time(), "bends": blows.bends, "breaks": blows.breaks, "hardest": blows.hardest })
+	return out
+
+
 # The second continent: its map in sheets, its own ground, a route planned, surveyed and driven, and no
 # more of the map held in memory than the sheets' limits allow.
 func _north_america() -> void:
@@ -362,6 +554,9 @@ func _north_america() -> void:
 	_check(dirt["name"] == "Dirt" and _soils.ids[dirt["top_soil"]] == "loam" and red["name"] == "Red dirt" and _soils.ids[red["top_soil"]] == "red_dirt",
 			"North America's dirt is brown loam; Australia's is still red")
 	_check(_soils.ids[ice["top_soil"]] == "snow" and by_value.size() == map.surface_names.size(), "every surface on the map has its rule, and ice lies under snow")
+	var dunes: Dictionary = rules.surfaces.filter(func(surface: Dictionary) -> bool: return surface["id"] == "dunes")[0]
+	_check(_soils.ids[dunes["top_soil"]] == "dry_sand" and dunes["thickness"][rules.soil_order.find(_soils.index_of("loam"))] > 0.0 and dunes["thickness"][rules.soil_order.find(_soils.index_of("red_dirt"))] == 0.0,
+			"North America's dunes are sand over loam, with no red dirt under them")
 	# a route across the high plains east of Denver
 	var route := _route([[-104.6, 39.7], [-102.0, 39.5]])
 	var survey := RouteSurvey.new(route, map)
