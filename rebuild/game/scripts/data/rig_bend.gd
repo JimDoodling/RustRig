@@ -211,7 +211,7 @@ static func blow(model: RigModel, at: Vector2, push: Vector2, force: float, work
 				break
 			for key: String in model.nodes:
 				if not model.is_bend(key):
-					built[key] = _built_at(model, key)
+					built[key] = built_at(model, key)
 					middle += model.nodes[key]
 			middle /= maxf(1.0, built.size())
 			for whole_run in frame.runs():
@@ -293,8 +293,9 @@ static func apply(model: RigModel, op: Dictionary) -> void:
 		var tube := _tube_between(model, cut[0], cut[1]) if model.nodes.has(cut[0]) and model.nodes.has(cut[1]) else -1
 		if tube < 0 or model.nodes.has(cut[2]):
 			return
+		var built := built_at(model, cut[0]).lerp(built_at(model, cut[1]), cut[3])   # where this spot of the tube was when the rig was built
 		var point := model.split_tube(tube, model.nodes[cut[0]].lerp(model.nodes[cut[1]], cut[3]), cut[2])
-		model.straight["kinks"][point] = RigModel._pair(model.nodes[point])
+		model.straight["kinks"][point] = RigModel._pair(built)
 	# every point that moves pulls what is near it part of the way: [where it was, how far it goes, how far it reaches]
 	var pulls := []
 	var to := {}
@@ -625,8 +626,11 @@ static func _crumple(panel: Dictionary, pulls: Array, most: int) -> void:
 		stuck["at"] += carried(stuck["at"], pulls)
 
 
-# Where a welded joint was when the rig was built.
-static func _built_at(model: RigModel, node: String) -> Vector2:
+## Where a point of the frame was when the rig was built: a welded joint, or the spot along its tube where
+## a bend has since gone in.
+static func built_at(model: RigModel, node: String) -> Vector2:
+	if model.is_bend(node):
+		return JsonFile.vec(model.straight["kinks"][node])
 	if not model.straight.is_empty() and model.straight["nodes"].has(node):
 		return JsonFile.vec(model.straight["nodes"][node])
 	return model.nodes[node]

@@ -9,31 +9,30 @@ class_name RigHarm
 ##     the middle of it. When the frame has moved the shaft's two ends more than SHAFT_SLIDES nearer or
 ##     further apart than they were built, it has bottomed or pulled out, and turns its axle no more. The
 ##     rig may still drive on its other axle.
-## Both are measured from how far the frame's points now are from where they were built. What breaks is
+## Both are measured from how far the frame's tubes now are from where they were built. What breaks is
 ## marked on the rig (RigModel.parts[]["broken"], stations[]["shaft_out"]) and stays broken until the rig
 ## is put right.
 
 const ENGINE_GIVES := 0.04   # m
 const SHAFT_SLIDES := 0.05   # m
 const SPOTS_APART := 0.3     # m
+const BRACKET := 0.3         # m: the furthest a mount's bracket reaches from the tube it is welded to
 
 
 ## Look over a rig whose frame has bent, beside the same rig as it was built, and mark on it what the bend
 ## has newly broken. True if anything was.
 static func take_stock(model: RigModel, built: RigModel) -> bool:
 	var news := false
-	# how far each point of the frame is from where it was built (a bend in a tube: from where it went in)
-	var pulls := []
-	for key: String in model.nodes:
-		var was: Vector2 = built.nodes[key] if built.nodes.has(key) else JsonFile.vec(model.straight["kinks"][key])
-		if was.distance_to(model.nodes[key]) < 1e-4:
-			continue
-		var reach := RigBend.LEAST_REACH
-		for i in model.tubes_at(key):
-			var ends := model.tube_ends(i)
-			reach = maxf(reach, RigBend.SOFT_REACH * ends[0].distance_to(ends[1]))
-		pulls.append([was, model.nodes[key] - was, reach])
-	if pulls.is_empty():
+	# every piece of tube that is not where it was built: [its ends as built, how far each has gone]
+	var gone := []
+	for tube in model.tubes:
+		var a := RigBend.built_at(model, tube[0])
+		var b := RigBend.built_at(model, tube[1])
+		var a_by := model.nodes[tube[0]] - a
+		var b_by := model.nodes[tube[1]] - b
+		if a_by.length() > 1e-4 or b_by.length() > 1e-4:
+			gone.append([a, b, a_by, b_by])
+	if gone.is_empty():
 		return false
 	var units := {}   # for each placed part that is an engine or a gearbox: the room it and what turns with it take up, as built
 	for piece in built.fitted():
@@ -42,7 +41,7 @@ static func take_stock(model: RigModel, built: RigModel) -> bool:
 			var room := RigModel.rect_of(piece)
 			units[piece["of"]] = room.merge(units[piece["of"]]) if units.has(piece["of"]) else room
 	for i: int in units:
-		if i < model.parts.size() and not model.parts[i]["broken"] and _wrung(units[i], pulls) > ENGINE_GIVES:
+		if i < model.parts.size() and not model.parts[i]["broken"] and _wrung(units[i], gone) > ENGINE_GIVES:
 			model.parts[i]["broken"] = true
 			news = true
 	var now := RigDriveline.new(model)
@@ -79,8 +78,9 @@ static func words(model: RigModel) -> PackedStringArray:
 
 
 # How far out of shape the frame has gone round a box, m: the most that any two spots in the box (taken
-# every SPOTS_APART or so across it), carried with the frame, are nearer or further apart than they were.
-static func _wrung(room: Rect2, pulls: Array) -> float:
+# every SPOTS_APART or so across it), each going with the frame near it, are nearer or further apart than
+# they were.
+static func _wrung(room: Rect2, gone: Array) -> float:
 	var were := PackedVector2Array()
 	var are := PackedVector2Array()
 	var across := maxi(1, ceili(room.size.x / SPOTS_APART))
@@ -89,12 +89,30 @@ static func _wrung(room: Rect2, pulls: Array) -> float:
 		for y in up + 1:
 			var spot := room.position + room.size * Vector2(float(x) / across, float(y) / up)
 			were.append(spot)
-			are.append(spot + RigBend.carried(spot, pulls))
+			are.append(spot + _bracket(spot, gone))
 	var most := 0.0
 	for i in were.size():
 		for k in range(i + 1, were.size()):
 			most = maxf(most, absf(are[i].distance_to(are[k]) - were[i].distance_to(were[k])))
 	return most
+
+
+# How far a bracket at a spot has gone with the frame: all the way with tube it sits on, none of the way
+# with tube further off than BRACKET, and between tubes that went different ways, their mean.
+static func _bracket(spot: Vector2, gone: Array) -> Vector2:
+	var sum := Vector2.ZERO
+	var weight := 0.0
+	var nearest := 0.0
+	for piece: Array in gone:
+		var on := Geometry2D.get_closest_point_to_segment(spot, piece[0], piece[1])
+		var share := 1.0 - on.distance_to(spot) / BRACKET
+		if share <= 0.0:
+			continue
+		var along: float = on.distance_to(piece[0]) / maxf((piece[1] as Vector2).distance_to(piece[0]), 1e-6)
+		sum += (piece[2] as Vector2).lerp(piece[3], along) * share
+		weight += share
+		nearest = maxf(nearest, share)
+	return sum / weight * nearest if weight > 0.0 else Vector2.ZERO
 
 
 static func _length(path: PackedVector2Array) -> float:
