@@ -16,30 +16,45 @@ the bough the foliage sits and how it hangs from it, and the bark.
 Settings of the "conifer" painter (metres and degrees):
   height; girth, the stem's width above the swelling of its foot; bole, the share of the height bare of live
   boughs; hold, the share of the girth left where the crown starts; taper, how fast it thins within the
-  crown; flare [how much wider at the ground, the share of the height the swelling dies out over]; flutes,
-  how many buttress ribs stand round the foot; lean, wave, sweep, how far from straight; nod, the metres of
-  leader that droop over; snap, the share of the height the stem is broken off at; live_top, the share of
-  the height live boughs reach (a dead spike stands above).
+  crown; tip, half its width at the very top; flare [how much wider at the ground, the share of the height
+  the swelling dies out over]; flutes, how many buttress ribs stand round the foot; lean, wave, sweep and
+  kinks, how far from straight; nod, the metres of leader that droop over (nod_side, which way); snap, the
+  share of the height the stem is broken off at; live_top, the share of the height live boughs reach (a dead
+  spike stands above); scar [where across the foot, how wide, how tall]: a black fire scar.
   crown: profile, the bough length at each height from the lowest bough (0) to the top (1) as a share of
-  the longest; wide, the longest bough as a share of the height; tier, metres between tiers; per, boughs to
-  a tier; ragged, how unequal the boughs are; gaps, the share of boughs missing; rise, the bough's angle
-  [low in the crown at the stem, low at its tip, high at the stem, high at its tip]; bend, how late along
-  the bough it turns from the one to the other; limb, a bough's thickness as a share of its length; dead,
-  the share of the lowest boughs that are bare.
-  stubs [how many, from what share of the height, how long]: dead limb stubs on the bole.
+  the longest; wide, the longest bough as a share of the height; tier, metres between tiers, and closer, how
+  much nearer they come toward the top; per, boughs to a tier; whorled, whether boughs leave the stem in
+  rings (spruce, fir, pine) or each at its own height; ragged, how unequal the boughs are; gaps, the share
+  of boughs missing; least, the shortest bough kept; rise, the bough's angle [low in the crown at the stem,
+  low at its tip, high at the stem, high at its tip], and unruly, how far each strays from it; bend, how
+  late along the bough it turns from the one to the other; limb, a bough's thickness as a share of its
+  length; dead, how many of the lowest boughs are bare, and bare, all of them (a dead tree); flag [which
+  way, how strongly]: boughs only to leeward; leader, the metres of the year's shoot at the top.
+  stubs [how many, from what share of the height, how long, to what share]: dead limb stubs on the stem.
   leaf: colours; long and wide, a stroke's size (a stroke stands for a spray of needles); count, about how
   many strokes in all; size, a tuft's radius, and flat, how flat it is; inner, the share of the bough next
   the stem that is bare; spread, half the fan's width as a share of the bough's length; sag, how the fan's
   sides fall away (metres down per metre out; less than 0, they lift); hang, the metres its branchlets hang
-  below it; habit, which way strokes point (out from the tuft's middle, along the branchlet, droop, hang, up,
-  any); cover, how thickly tufts are set; twigs, whether each tuft's branchlet is drawn.
+  below it; habit, which way strokes point (along the branchlet, droop, hang, up, any, or from the tuft's
+  middle: out, a ball; weep, falling; plume, brushed upward); cover, how thickly tufts are set; twigs,
+  whether each tuft's branchlet is drawn; odd, as in wood.py. sized_for is the height the stroke sizes were
+  chosen for: a shorter picture of the kind gets them smaller in proportion.
   bark: colours, and marks [(kind, colours, how many to a square metre, [long], [wide])] where a kind is
-  "line" (a furrow or ridge up the stem), "cross" (a crack across it) or "plate".
+  "line" (a furrow or ridge up the stem), "cross" (a crack across it), "plate" or "patch" (a ragged sheet).
+  limb_colours, the boughs' bark where it differs; dead_wood, the colours of dead limbs.
   zones [(from, to, bark)]: stretches of the stem (shares of the height) with other bark: a charred foot, a
   silver dead top.
-  moss [strands to a metre of bough, how long, colours]; knees [how many, how far out, how tall].
+  moss [strands to a metre of bough, how long, colours, how wide]; knees [how many, how far out, how tall].
   each: a list of settings, one for each picture in turn, laid over the kind's own: so a kind's pictures
-  are a young tree, an old one, a leaning one, as it says."""
+  are a young tree, an old one, a leaning one, as it says. (Not called `forms`: the art maker reads that
+  word as pictures that repeat a form.)
+
+The juniper is grown by wood.py (it is not a one-stemmed tree) with dead silver limbs added here; krummholz
+is a mat of strokes with small flagged conifers standing in it. Sizes and habits: the heights are those the
+kinds were asked at; form, bark and foliage from Natural Resources Canada's tree factsheets, the US Forest
+Service's fire effects pages, the Virginia Tech dendrology cards and university and state extension pages
+where one was looked up (black spruce, giant sequoia, western redcedar, western hemlock, bald cypress, Utah juniper,
+pinyon), the rest from general knowledge of the trees."""
 import numpy as np
 
 import plants
@@ -704,7 +719,7 @@ PONDEROSA_BARK = plated([(112, 62, 36), (186, 120, 70), (232, 176, 112)], [(206,
 PONDEROSA_UPPER = scaly([(40, 32, 28), (84, 66, 54), (130, 104, 84)], 1.2)
 DOUGLAS_BARK = furrowed([(44, 34, 28), (92, 74, 60), (140, 120, 100)], 1.7, ridge=(150, 132, 112), deep=(30, 18, 14))
 HEMLOCK_BARK = furrowed([(58, 42, 36), (108, 84, 70), (152, 126, 108)], 1.1)
-REDCEDAR_BARK = bark([(74, 50, 40), (136, 100, 80), (186, 152, 126)], ("line", [(52, 34, 28), (96, 66, 52)], 7.0, (0.8, 3.0), (0.02, 0.05)), ("line", [(176, 160, 146), (160, 120, 96)], 6.0, (0.8, 3.0), (0.025, 0.05)))
+REDCEDAR_BARK = bark([(84, 50, 38), (150, 100, 76), (198, 152, 124)], ("line", [(56, 32, 26), (104, 64, 48)], 7.0, (0.8, 3.0), (0.02, 0.05)), ("line", [(186, 166, 150), (176, 124, 96)], 6.0, (0.8, 3.0), (0.025, 0.05)))
 SITKA_BARK = scaly([(60, 50, 54), (110, 96, 100), (156, 142, 142)], 2.2)
 REDWOOD_BARK = furrowed([(80, 40, 28), (146, 82, 54), (196, 128, 90)], 3.2, ridge=(180, 130, 104), deep=(40, 18, 12))
 SEQUOIA_BARK = furrowed([(112, 56, 32), (182, 102, 60), (228, 154, 102)], 3.6, ridge=(236, 170, 118), deep=(60, 26, 16))
@@ -845,11 +860,11 @@ KINDS = {
                                             crown={"whorled": False, "profile": [(0.0, 0.65), (0.2, 1.0), (0.6, 1.0), (0.85, 0.85), (1.0, 0.65)], "wide": 0.5, "tier": 0.4, "per": 5.0, "ragged": 0.4, "rise": (-8.0, 34.0, 26.0, 66.0), "unruly": 13.0, "limb": 0.035, "bend": 0.8, "leader": 0.0},
                                             leaf={"inner": 0.2, "spread": 0.5, "sag": -0.25, "habit": "out", "size": 0.22, "flat": 0.9, "long": 0.13, "wide": 0.02, "cover": 2.6, "twigs": True, "twig_wide": 0.014, "count": 48000},
                                             each=[{"height": 5.5}, {"height": 3.6, "girth": 0.22, "bole": 0.06, "crown": {"wide": 0.6}}, {"height": 7.5, "girth": 0.45, "bole": 0.2, "crown": {"wide": 0.42}, "lean": -0.08}, {"height": 4.6, "bole": 0.16, "lean": 0.12, "crown": {"wide": 0.55, "ragged": 0.5}}])),
-    "juniper_tree": ("juniper", "M", 4, {**plants.gum(5.0, 0.4, JUNIPER_BARK, JUNIPER, "round", 0.5, 0.26, 16, 44000, trunks=3, stems_spread=0.04, splay=0.34, lean=0.16, wave=0.1, gnarl=0.3, up=0.15, dense=1.5, dead=0.4, flare=0.35,
+    "juniper_tree": ("juniper_conifer", "M", 4, {**plants.gum(5.0, 0.4, JUNIPER_BARK, JUNIPER, "round", 0.5, 0.26, 16, 44000, trunks=3, stems_spread=0.04, splay=0.34, lean=0.16, wave=0.1, gnarl=0.3, up=0.15, dense=1.5, dead=0.4, flare=0.35,
                                                      crown={"clump": 0.1, "points": 2000, "shell": 0.7, "from": 0.75},
                                                      leaf={"shape": "needle", "habit": "any", "long": 0.075, "wide": 0.022, "spread": 0.024, "odd": None}),
                                          "each": [{"dead_limbs": 1}, {"dead_limbs": 2, "height": 4.0}, {"dead_limbs": 0, "height": 6.5, "trunks": 1, "crown": {"shape": "tall", "wide": 0.36}}, {"dead_limbs": 3, "height": 3.4}]}),
-    "conifer_snag": ("snag", "T", 6, {**SNAG, "each": [
+    "conifer_snag": ("dead_conifer", "T", 6, {**SNAG, "each": [
         {"height": 28, "girth": 0.7, "snap": 0.92, "stubs": [34, 0.25, 2.6, 0.9]},
         {"height": 15, "girth": 0.9, "hold": 0.9, "snap": 0.55, "bark": BARK_LEFT, "stubs": [6, 0.2, 0.9, 0.5]},
         {"height": 19, "girth": 0.38, "bark": CHAR_LEFT, "dead_wood": CHARRED["colours"], "stubs": [20, 0.3, 1.6, 0.95], "lean": 0.02, "kinks": 0.025},
@@ -857,13 +872,13 @@ KINDS = {
         {"height": 13, "girth": 0.42, "snap": 0.85, "lean": 0.05, "sweep": 0.16, "bark": BARK_LEFT, "stubs": [14, 0.2, 1.4, 0.8]},
         {"height": 30, "girth": 0.95, "snap": 0.8, "zones": [(0.0, 0.3, CHARRED)], "stubs": [18, 0.4, 3.4, 0.78]},
     ]}),
-    "krummholz": ("krummholz", "M", 4, {"height": 0.9, "wide": 4.0, "bark": BLACK_SPRUCE_BARK, "leaf": {"colours": KRUMMHOLZ, "count": 34000, "tufts": 1300, "long": 0.1, "wide": 0.016, "size": 0.12, "odd": [(0.02, DEAD_NEEDLE, "any")]},
+    "krummholz": ("krummholz_mat", "M", 4, {"height": 0.9, "wide": 4.0, "bark": BLACK_SPRUCE_BARK, "leaf": {"colours": KRUMMHOLZ, "count": 34000, "tufts": 1300, "long": 0.1, "wide": 0.016, "size": 0.12, "odd": [(0.02, DEAD_NEEDLE, "any")]},
                                         "each": [{"flags": [(0.2, _flag(2.6))]}, {"height": 0.6, "wide": 4.6, "flags": []}, {"height": 1.1, "wide": 3.6, "flags": [(-0.05, _flag(1.7, 0.1)), (0.25, _flag(3.0, 0.06, 0.7))]},
                                                  {"height": 0.8, "wide": 3.0, "flags": [(0.15, _flag(2.0, 0.12))]}]}),
 }
 PAINTERS = {
     "conifer": {"grow": conifer, "sway": 0.01, "lies": False},
-    "snag": {"grow": conifer, "sway": 0.002, "lies": False},
-    "juniper": {"grow": juniper, "sway": 0.006, "lies": False},
-    "krummholz": {"grow": krummholz, "sway": 0.004, "lies": False},
+    "dead_conifer": {"grow": conifer, "sway": 0.002, "lies": False},
+    "juniper_conifer": {"grow": juniper, "sway": 0.006, "lies": False},
+    "krummholz_mat": {"grow": krummholz, "sway": 0.004, "lies": False},
 }
