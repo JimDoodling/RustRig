@@ -908,6 +908,7 @@ func _north_america() -> void:
 	_check(map.surface_names[map.surface_at(-85.0, 60.0)] == "sea" and map.height_at(-85.0, 60.0) == 0.0, "Hudson Bay is sea, and level")
 	_check(map.nearest_place(-105.0, 39.7)["name"] == "Denver", "the nearest town to 39.7 N 105.0 W is Denver")
 	_check(map.names().words.size() > 20000 and map.names().words.has("Mississippi River"), "the map has its names (%d)" % map.names().words.size())
+	_names_looked_up(map, "North America")
 	_check(MapData.gps(-104.99, 39.74) == "39°44.4'N 104°59.4'W", "a place there is written north and west (%s)" % MapData.gps(-104.99, 39.74))
 	# its own ground
 	var rules := RouteRules.load_file("res://data/route_ground.json", _soils, map.beside("ground.json"))
@@ -1056,6 +1057,37 @@ func _a_place_is_found_again() -> void:
 	_check(is_nan(ground.x_of({ "track": "Proving ground", "x": 12.0 })), "a place on a test track is nowhere on the map")
 
 
+# A map zoomed in looks its names and rivers up by where they are, not by going through a whole continent's:
+# it must find the same ones, in the same order.
+func _names_looked_up(map: MapData, where: String) -> void:
+	var names := map.names()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var same := true
+	var found := 0
+	var reaches := 0
+	for view_n in 80:
+		var wide := pow(2.0, rng.randf_range(4.0, 13.5))   # 16 to 11,000 map pixels across: a mini map zoomed right in, to most of the map
+		var view := Rect2(rng.randf() * map.width - 0.5 * wide, rng.randf() * map.height - 0.25 * wide, wide, 0.5 * wide)
+		var closeness := rng.randf_range(1.0, 80.0)
+		var by_place := PackedInt32Array()
+		for n in names.names_in(view, closeness):
+			if view.has_point(names.at[n]):
+				by_place.append(n)
+		var in_turn := PackedInt32Array()
+		for n in names.words.size():
+			if names.level[n] <= closeness and view.has_point(names.at[n]):
+				in_turn.append(n)
+		var rivers_in_turn := PackedInt32Array()
+		for n in names.rivers.size():
+			if names.river_level[n] <= closeness and view.intersects(names.river_box[n]):
+				rivers_in_turn.append(n)
+		same = same and by_place == in_turn and names.rivers_in(view, closeness) == rivers_in_turn
+		found += in_turn.size()
+		reaches += rivers_in_turn.size()
+	_check(same and found > 100, "%s: looked up by where they are, the names and rivers in 80 views are the ones going through every one finds, in the same order (%d names, %d reaches)" % [where, found, reaches])
+
+
 func _the_names_on_the_map() -> void:
 	var names := _map.names()
 	_check(names.words.size() > 2000 and names.rivers.size() > 200, "the map has its names (%d) and rivers (%d reaches)" % [names.words.size(), names.rivers.size()])
@@ -1067,6 +1099,7 @@ func _the_names_on_the_map() -> void:
 		on_the_map = on_the_map and Rect2(0.0, 0.0, _map.width, _map.height).has_point(names.at[n]) and names.group[n] >= 0 and names.group[n] < MapNames.GROUPS.size()
 		first += int(names.level[n] <= 1.0)
 	_check(in_order and on_the_map, "the first to show come first, and every one lies on the map")
+	_names_looked_up(_map, "Australia")
 	_check(first >= 40 and first <= 110, "the whole map shows enough names to find your way, not a crowd (%d)" % first)
 	for known: Array in [["Sydney", 151.21, -33.87, 1.0], ["Alice Springs", 133.88, -23.70, 1.0], ["Birdsville", 139.35, -25.90, 4.0],
 			["Mount Kosciuszko  2228 m", 148.263, -36.456, 1.0], ["SIMPSON DESERT", 137.5, -25.0, 3.0], ["Lake Eyre North", 137.3, -28.4, 3.0]]:

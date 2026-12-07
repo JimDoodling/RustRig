@@ -142,8 +142,8 @@ func _draw_names() -> void:
 	var kept := _written.size()
 	var closeness := maxf(_zoom / MapNames.WHOLE_MAP, 1.0)   # the first names always show
 	var view := Rect2(Vector2.ZERO, size).grow(40.0)
-	for n in _names.words.size():
-		if _names.level[n] > closeness or _written.size() - kept >= MOST_NAMES:
+	for n in _names.names_in(Rect2(_map_pixel(view.position), view.size / _zoom), closeness):
+		if _written.size() - kept >= MOST_NAMES:
 			break
 		if not _layers.groups[_names.group[n]]:
 			continue
@@ -192,9 +192,8 @@ func _draw_rivers() -> void:
 	var closeness := maxf(_zoom / MapNames.WHOLE_MAP, 1.0) + RIVERS_EARLY
 	var view := Rect2(_map_pixel(Vector2.ZERO), size / _zoom)
 	draw_set_transform(size * 0.5 - _centre * _zoom, 0.0, Vector2(_zoom, _zoom))
-	for n in _names.rivers.size():
-		if _names.river_level[n] <= closeness and view.intersects(_names.river_box[n]):
-			draw_polyline(_names.rivers[n], RIVER, (2.4 if _names.river_level[n] < 3.0 else 1.6) / _zoom)
+	for n in _names.rivers_in(view, closeness):
+		draw_polyline(_names.rivers[n], RIVER, (2.4 if _names.river_level[n] < 3.0 else 1.6) / _zoom)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

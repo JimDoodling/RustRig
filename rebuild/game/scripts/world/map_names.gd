@@ -11,6 +11,8 @@ const GROUP_OF := { "capital": 0, "city": 0, "town": 0, "peak": 1, "range": 1, "
 const WRIT_LARGE: Array[String] = ["desert", "country", "sea"]   # kinds whose names are spelt in capitals, as on a printed map
 const FIRST := { "capital": 0, "city": 1 }   # which names win a place when two that show together would overlap
 const WHOLE_MAP := 0.163
+const SQUARE := 256.0     # map pixels across one square of the grids the names and rivers are looked up by
+const MOST_SQUARES := 400 # with more of the map than this in view, going through every name in turn is as quick
 
 # One entry for each name, the first to show first:
 var words := PackedStringArray()    # as written on the map
@@ -23,6 +25,10 @@ var rivers: Array[PackedVector2Array] = []   # its line, in map pixels
 var river_level := PackedFloat32Array()
 var river_box: Array[Rect2] = []
 var credit := ""
+# A continent has tens of thousands of names and a map zoomed in shows a handful, so both are also kept
+# by where they are: square of the map -> the ones in it (a river, in every square its box touches), in the lists' order.
+var _names_by_square: Dictionary[Vector2i, PackedInt32Array] = {}
+var _rivers_by_square: Dictionary[Vector2i, PackedInt32Array] = {}
 
 
 ## The names in a map's own folder (its names.json). Empty if there are none.
@@ -71,4 +77,61 @@ static func load_beside(map: MapData) -> MapNames:
 		found.rivers.append(line)
 		found.river_level.append(reach[0])
 		found.river_box.append(box.grow(1.0))
+	for n in found.at.size():
+		_add(found._names_by_square, Vector2i((found.at[n] / SQUARE).floor()), n)
+	for n in found.river_box.size():
+		var from := Vector2i((found.river_box[n].position / SQUARE).floor())
+		var to := Vector2i((found.river_box[n].end / SQUARE).floor())
+		for y in range(from.y, to.y + 1):
+			for x in range(from.x, to.x + 1):
+				_add(found._rivers_by_square, Vector2i(x, y), n)
+	return found
+
+
+static func _add(squares: Dictionary[Vector2i, PackedInt32Array], square: Vector2i, n: int) -> void:
+	if not squares.has(square):
+		squares[square] = PackedInt32Array()
+	squares[square].append(n)
+
+
+## The names that show at `closeness` (see level) and may lie within `view`, a rectangle in map pixels:
+## their places in the lists, the first to show first. Some just outside the view may be among them.
+func names_in(view: Rect2, closeness: float) -> PackedInt32Array:
+	var found := PackedInt32Array()
+	var from := Vector2i((view.position / SQUARE).floor())
+	var to := Vector2i((view.end / SQUARE).floor())
+	if (to.x - from.x + 1) * (to.y - from.y + 1) > MOST_SQUARES:
+		for n in level.size():
+			if level[n] > closeness:
+				break
+			found.append(n)
+		return found
+	for y in range(from.y, to.y + 1):
+		for x in range(from.x, to.x + 1):
+			for n in _names_by_square.get(Vector2i(x, y), PackedInt32Array()):
+				if level[n] > closeness:
+					break   # the rest of the square shows later still
+				found.append(n)
+	found.sort()
+	return found
+
+
+## The reaches of rivers that show at `closeness` and cross `view`, a rectangle in map pixels.
+func rivers_in(view: Rect2, closeness: float) -> PackedInt32Array:
+	var found := PackedInt32Array()
+	var from := Vector2i((view.position / SQUARE).floor())
+	var to := Vector2i((view.end / SQUARE).floor())
+	if (to.x - from.x + 1) * (to.y - from.y + 1) > MOST_SQUARES:
+		for n in rivers.size():
+			if river_level[n] <= closeness and view.intersects(river_box[n]):
+				found.append(n)
+		return found
+	var seen := {}
+	for y in range(from.y, to.y + 1):
+		for x in range(from.x, to.x + 1):
+			for n in _rivers_by_square.get(Vector2i(x, y), PackedInt32Array()):
+				if not seen.has(n) and river_level[n] <= closeness and view.intersects(river_box[n]):
+					seen[n] = true
+					found.append(n)
+	found.sort()
 	return found
