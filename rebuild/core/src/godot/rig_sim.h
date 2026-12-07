@@ -42,6 +42,7 @@ public:
 	void set_low_range(bool low);
 	void set_four_wheel_drive(bool on);
 	void set_ignition(bool on);
+	void set_axle_driven(int station, bool driven);
 	godot::PackedFloat64Array rig_bodies() const;
 	void reshape_rig(const godot::PackedFloat64Array &tubes, const godot::PackedFloat64Array &mounts);
 	void set_hit_floor(double newtons);

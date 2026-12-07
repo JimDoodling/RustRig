@@ -1,0 +1,10 @@
+{
+	"format": 1,
+	"name": "The drop",
+	"about": "For the checks only: a run-up on rock to a ledge, with an eight metre fall to rock below.",
+	"start": 10,
+	"profile": [[-50, 0], [25, 0], [25.3, -8], [300, -8]],
+	"waves": [],
+	"sections": [{ "name": "Rock", "layers": [{ "soil": "rock" }] }],
+	"water": []
+}

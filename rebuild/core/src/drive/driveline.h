@@ -60,6 +60,10 @@ class Driveline {
 public:
 	void set_spec(const DrivelineSpec &spec);
 	const DrivelineSpec &spec() const { return spec_; }
+	// A shaft that comes out of line on the drive turns its axle no more; put back, it turns it again.
+	void connect(size_t axle, bool on) {
+		if (axle < spec_.axles.size()) spec_.axles[axle].connected = on;
+	}
 
 	// wheel_speeds: how fast each axle's wheels turn on their hubs, rad/s, forward positive.
 	// torques: filled with the torque on each axle's wheels, N m, forward positive.

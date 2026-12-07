@@ -12,12 +12,6 @@ static func tube(canvas: CanvasItem, a: Vector2, b: Vector2, radius: float, pain
 	canvas.draw_line(a + up * radius * 0.4, b + up * radius * 0.4, paint.lightened(0.3), radius * 0.45, true)
 
 
-static func joint(canvas: CanvasItem, at: Vector2, radius: float, paint: Color) -> void:
-	canvas.draw_circle(at, radius + 1.25, paint.darkened(0.6), true, -1.0, true)
-	canvas.draw_circle(at, radius, paint, true, -1.0, true)
-	canvas.draw_circle(at + Vector2(-0.25, -0.3) * radius, radius * 0.4, paint.lightened(0.25), true, -1.0, true)
-
-
 static func bolt(canvas: CanvasItem, at: Vector2, radius: float) -> void:
 	canvas.draw_circle(at, radius, Color(0.12, 0.12, 0.13), true, -1.0, true)
 	canvas.draw_circle(at, radius * 0.55, Color(0.62, 0.62, 0.6), true, -1.0, true)

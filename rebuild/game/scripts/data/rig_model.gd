@@ -30,13 +30,14 @@ var drag_area := 1.6
 var tube_stock := "dom_175_120"
 var nodes: Dictionary[String, Vector2] = {}
 var tubes: Array[PackedStringArray] = []  # [node, node]
-var parts: Array[Dictionary] = []         # { part: id, at: Vector2, flip: bool }, as placed by hand
+var parts: Array[Dictionary] = []         # { part: id, at: Vector2, flip: bool, broken: bool (a bent frame has wrecked it) }, as placed by hand
 ## Each station: axle, tyre, rim, coilover (ids), final_drive, handbrake_nm (0: no handbrake on these wheels), hub, arm_pivot, shock_top (Vector2),
 ## shock_on_arm, ride_hz (how many times a second the rig bounces on these springs), shaft (null: not
-## driven; or the bends of the prop shaft that drives it, a PackedVector2Array).
+## driven; or the bends of the prop shaft that drives it, a PackedVector2Array), shaft_out (a bent frame has
+## pulled that shaft out of line: it turns nothing until the rig is put right).
 var stations: Array[Dictionary] = []
 ## The rig's shape as it was built (see _shape), kept from its first bend until it is put right. Empty on
-## a rig that has never been bent.
+## a rig that has never been bent. Its "kinks" are the points blows have put in the tubes since (see is_bend).
 var straight := {}
 ## Scrapes and dents: { at (rig metres), along (radians: the way the scratches run), size (metres across) }.
 var scars: Array[Dictionary] = []
@@ -101,7 +102,7 @@ func read(data: Dictionary) -> void:
 			push_warning("Rig '%s': no part '%s' in the catalogue any more; left off" % [name, placed["part"]])
 			continue
 		parts.append({ "part": placed["part"], "at": JsonFile.vec(placed["at"]), "flip": placed.get("flip", false), "upgrades": placed.get("upgrades", []).duplicate(),
-				"paint": placed.get("paint", ""), "wear": clampf(placed.get("wear", 0.0), 0.0, 1.0) })
+				"paint": placed.get("paint", ""), "wear": clampf(placed.get("wear", 0.0), 0.0, 1.0), "broken": false })
 	for saved: Dictionary in data.get("stations", []):
 		if not (catalog.has("axles", saved["axle"]) and catalog.has("tyres", saved["tyre"]) and catalog.has("coilovers", saved["coilover"])):
 			push_warning("Rig '%s': a wheel station uses parts that are not in the catalogue any more; left off" % name)
@@ -123,6 +124,7 @@ func read(data: Dictionary) -> void:
 			"shock_on_arm": saved.get("shock_on_arm", 0.78),
 			"ride_hz": saved.get("ride_hz", RIDE_HZ),
 			"shaft": null,
+			"shaft_out": false,
 		}
 		if saved.has("shaft"):
 			var bends := PackedVector2Array()
@@ -155,6 +157,12 @@ func read(data: Dictionary) -> void:
 	# a shape noted for other parts than the rig now has cannot be gone back to: the rig stays as it is
 	if not was.is_empty() and was.get("stations", []).size() == stations.size() and was.get("parts", []).size() == parts.size() and was.get("panels", []).size() == panels.size():
 		straight = _as_written(was)
+		for index: Variant in damage.get("broken_parts", []):
+			if int(index) >= 0 and int(index) < parts.size():
+				parts[int(index)]["broken"] = true
+		for index: Variant in damage.get("shafts_out", []):
+			if int(index) >= 0 and int(index) < stations.size():
+				stations[int(index)]["shaft_out"] = true
 	for scar: Dictionary in damage.get("scars", []):
 		scars.append({ "at": JsonFile.vec(scar["at"]), "along": _single(scar.get("along", 0.0)), "size": _single(scar.get("size", 0.05)) })
 
@@ -208,6 +216,19 @@ func to_data() -> Dictionary:
 		out["damage"] = { "straight": straight.duplicate(true), "scars": [] }
 		for scar in scars:
 			out["damage"]["scars"].append({ "at": _pair(scar["at"]), "along": _single(scar["along"]), "size": _single(scar["size"]) })
+		# what the bent frame has broken: the placed parts and the shafts, by their place in the lists
+		var broken := []
+		for i in parts.size():
+			if parts[i]["broken"]:
+				broken.append(i)
+		if not broken.is_empty():
+			out["damage"]["broken_parts"] = broken
+		var out_of_line := []
+		for i in stations.size():
+			if stations[i]["shaft_out"]:
+				out_of_line.append(i)
+		if not out_of_line.is_empty():
+			out["damage"]["shafts_out"] = out_of_line
 	return out
 
 
@@ -450,6 +471,22 @@ func move_node(node: String, to: Vector2) -> void:
 		_set_mount(c[0], ends[0].lerp(ends[1], c[2]) + c[3])
 
 
+## Move several nodes at once (each name to its new place). Arm pivots, shock mounts and shaft bends
+## welded to the tubes that move go with them.
+func move_nodes(to: Dictionary) -> void:
+	var carried := []
+	for mount in _mounts():
+		var here := _mount_at(mount)
+		var on := nearest_on_tubes(here)
+		if on["tube"] >= 0 and on["distance"] <= mount_reach() and (to.has(tubes[on["tube"]][0]) or to.has(tubes[on["tube"]][1])):
+			carried.append([mount, on["tube"], on["share"], here - on["at"]])
+	for node: String in to:
+		nodes[node] = to[node]
+	for c: Array in carried:
+		var ends := tube_ends(c[1])
+		_set_mount(c[0], ends[0].lerp(ends[1], c[2]) + c[3])
+
+
 func remove_tube(tube: int) -> void:
 	tubes.remove_at(tube)
 	_drop_loose_nodes()
@@ -469,6 +506,48 @@ func is_damaged() -> bool:
 	return not straight.is_empty() or not scars.is_empty()
 
 
+## True for a point a blow has put in a tube, where it bends: not a joint the builder welded. Such points
+## have a tube each side and nothing else, are kept in the rig's file, and all go when it is put right.
+func is_bend(node: String) -> bool:
+	return straight.get("kinks", {}).has(node)
+
+
+## The whole length of tube that a piece of it belongs to: its nodes in order from one welded joint to the
+## other, with the bends blows have put in it between.
+func run_of(tube: int) -> PackedStringArray:
+	var out := PackedStringArray([tubes[tube][0], tubes[tube][1]])
+	for forward: bool in [false, true]:
+		var last := tube
+		var node := out[out.size() - 1] if forward else out[0]
+		while is_bend(node):
+			var next := -1
+			for i in tubes_at(node):
+				if i != last:
+					next = i
+			if next < 0:
+				break
+			last = next
+			node = tubes[next][1] if tubes[next][0] == node else tubes[next][0]
+			if forward:
+				out.append(node)
+			else:
+				out.insert(0, node)
+	return out
+
+
+## Every length of tube on the frame, each once (see run_of).
+func runs() -> Array[PackedStringArray]:
+	var out: Array[PackedStringArray] = []
+	var seen := {}
+	for i in tubes.size():
+		var run := run_of(i)
+		var key := run[0] + "|" + run[run.size() - 1] if run[0] < run[run.size() - 1] else run[run.size() - 1] + "|" + run[0]
+		if not seen.has(key):
+			seen[key] = true
+			out.append(run)
+	return out
+
+
 ## Note the shape the rig was built in. Call before bending anything; only the first call does anything.
 func keep_straight() -> void:
 	if straight.is_empty():
@@ -484,6 +563,10 @@ func put_right() -> bool:
 		_take_shape(straight)
 	straight = {}
 	scars.clear()
+	for placed in parts:
+		placed["broken"] = false
+	for station in stations:
+		station["shaft_out"] = false
 	return true
 
 
@@ -574,7 +657,7 @@ func _take_shape(shape: Dictionary) -> void:
 # ---- changing what is on it ----
 
 func add_part(id: String, at: Vector2, flip: bool) -> int:
-	parts.append({ "part": id, "at": at, "flip": flip, "upgrades": [], "paint": "", "wear": 0.0 })
+	parts.append({ "part": id, "at": at, "flip": flip, "upgrades": [], "paint": "", "wear": 0.0, "broken": false })
 	return parts.size() - 1
 
 
@@ -715,7 +798,7 @@ func add_station(hub: Vector2, arm_pivot: Vector2, shock_top: Vector2, tyre: Str
 		"axle": axle, "tyre": tyre if tyre != "" else catalog.ids("tyres")[0], "rim": rim if rim != "" else catalog.ids("rims")[0], "rim_paint": "", "rim_wear": 0.0, "coilover": coilover if coilover != "" else catalog.ids("coilovers")[0],
 		"final_drive": catalog.axle(axle)["final_drive"], "handbrake_nm": catalog.axle(axle)["handbrake_nm"] if stations.is_empty() else 0.0,
 		"hub": hub, "arm_pivot": arm_pivot, "shock_top": shock_top, "shock_on_arm": 0.78,
-		"ride_hz": RIDE_HZ, "shaft": null,
+		"ride_hz": RIDE_HZ, "shaft": null, "shaft_out": false,
 	})
 	return stations.size() - 1
 

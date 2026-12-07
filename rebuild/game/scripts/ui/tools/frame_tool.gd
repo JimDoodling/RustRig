@@ -99,7 +99,8 @@ func draw(marks: GarageMarks) -> void:
 	var model := garage.model
 	var near := model.node_near(_pointer, garage.reach())
 	for key in model.nodes:
-		marks.ring(model.nodes[key], 5.0, Color(GarageMarks.INK, 0.55), 1.5)
+		if not model.is_bend(key):   # a bend a blow left is not the builder's to move
+			marks.ring(model.nodes[key], 5.0, Color(GarageMarks.INK, 0.55), 1.5)
 	if near != "":
 		marks.ring(model.nodes[near], 9.0, GarageMarks.GOOD)
 	elif _grabbed == "":
