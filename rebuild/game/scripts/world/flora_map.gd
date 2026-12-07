@@ -76,6 +76,18 @@ func region_at(lon: float, lat: float) -> int:
 	return _country.pixels(index)[(j % _sheet * _country.widths[index] + i % _sheet) * 3]
 
 
+## How big a creek line runs through a place, from 0 (none) to 1 (the biggest rivers), run smoothly between
+## the map's pixels. Only the country map is read for it.
+func creek_at(lon: float, lat: float) -> float:
+	var px := clampf((lon - _west) / (_east - _west) * _wide - 0.5, 0.0, _wide - 1.001)
+	var py := clampf((_north - lat) / (_north - _south) * _high - 0.5, 0.0, _high - 1.001)
+	var i := floori(px)
+	var j := floori(py)
+	var tx := px - i
+	var ty := py - j
+	return _across(_country, i, j, 1, (1.0 - tx) * (1.0 - ty) / 255.0, tx * (1.0 - ty) / 255.0, (1.0 - tx) * ty / 255.0, tx * ty / 255.0)
+
+
 ## What covers the ground at a place, run smoothly between the maps' pixels, each from 0 to 1: put in
 ## `into` in the order TREE ... COAST.
 func read(lon: float, lat: float, into: PackedFloat32Array) -> void:

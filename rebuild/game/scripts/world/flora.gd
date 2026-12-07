@@ -220,9 +220,9 @@ func _read(map: MapData, country_path: String, pictures_path: String) -> bool:
 	_map = map
 	_list = country_path
 	art = FloraArt.shared(pictures_path)
-	_country = FloraMap.load_file(map.info_path())
+	_country = map.country()
 	var data: Variant = JsonFile.read(_list)
-	if art == null or data == null or not _country.is_ready():
+	if art == null or data == null or _country == null or not _country.is_ready():
 		return false
 	if int(data.get("format", 0)) != 1:
 		push_error("%s: this build reads plant list format 1" % _list)

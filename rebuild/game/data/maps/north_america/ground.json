@@ -27,7 +27,7 @@
 		{
 			"id": "dirt", "name": "Dirt",
 			"layers": [{ "soil": "loam", "thickness": 1.5 }, { "soil": "rock" }],
-			"detail": [{ "kind": "roll", "height": 0.25, "length": 18 }, { "kind": "roll", "height": 0.05, "length": 1.6 }, { "kind": "gullies", "depth": 0.5, "width": 5, "every": 150, "chance": 0.5 }]
+			"detail": [{ "kind": "roll", "height": 0.25, "length": 18 }, { "kind": "roll", "height": 0.05, "length": 1.6 }, { "kind": "washouts", "depth": 0.5, "width": 5, "every": 300, "steepest_deg": 30, "bed": { "soil": "creek_bed", "thickness": 0.25 } }]
 		}
 	]
 }

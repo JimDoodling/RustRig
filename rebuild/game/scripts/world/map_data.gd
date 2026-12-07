@@ -36,6 +36,8 @@ var _picture_path := ""
 var _picture: Texture2D
 var _info_path := ""
 var _names: MapNames
+var _has_country := false
+var _country: FloraMap
 
 
 ## The packs the game has, in the order the map screen offers them: their folder names.
@@ -74,6 +76,7 @@ static func load_file(info_path: String) -> MapData:
 	map.surface_names = PackedStringArray(info["surfaces"]["values"])
 	map.places = info["places"]
 	map.credits = PackedStringArray(info["credits"])
+	map._has_country = info.has("country")
 	map._step = info["heights"]["metres_per_step"]
 	map._offset = info["heights"]["offset_m"]
 	map._picture_path = map.folder.path_join(PICTURE)
@@ -118,6 +121,14 @@ func names() -> MapNames:
 	if _names == null:
 		_names = MapNames.load_beside(self)
 	return _names
+
+
+## What the map knows of the country (its ecoregions, what covers the ground, its creek lines), read when
+## first asked for and shared by all who ask. Null on a map that has none.
+func country() -> FloraMap:
+	if _country == null and _has_country:
+		_country = FloraMap.load_file(_info_path)
+	return _country
 
 
 func contains(lon: float, lat: float) -> bool:
