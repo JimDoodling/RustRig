@@ -71,14 +71,8 @@ func setup(soils: SoilTable, tuning_path: String) -> void:
 	for spec in SLIDERS:
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 0)
-		var heading := HBoxContainer.new()
-		heading.add_child(_text(spec["label"], 16, INK))
-		heading.add_child(_text("  " + spec["hint"], 13, DIM))
 		var value := _text("", 15, INK)
-		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		heading.add_child(value)
-		box.add_child(heading)
+		box.add_child(_heading(spec, value))
 		var slider := HSlider.new()
 		slider.min_value = spec["min"]
 		slider.max_value = spec["max"]
@@ -123,14 +117,8 @@ func setup(soils: SoilTable, tuning_path: String) -> void:
 static func slider_row(spec: Dictionary, moved: Callable, let_go: Callable, width := 430.0) -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 0)
-	var heading := HBoxContainer.new()
-	heading.add_child(_text(spec["label"], 16, INK))
-	heading.add_child(_text("  " + spec["hint"], 13, DIM))
 	var value := _text("", 15, INK)
-	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	heading.add_child(value)
-	box.add_child(heading)
+	box.add_child(_heading(spec, value))
 	var slider := HSlider.new()
 	slider.min_value = spec["min"]
 	slider.max_value = spec["max"]
@@ -207,6 +195,20 @@ func _save() -> void:
 		saved.emit(_tuning_path)
 	else:
 		_status.text = "Could not write %s" % _tuning_path
+
+
+# The line over a slider: its name, its hint and, at the right, its value. The hint gives way when the
+# value needs the room (a moved slider says where it started as well), so a row is never wider than its slider.
+static func _heading(spec: Dictionary, value: Label) -> HBoxContainer:
+	var heading := HBoxContainer.new()
+	heading.add_child(_text(spec["label"], 16, INK))
+	var hint := _text("  " + spec["hint"], 13, DIM)
+	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hint.clip_text = true
+	hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	heading.add_child(hint)
+	heading.add_child(value)
+	return heading
 
 
 static func _number(value: float) -> String:
