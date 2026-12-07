@@ -10,8 +10,9 @@ const KEYS := {
 	"foot_up": [KEY_W, KEY_UP],
 	"foot_down": [KEY_S, KEY_DOWN],
 	"door": [KEY_E],
+	"foot_mend": [KEY_R],
 }
-const PAD_BUTTONS := { "foot_jog": JOY_BUTTON_RIGHT_SHOULDER, "foot_jump": JOY_BUTTON_A, "door": JOY_BUTTON_B }
+const PAD_BUTTONS := { "foot_jog": JOY_BUTTON_RIGHT_SHOULDER, "foot_jump": JOY_BUTTON_A, "door": JOY_BUTTON_B, "foot_mend": JOY_BUTTON_X }
 const PAD_AXES := {   # the left stick: [which way, pushed how]
 	"foot_right": [JOY_AXIS_LEFT_X, 1.0], "foot_left": [JOY_AXIS_LEFT_X, -1.0],
 	"foot_up": [JOY_AXIS_LEFT_Y, -1.0], "foot_down": [JOY_AXIS_LEFT_Y, 1.0],
@@ -59,3 +60,8 @@ static func jump() -> bool:
 ## The key for getting out of the rig and back in.
 static func door() -> bool:
 	return Input.is_action_just_pressed("door")
+
+
+## The key for mending, by the road, the broken thing the person stands beside.
+static func mend() -> bool:
+	return Input.is_action_just_pressed("foot_mend")

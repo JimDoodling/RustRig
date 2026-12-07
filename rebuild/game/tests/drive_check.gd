@@ -78,13 +78,14 @@ func _init() -> void:
 		_check(hardest < 5.0, "into the bog at %d%% throttle: hardest stop %.1f g, %.0f m into it" % [roundi(foot * 100.0), hardest, where - bog])
 
 	# flat out from the rock garden on: the frame gives somewhere, on the drive and on the player's copy alike
+	# (with tyres, coilovers and shafts that nothing breaks, to see what the frame alone does)
 	var driven := rig.copy()
 	var owned := rig.copy()
 	var wild := RigSim.new()
 	wild.set_soils(soils.physics_rows())
 	var road := GroundStream.new(wild, track)
 	road.load_all_around(190.0)
-	wild.place_rig(RigPhysics.spec(driven), 190.0)
+	wild.place_rig(_unbreakable(RigPhysics.spec(driven)), 190.0)
 	var blows := Blows.new(wild, [driven, owned])
 	wild.set_selector(RigSim.SELECT_DRIVE)
 	wild.set_drive(1.0, 0.0, false)
@@ -103,13 +104,27 @@ func _init() -> void:
 	for key: String in driven.nodes:
 		if driven.is_bend(key):
 			sharpest = maxf(sharpest, RigBend.turn_at(driven, key))
-	_check(sharpest > 0.0 and sharpest < metal["flat"] * 0.5 and RigHarm.words(driven).is_empty() and blows.tell() == "",
-			"it is a slight bend: a tube bowed %.1f degrees, nothing kinked and nothing broken" % rad_to_deg(sharpest))
+	var bend_broke := not RigHarm.engine_runs(driven)
+	for station in driven.stations:
+		bend_broke = bend_broke or station["shaft_out"]
+	_check(sharpest > 0.0 and sharpest < metal["flat"] * 0.5 and not bend_broke,
+			"it is a slight bend: a tube bowed %.1f degrees, nothing kinked, and the engine and shafts still in line" % rad_to_deg(sharpest))
+	# what else that pounding broke, a tyre or a coilover or a shaft, is on both rigs and told to the driver
+	var said := blows.tell()
+	_check(blows.breaks == 0 and said == "" and not driven.has_faults() or blows.breaks > 0 and driven.has_faults() and said != "" and RigHarm.words(driven).size() >= 1,
+			"and of its tyres, coilovers and shafts: %s" % ("none gave" if said == "" else said))
 	var kept := RigModel.new(rig.catalog)
 	kept.read(JSON.parse_string(JSON.stringify(driven.to_data())))
 	_check(kept.to_data() == driven.to_data(), "the bent rig comes back from its file exactly as it went in")
-	_check(_away(soils, track, driven) > 0.95 * _away(soils, track, rig), "and stood on its wheels again it drives away as it did when straight (%.0f m in six seconds)" % _went)
+	var bent_only := driven.copy()   # the same bent rig with its wheel ends mended, to see what the bend alone costs
+	for station in bent_only.stations:
+		station["flats"] = 0
+		station["blown"] = 0
+		station["snapped"] = false
+	_check(_away(soils, track, bent_only) > 0.95 * _away(soils, track, rig), "and stood on its wheels again, the bend alone costs it nothing: it drives away as it did when straight (%.0f m in six seconds)" % _went)
 	_check(owned.put_right() and owned.to_data() == rig.to_data(), "and put right it is the rig that set off")
+
+	_rough_and_fast(soils, track, rig)
 
 	# flat out off a ledge with an eight metre fall to rock: the frame crumples under the engine
 	var drop := Track.load_file("res://tests/the_drop.json", soils)
@@ -134,15 +149,17 @@ func _init() -> void:
 		landing.take()
 		var speed: float = fall.rig_readings()["speed"]
 		fastest = maxf(fastest, speed)
-		if told == "" and not landing.news.is_empty():
-			told = landing.tell()
-			broke_at = speed
+		if not landing.news.is_empty():
+			var news := landing.tell()
+			if broke_at == 0.0 and news.contains("Engine"):
+				broke_at = speed
+			told += ("" if told == "" else ".  ") + news
 	var kinks := 0
 	for key: String in fallen.nodes:
 		kinks += 1 if fallen.is_bend(key) and RigBend.is_kink(fallen, key, metal) else 0
 	_check(landing.bends >= 1 and kinks >= 1 and fallen.to_data() == own.to_data(),
 			"off the ledge at %.0f km/h the frame crumples where it lands (%d bends, %d kinks, hardest blow %.0f kN), and the player's own rig is crumpled the same" % [fastest * 3.6, landing.bends, kinks, landing.hardest / 1000.0])
-	_check(told.begins_with("Engine") and not RigHarm.engine_runs(fallen) and not RigHarm.engine_runs(own), "which breaks it, and the driver is told: '%s'" % told)
+	_check(told.contains("Engine") and not RigHarm.engine_runs(fallen) and not RigHarm.engine_runs(own), "which breaks it, and the driver is told: '%s'" % told)
 	var rolling: float = fall.rig_readings()["speed"]
 	_check(rolling < broke_at - 2.0, "foot still flat down, it only rolls on and slows (%.0f km/h when it broke, %.0f km/h ten seconds on)" % [broke_at * 3.6, rolling * 3.6])
 	fall.set_drive(0.0, 1.0, false)
@@ -170,6 +187,74 @@ var _went := 0.0
 
 # Stand a rig on the track's start pad and hold the throttle flat for six seconds, with what is broken on
 # it held broken as it is on a drive. Returns how far it got.
+# A rig's description for the physics with tyres, coilovers and shafts that nothing breaks.
+func _unbreakable(spec: Dictionary) -> Dictionary:
+	for i in spec["stations"].size():
+		spec["stations"][i]["tyre"]["pinch_load"] = 0.0
+		spec["stations"][i]["coilover"]["blow_force"] = 0.0
+		spec["driveline"]["axles"][i]["shaft_strength"] = 0.0
+	return spec
+
+
+# Through the rock garden at a held speed: [what broke, in the driver's words; how far it got], the rig
+# given marked with it.
+func _through_the_rocks(soils: SoilTable, track: Track, rigs: Array[RigModel], kmh: float) -> Array:
+	var sim := RigSim.new()
+	sim.set_soils(soils.physics_rows())
+	var road := GroundStream.new(sim, track)
+	var from := track.section_start("Rock garden") - 25.0
+	road.load_all_around(from)
+	sim.place_rig(RigPhysics.spec(rigs[0]), from)
+	var blows := Blows.new(sim, rigs)
+	sim.set_selector(RigSim.SELECT_DRIVE)
+	sim.set_four_wheel_drive(true)
+	var said := PackedStringArray()
+	var until := track.section_start("Rock garden") + 45.0
+	while sim.time() < 60.0 and sim.rig_bodies()[0] < until:
+		var speed: float = sim.rig_readings()["speed"]
+		sim.set_drive(clampf((kmh / 3.6 - speed) * 0.6, 0.0, 1.0), clampf((speed - kmh / 3.6 - 1.0) * 0.3, 0.0, 1.0), false)
+		for k in 12:
+			blows.hold()
+			sim.step_fixed(1)
+			blows.take()
+		if not blows.news.is_empty():
+			said.append(blows.tell())
+		road.update(sim.rig_bodies()[0], 1, sim.rig_bodies()[0])
+	_breaks = blows.breaks
+	return [".  ".join(said), sim.rig_bodies()[0] - from]
+
+
+var _breaks := 0
+
+
+# Speed over rough ground costs tyres and coilovers; care costs nothing.
+func _rough_and_fast(soils: SoilTable, track: Track, rig: RigModel) -> void:
+	var kitted := rig.copy()
+	var spots := kitted.nodes.keys()
+	kitted.add_part("spare_wheel", kitted.nodes[spots[0]], false)
+	kitted.add_part("toolbox", kitted.nodes[spots[1]], false)
+	var slow := kitted.copy()
+	var crawl := _through_the_rocks(soils, track, [slow], 20.0)
+	_check(crawl[0] == "" and _breaks == 0 and not slow.has_faults() and crawl[1] > 60.0, "through the rock garden at 20 km/h nothing breaks (%.0f m)" % crawl[1])
+	var driven := kitted.copy()
+	var owned := kitted.copy()
+	var fast := _through_the_rocks(soils, track, [driven, owned], 40.0)
+	_check(_breaks >= 1 and driven.has_faults() and driven.to_data() == owned.to_data() and RigHarm.words(driven).size() >= 1,
+			"at 40 km/h it does (%d things), on the drive and on the player's own rig alike: %s" % [_breaks, fast[0]])
+	var kept := RigModel.new(rig.catalog)
+	kept.read(JSON.parse_string(JSON.stringify(driven.to_data())))
+	_check(kept.to_data() == driven.to_data() and kept.has_faults(), "what broke is in the rig's file")
+	var flats := 0
+	for station in driven.stations:
+		flats += station["flats"]
+	var jobs := RigHarm.jobs(driven)
+	_check(flats >= 1 and jobs.size() >= 1, "and there is work to do by the road: %s" % ", ".join(Array(jobs).map(func(job: Dictionary) -> String: return job["words"] + ("" if job["cannot"] == "" else " (cannot: %s)" % job["cannot"]))))
+	var sound := _away(soils, track, kitted)
+	var lame := _away(soils, track, driven)
+	_check(lame < sound, "as it is, it drives away slower than it did sound (%.0f m in six seconds against %.0f m)" % [lame, sound])
+	_check(owned.put_right() and owned.to_data() == kitted.to_data(), "and the workshop makes it the rig that set off")
+
+
 func _away(soils: SoilTable, track: Track, rig: RigModel) -> float:
 	var sim := RigSim.new()
 	sim.set_soils(soils.physics_rows())

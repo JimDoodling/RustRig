@@ -10,7 +10,6 @@ const double kGravity = 9.81;
 const double kWaterDensity = 1000.0;
 const double kWaterDragCoefficient = 1.0; // a blunt cylinder side-on to the flow
 const double kHysteresisSpeed = 0.05;     // m/s: carcass flexing slower than this loses proportionally less
-const double kRimStrikeStiffening = 25.0; // the rim is this many times stiffer than the tyre
 const double kShearDamping = 0.5;         // damping ratio of the sheared soil under a standing tyre
 const double kSpoilBatch = 2e-4;          // m2: cut soil is thrown once this much has gathered
 const double kThrowAngleSine = 0.94;      // sin(2 * 35 degrees): soil leaves the tread at about 35 degrees
@@ -101,7 +100,7 @@ TyreForces tyre_step(Ground &ground, const TyreSpec &spec, TyreState &state, con
 	// 2. Walk the ground under the tyre and collect the pressure on every bit of tread that touches it.
 	Sample samples[kMaxSamples];
 	int count = 0;
-	double load_ds = 0.0, slip_sum = 0.0, length = 0.0, tau_lim_ds = 0.0;
+	double load_ds = 0.0, slip_sum = 0.0, length = 0.0, tau_lim_ds = 0.0, rim_ds = 0.0;
 	double load_by_material[256] = {};
 	for (int64_t i = i0 - 1; i <= i1; i++) {
 		const Column *a = ground.at(i), *b = ground.at(i + 1);
@@ -124,8 +123,9 @@ TyreForces tyre_step(Ground &ground, const TyreSpec &spec, TyreState &state, con
 			const double closing = -(vpx * gnx + vpy * gny);
 			double sigma = kr * delta * (1.0 + spec.loss_factor * std::tanh(closing / kHysteresisSpeed));
 			const double past_sidewall = delta - 0.85 * spec.sidewall;
-			if (past_sidewall > 0.0) sigma += kRimStrikeStiffening * kr * past_sidewall;
+			if (past_sidewall > 0.0) sigma += spec.rim_stiffening * kr * past_sidewall;
 			if (sigma <= 0.0) continue;
+			if (past_sidewall > 0.0) rim_ds += spec.rim_stiffening * kr * past_sidewall * (seg / parts);
 			const Column *under = u < 0.5 ? a : b;
 			const Layer &top = under->layers[0];
 			const SoilMaterial &m = ground.material(top.material);
@@ -187,6 +187,7 @@ TyreForces tyre_step(Ground &ground, const TyreSpec &spec, TyreState &state, con
 		out.torque -= tau * area * s.d;
 	}
 	out.load = load;
+	out.rim_load = rim_ds * spec.width;
 	// How deep the tyre sits in the ground: its lowest point against a line laid across the ground a
 	// wheel's width ahead and behind, so a slope reads as nothing and a hole reads as its depth.
 	double behind = 0.0, ahead = 0.0;

@@ -367,6 +367,7 @@ func _the_shelf(buggy: RigModel) -> void:
 	_panels(buggy)
 	_bolt_ons_and_gearing(buggy)
 	_lamps(buggy)
+	_breakdowns(buggy)
 	var fitted := 0
 	for coilover in _catalog.ids("coilovers"):
 		var rig := _with(buggy, "coilover", coilover)
@@ -719,6 +720,125 @@ func _lamps(buggy: RigModel) -> void:
 	light.show_from(PackedFloat64Array([1000.0, 50.0, 0.0]), true, night, 995.0)
 	_check(not light.any() and not light.on and light.lit_at(Vector3(20.0, 50.0, 3.0)) == 0.0, "and a rig with no lamps has no light, switch or no switch")
 	light.free()
+
+
+# What breaks short of the frame (a tyre, a coilover, a shaft), what the rig says about it, and what a
+# driver can mend by the road with what the rig carries.
+func _breakdowns(buggy: RigModel) -> void:
+	var breaking := _catalog.breaking()
+	var spec := RigPhysics.spec(buggy)
+	var tyre: Dictionary = spec["stations"][0]["tyre"]
+	var coilover: Dictionary = spec["stations"][0]["coilover"]
+	_check(absf(tyre["pinch_load"] - breaking["pinch_per_rated_load"] * _catalog.tyre(buggy.stations[0]["tyre"])["rated_load_n"]) < 1.0 and coilover["blow_force"] > 20000.0
+			and spec["driveline"]["axles"][0]["shaft_strength"] == _catalog.axle(buggy.stations[0]["axle"])["shaft_strength_nm"],
+			"the physics is told what each part can bear: a tyre is cut at %.1f kN on its rim, a coilover blown at %.0f kN on its stop, a shaft snapped at %.0f kN m"
+			% [tyre["pinch_load"] / 1000.0, coilover["blow_force"] / 1000.0, spec["driveline"]["axles"][0]["shaft_strength"] / 1000.0])
+
+	# a rig kitted for the road: a spare wheel, a toolbox and a crate of spares, each on a tube
+	var kitted := buggy.copy()
+	var spots := kitted.nodes.keys()
+	var spare := kitted.add_part("spare_wheel", kitted.nodes[spots[0]], false)
+	var toolbox := kitted.add_part("toolbox", kitted.nodes[spots[1]], false)
+	var crate := kitted.add_part("crate", kitted.nodes[spots[2]], false)
+	_check(RigCheck.new(kitted).problems().is_empty() and RigHarm.jobs(kitted).is_empty() and not kitted.is_damaged(), "a sound rig with a spare wheel, a toolbox and a crate of spares on it has nothing to mend")
+	var rear := 0
+	var front := kitted.stations.size() - 1
+	var hurt := kitted.copy()
+	hurt.stations[rear]["flats"] = 2
+	hurt.stations[front]["blown"] = 1
+	hurt.stations[front]["snapped"] = true
+	var words := RigHarm.words(hurt)
+	_check(words.size() == 3 and hurt.is_damaged() and hurt.has_faults(), "two rear tyres flat, a front coilover blown and the front shaft snapped, in plain words: %s" % ";  ".join(words))
+	var back := _as_rig(JSON.parse_string(JSON.stringify(hurt.to_data())))
+	_check(back == hurt.to_data() and back["damage"]["wheel_ends"].size() == hurt.stations.size(), "and kept in the rig's file")
+	var hurt_spec := RigPhysics.spec(hurt)
+	_check(hurt_spec["stations"][rear]["flats"] == 2 and hurt_spec["stations"][front]["blown"] == 1 and not hurt_spec["driveline"]["axles"][front]["connected"] and hurt_spec["driveline"]["axles"][rear]["connected"],
+			"the physics is given the rig as it is: flats, the blown coilover, and no drive to the front")
+	var sound_sim := _stand(kitted)
+	var hurt_sim := _stand(hurt)
+	var sag: float = sound_sim.rig_bodies()[3 + rear * 10 + 4] - hurt_sim.rig_bodies()[3 + rear * 10 + 4]
+	_check(sag > 0.03 and hurt_sim.rig_readings()["stations"][rear]["flats"] == 2, "on two flat rear tyres it stands %.0f mm lower at the back" % (sag * 1000.0))
+
+	# the jobs by the road, and what each needs
+	var held := RigCheck.new(hurt).held_copy()
+	var blows := Blows.new(hurt_sim, [held, hurt])
+	_check(blows.tell().split(".  ").size() == 3, "a rig that sets off like that tells its driver all three")
+	var jobs := RigHarm.jobs(held)
+	var whats := PackedStringArray()
+	var minutes := PackedFloat32Array()
+	var all_can := true
+	for job in jobs:
+		whats.append(job["what"])
+		minutes.append(job["minutes"])
+		all_can = all_can and job["cannot"] == ""
+	_check(whats == PackedStringArray(["wheel", "coilover", "shaft"]) and all_can and minutes == PackedFloat32Array([breaking["wheel_minutes"][0], breaking["coilover_minutes"], breaking["shaft_minutes"]]),
+			"there are three jobs by the road, and it carries what each needs: %s" % ", ".join(Array(jobs).map(func(job: Dictionary) -> String: return "%s (%d min)" % [job["words"], job["minutes"]])))
+	_check(blows.mend(jobs[0]) == "" and held.stations[rear]["flats"] == 1 and hurt.stations[rear]["flats"] == 1 and held.parts[spare]["used"] == 1 and hurt.parts[spare]["used"] == 1
+			and hurt_sim.rig_readings()["stations"][rear]["flats"] == 1, "a wheel is changed for the spare: one flat left, on both copies of the rig and in the physics, and the spare is used")
+	var second := RigHarm.jobs(held)[0]
+	_check(second["what"] == "wheel" and second["cannot"] != "" and blows.mend(second) != "" and held.stations[rear]["flats"] == 1, "the other flat cannot be changed: %s" % second["cannot"])
+	for what: String in ["coilover", "shaft"]:
+		for job in RigHarm.jobs(held):
+			if job["what"] == what:
+				_check(blows.mend(job) == "", "by the road: %s" % job["words"])
+	_check(held.stations[front]["blown"] == 0 and not held.stations[front]["snapped"] and held.parts[crate]["used"] == 2 and hurt.parts[crate]["used"] == 2 and hurt.to_data()["damage"]["used"].size() == 2
+			and hurt_sim.rig_readings()["stations"][front]["blown"] == 0, "the coilover and the shaft came out of the crate: both its spares are gone")
+	hurt_sim.set_four_wheel_drive(true)
+	hurt_sim.set_drive(0.6, 0.0, false)
+	var front_torque := 0.0
+	for step in 240:
+		blows.hold()
+		hurt_sim.step_fixed(1)
+		front_torque = maxf(front_torque, absf(hurt_sim.rig_readings()["stations"][front]["drive_torque"]))
+	_check(front_torque > 100.0 and blows.tell() == "", "with its new shaft the front axle is driven again (%.0f N m)" % front_torque)
+	held.stations[front]["blown"] = 1
+	var again := RigHarm.jobs(held)
+	_check(again.size() == 2 and again[1]["what"] == "coilover" and again[1]["cannot"].contains("spare"), "another coilover gone: %s" % again[1]["cannot"])
+	back = _as_rig(JSON.parse_string(JSON.stringify(hurt.to_data())))
+	_check(back == hurt.to_data(), "the part mended rig, its spares used, comes back from its file as it went in")
+	_check(RigHarm.mending(hurt).contains("flat tyre") and RigHarm.mending(hurt).contains("spares") and hurt.put_right() and hurt.to_data() == kitted.to_data(), "and the workshop mends the rest and restocks the spares: the rig that was built")
+
+	# without a toolbox a wheel takes longer, and nothing bigger can be done
+	var bare := kitted.copy()
+	bare.parts.remove_at(toolbox)
+	bare.stations[rear]["flats"] = 1
+	bare.stations[front]["snapped"] = true
+	var slow := RigHarm.jobs(bare)
+	_check(slow.size() == 2 and slow[0]["minutes"] == breaking["wheel_minutes"][1] and slow[0]["cannot"] == "" and slow[1]["cannot"].contains("toolbox") and not RigHarm.mend(bare, kitted, slow[1]) and bare.stations[front]["snapped"],
+			"with no toolbox a wheel takes %d minutes, not %d, and a shaft cannot be fitted: %s" % [slow[0]["minutes"], breaking["wheel_minutes"][0], slow[1]["cannot"]])
+
+	# an engine torn off its mounts is lashed back down, and lets go again if the frame gives as far once more
+	var crumpled := kitted.copy()
+	var belly := Vector2(-0.5, 0.0)   # the floor tube under the engine
+	var up := Vector2(0.0, 1.0)
+	var engine := _engine_index(crumpled)
+	var blows_taken := 0
+	while RigHarm.engine_runs(crumpled) and blows_taken < 8:
+		var next := RigBend.blow(crumpled, belly, up, 400000.0, 6000.0)
+		if next.is_empty():
+			break
+		RigBend.apply(crumpled, next)
+		RigHarm.take_stock(crumpled, kitted)
+		blows_taken += 1
+	var lash: Dictionary = {}
+	for job in RigHarm.jobs(crumpled):
+		if job["what"] == "engine":
+			lash = job
+	_check(not RigHarm.engine_runs(crumpled) and not lash.is_empty() and lash["cannot"] == "" and lash["minutes"] == breaking["lash_minutes"], "an engine torn off its mounts (%d blows under it) can be lashed back down by the road in %d minutes" % [blows_taken, lash.get("minutes", 0)])
+	_check(RigHarm.mend(crumpled, kitted, lash) and RigHarm.engine_runs(crumpled) and crumpled.parts[engine]["lashed"] > RigHarm.ENGINE_GIVES and not RigHarm.take_stock(crumpled, kitted) and RigHarm.engine_runs(crumpled),
+			"lashed down it runs again, the frame as bent as it was (%.0f mm out of shape round the engine)" % (crumpled.parts[engine]["lashed"] * 1000.0))
+	back = _as_rig(JSON.parse_string(JSON.stringify(crumpled.to_data())))
+	_check(back == crumpled.to_data() and back["damage"]["lashed"].size() == 1, "and the lashing is kept in the rig's file")
+	var more := 0
+	while RigHarm.engine_runs(crumpled) and more < 12:
+		var next := RigBend.blow(crumpled, belly, up, 400000.0, 6000.0)
+		if next.is_empty():
+			break
+		RigBend.apply(crumpled, next)
+		RigHarm.take_stock(crumpled, kitted)
+		more += 1
+	_check(not RigHarm.engine_runs(crumpled) and more >= 1, "hammered again (%d more blows) it tears loose again" % more)
+	_check(crumpled.put_right() and crumpled.to_data() == kitted.to_data(), "and the workshop puts all of it right")
 
 
 func _upgraded(rig: RigModel, upgrades: Array) -> RigModel:

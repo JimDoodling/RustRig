@@ -85,6 +85,11 @@ func prop_shaft() -> Dictionary:
 	return _data.get("prop_shaft", {})
 
 
+## What breaks short of a bent frame and what mending it takes (see its own "about").
+func breaking() -> Dictionary:
+	return _data.get("breaking", {})
+
+
 func has(shelf: String, id: String) -> bool:
 	return _data.get(shelf, {}).has(id)
 

@@ -12,6 +12,10 @@ class_name RigHarm
 ## Both are measured from how far the frame's tubes now are from where they were built. What breaks is
 ## marked on the rig (RigModel.parts[]["broken"], stations[]["shaft_out"]) and stays broken until the rig
 ## is put right.
+##
+## Other things break with no help from the frame, and the physics says when (RigSim.take_breaks): a tyre
+## cut on its rim (stations[]["flats"]), a coilover that has lost its oil (["blown"]), a shaft twisted in
+## two (["snapped"]). Some of all this can be mended by the road with what the rig carries: see jobs().
 
 const ENGINE_GIVES := 0.04   # m
 const SHAFT_SLIDES := 0.05   # m
@@ -23,25 +27,13 @@ const BRACKET := 0.3         # m: the furthest a mount's bracket reaches from th
 ## has newly broken. True if anything was.
 static func take_stock(model: RigModel, built: RigModel) -> bool:
 	var news := false
-	# every piece of tube that is not where it was built: [its ends as built, how far each has gone]
-	var gone := []
-	for tube in model.tubes:
-		var a := RigBend.built_at(model, tube[0])
-		var b := RigBend.built_at(model, tube[1])
-		var a_by := model.nodes[tube[0]] - a
-		var b_by := model.nodes[tube[1]] - b
-		if a_by.length() > 1e-4 or b_by.length() > 1e-4:
-			gone.append([a, b, a_by, b_by])
+	var gone := _gone(model)
 	if gone.is_empty():
 		return false
-	var units := {}   # for each placed part that is an engine or a gearbox: the room it and what turns with it take up, as built
-	for piece in built.fitted():
-		var def: Dictionary = piece["def"]
-		if def.has("engine") or def.has("gearbox") or def.has("transfer"):
-			var room := RigModel.rect_of(piece)
-			units[piece["of"]] = room.merge(units[piece["of"]]) if units.has(piece["of"]) else room
-	for i: int in units:
-		if i < model.parts.size() and not model.parts[i]["broken"] and _wrung(units[i], gone) > ENGINE_GIVES:
+	var wrung := _wrung_lumps(built, gone)
+	for i: int in wrung:
+		# one lashed back down by the road has taken up the bend there was: it lets go when the frame gives as far again
+		if i < model.parts.size() and not model.parts[i]["broken"] and wrung[i] - model.parts[i]["lashed"] > ENGINE_GIVES:
 			model.parts[i]["broken"] = true
 			news = true
 	var now := RigDriveline.new(model)
@@ -72,8 +64,16 @@ static func words(model: RigModel) -> PackedStringArray:
 		out.append("Engine torn off its mounts: it will not run")
 	var names := model.station_names()
 	for i in model.stations.size():
-		if model.stations[i]["shaft_out"]:
-			out.append("%s shaft pulled out of line: %s wheels not driven" % [names[i], names[i].to_lower()])
+		var station := model.stations[i]
+		var lower := names[i].to_lower()
+		if station["shaft_out"]:
+			out.append("%s shaft pulled out of line: %s wheels not driven" % [names[i], lower])
+		if station["snapped"]:
+			out.append("%s shaft snapped: %s wheels not driven" % [names[i], lower])
+		if station["flats"] > 0:
+			out.append("%s tyre flat" % names[i] if station["flats"] == 1 else "Both %s tyres flat" % lower)
+		if station["blown"] > 0:
+			out.append("%s coilover blown: nothing damps that corner" % names[i] if station["blown"] == 1 else "Both %s coilovers blown: nothing damps that end" % lower)
 	return out
 
 
@@ -86,8 +86,145 @@ static func mending(model: RigModel) -> String:
 		if station["shaft_out"]:
 			jobs.append("the shafts are back in line")
 			break
+	var flats := 0
+	var blown := 0
+	var snapped := 0
+	for station in model.stations:
+		flats += station["flats"]
+		blown += station["blown"]
+		snapped += int(station["snapped"])
+	if flats > 0:
+		jobs.append("the flat tyre is mended" if flats == 1 else "the flat tyres are mended")
+	if blown > 0:
+		jobs.append("the blown coilover is replaced" if blown == 1 else "the blown coilovers are replaced")
+	if snapped > 0:
+		jobs.append("the snapped shaft is replaced" if snapped == 1 else "the snapped shafts are replaced")
+	for placed in model.parts:
+		if placed["used"] > 0:
+			jobs.append("the spares are restocked")
+			break
 	var said := " and ".join(jobs)
 	return "" if said == "" else said[0].to_upper() + said.substr(1) + "."
+
+
+## What can be done by the road about what is broken, each job:
+##   what ("wheel", "coilover", "shaft", "engine"), station (-1 for the engine), at (where on the rig the
+##   work is, rig metres), words ("Change a rear wheel"), minutes (what it takes off the day), cannot (""
+##   if the rig carries what the job needs, else why it cannot be done).
+static func jobs(model: RigModel) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var breaking := model.catalog.breaking()
+	var tools := _carries_tools(model)
+	var names := model.station_names()
+	for i in model.stations.size():
+		var station := model.stations[i]
+		var lower := names[i].to_lower()
+		if station["flats"] > 0:
+			var minutes: Array = breaking.get("wheel_minutes", [15, 30])
+			out.append({ "what": "wheel", "station": i, "at": station["hub"], "words": "change a %s wheel" % lower, "minutes": float(minutes[0] if tools else minutes[1]),
+					"cannot": "" if _spare(model, "wheel") >= 0 else "no spare wheel left on the rig" })
+		if station["blown"] > 0:
+			out.append({ "what": "coilover", "station": i, "at": (model.shock_bottom(i) + station["shock_top"]) / 2.0, "words": "fit a new %s coilover" % lower,
+					"minutes": float(breaking.get("coilover_minutes", 45)), "cannot": _spares_lack(model, tools) })
+		if station["snapped"]:
+			out.append({ "what": "shaft", "station": i, "at": station["hub"], "words": "fit a new %s shaft" % lower,
+					"minutes": float(breaking.get("shaft_minutes", 60)), "cannot": _spares_lack(model, tools) })
+		if station["shaft_out"]:
+			out.append({ "what": "line", "station": i, "at": station["hub"], "words": "put the %s shaft back in line" % lower, "minutes": 0.0,
+					"cannot": "the frame must be straightened first: a workshop job" })
+	for i in model.parts.size():
+		if model.parts[i]["broken"]:
+			out.append({ "what": "engine", "station": -1, "at": model.parts[i]["at"], "words": "lash the engine back down",
+					"minutes": float(breaking.get("lash_minutes", 120)), "cannot": "" if tools else "it needs a toolbox" })
+			break
+	return out
+
+
+## Do one of jobs() on a rig, beside the same rig as it was built. False if the rig does not carry what it needs.
+static func mend(model: RigModel, built: RigModel, job: Dictionary) -> bool:
+	var station: int = job["station"]
+	match job["what"]:
+		"wheel":
+			var spare := _spare(model, "wheel")
+			if spare < 0 or model.stations[station]["flats"] <= 0:
+				return false
+			model.parts[spare]["used"] += 1   # the flat one rides on the carrier now
+			model.stations[station]["flats"] -= 1
+		"coilover", "shaft":
+			var spare := _spare(model, "parts")
+			if spare < 0 or not _carries_tools(model):
+				return false
+			if job["what"] == "coilover":
+				if model.stations[station]["blown"] <= 0:
+					return false
+				model.stations[station]["blown"] -= 1
+			else:
+				if not model.stations[station]["snapped"]:
+					return false
+				model.stations[station]["snapped"] = false
+			model.parts[spare]["used"] += 1
+		"engine":
+			if not _carries_tools(model):
+				return false
+			var gone := _gone(model)
+			var wrung := _wrung_lumps(built, gone)
+			for i in model.parts.size():
+				if model.parts[i]["broken"]:
+					model.parts[i]["broken"] = false
+					model.parts[i]["lashed"] = wrung.get(i, 0.0)
+		_:
+			return false
+	return true
+
+
+# Which placed part still has a spare of a kind ("wheel", "parts") to give, or -1.
+static func _spare(model: RigModel, kind: String) -> int:
+	for i in model.parts.size():
+		var def := model.catalog.part(model.parts[i]["part"])
+		if def.get("carries", "") == kind and model.parts[i]["used"] < int(def.get("spares", 0)):
+			return i
+	return -1
+
+
+static func _carries_tools(model: RigModel) -> bool:
+	for placed in model.parts:
+		if model.catalog.part(placed["part"]).get("tools", false):
+			return true
+	return false
+
+
+static func _spares_lack(model: RigModel, tools: bool) -> String:
+	if not tools:
+		return "it needs a toolbox"
+	return "" if _spare(model, "parts") >= 0 else "no spare left: it comes out of a crate of spares"
+
+
+# Every piece of tube that is not where it was built: [its ends as built, how far each has gone].
+static func _gone(model: RigModel) -> Array:
+	var gone := []
+	for tube in model.tubes:
+		var a := RigBend.built_at(model, tube[0])
+		var b := RigBend.built_at(model, tube[1])
+		var a_by := model.nodes[tube[0]] - a
+		var b_by := model.nodes[tube[1]] - b
+		if a_by.length() > 1e-4 or b_by.length() > 1e-4:
+			gone.append([a, b, a_by, b_by])
+	return gone
+
+
+# For each placed part that is an engine or a gearbox: how far out of shape the frame has gone round the
+# room it and what turns with it take up, m.
+static func _wrung_lumps(built: RigModel, gone: Array) -> Dictionary:
+	var units := {}
+	for piece in built.fitted():
+		var def: Dictionary = piece["def"]
+		if def.has("engine") or def.has("gearbox") or def.has("transfer"):
+			var room := RigModel.rect_of(piece)
+			units[piece["of"]] = room.merge(units[piece["of"]]) if units.has(piece["of"]) else room
+	var out := {}
+	for i: int in units:
+		out[i] = _wrung(units[i], gone) if not gone.is_empty() else 0.0
+	return out
 
 
 # How far out of shape the frame has gone round a box, m: the most that any two spots in the box (taken

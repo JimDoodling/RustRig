@@ -45,6 +45,7 @@ rr::TyreSpec tyre_spec(const Dictionary &d) {
 	t.lug_void = num(d, "lug_void", t.lug_void);
 	t.mass = num(d, "mass", t.mass);
 	t.inertia = num(d, "inertia", t.inertia);
+	t.pinch_load = num(d, "pinch_load", t.pinch_load);
 	return t;
 }
 
@@ -61,6 +62,7 @@ rr::CoiloverSpec coilover_spec(const Dictionary &d) {
 	c.damping_rebound = num(d, "damping_rebound", c.damping_rebound);
 	c.bump_stop_length = num(d, "bump_stop_length", c.bump_stop_length);
 	c.bump_stop_rate = num(d, "bump_stop_rate", c.bump_stop_rate);
+	c.blow_force = num(d, "blow_force", c.blow_force);
 	return c;
 }
 
@@ -110,6 +112,7 @@ rr::DrivelineSpec driveline_spec(const Dictionary &d) {
 		axle.shaft_damping = num(a, "shaft_damping", axle.shaft_damping);
 		axle.part_time = bool(a.get("part_time", false));
 		axle.connected = bool(a.get("connected", true));
+		axle.shaft_strength = num(a, "shaft_strength", axle.shaft_strength);
 		out.axles.push_back(axle);
 	}
 	return out;
@@ -141,6 +144,8 @@ rr::RigSpec rig_spec(const Dictionary &d) {
 		st.handbrake_torque = num(s, "handbrake_torque", st.handbrake_torque);
 		st.tyre = tyre_spec(s.get("tyre", Dictionary()));
 		st.coilover = coilover_spec(s.get("coilover", Dictionary()));
+		st.flats = int(num(s, "flats", 0.0));
+		st.blown = int(num(s, "blown", 0.0));
 		out.stations.push_back(st);
 	}
 	out.driveline = driveline_spec(d.get("driveline", Dictionary()));
@@ -317,6 +322,24 @@ void RigSim::set_axle_driven(int station, bool driven) {
 	if (station >= 0) sim_->rig.driveline.connect(size_t(station), driven);
 }
 
+// What broke since this was last asked, three numbers each: the station, what (BREAK_TYRE, BREAK_COILOVER,
+// BREAK_SHAFT) and the load that did it (N on the rim, N on the coilover, N m in the shaft).
+PackedFloat64Array RigSim::take_breaks() {
+	PackedFloat64Array out;
+	for (const rr::Break &b : sim_->rig.take_breaks()) {
+		out.push_back(double(b.station));
+		out.push_back(double(int(b.kind)));
+		out.push_back(b.load);
+	}
+	return out;
+}
+
+// Mend or break by hand: how many tyres are flat (BREAK_TYRE) or coilovers blown (BREAK_COILOVER) at a
+// station. A shaft is put back with set_axle_driven.
+void RigSim::set_fault(int station, int kind, int count) {
+	if (station >= 0 && (kind == BREAK_TYRE || kind == BREAK_COILOVER)) sim_->rig.set_fault(size_t(station), rr::BreakKind(kind), count);
+}
+
 // Where everything is: frame x, y, angle, then for each wheel station
 //   arm x, y, angle,  wheel x, y, angle,  coilover bottom eye x, y,  coilover top eye x, y
 PackedFloat64Array RigSim::rig_bodies() const {
@@ -418,6 +441,9 @@ Dictionary RigSim::rig_readings() const {
 		s["shock_length"] = st.shock_length;
 		s["shock_force"] = st.shock_force;
 		s["submerged"] = st.submerged;
+		s["rim_load"] = st.tyre.rim_load;
+		s["flats"] = st.flats;
+		s["blown"] = st.blown;
 		stations.push_back(s);
 	}
 	out["stations"] = stations;
@@ -485,6 +511,11 @@ void RigSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("reshape_rig", "tubes", "mounts"), &RigSim::reshape_rig);
 	ClassDB::bind_method(D_METHOD("set_hit_floor", "newtons"), &RigSim::set_hit_floor);
 	ClassDB::bind_method(D_METHOD("take_hits"), &RigSim::take_hits);
+	ClassDB::bind_method(D_METHOD("take_breaks"), &RigSim::take_breaks);
+	ClassDB::bind_method(D_METHOD("set_fault", "station", "kind", "count"), &RigSim::set_fault);
+	BIND_ENUM_CONSTANT(BREAK_TYRE);
+	BIND_ENUM_CONSTANT(BREAK_COILOVER);
+	BIND_ENUM_CONSTANT(BREAK_SHAFT);
 	ClassDB::bind_method(D_METHOD("step", "delta"), &RigSim::step);
 	ClassDB::bind_method(D_METHOD("step_fixed", "steps"), &RigSim::step_fixed);
 	ClassDB::bind_method(D_METHOD("time"), &RigSim::time);

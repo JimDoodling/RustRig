@@ -29,6 +29,11 @@ func pass_time(seconds: float) -> void:
 		hour = fposmod(hour + seconds / (day_minutes * 60.0) * 24.0, 24.0)
 
 
+## Work that takes `minutes` of the day is done: the clock goes on by that much, whatever a day lasts.
+func spend(minutes: float) -> void:
+	hour = fposmod(hour + minutes / 60.0, 24.0)
+
+
 ## The way to the sun from a place at this latitude: east, north and up, one long.
 func sun(latitude: float) -> Vector3:
 	return _in_the_sky(hour, latitude)

@@ -157,6 +157,32 @@ func _process(_delta: float) -> bool:
 		var bent: Driving = _main.driving
 		_check(absf(bent.position_x() - _bent_from) < 0.3 and bent.sim.rig_readings()["engine_speed"] < 1.0 and _saw_notice,
 				"foot flat down, the rig goes nowhere (%.2f m, the engine not turning), and the dash says again why" % (bent.position_x() - _bent_from))
+		_check(bent.dash._faults.size() == 1 and bent.dash._faults[0].begins_with("Engine torn off its mounts"), "and it stands in red over the dash")
+		# by the road: a flat rear tyre. With no spare wheel on the rig the driver is told so; with one, the
+		# wheel is changed, and the work takes its time off the day
+		for copy: RigModel in [bent.rig, _main.rig]:
+			copy.stations[0]["flats"] = 1
+		bent.sim.set_fault(0, RigSim.BREAK_TYRE, 1)
+		var got_out: bool = bent.step_out()
+		bent.on_foot.walker.x = bent.position_x() + bent.rig.stations[0]["hub"].x
+		var job: Dictionary = bent.job_in_reach()
+		_check(got_out and InputMap.has_action("foot_mend") and job.get("what", "") == "wheel" and job["cannot"].contains("spare") and not bent.mend_in_reach() and bent._said.begins_with("Cannot change a rear wheel")
+				and bent.rig.stations[0]["flats"] == 1, "out on foot beside a flat rear tyre with no spare on the rig: '%s'" % bent._said)
+		var on_drive: int = bent.rig.add_part("spare_wheel", bent.rig.nodes[bent.rig.nodes.keys()[0]], false)
+		var on_own: int = _main.rig.add_part("spare_wheel", _main.rig.nodes[_main.rig.nodes.keys()[0]], false)
+		var hour_before: float = bent.clock.hour
+		var mended: bool = bent.mend_in_reach()
+		var took: float = fposmod(bent.clock.hour - hour_before, 24.0) * 60.0
+		_check(mended and bent.rig.stations[0]["flats"] == 0 and _main.rig.stations[0]["flats"] == 0 and bent.sim.rig_readings()["stations"][0]["flats"] == 0
+				and bent.rig.parts[on_drive]["used"] == 1 and _main.rig.parts[on_own]["used"] == 1 and absf(took - _main.catalog.breaking()["wheel_minutes"][1]) < 0.01 and bent._said.begins_with("Done: change a rear wheel"),
+				"with a spare wheel on it the wheel is changed, on both copies of the rig, and %d minutes of the day are gone: '%s'" % [roundi(took), bent._said])
+		bent.rig.parts.remove_at(on_drive)   # the test's own spare comes off again: the rig goes home as it was built
+		_main.rig.parts.remove_at(on_own)
+		var lash := {}
+		for work in RigHarm.jobs(bent.rig):
+			if work["what"] == "engine":
+				lash = work
+		_check(not lash.is_empty() and lash["cannot"].contains("toolbox"), "the engine could be lashed back down by the road, had the rig a toolbox: '%s'" % lash.get("cannot", ""))
 		_main.back_to_map()
 		_check(_main.driving == null and _main.garage_layer.visible and not _main.map_layer.visible, "a test drive ends back in the garage")
 		var saved := RigModel.load_file(RIG_SAVE, _main.catalog)

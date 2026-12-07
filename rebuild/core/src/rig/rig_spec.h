@@ -38,6 +38,7 @@ struct CoiloverSpec {
 	double damping_rebound = 4500; // N s/m, each, as it lengthens
 	double bump_stop_length = 0.05; // m of rubber before metal to metal
 	double bump_stop_rate = 400e3;  // N/m, each
+	double blow_force = 0.0;        // N on one coilover, hard down on its stop, that bursts its seal or bends its rod; 0 = never
 };
 
 // Spring force of one coilover at a given length. Two stacked springs work in series (softer than either)
@@ -61,6 +62,8 @@ struct StationSpec {
 	double handbrake_torque = 0.0; // N m the handbrake clamps these wheels with; 0 = it does not work on them
 	TyreSpec tyre;
 	CoiloverSpec coilover;
+	int flats = 0;     // tyres at this station that are already flat when the rig is set down
+	int blown = 0;     // coilovers at this station that have already lost their oil
 };
 
 struct RigSpec {

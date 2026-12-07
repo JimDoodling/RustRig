@@ -139,10 +139,25 @@ void Rig::build(b2WorldId world, const RigSpec &spec, double x, double y) {
 		st.axle = b2CreateRevoluteJoint(world, &axle);
 
 		mass_ += s.arm_mass + s.hub_mass + s.tyre.mass * s.tyre.count;
+		st.flats = std::max(0, std::min(s.tyre.count, s.flats));
+		st.blown = std::max(0, std::min(s.coilover.count, s.blown));
 		stations_.push_back(st);
 	}
 	wheel_speeds_.assign(stations_.size(), 0.0);
 	torques_.assign(stations_.size(), 0.0);
+	breaks_.clear();
+}
+
+std::vector<Break> Rig::take_breaks() {
+	std::vector<Break> out;
+	out.swap(breaks_);
+	return out;
+}
+
+void Rig::set_fault(size_t station, BreakKind kind, int count) {
+	if (station >= stations_.size()) return;
+	if (kind == BreakKind::Tyre) stations_[station].flats = std::max(0, std::min(spec_.stations[station].tyre.count, count));
+	if (kind == BreakKind::Coilover) stations_[station].blown = std::max(0, std::min(spec_.stations[station].coilover.count, count));
 }
 
 void Rig::destroy() {
@@ -174,6 +189,14 @@ void Rig::apply_forces(Ground &ground, double dt) {
 		wheel_speeds_[i] = st.wheel_speed;
 	}
 	driveline.step(controls.drive, wheel_speeds_, dt, torques_);
+	// a shaft twisted harder than it can bear snaps, and its axle is driven no more
+	for (size_t i = 0; i < torques_.size() && i < spec_.driveline.axles.size(); i++) {
+		const double strength = spec_.driveline.axles[i].shaft_strength;
+		if (strength <= 0.0 || std::fabs(torques_[i]) <= strength) continue;
+		breaks_.push_back({ int(i), BreakKind::Shaft, std::fabs(torques_[i]) });
+		driveline.connect(i, false);
+		torques_[i] = 0.0;
+	}
 
 	for (size_t i = 0; i < stations_.size(); i++) {
 		Station &st = stations_[i];
@@ -197,10 +220,18 @@ void Rig::apply_forces(Ground &ground, double dt) {
 		const b2Vec2 vt = b2Body_GetWorldPointVelocity(chassis_, top), vb = b2Body_GetWorldPointVelocity(st.arm, bottom);
 		const double rate = (vt.x - vb.x) * ux + (vt.y - vb.y) * uy; // m/s, lengthening positive
 		double force = coilover_spring_force(co, length);
-		force -= (rate < 0.0 ? co.damping_bump : co.damping_rebound) * rate;
+		const double damping_left = 1.0 - (1.0 - kBlownDamping) * st.blown / std::max(1, co.count);
+		force -= (rate < 0.0 ? co.damping_bump : co.damping_rebound) * damping_left * rate;
 		const double into_stop = co.min_length + co.bump_stop_length - length;
 		if (into_stop > 0.0) force += co.bump_stop_rate * into_stop;
 		if (length > co.max_length) force -= co.bump_stop_rate * (length - co.max_length);
+		// hard down, metal to metal, a coilover can only take so much: one goes, and its oil with it
+		st.since_blown += dt;
+		if (co.blow_force > 0.0 && length <= co.min_length && force > co.blow_force && st.blown < co.count && st.since_blown > kBreakGap) {
+			st.blown++;
+			st.since_blown = 0.0;
+			breaks_.push_back({ int(i), BreakKind::Coilover, force });
+		}
 		force *= co.count;
 		st.shock_length = length;
 		st.shock_force = force;
@@ -211,7 +242,22 @@ void Rig::apply_forces(Ground &ground, double dt) {
 		const b2Pos c = b2Body_GetPosition(st.wheel);
 		const b2Vec2 v = b2Body_GetLinearVelocity(st.wheel);
 		const WheelMotion motion = { double(c.x), double(c.y), v.x, v.y, b2Body_GetAngularVelocity(st.wheel) };
-		st.tyre = tyre_step(ground, ss.tyre, st.tyre_state, motion, dt);
+		TyreSpec tyre = ss.tyre;
+		if (st.flats > 0) { // the flat ones stand on their carcasses beside the aired ones
+			const double flat = double(st.flats) / std::max(1, tyre.count), aired = 1.0 - flat;
+			const double stiff = aired + flat * kFlatStiffness;
+			tyre.loss_factor = (aired * tyre.loss_factor + flat * kFlatStiffness * kFlatLoss) / stiff;
+			tyre.vertical_stiffness *= std::pow(stiff, 2.0 / 3.0); // the springs under the tread go as this to the power 1.5
+			tyre.rim_stiffening /= stiff;                           // the rims are as hard as ever
+		}
+		st.tyre = tyre_step(ground, tyre, st.tyre_state, motion, dt);
+		// crushed between rim and ground harder than it can bear, a tyre is cut and goes flat
+		st.since_flat += dt;
+		if (tyre.pinch_load > 0.0 && st.tyre.rim_load > tyre.pinch_load && st.flats < tyre.count && st.since_flat > kBreakGap) {
+			st.flats++;
+			st.since_flat = 0.0;
+			breaks_.push_back({ int(i), BreakKind::Tyre, st.tyre.rim_load });
+		}
 		double wx, wy;
 		wheel_water_forces(ground, ss.tyre, motion, wx, wy, st.submerged);
 		b2Body_ApplyForceToCenter(st.wheel, v2(st.tyre.fx + wx, st.tyre.fy + wy), true);

@@ -177,19 +177,29 @@
 		}
 	},
 
+	"breaking": {
+		"about": "What breaks short of a bent frame, and what it takes to mend it by the road. A tyre is cut when its rim bears down through it, on rock or a ledge, with more than pinch_per_rated_load times the tyre's rated load. A coilover loses its oil when it is driven onto its stop, metal to metal, with more than coilover_past_its_stop times the force that first brings it there. An axle's shaft snaps when it is twisted harder than the axle's shaft_strength_nm (measured at the wheels). Mending takes the minutes given, off the day's clock: a wheel is changed for a spare wheel ([with a toolbox, without]); a coilover or a shaft comes out of a crate of spares and needs a toolbox; an engine torn off its mounts is lashed back down with what is in a toolbox, and lets go again if the frame bends as far once more. A flat tyre stands on its carcass alone (flat_stiffness of its aired stiffness, losing flat_loss of its spring force as it flexes); a coilover with no oil has blown_damping of its damping.",
+		"pinch_per_rated_load": 1.25,
+		"coilover_past_its_stop": 1.3,
+		"wheel_minutes": [15, 30],
+		"coilover_minutes": 45,
+		"shaft_minutes": 60,
+		"lash_minutes": 120
+	},
+
 	"prop_shaft": { "about": "A prop shaft is as long as it is drawn, with a joint at each end and at each bend.", "kg_per_m": 4.0, "joint_kg": 3.5 },
 
 	"axles": {
 		"solid_front": {
 			"name": "Solid front axle on radius arms",
 			"hub_mass": 190, "arm_mass": 24, "brake_nm": 4000, "handbrake_nm": 8000, "final_drive": 4.56,
-			"shaft_stiffness_nm_rad": 12000, "shaft_damping_nms_rad": 120,
+			"shaft_stiffness_nm_rad": 12000, "shaft_damping_nms_rad": 120, "shaft_strength_nm": 22000,
 			"housing_radius": 0.19, "pinion_reach": 0.26
 		},
 		"solid_rear": {
 			"name": "Solid rear axle on trailing arms",
 			"hub_mass": 170, "arm_mass": 24, "brake_nm": 3000, "handbrake_nm": 8000, "final_drive": 4.56,
-			"shaft_stiffness_nm_rad": 12000, "shaft_damping_nms_rad": 120,
+			"shaft_stiffness_nm_rad": 12000, "shaft_damping_nms_rad": 120, "shaft_strength_nm": 22000,
 			"housing_radius": 0.19, "pinion_reach": 0.26
 		}
 	},
@@ -731,17 +741,23 @@
 		},
 		"spare_wheel": {
 			"name": "Spare wheel on a carrier", "group": "Recovery and tools",
+			"about": "One wheel and tyre to change for a flat by the road. The flat one rides home on the carrier.",
+			"carries": "wheel", "spares": 1,
 			"paints": false,
 			"mass": 60, "size": [0.94, 0.47],
 			"sprite": { "file": "spare_wheel.png", "px_per_m": 136, "pivot": [64, 32] }
 		},
 		"toolbox": {
 			"name": "Toolbox with recovery gear", "group": "Recovery and tools",
+			"about": "Spanners, a jack, straps and wire. A wheel is changed in half the time with it, and nothing bigger can be mended by the road without it.",
+			"tools": true,
 			"mass": 35, "size": [0.66, 0.44],
 			"sprite": { "file": "toolbox.png", "px_per_m": 291, "pivot": [96, 64] }
 		},
 		"crate": {
 			"name": "Crate of spares", "group": "Recovery and tools",
+			"about": "Two spares, each a coilover or an axle shaft, whichever breaks first. Fitting one needs a toolbox.",
+			"carries": "parts", "spares": 2,
 			"paints": false,
 			"mass": 45, "size": [0.7, 0.35],
 			"sprite": { "file": "crate.png", "px_per_m": 183, "pivot": [64, 32] }

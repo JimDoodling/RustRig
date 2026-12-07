@@ -522,6 +522,182 @@ static void test_a_bent_frame_keeps_its_wheels_and_meets_the_ground() {
 	CHECK(s.rig.tube_of(s.rig.bars()[4].shape) == 4 && s.rig.bars().size() == 7, "five tubes and two arms, tubes first");
 }
 
+// Lift a standing rig and let it fall: what the hardest moment asked of its tyres, coilovers and shafts.
+static void drop_rig(Sim &s, double height) {
+	b2Pos up = b2Body_GetPosition(s.rig.chassis());
+	const b2Rot q = b2Body_GetRotation(s.rig.chassis());
+	const double dy = height;
+	up.y += dy;
+	b2Body_SetTransform(s.rig.chassis(), up, q);
+	for (const auto &st : s.rig.stations()) {
+		for (b2BodyId body : { st.arm, st.wheel }) {
+			b2Pos p = b2Body_GetPosition(body);
+			p.y += dy;
+			b2Body_SetTransform(body, p, b2Body_GetRotation(body));
+		}
+	}
+}
+
+// Rock with a square ledge across the way, `high` metres up, from x = 30 m on.
+static void make_ledge(Sim &s, double high) {
+	s.ground.set_materials(fixtures::soils());
+	for (int c = -4; c <= 12; c++) {
+		std::vector<Column> cols(kChunkColumns);
+		for (int k = 0; k < kChunkColumns; k++) {
+			const double x = (double(c) * kChunkColumns + k) * kColumnWidth;
+			cols[k].top = x >= 30.0 ? high : 0.0;
+			cols[k].count = 1;
+			cols[k].layers[0] = { 0, 0.0f, 0.0f };
+		}
+		s.ground.set_chunk(c, cols);
+	}
+}
+
+// A tyre crushed between its rim and a rock's edge harder than it can bear is cut. Flat out into a ledge
+// does it, at a crawl the same ledge does not; one of a pair goes at a time; the rig sags on a flat and
+// still carries its weight, and stands as it did once the wheel is changed.
+static void test_a_tyre_crushed_on_its_rim_goes_flat() {
+	RigSpec spec = fixtures::buggy();
+	for (StationSpec &st : spec.stations) st.tyre.pinch_load = 5e3;
+	for (int fast = 0; fast < 2; fast++) {
+		Sim s;
+		make_ledge(s, 0.3);
+		s.place_rig(spec, fast ? 14.0 : 26.0);
+		s.rig.controls.drive.selector = fast ? Selector::Drive : Selector::First;
+		s.rig.controls.drive.low_range = !fast;
+		s.rig.controls.drive.four_wheel_drive = true;
+		s.rig.controls.drive.throttle = fast ? 1.0 : 0.25;
+		double worst_rim = 0.0, speed_at_ledge = 0.0;
+		int flats = 0;
+		for (int k = 0; k < 120 * 12 && chassis_x(s) < 36.0; k++) {
+			s.step_fixed(1);
+			if (chassis_x(s) < 28.4) speed_at_ledge = s.rig.forward_speed();
+			for (const auto &st : s.rig.stations()) worst_rim = std::max(worst_rim, st.tyre.rim_load);
+			for (const Break &b : s.rig.take_breaks()) {
+				CHECK(b.kind == BreakKind::Tyre && b.load > 5e3, "what broke: kind %d under %.0f N", int(b.kind), b.load);
+				flats++;
+			}
+		}
+		NOTE("%s into a 30 cm ledge of rock at %.1f km/h: hardest rim load %.1f kN, tyres cut %d (rear %d, front %d), reached %.1f m", fast ? "flat out" : "at a crawl",
+				speed_at_ledge * 3.6, worst_rim / 1000.0, flats, s.rig.stations()[0].flats, s.rig.stations()[1].flats, chassis_x(s));
+		if (fast) CHECK(flats > 0 && s.rig.stations()[0].flats + s.rig.stations()[1].flats == flats, "flat out into the ledge cut %d tyres (hardest rim load %.0f N)", flats, worst_rim);
+		else CHECK(flats == 0 && chassis_x(s) > 30.5, "at a crawl it cut %d tyres and reached %.1f m", flats, chassis_x(s));
+		CHECK(s.rig.stations()[0].flats < 2 || s.rig.stations()[1].flats < 2, "every tyre went at once");
+	}
+	Sim s;
+	make_world(s, 0);
+	s.place_rig(spec, 5.0);
+	s.rig.controls.handbrake = true;
+	s.step_fixed(120 * 3);
+	CHECK(s.rig.take_breaks().empty(), "standing still broke something");
+	const double weight = s.rig.mass() * 9.81;
+	double hub[4];
+	for (int flat = 0; flat < 4; flat++) { // none, one, both, mended
+		s.rig.set_fault(0, BreakKind::Tyre, flat == 3 ? 0 : flat);
+		s.step_fixed(120 * 3);
+		hub[flat] = double(b2Body_GetPosition(s.rig.stations()[0].wheel).y);
+		CHECK(std::fabs(total_load(s) - weight) / weight < 0.01, "with %d flat it carries %.0f N of %.0f N", flat, total_load(s), weight);
+	}
+	NOTE("rear hub height: aired %.4f m, one flat %.4f, both flat %.4f, mended %.4f", hub[0], hub[1], hub[2], hub[3]);
+	CHECK(hub[0] - hub[1] > 0.004 && hub[1] - hub[2] > 0.02, "a flat should sag: aired %.4f, one flat %.4f, both %.4f", hub[0], hub[1], hub[2]);
+	CHECK(std::fabs(hub[3] - hub[0]) < 0.002, "mended, it stands %.4f m from where it stood", hub[3] - hub[0]);
+}
+
+// A coilover driven metal to metal harder than it can bear loses its oil: the spring still holds the rig
+// up, but nothing stills it, so after the same bump it is still bouncing when a sound rig has settled.
+static void test_a_coilover_driven_onto_its_stop_blows() {
+	RigSpec spec = fixtures::buggy();
+	for (StationSpec &st : spec.stations) {
+		st.coilover.blow_force = 40e3;
+		st.coilover.min_length = 0.9; // little travel
+	}
+	Sim s;
+	make_world(s, 0);
+	s.place_rig(spec, 5.0);
+	s.rig.controls.handbrake = true;
+	s.rig.controls.drive.four_wheel_drive = false; // or the two axles, locked together, hold the wheelbase squeezed after a landing and the rig stands jacked up on it
+	s.step_fixed(120 * 3);
+	const double rest = chassis_y(s);
+	double hardest = 0.0, shortest = 10.0;
+	int blown = 0;
+	for (double height = 0.25; height <= 4.0 && blown == 0; height += 0.25) {
+		drop_rig(s, height);
+		for (int k = 0; k < 120 * 3; k++) {
+			s.step_fixed(1);
+			for (const auto &st : s.rig.stations()) {
+				hardest = std::max(hardest, st.shock_force / 2.0);
+				shortest = std::min(shortest, st.shock_length);
+			}
+			for (const Break &b : s.rig.take_breaks()) {
+				CHECK(b.kind == BreakKind::Coilover && b.load > 40e3, "what broke: kind %d under %.0f N", int(b.kind), b.load);
+				blown++;
+			}
+		}
+		NOTE("dropped %.2f m: hardest coilover force so far %.1f kN each, shortest %.3f m (metal to metal at %.3f), blown %d", height, hardest / 1000.0, shortest, spec.stations[0].coilover.min_length, blown);
+	}
+	CHECK(blown > 0, "no drop up to 4 m blew a coilover (hardest %.0f N each)", hardest);
+	s.step_fixed(120 * 4);
+	NOTE("after: y %.4f (was %.4f), pitch %.2f deg, shocks %.3f / %.3f, speed %.3f", chassis_y(s), rest, chassis_angle(s) * 180 / M_PI, s.rig.stations()[0].shock_length, s.rig.stations()[1].shock_length, s.rig.forward_speed());
+	CHECK(std::fabs(chassis_y(s) - rest) < 0.005, "with a blown coilover it stands %.4f m from where it stood: the springs still hold it", chassis_y(s) - rest);
+	// the same small drop, sound and with every coilover blown: how much it is still moving a second and a half later
+	double swing[2];
+	for (int run = 0; run < 2; run++) {
+		Sim t;
+		make_world(t, 0);
+		t.place_rig(fixtures::buggy(), 5.0);
+		t.rig.controls.handbrake = true;
+		t.rig.controls.drive.four_wheel_drive = false;
+		for (size_t k = 0; k < 2; k++) t.rig.set_fault(k, BreakKind::Coilover, run == 0 ? 0 : 2);
+		t.step_fixed(120 * 3);
+		drop_rig(t, 0.15);
+		t.step_fixed(120);
+		double lo = 1e9, hi = -1e9;
+		for (int k = 0; k < 120; k++) {
+			t.step_fixed(1);
+			lo = std::min(lo, chassis_y(t));
+			hi = std::max(hi, chassis_y(t));
+		}
+		swing[run] = hi - lo;
+	}
+	NOTE("a second after a 15 cm drop the frame still swings %.1f mm sound, %.1f mm with its coilovers blown", swing[0] * 1000.0, swing[1] * 1000.0);
+	CHECK(swing[1] > 3.0 * swing[0] && swing[1] > 0.01, "blown coilovers should leave it bouncing: %.4f m against %.4f m", swing[1], swing[0]);
+}
+
+// A shaft twisted past its strength snaps: its axle is driven no more, the other still pulls.
+static void test_a_shaft_twisted_too_hard_snaps() {
+	for (int weak = 0; weak < 2; weak++) {
+		RigSpec spec = fixtures::buggy();
+		spec.driveline.axles[0].shaft_strength = weak ? 2500.0 : 1e9;
+		Sim s;
+		make_world(s, 0);
+		s.place_rig(spec, 5.0);
+		s.rig.controls.drive.selector = Selector::First;
+		s.rig.controls.drive.low_range = true;
+		s.rig.controls.drive.throttle = 1.0;
+		double hardest = 0.0;
+		int snapped = 0;
+		for (int k = 0; k < 120 * 4; k++) {
+			s.step_fixed(1);
+			hardest = std::max(hardest, std::fabs(s.rig.stations()[0].drive_torque));
+			for (const Break &b : s.rig.take_breaks()) {
+				CHECK(b.kind == BreakKind::Shaft && b.station == 0 && b.load > 2500.0, "what broke: kind %d at %d under %.0f", int(b.kind), b.station, b.load);
+				snapped++;
+			}
+		}
+		NOTE("flat out in low first on rock, rear shaft good for %s: hardest twist %.0f N m, snapped %d, went %.1f m", weak ? "2500 N m" : "anything", hardest, snapped, chassis_x(s) - 5.0);
+		if (!weak) {
+			CHECK(snapped == 0 && hardest > 2500.0, "a strong shaft snapped, or was never twisted (%.0f N m)", hardest);
+			continue;
+		}
+		CHECK(snapped == 1, "the weak shaft snapped %d times", snapped);
+		CHECK(s.rig.stations()[0].drive_torque == 0.0, "snapped, it still turns its axle with %.0f N m", s.rig.stations()[0].drive_torque);
+		const double x = chassis_x(s);
+		s.rig.controls.drive.four_wheel_drive = true;
+		s.step_fixed(120 * 3);
+		CHECK(chassis_x(s) - x > 2.0 && s.rig.stations()[1].drive_torque != 0.0, "the front axle alone moved it %.2f m", chassis_x(s) - x);
+	}
+}
+
 static void test_same_inputs_same_result() {
 	double xs[2], ys[2];
 	for (int run = 0; run < 2; run++) {
@@ -563,6 +739,9 @@ int main(int argc, char **argv) {
 		{ "driving into a bog: slowed by the mud, not stopped by a wall", test_driving_into_a_bog },
 		{ "a dropped frame reports the blow it takes", test_a_dropped_frame_reports_the_blow },
 		{ "a bent frame keeps its wheels and meets the ground", test_a_bent_frame_keeps_its_wheels_and_meets_the_ground },
+		{ "a tyre crushed on its rim goes flat, and the rig sags on it", test_a_tyre_crushed_on_its_rim_goes_flat },
+		{ "a coilover driven onto its stop blows, and the rig bounces on", test_a_coilover_driven_onto_its_stop_blows },
+		{ "a shaft twisted too hard snaps, and the other axle still drives", test_a_shaft_twisted_too_hard_snaps },
 		{ "same inputs, same result", test_same_inputs_same_result },
 	};
 	const char *filter = nullptr;

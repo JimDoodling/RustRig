@@ -36,6 +36,7 @@ struct AxleDriveSpec {
 	double shaft_damping = 120.0;     // N m per rad/s
 	bool part_time = false;           // true: this axle is only driven in four wheel drive
 	bool connected = true;            // false: no shaft reaches this axle, so it is never driven
+	double shaft_strength = 0.0;      // N m, measured at the wheels, that snaps a shaft; 0 = never
 };
 
 struct DrivelineSpec {

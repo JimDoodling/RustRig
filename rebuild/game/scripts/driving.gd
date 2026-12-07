@@ -12,6 +12,8 @@ const DOOR_SPEED := 0.5       # m/s: the rig must be going slower than this to g
 const DOOR_REACH := 2.0       # metres from the seat within which the person can get in
 const FOOT_VIEW := 7.0        # metres of world top to bottom when the person steps out
 const REDRAW_AFTER := 0.06    # seconds from a mark to the rig being drawn again (blows come in bursts)
+const MEND_REACH := 1.2       # metres along the ground from a broken thing within which the person can work on it
+const SAY_FOR := 4.0          # seconds a line said to the person on foot stays up
 
 var sim := RigSim.new()
 var soils: SoilTable
@@ -19,6 +21,8 @@ var rig: RigModel  # what was held on the rig that came out of the garage
 var blows: Blows       # what the ground does to the frame
 var _spec_stale := false
 var _redraw_in := -1.0
+var _said := ""        # a line for the person on foot (the dash is put away then)
+var _said_left := 0.0
 var ground: GroundSource
 var stream: GroundStream
 var space := ViewSpace.new()
@@ -113,6 +117,7 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	else:
 		dash.setup(Dash.NO_ENGINE_DIAL, _station_names, false)
 	driver.notice.connect(dash.flash)
+	dash.set_faults(RigHarm.words(rig))
 	tuning.setup(soils, tuning_path)
 	if land != null:
 		var land_path := tuning_path.get_base_dir().path_join(LAND_TUNING)
@@ -198,6 +203,45 @@ func get_in() -> bool:
 	return true
 
 
+## The roadside job (RigHarm.jobs) the person on foot stands beside, the nearest if there are several; {} if none.
+func job_in_reach() -> Dictionary:
+	var out := {}
+	if not on_foot.out:
+		return out
+	var bodies := sim.rig_bodies()
+	var nearest := MEND_REACH
+	for job in RigHarm.jobs(rig):
+		var at: Vector2 = Vector2(bodies[0], bodies[1]) + (job["at"] as Vector2).rotated(bodies[2])
+		var away := absf(on_foot.walker.x - at.x)
+		if away <= nearest:
+			nearest = away
+			out = job
+	return out
+
+
+## The person does the job they stand beside, if the rig carries what it needs: the work takes its time
+## off the day. True if something was mended.
+func mend_in_reach() -> bool:
+	var job := job_in_reach()
+	if job.is_empty():
+		return false
+	var why := blows.mend(job)
+	var words: String = job["words"]
+	if why != "":
+		_say("Cannot %s: %s" % [words, why])
+		return false
+	clock.spend(job["minutes"])
+	_spec_stale = true
+	_redraw_in = REDRAW_AFTER   # the rig is drawn again and saved
+	_say("Done: %s. %d minutes gone, it is %s" % [words, roundi(job["minutes"]), clock.words()])
+	return true
+
+
+func _say(line: String) -> void:
+	_said = line
+	_said_left = SAY_FOR
+
+
 func _beside_the_seat() -> bool:
 	var seat := seat_place()
 	return absf(on_foot.walker.x - seat.x) <= DOOR_REACH and absf(on_foot.walker.y - seat.y) <= DOOR_REACH + Walker.HEIGHT
@@ -214,6 +258,8 @@ func _physics_process(delta: float) -> void:
 	if on_foot.out:
 		driver.park(sim)
 		on_foot.walk(delta)
+		if FootInput.mend():
+			mend_in_reach()
 	else:
 		driver.drive(sim, sim.rig_readings()["speed"], delta)
 	blows.hold()   # what a bent frame has broken stays broken
@@ -225,7 +271,7 @@ func _physics_process(delta: float) -> void:
 		dash.flash(blows.tell())
 	if marked > 0 and _redraw_in < 0.0:
 		_redraw_in = REDRAW_AFTER
-	_spec_stale = _spec_stale or marked == 2
+	_spec_stale = _spec_stale or marked > 0
 	front.diggings.settle()
 	stream.update(_focus().x, 1, position_x())
 
@@ -248,6 +294,7 @@ func _process(delta: float) -> void:
 			lamps.setup(rig, space)   # a lamp may have moved with the frame
 			rig_view.seat_driver(not on_foot.out)
 			_seat = rig.seat()
+			dash.set_faults(RigHarm.words(rig))
 			rig_marked.emit()
 	var bodies := sim.rig_bodies()
 	var readings := sim.rig_readings()
@@ -256,7 +303,18 @@ func _process(delta: float) -> void:
 	rig_view.show_bodies(bodies)
 	camera.track(focus.x, focus.y, on_foot.walker.speed if on_foot.out else readings["speed"], delta)
 	if on_foot.out:
-		prompt.text = "E: get in" if _beside_the_seat() else ""
+		_said_left -= delta
+		var lines := PackedStringArray()
+		if _said_left > 0.0:
+			lines.append(_said)
+		else:
+			var job := job_in_reach()
+			if not job.is_empty():
+				var words: String = job["words"]
+				lines.append("Cannot %s: %s" % [words, job["cannot"]] if job["cannot"] != "" else "R: %s (%d minutes)" % [words, roundi(job["minutes"])])
+		if _beside_the_seat():
+			lines.append("E: get in")
+		prompt.text = "\n".join(lines)
 	backdrop.look_from(camera.centre_x(), camera.centre_y(), camera.view_metres())
 	clock.pass_time(delta)
 	_show_the_day(ground.on_map(focus.x))

@@ -8,6 +8,7 @@ const INK := Color(0.93, 0.9, 0.84)
 const DIM := Color(0.93, 0.9, 0.84, 0.32)
 const AMBER := Color(1.0, 0.72, 0.2)
 const RED := Color(0.95, 0.25, 0.18)
+const FAULT := Color(1.0, 0.45, 0.36)   # red that reads as text on the dark plate
 const GREEN := Color(0.45, 0.85, 0.4)
 const SIZE := Vector2(700.0, 176.0)
 const DIAL_FROM := deg_to_rad(140.0)
@@ -23,6 +24,7 @@ var _has_transfer_case := true
 var _shown := {}
 var _notice := ""
 var _notice_left := 0.0
+var _faults := PackedStringArray()
 
 
 ## axles: what to call each station, in station order.
@@ -33,6 +35,12 @@ func setup(redline_rpm: float, axles: PackedStringArray, has_transfer_case: bool
 	_dial_top = ceilf(redline_rpm / 1000.0 + 0.5) * 1000.0
 	custom_minimum_size = SIZE
 	size = SIZE
+
+
+## What is broken on the rig, a line each: they stand in red over the dash until told otherwise.
+func set_faults(lines: PackedStringArray) -> void:
+	_faults = lines
+	queue_redraw()
 
 
 func flash(text: String) -> void:
@@ -81,6 +89,14 @@ func _draw() -> void:
 	_draw_ground(Vector2(410.0, 98.0))
 	if _shown["notice"] != "":
 		_text(Vector2(0.0, -14.0), _shown["notice"], 26, AMBER, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x)
+	if not _faults.is_empty():   # what is broken stands on its own dark plate over the dash, to read on any ground
+		var widest := 0.0
+		for line in _faults:
+			widest = maxf(widest, _font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17).x)
+		var tall := 24.0 * _faults.size() + 12.0
+		draw_style_box(_panel(), Rect2((SIZE.x - widest) / 2.0 - 16.0, -44.0 - tall, widest + 32.0, tall))
+		for k in _faults.size():
+			_text(Vector2(0.0, -56.0 - 24.0 * (_faults.size() - 1 - k)), _faults[k], 17, FAULT, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x)
 
 
 func _draw_tach(centre: Vector2, radius: float) -> void:

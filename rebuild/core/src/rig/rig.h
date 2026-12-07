@@ -8,6 +8,21 @@
 
 namespace rr {
 
+// Something that broke on the drive. A flat tyre is soft and wastes more of what flexes it; a blown coilover
+// keeps its spring and loses its damping; a snapped shaft turns its axle no more.
+enum class BreakKind { Tyre = 0, Coilover = 1, Shaft = 2 };
+struct Break {
+	int station = 0;
+	BreakKind kind = BreakKind::Tyre;
+	double load = 0.0; // what did it: N on the rim, N on the coilover, N m in the shaft
+};
+
+// A tyre with no air stands on its carcass alone.
+constexpr double kFlatStiffness = 0.15; // share of an aired tyre's stiffness
+constexpr double kFlatLoss = 0.5;       // share of its spring force lost as it flexes
+constexpr double kBlownDamping = 0.1;   // share of a coilover's damping left once its oil is out
+constexpr double kBreakGap = 0.5;       // s before the next of a pair can go: no two wheels meet a rock at the same moment
+
 struct RigControls {
 	DriveControls drive;
 	double brake = 0.0;     // 0..1 on every station's brakes
@@ -27,6 +42,9 @@ public:
 		double drive_torque = 0.0; // N m on the wheels, forward positive
 		double wheel_speed = 0.0;  // rad/s on the hub, forward positive
 		double submerged = 0.0;    // 0..1 of the wheel's height under water
+		int flats = 0;             // tyres here that are flat
+		int blown = 0;             // coilovers here that have lost their oil
+		double since_flat = 10.0, since_blown = 10.0; // s
 	};
 
 	// A stiff bar of the rig that can run into the ground: a frame tube or a swinging arm.
@@ -44,6 +62,10 @@ public:
 	void reshape(const std::vector<TubeSpec> &tubes, const std::vector<Vec2> &arm_pivots, const std::vector<Vec2> &shock_tops);
 	// Which frame tube a collision shape is, or -1 if it is not one.
 	int tube_of(b2ShapeId shape) const;
+	// What has broken since this was last asked.
+	std::vector<Break> take_breaks();
+	// Mend or break by hand: how many tyres are flat, or coilovers blown, at a station. (A shaft: driveline.connect.)
+	void set_fault(size_t station, BreakKind kind, int count);
 	bool exists() const { return B2_IS_NON_NULL(chassis_); }
 
 	// Work out every force on the rig for one physics step of dt and apply it. Call just before the world steps.
@@ -66,6 +88,7 @@ private:
 	std::vector<Station> stations_;
 	std::vector<Bar> bars_;
 	std::vector<double> wheel_speeds_, torques_;
+	std::vector<Break> breaks_;
 	b2ShapeId add_tube(const TubeSpec &tube);
 	double mass_ = 0.0;
 	Vec2 com_;

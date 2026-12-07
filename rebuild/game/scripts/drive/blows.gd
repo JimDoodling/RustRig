@@ -5,6 +5,9 @@ extends RefCounted
 ## ground, scrapes it. The bent shape is handed back to the physics, and the same damage is done to every
 ## copy of the rig it was given: the one on the drive and the one the player keeps. A bend can break what
 ## the frame carries (RigHarm says what): that is told to the driver, and held broken in the physics.
+## It also takes what the physics says has broken with no help from the frame (a tyre cut on its rim, a
+## coilover that has lost its oil, a shaft twisted in two), marks that on the rigs too, and does the
+## mending a driver on foot can do by the road.
 
 const SCRAPE_FLOOR := 3000.0         # N: a touch lighter than this leaves no mark
 const SCRAPE_PER_J := 1.0 / 3000.0   # m of bare steel for each joule a blow lands
@@ -15,6 +18,7 @@ const BLOW_CELL := 0.25              # m: hard hits this near each other, a step
 const BLOW_LASTS := 3                # physics steps
 
 var bends := 0     # how many times the frame has given since the drive began
+var breaks := 0    # how many tyres, coilovers and shafts have gone since the drive began
 var hardest := 0.0 # N, the hardest blow so far
 var news := PackedStringArray()   # what is broken that the driver has not been told yet, a plain line each (see tell)
 
@@ -54,7 +58,51 @@ func take() -> int:
 		done = maxi(done, _land(Vector2(hits[k + 1], hits[k + 2]), Vector2(hits[k + 3], hits[k + 4]), hits[k + 5], hits[k + 6], hits[k + 7]))
 	if done == 2:
 		_bent()
+	var breaks := _sim.take_breaks()
+	for k in range(0, breaks.size(), 3):
+		_broke(int(breaks[k]), int(breaks[k + 1]))
+		done = maxi(done, 1)
 	return done
+
+
+# The physics says something at a wheel station has broken: mark it on every copy of the rig.
+func _broke(station: int, kind: int) -> void:
+	breaks += 1
+	for rig in _rigs:
+		if station >= rig.stations.size():
+			continue
+		var at := rig.stations[station]
+		match kind:
+			RigSim.BREAK_TYRE:
+				at["flats"] = mini(at["flats"] + 1, RigWeights.WHEELS_PER_AXLE)
+			RigSim.BREAK_COILOVER:
+				at["blown"] = mini(at["blown"] + 1, SpringFit.COILOVERS_PER_AXLE)
+			RigSim.BREAK_SHAFT:
+				at["snapped"] = true
+	_note_broken()
+
+
+## Do a job by the road (one of RigHarm.jobs for the rig being driven) on every copy of the rig and in the
+## physics. "" if it is done, else why it cannot be.
+func mend(job: Dictionary) -> String:
+	if job["cannot"] != "":
+		return job["cannot"]
+	if not RigHarm.mend(_rigs[0], _built[0], job):
+		return "it cannot be done"
+	for i in range(1, _rigs.size()):
+		RigHarm.mend(_rigs[i], _built[i], job)
+	var station: int = job["station"]
+	match job["what"]:
+		"wheel":
+			_sim.set_fault(station, RigSim.BREAK_TYRE, _rigs[0].stations[station]["flats"])
+		"coilover":
+			_sim.set_fault(station, RigSim.BREAK_COILOVER, _rigs[0].stations[station]["blown"])
+		"shaft":
+			_sim.set_axle_driven(station, not _rigs[0].stations[station]["shaft_out"])
+	_told.clear()   # what is still broken is still known
+	for line in RigHarm.words(_rigs[0]):
+		_told[line] = true
+	return ""
 
 
 ## Land one blow on the frame, as the physics would report it: where (rig metres), the way it pushes (unit
@@ -117,7 +165,7 @@ func hold() -> void:
 	if not RigHarm.engine_runs(_rigs[0]):
 		_sim.set_ignition(false)
 	for i in _rigs[0].stations.size():
-		if _rigs[0].stations[i]["shaft_out"]:
+		if _rigs[0].stations[i]["shaft_out"] or _rigs[0].stations[i]["snapped"]:
 			_sim.set_axle_driven(i, false)
 
 

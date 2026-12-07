@@ -18,8 +18,8 @@ static func spec(model: RigModel) -> Dictionary:
 	for i in model.stations.size():
 		out["stations"].append(_station(model, built, i, weights))
 	out["driveline"] = _driveline(built, driveline)
-	for i in model.stations.size():   # a shaft the bent frame has pulled out of line turns nothing
-		out["driveline"]["axles"][i]["connected"] = out["driveline"]["axles"][i]["connected"] and not model.stations[i]["shaft_out"]
+	for i in model.stations.size():   # a shaft that has snapped, or that the bent frame has pulled out of line, turns nothing
+		out["driveline"]["axles"][i]["connected"] = out["driveline"]["axles"][i]["connected"] and not model.stations[i]["shaft_out"] and not model.stations[i]["snapped"]
 	return out
 
 
@@ -51,7 +51,13 @@ static func _station(model: RigModel, built: RigModel, index: int, weights: RigW
 	var station := model.stations[index]
 	var tyre := model.tyre_of(index)
 	var axle := model.axle_of(index)
+	var breaking := model.catalog.breaking()
+	var coilover := SpringFit.coilover(built, index, weights)
+	# driven onto its stop harder than this, a coilover loses its oil: so much more than first brings it metal to metal
+	coilover["blow_force"] = breaking.get("coilover_past_its_stop", 0.0) * (_spring_force(coilover, coilover["min_length"]) + coilover["bump_stop_rate"] * coilover["bump_stop_length"])
 	return {
+		"flats": station["flats"],
+		"blown": station["blown"],
 		"hub": station["hub"],
 		"arm_pivot": station["arm_pivot"],
 		"shock_top": station["shock_top"],
@@ -73,8 +79,9 @@ static func _station(model: RigModel, built: RigModel, index: int, weights: RigW
 			"lug_void": tyre["lug_void"],
 			"mass": model.wheel_mass(index),
 			"inertia": model.wheel_inertia(index),
+			"pinch_load": tyre.get("pinch_load_n", breaking.get("pinch_per_rated_load", 0.0) * tyre["rated_load_n"]),
 		},
-		"coilover": SpringFit.coilover(built, index, weights),
+		"coilover": coilover,
 	}
 
 
@@ -87,6 +94,7 @@ static func _driveline(model: RigModel, driveline: RigDriveline) -> Dictionary:
 			"final_drive": model.stations[i]["final_drive"],
 			"shaft_stiffness": axle["shaft_stiffness_nm_rad"],
 			"shaft_damping": axle["shaft_damping_nms_rad"],
+			"shaft_strength": axle.get("shaft_strength_nm", 0.0),
 			"connected": not shaft.is_empty(),
 			"part_time": shaft.get("part_time", false),
 		})
@@ -130,6 +138,17 @@ static func _driveline(model: RigModel, driveline: RigDriveline) -> Dictionary:
 	else:  # one shaft straight from the gearbox: one ratio, and no low range to change to
 		out["transfer"] = { "high": 1.0, "low": 1.0, "shift_time": 0.5 }
 	return out
+
+
+# The spring force of one coilover at a length, as the physics works it out (rig_spec.h): two springs
+# stacked work together until the crossover, then the main one alone.
+static func _spring_force(coilover: Dictionary, length: float) -> float:
+	if length >= coilover["free_length"]:
+		return 0.0
+	var both: float = coilover["spring_rate"] * coilover["tender_rate"] / (coilover["spring_rate"] + coilover["tender_rate"])
+	if length >= coilover["crossover_length"]:
+		return both * (coilover["free_length"] - length)
+	return both * (coilover["free_length"] - coilover["crossover_length"]) + coilover["spring_rate"] * (coilover["crossover_length"] - length)
 
 
 static func _rad_s(rpm: float) -> float:

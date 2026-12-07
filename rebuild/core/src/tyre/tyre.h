@@ -17,10 +17,12 @@ struct TyreSpec {
 	double loss_factor = 0.1;          // share of carcass spring force lost as it flexes (hysteresis)
 	double sidewall = 0.2;             // m of tyre between tread and rim; past this the rim strikes
 	double rim_radius = 0.22;          // m
+	double rim_stiffening = 25.0;      // the rim, once the tyre is crushed against it, is this many times stiffer than the tyre
 	double lug_depth = 0.015;          // m
 	double lug_void = 0.4;             // share of the tread that is groove
 	double mass = 45.0;                // kg, one wheel and tyre
 	double inertia = 7.0;              // kg m2, one wheel and tyre about its axle
+	double pinch_load = 0.0;           // N the rim of one wheel bears down with, through the crushed tyre, that cuts it; 0 = never
 
 	double total_width() const { return width * count; }
 	// Radial spring stiffness per unit of tread area [Pa/m], such that one tyre on a hard flat has the
@@ -45,6 +47,7 @@ struct TyreForces {
 	double fx = 0.0, fy = 0.0; // N on the wheel centre
 	double torque = 0.0;       // N m on the wheel about its axle
 	double load = 0.0;         // N the ground pushes back along its normal, summed
+	double rim_load = 0.0;     // N of that which one wheel's rim bore, the tyre crushed flat against it
 	double contact_length = 0.0; // m of tread on the ground
 	double slip_speed = 0.0;   // m/s the tread slides over the ground (+x)
 	double sinkage = 0.0;      // m the tyre sits below the lie of the ground around it

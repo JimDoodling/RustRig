@@ -20,6 +20,7 @@ class RigSim : public godot::RefCounted {
 
 public:
 	enum Selector { SELECT_REVERSE, SELECT_NEUTRAL, SELECT_DRIVE, SELECT_SECOND, SELECT_FIRST };
+	enum BreakKind { BREAK_TYRE, BREAK_COILOVER, BREAK_SHAFT };
 
 	RigSim();
 
@@ -47,6 +48,8 @@ public:
 	void reshape_rig(const godot::PackedFloat64Array &tubes, const godot::PackedFloat64Array &mounts);
 	void set_hit_floor(double newtons);
 	godot::PackedFloat64Array take_hits();
+	godot::PackedFloat64Array take_breaks();
+	void set_fault(int station, int kind, int count);
 	godot::Dictionary rig_readings() const;
 
 	// time
@@ -68,3 +71,4 @@ private:
 };
 
 VARIANT_ENUM_CAST(RigSim::Selector);
+VARIANT_ENUM_CAST(RigSim::BreakKind);
