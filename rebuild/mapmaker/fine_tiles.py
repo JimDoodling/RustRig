@@ -11,6 +11,8 @@ import rasterio
 from rasterio.windows import Window
 
 PER_DEGREE = 12000
+os.environ.setdefault("GDAL_CACHEMAX", "128")  # MB the tile reader may keep of what it has read: its usual twentieth of the
+# machine's memory is more than reading each block once needs
 
 
 def rows_of(lat):
