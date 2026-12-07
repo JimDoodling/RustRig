@@ -92,6 +92,7 @@ func _draw() -> void:
 	draw_style_box(PanelKit.BOX, Rect2(Vector2.ZERO, size))
 	if _ground == null or _heights.size() < 2:
 		return
+	Prof.start()
 	_drawn_at = _x
 	var floor_y := size.y - MARGIN.y - LABELS
 	var from_x := _x - BEHIND * _span
@@ -115,6 +116,7 @@ func _draw() -> void:
 	var rig := Vector2(_across(_x, from_x), _up(_y, floor_y))
 	draw_circle(rig, 6.0, OUTLINE)
 	draw_circle(rig, 4.0, RIG)
+	Prof.mark("strip at the top drawn")
 
 
 # A pool lies level from bank to bank: draw it over the ground that is below it.

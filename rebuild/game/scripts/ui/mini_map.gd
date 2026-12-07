@@ -56,7 +56,9 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
+	Prof.start()
 	super._draw()
+	Prof.mark("mini map drawn")
 	if _map == null or _zoom <= 0.0:
 		return
 	_drawn_at = _centre * _zoom
