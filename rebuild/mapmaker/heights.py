@@ -12,17 +12,18 @@ from grid import Grid
 
 TILE_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
 TILE = 256
-ZOOM = 8           # about 600 m a tile pixel at the equator, finer toward the poles
+ZOOM = 8           # the zoom read unless the pack says another (its HEIGHT_ZOOM): about 600 m a tile pixel at the
+                   # equator, finer toward the poles. Each zoom up halves that: 12 is about 36 m at Hawaii
 SPIKE_M = 500.0    # further than this from all four of its neighbours, a tile pixel is a fault in the tiles
 ONE_READING = 1.5  # tile pixels (by area) to the map's biggest pixel, up to which one reading a pixel will do
 
 
-def _tile_x(lon):
-    return (lon + 180.0) / 360.0 * 2 ** ZOOM
+def _tile_x(lon, zoom):
+    return (lon + 180.0) / 360.0 * 2 ** zoom
 
 
-def _tile_y(lat):
-    return (1.0 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2.0 * 2 ** ZOOM
+def _tile_y(lat, zoom):
+    return (1.0 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2.0 * 2 ** zoom
 
 
 def _fetch(job):
@@ -66,14 +67,16 @@ def _mend(mosaic: np.ndarray) -> int:
     return mended
 
 
-def load(grid: Grid, work: str, mend: bool) -> np.ndarray:
-    """Heights in metres above sea level at every pixel of the grid (float32); with `mend`, without the
-    tiles' bad pixels."""
+def load(grid: Grid, work: str, mend: bool, zoom: int = ZOOM) -> np.ndarray:
+    """Heights in metres above sea level at every pixel of the grid (float32), read from the tiles of `zoom`;
+    with `mend`, without the tiles' bad pixels."""
     folder = os.path.join(work, "tiles")
     os.makedirs(folder, exist_ok=True)
-    x0, x1 = int(_tile_x(grid.west)), int(_tile_x(grid.east))
-    y0, y1 = int(_tile_y(grid.north)), int(_tile_y(grid.south))
-    jobs = [(TILE_URL.format(z=ZOOM, x=x, y=y), os.path.join(folder, f"{ZOOM}_{x}_{y}.png"))
+    tile_x = lambda lon: _tile_x(lon, zoom)
+    tile_y = np.vectorize(lambda lat: _tile_y(lat, zoom))
+    x0, x1 = int(tile_x(grid.west)), int(tile_x(grid.east))
+    y0, y1 = int(tile_y(grid.north)), int(tile_y(grid.south))
+    jobs = [(TILE_URL.format(z=zoom, x=x, y=y), os.path.join(folder, f"{zoom}_{x}_{y}.png"))
             for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)]
     with ThreadPoolExecutor(16) as pool:
         list(pool.map(_fetch, jobs))
@@ -81,7 +84,7 @@ def load(grid: Grid, work: str, mend: bool) -> np.ndarray:
     mosaic = np.empty(((y1 - y0 + 1) * TILE, (x1 - x0 + 1) * TILE), np.float32)
     for x in range(x0, x1 + 1):
         for y in range(y0, y1 + 1):
-            rgb = np.asarray(Image.open(os.path.join(folder, f"{ZOOM}_{x}_{y}.png")).convert("RGB"), np.float32)
+            rgb = np.asarray(Image.open(os.path.join(folder, f"{zoom}_{x}_{y}.png")).convert("RGB"), np.float32)
             metres = rgb[..., 0] * 256.0 + rgb[..., 1] + rgb[..., 2] / 256.0 - 32768.0
             mosaic[(y - y0) * TILE:(y - y0 + 1) * TILE, (x - x0) * TILE:(x - x0 + 1) * TILE] = metres
 
@@ -94,11 +97,11 @@ def load(grid: Grid, work: str, mend: bool) -> np.ndarray:
     # as the tile pixels each of its own spans, so that none is passed over and the fine relief is averaged,
     # not picked from.
     tall, wide = (grid.north - grid.south) / grid.height, (grid.east - grid.west) / grid.width
-    row_span, col_span = _span(grid.lat, tall, np.vectorize(_tile_y)), _span(grid.lon, wide, _tile_x)
+    row_span, col_span = _span(grid.lat, tall, tile_y), _span(grid.lon, wide, tile_x)
     if row_span.max() * col_span.max() <= ONE_READING:
         row_span, col_span = np.ones_like(row_span), np.ones_like(col_span)
-    rows, row_weight = _readings(grid.lat, tall, np.vectorize(_tile_y), y0, np.ceil(row_span))
-    cols, col_weight = _readings(grid.lon, wide, _tile_x, x0, np.ceil(col_span))
+    rows, row_weight = _readings(grid.lat, tall, tile_y, y0, np.ceil(row_span))
+    cols, col_weight = _readings(grid.lon, wide, tile_x, x0, np.ceil(col_span))
     r0 = np.clip(np.floor(rows).astype(int), 0, mosaic.shape[0] - 2)
     fr = (rows - r0).astype(np.float32)[..., None]
     c0 = np.clip(np.floor(cols).astype(int), 0, mosaic.shape[1] - 2)
