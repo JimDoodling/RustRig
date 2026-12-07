@@ -38,6 +38,7 @@ ACROSS = {"T": 12, "W": 8, "M": 16, "S": 16}  # cells in a row of each sheet
 # How far the top of a plant leans in a steady breeze, as a share of its height. Stone does not move.
 SWAY = {"tree": 0.012, "tussock": 0.05, "hummock": 0.01, "stems": 0.05, "rosette": 0.03, "thicket": 0.015,
         "rocks": 0.0, "mound": 0.0, "log": 0.0}
+LIES = ("rocks", "mound", "log")  # painters of things that lie on the ground and take its slope; a plant stands upright whatever the slope
 IMPORT = """[remap]
 
 importer="2d_array_texture"
@@ -68,7 +69,20 @@ def grow(kind: str, number: int):
     image, where = plant.paint(*CELLS[cell])
     if not edges_clear(image):
         raise SystemExit(f"{kind} {number}: the plant comes too near the edge of its picture")
+    where["foot"] = _foot(image, where)
     return kind, number, image, where
+
+
+def _foot(image, where) -> list:
+    """The columns between which the thing meets the ground: the game sets it down on the lowest ground
+    under all of that, so no end of it hangs in the air on a slope. Its shadow does not count."""
+    solid = np.asarray(image)[:, :, 3] >= 160
+    ground = int(round(where["ground"]))
+    band = max(4, int((ground - where["top"]) * 0.06))
+    columns = np.nonzero(solid[max(ground - band, 0):ground + 2].any(axis=0))[0]
+    if columns.size == 0:
+        return [where["left"], where["right"]]
+    return [int(columns[0]), int(columns[-1]) + 1]
 
 
 def _grow(job):
@@ -92,7 +106,7 @@ def main():
     if args.only or not args.out:
         return
     sheets = {}
-    plants = {kind: {"sway": SWAY[KINDS[kind][0]], "pictures": []} for kind in KINDS}
+    plants = {kind: {"sway": SWAY[KINDS[kind][0]], "lies": int(KINDS[kind][0] in LIES), "forms": len(KINDS[kind][3].get("forms", [])), "pictures": []} for kind in KINDS}
     for size, (wide, high) in CELLS.items():
         mine = [entry for entry in painted if KINDS[entry[0]][1] == size]
         rows = max(1, math.ceil(len(mine) / ACROSS[size]))
@@ -101,7 +115,7 @@ def main():
             sheet.paste(image, (layer % ACROSS[size] * wide, layer // ACROSS[size] * high))
             plants[kind]["pictures"].append({
                 "sheet": size, "layer": layer, "per_m": round(where["per_m"], 4), "x": round(where["x"], 2), "ground": round(where["ground"], 2),
-                "top": where["top"], "bottom": where["bottom"], "left": where["left"], "right": where["right"]})
+                "top": where["top"], "bottom": where["bottom"], "left": where["left"], "right": where["right"], "foot": where["foot"]})
         name = f"flora_{size}.png"
         os.makedirs(os.path.join(args.out, "art", "flora"), exist_ok=True)
         sheet.save(os.path.join(args.out, "art", "flora", name), compress_level=9)
@@ -112,8 +126,8 @@ def main():
         "format": 1,
         "about": "The plant and terrain pictures the scatter draws, made by rebuild/artmaker/make_flora_art.py; do not edit "
                  "by hand. A sheet is a grid of equal cells read left to right, top to bottom; a picture's `layer` is its "
-                 "place in that order. sway is how far the top of the kind leans in a breeze, as a share of its height. per_m is the picture's pixels to a metre of the real plant; x and ground are the "
-                 "column of the plant's middle and the row of the ground it stands on, within its cell. Every plant keeps "
+                 "place in that order. sway is how far the top of the kind leans in a breeze, as a share of its height. forms is how many forms the kind's pictures take turns at (0: every picture is its own): pictures that many apart show the same form, and the scatter keeps them from standing together. per_m is the picture's pixels to a metre of the real plant; x and ground are the "
+                 "column of the plant's middle and the row of the ground it stands on, within its cell. foot is the columns between which it meets the ground: the game sets it on the lowest ground under all of that, and a kind that `lies` (rock, log, mound) is leant to the slope between them, so nothing hangs in the air at one end. Every plant keeps "
                  "a sheet's `margin` of clear pixels from the edge of its cell (a sixteenth of the cell, less two), so it "
                  "stays clear of the edge however small it is drawn.",
         "sheets": sheets, "plants": plants,

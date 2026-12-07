@@ -20,6 +20,9 @@ const LEAST_SEEN := 0.02  # however edge-on the ground is, this much of it count
 const NARROWEST := 16.0   # metres along the route: no cell is narrower
 const WIDE_PER_AWAY := 0.6   # a cell is about this wide for each metre it is from the eye
 const TREE_TALL := 4.0    # metres: a thing taller than this keeps as far from the track as trees do
+const ALIKE_NEAR := 2.5   # two pictures of one form (two stumps, two leaning slabs) count as the same picture this many times nearer, by the square of the distance
+const LOOK_BACK := 256    # how many of a kind already standing in a stretch a new one is checked against
+const STRETCHES_KEPT := 48
 const MASK := 0xFFFFFFFF
 
 var outs := PackedFloat64Array()     # metres out from the route to each strip of the backdrop; band n lies between n - 1 and n
@@ -41,6 +44,12 @@ var _eye_up := 3.0
 var _bright := 0.1
 var _warm := 0.05
 var _site_m := 12.0
+var _apart := PackedFloat32Array()   # for each layer: a picture is kept this many metres from itself for each metre it is from the eye (0: not at all)
+var _apart_px := 24.0                # and only where the thing shows at least this tall
+var _apart_bands := 0                # the bands near enough for it: 1 to this
+var _stretch_m := 16.0               # the land is gone over for it a stretch of the route at a time: this long
+var _stretches := {}                 # the stretches gone over so far: see _stretch
+var _stretch_lock := Mutex.new()
 var _patch := PackedFloat32Array()   # the flora's waves as how thick a layer stands: thin .. thick
 var _patch_per_m := 1.0              # readings of it to a metre
 var _kind_per_m := 1.0
@@ -60,6 +69,8 @@ func _init(land: LandBeside, flora: Flora, strips: PackedFloat64Array, px_far: f
 		_clear.append(look["clear_m"][layer])
 		_size_from.append(look["size"][layer][0])
 		_size_by.append(look["size"][layer][1] - look["size"][layer][0])
+		_apart.append(look["apart"]["per_m_away"].get(layer, 0.0))
+	_apart_px = look["apart"]["tall_px"]
 	_cover = look["cover"]
 	_smallest = look["smallest_px"]
 	_crowd_px = look["crowd_px"]
@@ -71,6 +82,10 @@ func _init(land: LandBeside, flora: Flora, strips: PackedFloat64Array, px_far: f
 	widths.resize(outs.size())
 	for band in outs.size():
 		widths[band] = maxf(NARROWEST, pow(2.0, ceilf(log((_eye + outs[band]) * WIDE_PER_AWAY) / log(2.0))))
+	for band in range(1, outs.size()):
+		if _eye + outs[band - 1] <= float(look["apart"]["within_m"]):
+			_apart_bands = band
+			_stretch_m = widths[band]   # every nearer band's cells are this wide or a half, a quarter... of it
 	_patch.resize(flora.waves.size())
 	for n in _patch.size():
 		_patch[n] = lerpf(flora.patch_thin, flora.patch_thick, smoothstep(0.25, 0.75, flora.waves[n]))
@@ -89,6 +104,103 @@ func band_shows(band: int) -> bool:
 
 ## Everything standing in one cell of a band: see the top of this file for the rows.
 func cell(band: int, index: int) -> PackedFloat32Array:
+	var chosen := PackedInt32Array()
+	if band <= _apart_bands:
+		var wide := widths[band]
+		chosen = _stretch(floori(index * wide / _stretch_m + 0.001))[0].get(Vector2i(band, index), chosen)
+	return _cell(band, index, false, chosen)
+
+
+## Two of the same picture side by side are seen at once for what they are, so trees and things keep
+## their distance from their own picture, and a little less from another picture of the same form. That
+## cannot be done a cell at a time: near the route the bands are a metre or two deep, and two stumps a
+## stride apart are in different ones. So the land near the route is gone over a stretch at a time, all
+## its near bands together: every tree and thing in it is found, and each in turn is given the picture
+## that keeps furthest from its like. Across the line between two stretches it is done by turns: the even
+## ones choose with no thought for their neighbours, and an odd one first finds out what its two chose.
+## Comes back as [for each cell (band, index) the pictures chosen, in the order the cell makes its things;
+## for each kind, where it stands: metres along from the stretch's start, metres out, picture].
+func _stretch(number: int) -> Array:
+	_stretch_lock.lock()
+	var known: Variant = _stretches.get(number)
+	_stretch_lock.unlock()
+	if known != null:
+		return known
+	var standing: Array[PackedFloat32Array] = []
+	standing.resize(_art.count.size())
+	if (number & 1) == 1:
+		for side: int in [-1, 1]:
+			var theirs: Array[PackedFloat32Array] = _stretch(number + side)[1]
+			for kind in theirs.size():
+				var held := standing[kind]
+				for n in range(0, theirs[kind].size(), 3):
+					held.append(theirs[kind][n] + side * _stretch_m)
+					held.append(theirs[kind][n + 1])
+					held.append(theirs[kind][n + 2])
+				standing[kind] = held
+	var chosen := {}
+	for band in range(1, _apart_bands + 1):
+		var wide := widths[band]
+		var first := roundi(number * _stretch_m / wide)
+		for index in range(first, first + roundi(_stretch_m / wide)):
+			var found := _cell(band, index, true, PackedInt32Array())
+			var pictures := PackedInt32Array()
+			for n in range(0, found.size(), 5):
+				var kind := int(found[n + 2])
+				var x := (index - first) * wide + found[n]
+				var held := standing[kind]
+				var picture := _unlike(held, x, found[n + 1], _art.count[kind], _art.forms[kind], int(found[n + 3]), found[n + 4])
+				held.append(x)
+				held.append(found[n + 1])
+				held.append(picture)
+				standing[kind] = held
+				pictures.append(picture)
+			if not pictures.is_empty():
+				chosen[Vector2i(band, index)] = pictures
+	var made := [chosen, standing]
+	_stretch_lock.lock()
+	if _stretches.size() > STRETCHES_KEPT:
+		_stretches.clear()
+	_stretches[number] = made
+	_stretch_lock.unlock()
+	return made
+
+
+## Which of a kind's `count` pictures to stand at (x, out) so that it is not near the same picture, nor
+## near another picture of the same form. `mine` is where the kind already stands, in threes: x, out,
+## picture. `wanted` is the picture chance chose: it stands if it is far enough from its like, or the
+## next that is; and where none is, the one whose like is farthest off.
+func _unlike(mine: PackedFloat32Array, x: float, out: float, count: int, forms: int, wanted: int, want: float) -> int:
+	var near := PackedFloat32Array()
+	near.resize(count)
+	near.fill(INF)
+	for n in range(maxi(0, mine.size() - LOOK_BACK * 3), mine.size(), 3):
+		var dx := mine[n] - x
+		var dz := mine[n + 1] - out
+		var picture := int(mine[n + 2])
+		near[picture] = minf(near[picture], dx * dx + dz * dz)
+	var best := wanted
+	var best_far := -1.0
+	for step in count:
+		var picture := (wanted + step) % count
+		var far := near[picture]
+		if forms > 1 and forms < count:
+			for other in range(picture % forms, count, forms):
+				if other != picture:
+					far = minf(far, near[other] * ALIKE_NEAR)
+		if far >= want * want:
+			return picture
+		if far > best_far:
+			best_far = far
+			best = picture
+	return best
+
+
+## A cell's rows; `chosen` is the pictures its trees and things are to take, from _stretch. With
+## `finding`, instead what _stretch needs to know of the cell's trees and things that keep apart from their
+## like, in fives: metres along from the cell's start, metres out, kind, the picture chance would give it,
+## and how many metres it wants to keep from its like.
+func _cell(band: int, index: int, finding: bool, chosen: PackedInt32Array) -> PackedFloat32Array:
 	var far := outs[band]
 	var near := outs[band - 1]
 	var deep := far - near
@@ -150,6 +262,10 @@ func cell(band: int, index: int) -> PackedFloat32Array:
 	var kind_tall := _art.tall
 	var kind_first := _art.first
 	var kind_count := _art.count
+	var apart_px := _apart_px
+	var kind_wide := _art.wide
+	var taken := 0
+	var found := PackedFloat32Array()
 	var patch_thick := _flora.patch_thick
 	var patch_per_m := _patch_per_m
 	var kind_per_m := _kind_per_m
@@ -164,6 +280,9 @@ func cell(band: int, index: int) -> PackedFloat32Array:
 	var patch_mask := Flora.NOISE - 1
 	var base := (band * 0x9E3779B1 + index * 0x85EBCA6B) & MASK
 	for layer in 4:
+		var apart := _apart[layer] if band <= _apart_bands else 0.0
+		if finding and apart <= 0.0:
+			continue
 		var most := 0.0
 		var footprint := INF
 		var tallest := 0.0
@@ -251,10 +370,19 @@ func cell(band: int, index: int) -> PackedFloat32Array:
 						continue   # anything as big as a tree stands back as trees do, whatever layer it is in
 					s = (s * 1664525 + 1013904223) & MASK
 					var size := size_from + size_by * ((s >> 8) / 16777216.0)
-					if kind_tall[kind] * size * px_far / (eye + out) < smallest:
+					var shows := kind_tall[kind] * size * px_far / (eye + out)   # pixels tall
+					if shows < smallest:
 						continue
 					s = (s * 1664525 + 1013904223) & MASK
-					var picture := kind_first[kind] + int((s >> 8) / 16777216.0 * kind_count[kind])
+					var which_picture := int((s >> 8) / 16777216.0 * kind_count[kind])
+					if apart > 0.0 and kind_count[kind] > 1 and maxf(shows, kind_wide[kind] * size * px_far / (eye + out)) >= apart_px:
+						if finding:
+							found.append_array(PackedFloat32Array([x - x0, out, kind, which_picture, apart * (eye + out)]))
+							continue
+						if taken < chosen.size():
+							which_picture = chosen[taken]
+							taken += 1
+					var picture := kind_first[kind] + which_picture
 					s = (s * 1664525 + 1013904223) & MASK
 					var bright := 1.0 + _bright * ((s >> 8) / 8388608.0 - 1.0)
 					s = (s * 1664525 + 1013904223) & MASK
@@ -277,6 +405,8 @@ func cell(band: int, index: int) -> PackedFloat32Array:
 					depths[made] = depth
 					counts[depth] += 1
 					made += 1
+	if finding:
+		return found
 	if made == 0:
 		return PackedFloat32Array()
 

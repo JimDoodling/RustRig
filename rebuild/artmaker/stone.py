@@ -337,14 +337,119 @@ def _corestones(solid, rng, spec, side):
         x += r * rng.uniform(0.8, 1.4)
 
 
-def _stack(solid, rng, spec, side):
-    """A tor: one mass parted along its flat joints into two or three blocks with rounded corners, each
-    wider than it is high, one on another."""
+def _resting(placed, x, r, sink=0.2):
+    """How high a boulder of half-width r sits at x on those already placed (x, y, r): on the ground, or in
+    the saddle between two, or lapped on the shoulder of one; never balanced on a top."""
+    y = r * 0.5
+    for px, py, pr in placed:
+        near = abs(x - px) / ((r + pr) * 0.9)
+        if near < 1.0:
+            y = max(y, py + (pr + r) * 0.62 * np.sqrt(max(1.0 - max(near, 0.45) ** 2, 0.0)) - r * sink)
+    return y
+
+
+def _boulder(solid, rng, placed, x, r, look, square=(1.14, 1.32), flat=(0.72, 0.95), z=0.0):
+    """One boulder of a tor: a joint block worn round, wider than it is high, sitting on what is there."""
+    for px, py, pr in placed:   # not perched on the very top of another: slid off to its shoulder
+        if abs(x - px) < (r + pr) * 0.4:
+            x = px + (1.0 if x >= px else -1.0) * (r + pr) * 0.42
+    y = _resting(placed, x, r)
+    placed.append((x, y, r))
+    tone = {**look, "tone": look.get("tone", 1.0) * rng.normal(1.0, 0.04)}
+    block(solid, rng, (x, y, z + rng.normal(0.0, 0.1) * r), (r * rng.uniform(1.0, 1.35), r * rng.uniform(*flat), r * rng.uniform(0.9, 1.1)), granite, rng.uniform(*square), turned(rng.uniform(0, 3), rng.normal(0.0, 0.16)), 1, tone)
+
+
+def _marbles(solid, rng, spec, side):
+    """Great rounded boulders left standing together where the rock between them rotted away: each a
+    different size, shoulder to shoulder, one sometimes lodged in the saddle of two, small ones at their feet."""
     size, look = spec["size"], spec["look"]
-    half = np.array([size * rng.uniform(0.62, 0.9), size * rng.uniform(0.55, 0.8), size * 0.55])
-    jointed(solid, rng, np.array([0.0, half[1] * 0.85, 0.0]), half, granite, 1.2, beds=int(rng.integers(2, 4)), columns=int(rng.integers(1, 3)), gap=rng.uniform(0.03, 0.07), shift=0.05 * size, frame=turned(rng.normal(0.0, 0.3), side * rng.normal(0.03, 0.03)),
-            settings=look, rounded=1.3, twist=0.05, missing=0.4)
-    block(solid, rng, (side * half[0] * 1.5, size * 0.1, 0.2), (size * 0.3, size * 0.2, size * 0.25), granite, 1.28, turned(rng.uniform(0, 3)), 1, look)
+    placed = []
+    x = -side * size * 0.8
+    for n in range(rng.integers(2, 5)):
+        r = size * rng.uniform(0.3, 0.6) * (1.0 if n else 1.15)
+        x += side * r * 0.9
+        _boulder(solid, rng, placed, x, r, look, square=(1.06, 1.22), flat=(0.8, 1.0))
+        x += side * r * rng.uniform(0.85, 1.1)
+    if len(placed) > 1 and rng.random() < 0.6:
+        a, b = placed[0], placed[1]
+        _boulder(solid, rng, placed, (a[0] + b[0]) * 0.5, min(a[2], b[2]) * rng.uniform(0.5, 0.8), look, z=0.15)
+    for n in range(rng.integers(1, 4)):
+        r = size * rng.uniform(0.1, 0.2)
+        _boulder(solid, rng, placed, rng.uniform(-1.3, 1.3) * size, r, look, z=0.45)
+
+
+def _dome(solid, rng, spec, side):
+    """A low dome of bare rock with the boulders of its last shell still sitting on its shoulders."""
+    size, look = spec["size"], spec["look"]
+    wide, high = size * rng.uniform(1.3, 1.8), size * rng.uniform(0.4, 0.62)
+    solid.stone((0.0, -high * 1.1, 0.0), (wide, high * 2.1, wide * 0.5), granite, turned(0.0, side * rng.normal(0.0, 0.03)), [], {**look, "streaks": 0.9})
+    for n in range(rng.integers(2, 5)):
+        r = size * rng.uniform(0.16, 0.36)
+        x = rng.uniform(-0.8, 0.8) * wide
+        y = -high * 1.1 + high * 2.1 * np.sqrt(max(1.0 - (x / wide) ** 2, 0.0)) + r * 0.45
+        block(solid, rng, (x, y, 0.25), (r * rng.uniform(1.0, 1.4), r * rng.uniform(0.7, 0.92), r), granite, rng.uniform(1.12, 1.32), turned(rng.uniform(0, 3), -x / wide * 0.35), 1, {**look, "tone": look.get("tone", 1.0) * rng.normal(1.0, 0.04)})
+    for n in range(rng.integers(1, 3)):
+        r = size * rng.uniform(0.12, 0.22)
+        block(solid, rng, (rng.choice([-1.0, 1.0]) * wide * rng.uniform(0.9, 1.15), r * 0.5, 0.4), (r * 1.3, r * 0.8, r), granite, 1.25, turned(rng.uniform(0, 3), rng.normal(0.0, 0.2)), 1, look)
+
+
+def _stacked(solid, rng, spec, side):
+    """Granite still standing in its joints, as at the Devils Marbles: two or three courses of great blocks,
+    every corner worn round and every joint gaping, each course shorter than the one it lies on and its
+    joints not over the joints below, a long loaf on top; boulders that have come away lie round its foot."""
+    size, look = spec["size"], spec["look"]
+    wide, deep = size * rng.uniform(1.25, 1.7), size * rng.uniform(0.55, 0.7)
+    left, right = -wide * rng.uniform(0.9, 1.1), wide * rng.uniform(0.9, 1.1)
+    courses = int(rng.integers(2, 4))
+    high = size * rng.uniform(0.5, 0.62) * (1.15 if courses == 2 else 1.0)
+    y = -high * 0.12
+    for course in range(courses):
+        tall = high * rng.uniform(0.85, 1.15) * (1.0 - 0.14 * course)
+        last = course == courses - 1
+        count = 1 if last and right - left < tall * 4.2 else max(1, int(round((right - left) / (tall * rng.uniform(1.5, 2.3)))))
+        marks = np.linspace(left, right, count + 1)
+        marks[1:-1] += rng.uniform(-0.28, 0.28, count - 1) * (right - left) / count
+        # the rock behind the joints, so they are dark and not slits of sky
+        solid.stone(((left + right) * 0.5, y + tall * 0.5, -0.15), np.array([(right - left) * 0.46, tall * 0.42, deep * 0.6]) * 1.5, granite, None,
+                    [(np.array(way, np.float64), 1.0 / 1.5, None) for way in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1))], {**look, "tone": look.get("tone", 1.0) * 0.5})
+        for n in range(count):
+            half = np.array([(marks[n + 1] - marks[n]) * 0.5 * 1.03, tall * rng.uniform(0.47, 0.54), deep * rng.uniform(0.8, 1.0) * (1.0 - 0.1 * course)])
+            at = np.array([(marks[n] + marks[n + 1]) * 0.5, y + tall * 0.5 + rng.normal(0.0, 0.02) * tall, rng.normal(0.0, 0.06) * deep])
+            block(solid, rng, at, half, granite, rng.uniform(1.24, 1.4), turned(rng.normal(0.0, 0.1), rng.normal(0.0, 0.035)), 1, {**look, "tone": look.get("tone", 1.0) * rng.normal(1.0, 0.045)})
+        y += tall * 0.96
+        span = right - left
+        left, right = left + span * rng.uniform(0.06, 0.3), right - span * rng.uniform(0.06, 0.3)
+    placed = []
+    for n in range(rng.integers(3, 8)):   # what has come away
+        r = size * rng.uniform(0.1, 0.26)
+        end = rng.choice([-1.0, 1.0])
+        x = end * wide * rng.uniform(0.75, 1.5) if rng.random() < 0.6 else rng.uniform(-1.0, 1.0) * wide
+        _boulder(solid, rng, placed, x, r, look, square=(1.05, 1.25), flat=(0.75, 1.0), z=deep * rng.uniform(0.7, 1.0) if abs(x) < wide else rng.uniform(0.0, 0.5) * deep)
+
+
+def _balanced(solid, rng, spec, side):
+    """One or two great marbles left sitting on a low bare slab of the same rock, smaller ones beside them."""
+    size, look = spec["size"], spec["look"]
+    wide, high = size * rng.uniform(1.3, 1.8), size * rng.uniform(0.22, 0.34)
+    solid.stone((0.0, -high * 1.1, 0.0), (wide, high * 2.1, wide * 0.45), granite, turned(0.0, side * rng.normal(0.0, 0.03)), [], {**look, "streaks": 0.9})
+    x = -side * wide * rng.uniform(0.1, 0.35)
+    for n in range(rng.integers(1, 3)):
+        r = size * rng.uniform(0.42, 0.6) * (1.0 if n == 0 else rng.uniform(0.6, 0.9))
+        y = -high * 1.1 + high * 2.1 * np.sqrt(max(1.0 - (x / wide) ** 2, 0.0)) + r * 0.82
+        block(solid, rng, (x, y, 0.1), (r * rng.uniform(1.0, 1.2), r * rng.uniform(0.85, 1.0), r), granite, rng.uniform(1.03, 1.15), turned(rng.uniform(0, 3), rng.normal(0.0, 0.12)), 1, {**look, "tone": look.get("tone", 1.0) * rng.normal(1.0, 0.04)})
+        x += side * r * rng.uniform(1.75, 2.1)
+    for n in range(rng.integers(2, 5)):
+        r = size * rng.uniform(0.1, 0.2)
+        block(solid, rng, (rng.choice([-1.0, 1.0]) * wide * rng.uniform(0.7, 1.2), r * 0.6, 0.45), (r * 1.25, r * 0.85, r), granite, 1.2, turned(rng.uniform(0, 3), rng.normal(0.0, 0.2)), 1, look)
+
+
+def _giant(solid, rng, spec, side):
+    """One boulder the size of a house, split by a joint, with what has fallen from it at its foot."""
+    _split(solid, rng, {**spec, "size": spec["size"] * 1.1}, side)
+    size, look = spec["size"], spec["look"]
+    placed = []
+    for n in range(rng.integers(2, 5)):
+        _boulder(solid, rng, placed, rng.choice([-1.0, 1.0]) * size * rng.uniform(1.0, 1.5), size * rng.uniform(0.12, 0.3), look, z=0.3)
 
 
 def _slab(solid, rng, spec, side):
@@ -377,33 +482,18 @@ def _cluster(solid, rng, spec, side):
         x += r * 0.6 * (n % 2)
 
 
-def _koppie(solid, rng, spec, side):
-    """A castle koppie: rounded-cornered blocks still standing in their joints, some fallen away."""
-    size, look = spec["size"], spec["look"]
-    half = np.array([size * rng.uniform(0.8, 1.05), size * rng.uniform(0.55, 0.75), size * 0.55])
-    jointed(solid, rng, np.array([0.0, half[1] * 0.9, 0.0]), half, granite, 1.3, beds=int(rng.integers(2, 4)), columns=int(rng.integers(2, 4)), gap=rng.uniform(0.04, 0.08), shift=0.035 * size, settings=look, rounded=1.3, missing=0.45,
-            frame=turned(rng.normal(0.0, 0.25)), twist=0.05)
-    for n in range(rng.integers(1, 3)):
-        r = size * rng.uniform(0.14, 0.24)
-        block(solid, rng, (rng.choice([-1.0, 1.0]) * half[0] * rng.uniform(1.15, 1.5), r * 0.6, 0.3), (r * 1.3, r, r), granite, 1.2, turned(rng.uniform(0, 3), rng.normal(0.0, 0.3)), 1, look)
-
-
 def _heap(solid, rng, spec, side, stuff=granite, square=(1.15, 1.34)):
     """Boulders heaped where the rock between them has rotted away: one or two big ones on the ground and
     lesser ones leaning on them, each resting on the ground or on two others."""
     size, look = spec["size"], spec["look"]
     placed = []
     for n in range(rng.integers(4, 8)):
-        r = size * (rng.uniform(0.34, 0.48) if n < 2 else rng.uniform(0.14, 0.28))
+        r = size * (rng.uniform(0.34, 0.5) if n < 2 else rng.uniform(0.14, 0.28))
         x = (side * (n - 0.5) * size * 0.75 if n < 2 else rng.normal(0.0, size * 0.7)) + rng.normal(0.0, 0.05)
-        y = r * 0.5
-        for px, py, pr in placed:  # rest on what is there already, but never perched on its very top
-            near = abs(x - px) / ((r + pr) * 0.85)
-            if near < 1.0:
-                if near < 0.45:
-                    x = px + np.sign(x - px + 1e-6) * (r + pr) * 0.85 * 0.5
-                    near = 0.5
-                y = max(y, py + (pr + r) * 0.6 * np.sqrt(max(1.0 - near ** 2, 0.0)) - r * 0.2)
+        if stuff is granite:
+            _boulder(solid, rng, placed, x, r, look, square=square, z=0.0 if n < 2 else 0.25)
+            continue
+        y = _resting(placed, x, r)
         placed.append((x, y, r))
         tone = {**look, "tone": look.get("tone", 1.0) * rng.normal(1.0, 0.04)}
         block(solid, rng, (x, y, rng.normal(0.0, 0.12 * size) + (0.0 if n < 2 else 0.25)), (r * rng.uniform(1.0, 1.4), r * rng.uniform(0.75, 0.95), r * rng.uniform(0.9, 1.1)), stuff, rng.uniform(*square), turned(rng.uniform(0, 3), rng.normal(0.0, 0.2)), 1, tone)
@@ -689,7 +779,7 @@ def _blow(solid, rng, spec, side):
 
 MATERIALS = {"granite": granite, "sandstone": sandstone, "limestone": limestone, "ironstone": ironstone, "basalt": basalt, "varnished": varnished, "quartz": quartz, "cobble": cobble}
 FORMS = {"whaleback": _whaleback, "split": _split, "spalled": _spalled, "pair": _pair, "corestones": _corestones,
-         "stack": _stack, "slab": _slab, "cluster": _cluster, "koppie": _koppie, "heap": _heap, "sheet": _sheet,
+         "marbles": _marbles, "stacked": _stacked, "balanced": _balanced, "dome": _dome, "giant": _giant, "slab": _slab, "cluster": _cluster, "heap": _heap, "sheet": _sheet,
          "tabular": _tabular, "fallen slab": _fallen_slab, "undercut": _undercut, "lump": _lump, "ledge": _ledge, "overhang": _overhang, "beehive": _beehive, "tilted": _tilted, "scree": _scree, "long ledge": _long_ledge,
          "pavement": _pavement, "karren": _karren, "floaters": _floaters, "strewn": _strewn, "cap blocks": _cap_blocks, "breakaway": _breakaway, "plates": _plates,
          "basalt floaters": _basalt_floaters, "basalt heap": _basalt_heap, "blow": _blow}

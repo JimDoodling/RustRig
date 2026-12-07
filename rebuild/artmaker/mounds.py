@@ -114,41 +114,57 @@ def _young(solid, rng, spec, side):
 
 
 def _magnetic(solid, rng, spec, side):
-    """A magnetic mound: a slab standing north and south, a metre thick at the ground and thin at its
-    ragged crest, its faces ribbed with thin buttresses. It is seen part turned, so its thinness shows."""
+    """A magnetic mound: a thin slab of earth standing north and south, under a metre thick. One body, not a
+    row of spires: two to four flat lobes grown wholly into each other, so its faces swell gently and its
+    outline has uneven shoulders; along its crest a ragged line of small blunt pinnacles, and up both
+    faces shallow ribs. It is seen turned anywhere from broadside to nearly edge on."""
     look = {**spec["look"], "grey": 1.0}
-    high = spec["height"] * rng.uniform(0.65, 1.15)
-    half, thick = rng.uniform(1.15, 1.5), rng.uniform(0.38, 0.48)
+    high = spec["height"] * rng.uniform(0.7, 1.15)
+    half = high * rng.uniform(0.36, 0.52)
+    thick = rng.uniform(0.3, 0.4)
     look["top"] = high
     frame = turned(rng.uniform(*spec.get("turn", (0.1, 1.3))))
-    thins = (thick - 0.06) / high
-    radii = np.array([half * 1.5, high * 1.5, thick * 3.0])
+    lean = rng.normal(0.0, 0.025)
+    peak = rng.uniform(-0.35, 0.35)
+    lobes = [(peak, high, half * rng.uniform(0.68, 0.86), thick)]
+    for n in range(rng.integers(1, 4)):
+        u = float(np.clip(peak + rng.choice([-1.0, 1.0]) * rng.uniform(0.35, 0.8), -0.72, 0.72))
+        lobes.append((u, high * rng.uniform(0.6, 0.9), half * rng.uniform(0.34, 0.55), thick * rng.uniform(0.8, 1.0)))
+    for u, up, wide, fat in lobes:
+        solid.stone(frame @ np.array([u * half, -0.35 * up, 0.0]), (wide, up * 1.35, fat), earth, frame @ turned(0.0, lean + rng.normal(0.0, 0.015)), [], look)
 
-    def cut(way, far):   # a plane given in metres, in the slab's own frame, as a cut in its half-widths
-        way = np.asarray(way, np.float64) * radii
-        return (way / np.linalg.norm(way), far / np.linalg.norm(way), None)
+    def crest(u, z=0.0):
+        """How high the slab stands at `u` along it, `z` out from its middle; under 0 where it is not."""
+        best = -1.0
+        for at, up, wide, fat in lobes:
+            inside = 1.0 - ((u - at) * half / wide) ** 2 - (z / fat) ** 2
+            if inside > 0.0:
+                best = max(best, -0.35 * up + 1.35 * up * np.sqrt(inside))
+        return best
 
-    cuts = [cut((0.0, thins, 1.0), thick), cut((0.0, thins, -1.0), thick), cut((1.0, rng.uniform(0.05, 0.2), 0.0), half), cut((-1.0, rng.uniform(0.05, 0.2), 0.0), half)]
-    for n in range(rng.integers(3, 6)):   # the crest: not level
-        cuts.append(cut((rng.normal(0.0, 0.3), 1.0, 0.0), high * rng.uniform(0.86, 1.0)))
-    solid.stone((0.0, 0.0, 0.0), radii, earth, frame, cuts, look)
-
-    def on(u, y, face):
-        return frame @ np.array([u * half * (1.0 - 0.12 * y / high), y, face * (thick - thins * y) * 0.96])
-
-    for n in range(rng.integers(12, 20)):   # thin buttresses up its faces
-        u, face = rng.uniform(-0.9, 0.9), rng.choice([-1.0, 1.0])
-        to = high * rng.uniform(0.45, 0.85)
-        r = rng.uniform(0.05, 0.09)
-        solid.limb(np.array([on(u, y, face) for y in np.linspace(-0.1, to, 6)]), np.linspace(r * 1.6, r * 0.5, 6), earth, {**look, "tone": rng.normal(1.0, 0.03)})
-    u = -0.95
-    while u < 0.95:   # its crest: flat teeth run together into one ragged ridge
-        wide_tooth = rng.uniform(0.07, 0.15)
-        up = high * rng.uniform(0.84, 0.99)
-        slope = rng.uniform(0.5, 0.9)   # two planes meeting in a point make the tooth
-        solid.stone(on(u * 0.82, up - 0.3, 0.0), (wide_tooth * 2.0, 0.36, 0.06), earth, frame @ turned(0.0, rng.normal(0.0, 0.1)),
-                    [(np.array([slope, 1.0 - slope, 0.0]) / np.hypot(slope, 1.0 - slope), 0.42, None), (np.array([-slope, 1.0 - slope, 0.0]) / np.hypot(slope, 1.0 - slope), 0.42, None)], look)
-        u += wide_tooth * rng.uniform(0.8, 1.4) / half
+    for n in range(rng.integers(7, 13)):   # pinnacles along the crest, each its own size
+        u = rng.uniform(-0.9, 0.9)
+        top = crest(u)
+        if top < high * 0.3:
+            continue
+        r = rng.uniform(0.07, 0.14)
+        rise = rng.uniform(0.03, 0.09) * high
+        z = rng.normal(0.0, 0.04)
+        line = np.array([[u * half, top * 0.7, z], [u * half + rng.normal(0.0, 0.02), top + rise * 0.3, z], [u * half + rng.normal(0.0, 0.03), top + rise, z]])
+        solid.limb(line @ frame.T, np.array([r * 1.5, r, r * 0.45]), earth, look)
+    for n in range(rng.integers(9, 16)):   # shallow ribs up both faces
+        u = rng.uniform(-0.7, 0.7)
+        top = crest(u)
+        if top < high * 0.25:
+            continue
+        face = rng.choice([-1.0, 1.0])
+        to = top * rng.uniform(0.4, 0.92)
+        r = rng.uniform(0.05, 0.085)
+        line = []
+        for y in np.linspace(-0.1, to, 6):
+            out = max((fat * np.sqrt(max(1.0 - ((u - at) * half / wide) ** 2 - ((y + 0.35 * up) / (1.35 * up)) ** 2, 0.0)) for at, up, wide, fat in lobes))
+            line.append([u * half + lean * y, y, face * (out - r * 0.35)])
+        solid.limb(np.array(line) @ frame.T, np.linspace(r * 1.5, r * 0.6, 6), earth, {**look, "tone": rng.normal(1.0, 0.03)})
     _skirt(solid, rng, 0.0, half * 0.9, look)
 
 

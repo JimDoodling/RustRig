@@ -26,6 +26,7 @@ func _init() -> void:
 		_a_cell_of_land()
 		_far_land_and_sea()
 		_cells_meet_without_a_seam()
+		_look_alikes_keep_apart()
 	print("flora_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
 
@@ -73,7 +74,7 @@ func _the_pictures_are_whole() -> void:
 func _things_are_their_real_size() -> void:
 	for want: Array in [["river_red_gum", 14.0, 35.0], ["mountain_ash", 45.0, 90.0], ["mulga", 3.0, 9.0], ["boab", 6.0, 16.0], ["saltbush", 0.4, 1.6],
 			["spinifex", 0.2, 1.2], ["grass_tree", 1.0, 4.0], ["termite_cathedral", 2.0, 6.0], ["termite_magnetic", 1.8, 4.2], ["termite_spinifex", 0.6, 2.8], ["gibber", 0.02, 0.8],
-			["granite_tor", 2.0, 9.0], ["breakaway", 1.5, 5.0], ["log_wet", 1.0, 5.0], ["wheat", 0.5, 1.3]]:
+			["granite_tor", 2.0, 9.0], ["granite_red_stack", 2.5, 9.0], ["breakaway", 1.5, 5.0], ["log_wet", 1.0, 5.0], ["wheat", 0.5, 1.3]]:
 		var kind := _flora.art.kind_of(want[0])
 		var tall := _flora.art.tall[kind] if kind >= 0 else -1.0
 		_check(tall >= want[1] and tall <= want[2], "%s stands %.1f m, as the real thing does (%.1f to %.1f m)" % [String(want[0]).replace("_", " "), tall, want[1], want[2]])
@@ -111,6 +112,9 @@ func _kinds_keep_to_their_country() -> void:
 	var ash := _flora.art.kind_of("mountain_ash")
 	_check(_flora.grows(boab, 126.0, -17.0) and not _flora.grows(boab, 146.0, -20.0) and not _flora.grows(boab, 126.0, -30.0), "boabs grow in the Kimberley and nowhere else")
 	_check(_flora.grows(karri, 116.0, -34.6) and not _flora.grows(karri, 146.0, -38.0), "karri grows in the south-west only")
+	var marbles := _flora.art.kind_of("granite_red_stack")
+	_check(_flora.grows(marbles, 134.26, -20.57) and not _flora.grows(marbles, 133.9, -23.7) and not _flora.grows(marbles, 117.5, -31.5),
+			"stacked red marbles stand round the Devils Marbles, and not at Alice Springs or in the wheatbelt")
 	_check(_flora.grows(ash, 146.0, -37.6) and not _flora.grows(ash, 152.0, -29.0), "mountain ash grows in Victoria and Tasmania, not northern New South Wales")
 
 
@@ -176,6 +180,37 @@ func _a_cell_of_land() -> void:
 						nearest_tree = minf(nearest_tree, out)
 	_check(nearest_any >= 1.6 and nearest_any < 2.6, "the track itself is clear, and grass comes to within %.1f m of its middle" % nearest_any)
 	_check(nearest_tree >= 5.0, "no tree stands nearer than 5 m (%.1f m)" % nearest_tree)
+
+
+# Two of the same picture side by side are seen at once: logs, stumps, rocks and trees keep away from their own picture.
+func _look_alikes_keep_apart() -> void:
+	var art := _flora.art
+	for country: Array in [["Tasmania's wet forest", [[145.6, -42.2], [146.4, -42.9]], 40.0, "log_wet"], ["Kakadu", [[132.6, -12.6], [133.2, -12.9]], 20.0, "termite_cathedral"], ["the Pilbara", [[118.5, -22.3], [119.5, -22.3]], 40.0, "termite_spinifex"]]:
+		var ground := _ground(country[1])
+		var field := _field(ground.beside())
+		var x := ground.x_at(country[2])
+		var kind := art.kind_of(country[3])
+		var twins := 0
+		var nearest := INF
+		var there: Array[Vector3] = []
+		for band in range(1, 13):   # out to 28 m, where there are pictures enough to go round; the bands near the route are a metre or two deep: two stumps a stride apart are in different ones
+			var wide := field.widths[band]
+			var first := floori(x / wide)
+			for index in range(first, first + int(640.0 / wide)):
+				var rows := field.cell(band, index)
+				for plant in rows.size() / ScatterField.ROW:
+					var picture := int(rows[plant * ScatterField.ROW + 4]) - art.first[kind]
+					if picture >= 0 and picture < art.count[kind]:
+						there.append(Vector3(index * wide - x + rows[plant * ScatterField.ROW + 3], rows[plant * ScatterField.ROW + 7], picture))
+		var stood := there.size()
+		for a in stood:
+			for b in a:
+				if there[a].z == there[b].z:
+					var apart := Vector2(there[a].x - there[b].x, there[a].y - there[b].y).length()
+					nearest = minf(nearest, apart / (12.07 + minf(there[a].y, there[b].y)))
+					if apart < 0.6 * (12.07 + minf(there[a].y, there[b].y)):
+						twins += 1
+		_check(stood > 5 and twins == 0, "in %s no %s stands near another of the same picture (%d of them along 640 m, out to 28 m; the nearest pair is %.1f m apart for each metre from the eye)" % [country[0], country[3].replace("_", " "), stood, nearest])
 
 
 func _far_land_and_sea() -> void:

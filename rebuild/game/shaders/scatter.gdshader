@@ -2,7 +2,8 @@
 // strip of the backdrop and the next strip nearer the eye. Every one is a picture standing upright on the
 // ground at its own place, drawn at its real size as the backdrop's eye sees it: a tree twice as far away
 // is half as tall on the screen. Where the ground is, is worked out exactly as backdrop.gdshader draws it,
-// so nothing floats or sinks.
+// and not only under its middle: a thing is set on the lowest ground under the whole of its foot, and a
+// rock, log or mound is leant to the slope between the two ends of it, so no end hangs in the air.
 //
 // One of these is one instance of a MultiMesh of unit squares. What it is and where, is in its transform:
 //   origin          metres along the route from the batch's own start, and metres out from the route
@@ -10,10 +11,11 @@
 // and its custom data: a tint (r, g, b) and where it is in its sway (a).
 // The batch's node is moved along x each frame to where the batch starts, in metres from the eye.
 //
-// `pictures` has three pixels for each picture, one under another:
+// `pictures` has four pixels for each picture, one under another:
 //   pixels to a metre, the column of the plant's middle, the row of the ground it stands on, its layer in the sheet
 //   its left, top, right and bottom edges within its cell
 //   which sheet, the cell's width and height, how much it sways in the wind (share of its height)
+//   the columns between which it meets the ground, and 1 if it lies on the ground and takes its slope
 shader_type canvas_item;
 render_mode unshaded, skip_vertex_transform;
 
@@ -22,6 +24,8 @@ render_mode unshaded, skip_vertex_transform;
 const float SMALLEST = 1.5;   // pixels tall on the screen at which a plant has faded out; at twice this it is whole
 const float SWAY_PER_S = 1.3; // how fast things sway (radians a second, about)
 const float SWAY_FROM = 20.0; // pixels tall at which a plant begins to sway; at three times this it sways in full
+const float STEEPEST = 0.5;   // the most a thing lying on a slope is leant to it (rise for run); on steeper ground it is sunk in at the high end
+const float FOOT_PX = 3.0;    // a foot narrower than this on the screen is on one piece of ground
 const float FIRMEST = 1.6;    // the most a small picture's thin edges are firmed up: more makes hard-edged blocks of them
 
 uniform sampler2DArray sheet_t : filter_linear_mipmap, repeat_disable;
@@ -82,6 +86,21 @@ void vertex() {
 	from_foot.x += sin(TIME * SWAY_PER_S * (0.8 + 0.4 * fract(INSTANCE_CUSTOM.a * 7.0)) + INSTANCE_CUSTOM.a * 6.283) * kind.w * tall * up * up * wind * moves;
 
 	float ground = ground_at(from_eye, away);
+	vec4 foot = texelFetch(pictures, ivec2(picture, 3), 0);
+	float foot_left = (foot.x - stands.y) / stands.x * size;    // metres from its middle: under 0
+	float foot_right = (foot.y - stands.y) / stands.x * size;
+	if ((foot_right - foot_left) * pixels > FOOT_PX) {
+		float ground_left = ground_at(from_eye + foot_left, away);
+		float ground_right = ground_at(from_eye + foot_right, away);
+		if (foot.z > 0.5) {
+			// it leans as the ground does from one end of its foot to the other, and is let down until
+			// neither end nor its middle is off the ground
+			float slope = clamp((ground_right - ground_left) / (foot_right - foot_left), -STEEPEST, STEEPEST);
+			ground = min(ground, min(ground_left - slope * foot_left, ground_right - slope * foot_right)) + slope * (in_cell.x - stands.y) / stands.x * size;
+		} else {
+			ground = min(ground, min(ground_left, ground_right));
+		}
+	}
 	VERTEX = vec2(screen.x * 0.5 + (from_eye + from_foot.x) * pixels, screen.y * 0.5 + (eye.x - ground - from_foot.y) * pixels);
 
 	where = vec3(in_cell / kind.yz, stands.w);

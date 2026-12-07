@@ -6,11 +6,12 @@ extends RefCounted
 
 const LIST := "res://data/flora/sprites.json"
 const SHEETS: Array[String] = ["T", "W", "M", "S"]   # the order the shader knows them in
-const ROWS := 3   # pixels of numbers for each picture: see shaders/scatter.gdshader
+const ROWS := 4   # pixels of numbers for each picture: see shaders/scatter.gdshader
 
 var kinds := PackedStringArray()   # every kind of thing there are pictures of; a kind's number is its place here
 var first := PackedInt32Array()    # a kind's first picture,
 var count := PackedInt32Array()    # and how many it has
+var forms := PackedInt32Array()    # and how many forms they take turns at: pictures this many apart are of one form (two stumps, say)
 var tall := PackedFloat32Array()   # how high a kind stands (m), as painted, averaged over its pictures
 var wide := PackedFloat32Array()   # and how wide
 var sheets: Array[TextureLayered] = []
@@ -52,21 +53,24 @@ func _read() -> bool:
 		kinds.append(name)
 		first.append(total)
 		count.append(pictures.size())
+		forms.append(int(plants[name].get("forms", 0)))
 		var height := 0.0
 		var width := 0.0
 		for picture: Dictionary in pictures:
 			var sheet: Dictionary = list["sheets"][picture["sheet"]]
 			var per_m: float = picture["per_m"]
+			var foot: Array = picture.get("foot", [picture["left"], picture["right"]])
 			height += (picture["ground"] - picture["top"]) / per_m
 			width += (picture["right"] - picture["left"]) / per_m
 			rows.append_array(PackedFloat32Array([
 				per_m, picture["x"], picture["ground"], picture["layer"],
 				picture["left"], picture["top"], picture["right"], picture["bottom"],
-				SHEETS.find(picture["sheet"]), sheet["cell"][0], sheet["cell"][1], plants[name]["sway"]]))
+				SHEETS.find(picture["sheet"]), sheet["cell"][0], sheet["cell"][1], plants[name]["sway"],
+				foot[0], foot[1], plants[name].get("lies", 0), 0.0]))
 			total += 1
 		tall.append(height / pictures.size())
 		wide.append(width / pictures.size())
-	# the shader wants a column for each picture, its three pixels one under another
+	# the shader wants a column for each picture, its pixels one under another
 	var laid := PackedFloat32Array()
 	laid.resize(total * ROWS * 4)
 	for picture in total:
