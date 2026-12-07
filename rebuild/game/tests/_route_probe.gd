@@ -10,9 +10,9 @@ func _init() -> void:
 		args[pair[0]] = pair[1] if pair.size() > 1 else "1"
 	var t := Time.get_ticks_msec()
 	var soils := SoilTable.load_file("res://data/soils.json")
-	var map := MapData.load_file("res://data/maps/australia.json")
+	var map := MapData.load_pack(args.get("pack", "australia"))
 	print("map read in %d ms" % (Time.get_ticks_msec() - t))
-	var rules := RouteRules.load_file("res://data/route_ground.json", soils)
+	var rules := RouteRules.load_file("res://data/route_ground.json", soils, map.beside("ground.json"))
 	rules.height_scale = float(args.get("heights", str(rules.height_scale)))
 	rules.game_m_per_real_km = float(args.get("km", str(rules.game_m_per_real_km)))
 	var numbers: PackedStringArray = args.get("route", "133.88,-23.70,131.04,-25.34").split(",")

@@ -3,7 +3,6 @@ extends SceneTree
 ## what stands in a piece of land beside a route.
 ## godot --headless --path rebuild/game -s tests/flora_check.gd      (exit code 0 = all passed)
 
-const MAP := "res://data/maps/australia.json"
 
 var _failed := 0
 var _map: MapData
@@ -14,9 +13,9 @@ var _rules: RouteRules
 func _init() -> void:
 	var soils := SoilTable.load_file("res://data/soils.json")
 	soils.load_tuning("res://data/soil_tuning.json")
-	_map = MapData.load_file(MAP)
+	_map = MapData.load_pack("australia")
 	_rules = RouteRules.load_file("res://data/route_ground.json", soils)
-	_flora = Flora.shared(_map, MAP)
+	_flora = Flora.shared(_map)
 	_check(_flora != null, "the plant lists, pictures and country maps load and agree with each other")
 	if _flora != null:
 		_the_pictures_are_whole()
@@ -36,7 +35,7 @@ func _init() -> void:
 # No picture touches the frame of its cell on the sheet, so nothing is ever cut off or bleeds into its neighbour.
 func _the_pictures_are_whole() -> void:
 	var art := _flora.art
-	var list: Dictionary = JsonFile.read(FloraArt.LIST)
+	var list: Dictionary = JsonFile.read(_map.beside(FloraArt.LIST))
 	var pictures := 0
 	var touching := 0
 	for letter: String in list["sheets"]:
@@ -130,7 +129,7 @@ func _kinds_keep_to_their_country() -> void:
 
 # Jim's long flat ledges stand a twentieth as often as the stands' numbers say, and nothing else changes.
 func _scarce_kinds_are_scarce() -> void:
-	var written: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Flora.COUNTRY))
+	var written: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_map.beside(Flora.COUNTRY)))
 	var scarce: Dictionary = written["scarce"]
 	var found := 0
 	var wrong := ""
@@ -163,7 +162,8 @@ func _every_country_has_its_floor() -> void:
 		kinds[_flora.floor_kind[stand]] = true
 		if _flora.floor_kind[stand] <= 0 or _flora.floor_much[stand] <= 0.0 or _flora.floor_colour[stand].get_luminance() <= 0.0:
 			bare.append(_flora.stand_names[stand])
-	_check(bare.is_empty() and kinds.size() == Flora.FLOORS.size() - 1, "all %d stands have a floor with a strength and a colour, and every kind of floor is used somewhere%s" % [
+	var not_here := 2   # snow and moss are other continents' floors
+	_check(bare.is_empty() and kinds.size() == Flora.FLOORS.size() - 1 - not_here, "all %d stands have a floor with a strength and a colour, and every kind of floor but snow and moss is used somewhere%s" % [
 			_flora.stand_names.size(), "" if bare.is_empty() else " (none: %s)" % ", ".join(bare)])
 	var shader := FileAccess.get_file_as_string("res://shaders/backdrop.gdshader")
 	var out_of_step := PackedStringArray()

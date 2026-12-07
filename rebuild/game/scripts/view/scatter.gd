@@ -5,7 +5,6 @@ extends RefCounted
 ## worked out (on other threads, so the drive never waits for them) and lets go of those left behind.
 
 const SHADER := preload("res://shaders/scatter.gdshader")
-const MAP := "res://data/maps/australia.json"
 const EVERYDAY_VIEW := 10.0   # metres of the drive the screen shows top to bottom at an everyday zoom
 const SPARE := 0.3            # cells are made this share of the view beyond each side of the screen,
 const SPARE_M := 30.0         # and this many metres more, so the widest tree is whole before it shows
@@ -26,7 +25,7 @@ var _begun := false
 ## False if the plants could not be read: then nothing is drawn.
 ## `readings` and `shapes` are the backdrop's own pictures of how the land lies, so the plants stand on it.
 func setup(land: LandBeside, strips: PackedFloat64Array, screen: Vector2, eye_per_view: float, light: LandLight, readings: Texture2D, shapes: Texture2D) -> bool:
-	var flora := Flora.shared(land.map(), MAP)
+	var flora := Flora.shared(land.map())
 	if flora == null:
 		return false
 	field = ScatterField.new(land, flora, strips, screen.y * eye_per_view, EVERYDAY_VIEW * eye_per_view)

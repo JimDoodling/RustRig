@@ -10,7 +10,7 @@ func _init() -> void:
 	soils.load_tuning("res://data/soil_tuning.json")
 	var rig := RigModel.load_file("res://data/rigs/long_travel_buggy.json", PartsCatalog.load_file("res://data/parts.json"))
 	var track := Track.load_file("res://data/tracks/proving_ground.json", soils)
-	_check(soils.ids.size() == 5, "five soils load")
+	_check(soils.ids.size() == 8 and soils.is_rock(soils.index_of("ice")) and not soils.is_rock(soils.index_of("snow")), "eight soils load: Australia's five, and loam, snow and ice")
 	_check(rig.stations.size() == 2 and rig.tubes.size() > 10, "the buggy loads")
 
 	var sim := RigSim.new()

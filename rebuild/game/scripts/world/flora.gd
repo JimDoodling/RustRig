@@ -1,21 +1,24 @@
 class_name Flora
 extends RefCounted
-## What grows where in Australia. Given a place, it tells from the maps what kind of ground it is (a
-## creek line, a salt pan, range country, a paddock ...) in which ecoregion, and so which stand of plants
-## is found there and how thickly each of its layers stands. The stands and the rules are data:
-## data/flora/country.json. Nothing here is changed once it is loaded, so many threads may ask at once.
+## What grows where on a continent. Given a place, it tells from the maps what kind of ground it is (a
+## creek line, a salt pan, range country, a paddock, an ice field ...) in which ecoregion, and so which
+## stand of plants is found there and how thickly each of its layers stands. The stands and the rules are
+## data: country.json in the map's own folder, with the list of its plant pictures, sprites.json. A map
+## that has not got both yet has no plants. Nothing here is changed once it is loaded, so many threads
+## may ask at once.
 
-const COUNTRY := "res://data/flora/country.json"
+const COUNTRY := "country.json"   # in the map's folder
 const LAYERS: Array[String] = ["tree", "shrub", "ground", "thing"]
-const GROUNDS: Array[String] = ["plain", "sand", "rock", "creek", "swamp", "salt", "coast", "mangrove", "farm"]
-enum { PLAIN, SAND, ROCK, CREEK, SWAMP, SALT, COAST, MANGROVE, FARM }
+const GROUNDS: Array[String] = ["plain", "sand", "rock", "creek", "swamp", "salt", "coast", "mangrove", "farm", "ice"]
+enum { PLAIN, SAND, ROCK, CREEK, SWAMP, SALT, COAST, MANGROVE, FARM, ICE }
+const MEASURED := 9           # shares of the ground the map measures: FloraMap.MEASURED
 const HIGH_APPLIES: Array[int] = [PLAIN, SAND, ROCK, CREEK, SWAMP]   # the kinds of ground that height changes
 const LOOK_ROOM := 4 + FloraMap.READINGS   # numbers `look` needs room for
 const NOISE := 256            # the wave table is this many readings each way,
 const LUMP := 4               # and a lump in it is this many readings across
 const WANDER_KM := 4.0        # how far apart the swings of a wandering border are
 const KM_PER_DEGREE := 111.195
-const FLOORS: Array[String] = ["", "sand", "clay", "salt", "litter", "grit", "grass", "crop", "mud", "rock"]   # as backdrop.gdshader numbers them
+const FLOORS: Array[String] = ["", "sand", "clay", "salt", "litter", "grit", "grass", "crop", "mud", "rock", "snow", "moss"]   # as backdrop.gdshader numbers them
 const HA := 10000.0           # square metres
 
 var art: FloraArt
@@ -44,7 +47,7 @@ var waves := PackedFloat32Array()             # NOISE x NOISE readings of smooth
 
 var _map: MapData
 var _country: FloraMap
-var _follows := PackedFloat32Array()          # layer * 6 + what the map measures: how much the layer follows it
+var _follows := PackedFloat32Array()          # layer * MEASURED + what the map measures: how much the layer follows it
 var _layer_least := PackedFloat32Array()
 var _limits := PackedFloat32Array()           # kind * 5: lat over, lat under, lon over, lon under, or lat under
 var _region_of := PackedInt32Array()          # the map's region value -> a place in the lists below, -1 none
@@ -54,21 +57,30 @@ var _open_stand := PackedInt32Array()         # which is this (-1 none)
 var _dense_over := PackedFloat32Array()       # region -> the tree share at and over which the plain is its dense stand,
 var _dense_stand := PackedInt32Array()        # which is this (-1 none)
 var _high: Array[PackedFloat32Array] = []     # region -> threes: real metres, the stand at and above it, the least tree share it needs
-var _split := PackedFloat32Array()            # region -> the latitude it is cut at (NAN if whole),
-var _split_to := PackedInt32Array()           # region * 2 -> the part north of it, the part south
+var _split := PackedFloat32Array()            # region -> the latitude or longitude it is cut at (NAN if whole),
+var _split_by_lon := PackedByteArray()        # 1 if that is a longitude,
+var _split_to := PackedInt32Array()           # region * 2 -> the part north (or west) of it, the part south (or east)
+var _list := ""                               # the file all this was read from
 var _tell := {}
+var _ice_snow := 0.5                          # the share of the ground under lasting snow at which it is ice country
 var _coast_reach := 12.0                      # km inland the map's nearness to the sea runs out
 var _wander := Vector2.ZERO                   # degrees a border can wander by, east and north
 var _paddock := Vector2.ZERO                  # degrees across a paddock
 
 static var _only: Flora
+static var _only_of: MapData   # the map `_only` was read for, or was found to have no plants
 
 
-## The country's plants for a map, read once and kept. Null if anything could not be read.
-static func shared(map: MapData, info_path: String) -> Flora:
-	if _only == null or _only._map != map:
-		var flora := Flora.new()
-		_only = flora if flora._read(map, info_path) else null
+## The plants of a map's country, read once and kept. Null if the map has no plant lists yet, or if
+## anything could not be read.
+static func shared(map: MapData) -> Flora:
+	if _only_of != map:
+		_only_of = map
+		_only = null
+		if FileAccess.file_exists(map.beside(COUNTRY)) and FileAccess.file_exists(map.beside(FloraArt.LIST)):
+			var flora := Flora.new()
+			if flora._read(map):
+				_only = flora
 	return _only
 
 
@@ -88,7 +100,10 @@ func look(lon: float, lat: float, into: PackedFloat32Array) -> int:
 	if region < 0:
 		return -1
 	if not is_nan(_split[region]):
-		region = _split_to[region * 2 + (0 if lat + north >= _split[region] else 1)]
+		if _split_by_lon[region] == 1:
+			region = _split_to[region * 2 + (0 if lon + east < _split[region] else 1)]
+		else:
+			region = _split_to[region * 2 + (0 if lat + north >= _split[region] else 1)]
 	var shares := PackedFloat32Array()
 	shares.resize(FloraMap.READINGS)
 	_country.read(lon, lat, shares)
@@ -112,8 +127,8 @@ func look(lon: float, lat: float, into: PackedFloat32Array) -> int:
 		return -1
 	for layer in LAYERS.size():
 		var whole := 0.0
-		for part in 6:
-			whole += _follows[layer * 6 + part] * shares[part]
+		for part in MEASURED:
+			whole += _follows[layer * MEASURED + part] * shares[part]
 		var at := stand * 4 + layer
 		into[layer] = per_m2[at] * maxf(least[at], minf(whole, 1.0))
 	return stand
@@ -152,9 +167,11 @@ func stand_of(name: String) -> int:
 # Which kind of ground a place is, among those the region names.
 func _ground_at(lon: float, lat: float, shares: PackedFloat32Array, grounds: PackedInt32Array) -> int:
 	var sea_km := (1.0 - shares[FloraMap.COAST]) * _coast_reach
+	var surface := _map.surface_names[_map.surface_at(lon, lat)]
+	if grounds[ICE] != grounds[PLAIN] and (surface == "ice" or shares[FloraMap.SNOW] >= _ice_snow):
+		return ICE
 	if grounds[MANGROVE] != grounds[PLAIN] and shares[FloraMap.SWAMP] >= _tell["mangrove"] and sea_km <= _tell["mangrove_sea_km"]:
 		return MANGROVE
-	var surface := _map.surface_names[_map.surface_at(lon, lat)]
 	if grounds[SALT] != grounds[PLAIN] and surface == "mud" and shares[FloraMap.BARE] >= _tell["salt"]:
 		return SALT
 	if grounds[SWAMP] != grounds[PLAIN] and shares[FloraMap.SWAMP] >= _tell["swamp"]:
@@ -183,18 +200,20 @@ static func _chance(a: int, b: int) -> float:
 	return float((s ^ (s >> 16)) & 0xFFFFFF) / 16777216.0
 
 
-func _read(map: MapData, info_path: String) -> bool:
+func _read(map: MapData) -> bool:
 	_map = map
-	art = FloraArt.shared()
-	_country = FloraMap.load_file(info_path)
-	var data: Variant = JsonFile.read(COUNTRY)
+	_list = map.beside(COUNTRY)
+	art = FloraArt.shared(map.beside(FloraArt.LIST))
+	_country = FloraMap.load_file(map.info_path())
+	var data: Variant = JsonFile.read(_list)
 	if art == null or data == null or not _country.is_ready():
 		return false
 	if int(data.get("format", 0)) != 1:
-		push_error("%s: this build reads plant list format 1" % COUNTRY)
+		push_error("%s: this build reads plant list format 1" % _list)
 		return false
 	_tell = data["telling"]
-	var info: Dictionary = JsonFile.read(info_path)
+	_ice_snow = _tell.get("ice", 0.5)
+	var info: Dictionary = JsonFile.read(map.info_path())
 	_coast_reach = info["country"]["coast_km"]
 	var patchiness: Dictionary = data["patchiness"]
 	patch_across = patchiness["across_m"]
@@ -210,14 +229,18 @@ func _read(map: MapData, info_path: String) -> bool:
 
 
 func _read_layers(layers: Dictionary) -> bool:
-	var measured: Array[String] = ["tree", "shrub", "grass", "crop", "swamp", "bare"]
-	_follows.resize(LAYERS.size() * 6)
+	_follows.resize(LAYERS.size() * MEASURED)
+	var sound := true
 	for layer in LAYERS.size():
 		var rule: Dictionary = layers[LAYERS[layer]]
 		_layer_least.append(rule["least"])
-		for part in 6:
-			_follows[layer * 6 + part] = rule["follows"].get(measured[part], 0.0)
-	return true
+		for part in MEASURED:
+			_follows[layer * MEASURED + part] = rule["follows"].get(FloraMap.MEASURED[part], 0.0)
+		for followed: String in rule["follows"]:
+			if followed not in FloraMap.MEASURED:
+				push_error("%s: the %s layer follows %s, which the map does not measure" % [_list, LAYERS[layer], followed])
+				sound = false
+	return sound
 
 
 func _read_limits(limits: Dictionary) -> bool:
@@ -234,7 +257,7 @@ func _read_limits(limits: Dictionary) -> bool:
 	for name: String in limits:
 		var kind := art.kind_of(name)
 		if kind < 0:
-			push_error("%s: limits name %s, which has no pictures" % [COUNTRY, name])
+			push_error("%s: limits name %s, which has no pictures" % [_list, name])
 			sound = false
 			continue
 		var limit: Dictionary = limits[name]
@@ -258,7 +281,7 @@ func _read_stands(stands: Dictionary, scarce: Dictionary) -> bool:
 		stone_colour.append(Color(String(stones[1])))
 		var lies: Array = stands[name].get("floor", ["", 0.0, "000000"])
 		if FLOORS.find(String(lies[0])) < 0:
-			push_error("%s: stand %s has a floor of %s, which is not a kind of floor" % [COUNTRY, name, lies[0]])
+			push_error("%s: stand %s has a floor of %s, which is not a kind of floor" % [_list, name, lies[0]])
 			sound = false
 		floor_kind.append(maxi(FLOORS.find(String(lies[0])), 0))
 		floor_much.append(clampf(lies[1], 0.0, 1.0))
@@ -280,7 +303,7 @@ func _read_stands(stands: Dictionary, scarce: Dictionary) -> bool:
 			for kind_name: String in shares:
 				var kind := art.kind_of(kind_name)
 				if kind < 0:
-					push_error("%s: stand %s has %s, which has no pictures" % [COUNTRY, name, kind_name])
+					push_error("%s: stand %s has %s, which has no pictures" % [_list, name, kind_name])
 					sound = false
 					continue
 				sum += shares[kind_name] / total
@@ -308,6 +331,7 @@ func _read_regions(regions: Dictionary) -> bool:
 		grounds.resize(GROUNDS.size())
 		var high := PackedFloat32Array()
 		_split.append(NAN)
+		_split_by_lon.append(0)
 		_split_to.append_array(PackedInt32Array([-1, -1]))
 		_open_under.append(0.0)
 		_open_stand.append(-1)
@@ -315,11 +339,15 @@ func _read_regions(regions: Dictionary) -> bool:
 		_dense_stand.append(-1)
 		if region.has("split"):
 			var cut: Dictionary = region["split"]
-			_split[_split.size() - 1] = cut["lat"]
-			_split_to[_split_to.size() - 2] = names.find(cut["north"])
-			_split_to[_split_to.size() - 1] = names.find(cut["south"])
-			if names.find(cut["north"]) < 0 or names.find(cut["south"]) < 0:
-				push_error("%s: %s is split into parts that are not listed" % [COUNTRY, name])
+			var by_lon := cut.has("lon")
+			var first: String = cut.get("west", "") if by_lon else cut.get("north", "")
+			var second: String = cut.get("east", "") if by_lon else cut.get("south", "")
+			_split[_split.size() - 1] = cut["lon"] if by_lon else cut["lat"]
+			_split_by_lon[_split_by_lon.size() - 1] = 1 if by_lon else 0
+			_split_to[_split_to.size() - 2] = names.find(first)
+			_split_to[_split_to.size() - 1] = names.find(second)
+			if names.find(first) < 0 or names.find(second) < 0:
+				push_error("%s: %s is split into parts that are not listed" % [_list, name])
 				sound = false
 		else:
 			var plain := _stand_named(region.get("plain", ""), name)
@@ -345,7 +373,7 @@ func _read_regions(regions: Dictionary) -> bool:
 	for value in _country.regions.size():
 		_region_of[value] = names.find(_country.regions[value])
 		if value > 0 and _region_of[value] < 0:
-			push_error("%s: nothing is listed for the ecoregion %s" % [COUNTRY, _country.regions[value]])
+			push_error("%s: nothing is listed for the ecoregion %s" % [_list, _country.regions[value]])
 			sound = false
 	return sound
 
@@ -353,7 +381,7 @@ func _read_regions(regions: Dictionary) -> bool:
 func _stand_named(name: String, region: String) -> int:
 	var stand := stand_names.find(name)
 	if stand < 0:
-		push_error("%s: %s names the stand \"%s\", which is not listed" % [COUNTRY, region, name])
+		push_error("%s: %s names the stand \"%s\", which is not listed" % [_list, region, name])
 	return stand
 
 

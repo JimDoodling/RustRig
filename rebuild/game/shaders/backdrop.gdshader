@@ -53,6 +53,8 @@ const int GRASS = 6;     // short tufts
 const int CROP = 7;      // stubble in drilled rows
 const int MUD = 8;       // wet, with standing water and peg roots
 const int ROCK = 9;      // bare sheets, jointed
+const int SNOW = 10;     // wind-packed snow in long ridges
+const int MOSS = 11;     // a mat of moss and lichen
 const float FLOOR_PATCH = 3.0;     // metres across the ragged edge where one floor gives way to another
 const int FLOOR_ROWS = 22;         // rows of small things nearer the eye looked through for one standing before a piece of ground
 const float FLOOR_ROW = 0.75;      // their rows are this many of their own widths apart
@@ -369,6 +371,31 @@ vec3 floored(int kind, float much, vec3 tint, vec2 ground, float aside, float al
 			look *= 1.0 - 0.12 * much * shows * smoothstep(0.3, 0.0, plate.y);
 		}
 		look *= dotted(ground, aside, 0.07 * much, mix(vec3(1.0), tint, 0.5), along, squash, 0.07, 0.6, 0, 79.0);
+	} else if (kind == SNOW) {
+		// wind-packed snow: long ridges cut by the wind, their undercut lee edges in the tint's shade, and
+		// small ripples between them
+		vec2 crest = vec2(0.97, 0.24);
+		float wave = 0.9;
+		for (int n = 0; n < 2; n++) {
+			float shows = 1.0 - smoothstep(0.25, 0.5, (abs(crest.x) * along + abs(crest.y) * deep) / wave);
+			if (shows > 0.0) {
+				float bend = lumps(ground * vec2(1.3, 1.0) / wave / 4.0 + float(n) * 19.3, GRAIN_REPEAT * 1.3 / wave / 4.0);
+				float v = fract(dot(ground, crest) / wave + 2.6 * bend);
+				float shade = smoothstep(0.78, 1.0, v);
+				look *= mix(vec3(1.0), tint, (n == 0 ? 0.6 : 0.3) * much * shows * shade);
+				look *= 1.0 + 0.05 * much * shows * (1.0 - shade) * (v - 0.4);
+			}
+			wave = 0.22;
+			crest = vec2(0.99, 0.12);
+		}
+	} else if (kind == MOSS) {
+		// a mat of moss and lichen: cushions of the tint in ragged sheets, pale crusts of lichen between them
+		vec3 mat = mix(vec3(1.0), tint, 0.75);
+		float cushions = smoothstep(0.3, 0.6, 0.55 * lumps(ground * vec2(1.0, 0.5) / 1.6 + 23.9, GRAIN_REPEAT / 1.6) + 0.45 * lumps(ground / 0.35 + 5.3, GRAIN_REPEAT / 0.35));
+		look *= mix(vec3(1.0), mat * 0.9, 0.8 * much * cushions);
+		float lichen = smoothstep(0.62, 0.75, lumps(ground / 0.6 + 77.1, GRAIN_REPEAT / 0.6)) * (1.0 - cushions);
+		look *= mix(vec3(1.0), vec3(1.25, 1.24, 1.12), 0.6 * much * lichen);
+		look *= dotted(ground, aside, 0.3 * much, mat * 0.85, along, squash, 0.14, 0.5, 0, 83.0);
 	}
 	return look;
 }

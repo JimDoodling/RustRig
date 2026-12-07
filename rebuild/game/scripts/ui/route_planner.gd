@@ -7,6 +7,7 @@ extends Control
 signal drive_requested
 signal proving_ground_requested
 signal garage_requested
+signal pack_requested(pack: String)   # another continent was chosen
 
 const INK := PanelKit.INK
 const DIM := PanelKit.DIM
@@ -21,6 +22,7 @@ var survey: RouteSurvey
 
 var _map: MapData
 var _rules: RouteRules
+var _soils: SoilTable
 var _trip: Trip
 var _by_value: Array[Dictionary] = []  # the rule for each surface value of the map
 var _colours: Array[Color] = []        # and its colour on the profile
@@ -36,23 +38,42 @@ var _distance_value := Label.new()
 var _heights := HSlider.new()
 var _heights_value := Label.new()
 var _find_rig: Button
+var _packs := PackedStringArray()
+var _continent := OptionButton.new()
+var _credits := Label.new()
 
 
 ## scale_path: where the two scale sliders are kept between runs.
-func setup(map: MapData, rules: RouteRules, soils: SoilTable, trip: Trip, scale_path: String) -> void:
+## packs: the continents there are to choose from (their folder names), if more than the one.
+func setup(map: MapData, rules: RouteRules, soils: SoilTable, trip: Trip, scale_path: String, packs: PackedStringArray = PackedStringArray()) -> void:
+	_soils = soils
+	_scale_path = scale_path
+	_packs = packs
 	_map = map
 	_rules = rules
-	_trip = trip
-	_scale_path = scale_path
-	_by_value = rules.for_map(map)
-	for rule in _by_value:
-		_colours.append(WATER if rule["ford"] else Color(String(soils.looks[rule["top_soil"]]["light"])))
-	survey = RouteSurvey.new(trip.route, map)
 	_build()
-	_view.setup(map)
 	_view.place_clicked.connect(_add)
 	_view.back_requested.connect(_take_back)
 	_view.pointed_at.connect(_point)
+	change_map(map, rules, trip)
+
+
+## Turn to another map, with its own rules for the ground and its own trip.
+func change_map(map: MapData, rules: RouteRules, trip: Trip) -> void:
+	_map = map
+	_rules = rules
+	_trip = trip
+	_by_value = rules.for_map(map)
+	_colours.clear()
+	for rule in _by_value:
+		_colours.append(WATER if rule["ford"] else Color(String(_soils.looks[rule["top_soil"]]["light"])))
+	survey = RouteSurvey.new(trip.route, map)
+	_view.setup(map)
+	_credits.text = "Map data: " + "  ".join(map.credits) + "  " + map.names().credit
+	_distance.set_value_no_signal(rules.game_m_per_real_km)
+	_heights.set_value_no_signal(rules.height_scale)
+	if _packs.find(map.pack) >= 0:
+		_continent.select(_packs.find(map.pack))
 	if trip.route.waypoints() > 0:
 		var rig := trip.route.place_at(trip.at_km)
 		_view.look_at_place(rig[0], rig[1], 2.5)
@@ -162,7 +183,20 @@ func _build() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	side.add_child(column)
-	column.add_child(PanelKit.text(Label.new(), "Where to?", 24, INK))
+	var heading := PanelKit.row()
+	column.add_child(heading)
+	var where := PanelKit.text(Label.new(), "Where to?", 24, INK)
+	where.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.add_child(where)
+	if _packs.size() > 1:
+		for pack in _packs:
+			var info: Variant = JsonFile.read(MapData.path_of(pack))
+			_continent.add_item(info.get("name", pack.capitalize()) if info is Dictionary else pack.capitalize())
+		_continent.focus_mode = Control.FOCUS_NONE
+		_continent.add_theme_font_size_override("font_size", 16)
+		_continent.tooltip_text = "Which continent the map shows. Each keeps its own trip."
+		_continent.item_selected.connect(func(chosen: int) -> void: pack_requested.emit(_packs[chosen]))
+		heading.add_child(_continent)
 	column.add_child(PanelKit.text(Label.new(), "Click the map to lay the route. Right-click takes the last point back.\nDrag to move the map, roll the wheel to zoom.\nOn the drive you look out to the side with the ticks.", 14, DIM))
 	column.add_child(PanelKit.text(_numbers, "", 17, INK))
 	column.add_child(PanelKit.text(_notice, "", 16, AMBER))
@@ -196,7 +230,7 @@ func _build() -> void:
 	for group in MapNames.GROUPS.size():
 		switches.add_child(_switch(MapNames.GROUPS[group], layers.groups[group], layers.show_group.bind(group)))
 	switches.add_child(_switch("Latitude and longitude", layers.grid, layers.show_grid))
-	column.add_child(PanelKit.text(Label.new(), "Map data: " + "  ".join(_map.credits) + "  " + _map.names().credit, 11, DIM))
+	column.add_child(PanelKit.text(_credits, "", 11, DIM))
 
 	var strip := PanelContainer.new()
 	strip.add_theme_stylebox_override("panel", PANEL)

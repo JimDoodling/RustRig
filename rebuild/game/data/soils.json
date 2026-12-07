@@ -1,5 +1,5 @@
 {
-	"about": "The ground materials. Strength values are measured Bekker and Mohr-Coulomb terrain values from J.Y. Wong, Theory of Ground Vehicles (table of terrain values); the physics uses them as they are. kc is in kN/m^(n+1), kphi in kN/m^(n+2). For digging on foot: dig_s is the seconds it takes to break one 0.2 m cell of untouched ground loose by hand (a game pace, far quicker than life; rock is soft weathered rock under a pick), and loose_repose_deg is the angle dug dirt of this soil lies at in a heap (typical values for loose earth, sand and broken rock). Untouched ground stands at repose_deg.",
+	"about": "The ground materials. Strength values are measured Bekker and Mohr-Coulomb terrain values from J.Y. Wong, Theory of Ground Vehicles (table of terrain values); the physics uses them as they are. Three were added for North America and say in their `source` that they are from memory or typical figures: loam (the brown dirt of country that is not red), snow and ice. kc is in kN/m^(n+1), kphi in kN/m^(n+2). For digging on foot: dig_s is the seconds it takes to break one 0.2 m cell of untouched ground loose by hand (a game pace, far quicker than life; rock is soft weathered rock under a pick), and loose_repose_deg is the angle dug dirt of this soil lies at in a heap (typical values for loose earth, sand and broken rock). Untouched ground stands at repose_deg.",
 	"soils": [
 		{
 			"id": "rock",
@@ -65,6 +65,44 @@
 			"density_kg_m3": 1650,
 			"dig_s": 0.5, "loose_repose_deg": 38,
 			"look": { "light": "a8977a", "dark": "75654f", "pattern": "pebbles", "grain_m": 0.25 }
+		},
+		{
+			"id": "loam",
+			"name": "Dirt",
+			"source": "Sandy loam, 23% moisture (Michigan; Strong and Buchele), as remembered from Wong's table: not checked against the book",
+			"n": 0.4, "kc_kn": 11.42, "kphi_kn": 808.96,
+			"cohesion_kpa": 9.65, "friction_angle_deg": 35,
+			"shear_modulus_mm": 10,
+			"rubber_grip": 0.7,
+			"repose_deg": 60,
+			"tread_fill": 0.05,
+			"density_kg_m3": 1600,
+			"dig_s": 0.6, "loose_repose_deg": 36,
+			"look": { "light": "8c6b4a", "dark": "5a4230", "pattern": "packed", "grain_m": 0.5 }
+		},
+		{
+			"id": "snow",
+			"name": "Snow",
+			"source": "Snow (U.S.; Harrison), as remembered from Wong's table: not checked against the book. Shear modulus, grip on the packed surface, density and the angles it stands at are typical values for settled snow, not measurements",
+			"n": 1.6, "kc_kn": 4.37, "kphi_kn": 196.72,
+			"cohesion_kpa": 1.03, "friction_angle_deg": 19.7,
+			"shear_modulus_mm": 25,
+			"rubber_grip": 0.3,
+			"repose_deg": 50,
+			"tread_fill": 0.3,
+			"density_kg_m3": 350,
+			"dig_s": 0.2, "loose_repose_deg": 38,
+			"look": { "light": "f1f4f8", "dark": "c3cfdc", "pattern": "grains", "grain_m": 0.6 }
+		},
+		{
+			"id": "ice",
+			"name": "Ice",
+			"source": "Glacier ice: hard, and slippery under rubber (grip about 0.1 is the usual figure for a tyre on ice near freezing; not a measurement)",
+			"rigid": true,
+			"rubber_grip": 0.12,
+			"density_kg_m3": 900,
+			"dig_s": 2.0, "loose_repose_deg": 38,
+			"look": { "light": "cfe4ee", "dark": "86aec4", "pattern": "blocks", "grain_m": 1.6 }
 		}
 	]
 }

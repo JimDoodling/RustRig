@@ -70,7 +70,7 @@ func setup(land: LandBeside) -> void:
 	_picture = ImageTexture.create_from_image(_image(outs.size()))
 	_stone_numbers.resize(ROW * outs.size() * 4 * 3)   # the stones' rows, then the floors', then the floors' colours
 	_stone_picture = ImageTexture.create_from_image(_stone_image(outs.size()))
-	var flora := Flora.shared(land.map(), Scatter.MAP)   # null: nothing is known to grow or lie anywhere
+	var flora := Flora.shared(land.map())   # null: nothing is known to grow or lie anywhere
 	_shapes.resize(SHAPES)
 	_shapes_wander = look["shapes_wander"]
 	_sunk_within = look["starts_below_within_m"]

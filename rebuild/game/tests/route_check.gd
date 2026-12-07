@@ -15,7 +15,7 @@ var _rules: RouteRules
 func _init() -> void:
 	_soils = SoilTable.load_file("res://data/soils.json")
 	_soils.load_tuning("res://data/soil_tuning.json")
-	_map = MapData.load_file("res://data/maps/australia.json")
+	_map = MapData.load_pack("australia")
 	_rules = RouteRules.load_file("res://data/route_ground.json", _soils)
 	_check(_map.is_ready(), "the maps load")
 	_the_map_is_australia()

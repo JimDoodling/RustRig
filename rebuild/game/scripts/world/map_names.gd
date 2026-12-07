@@ -25,14 +25,16 @@ var river_box: Array[Rect2] = []
 var credit := ""
 
 
-## The names beside a map's own file (…/australia.json has …/australia_names.json). Empty if there are none.
-static func load_beside(map_path: String, map: MapData) -> MapNames:
+## The names in a map's own folder (its names.json). Empty if there are none.
+static func load_beside(map: MapData) -> MapNames:
 	var found := MapNames.new()
-	var listing: Variant = JsonFile.read(map_path.get_basename() + "_names.json")
+	if not FileAccess.file_exists(map.beside("names.json")):
+		return found
+	var listing: Variant = JsonFile.read(map.beside("names.json"))
 	if listing == null:
 		return found
 	if int(listing.get("format", 0)) != 1:
-		push_error("%s: this build reads names format 1" % map_path)
+		push_error("%s: this build reads names format 1" % map.beside("names.json"))
 		return found
 	found.credit = listing["credit"]
 	var kinds: Array = listing["kinds"]

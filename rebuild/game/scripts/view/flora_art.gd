@@ -2,9 +2,10 @@ class_name FloraArt
 extends RefCounted
 ## The pictures of plants, rocks and mounds that are scattered over the land, and how each one stands:
 ## which sheet it is on, how many pixels there are to a metre of the real thing, where its foot is.
-## The sheets and their list (data/flora/sprites.json) are made by rebuild/artmaker.
+## Each continent has its own: the sheets (art/flora/<pack>) and their list (sprites.json in the map's
+## folder) are made by rebuild/artmaker.
 
-const LIST := "res://data/flora/sprites.json"
+const LIST := "sprites.json"   # in the map's folder
 const SHEETS: Array[String] = ["T", "W", "M", "S"]   # the order the shader knows them in
 const ROWS := 4   # pixels of numbers for each picture: see shaders/scatter.gdshader
 
@@ -18,15 +19,17 @@ var sheets: Array[TextureLayered] = []
 var numbers: ImageTexture          # how every picture stands, for the shader
 var total := 0                     # pictures in all
 
+var list_path := ""                # the list this was read from
+
 static var _only: FloraArt
 
 
-## The art, read once and kept. Null if it could not be read.
-static func shared() -> FloraArt:
-	if _only == null:
+## The art a list names, read once and kept until another list is asked for. Null if it could not be read.
+static func shared(path: String) -> FloraArt:
+	if _only == null or _only.list_path != path:
 		var art := FloraArt.new()
-		if art._read():
-			_only = art
+		art.list_path = path
+		_only = art if art._read() else null
 	return _only
 
 
@@ -36,11 +39,11 @@ func kind_of(name: String) -> int:
 
 
 func _read() -> bool:
-	var list: Variant = JsonFile.read(LIST)
+	var list: Variant = JsonFile.read(list_path)
 	if list == null:
 		return false
 	if int(list.get("format", 0)) != 1:
-		push_error("%s: this build reads plant picture format 1" % LIST)
+		push_error("%s: this build reads plant picture format 1" % list_path)
 		return false
 	var plants: Dictionary = list["plants"]
 	var names := plants.keys()
@@ -81,7 +84,7 @@ func _read() -> bool:
 	for letter in SHEETS:
 		var sheet: TextureLayered = load(list["sheets"][letter]["file"])
 		if sheet == null:
-			push_error("%s: the sheet %s is missing" % [LIST, list["sheets"][letter]["file"]])
+			push_error("%s: the sheet %s is missing" % [list_path, list["sheets"][letter]["file"]])
 			return false
 		sheets.append(sheet)
 	return true

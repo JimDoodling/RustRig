@@ -15,12 +15,12 @@ func _init() -> void:
 	var track: GroundSource = Track.load_file("res://data/tracks/proving_ground.json", soils)
 	var far := 500.0
 	if args.has("route"):   # --route=lon,lat,lon,lat: a real route on the map instead, for --metres of it
-		var map := MapData.load_file("res://data/maps/australia.json")
+		var map := MapData.load_pack("australia")
 		var ends: PackedStringArray = args["route"].split(",")
 		var route := Route.new()
 		route.add(float(ends[0]), float(ends[1]))
 		route.add(float(ends[2]), float(ends[3]))
-		track = RouteGround.new(RouteSurvey.new(route, map), map, RouteRules.load_file("res://data/route_ground.json", soils))
+		track = RouteGround.new(RouteSurvey.new(route, map), map, RouteRules.load_file("res://data/route_ground.json", soils, map.beside("ground.json")))
 		far = float(args.get("metres", "3000"))
 	var from := track.start_x + (300.0 if args.has("route") else 0.0)   # a route's first metres are the edge of its ground
 	var spec := RigPhysics.spec(rig)

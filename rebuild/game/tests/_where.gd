@@ -8,8 +8,8 @@ func _init() -> void:
 	for arg in OS.get_cmdline_user_args():
 		var pair := arg.trim_prefix("--").split("=")
 		args[pair[0]] = pair[1] if pair.size() > 1 else "1"
-	var map := MapData.load_file("res://data/maps/australia.json")
-	var flora := Flora.shared(map, "res://data/maps/australia.json")
+	var map := MapData.load_pack(args.get("pack", "australia"))
+	var flora := Flora.shared(map)
 	var into := PackedFloat32Array()
 	into.resize(Flora.LOOK_ROOM)
 	if args.has("at"):

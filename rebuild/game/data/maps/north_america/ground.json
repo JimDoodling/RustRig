@@ -1,0 +1,26 @@
+{
+	"format": 1,
+	"about": "North America's own ground, laid over data/route_ground.json surface by surface (a surface not named here is as it is there). The continent's ordinary dirt is brown loam, not Australia's red; it lies under the water, the mud and the sand too. One rule for the whole continent: the red dirt of the canyon country is brown here too.",
+	"surfaces": [
+		{
+			"id": "water", "name": "Water", "ford": true,
+			"layers": [{ "soil": "creek_bed", "thickness": 0.6 }, { "soil": "loam", "thickness": 1.5 }, { "soil": "rock" }],
+			"detail": [{ "kind": "roll", "height": 0.03, "length": 0.8 }]
+		},
+		{
+			"id": "mud", "name": "Mud",
+			"layers": [{ "soil": "mud", "thickness": 0.6 }, { "soil": "loam", "thickness": 1.5 }, { "soil": "rock" }],
+			"detail": [{ "kind": "roll", "height": 0.1, "length": 12 }, { "kind": "roll", "height": 0.02, "length": 1.2 }]
+		},
+		{
+			"id": "sand", "name": "Sand",
+			"layers": [{ "soil": "dry_sand", "thickness": 2.0 }, { "soil": "loam", "thickness": 1.5 }, { "soil": "rock" }],
+			"detail": [{ "kind": "roll", "height": 1.4, "length": 45 }, { "kind": "roll", "height": 0.3, "length": 9 }, { "kind": "roll", "height": 0.04, "length": 2 }]
+		},
+		{
+			"id": "dirt", "name": "Dirt",
+			"layers": [{ "soil": "loam", "thickness": 1.5 }, { "soil": "rock" }],
+			"detail": [{ "kind": "roll", "height": 0.25, "length": 18 }, { "kind": "roll", "height": 0.05, "length": 1.6 }, { "kind": "gullies", "depth": 0.5, "width": 5, "every": 150, "chance": 0.5 }]
+		}
+	]
+}

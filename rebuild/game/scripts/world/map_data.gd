@@ -1,11 +1,20 @@
 class_name MapData
 extends RefCounted
-## The map of Australia as data: the real height, the surface and the colour of the land at any longitude and
-## latitude, the picture the player sees, and the named places. The maps are built by rebuild/mapmaker and described by
-## data/maps/australia.json.
+## A continent's map as data: the real height, the surface and the colour of the land at any longitude and
+## latitude, the picture the player sees, and the named places. The maps are built by rebuild/mapmaker into a
+## folder of their own (a "pack": data/maps/australia, data/maps/north_america) and described by its map.json.
+## The big layers are cut into sheets that are read as they are wanted (MapSheets), so a map costs the same
+## memory however much land it holds.
 
 const EARTH_RADIUS_KM := 6371.0088
+const PACKS := "res://data/maps/packs.json"   # the packs the game has
+const HEIGHTS_MB := 192.0    # the most of each layer held at once: all of Australia, a good part of a bigger map
+const SURFACES_MB := 64.0
+const LAND_MB := 48.0
 
+var pack := ""                            # the folder it is in: "australia"
+var name := ""                            # as the player reads it: "Australia"
+var folder := ""
 var west := 0.0
 var east := 0.0
 var north := 0.0
@@ -15,9 +24,9 @@ var height := 0
 var surface_names := PackedStringArray()  # a surface map value is a place in this list
 var places: Array = []                    # { name, lon, lat, people, rank }
 var credits := PackedStringArray()
-var _heights := PackedByteArray()   # three bytes a pixel, Terrain-RGB
-var _surfaces := PackedByteArray()  # one byte a pixel
-var _land := PackedByteArray()      # three bytes a pixel, the land map's own (coarser) pixels
+var _heights: MapSheets    # three bytes a pixel, Terrain-RGB
+var _surfaces: MapSheets   # one byte a pixel
+var _land: MapSheets       # three bytes a pixel, the land map's own (coarser) pixels
 var _land_width := 0
 var _land_height := 0
 var _step := 0.1
@@ -27,15 +36,32 @@ var _info_path := ""
 var _names: MapNames
 
 
+## The packs the game has, in the order the map screen offers them: their folder names.
+static func packs() -> PackedStringArray:
+	var listing: Variant = JsonFile.read(PACKS)
+	return PackedStringArray() if listing == null else PackedStringArray(listing["packs"])
+
+
+## Where a pack's map is described.
+static func path_of(pack_name: String) -> String:
+	return PACKS.get_base_dir().path_join(pack_name).path_join("map.json")
+
+
+static func load_pack(pack_name: String) -> MapData:
+	return load_file(path_of(pack_name))
+
+
 static func load_file(info_path: String) -> MapData:
 	var map := MapData.new()
 	var info: Variant = JsonFile.read(info_path)
 	if info == null:
 		return map
-	if int(info.get("format", 0)) != 1:
-		push_error("%s: this build reads map format 1" % info_path)
+	if int(info.get("format", 0)) != 2:
+		push_error("%s: this build reads map format 2" % info_path)
 		return map
-	var folder := info_path.get_base_dir()
+	map.folder = info_path.get_base_dir()
+	map.pack = map.folder.get_file()
+	map.name = info.get("name", map.pack.capitalize())
 	map._info_path = info_path
 	map.west = info["west"]
 	map.east = info["east"]
@@ -48,17 +74,35 @@ static func load_file(info_path: String) -> MapData:
 	map.credits = PackedStringArray(info["credits"])
 	map._step = info["heights"]["metres_per_step"]
 	map._offset = info["heights"]["offset_m"]
-	map._picture_path = folder.path_join(info["picture"])
-	map._heights = pixels_of(folder.path_join(info["heights"]["file"]), Image.FORMAT_RGB8, map.width, map.height)
-	map._surfaces = pixels_of(folder.path_join(info["surfaces"]["file"]), Image.FORMAT_L8, map.width, map.height)
-	map._land_width = info["land"]["width"]
-	map._land_height = info["land"]["height"]
-	map._land = pixels_of(folder.path_join(info["land"]["file"]), Image.FORMAT_RGB8, map._land_width, map._land_height)
+	map._picture_path = map.folder.path_join(info["picture"])
+	var heights: Dictionary = info["heights"]
+	var surfaces: Dictionary = info["surfaces"]
+	var land: Dictionary = info["land"]
+	map._heights = MapSheets.open(map.folder.path_join(heights["folder"]), heights["as"], heights["sheet"], map.width, map.height, Image.FORMAT_RGB8, HEIGHTS_MB)
+	map._surfaces = MapSheets.open(map.folder.path_join(surfaces["folder"]), surfaces["as"], surfaces["sheet"], map.width, map.height, Image.FORMAT_L8, SURFACES_MB)
+	map._land_width = land["width"]
+	map._land_height = land["height"]
+	map._land = MapSheets.open(map.folder.path_join(land["folder"]), land["as"], land["sheet"], map._land_width, map._land_height, Image.FORMAT_RGB8, LAND_MB)
 	return map
 
 
 func is_ready() -> bool:
-	return not _heights.is_empty() and not _surfaces.is_empty() and not _land.is_empty()
+	return _heights != null and _heights.is_ready() and _surfaces.is_ready() and _land.is_ready()
+
+
+## Where the map is described: its map.json.
+func info_path() -> String:
+	return _info_path
+
+
+## A file that goes with the map, in its folder (its plant list, its ground rules ...).
+func beside(file: String) -> String:
+	return folder.path_join(file)
+
+
+## The map's big layers, for anyone counting what is held: heights, surfaces, land.
+func layers() -> Array[MapSheets]:
+	return [_heights, _surfaces, _land]
 
 
 func picture() -> Texture2D:
@@ -68,7 +112,7 @@ func picture() -> Texture2D:
 ## The names that can be written on the map, read when first asked for.
 func names() -> MapNames:
 	if _names == null:
-		_names = MapNames.load_beside(_info_path, self)
+		_names = MapNames.load_beside(self)
 	return _names
 
 
@@ -98,11 +142,20 @@ func height_at(lon: float, lat: float) -> float:
 	var j := floori(py)
 	var tx := px - i
 	var ty := py - j
+	var sheet := _heights.sheet
+	var first := i - 1
+	var top := j - 1
+	if first >= 0 and top >= 0 and i + 2 < width and j + 2 < height and first / sheet == (i + 2) / sheet and top / sheet == (j + 2) / sheet:
+		# as nearly always: the sixteen pixels round the place are on one sheet
+		var index := top / sheet * _heights.columns + first / sheet
+		var pixels := _heights.pixels(index)
+		var row := _heights.widths[index] * 3
+		var at := top % sheet * row + first % sheet * 3
+		return _spline(_spline_along(pixels, at, tx), _spline_along(pixels, at + row, tx),
+				_spline_along(pixels, at + 2 * row, tx), _spline_along(pixels, at + 3 * row, tx), ty)
 	var rows: Array[float] = [0.0, 0.0, 0.0, 0.0]
 	for n in 4:
-		var row := clampi(j + n - 1, 0, height - 1) * width
-		rows[n] = _spline(_metres(row + clampi(i - 1, 0, width - 1)), _metres(row + clampi(i, 0, width - 1)),
-				_metres(row + clampi(i + 1, 0, width - 1)), _metres(row + clampi(i + 2, 0, width - 1)), tx)
+		rows[n] = _spline(_metres_at(i - 1, j + n - 1), _metres_at(i, j + n - 1), _metres_at(i + 1, j + n - 1), _metres_at(i + 2, j + n - 1), tx)
 	return _spline(rows[0], rows[1], rows[2], rows[3], ty)
 
 
@@ -110,7 +163,9 @@ func height_at(lon: float, lat: float) -> float:
 func surface_at(lon: float, lat: float) -> int:
 	var i := clampi(floori((lon - west) / (east - west) * width), 0, width - 1)
 	var j := clampi(floori((north - lat) / (north - south) * height), 0, height - 1)
-	return _surfaces[j * width + i]
+	var sheet := _surfaces.sheet
+	var index := j / sheet * _surfaces.columns + i / sheet
+	return _surfaces.pixels(index)[j % sheet * _surfaces.widths[index] + i % sheet]
 
 
 ## The colour of the land with no light on it: what covers it, run smoothly between the land map's pixels.
@@ -121,16 +176,24 @@ func land_colour(lon: float, lat: float) -> Color:
 	var j := floori(py)
 	var tx := px - i
 	var ty := py - j
-	var at := (j * _land_width + i) * 3
-	var below := at + _land_width * 3
 	var w00 := (1.0 - tx) * (1.0 - ty) / 255.0
 	var w10 := tx * (1.0 - ty) / 255.0
 	var w01 := (1.0 - tx) * ty / 255.0
 	var w11 := tx * ty / 255.0
+	var sheet := _land.sheet
+	if i % sheet == sheet - 1 or j % sheet == sheet - 1:   # the four pixels are not all on one sheet
+		return Color(
+				_land.byte_at(i, j, 0) * w00 + _land.byte_at(i + 1, j, 0) * w10 + _land.byte_at(i, j + 1, 0) * w01 + _land.byte_at(i + 1, j + 1, 0) * w11,
+				_land.byte_at(i, j, 1) * w00 + _land.byte_at(i + 1, j, 1) * w10 + _land.byte_at(i, j + 1, 1) * w01 + _land.byte_at(i + 1, j + 1, 1) * w11,
+				_land.byte_at(i, j, 2) * w00 + _land.byte_at(i + 1, j, 2) * w10 + _land.byte_at(i, j + 1, 2) * w01 + _land.byte_at(i + 1, j + 1, 2) * w11)
+	var index := j / sheet * _land.columns + i / sheet
+	var land := _land.pixels(index)
+	var at := (j % sheet * _land.widths[index] + i % sheet) * 3
+	var below := at + _land.widths[index] * 3
 	return Color(
-			_land[at] * w00 + _land[at + 3] * w10 + _land[below] * w01 + _land[below + 3] * w11,
-			_land[at + 1] * w00 + _land[at + 4] * w10 + _land[below + 1] * w01 + _land[below + 4] * w11,
-			_land[at + 2] * w00 + _land[at + 5] * w10 + _land[below + 2] * w01 + _land[below + 5] * w11)
+			land[at] * w00 + land[at + 3] * w10 + land[below] * w01 + land[below + 3] * w11,
+			land[at + 1] * w00 + land[at + 4] * w10 + land[below + 1] * w01 + land[below + 4] * w11,
+			land[at + 2] * w00 + land[at + 5] * w10 + land[below + 2] * w01 + land[below + 5] * w11)
 
 
 ## The named place nearest to a point, and how far away it is: { name, km }.
@@ -174,25 +237,25 @@ static func distance_km(lon0: float, lat0: float, lon1: float, lat1: float) -> f
 	return 2.0 * EARTH_RADIUS_KM * asin(sqrt(h))
 
 
-func _metres(pixel: int) -> float:
-	var at := pixel * 3
-	return (_heights[at] * 65536 + _heights[at + 1] * 256 + _heights[at + 2]) * _step + _offset
+# Four heights in a row on one sheet, starting at byte `at`, curved through at t.
+func _spline_along(pixels: PackedByteArray, at: int, t: float) -> float:
+	return _spline(
+			(pixels[at] * 65536 + pixels[at + 1] * 256 + pixels[at + 2]) * _step + _offset,
+			(pixels[at + 3] * 65536 + pixels[at + 4] * 256 + pixels[at + 5]) * _step + _offset,
+			(pixels[at + 6] * 65536 + pixels[at + 7] * 256 + pixels[at + 8]) * _step + _offset,
+			(pixels[at + 9] * 65536 + pixels[at + 10] * 256 + pixels[at + 11]) * _step + _offset, t)
+
+
+# The height at a pixel, wherever it is (pixels off the map take the edge's).
+func _metres_at(i: int, j: int) -> float:
+	i = clampi(i, 0, width - 1)
+	j = clampi(j, 0, height - 1)
+	var sheet := _heights.sheet
+	var index := j / sheet * _heights.columns + i / sheet
+	var pixels := _heights.pixels(index)
+	var at := (j % sheet * _heights.widths[index] + i % sheet) * 3
+	return (pixels[at] * 65536 + pixels[at + 1] * 256 + pixels[at + 2]) * _step + _offset
 
 
 static func _spline(a: float, b: float, c: float, d: float, t: float) -> float:
 	return b + 0.5 * t * (c - a + t * (2.0 * a - 5.0 * b + 4.0 * c - d + t * (3.0 * (b - c) + d - a)))
-
-
-# The data maps are kept as plain image files (not imported as textures), so every pixel is as built.
-static func pixels_of(path: String, format: Image.Format, width_wanted: int, height_wanted: int) -> PackedByteArray:
-	var image := Image.new()
-	var bytes := FileAccess.get_file_as_bytes(path)
-	if (image.load_jpg_from_buffer(bytes) if path.get_extension() == "jpg" else image.load_png_from_buffer(bytes)) != OK:
-		push_error("Could not read the map %s" % path)
-		return PackedByteArray()
-	if image.get_width() != width_wanted or image.get_height() != height_wanted:
-		push_error("%s is %d x %d, but the map is %d x %d" % [path, image.get_width(), image.get_height(), width_wanted, height_wanted])
-		return PackedByteArray()
-	if image.get_format() != format:
-		image.convert(format)
-	return image.get_data()

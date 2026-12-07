@@ -1,13 +1,13 @@
 {
 	"format": 1,
-	"about": "How a route across the map becomes ground to drive. Distances are compressed so a long trip is a long drive and not a week. Squeezing the distance makes every slope steeper by the same amount, so heights are scaled as well: at 150 m to the km, real heights (scale 1) would make every slope 6.7 times steeper than it is, and 0.55 leaves them 3.7 times steeper: ranges are hard climbs, not walls. Both scales can be changed on the map screen. Each surface on the map lays down its soils (top first; the last one goes down for ever and must be the last soil in soil_order) and its own small shapes between the map's real heights. Detail kinds: roll (smooth bumps: height, length), ledges (rock steps: height, length, steps, riser as a share of a step), gullies (washouts: depth, width, one per `every` metres with the given chance).",
+	"about": "How a route across the map becomes ground to drive. Distances are compressed so a long trip is a long drive and not a week. Squeezing the distance makes every slope steeper by the same amount, so heights are scaled as well: at 150 m to the km, real heights (scale 1) would make every slope 6.7 times steeper than it is, and 0.55 leaves them 3.7 times steeper: ranges are hard climbs, not walls. Both scales can be changed on the map screen. Each surface on the map lays down its soils (top first; the last one goes down for ever and must be the last soil in soil_order) and its own small shapes between the map's real heights. These are the rules for every continent; a continent may lay its own over them, surface by surface, with a ground.json in its map folder (North America's dirt is brown loam, not red). Detail kinds: roll (smooth bumps: height, length), ledges (rock steps: height, length, steps, riser as a share of a step), gullies (washouts: depth, width, one per `every` metres with the given chance).",
 	"game_m_per_real_km": 150,
 	"height_scale": 0.55,
 	"blend_m": 6,
 	"ford_depth_m": 0.5,
 	"ford_bank_m": 8,
 	"shortest_stretch_m": 30,
-	"soil_order": ["mud", "dry_sand", "creek_bed", "red_dirt", "rock"],
+	"soil_order": ["snow", "mud", "dry_sand", "creek_bed", "red_dirt", "loam", "ice", "rock"],
 	"surfaces": [
 		{
 			"id": "sea", "name": "Sea", "drivable": false, "ford": true,
@@ -38,6 +38,11 @@
 			"id": "rock", "name": "Rock",
 			"layers": [{ "soil": "rock" }],
 			"detail": [{ "kind": "roll", "height": 0.6, "length": 25 }, { "kind": "ledges", "height": 1.2, "length": 14, "steps": 5, "riser": 0.08 }, { "kind": "roll", "height": 0.03, "length": 0.6 }]
+		},
+		{
+			"id": "ice", "name": "Snow and ice",
+			"layers": [{ "soil": "snow", "thickness": 0.35 }, { "soil": "ice", "thickness": 30.0 }, { "soil": "rock" }],
+			"detail": [{ "kind": "roll", "height": 0.8, "length": 40 }, { "kind": "roll", "height": 0.15, "length": 6 }, { "kind": "gullies", "depth": 0.7, "width": 3, "every": 220, "chance": 0.35 }]
 		}
 	]
 }

@@ -4,7 +4,6 @@ extends Node
 
 const SOILS := "res://data/soils.json"
 const SHIPPED_TUNING := "res://data/soil_tuning.json"
-const MAP := "res://data/maps/australia.json"
 const ROUTE_RULES := "res://data/route_ground.json"
 const TRACK := "res://data/tracks/proving_ground.json"
 const PARTS := "res://data/parts.json"
@@ -12,7 +11,8 @@ const STARTING_RIG := "res://data/rigs/long_travel_buggy.json"
 const DRIVING := preload("res://scenes/driving.tscn")
 const TUNING_FILE := "soil_tuning.json"   # the two tuning files are saved beside the game, easy to find and send
 const SCALE_FILE := "route_scale.json"
-const SAVE := "user://trip.json"
+const SAVE := "user://trip.json"   # the first continent's trip; another's is trip_<its folder>.json
+const PACK_SAVE := "user://pack.json"   # which continent the map screen was left on
 const RIG_SAVE := "user://rig.json"
 const RIGS_FOLDER := "rigs"
 const PANELS_SAVE := "user://panels.json"
@@ -20,7 +20,8 @@ const DIG_SAVE := "user://diggings.json"
 const SAVE_EVERY := 5.0  # seconds, while out on a drive
 
 var soils: SoilTable
-var map: MapData
+var packs := PackedStringArray()   # the continents the game has (MapData.packs)
+var map: MapData           # the continent the map screen is on
 var rules: RouteRules
 var trip: Trip
 var catalog: PartsCatalog
@@ -46,17 +47,16 @@ func _ready() -> void:
 	soils = SoilTable.load_file(SOILS)
 	soils.load_tuning(SHIPPED_TUNING)
 	soils.load_tuning(_beside_game(TUNING_FILE))
-	map = MapData.load_file(MAP)
-	rules = RouteRules.load_file(ROUTE_RULES, soils)
-	rules.load_tuning(_beside_game(SCALE_FILE))
-	trip = Trip.load_saved(save_path)
+	packs = MapData.packs()
+	_load_pack(_pack_left_on())
 	panels = PanelPlaces.load_saved(PANELS_SAVE)
 	dug = DigSites.load_saved(DIG_SAVE)
 	catalog = PartsCatalog.load_file(PARTS)
 	rig = RigModel.load_file(rig_path, catalog)
 	if rig == null:
 		rig = RigModel.load_file(STARTING_RIG, catalog)
-	planner.setup(map, rules, soils, trip, _beside_game(SCALE_FILE))
+	planner.setup(map, rules, soils, trip, _beside_game(SCALE_FILE), packs)
+	planner.pack_requested.connect(change_pack)
 	planner.drive_requested.connect(drive_route)
 	planner.proving_ground_requested.connect(drive_track)
 	planner.garage_requested.connect(open_garage)
@@ -64,6 +64,19 @@ func _ready() -> void:
 	garage.done.connect(close_garage)
 	garage.test_drive_requested.connect(test_drive)
 	garage_layer.visible = false
+
+
+## Turn the map screen to another continent (a folder name from `packs`). The trip on the one it leaves
+## is saved, and the trip last made on the new one comes back.
+func change_pack(to: String) -> void:
+	if to == map.pack or to not in packs or driving != null:
+		return
+	trip.save(_trip_path())
+	_load_pack(to)
+	planner.change_map(map, rules, trip)
+	var file := FileAccess.open(_pack_path(), FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify({ "pack": to }))
 
 
 ## Set off along the trip's route from where the rig has got to.
@@ -155,7 +168,7 @@ func _notification(what: int) -> void:
 func _quit() -> void:
 	garage.save()
 	_keep_place()
-	trip.save(save_path)
+	trip.save(_trip_path())
 	get_tree().quit()
 
 
@@ -169,7 +182,35 @@ func _keep_place() -> void:
 		trip.lamps_on = driving.driver.lamps_on
 	if driving != null and _route != null:
 		trip.at_km = _route.km_at(driving.position_x())
-		trip.save(save_path)
+		trip.save(_trip_path())
+
+
+# A continent's map, its ground rules and the trip last made on it.
+func _load_pack(pack: String) -> void:
+	map = MapData.load_pack(pack)
+	rules = RouteRules.load_file(ROUTE_RULES, soils, map.beside("ground.json"))
+	rules.load_tuning(_beside_game(SCALE_FILE))
+	trip = Trip.load_saved(_trip_path())
+
+
+# Each continent keeps its own trip: the first in the save file itself, the others beside it.
+func _trip_path() -> String:
+	if packs.is_empty() or map == null or map.pack == packs[0]:
+		return save_path
+	return "%s_%s.%s" % [save_path.get_basename(), map.pack, save_path.get_extension()]
+
+
+# Where the continent the map was left on is kept. A test or a probe, which keeps its own trip, keeps its own.
+func _pack_path() -> String:
+	return PACK_SAVE if save_path == SAVE else save_path.get_basename() + "_pack.json"
+
+
+func _pack_left_on() -> String:
+	if FileAccess.file_exists(_pack_path()):
+		var kept: Variant = JsonFile.read(_pack_path())
+		if kept is Dictionary and kept.get("pack", "") in packs:
+			return kept["pack"]
+	return packs[0]
 
 
 # Rigs saved by name are kept in a folder beside the game, where the player can find them, copy them and

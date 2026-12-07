@@ -5,10 +5,10 @@ extends SceneTree
 func _init() -> void:
 	var soils := SoilTable.load_file("res://data/soils.json")
 	soils.load_tuning("res://data/soil_tuning.json")
-	var map := MapData.load_file("res://data/maps/australia.json")
-	var rules := RouteRules.load_file("res://data/route_ground.json", soils)
+	var map := MapData.load_pack("australia")
+	var rules := RouteRules.load_file("res://data/route_ground.json", soils, map.beside("ground.json"))
 	var t := Time.get_ticks_msec()
-	var flora := Flora.shared(map, "res://data/maps/australia.json")
+	var flora := Flora.shared(map)
 	print("flora read in %d ms: %s" % [Time.get_ticks_msec() - t, flora])
 	if flora == null:
 		quit(1)

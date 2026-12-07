@@ -1,7 +1,7 @@
 class_name RouteRules
 extends RefCounted
 ## How a route across the map becomes ground to drive: the scale of the drive and what each surface on the
-## map lays down (data/route_ground.json).
+## map lays down (data/route_ground.json, with a continent's own ground.json laid over it).
 
 var game_m_per_real_km := 150.0
 var height_scale := 1.4
@@ -14,7 +14,9 @@ var soil_order := PackedInt32Array()  # soil numbers, top of the ground first
 var surfaces: Array[Dictionary] = []  # { id, name, drivable, ford, thickness (per soil in soil_order), top_soil, detail }
 
 
-static func load_file(path: String, soils: SoilTable) -> RouteRules:
+## The rules in `path`; `own_path`, if there is such a file, is a continent's own ground: each surface it
+## names takes the place of the one with the same id (see MapData.beside).
+static func load_file(path: String, soils: SoilTable, own_path: String = "") -> RouteRules:
 	var rules := RouteRules.new()
 	rules.soils = soils
 	var data: Variant = JsonFile.read(path)
@@ -23,6 +25,21 @@ static func load_file(path: String, soils: SoilTable) -> RouteRules:
 	if int(data.get("format", 0)) != 1:
 		push_error("%s: this build reads route ground format 1" % path)
 		return rules
+	var rows: Array = data["surfaces"].duplicate()
+	if own_path != "" and FileAccess.file_exists(own_path):
+		var own: Variant = JsonFile.read(own_path)
+		if own != null and int(own.get("format", 0)) == 1:
+			for row: Dictionary in own["surfaces"]:
+				var place := rows.size()
+				for n in rows.size():
+					if rows[n]["id"] == row["id"]:
+						place = n
+				if place == rows.size():
+					rows.append(row)
+				else:
+					rows[place] = row
+		elif own != null:
+			push_error("%s: this build reads route ground format 1" % own_path)
 	rules.game_m_per_real_km = data["game_m_per_real_km"]
 	rules.height_scale = data["height_scale"]
 	rules.blend_m = data["blend_m"]
@@ -32,7 +49,7 @@ static func load_file(path: String, soils: SoilTable) -> RouteRules:
 	for id: String in data["soil_order"]:
 		rules.soil_order.append(soils.index_of(id))
 	var bedrock := rules.soil_order[rules.soil_order.size() - 1]
-	for row: Dictionary in data["surfaces"]:
+	for row: Dictionary in rows:
 		var thickness := PackedFloat32Array()
 		thickness.resize(rules.soil_order.size())
 		var layers: Array = row["layers"]

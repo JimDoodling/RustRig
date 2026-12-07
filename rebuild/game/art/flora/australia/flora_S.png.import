@@ -3,7 +3,7 @@
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
 uid="uid://1m8cyjnyjswr"
-path.s3tc="res://.godot/imported/flora_S.png-0da8d3d7a5c6792c615208bbcf56cbfa.s3tc.ctexarray"
+path.s3tc="res://.godot/imported/flora_S.png-10789518c20b9566510c448933828692.s3tc.ctexarray"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://art/flora/australia/flora_S.png"
-dest_files=["res://.godot/imported/flora_S.png-0da8d3d7a5c6792c615208bbcf56cbfa.s3tc.ctexarray"]
+dest_files=["res://.godot/imported/flora_S.png-10789518c20b9566510c448933828692.s3tc.ctexarray"]
 
 [params]
 

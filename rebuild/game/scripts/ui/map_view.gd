@@ -64,8 +64,12 @@ func setup(map: MapData) -> void:
 	if not _layers.changed.is_connected(queue_redraw):
 		_layers.changed.connect(queue_redraw)
 	_centre = Vector2(map.width, map.height) * 0.5
+	_zoom = 0.0   # the whole of this map, until told where to look
+	_route = null
+	_rig = PackedFloat64Array()
 	clip_contents = true
-	resized.connect(_fit)
+	if not resized.is_connected(_fit):
+		resized.connect(_fit)
 	_fit()
 
 
