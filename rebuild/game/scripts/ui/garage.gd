@@ -29,6 +29,7 @@ var _side := PanelContainer.new()
 var _tool_buttons: Array[Button] = []
 var _hint := Label.new()
 var _tool_panel := VBoxContainer.new()
+var _frame_rust: HSlider
 var _tool_scroll := ScrollContainer.new()   # the tool's panel scrolls when the side panel would run off the screen
 var _paint := ColorPickerButton.new()
 var _numbers := Label.new()
@@ -117,6 +118,7 @@ func refresh_panel() -> void:
 		child.queue_free()
 	in_hand.fill_panel(_tool_panel)
 	_paint.color = model.paint
+	PaintRows.show_rust(_frame_rust, model.rust)
 
 
 # Give the tool's panel the height it asks for, or what the screen has left for it.
@@ -220,6 +222,11 @@ func _paint_changed(colour: Color) -> void:
 	changed()
 
 
+func _rust_changed(wear: float) -> void:
+	model.rust = wear
+	changed()
+
+
 func _show_numbers() -> void:
 	_test_drive.disabled = not check.can_drive()
 	var held := check.held_copy()
@@ -305,6 +312,8 @@ func _build() -> void:
 	_paint.pressed.connect(remember)
 	_paint.color_changed.connect(_paint_changed)
 	paint_row.add_child(_paint)
+	paint_row.add_child(PanelKit.line("the frame", 13, PanelKit.DIM))
+	_frame_rust = PaintRows.rust(column, self, model.rust, _rust_changed, 44.0)
 	column.add_child(PanelKit.text(_numbers, "", 17, PanelKit.INK))
 	column.add_child(PanelKit.text(_problems, "", 15, PanelKit.AMBER))
 	column.add_child(PanelKit.text(Label.new(), "The ringed cross is where the rig's weight is centred. Mouse wheel zooms, right-drag moves the view.", 13, PanelKit.DIM))

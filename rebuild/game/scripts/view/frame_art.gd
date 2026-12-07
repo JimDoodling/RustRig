@@ -2,12 +2,22 @@ class_name FrameArt
 extends Node2D
 ## A rig's welded tube frame, drawn once in the rig's own frame and then only moved.
 
+const RUSTING := preload("res://shaders/tube.gdshader")
+
 var _tubes: Array[PackedVector2Array] = []
 var _radius := 2.2
 var _paint := Color.WHITE
 
 
 func setup(model: RigModel, paint: Color) -> void:
+	if model.rust > 0.0:
+		var look := ShaderMaterial.new()
+		look.shader = RUSTING
+		look.set_shader_parameter("paint", paint)
+		look.set_shader_parameter("wear", model.rust)
+		material = look
+	else:
+		material = null
 	_tubes.clear()
 	for i in model.tubes.size():
 		_tubes.append(model.tube_ends(i))

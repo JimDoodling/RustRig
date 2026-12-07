@@ -3,7 +3,7 @@ extends SceneTree
 ## pictures. xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-driver opengl3 --path rebuild/game -s tests/_garage_shot.gd -- --out=/tmp/garage
 ##   [--build]   clear the floor and build a rig click by click (pictures after each tool)
 ##   [--tool=N]  the tool in hand for the first picture (0 frame, 1 wheels, 2 parts, 3 driveline)
-##   [--engine=id] [--upgrades=id,id] [--tyre=id] [--rim=id] [--rear-tyre=id] [--coilover=id]   the starting rig with these swapped in
+##   [--engine=id] [--upgrades=id,id] [--paint=hex [--all]] [--wear=0..1] [--rim-paint=hex] [--rim-wear=0..1] [--rust=0..1] [--tyre=id] [--rim=id] [--rear-tyre=id] [--coilover=id]   the starting rig with these swapped in
 ##   [--carry=N] [--click]   pick the Nth part of the list with the real mouse and drag it onto the rig (or click, move, click)
 ##   [--drive] [--seconds=4] [--go=0.7]   then take it for a test drive and take a picture of that too
 
@@ -33,8 +33,18 @@ func _process(_delta: float) -> bool:
 				part["part"] = _args["engine"]
 			if _args.has("upgrades") and _main.catalog.part(part["part"]).has("engine"):
 				part["upgrades"] = Array(_args["upgrades"].split(","))
+			if _args.has("paint") and (_main.catalog.part(part["part"]).has("engine") or _args.has("all")):
+				part["paint"] = _args["paint"]
+			if _args.has("wear"):
+				part["wear"] = float(_args["wear"])
+		if _args.has("rust"):
+			built["rust"] = float(_args["rust"])
 		for station: Dictionary in built["stations"]:
 			station["tyre"] = _args.get("tyre", station["tyre"])
+			if _args.has("rim-paint"):
+				station["rim_paint"] = _args["rim-paint"]
+			if _args.has("rim-wear"):
+				station["rim_wear"] = float(_args["rim-wear"])
 			if _args.has("rim"):
 				station["rim"] = _args["rim"]
 			station["coilover"] = _args.get("coilover", station["coilover"])
@@ -43,8 +53,12 @@ func _process(_delta: float) -> bool:
 		_main.rig.read(built)
 		_main.open_garage()
 		garage.take_up(int(_args.get("tool", "0")))
-		if _args.has("select"):
-			_click(garage, _main.rig.stations[0]["hub"])
+		if _args.has("select"):  # the first wheels, or with the parts tool the engine
+			var at: Vector2 = _main.rig.stations[0]["hub"]
+			for part in _main.rig.parts:
+				if int(_args.get("tool", "0")) == 2 and _main.catalog.part(part["part"]).has("engine"):
+					at = part["at"]
+			_click(garage, at)
 	if _frames == 6:
 		_shoot("start")
 	if _args.has("carry"):  # with the real mouse: press a part in the list, carry it over the rig, let go

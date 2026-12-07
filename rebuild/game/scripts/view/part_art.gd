@@ -1,6 +1,6 @@
 class_name PartArt
-## Makes the picture of a part: its sprite at its real size, a plate drawn as a bar, or a wheel put together
-## from its tyre and its rim.
+## Makes the picture of a part: its sprite at its real size (painted and rusted if the rig says so), a plate
+## drawn as a bar, or a wheel put together from its tyre and its rim.
 
 const ART := "res://art/parts/"
 const WHEELS := "res://art/wheels/"
@@ -14,6 +14,10 @@ static func of(piece: Dictionary) -> Node2D:
 	if def.has("sprite"):
 		var picture := sprite(def["sprite"], piece["flip"])
 		picture.position = ViewSpace.local(piece["at"])
+		var path := ART + String(def["sprite"]["file"]).get_basename()
+		if Finish.has(path) and (piece.get("paint", "") != "" or piece.get("wear", 0.0) > 0.0):
+			Finish.dress(picture, path, def["sprite"]["px_per_m"])
+			Finish.coat(picture, piece.get("paint", ""), piece.get("wear", 0.0))
 		return picture
 	if def.get("plate", false):
 		var size := JsonFile.vec(def["size"])
@@ -26,8 +30,9 @@ static func of(piece: Dictionary) -> Node2D:
 
 
 ## A wheel: the tyre at its real size with the rim sized to fit it, both turning about the node's position.
-## `art` is the parts list's wheel_art (how big the pictures are); `rim_paint` is "" for bare metal.
-static func wheel(tyre_id: String, tyre: Dictionary, rim_id: String, rim_paint: String, art: Dictionary) -> Node2D:
+## `art` is the parts list's wheel_art (how big the pictures are); `rim_paint` is "" for bare metal;
+## `rim_wear` is how far the rim has gone to rust, 0 to 1.
+static func wheel(tyre_id: String, tyre: Dictionary, rim_id: String, rim_paint: String, art: Dictionary, rim_wear := 0.0) -> Node2D:
 	var made := Node2D.new()
 	var tyre_per_m: float = (art["tyre_px"] / 2.0 - art["tyre_margin"]) / tyre["radius"]
 	var rubber := Finish.sprite(WHEELS + "tyre_" + tyre_id, "", tyre_per_m)
@@ -36,6 +41,7 @@ static func wheel(tyre_id: String, tyre: Dictionary, rim_id: String, rim_paint: 
 	var rim_per_m: float = (art["rim_px"] / 2.0 - art["rim_margin"]) / (tyre["rim_radius"] + art["rim_lip_m"])
 	var metal := Finish.sprite(WHEELS + "rim_" + rim_id, rim_paint, rim_per_m)
 	metal.scale = Vector2.ONE * ViewSpace.PIXELS_PER_METRE / rim_per_m
+	Finish.coat(metal, rim_paint, rim_wear)
 	made.add_child(metal)
 	return made
 

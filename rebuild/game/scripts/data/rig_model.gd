@@ -19,6 +19,7 @@ var catalog: PartsCatalog
 var _built := {}   # engine parts as built with their upgrades, by "part|upgrade,upgrade"
 var name := "My rig"
 var paint := Color("c23b22")
+var rust := 0.0    # how far the frame's paint has gone to rust, 0 to 1
 var width := 1.4
 var drag_area := 1.6
 var tube_stock := "dom_175_120"
@@ -68,6 +69,7 @@ func copy() -> RigModel:
 func read(data: Dictionary) -> void:
 	name = data.get("name", "My rig")
 	paint = Color(String(data.get("paint", "c23b22")))
+	rust = clampf(data.get("rust", 0.0), 0.0, 1.0)
 	width = data.get("width", 1.4)
 	drag_area = data.get("drag_area", 1.6)
 	tube_stock = data.get("tube_stock", "dom_175_120")
@@ -84,7 +86,8 @@ func read(data: Dictionary) -> void:
 		if not catalog.has("parts", placed["part"]):
 			push_warning("Rig '%s': no part '%s' in the catalogue any more; left off" % [name, placed["part"]])
 			continue
-		parts.append({ "part": placed["part"], "at": JsonFile.vec(placed["at"]), "flip": placed.get("flip", false), "upgrades": placed.get("upgrades", []).duplicate() })
+		parts.append({ "part": placed["part"], "at": JsonFile.vec(placed["at"]), "flip": placed.get("flip", false), "upgrades": placed.get("upgrades", []).duplicate(),
+				"paint": placed.get("paint", ""), "wear": clampf(placed.get("wear", 0.0), 0.0, 1.0) })
 	for saved: Dictionary in data.get("stations", []):
 		if not (catalog.has("axles", saved["axle"]) and catalog.has("tyres", saved["tyre"]) and catalog.has("coilovers", saved["coilover"])):
 			push_warning("Rig '%s': a wheel station uses parts that are not in the catalogue any more; left off" % name)
@@ -94,6 +97,8 @@ func read(data: Dictionary) -> void:
 			"tyre": saved["tyre"],
 			# a rig saved before there were rims to choose, or with one no longer made, has the first on the shelf
 			"rim": saved["rim"] if catalog.has("rims", saved.get("rim", "")) else catalog.ids("rims")[0],
+			"rim_paint": saved.get("rim_paint", ""),
+			"rim_wear": clampf(saved.get("rim_wear", 0.0), 0.0, 1.0),
 			"coilover": saved["coilover"],
 			"final_drive": saved.get("final_drive", catalog.axle(saved["axle"])["final_drive"]),
 			# a rig saved before the handbrake had a strength says only whether these wheels have one
@@ -117,7 +122,7 @@ func read(data: Dictionary) -> void:
 ## The rig as a rig file holds it.
 func to_data() -> Dictionary:
 	var out := {
-		"format": FORMAT, "name": name, "paint": paint.to_html(false), "width": width, "drag_area": drag_area,
+		"format": FORMAT, "name": name, "paint": paint.to_html(false), "rust": rust, "width": width, "drag_area": drag_area,
 		"tube_stock": tube_stock, "nodes": {}, "tubes": [], "parts": [], "stations": [],
 	}
 	for key in nodes:
@@ -128,11 +133,19 @@ func to_data() -> Dictionary:
 		var saved_part := { "part": placed["part"], "at": _pair(placed["at"]), "flip": placed["flip"] }
 		if not placed.get("upgrades", []).is_empty():
 			saved_part["upgrades"] = placed["upgrades"].duplicate()
+		if placed.get("paint", "") != "":
+			saved_part["paint"] = placed["paint"]
+		if placed.get("wear", 0.0) > 0.0:
+			saved_part["wear"] = placed["wear"]
 		out["parts"].append(saved_part)
 	for station in stations:
 		var saved := {}
 		for key: String in ["axle", "tyre", "rim", "coilover", "final_drive", "handbrake_nm", "shock_on_arm", "ride_hz"]:
 			saved[key] = station[key]
+		if station["rim_paint"] != "":
+			saved["rim_paint"] = station["rim_paint"]
+		if station["rim_wear"] > 0.0:
+			saved["rim_wear"] = station["rim_wear"]
 		for key: String in ["hub", "arm_pivot", "shock_top"]:
 			saved[key] = _pair(station[key])
 		if station["shaft"] != null:
@@ -163,6 +176,13 @@ func tyre_of(station: int) -> Dictionary:
 
 func rim_of(station: int) -> Dictionary:
 	return catalog.rim(stations[station]["rim"])
+
+
+## The colour a station's rims are: what they have been painted, or the colour that rim comes in ("" for
+## bare metal).
+func rim_paint(station: int) -> String:
+	var own: String = stations[station]["rim_paint"]
+	return own if own != "" else String(rim_of(station).get("paint", ""))
 
 
 ## kg of one wheel at a station: its tyre and its rim. A rim's weight is its metal's for each square metre
@@ -198,7 +218,12 @@ func fitted() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var two_driven := shafted().size() >= 2
 	for i in parts.size():
+		var from := out.size()
 		_fit(out, parts[i]["part"], parts[i]["at"], parts[i]["flip"], i, two_driven, parts[i].get("upgrades", []))
+		for k in range(from, out.size()):  # the placed part is painted; it and all that is bolted to it wear together
+			out[k]["wear"] = parts[i].get("wear", 0.0)
+			if out[k]["id"] == parts[i]["part"]:
+				out[k]["paint"] = parts[i].get("paint", "")
 	return out
 
 
@@ -380,7 +405,7 @@ func remove_node(node: String) -> void:
 # ---- changing what is on it ----
 
 func add_part(id: String, at: Vector2, flip: bool) -> int:
-	parts.append({ "part": id, "at": at, "flip": flip, "upgrades": [] })
+	parts.append({ "part": id, "at": at, "flip": flip, "upgrades": [], "paint": "", "wear": 0.0 })
 	return parts.size() - 1
 
 
@@ -399,7 +424,7 @@ func remove_part(index: int) -> void:
 func add_station(hub: Vector2, arm_pivot: Vector2, shock_top: Vector2, tyre: String = "", coilover: String = "", rim: String = "") -> int:
 	var axle := "solid_rear" if catalog.ids("axles").has("solid_rear") else catalog.ids("axles")[0]
 	stations.append({
-		"axle": axle, "tyre": tyre if tyre != "" else catalog.ids("tyres")[0], "rim": rim if rim != "" else catalog.ids("rims")[0], "coilover": coilover if coilover != "" else catalog.ids("coilovers")[0],
+		"axle": axle, "tyre": tyre if tyre != "" else catalog.ids("tyres")[0], "rim": rim if rim != "" else catalog.ids("rims")[0], "rim_paint": "", "rim_wear": 0.0, "coilover": coilover if coilover != "" else catalog.ids("coilovers")[0],
 		"final_drive": catalog.axle(axle)["final_drive"], "handbrake_nm": catalog.axle(axle)["handbrake_nm"] if stations.is_empty() else 0.0,
 		"hub": hub, "arm_pivot": arm_pivot, "shock_top": shock_top, "shock_on_arm": 0.78,
 		"ride_hz": RIDE_HZ, "shaft": null,

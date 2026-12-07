@@ -170,6 +170,7 @@ func _the_shelf(buggy: RigModel) -> void:
 	_check(mass.size() >= 11 and lightest == "flat4_16" and heaviest == "v8_td_73", "of %d engines the flat four makes the lightest rig and the 7.3 diesel the heaviest (%d and %d kg)" % [mass.size(), roundi(mass[lightest]), roundi(mass[heaviest])])
 	_engines_are_as_described()
 	_engine_upgrades(buggy)
+	_paint_and_rust(buggy)
 	var fitted := 0
 	for coilover in _catalog.ids("coilovers"):
 		var rig := _with(buggy, "coilover", coilover)
@@ -278,6 +279,50 @@ func _up_the_hill(rig: RigModel) -> float:
 		sim.step_fixed(12)
 		stream.update(sim.rig_bodies()[0], 4)
 	return sim.time() - began
+
+
+# Parts, rims and the frame can be painted and rusted; the rig file keeps it; the pictures show it.
+func _paint_and_rust(buggy: RigModel) -> void:
+	var missing := PackedStringArray()
+	for id in _catalog.ids("parts"):
+		var def := _catalog.part(id)
+		if def.has("sprite") and def["sprite"].has("file"):
+			var path := PartArt.ART + String(def["sprite"]["file"]).get_basename()
+			if Finish.has(path) != bool(def.get("paints", true)):
+				missing.append(id)
+	_check(missing.is_empty(), "every part's picture has its paint layer, but for the driver and the seats, which are not painted%s" % ("" if missing.is_empty() else " (wrong: " + ", ".join(missing) + ")"))
+	_check(buggy.rust == 0.0 and not buggy.to_data()["parts"][0].has("paint") and not buggy.to_data()["stations"][0].has("rim_paint") and buggy.rim_paint(0) == _catalog.rim(buggy.stations[0]["rim"])["paint"],
+			"a rig from before there was paint reads as it did: no rust, parts as they came, rims in their stock colour")
+	var rig := buggy.copy()
+	var engine := _engine_part(rig)
+	engine["paint"] = "2a5db0"
+	engine["wear"] = 0.4
+	rig.stations[0]["rim_paint"] = "e8c020"
+	rig.stations[0]["rim_wear"] = 0.25
+	rig.rust = 0.6
+	var again := RigModel.new(_catalog)
+	again.read(rig.to_data())
+	_check(_engine_part(again)["paint"] == "2a5db0" and is_equal_approx(_engine_part(again)["wear"], 0.4) and again.rim_paint(0) == "e8c020" and again.rim_paint(1) != "e8c020"
+			and is_equal_approx(again.stations[0]["rim_wear"], 0.25) and is_equal_approx(again.rust, 0.6), "paint and rust on a part, a pair of rims and the frame are saved with the rig")
+	var painted := 0
+	var worn := 0
+	var shown := 0
+	for piece in again.fitted():
+		if piece["of"] != again.parts.find(_engine_part(again)):
+			continue
+		painted += int(piece.get("paint", "") != "")
+		worn += int(piece.get("wear", 0.0) > 0.0)
+		var picture := PartArt.of(piece)
+		if picture != null and picture.material is ShaderMaterial:
+			shown += int(is_equal_approx(picture.material.get_shader_parameter("wear"), 0.4) and picture.material.get_shader_parameter("painted") == float(piece.get("paint", "") != ""))
+		if picture != null:
+			picture.free()
+	_check(painted == 1 and worn >= 2 and shown == worn, "the engine alone takes the paint; it and the gearbox bolted to it rust together, and their pictures show it (%d painted, %d worn, %d shown so)" % [painted, worn, shown])
+	var plain := PartArt.of(buggy.fitted()[0])
+	_check(plain != null and plain.material == null, "a part with no paint and no rust is drawn as its painting, untouched")
+	plain.free()
+	var same := RigWeights.new(rig, RigDriveline.new(rig)).mass - RigWeights.new(buggy, RigDriveline.new(buggy)).mass
+	_check(absf(same) < 0.001, "paint and rust weigh nothing and change nothing in how it drives")
 
 
 func _upgraded(rig: RigModel, upgrades: Array) -> RigModel:

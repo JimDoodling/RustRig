@@ -66,7 +66,7 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 		_coilovers.append(coilover)
 	for i in model.stations.size():
 		var station := model.stations[i]
-		var wheel := PartArt.wheel(station["tyre"], model.tyre_of(i), station["rim"], model.rim_of(i)["paint"], model.catalog.wheel_art())
+		var wheel := PartArt.wheel(station["tyre"], model.tyre_of(i), station["rim"], model.rim_paint(i), model.catalog.wheel_art(), station["rim_wear"])
 		add_child(wheel)
 		_wheels.append(wheel)
 

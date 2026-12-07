@@ -147,6 +147,7 @@ func fill_panel(into: VBoxContainer) -> void:
 	into.add_child(PanelKit.text(Label.new(), model.tyre_of(selected).get("about", ""), 13, PanelKit.DIM))
 	_choice(into, "Rims", "rims", "rim")
 	into.add_child(PanelKit.text(Label.new(), "%s Each wheel weighs %d kg with its tyre." % [model.rim_of(selected).get("about", ""), roundi(model.wheel_mass(selected))], 13, PanelKit.DIM))
+	PaintRows.add(into, garage, "Rim paint", station["rim_paint"], "Stock colour", station["rim_wear"], _set_rim_paint, _set_rim_wear)
 	_choice(into, "Coilovers", "coilovers", "coilover")
 	into.add_child(PanelKit.text(Label.new(), model.coilover_of(selected).get("about", ""), 13, PanelKit.DIM))
 
@@ -256,6 +257,16 @@ func _set_ride(value: float) -> void:
 	station["ride_hz"] = value
 	garage.changed()
 	_show_ride()
+
+
+func _set_rim_paint(colour: String) -> void:
+	garage.model.stations[selected]["rim_paint"] = colour
+	garage.changed()
+
+
+func _set_rim_wear(wear: float) -> void:
+	garage.model.stations[selected]["rim_wear"] = wear
+	garage.changed()
 
 
 func _show_ride() -> void:

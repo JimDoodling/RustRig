@@ -156,6 +156,9 @@ func fill_panel(into: VBoxContainer) -> void:
 		var about: String = model.catalog.part(model.parts[selected]["part"]).get("about", "")
 		if about != "":
 			into.add_child(PanelKit.text(Label.new(), about, 13, PanelKit.DIM))
+		var art: Dictionary = model.catalog.part(model.parts[selected]["part"]).get("sprite", {})
+		if art.has("file") and Finish.has(PartArt.ART + String(art["file"]).get_basename()):
+			PaintRows.add(into, garage, "Paint", model.parts[selected]["paint"], "As it came", model.parts[selected]["wear"], _set_paint, _set_wear)
 		var row := PanelKit.row()
 		into.add_child(row)
 		row.add_child(PanelKit.button("Turn it round (F)", turn_round))
@@ -224,6 +227,16 @@ func _fill_engines(into: VBoxContainer) -> void:
 				var most := PartsCatalog.engine_peaks(piece["def"]["engine"])
 				into.add_child(PanelKit.text(Label.new(), "As built: %d hp at %s rpm, %d N m at %s, redline %s." % [roundi(most["hp"]), _thousands(most["hp_rpm"]),
 						roundi(most["nm"]), _thousands(most["nm_rpm"]), _thousands(piece["def"]["engine"]["redline_rpm"])], 13, PanelKit.INK))
+
+
+func _set_paint(colour: String) -> void:
+	garage.model.parts[selected]["paint"] = colour
+	garage.changed()
+
+
+func _set_wear(wear: float) -> void:
+	garage.model.parts[selected]["wear"] = wear
+	garage.changed()
 
 
 ## Put an upgrade on the rig's engine, or take it off.
