@@ -29,8 +29,8 @@ const int GRAINS = 7;
 const float GRAIN_TALL = 8.0;        // pixels a grain must stand tall on the screen to be drawn in full,
 const float GRAIN_WIDE = 2.0;        // and be wide; at half of either it is gone
 
-const int PINNED = 2;                 // times the eye looks again to find where its line meets the ground between two strips,
-const float SETTLED = 0.0004;         // unless the place moved less than this share of the way to it (about half a pixel)
+const int PINNED = 6;                 // times at most the eye looks again to find where its line meets the ground between two strips:
+const float SETTLED = 0.0004;         // it stops once the place moves less than this share of the way to it (about half a pixel)
 const float STONE = 0.09;            // metres across a stone; one in a few is STONE_BIG times that
 const float STONE_BIG = 2.6;
 const float STONE_BIG_SHARE = 0.4;   // how thick the big ones lie, to the small
@@ -453,6 +453,12 @@ void fragment() {
 	// THERE. Where the eye's line meets that is found by looking again from the answer so far.
 	float far_top = top;
 	if (nearer.w >= 0.0) {
+		// The eye's line is under the ground at this strip and over it at the nearer one, so it meets the
+		// ground between: each look says on which side of the place looked at the meeting is, and the next
+		// look is where the ground as just read would have it, or halfway if that is not between the two
+		// sides known. (Looking only where the last look pointed never settles on steep land seen far to
+		// the side: the ground read is then too far along the route from the ground met.)
+		float under = 0.0, clear_of = 1.0;   // shares of the way to the nearer strip: the line is under the ground at one, clear of it at the other
 		for (int again = 0; again < PINNED; again++) {
 			float along_m = aside * (strip.x - share * gap);   // metres along the route from the eye
 			here = reading((strip.z + along_m) / strip.y, int(strip.w));
@@ -461,10 +467,19 @@ void fragment() {
 			there = reading((nearer.z + along_m) / nearer.y, int(nearer.w));
 			there_shaped = lie.w > 0.0 ? shape(along_m, nearer.x - eye.y) * lie.w : vec2(0.0);
 			there_height = there.r + there_shaped.x;
+			if (eye.x - down * (strip.x - share * gap) < mix(far_top, there_height, share)) {
+				under = share;
+			} else {
+				clear_of = share;
+			}
 			over = (there_height - far_top) - down * gap;
-			float before = share;
-			share = over < -1e-6 ? clamp(((eye.x - far_top) - down * strip.x) / over, 0.0, 1.0) : 1.0;
-			if (abs(share - before) * gap < SETTLED * strip.x) {
+			float next = over < -1e-6 ? ((eye.x - far_top) - down * strip.x) / over : -1.0;   // -1: the ground as read here never meets the line
+			if (next < under || next > clear_of) {
+				next = 0.5 * (under + clear_of);
+			}
+			float moved = abs(next - share) * gap;
+			share = next;
+			if (moved < SETTLED * strip.x) {
 				break;   // looking again would find the same place
 			}
 		}
