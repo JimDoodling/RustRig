@@ -8,7 +8,12 @@ a breeze as a share of its height, "lies": True for a thing that lies on the gro
 Every kind here has `looks`: one set of changes to its settings for each picture, taken in turn by the
 picture's number, so a kind's pictures differ in size, age and season and not only by chance. (They are not
 called `forms`: the scatter keeps two pictures of one form apart, and a prairie in autumn is copper from
-end to end.) Sizes are real, in metres."""
+end to end.) Sizes are real, in metres.
+
+The painters: "grass" (bunches and swards of blades, with flowering stems and seed heads; also the tussock
+sedge), "mat" (cushions of dwarf shrubs or lichen), "shrub" (wood.py's shrubs, alone or in a thicket, with
+flowers, catkins, cones, berries or bolls set on them), "fern" (a crown of once-divided fronds), "herbs"
+(flowering stems of several sorts standing together) and "corn" (a few plants of a maize row)."""
 import numpy as np
 
 import plants
@@ -285,7 +290,8 @@ def _mop(plant: Plant, rng, s: dict, at, height: float, foot: float, dim: float)
 def grass(rng: np.random.Generator, spec: dict) -> Plant:
     """A bunch of grass, a few bunches, or a stretch of sward: `tufts` [fewest, most] bunches are set along
     `across` metres either side of the middle and `deep` metres toward and away from the eye. Those near
-    the ends are smaller, so a sward's picture has no square shoulders."""
+    the ends are smaller, so a sward's picture has no square shoulders. A bunch with a `mound` is a tussock
+    sedge (see _mop); `herbs` puts clover and the odd yellow flower through a sward (see _herbs)."""
     s = _look(spec)
     plant = Plant()
     fewest, most = s.get("tufts", (1, 1))
@@ -670,8 +676,8 @@ def _fireweed(plant: Plant, rng, z: float, foot, s: dict, lit: float) -> None:
             end = at + _way(way) * rng.uniform(0.05, 0.085)
             plant.line(z + 1e-5, [at, end], 0.005, np.array(s.get("pod", (150, 70, 96))) * (0.8 + 0.3 * lit) * rng.normal(1.0, 0.06))
             if rng.uniform() < s.get("fluff", 0.0):
-                for j in range(5):  # the silk of the seeds, pulling out of the split pod
-                    plant.line(z + 2e-5, [end, end + rng.normal(0.0, 0.022, 2)], 0.006, np.array((240, 236, 232)) * rng.uniform(0.84, 1.0))
+                for j in range(3):  # the silk of the seeds, pulling out of the split pod
+                    plant.line(z + 2e-5, [end, end + rng.normal(0.0, 0.013, 2) + np.array([0.0, 0.006])], 0.0045, np.array((226, 220, 214)) * rng.uniform(0.84, 1.0) * (0.8 + 0.2 * lit))
         elif share < 1.0 - buds:  # open flowers: four petals, paler toward the light
             place = at + np.array([side * rng.uniform(0.3, 1.0) * wide, rng.normal(0.0, 0.008)])
             plant.line(z + 1e-5, [at, place], 0.003, np.array(s.get("pod", (150, 70, 96))) * 0.9)
@@ -810,7 +816,7 @@ def herbs(rng: np.random.Generator, spec: dict) -> Plant:
             x = rng.normal(0.0, across * 0.35)
             lit = np.clip(0.55 - 0.3 * np.sin(lean) + 0.25 * z / max(deep, 1e-6) + rng.normal(0.0, 0.1), 0.0, 1.0)
             spine, angle = _ribbon(plant, z, (x, -0.3 * z), lean, mound[1] * rng.uniform(0.1, 1.0), rng.normal(0.0, 0.4), 0.004, _tones(mound[3], 0.2), _tones(mound[3], 0.5), pieces=3, outline="stem")
-            _palm_leaf(plant, rng, z + 1e-5, spine[-1], mound[2] * rng.uniform(0.75, 1.15), mound[3], _far(lit, 0.0) if False else lit)
+            _palm_leaf(plant, rng, z + 1e-5, spine[-1], mound[2] * rng.uniform(0.75, 1.15), mound[3], lit)
     if s.get("grass"):
         for _ in range(s.get("grass_tufts", 2)):
             _tuft(plant, rng, s["grass"], (rng.uniform(-0.7, 0.7) * across, rng.uniform(-1.0, 0.5) * deep))
@@ -887,7 +893,7 @@ def corn(rng: np.random.Generator, spec: dict) -> Plant:
 
 # ---- colours: dark, middle, sunlit ----
 BLUESTEM = [(38, 64, 46), (84, 124, 82), (148, 180, 118)]
-COPPER = [(92, 46, 30), (164, 88, 50), (220, 146, 88)]
+COPPER = [(86, 44, 34), (148, 82, 56), (204, 136, 92)]
 LITTLE_BLUE = [(44, 72, 66), (98, 138, 122), (164, 196, 170)]
 RUST = [(118, 52, 28), (188, 100, 50), (236, 160, 94)]
 GRAMA = [(74, 86, 58), (132, 146, 98), (194, 200, 144)]
@@ -1242,7 +1248,7 @@ KINDS = {
             {},
             {"across": 0.4, "stems": [["fireweed", 7, 9, {**FIREWEED, "height": 1.2, "flowers": 44}]]},
             {"across": 0.7, "stems": [["fireweed", 16, 20, {**FIREWEED, "height": 1.95, "flowers": 62}]]},
-            {"stems": [["fireweed", 11, 15, {**FIREWEED, "height": 1.5, "pods": 0.62, "buds": 0.12, "fluff": 0.45, "leaves": {**FIREWEED["leaves"], "tired": [0.9, FIREWEED_FALL]}}]]},
+            {"stems": [["fireweed", 11, 15, {**FIREWEED, "height": 1.5, "pods": 0.62, "buds": 0.12, "fluff": 0.35, "leaves": {**FIREWEED["leaves"], "tired": [0.9, FIREWEED_FALL]}}]]},
         ]}),
     # Lupinus: a mound of hand-shaped leaves with blue-purple spires standing out of it
     "lupine": ("herbs", "S", 5, {
