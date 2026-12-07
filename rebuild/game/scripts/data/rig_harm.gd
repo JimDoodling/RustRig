@@ -77,6 +77,19 @@ static func words(model: RigModel) -> PackedStringArray:
 	return out
 
 
+## What the workshop has to do about what is broken, a plain sentence ("" if nothing is).
+static func mending(model: RigModel) -> String:
+	var jobs := PackedStringArray()
+	if not engine_runs(model):
+		jobs.append("the engine is back on its mounts")
+	for station in model.stations:
+		if station["shaft_out"]:
+			jobs.append("the shafts are back in line")
+			break
+	var said := " and ".join(jobs)
+	return "" if said == "" else said[0].to_upper() + said.substr(1) + "."
+
+
 # How far out of shape the frame has gone round a box, m: the most that any two spots in the box (taken
 # every SPOTS_APART or so across it), each going with the frame near it, are nearer or further apart than
 # they were.

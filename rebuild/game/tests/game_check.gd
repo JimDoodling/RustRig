@@ -16,6 +16,9 @@ var _frames := 0
 var _set_off_from := 0.0
 var _dug_at := {}          # the place on the map of a hole dug on the first drive
 var _panel_was := Rect2()  # where the top map's panel stood before the mouse took hold of it
+var _as_built := {}        # the rig built in the garage, before anything bent it
+var _bent_from := 0.0      # where the rig was when its frame was bent
+var _saw_notice := false   # the dash has said what broke
 
 
 func _initialize() -> void:
@@ -108,19 +111,55 @@ func _process(_delta: float) -> bool:
 		var x: float = _main.driving.position_x()
 		_check(x > 12.0 + 8.0, "the rig built in the garage drives on the test track (%.0f m)" % (x - 12.0))
 		_check(_main.driving.rig.parts.size() == 2, "the part that touched nothing stayed in the garage")
-		# a blow that bends the frame on the drive bends the player's own rig; back in the garage it is put right
+		# a blow a little harder than a tube holds bows it, on the drive and on the rig the player keeps: the rig drives on
 		var bent: Driving = _main.driving
-		var ends := bent.rig.tube_ends(0)
-		var blow := RigBend.blow(bent.rig, (ends[0] + ends[1]) * 0.5, (ends[1] - ends[0]).orthogonal().normalized(), 5e6, 1e5)
-		var as_built: Dictionary = _main.rig.to_data()
-		for copy: RigModel in [bent.rig, _main.rig]:
-			RigBend.apply(copy, blow)
-		bent.rig_marked.emit()
-		_check(not blow.is_empty() and _main.rig.is_damaged() and _main._rig_marked and bent.blows != null, "a blow hard enough bends the frame, on the drive and on the rig the player keeps")
+		_as_built = _main.rig.to_data()
+		var hit: int = bent.blows.land(Vector2(0.9, 1.1), Vector2(-0.45, -0.9).normalized(), 90000.0, 2000.0)
+		var bows := 0
+		for key: String in _main.rig.nodes:
+			bows += 1 if _main.rig.is_bend(key) and bent.rig.is_bend(key) and bent.rig.nodes[key] == _main.rig.nodes[key] else 0
+		_check(hit == 2 and bows == 3 and _main.rig.is_damaged() and bent.rig.nodes == _main.rig.nodes and RigHarm.words(_main.rig).is_empty(),
+				"a 90 kN blow on a tube bows it at three new points, on the drive and on the rig the player keeps alike, and breaks nothing")
+		_bent_from = bent.position_x()
+		Input.action_press("go", 0.8)
+	if _frames == 860:
+		Input.action_release("go")
+		var bent: Driving = _main.driving
+		_check(_main._rig_marked and bent.position_x() - _bent_from > 5.0 and bent.dash._notice == "", "the bowed rig drives on (%.0f m further), and is marked to be saved" % (bent.position_x() - _bent_from))
+		# the floor driven up under the engine, hard and more than once, tears it off its mounts
+		var blows_landed := 0
+		while RigHarm.engine_runs(bent.rig) and blows_landed < 6:
+			bent.blows.land(Vector2(-0.55, 0.0), Vector2(0.0, 1.0), 400000.0, 8000.0)
+			blows_landed += 1
+		_check(blows_landed >= 1 and not RigHarm.engine_runs(bent.rig) and not RigHarm.engine_runs(_main.rig) and bent.rig.nodes == _main.rig.nodes,
+				"%d blows of 400 kN on the floor under the engine tear it off its mounts, on both copies of the rig" % blows_landed)
+		bent.place_rig_at(bent.position_x())   # stood still, as "get me unstuck" would stand it
+		_saw_notice = false
+	if _frames > 860 and _frames < 900:
+		_saw_notice = _saw_notice or _main.driving.dash._notice.begins_with("Engine torn off its mounts")
+	if _frames == 900:
+		_check(_saw_notice, "and the dash tells the driver so in plain words")
+		_main.driving.dash.flash("")
+		_saw_notice = false
+		_bent_from = _main.driving.position_x()
+		Input.action_press("go", 1.0)
+	if _frames > 900 and _frames < 1020:
+		_saw_notice = _saw_notice or _main.driving.dash._notice.begins_with("Engine torn off its mounts")
+	if _frames == 1020:
+		Input.action_release("go")
+		var bent: Driving = _main.driving
+		_check(absf(bent.position_x() - _bent_from) < 0.3 and bent.sim.rig_readings()["engine_speed"] < 1.0 and _saw_notice,
+				"foot flat down, the rig goes nowhere (%.2f m, the engine not turning), and the dash says again why" % (bent.position_x() - _bent_from))
 		_main.back_to_map()
 		_check(_main.driving == null and _main.garage_layer.visible and not _main.map_layer.visible, "a test drive ends back in the garage")
-		_check(not _main.rig.is_damaged() and _main.rig.to_data() == as_built and _main.garage._notice.text.begins_with("The workshop") and RigModel.load_file(RIG_SAVE, _main.catalog).is_damaged(),
-				"where the workshop straightens the frame and says so (the rig was saved bent on the way in)")
+		var saved := RigModel.load_file(RIG_SAVE, _main.catalog)
+		_check(saved.is_damaged() and not RigHarm.engine_runs(saved) and saved.to_data()["damage"].has("broken_parts"), "the rig was saved bent and broken on the way in")
+		var handles := 0
+		for key: String in _main.rig.nodes:
+			handles += 1 if _main.rig.is_bend(key) else 0
+		_check(not _main.rig.is_damaged() and _main.rig.to_data() == _as_built and handles == 0 and RigHarm.engine_runs(_main.rig)
+				and _main.garage._notice.text.begins_with("The workshop") and _main.garage._notice.text.contains("engine"),
+				"where the workshop puts it right, exactly as built with no bend left to take hold of, and says so: '%s'" % _main.garage._notice.text)
 		_main.garage._leave(_main.garage.done)
 		_check(_main.map_layer.visible and not _main.garage_layer.visible, "and the garage leads back to the map")
 		var kept := RigModel.load_file(RIG_SAVE, _main.catalog)

@@ -78,8 +78,9 @@ func back_from_a_drive() -> void:
 
 # A rig that comes in bent or scraped is straightened and touched up before anything else is done to it.
 func _put_right() -> void:
+	var mended := RigHarm.mending(model)
 	if model.put_right():
-		_notice.text = "The workshop has straightened the frame and touched up the scrapes."
+		_notice.text = ("The workshop has straightened the frame and touched up the scrapes.  " + mended).strip_edges()
 		_save_in = 0.0
 
 
