@@ -56,7 +56,7 @@ THICK_HAZE = 0.05       # haze over which nothing of the ground is to be trusted
 SHADOW_INFRARED = 0.10  # plants darker than this in the near infrared are in shadow (in the open they measure 0.2 to 0.5)
 MEND_ROUND = 6.0        # pixels (the blur's sigma) round a spoiled pixel that its new colour is the mean of
 GAIN, CURVE = 2.3, 2.0  # shown = (reflectance x GAIN) ^ (1 / CURVE)
-COLOURFUL = 1.45        # how far each colour is pushed from the pixel's grey
+COLOURFUL = 1.3         # how far each colour is pushed from the pixel's grey (1.45 made the red dirt of the dry sides neon, 1.15 left the forest dull)
 REEF_FROM, REEF_FULL = 0.012, 0.03  # green less red (reflectance): the open sea measures 0.003 to 0.010, water over reef 0.02 to 0.09
 SAND_DARK, SAND_PALE = 60.0, 130.0  # shown brightness (0..255) below which sand gets no tint, and from which it gets all of it
 RELIEF = 0.55           # how strongly the heights shade the map: 0 none, 1 as a matt surface in that light would be
