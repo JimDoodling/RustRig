@@ -277,7 +277,7 @@ def _blooms(stems: Stems, stem, count, petals, heart, size=0.05, back=(0.3, 1.2)
 
 # ---- the giant cacti ----
 
-SAGUARO_SKIN = {"colours": [(36, 54, 38), (92, 118, 74), (160, 178, 116)], "tip": ((176, 186, 120), 0.5)}
+SAGUARO_SKIN = {"colours": [(38, 54, 36), (96, 118, 70), (166, 178, 112)], "tip": ((180, 186, 118), 0.5)}
 SAGUARO_BARK = [(60, 50, 40), (118, 102, 82), (166, 150, 124)]
 SAGUARO_SPINES = {"every": 0.07, "long": 0.05, "colours": [(104, 104, 88), (224, 218, 190)], "size": 0.026, "fuzz": 1.4, "wide": 0.007}
 CARDON_SKIN = {"colours": [(40, 54, 46), (96, 118, 98), (164, 180, 148)], "tip": ((170, 184, 140), 0.6)}
@@ -332,7 +332,7 @@ def saguaro(rng: np.random.Generator, spec: dict) -> Plant:
         around = around + rng.normal(0.0, 0.12)
         heading = _level(around)
         start = points[n] + heading * trunk["r"][n] * 0.35
-        thick = radius * rng.uniform(0.72, 0.88)
+        thick = radius * rng.uniform(0.78, 0.93)
         reach = reach * 0.8 + trunk["r"][n]
         if how == "bud":   # an arm of a few years: a ball on the trunk's side
             arm, arm_s = _course(rng, start, heading, [(0.0, 0.1), (reach, 0.5)], step=0.03)
@@ -388,8 +388,8 @@ def cardon(rng: np.random.Generator, spec: dict) -> Plant:
         up = high * rng.uniform(*shape["from"])
         n = int(np.searchsorted(s, up))
         heading = _level(turns[k])
-        thick = radius * rng.uniform(0.4, 0.52)
-        reach = trunk["r"][n] + rng.uniform(0.15, 0.9) + 0.25 * k / count
+        thick = radius * rng.uniform(0.5, 0.7)
+        reach = trunk["r"][n] + thick + rng.uniform(0.1, 0.9) + 0.3 * k / count
         rise = max(high * rng.uniform(0.62, 0.97) - up - 0.6, 1.5)
         pitches = [(0.0, rng.uniform(0.1, 0.5)), (reach, 0.7), (rng.uniform(0.6, 0.9), np.pi / 2 + rng.normal(0.0, 0.03)), (rise, np.pi / 2 + rng.normal(0.0, 0.03))]
         arm, arm_s = _course(rng, points[n] + heading * trunk["r"][n] * 0.3, heading, pitches, step=0.06, wander=0.012)
@@ -425,8 +425,8 @@ def organ_pipe(rng: np.random.Generator, spec: dict) -> Plant:
             tall *= rng.uniform(0.25, 0.5)
         thick = rng.uniform(0.07, 0.095)
         start = heading * out * spread * rng.uniform(0.6, 1.0) + np.array([0.0, -0.03, 0.0])
-        first = np.pi / 2 - out * rng.uniform(0.35, 0.75) * shape.get("splay", 1.0)
-        pitches = [(0.0, first), (rng.uniform(0.6, 1.2), np.pi / 2 - out * rng.uniform(0.0, 0.12)), (max(tall - 0.9, 0.4), np.pi / 2 - out * rng.uniform(-0.03, 0.08))]
+        first = np.pi / 2 - min(out * rng.uniform(0.35, 0.75) * shape.get("splay", 1.0), 1.25)
+        pitches = [(0.0, first), (rng.uniform(0.9, 1.8) * (0.4 + 0.6 * out), np.pi / 2 - out * rng.uniform(0.08, 0.3)), (max(tall - 1.2, 0.4), np.pi / 2 - out * rng.uniform(-0.02, 0.12))]
         stem, stem_s = _course(rng, start, heading, pitches, step=0.03, wander=0.02)
         waists = [(stem_s[-1] * rng.uniform(0.2, 0.9), rng.uniform(0.06, 0.14), rng.uniform(0.04, 0.09)) for _ in range(int(rng.integers(1, 4)))]
         stems.add(stem, stem_s, _girth(stem_s, thick, cap=1.2, foot=0.9, top=0.95, waists=waists), spec["skin"], int(rng.integers(13, 18)), 0.13, spec["spines"],
@@ -436,10 +436,10 @@ def organ_pipe(rng: np.random.Generator, spec: dict) -> Plant:
 
 
 ORGAN_PIPES = [
-    {"high": 5.4, "stems": 14, "spread": 0.7, "splay": 1.2},
-    {"high": 6.6, "stems": 22, "spread": 0.9, "splay": 1.3},
-    {"high": 4.2, "stems": 9, "spread": 0.5, "young": 0.3, "splay": 1.1},
-    {"high": 5.0, "stems": 17, "spread": 1.0, "splay": 1.6},
+    {"high": 5.4, "stems": 14, "spread": 0.9, "splay": 1.5},
+    {"high": 6.6, "stems": 22, "spread": 1.2, "splay": 1.6},
+    {"high": 4.2, "stems": 9, "spread": 0.6, "young": 0.3, "splay": 1.3},
+    {"high": 5.0, "stems": 17, "spread": 1.3, "splay": 1.9},
 ]
 
 BARREL_SKIN = {"colours": [(34, 56, 40), (76, 116, 76), (136, 168, 108)]}
@@ -569,8 +569,8 @@ def prickly_pear(rng: np.random.Generator, spec: dict) -> Plant:
     pads = []   # (foot, way, flat, long, wide, age from the ground, whether it carries younger pads)
     todo = []
     for k in range(shape["starts"]):
-        x = (k + rng.uniform(0.1, 0.9)) / shape["starts"] * 1.5 - 0.75
-        todo.append((np.array([x * half, -0.03, rng.uniform(-0.3, 0.3) * half]), 0, rng.uniform(0.0, 6.28)))
+        x = (k + rng.uniform(0.1, 0.9)) / shape["starts"] * 1.3 - 0.65
+        todo.append((np.array([x * half, -0.09, rng.uniform(-0.3, 0.3) * half]), 0, rng.uniform(0.0, 6.28)))
     while todo and len(pads) < 420:
         foot, age, turn = todo.pop(int(rng.integers(len(todo))))
         tip_over = min(abs(rng.normal(0.45, 0.35)) / shape.get("upright", 1.0), 1.3)
@@ -594,7 +594,7 @@ def prickly_pear(rng: np.random.Generator, spec: dict) -> Plant:
             long *= 0.75
             wide *= 0.75
         room = roof - top[1]
-        children = 0 if room < long * 0.4 else int(rng.choice([1, 2, 3], p=[0.45, 0.42, 0.13]))
+        children = 0 if room < long * 0.4 else int(rng.choice([1, 2, 3], p=[0.4, 0.44, 0.16] if age > 1 else [0.0, 0.6, 0.4]))
         pads.append((foot, way, flat, long, wide, age, children > 0))
         for k in range(children):
             t = rng.uniform(0.72, 1.0)
@@ -603,7 +603,7 @@ def prickly_pear(rng: np.random.Generator, spec: dict) -> Plant:
     top_of = max(foot[1] + way[1] * long for foot, way, flat, long, wide, age, parent in pads)
     for foot, way, flat, long, wide, age, parent in pads:
         height = (foot[1] + way[1] * long * 0.5) / max(top_of, 1e-6)
-        lit = _light(flat) * (0.55 + 0.45 * _ramp(height, 0.0, 0.7)) * (0.82 + 0.18 * _ramp(foot[2], -0.5 * high, 0.3 * high)) + rng.normal(0.0, 0.04)
+        lit = (0.2 + 0.7 * _light(flat)) * (0.6 + 0.4 * _ramp(height, 0.0, 0.7)) * (0.85 + 0.15 * _ramp(foot[2], -0.5 * high, 0.3 * high)) + rng.normal(0.0, 0.04)
         old = age == 0 or (age == 1 and rng.uniform() < 0.4)
         colours = PEAR_OLD if old else PEAR_SKIN
         if not parent and age > 1 and rng.uniform() < 0.5:
@@ -622,11 +622,11 @@ def prickly_pear(rng: np.random.Generator, spec: dict) -> Plant:
 # ---- cholla ----
 
 CHOLLAS = [
-    {"high": 1.5, "trunk": 0.45, "arms": 5, "joints": 3},
-    {"high": 2.6, "trunk": 0.5, "arms": 7, "joints": 4, "chains": 9},
-    {"high": 1.1, "trunk": 0.35, "arms": 4, "joints": 2},
-    {"high": 2.0, "trunk": 0.4, "arms": 6, "joints": 4, "lean": 0.2},
-    {"high": 3.0, "trunk": 0.42, "arms": 8, "joints": 5, "chains": 14, "lean": -0.1},
+    {"high": 1.5, "trunk": 0.5, "arms": 8, "joints": 3},
+    {"high": 2.6, "trunk": 0.5, "arms": 9, "joints": 4, "chains": 12},
+    {"high": 1.1, "trunk": 0.45, "arms": 6, "joints": 2},
+    {"high": 2.0, "trunk": 0.45, "arms": 9, "joints": 3, "lean": 0.2},
+    {"high": 3.0, "trunk": 0.45, "arms": 11, "joints": 4, "chains": 18, "lean": -0.1},
 ]
 CHOLLA_TRUNK = [(22, 18, 16), (56, 46, 38), (96, 82, 66)]
 CHOLLA_OLD = [(48, 40, 30), (96, 82, 58), (150, 130, 92)]
@@ -638,26 +638,30 @@ def _joint(plant, rng, a, b, thick, age, lit, glow=1.0):
     """One joint of a cholla from a to b. age 0 is this year's, sheathed in pale spines that hold the light;
     by 3 it is dark and its spines are dull."""
     z = float((a[2] + b[2]) * 0.5)
+    dead = age >= 5
     old = min(age / 3.0, 1.0)
+    if dead:
+        lit *= 0.5
     flesh = _tone(CHOLLA_FLESH, lit) * (1.0 - old) + _tone(CHOLLA_OLD, lit) * old
     way = (b - a)[:2]
     long = max(np.hypot(*way), 1e-6)
     side = np.array([-way[1], way[0]]) / long
     if side[0] > 0.0:
         side = -side
-    plant.line(z, [a[:2], b[:2]], thick, flesh * 0.86)
-    plant.line(z + 1e-4, [a[:2] + side * thick * 0.16, b[:2] + side * thick * 0.16], thick * 0.5, flesh * 1.12)
-    plant.disc(z, b[:2], thick * 0.5, flesh * 0.9, sides=8)
-    spines = _tone(CHOLLA_SPINES, 0.3 + 0.7 * lit) * (1.0 - old * 0.62) + np.array((40, 32, 26)) * old * 0.62
-    count = int(np.linalg.norm(b - a) * thick * 5200 * (1.0 - 0.5 * old) * glow)
+    plant.line(z, [a[:2], b[:2]], thick * 0.86, flesh * 0.84)
+    plant.line(z + 1e-4, [a[:2] + side * thick * 0.14, b[:2] + side * thick * 0.14], thick * 0.42, flesh * 1.1)
+    plant.disc(z, b[:2], thick * 0.43, flesh * 0.88, sides=8)
+    plant.disc(z, a[:2], thick * 0.43, flesh * 0.84, sides=8)
+    spines = _tone(CHOLLA_SPINES, 0.3 + 0.7 * lit) * (1.0 - old * (0.9 if dead else 0.62)) + np.array((40, 32, 26)) * old * (0.9 if dead else 0.62)
+    count = int(np.linalg.norm(b - a) * thick * 15000 * (1.0 - 0.5 * old) * glow)
     for k in range(count):
         t = rng.uniform(-0.02, 1.04)
         off = rng.uniform(-1.0, 1.0)
         spot = a[:2] + way * t + side * off * thick * 0.5
         aim = np.arctan2(side[1], side[0]) + (0.0 if off > 0 else np.pi) + rng.normal(0.0, 0.9)
-        reach = rng.uniform(0.018, 0.034) * (0.6 + 0.4 * abs(off))
-        tone = spines * rng.uniform(0.82, 1.12) * (1.08 if off > 0.3 else 0.94)
-        plant.line(z + 2e-4 + 1e-5 * abs(off), [spot, spot + np.array([np.cos(aim), np.sin(aim)]) * reach], 0.0045, tone)
+        reach = rng.uniform(0.014, 0.03) * (0.6 + 0.4 * abs(off))
+        tone = spines * rng.uniform(0.8, 1.14) * (1.08 if off > 0.3 else 0.94)
+        plant.line(z + 2e-4 + 1e-5 * abs(off), [spot, spot + np.array([np.cos(aim), np.sin(aim)]) * reach], 0.003, tone)
 
 
 def cholla(rng: np.random.Generator, spec: dict) -> Plant:
@@ -668,24 +672,27 @@ def cholla(rng: np.random.Generator, spec: dict) -> Plant:
     plant = Plant()
     high = shape["high"] * rng.uniform(0.92, 1.08)
     lean = shape.get("lean", 0.0) + rng.normal(0.0, 0.04)
-    thick = 0.05 + 0.012 * high
-    trunk_top = np.array([lean * high * shape["trunk"], high * shape["trunk"], 0.0])
-    bend = np.array([rng.normal(0.0, 0.04), 0.0, 0.0]) * high
-    # the trunk: three or four stout old joints, one on another
-    knots = [np.array([0.0, -0.02, 0.0]), trunk_top * 0.35 + bend, trunk_top * 0.7 - bend * 0.5, trunk_top]
-    for a, b in zip(knots[:-1], knots[1:]):
-        wide = thick * (2.3 - 0.6 * b[1] / trunk_top[1])
-        plant.line(0.0, [a[:2], b[:2]], wide, CHOLLA_TRUNK[1])
-        plant.line(1e-4, [a[:2] + np.array([-wide * 0.2, 0.0]), b[:2] + np.array([-wide * 0.2, 0.0])], wide * 0.36, CHOLLA_TRUNK[2])
-        plant.line(1e-4, [a[:2] + np.array([wide * 0.28, 0.0]), b[:2] + np.array([wide * 0.28, 0.0])], wide * 0.4, CHOLLA_TRUNK[0])
-        for k in range(int(np.linalg.norm(b - a) * 90)):   # dead spines and scars
-            spot = a[:2] + (b - a)[:2] * rng.uniform() + np.array([rng.uniform(-0.5, 0.5) * wide, 0.0])
-            aim = rng.uniform(0.0, 6.28)
-            plant.line(2e-4, [spot, spot + np.array([np.cos(aim), np.sin(aim)]) * rng.uniform(0.015, 0.035)], 0.005, np.array(CHOLLA_TRUNK[rng.integers(0, 3)]) * rng.uniform(0.7, 1.2))
+    thick = 0.055 + 0.012 * high
+    # the trunk: stout, dark and a little crooked, its old spine cushions showing as pale flecks
+    stems = Stems(plant, rng)
+    side = 0.0 if lean >= 0.0 else np.pi
+    points, s = _course(rng, (0.0, -0.02, 0.0), _level(side), [(0.0, np.pi / 2 - abs(lean) * 0.4), (high * shape["trunk"], np.pi / 2 - abs(lean) * 1.6)], step=0.025, wander=0.06)
+    trunk = stems.add(points, s, thick * (0.98 - 0.25 * s / s[-1]), {"colours": CHOLLA_TRUNK, "vary": 0.04}, ribs=0)
+    stems.paint()
+    for k in range(int(s[-1] * 260)):
+        n = int(rng.integers(1, len(s) - 1))
+        place, z, out = stems.on(trunk, n, rng.uniform(-1.4, 1.4))
+        aim = rng.uniform(0.0, 6.28)
+        plant.line(z + 0.003, [place, place + np.array([np.cos(aim), np.sin(aim)]) * rng.uniform(0.008, 0.024)], 0.004, np.array(CHOLLA_TRUNK[int(rng.integers(0, 3))]) * rng.uniform(0.6, 1.5))
+    trunk_top = points[-1]
+
+    def on_trunk(up):
+        return points[int(np.clip(up * (len(points) - 1), 0, len(points) - 1))]
+
     joints = []   # (a, b, thick, joints from here to a tip)
 
     def branch(start, way, left, wide):
-        long = rng.uniform(0.13, 0.22) * (1.0 + 0.12 * high)
+        long = rng.uniform(0.11, 0.19) * (1.0 + 0.1 * high)
         way = way + rng.normal(0.0, 0.22, 3) + UP * 0.12
         way /= np.linalg.norm(way)
         end = start + way * long
@@ -702,12 +709,20 @@ def cholla(rng: np.random.Generator, spec: dict) -> Plant:
 
     for k in range(shape["arms"]):
         turn = 2.4 * k + rng.uniform(0.0, 1.0)
-        up = rng.uniform(0.62, 1.0)
-        out = _level(turn) * rng.uniform(0.5, 1.0) + UP * rng.uniform(0.4, 1.0)
-        branch(trunk_top * up, out / np.linalg.norm(out), shape["joints"], thick)
+        up = rng.uniform(0.5, 1.0)
+        out = _level(turn) * rng.uniform(0.5, 1.0) + UP * rng.uniform(0.3, 1.0)
+        branch(on_trunk(up), out / np.linalg.norm(out), shape["joints"], thick)
+    for k in range(int(rng.integers(4, 9))):   # dead joints of other years still hanging on the trunk, dark and drooping
+        up = rng.uniform(0.3, 0.9)
+        turn = rng.uniform(0.0, 6.28)
+        a = on_trunk(up) + _level(turn) * thick * 0.5
+        mid = a + (_level(turn) * rng.uniform(0.6, 1.0) - UP * rng.uniform(0.2, 0.7)) * rng.uniform(0.09, 0.14)
+        b = mid + (_level(turn) * rng.uniform(0.0, 0.4) - UP) * rng.uniform(0.08, 0.13)
+        joints.append((a, mid, thick * 0.7, 5))
+        joints.append((mid, b, thick * 0.65, 5))
     top = max(b[1] for a, b, wide, age in joints)
     for a, b, wide, age in joints:
-        lit = float(np.clip(0.3 + 0.55 * _ramp(b[1] / top, 0.3, 1.0) + 0.15 * b[2] / high - 0.12 * b[0] / high + rng.normal(0.0, 0.06), 0.0, 1.0))
+        lit = float(np.clip(0.3 + 0.55 * _ramp(b[1] / top, 0.3, 1.0) + 0.15 * b[2] / high - 0.12 * b[0] / high + rng.normal(0.0, 0.06), 0.0, 1.0)) if age < 5 else 0.5
         _joint(plant, rng, a, b, wide, age, lit)
     for k in range(shape.get("chains", 0)):   # chain-fruit: strings of green fruit hanging under the head
         a, b, wide, age = joints[int(rng.integers(len(joints)))]
@@ -718,8 +733,8 @@ def cholla(rng: np.random.Generator, spec: dict) -> Plant:
                 break
             plant.disc(float(at[2]) + 3e-4, (at[:2] + below[:2]) * 0.5, 0.018, np.array((122, 140, 84)) * rng.uniform(0.85, 1.1), sides=7, squash=1.5)
             at = below
-    for k in range(int(rng.integers(2, 6))):   # fallen joints
-        x = rng.normal(0.0, 0.3 * high) + lean * high
+    for k in range(int(rng.integers(1, 5))):   # fallen joints
+        x = float(np.clip(rng.normal(0.0, 0.25 * high), -0.45 * high, 0.45 * high)) + lean * high * 0.5
         a = np.array([x, rng.uniform(0.01, 0.04), rng.uniform(0.2, 0.5)])
         turn = rng.uniform(-0.5, 0.5)
         b = a + np.array([np.cos(turn), np.sin(turn) * 0.3, 0.0]) * rng.uniform(0.1, 0.17)
@@ -750,7 +765,8 @@ def ocotillo(rng: np.random.Generator, spec: dict) -> Plant:
     high = shape["high"] * rng.uniform(0.94, 1.06)
     splay = shape.get("splay", 0.65)
     leafy = shape["leafy"]
-    plant.disc(0.0, (0.0, 0.02), 0.1 + 0.015 * high, CANE[1] * np.array([0.8, 0.78, 0.74]) if False else np.asarray(CANE[1]) * 0.8, sides=10, squash=0.45)
+    for k in range(7):   # the woody crown the canes leave: low grey lumps
+        plant.disc(rng.uniform(-0.1, 0.1), (rng.normal(0.0, 0.05 + 0.01 * high), 0.02 + rng.uniform(0.0, 0.04)), rng.uniform(0.04, 0.07) + 0.006 * high, _tone(CANE, rng.uniform(0.25, 0.6)), sides=9, squash=0.7)
     count = shape["canes"]
     for k in range(count):
         turn = 2.4 * k + rng.uniform(0.0, 1.0)
@@ -885,8 +901,8 @@ def _panicle(plant, rng, foot, way, z, long, wide, colours, stalk, fresh=True):
     top = foot + way * long
     plant.line(z, [foot, top], 0.03, np.asarray(stalk) * 0.9)
     plant.line(z + 1e-4, [foot + side * 0.006 * -np.sign(side[0] or 1.0), top], 0.012, np.minimum(np.asarray(stalk) * 1.25, 255.0))
-    low = 0.48
-    for k in range(int(long * (70 if fresh else 22))):
+    low = 0.4
+    for k in range(int(long * (110 if fresh else 26))):
         t = rng.uniform(low, 1.0)
         fat = np.sin(np.pi * ((t - low) / (1.0 - low)) ** 0.75) ** 0.8 * wide
         out = rng.uniform(-1.0, 1.0)
@@ -907,7 +923,7 @@ JOSHUAS = [
     {"high": 8.6, "forks": 5, "trunk": 2.6, "thick": 0.36, "spread": 1.0},
     {"high": 5.6, "forks": 3, "trunk": 2.2, "thick": 0.26, "spread": 0.8, "bloom": 0.4},
     {"high": 7.4, "forks": 4, "trunk": 3.0, "thick": 0.32, "spread": 1.15, "lean": 0.14},
-    {"high": 2.8, "forks": 0, "trunk": 2.8, "thick": 0.17},
+    {"high": 2.8, "forks": 0, "trunk": 2.8, "thick": 0.12},
 ]
 
 
@@ -953,14 +969,16 @@ def joshua_tree(rng: np.random.Generator, spec: dict) -> Plant:
     for stem, left in limbs:
         long = stem["s"][-1]
         if forks == 0:
-            _thatch(stems, stem, 0.0, long, THATCH, 0.3, 1.5)
+            _thatch(stems, stem, 0.0, long * 0.5, THATCH, 0.3, 1.6)
         elif left == 0:
             _thatch(stems, stem, 0.0, long, THATCH, 0.28, 1.3)
         elif left < forks - 1:
             _thatch(stems, stem, long * rng.uniform(0.0, 0.5), long, THATCH, 0.24, 0.8)
     for end, way, stem in heads:
-        size = 0.3 if forks else 0.36
-        _head(plant, rng, end, way, 150 if forks else 230, size, 0.03, spec["leaf"], spread=2.0, deep=0.45 if forks else 1.1, dead=THATCH)
+        if forks:
+            _head(plant, rng, end, way, 150, 0.3, 0.03, spec["leaf"], spread=2.0, deep=0.45, dead=THATCH)
+        else:   # a young one is green daggers for most of its length
+            _head(plant, rng, end, way, 620, 0.36, 0.032, spec["leaf"], spread=1.75, deep=stem["s"][-1] * 0.66, dead=THATCH, dry=0.03)
         if shape.get("bloom") and rng.uniform() < shape["bloom"]:   # a tight cream cluster sitting in the head
             for k in range(60):
                 spot = end[:2] + way[:2] * rng.uniform(0.1, 0.42) + rng.normal(0.0, 0.06, 2)
@@ -1009,14 +1027,14 @@ def soaptree_yucca(rng: np.random.Generator, spec: dict) -> Plant:
         if shape["stalk"] and (n == 0 or rng.uniform() < 0.5):
             aim = way[:2] + np.array([rng.normal(0.0, 0.08), 0.6])
             aim /= np.hypot(*aim)
-            _panicle(plant, rng, end[:2] + way[:2] * 0.1, aim, float(end[2]) + 0.05, shape["stalk"] * rng.uniform(0.85, 1.15), 0.2, [(170, 164, 130), (232, 226, 196), (255, 252, 236)],
+            _panicle(plant, rng, end[:2] + way[:2] * 0.1, aim, float(end[2]) + 0.05, shape["stalk"] * rng.uniform(0.85, 1.15), 0.3, [(170, 164, 130), (232, 226, 196), (255, 252, 236)],
                      (150, 150, 100) if shape.get("fresh") else (120, 96, 70), fresh=bool(shape.get("fresh")))
     return plant
 
 
 # ---- agave ----
 
-AGAVE_LEAF = [(52, 72, 76), (116, 144, 144), (190, 208, 198)]
+AGAVE_LEAF = [(66, 88, 88), (128, 154, 150), (198, 214, 202)]
 AGAVE_DEAD = [(84, 70, 52), (150, 130, 98), (198, 180, 144)]
 AGAVES = [
     {"across": 1.7, "blades": 38},
@@ -1035,7 +1053,7 @@ def _agave_blade(plant, rng, foot, first, last, long, wide, colours, sag=0.0):
     ways = first[None, :] * (1.0 - t)[:, None] + last[None, :] * t[:, None] - UP[None, :] * (sag * t ** 2)[:, None]
     ways /= np.linalg.norm(ways, axis=1, keepdims=True)
     spine = foot + np.concatenate([[[0.0, 0.0, 0.0]], np.cumsum(ways[:-1] * (long / pieces), axis=0)])
-    half = wide * 0.5 * (0.78 + 0.22 * np.sin(np.pi * np.clip(t / 0.36, 0.0, 1.0) * 0.5)) * (1.0 - t ** 2.4) ** 0.85
+    half = wide * 0.5 * (0.78 + 0.22 * np.sin(np.pi * np.clip(t / 0.36, 0.0, 1.0) * 0.5)) * (1.0 - t ** 2.2) ** 0.95
     mid = ways[pieces // 2]
     level = np.cross(mid, UP)
     level = level / np.linalg.norm(level) if np.linalg.norm(level) > 1e-3 else np.array([1.0, 0.0, 0.0])
@@ -1067,7 +1085,7 @@ def _agave_blade(plant, rng, foot, first, last, long, wide, colours, sag=0.0):
             for k in range(2):
                 spot = edge[n] + (edge[n + 1] - edge[n]) * (k * 0.5)
                 plant.disc(z + 2e-4, spot, 0.0045 + 0.001 * long, tooth, sides=4)
-    plant.line(z + 2e-4, [spine[-1, :2] - flat[-1] * 0.03, spine[-1, :2] + flat[-1] * 0.035], 0.012, (56, 38, 30))
+    plant.line(z + 2e-4, [spine[-1, :2] - flat[-1] * 0.03, spine[-1, :2] + flat[-1] * 0.012], 0.008, (70, 48, 38))
 
 
 def _rosette(plant, rng, at, across, blades, colours, open_to=1.0, sag=0.0, upright=0.0):
@@ -1168,7 +1186,7 @@ def boojum(rng: np.random.Generator, spec: dict) -> Plant:
         pitches = [(0.0, np.pi / 2 - lean), (high, np.pi / 2 + lean)]
     points, s = _course(rng, (0.0, -0.03, 0.0), _level(side), pitches, step=0.05, wander=0.02)
     fine = 0.035 if shape["top"] == "forked" else 0.016
-    taper = (1.0 - s / s[-1]) ** 0.85
+    taper = (1.0 - s / s[-1]) ** 0.8 * (1.0 - 0.12 * _ramp(s / s[-1], 0.3, 0.9))
     radii = fine + (thick - fine) * taper * (0.86 + 0.14 * _ramp(s, 0.0, high * 0.12))
     trunk = stems.add(points, s, radii, spec["bark"], ribs=0)
     whips.append(trunk)
@@ -1182,7 +1200,7 @@ def boojum(rng: np.random.Generator, spec: dict) -> Plant:
     stems.paint()
     for whip in whips:
         ws = whip["s"]
-        for far in np.arange(0.25, ws[-1], 0.035):   # twigs all the way up, a few to every hand's breadth
+        for far in np.arange(0.25, ws[-1], 0.022):   # twigs all the way up, a few to every hand's breadth
             n = int(np.clip(np.searchsorted(ws, far), 0, len(ws) - 1))
             angle = rng.uniform(-np.pi, np.pi)
             place, z, out = stems.on(whip, n, angle)
