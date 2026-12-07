@@ -276,7 +276,10 @@ func _process(_delta: float) -> bool:
 func _another_continent() -> void:
 	var planner: RoutePlanner = _main.planner
 	var left_at: float = _main.trip.at_km
-	_check(planner._continent.item_count == 2 and planner._continent.get_item_text(planner._continent.selected) == "Australia", "the map screen offers the continents, and is on Australia")
+	_check(planner._continent.item_count == MapData.packs().size() and planner._continent.item_count >= 2 and planner._continent.get_item_text(planner._continent.selected) == "Australia",
+			"the map screen offers the %d packs whose maps are built, and is on Australia" % planner._continent.item_count)
+	var sand: int = _main.soils.index_of("dry_sand")
+	var orange := String(_main.soils.looks[sand]["light"])
 	planner._continent.select(1)
 	planner._continent.item_selected.emit(1)
 	_check(_main.map.pack == "north_america" and planner._view._map == _main.map and _main.trip.route.waypoints() == 0 and planner._drive.disabled
@@ -292,12 +295,17 @@ func _another_continent() -> void:
 			"Drive sets off over North America's dirt, the land beside the route laid out behind it")
 	var under: int = driving.ground.stack(driving.position_x(), 0.0)[0][0]
 	_check(_main.soils.ids[under] == "loam", "which is brown loam, not red dirt")
+	var tan := String(JsonFile.read(_main.map.beside("ground.json"))["looks"]["dry_sand"]["light"])
+	var drawn: Vector3 = driving.ground_view._light[sand]
+	_check(tan != orange and String(_main.soils.looks[sand]["light"]) == tan and Color(drawn.x, drawn.y, drawn.z).is_equal_approx(Color(tan)),
+			"and its sand is drawn North America's tan (%s), not Australia's orange (%s)" % [tan, orange])
 	_main.back_to_map()
 	_check(Trip.load_saved(NORTH_SAVE).route.waypoints() == 2, "the trip there is saved in a file of its own")
 	planner._continent.select(0)
 	planner._continent.item_selected.emit(0)
 	_check(_main.map.pack == "australia" and _main.trip.route.waypoints() == 2 and absf(_main.trip.at_km - left_at) < 1e-6 and planner._drive.text == "Carry on",
 			"back on Australia the trip there is as it was left (%.1f km along)" % _main.trip.at_km)
+	_check(String(_main.soils.looks[sand]["light"]) == orange and _main.rules.looks.is_empty(), "and sand is Australia's orange again (%s)" % orange)
 	var kept: Variant = JsonFile.read(PACK_SAVE)
 	_check(kept is Dictionary and kept.get("pack", "") == "australia" and Trip.load_saved(NORTH_SAVE).route.waypoints() == 2, "the game remembers which continent the map was left on, and North America keeps its trip")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(NORTH_SAVE))

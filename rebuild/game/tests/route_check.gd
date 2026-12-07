@@ -32,6 +32,7 @@ func _init() -> void:
 	_the_drive_carries_on_past_the_end()
 	_the_buggy_drives_a_route()
 	_north_america()
+	_packs_and_their_looks()
 	print("route_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
 
@@ -334,6 +335,56 @@ func _drive(ground: RouteGround, far: float) -> Array:
 	if trouble == "" and sim.rig_bodies()[0] <= far:
 		trouble = "only got %.0f m in %.0f s" % [sim.rig_bodies()[0], sim.time()]
 	return [trouble, ", ".join(seen.keys())]
+
+
+# A pack is offered only once its maps are built; a pack may draw the soils its own way, and the looks go
+# back when the game turns to another pack; Hawaii's ground, which can be read before its maps are there.
+func _packs_and_their_looks() -> void:
+	var listed: Array = JsonFile.read(MapData.PACKS)["packs"]
+	var offered := MapData.packs()
+	var built := 0
+	var right := true
+	for pack: String in listed:
+		var has_maps := FileAccess.file_exists(MapData.path_of(pack))
+		built += int(has_maps)
+		right = right and (pack in offered) == has_maps
+	_check("hawaii" in listed and right and offered.size() == built and built >= 2,
+			"of the %d packs listed (%s) the game offers the %d whose maps are built (%s)" % [listed.size(), ", ".join(listed), built, ", ".join(offered)])
+	# looks
+	var book: Array = JsonFile.read("res://data/soils.json")["soils"]
+	var sand := _soils.index_of("dry_sand")
+	var orange: String = book[sand]["look"]["light"]
+	var as_book := func() -> bool:
+		for soil in _soils.ids.size():
+			if _soils.looks[soil] != book[soil]["look"]:
+				return false
+		return true
+	_check(as_book.call(), "with no pack's looks every soil is drawn as soils.json has it (sand %s)" % orange)
+	var north := RouteRules.load_file("res://data/route_ground.json", _soils, MapData.path_of("north_america").get_base_dir().path_join("ground.json"))
+	_soils.use_looks(north.looks)
+	var tan: String = _soils.looks[sand]["light"]
+	_check(tan != orange and tan == north.looks["dry_sand"]["light"] and _soils.looks[sand]["pattern"] == book[sand]["look"]["pattern"]
+			and _soils.looks[_soils.index_of("rock")] == book[_soils.index_of("rock")]["look"],
+			"North America draws sand its own tan (%s), with the grain the sand has everywhere, and leaves the other soils alone" % tan)
+	var hawaii := RouteRules.load_file("res://data/route_ground.json", _soils, MapData.path_of("hawaii").get_base_dir().path_join("ground.json"))
+	_soils.use_looks(hawaii.looks)
+	var known := true
+	for look in _soils.looks:
+		known = known and GroundView.PATTERNS.has(look["pattern"]) and Color.html_is_valid(String(look["light"])) and Color.html_is_valid(String(look["dark"])) and look["grain_m"] > 0.0
+	var coral := Color(String(_soils.looks[sand]["light"]))
+	var basalt := Color(String(_soils.looks[_soils.index_of("rock")]["light"]))
+	_check(known and _soils.looks[sand]["light"] != tan and coral.get_luminance() > 0.8 and coral.s < 0.25 and basalt.get_luminance() < 0.35 and hawaii.looks.size() >= 3,
+			"Hawaii's looks take North America's place: pale coral sand (%s), dark basalt (%s), every look one the ground shader can draw" % [_soils.looks[sand]["light"], _soils.looks[_soils.index_of("rock")]["light"]])
+	var beach: Dictionary
+	for surface in hawaii.surfaces:
+		if surface["id"] == "sand":
+			beach = surface
+	_check(hawaii.game_m_per_real_km == 400.0 and is_equal_approx(hawaii.height_scale, 0.4) and absf(hawaii.driven_slope_deg(100.0) - rad_to_deg(atan(0.1))) < 1e-4
+			and hawaii.shortest_stretch_m == 12.0 and _rules.shortest_stretch_m == 30.0 and beach["name"] == "Beach sand" and _soils.ids[beach["top_soil"]] == "dry_sand",
+			"Hawaii is driven at %d m to the km with heights x %.1f, so a real slope of 1 in 10 is driven as 1 in 10 (%.1f degrees); its sand is beach" % [
+			roundi(hawaii.game_m_per_real_km), hawaii.height_scale, hawaii.driven_slope_deg(100.0)])
+	_soils.use_looks(_rules.looks)   # Australia, which has none of its own
+	_check(as_book.call() and _soils.looks[sand]["light"] == orange, "and back on Australia the soils are drawn as before (sand %s)" % orange)
 
 
 # The second continent: its map in sheets, its own ground, a route planned, surveyed and driven, and no

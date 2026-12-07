@@ -1,7 +1,8 @@
 class_name RouteRules
 extends RefCounted
 ## How a route across the map becomes ground to drive: the scale of the drive and what each surface on the
-## map lays down (data/route_ground.json, with a continent's own ground.json laid over it).
+## map lays down (data/route_ground.json, with a continent's own ground.json laid over it), and how the
+## pack draws its soils.
 
 var game_m_per_real_km := 150.0
 var height_scale := 1.4
@@ -10,6 +11,7 @@ var ford_depth_m := 0.5        # how far a water crossing's bed lies below its b
 var ford_bank_m := 8.0         # run of each bank down to the bed
 var shortest_stretch_m := 30.0 # a shorter sliver of a surface is taken into its neighbour
 var soils: SoilTable
+var looks := {}                # how this pack draws soils that it draws its own way: see SoilTable.use_looks
 var soil_order := PackedInt32Array()  # soil numbers, top of the ground first
 var surfaces: Array[Dictionary] = []  # { id, name, drivable, ford, thickness (per soil in soil_order), top_soil, detail }
 
@@ -51,6 +53,11 @@ static func load_file(path: String, soils: SoilTable, own_path: String = "") -> 
 	rules.ford_depth_m = data["ford_depth_m"]
 	rules.ford_bank_m = data["ford_bank_m"]
 	rules.shortest_stretch_m = data["shortest_stretch_m"]
+	if own_path != "" and FileAccess.file_exists(own_path):   # and its own looks for the soils, and shortest stretch
+		var pack: Variant = JsonFile.read(own_path)
+		if pack != null:
+			rules.looks = pack.get("looks", {})
+			rules.shortest_stretch_m = pack.get("shortest_stretch_m", rules.shortest_stretch_m)
 	for id: String in data["soil_order"]:
 		rules.soil_order.append(soils.index_of(id))
 	var bedrock := rules.soil_order[rules.soil_order.size() - 1]
