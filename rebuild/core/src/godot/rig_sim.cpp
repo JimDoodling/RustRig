@@ -149,6 +149,16 @@ rr::RigSpec rig_spec(const Dictionary &d) {
 		out.stations.push_back(st);
 	}
 	out.driveline = driveline_spec(d.get("driveline", Dictionary()));
+	if (d.has("winch")) {
+		const Dictionary w = d["winch"];
+		out.has_winch = true;
+		out.winch.at = vec(w, "at");
+		out.winch.pull = num(w, "pull", out.winch.pull);
+		out.winch.speed = num(w, "speed", out.winch.speed);
+		out.winch.rope = num(w, "rope", out.winch.rope);
+		out.winch.stiffness = num(w, "stiffness", out.winch.stiffness);
+		out.winch.strength = num(w, "strength", out.winch.strength);
+	}
 	out.drag_area = num(d, "drag_area", out.drag_area);
 	out.frame_width = num(d, "frame_width", out.frame_width);
 	return out;
@@ -340,6 +350,21 @@ void RigSim::set_fault(int station, int kind, int count) {
 	if (station >= 0 && (kind == BREAK_TYRE || kind == BREAK_COILOVER)) sim_->rig.set_fault(size_t(station), rr::BreakKind(kind), count);
 }
 
+// Make the winch rope fast to a place in the world, pulled just taut. holds: N the anchor bears before it
+// lets go (0: whatever the rope can). False if the rig has no winch or the place is out of the rope's reach.
+bool RigSim::winch_hook(double x, double y, double holds) {
+	return sim_->rig.hook(x, y, holds);
+}
+
+void RigSim::winch_unhook() {
+	sim_->rig.unhook();
+}
+
+// 1: reel in, -1: pay out, 0: the drum is braked.
+void RigSim::set_winch(int motor) {
+	sim_->rig.run_winch(motor);
+}
+
 // Where everything is: frame x, y, angle, then for each wheel station
 //   arm x, y, angle,  wheel x, y, angle,  coilover bottom eye x, y,  coilover top eye x, y
 PackedFloat64Array RigSim::rig_bodies() const {
@@ -447,6 +472,21 @@ Dictionary RigSim::rig_readings() const {
 		stations.push_back(s);
 	}
 	out["stations"] = stations;
+	if (rig.spec().has_winch) {
+		const rr::Rig::Line &line = rig.line();
+		const rr::Vec2 from = rig.fairlead();
+		Dictionary w;
+		w["hooked"] = line.hooked;
+		w["x"] = line.x;
+		w["y"] = line.y;
+		w["out"] = line.out;
+		w["tension"] = line.tension;
+		w["motor"] = line.motor;
+		w["from_x"] = from.x;
+		w["from_y"] = from.y;
+		w["rope"] = rig.spec().winch.rope;
+		out["winch"] = w;
+	}
 	return out;
 }
 
@@ -516,6 +556,11 @@ void RigSim::_bind_methods() {
 	BIND_ENUM_CONSTANT(BREAK_TYRE);
 	BIND_ENUM_CONSTANT(BREAK_COILOVER);
 	BIND_ENUM_CONSTANT(BREAK_SHAFT);
+	BIND_ENUM_CONSTANT(BREAK_ROPE);
+	BIND_ENUM_CONSTANT(BREAK_ANCHOR);
+	ClassDB::bind_method(D_METHOD("winch_hook", "x", "y", "holds"), &RigSim::winch_hook);
+	ClassDB::bind_method(D_METHOD("winch_unhook"), &RigSim::winch_unhook);
+	ClassDB::bind_method(D_METHOD("set_winch", "motor"), &RigSim::set_winch);
 	ClassDB::bind_method(D_METHOD("step", "delta"), &RigSim::step);
 	ClassDB::bind_method(D_METHOD("step_fixed", "steps"), &RigSim::step_fixed);
 	ClassDB::bind_method(D_METHOD("time"), &RigSim::time);

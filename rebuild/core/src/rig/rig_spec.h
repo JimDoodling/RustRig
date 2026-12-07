@@ -66,6 +66,15 @@ struct StationSpec {
 	int blown = 0;     // coilovers at this station that have already lost their oil
 };
 
+struct WinchSpec { // an electric winch bolted to the frame, and its rope
+	Vec2 at;                  // where the rope leaves it, in the rig's frame
+	double pull = 42e3;       // N on the rope at which the motor stalls
+	double speed = 0.17;      // m/s the rope comes in with nothing on it; it slows in step with the load
+	double rope = 28.0;       // m of rope on the drum
+	double stiffness = 2.5e6; // N that would stretch the rope by its own length
+	double strength = 90e3;   // N that parts it
+};
+
 struct RigSpec {
 	std::vector<TubeSpec> tubes;
 	std::vector<MountedMass> masses;
@@ -73,6 +82,8 @@ struct RigSpec {
 	DrivelineSpec driveline;
 	double drag_area = 1.6;            // m2, drag coefficient times frontal area
 	double frame_width = 1.2;          // m across the rig, side to side
+	bool has_winch = false;
+	WinchSpec winch;
 };
 
 } // namespace rr

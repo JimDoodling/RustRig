@@ -20,7 +20,7 @@ class RigSim : public godot::RefCounted {
 
 public:
 	enum Selector { SELECT_REVERSE, SELECT_NEUTRAL, SELECT_DRIVE, SELECT_SECOND, SELECT_FIRST };
-	enum BreakKind { BREAK_TYRE, BREAK_COILOVER, BREAK_SHAFT };
+	enum BreakKind { BREAK_TYRE, BREAK_COILOVER, BREAK_SHAFT, BREAK_ROPE, BREAK_ANCHOR };
 
 	RigSim();
 
@@ -50,6 +50,9 @@ public:
 	godot::PackedFloat64Array take_hits();
 	godot::PackedFloat64Array take_breaks();
 	void set_fault(int station, int kind, int count);
+	bool winch_hook(double x, double y, double holds);
+	void winch_unhook();
+	void set_winch(int motor);
 	godot::Dictionary rig_readings() const;
 
 	// time

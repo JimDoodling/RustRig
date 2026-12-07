@@ -698,6 +698,82 @@ static void test_a_shaft_twisted_too_hard_snaps() {
 	}
 }
 
+// A winch pulls a rig up rock too steep for its tyres, slower the harder the rope pulls back; braked, it
+// holds; paying out, it lets the rig down. An anchor that cannot bear the pull lets go, and a rope jerked
+// tight by a rig driving off parts.
+static void test_a_winch_pulls_a_rig_up_what_it_cannot_climb() {
+	RigSpec spec = fixtures::buggy();
+	spec.has_winch = true;
+	spec.winch.at = { 1.95, 0.3 };
+	const double slope = 40.0 * M_PI / 180.0;
+	Sim s;
+	make_world(s, 0, std::tan(slope), -4, 20);
+	s.place_rig(spec, 5.0);
+	s.rig.controls.brake = 1.0;
+	s.step_fixed(120 * 2);
+	const double pull_needed = s.rig.mass() * 9.81 * std::sin(slope);
+	CHECK(!s.rig.hook(60.0, 60.0 * std::tan(slope) + 0.3, 0.0), "hooked to a place further off than there is rope");
+	const double ax = 5.0 + 1.95 + 14.0 * std::cos(slope), ay = ax * std::tan(slope) + 0.3;
+	CHECK(s.rig.hook(ax, ay, 0.0), "the rope would not reach 14 m up the slope");
+	const double out0 = s.rig.line().out;
+	s.rig.controls.brake = 0.0;
+	s.rig.run_winch(1);
+	const double x0 = chassis_x(s);
+	s.step_fixed(120 * 30);
+	const double climbed = (chassis_x(s) - x0) / std::cos(slope), tension = s.rig.line().tension;
+	const double expected = spec.winch.speed * (1.0 - pull_needed / spec.winch.pull) * 30.0;
+	NOTE("on 40 degrees of rock, out of gear: the rope pulls %.1f kN (its weight down the slope is %.1f kN), %.2f m up in 30 s (%.2f m of rope in; the motor at that load gives %.2f m)",
+			tension / 1000.0, pull_needed / 1000.0, climbed, out0 - s.rig.line().out, expected);
+	CHECK(std::fabs(tension - pull_needed) < 0.2 * pull_needed, "the rope pulls %.0f N; holding the rig on the slope takes %.0f N", tension, pull_needed);
+	CHECK(climbed > 0.8 * expected && climbed < 1.1 * expected, "it came up %.2f m; the motor at that load gives %.2f m", climbed, expected);
+	s.rig.run_winch(0);
+	s.step_fixed(120);
+	const double held_at = chassis_x(s);
+	s.step_fixed(120 * 4);
+	CHECK(std::fabs(chassis_x(s) - held_at) < 0.02, "with the drum braked it moved %.3f m", chassis_x(s) - held_at);
+	s.rig.run_winch(-1);
+	s.step_fixed(120 * 10);
+	const double let_down = (held_at - chassis_x(s)) / std::cos(slope);
+	NOTE("paying out for 10 s lets it %.2f m back down", let_down);
+	CHECK(let_down > 0.8 * spec.winch.speed * 10.0 && let_down < 1.1 * spec.winch.speed * 10.0, "paying out for 10 s let it down %.2f m", let_down);
+	CHECK(s.rig.take_breaks().empty(), "something broke in plain winching");
+	// an anchor good for less than the pull lets go, and the rig rolls away
+	s.rig.run_winch(0);
+	s.rig.unhook();
+	s.rig.controls.brake = 1.0;
+	s.step_fixed(120);
+	const Vec2 from = s.rig.fairlead();
+	CHECK(s.rig.hook(from.x + 8.0 * std::cos(slope), from.y + 8.0 * std::sin(slope), 0.5 * pull_needed), "the rope would not reach 8 m up the slope");
+	s.rig.controls.brake = 0.0;
+	s.step_fixed(120 * 2);
+	const std::vector<Break> gone = s.rig.take_breaks();
+	CHECK(gone.size() == 1 && gone[0].kind == BreakKind::Anchor && !s.rig.line().hooked, "an anchor good for half the pull should let go (%zu things broke)", gone.size());
+	// on the flat: hooked behind with a few metres of slack, then driven off flat out
+	Sim t;
+	make_world(t, 2);
+	t.place_rig(spec, 5.0);
+	t.step_fixed(120);
+	const Vec2 lead = t.rig.fairlead();
+	CHECK(t.rig.hook(lead.x - 6.0, lead.y, 0.0), "the rope would not reach 6 m behind");
+	t.rig.run_winch(-1);
+	t.step_fixed(120 * 60);
+	t.rig.run_winch(0);
+	const double slack = t.rig.line().out - 6.0;
+	t.rig.controls.drive.selector = Selector::Drive;
+	t.rig.controls.drive.four_wheel_drive = true;
+	t.rig.controls.drive.throttle = 1.0;
+	double hardest = 0.0, fastest = 0.0;
+	bool parted = false;
+	for (int k = 0; k < 120 * 8 && !parted; k++) {
+		t.step_fixed(1);
+		hardest = std::max(hardest, t.rig.line().tension);
+		fastest = std::max(fastest, t.rig.forward_speed());
+		for (const Break &b : t.rig.take_breaks()) parted = parted || b.kind == BreakKind::Rope;
+	}
+	NOTE("driven off flat out with %.1f m of slack: %.0f km/h when the rope came tight, and it %s (%.0f kN; it is good for %.0f kN)", slack, fastest * 3.6, parted ? "parted" : "held", hardest / 1000.0, spec.winch.strength / 1000.0);
+	CHECK(parted && !t.rig.line().hooked, "a rope jerked tight at %.0f km/h held (%.0f N)", fastest * 3.6, hardest);
+}
+
 static void test_same_inputs_same_result() {
 	double xs[2], ys[2];
 	for (int run = 0; run < 2; run++) {
@@ -742,6 +818,7 @@ int main(int argc, char **argv) {
 		{ "a tyre crushed on its rim goes flat, and the rig sags on it", test_a_tyre_crushed_on_its_rim_goes_flat },
 		{ "a coilover driven onto its stop blows, and the rig bounces on", test_a_coilover_driven_onto_its_stop_blows },
 		{ "a shaft twisted too hard snaps, and the other axle still drives", test_a_shaft_twisted_too_hard_snaps },
+		{ "a winch pulls a rig up what it cannot climb, an anchor lets go, a jerked rope parts", test_a_winch_pulls_a_rig_up_what_it_cannot_climb },
 		{ "same inputs, same result", test_same_inputs_same_result },
 	};
 	const char *filter = nullptr;

@@ -10,7 +10,7 @@ namespace rr {
 
 // Something that broke on the drive. A flat tyre is soft and wastes more of what flexes it; a blown coilover
 // keeps its spring and loses its damping; a snapped shaft turns its axle no more.
-enum class BreakKind { Tyre = 0, Coilover = 1, Shaft = 2 };
+enum class BreakKind { Tyre = 0, Coilover = 1, Shaft = 2, Rope = 3, Anchor = 4 }; // the last two: the winch rope parted, or what it was made fast to let go (station -1)
 struct Break {
 	int station = 0;
 	BreakKind kind = BreakKind::Tyre;
@@ -21,6 +21,8 @@ struct Break {
 constexpr double kFlatStiffness = 0.15; // share of an aired tyre's stiffness
 constexpr double kFlatLoss = 0.5;       // share of its spring force lost as it flexes
 constexpr double kBlownDamping = 0.1;   // share of a coilover's damping left once its oil is out
+constexpr double kRopeDamping = 0.15;   // share of critical, for the rig hanging on its rope
+constexpr double kShortestLine = 0.3;   // m: the hook comes no nearer the drum than this
 constexpr double kBreakGap = 0.5;       // s before the next of a pair can go: no two wheels meet a rock at the same moment
 
 struct RigControls {
@@ -47,6 +49,16 @@ public:
 		double since_flat = 10.0, since_blown = 10.0; // s
 	};
 
+	// The winch rope, once its hook is made fast to something. A rope only pulls: slack, it does nothing.
+	struct Line {
+		bool hooked = false;
+		double x = 0.0, y = 0.0; // what it is made fast to, in the world
+		double out = 0.0;        // m of rope off the drum
+		double tension = 0.0;    // N
+		double holds = 0.0;      // N the anchor holds before it lets go; 0 = whatever the rope can bear
+		int motor = 0;           // +1 reeling in, -1 paying out, 0 the drum braked
+	};
+
 	// A stiff bar of the rig that can run into the ground: a frame tube or a swinging arm.
 	struct Bar {
 		b2BodyId body = b2_nullBodyId;
@@ -62,6 +74,13 @@ public:
 	void reshape(const std::vector<TubeSpec> &tubes, const std::vector<Vec2> &arm_pivots, const std::vector<Vec2> &shock_tops);
 	// Which frame tube a collision shape is, or -1 if it is not one.
 	int tube_of(b2ShapeId shape) const;
+	// Make the rope fast to a place in the world, pulled just taut. False if the rig has no winch or the
+	// place is further off than there is rope.
+	bool hook(double x, double y, double holds);
+	void unhook() { line_ = Line(); }
+	void run_winch(int motor) { line_.motor = motor > 0 ? 1 : motor < 0 ? -1 : 0; }
+	const Line &line() const { return line_; }
+	Vec2 fairlead() const; // where the rope leaves the winch, in the world
 	// What has broken since this was last asked.
 	std::vector<Break> take_breaks();
 	// Mend or break by hand: how many tyres are flat, or coilovers blown, at a station. (A shaft: driveline.connect.)
@@ -89,6 +108,7 @@ private:
 	std::vector<Bar> bars_;
 	std::vector<double> wheel_speeds_, torques_;
 	std::vector<Break> breaks_;
+	Line line_;
 	b2ShapeId add_tube(const TubeSpec &tube);
 	double mass_ = 0.0;
 	Vec2 com_;

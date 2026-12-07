@@ -146,6 +146,27 @@ void Rig::build(b2WorldId world, const RigSpec &spec, double x, double y) {
 	wheel_speeds_.assign(stations_.size(), 0.0);
 	torques_.assign(stations_.size(), 0.0);
 	breaks_.clear();
+	line_ = Line();
+}
+
+Vec2 Rig::fairlead() const {
+	if (!exists()) return {};
+	const b2Pos p = b2Body_GetWorldPoint(chassis_, v2(spec_.winch.at.x, spec_.winch.at.y));
+	return { double(p.x), double(p.y) };
+}
+
+bool Rig::hook(double x, double y, double holds) {
+	if (!exists() || !spec_.has_winch) return false;
+	const Vec2 from = fairlead();
+	const double away = std::hypot(x - from.x, y - from.y);
+	if (away > spec_.winch.rope) return false;
+	line_ = Line();
+	line_.hooked = true;
+	line_.x = x;
+	line_.y = y;
+	line_.out = std::max(kShortestLine, away);
+	line_.holds = holds;
+	return true;
 }
 
 std::vector<Break> Rig::take_breaks() {
@@ -170,6 +191,7 @@ void Rig::destroy() {
 	chassis_ = b2_nullBodyId;
 	stations_.clear();
 	bars_.clear();
+	line_ = Line(); // a rig taken away takes its rope with it
 }
 
 double Rig::forward_speed() const {
@@ -262,6 +284,35 @@ void Rig::apply_forces(Ground &ground, double dt) {
 		wheel_water_forces(ground, ss.tyre, motion, wx, wy, st.submerged);
 		b2Body_ApplyForceToCenter(st.wheel, v2(st.tyre.fx + wx, st.tyre.fy + wy), true);
 		b2Body_ApplyTorque(st.wheel, float(st.tyre.torque), true);
+	}
+
+	// the winch: its rope pulls the frame toward what it is made fast to, and only when it is stretched
+	if (spec_.has_winch && line_.hooked) {
+		const WinchSpec &w = spec_.winch;
+		const b2Pos p = b2Body_GetWorldPoint(chassis_, v2(w.at.x, w.at.y));
+		const double dx = line_.x - double(p.x), dy = line_.y - double(p.y);
+		const double away = std::max(1e-6, std::hypot(dx, dy));
+		const double ux = dx / away, uy = dy / away;
+		const b2Vec2 vp = b2Body_GetWorldPointVelocity(chassis_, p);
+		const double parting = -(vp.x * ux + vp.y * uy); // m/s the winch is moving away from the anchor
+		const double k = w.stiffness / std::max(line_.out, 1.0);
+		const double stretch = away - line_.out;
+		double tension = 0.0;
+		if (stretch > 0.0) tension = std::max(0.0, k * stretch + kRopeDamping * 2.0 * std::sqrt(k * mass_) * parting);
+		// the motor pulls slower the harder the rope pulls back, and stalls at its limit; the drum's brake
+		// holds whatever is on the rope when the motor is not running
+		if (line_.motor > 0 && tension < w.pull) line_.out = std::max(kShortestLine, line_.out - w.speed * (1.0 - tension / w.pull) * dt);
+		if (line_.motor < 0) line_.out = std::min(w.rope, line_.out + w.speed * dt);
+		line_.tension = tension;
+		if (tension > w.strength) {
+			breaks_.push_back({ -1, BreakKind::Rope, tension });
+			line_ = Line();
+		} else if (line_.holds > 0.0 && tension > line_.holds) {
+			breaks_.push_back({ -1, BreakKind::Anchor, tension });
+			line_ = Line();
+		} else if (tension > 0.0) {
+			b2Body_ApplyForce(chassis_, v2(tension * ux, tension * uy), p, true);
+		}
 	}
 
 	// air
