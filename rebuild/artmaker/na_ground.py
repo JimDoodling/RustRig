@@ -193,7 +193,7 @@ def _tuft(plant: Plant, rng, s: dict, at=(0.0, 0.0), size: float = 1.0, shade: f
         r = np.sqrt(rng.uniform(0.0, 1.0))
         around = rng.uniform(0.0, 2.0 * np.pi)
         x, z = np.cos(around) * r * foot, np.sin(around) * r * foot * 0.6
-        lean = (x / foot) * splay + rng.normal(0.0, s.get("ruffle", 0.2))
+        lean = (x / foot) * splay + rng.normal(0.0, s.get("ruffle", 0.2)) + s.get("tilt", 0.0)  # tilt: the whole bunch combed over by the wind
         long = height * rng.uniform(s.get("least", 0.45), 1.0) * (1.0 - 0.25 * r)
         if r > 0.6 and rng.uniform() < s.get("flat", 0.25):  # round the outside, old blades lie almost flat
             lean = np.sign(x if x != 0.0 else 1.0) * rng.uniform(1.0, 1.5)
@@ -225,12 +225,12 @@ def _tuft(plant: Plant, rng, s: dict, at=(0.0, 0.0), size: float = 1.0, shade: f
             r = np.sqrt(rng.uniform(0.0, 1.0)) * 0.85
             around = rng.uniform(0.0, 2.0 * np.pi)
             x, z = np.cos(around) * r * foot, np.sin(around) * r * foot * 0.6
-            lean = (x / foot) * culm.get("splay", splay * 0.6) + rng.normal(0.0, culm.get("lean", 0.1))
+            lean = (x / foot) * culm.get("splay", splay * 0.6) + rng.normal(0.0, culm.get("lean", 0.1)) + s.get("tilt", 0.0) * 1.2
             long = culm["height"] * size * rng.uniform(culm.get("least", 0.7), 1.05)
             lit = np.clip(0.6 - 0.25 * x / foot + 0.25 * z / foot + rng.normal(0.0, 0.1), 0.0, 1.0)
             low = _far(np.array(culm["colours"][0], np.float64) * (0.8 + 0.25 * lit) * dim, -z / foot)
             high = _far(np.array(culm["colours"][1], np.float64) * rng.normal(1.0, 0.05) * (0.8 + 0.25 * lit) * dim, -z / foot)
-            bend = rng.normal(0.0, culm.get("bend", 0.15)) + np.sign(lean) * culm.get("nod", 0.0) * rng.uniform(0.4, 1.2)
+            bend = rng.normal(0.0, culm.get("bend", 0.15)) + np.sign(lean) * culm.get("nod", 0.0) * rng.uniform(0.4, 1.2) + s.get("tilt", 0.0) * 1.5
             here = z + at[1] + 1e-4
             up = height * mound[0] * np.sqrt(max(1.0 - r * r, 0.0)) * 0.8 if mound else 0.0  # from the crown of a tussock's heap
             spine, angle = _ribbon(plant, here, (x + at[0], up - 0.3 * (z + at[1])), lean, long, bend, culm.get("wide", 0.006), low, high, pieces=6, outline="stem", power=culm.get("power", 2.0))
@@ -588,6 +588,8 @@ def fern(rng: np.random.Generator, spec: dict) -> Plant:
     for n in range(s.get("fronds", 40)):
         around = rng.uniform(0.0, 2.0 * np.pi)
         tip_over = s.get("spread", 1.35) * rng.uniform(0.0, 1.0) ** 0.7
+        if "side" in s and rng.uniform() < 0.6:  # grown out to one side, as on a bank or under a log
+            around = rng.normal(0.0 if s["side"] > 0 else np.pi, 0.9)
         dead = rng.uniform() < s.get("dead", 0.12)
         if dead:
             tip_over = rng.uniform(1.35, 1.6)
@@ -976,10 +978,10 @@ KINDS = {
                   "leaves": [6, 0.62, 0.016, 0.45, 1.3, 0.8], "head": {"kind": "turkey", "colour": (118, 62, 84), "long": 0.1, "wide": 0.012, "share": 0.85}},
         "looks": [
             {},
-            {"height": 0.9, "foot": 0.15, "blades": 300, "culms": {"count": 26, "height": 1.8}},
-            {"height": 1.2, "foot": 0.28, "blades": 520, "culms": {"count": 54, "height": 2.35}},
+            {"height": 1.0, "foot": 0.2, "blades": 420, "droop": 0.95, "culms": {"count": 9, "height": 1.7}},   # early summer: mostly leaf, the first few stems up
+            {"height": 1.2, "foot": 0.28, "blades": 520, "tilt": 0.16, "culms": {"count": 54, "height": 2.35}},
             {"colours": COPPER, "dry": (214, 168, 110), "dry_share": 0.35, "droop": 0.95, "culms": {"colours": [(120, 60, 44), (190, 104, 70)], "head": {"colour": (140, 84, 70)}}},
-            {"colours": COPPER, "dry": (214, 168, 110), "dry_share": 0.35, "droop": 0.95, "height": 0.95, "foot": 0.26, "culms": {"count": 50, "height": 2.3, "colours": [(120, 60, 44), (190, 104, 70)], "head": {"colour": (140, 84, 70)}}},
+            {"colours": COPPER, "dry": (214, 168, 110), "dry_share": 0.35, "droop": 0.95, "height": 0.95, "foot": 0.26, "tilt": -0.2, "culms": {"count": 50, "height": 2.3, "colours": [(120, 60, 44), (190, 104, 70)], "head": {"colour": (140, 84, 70)}}},
         ]}),
     # Schizachyrium scoparium: a fine upright bunch, blue-green with purplish stems; in autumn rust-orange, its upper stems flecked with white fluff
     "little_bluestem": ("grass", "S", 5, {
@@ -989,9 +991,9 @@ KINDS = {
                   "leaves": [3, 0.16, 0.005, 0.45, 0.8, 0.7], "head": {"kind": "fluff", "colour": (150, 120, 130), "fluff": (214, 206, 204), "long": 0.04, "wide": 0.006, "count": 2, "share": 0.4}},
         "looks": [
             {},
-            {"height": 0.34, "foot": 0.07, "culms": {"count": 34, "height": 0.6}},
+            {"height": 0.34, "foot": 0.07, "tilt": 0.2, "culms": {"count": 34, "height": 0.6}},
             {"colours": RUST, "dry": (226, 176, 116), "dry_share": 0.3, "culms": {"colours": [(140, 60, 36), (214, 120, 66)], "head": {"colour": (206, 130, 80), "fluff": (250, 244, 232), "count": 6, "share": 0.9}}},
-            {"colours": RUST, "dry": (226, 176, 116), "dry_share": 0.3, "height": 0.48, "foot": 0.12, "culms": {"count": 60, "height": 1.0, "colours": [(140, 60, 36), (214, 120, 66)], "head": {"colour": (206, 130, 80), "fluff": (250, 244, 232), "count": 6, "share": 0.9}}},
+            {"colours": RUST, "dry": (226, 176, 116), "dry_share": 0.3, "height": 0.48, "foot": 0.12, "tilt": -0.18, "culms": {"count": 60, "height": 1.0, "colours": [(140, 60, 36), (214, 120, 66)], "head": {"colour": (206, 130, 80), "fluff": (250, 244, 232), "count": 6, "share": 0.9}}},
             {"colours": [(96, 70, 48), (150, 130, 84), (190, 184, 124)], "dry": (214, 140, 80), "dry_share": 0.45, "height": 0.38, "culms": {"count": 40, "height": 0.75, "colours": [(120, 76, 60), (186, 120, 84)], "head": {"fluff": (236, 228, 216), "count": 4, "share": 0.7}}},
         ]}),
     # Bouteloua gracilis (and buffalo grass): a low mat of fine curling leaves, the thin culms each flying one to three eyelash combs
@@ -1019,7 +1021,7 @@ KINDS = {
             {"height": 0.22, "foot": 0.06, "culms": {"count": 24, "height": 0.5}},
             {"height": 0.26, "foot": 0.1, "blades": 340, "splay": 0.75, "droop": 0.9, "wide": 0.004, "colours": [(60, 84, 76), (112, 142, 126), (176, 198, 176)],
              "culms": {"count": 30, "height": 0.6, "head": {"kind": "panicle", "long": 0.1, "wide": 0.008, "branches": 6, "open": 0.6, "spikelets": 2}}},  # fescue
-            {"colours": BUNCH_CURED, "dry_share": 0.5, "height": 0.32, "culms": {"count": 46, "height": 0.85}},
+            {"colours": BUNCH_CURED, "dry_share": 0.5, "height": 0.32, "tilt": 0.22, "culms": {"count": 46, "height": 0.85}},
             {"colours": BUNCH_CURED, "dry_share": 0.5, "height": 0.24, "foot": 0.06, "culms": {"count": 18, "height": 0.6, "splay": 0.7}},
         ]}),
     # tobosa, galleta and black grama: coarse, wiry, sparse and straw-pale, grey with old growth, green only at the heart after rain
@@ -1032,7 +1034,7 @@ KINDS = {
         "looks": [
             {},
             {"tufts": (3, 5), "across": 0.38, "height": 0.22, "culms": {"count": 9, "height": 0.4}},
-            {"tufts": (1, 1), "height": 0.36, "foot": 0.09, "blades": 110, "culms": {"count": 26, "height": 0.66}},
+            {"tufts": (1, 1), "height": 0.36, "foot": 0.09, "blades": 110, "tilt": -0.2, "culms": {"count": 26, "height": 0.66}},
             {"colours": [(96, 110, 74), (156, 164, 108), (212, 212, 150)], "dry_share": 0.3, "culms": {"count": 10, "height": 0.45, "head": {"kind": "eyelash", "colour": (150, 120, 96), "long": 0.03, "wide": 0.007}}},  # black grama after rain
             {"tufts": (2, 3), "across": 0.26, "height": 0.26, "dry": (150, 148, 138), "dry_share": 0.7, "culms": {"count": 8, "height": 0.48, "nod": 0.5}},
         ]}),
@@ -1040,7 +1042,7 @@ KINDS = {
     # Spartina alterniflora: stiff shoots in an even sward, each stem's leaves standing off it alternately; yellow-green, gold by autumn
     "cordgrass": ("grass", "M", 4, {
         "tufts": (64, 76), "across": 1.15, "deep": 0.3, "ends": 0.4, "vary": 0.25,
-        "height": 0.6, "blades": 5, "foot": 0.03, "splay": 0.3, "droop": 0.3, "wide": 0.012, "colours": CORD_GREEN, "dry": (200, 190, 110), "dry_share": 0.15, "flat": 0.0, "ruffle": 0.15,
+        "height": 0.6, "blades": 9, "foot": 0.03, "splay": 0.3, "droop": 0.3, "wide": 0.012, "colours": CORD_GREEN, "dry": (200, 190, 110), "dry_share": 0.15, "flat": 0.0, "ruffle": 0.15,
         "culms": {"count": 1.6, "height": 1.35, "least": 0.75, "splay": 0.1, "lean": 0.07, "bend": 0.08, "wide": 0.012, "colours": [(70, 96, 40), (150, 180, 80)],
                   "leaves": [7, 0.5, 0.014, 0.3, 0.5, 1.0], "leaf_power": 2.2, "head": {"kind": "cord", "colour": (190, 184, 120), "long": 0.16, "wide": 0.007, "share": 0.05}},
         "looks": [
@@ -1058,7 +1060,7 @@ KINDS = {
                   "head": {"kind": "saw", "colour": (124, 76, 46), "long": 0.24, "wide": 0.011, "tiers": 7}},
         "looks": [
             {},
-            {"height": 1.3, "culms": {"count": 0.25, "height": 1.8}, "tufts": (11, 14), "across": 0.8},
+            {"height": 1.3, "tilt": 0.12, "culms": {"count": 0.25, "height": 1.8}, "tufts": (11, 14), "across": 0.8},
             {"height": 2.0, "culms": {"count": 1.0, "height": 3.0}, "tufts": (9, 11)},
             {"colours": [(70, 76, 44), (136, 136, 76), (196, 186, 112)], "dry_share": 0.65, "height": 1.6, "culms": {"count": 0.5, "height": 2.3}},
         ]}),
@@ -1164,9 +1166,9 @@ KINDS = {
         "blooms": [{"kind": "cone", "share": 0.07, "size": 0.022, "colours": [(50, 36, 28), (84, 64, 48)], "sun": False}],
         "looks": [
             {},
-            {"bush": {"height": 2.2}, "across": 1.1, "bushes": (2, 3)},
-            {"bush": {"height": 3.8, "wide": 0.42}, "bushes": (3, 3), "across": 1.5},
-            {"bush": {"height": 2.8}, "blooms": [{"kind": "catkin", "share": 0.14, "size": 0.07, "thick": 0.16, "most": 3, "hang": True, "colours": [(196, 186, 96), (140, 120, 60)]}]},
+            {"bush": {"height": 2.3, "wide": 0.5, "outline": "tall", "count": 4200, "leafy": 6.0, "splay": 0.85, "stems": 7, "crown": {"from": 1.8}}, "across": 0.9, "bushes": (2, 3), "vary": 0.4},   # young and open: the bowed stems show
+            {"bush": {"height": 3.9, "wide": 0.36, "count": 6800}, "bushes": (3, 4), "across": 1.5, "vary": 0.35},
+            {"bush": {"height": 2.9, "wide": 0.5, "outline": "round", "leafy": 7.0, "crown": {"from": 1.6}}, "bushes": (2, 3), "across": 1.3, "vary": 0.3, "blooms": [{"kind": "catkin", "share": 0.14, "size": 0.07, "thick": 0.16, "most": 3, "hang": True, "colours": [(196, 186, 96), (140, 120, 60)]}]},
         ]}),
     # ---- forest understorey ----
     # Gaultheria shallon: a dense bank of leathery egg-shaped leaves on zigzag reddish twigs; pinkish bells, then dark berries
@@ -1205,7 +1207,7 @@ KINDS = {
              "blooms": [{"kind": "truss", "share": 0.3, "size": 0.028, "florets": 8, "colours": [(244, 244, 236), (220, 224, 206), (255, 255, 250)]}]},
             {"bush": {"leaves": BLUEBERRY_FALL}},
             {"bush": {"height": 0.24, "wide": 0.9, "count": 1100, "leaves": BLUEBERRY_FALL}, "bushes": (4, 6)},
-            {"bush": {"height": 0.5, "wide": 0.6, "count": 2000, "leaves": [(96, 30, 20), (176, 80, 36), (230, 150, 60)]}, "bushes": (2, 4)},   # huckleberry turning
+            {"bush": {"height": 0.5, "wide": 0.6, "count": 2000, "leaves": [(96, 30, 20), (176, 80, 36), (230, 150, 60)]}, "bushes": (3, 4), "across": 0.3},   # huckleberry turning
         ]}),
     # ---- crops ----
     # upland cotton at picking: a waist-high bush on one stem, the bolls burst white all through it, the leaves going or gone
@@ -1229,7 +1231,7 @@ KINDS = {
             {},
             {"long": 0.7, "fronds": 44, "half": 0.07, "pinnae": 28, "spread": 1.2},
             {"long": 1.5, "fronds": 90, "half": 0.12, "pinnae": 42, "spread": 1.25, "droop": 0.8},
-            {"long": 1.25, "fronds": 56, "half": 0.11, "spread": 1.5, "droop": 1.25, "dead": 0.2},
+            {"long": 1.25, "fronds": 56, "half": 0.11, "spread": 1.5, "droop": 1.25, "dead": 0.2, "side": 1},
         ]}),
     # ---- wildflowers ----
     # Chamerion angustifolium: drifts of leafy wands topped with magenta spires; late in summer the pods split and it goes to fluff and red leaves
