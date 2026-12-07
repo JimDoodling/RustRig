@@ -1046,7 +1046,7 @@ def _agave_blade(plant, rng, foot, first, last, long, wide, colours, sag=0.0):
     lit = _light(upper if faces_eye else -upper) * (1.0 if faces_eye else 0.8)
     flat = ways[:, :2] / np.maximum(np.linalg.norm(ways[:, :2], axis=1, keepdims=True), 1e-6)
     side = np.stack([-flat[:, 1], flat[:, 0]], axis=1)
-    shows = np.hypot(abs(level[:2] @ side[pieces // 2]), 0.2)   # edge on, a blade still shows its thickness
+    shows = np.hypot(abs(level[:2] @ side[pieces // 2]), 0.5)   # edge on, a blade still shows its thickness
     left = spine[:, :2] + side * (half * shows)[:, None]
     right = spine[:, :2] - side * (half * shows)[:, None]
     z = float(spine[pieces // 2, 2])
@@ -1066,7 +1066,7 @@ def _agave_blade(plant, rng, foot, first, last, long, wide, colours, sag=0.0):
         for n in range(1, pieces):
             for k in range(2):
                 spot = edge[n] + (edge[n + 1] - edge[n]) * (k * 0.5)
-                plant.disc(z + 2e-4, spot, 0.008, tooth, sides=4)
+                plant.disc(z + 2e-4, spot, 0.0045 + 0.001 * long, tooth, sides=4)
     plant.line(z + 2e-4, [spine[-1, :2] - flat[-1] * 0.03, spine[-1, :2] + flat[-1] * 0.035], 0.012, (56, 38, 30))
 
 
@@ -1206,6 +1206,307 @@ def boojum(rng: np.random.Generator, spec: dict) -> Plant:
     return plant
 
 
+# ---- shrubs: grown by wood.py, with flowers and seed heads set on them here ----
+
+def shrub(rng: np.random.Generator, spec: dict) -> Plant:
+    """One shrub: spec["each"] holds a wood.py settings for each picture in turn (so a kind's pictures can be
+    young and old, in flower and out), and each may carry "flowers" for what stands on or over its leaves."""
+    own = spec["each"][spec.get("number", 0) % len(spec["each"])]
+    plant = Plant()
+    height = own["height"] * rng.uniform(0.94, 1.06)
+    nodes, parents = wood._skeleton(rng, own, height)
+    radii, carried = wood._thickness(nodes, parents, own, height)
+    leaves = wood._leaves(rng, nodes, parents, radii, carried, own, height)
+    shade = wood._Shade(leaves["at"], own.get("dense", 1.0)) if len(leaves["at"]) else None
+    wood._paint_wood(plant, rng, nodes, parents, radii, own, height, shade, np.zeros(3))
+    if shade is not None:
+        wood._paint_leaves(plant, rng, leaves, own, shade, np.zeros(3), height)
+        for flowers in own.get("flowers", ()):
+            _flowers(plant, rng, leaves["at"], shade, flowers, height)
+    return plant
+
+
+def _flowers(plant, rng, places, shade, flowers, height):
+    """Flowers on a shrub. kind "tuft": bunches of small flowers on the sunlit twig ends; "daisy": single
+    daisies held above the leaves on bare forking stalks; "wand": thin upright seed stalks standing out of
+    the top; "dot": single small flowers or seed balls among the leaves."""
+    lit = shade.light(places) * (0.4 + 0.6 * shade.facing(places))
+    lit = np.clip(lit / max(np.percentile(lit, 97), 1e-6), 0.0, 1.0)
+    kind = flowers["kind"]
+    colour = np.asarray(flowers["colour"], np.float64)
+    size = flowers["size"]
+    top = places[:, 1].max()
+    if kind in ("daisy", "wand"):
+        weight = np.clip((places[:, 1] / top - 0.45) / 0.55, 0.0, 1.0) ** 1.5 + 1e-6
+    else:
+        weight = lit ** flowers.get("sun", 2.0) + 1e-6
+    count = int(flowers["count"])
+    chosen = rng.choice(len(places), size=count, p=weight / weight.sum())
+    for n in chosen:
+        at, here = places[n], float(lit[n])
+        z = float(at[2])
+        tone = colour * (0.62 + 0.42 * here) * rng.normal(1.0, 0.05)
+        if kind == "dot":
+            plant.disc(z + 0.02, at[:2], size * rng.uniform(0.7, 1.2), tone, sides=6)
+        elif kind == "tuft":
+            reach = flowers.get("long", size * 2.0)
+            aim = rng.normal(0.0, 0.35)
+            way = np.array([np.sin(aim), np.cos(aim)])
+            for k in range(flowers.get("each", 6)):
+                t = rng.uniform(0.0, 1.0)
+                spot = at[:2] + way * reach * t + rng.normal(0.0, size * (1.0 - 0.5 * t), 2)
+                plant.disc(z + 0.02 + 1e-4 * k, spot, size * rng.uniform(0.6, 1.1), tone * rng.uniform(0.86, 1.1), sides=6, squash=rng.uniform(0.7, 1.0))
+        elif kind == "wand":
+            reach = flowers["long"] * rng.uniform(0.5, 1.15)
+            aim = rng.normal(0.0, 0.22)
+            end = at[:2] + np.array([np.sin(aim), np.cos(aim)]) * reach
+            plant.line(z + 0.02, [at[:2], end], size * 0.45, tone * 0.85)
+            for k in range(int(reach / size * 0.8)):
+                spot = at[:2] + (end - at[:2]) * rng.uniform(0.3, 1.0) + rng.normal(0.0, size * 0.5, 2)
+                plant.disc(z + 0.021, spot, size * 0.55, tone * rng.uniform(0.85, 1.1), sides=5)
+        else:   # daisy
+            stalk = np.asarray(flowers["stalk"], np.float64) * (0.7 + 0.35 * here)
+            reach = flowers["long"] * rng.uniform(0.6, 1.2)
+            aim = rng.normal(0.0, 0.3) + 0.35 * at[0] / max(top, 1e-6)
+            fork = at[:2] + np.array([np.sin(aim), np.cos(aim)]) * reach * 0.6
+            plant.line(z + 0.02, [at[:2], fork], 0.007, stalk)
+            for k in range(int(rng.integers(1, 4))):
+                out = aim + rng.normal(0.0, 0.5)
+                end = fork + np.array([np.sin(out), np.cos(out)]) * reach * rng.uniform(0.3, 0.6)
+                plant.line(z + 0.02, [fork, end], 0.006, stalk)
+                if flowers.get("spent"):   # the dry seed head left when the rays have fallen
+                    plant.disc(z + 0.022, end, size * 0.45, tone, sides=7)
+                    continue
+                tilt = rng.uniform(0.45, 1.0)
+                plant.disc(z + 0.022, end, size, tone, sides=11, squash=tilt, turn=out)
+                plant.disc(z + 0.023, end, size * 0.38, np.asarray(flowers["eye"], np.float64) * (0.7 + 0.35 * here), sides=7, squash=tilt, turn=out)
+
+
+def _bush(height, wide, leaves, flowers=(), **more):
+    return {**plants.bush(height, wide, leaves, **more), "flowers": list(flowers)}
+
+
+CREOSOTE_WOOD = {"colours": [(30, 27, 25), (70, 62, 56), (120, 110, 98)], "marks": ("fleck", [(18, 16, 15), (40, 36, 32)], 1.4)}
+CREOSOTE_LEAF = [(40, 52, 24), (94, 110, 48), (158, 166, 84)]
+SAGE_WOOD = {"colours": [(56, 48, 42), (108, 96, 84), (160, 148, 132)], "marks": ("streak", [(40, 34, 30), (176, 164, 146), (130, 116, 100)], 1.6)}
+SAGE_LEAF = [(64, 76, 68), (130, 144, 128), (200, 208, 188)]
+RABBIT_WOOD = {"colours": [(84, 90, 72), (150, 158, 128), (206, 210, 180)]}
+RABBIT_LEAF = [(60, 76, 56), (122, 144, 106), (186, 200, 158)]
+SHAD_WOOD = {"colours": [(92, 82, 68), (154, 142, 120), (204, 194, 170)]}
+SHAD_LEAF = [(88, 92, 80), (152, 156, 138), (208, 210, 192)]
+GREASEWOOD_LEAF = [(48, 76, 40), (102, 142, 70), (168, 194, 112)]
+BRITTLE_LEAF = [(94, 106, 98), (162, 176, 162), (226, 232, 218)]
+CHAMISE_WOOD = {"colours": [(50, 34, 28), (98, 70, 56), (146, 114, 94)], "marks": ("streak", [(36, 26, 22), (160, 140, 124)], 1.4)}
+CHAMISE_LEAF = [(22, 34, 20), (60, 82, 40), (124, 140, 74)]
+MANZANITA_BARK = {"colours": [(64, 18, 18), (136, 44, 34), (198, 96, 68)], "marks": ("streak", [(150, 144, 136), (90, 30, 26), (176, 170, 160)], 0.35)}
+MANZANITA_LEAF = [(52, 72, 54), (116, 142, 104), (186, 202, 158)]
+SCRUB_OAK_LEAF = [(18, 32, 18), (52, 80, 38), (114, 138, 68)]
+GAMBEL_LEAF = [(24, 46, 20), (66, 106, 42), (136, 168, 76)]
+YELLOW = (242, 204, 44)
+
+
+def _creosote(height, stems, wide=0.62, flowers=()):
+    """Creosote bush (Larrea tridentata): thin dark stems fanning from the ground, leafy only at their ends."""
+    spec = plants.gum(height, 0.03 + height * 0.008, CREOSOTE_WOOD, CREOSOTE_LEAF, "vee", wide, 0.3, 15, 6500, trunks=stems, stems_spread=0.05, splay=0.62, lean=0.12, wave=0.05,
+                      gnarl=0.16, up=0.25, flare=0.0, dense=0.55, dead=0.5, step=0.028, twig=0.004 + 0.0012 * height,
+                      crown={"clump": 0.085, "shell": 0.85, "points": 700, "from": 1.0},
+                      leaf={"count": int(3600 + 1500 * height), "shape": "oval", "habit": "any", "long": 0.03, "wide": 0.016, "spread": 0.035, "odd": [(0.03, (160, 150, 84), "any")]})
+    return {**spec, "flowers": list(flowers)}
+
+
+def _manzanita(height, stems, outline="umbrella", wide=0.56, lean=0.15, flowers=()):
+    """Manzanita (Arctostaphylos): smooth mahogany stems, bare and twisting below a crown of stiff leaves."""
+    spec = plants.gum(height, 0.06 + height * 0.035, MANZANITA_BARK, MANZANITA_LEAF, outline, wide, 0.3, 12, 8000, trunks=stems, stems_spread=0.05, splay=0.5, lean=lean, wave=0.14,
+                      gnarl=0.36, up=0.1, flare=0.1, dense=1.15, dead=0.5, step=0.024, pipe=2.15,
+                      crown={"clump": 0.08, "shell": 0.8, "points": 1000},
+                      leaf={"count": int(3000 + 2400 * height), "shape": "oval", "habit": "up", "long": 0.05, "wide": 0.034, "spread": 0.04, "odd": [(0.02, (176, 150, 96), "any")]})
+    return {**spec, "flowers": list(flowers)}
+
+
+SHRUBS = {
+    "creosote": [
+        _creosote(2.0, 10, flowers=[{"kind": "dot", "colour": YELLOW, "size": 0.014, "count": 120}]),
+        _creosote(1.2, 7, wide=0.7),
+        _creosote(2.8, 13, wide=0.55, flowers=[{"kind": "dot", "colour": (236, 232, 220), "size": 0.013, "count": 160}]),
+        _creosote(1.6, 9, wide=0.75),
+        _creosote(2.3, 11, flowers=[{"kind": "dot", "colour": YELLOW, "size": 0.014, "count": 60}, {"kind": "dot", "colour": (236, 232, 220), "size": 0.013, "count": 60}]),
+    ],
+    "big_sagebrush": [
+        _bush(1.2, 0.62, SAGE_LEAF, wood=SAGE_WOOD, stems=2, count=6500, shape="lance", leaf_long=0.045, outline="round", bole=0.16, girth=0.11, gnarl=0.34, wave=0.14, lean=0.16, stems_spread=0.04, splay=0.4,
+              flowers=[{"kind": "wand", "colour": (176, 172, 120), "size": 0.012, "long": 0.2, "count": 60}]),
+        _bush(0.7, 0.72, SAGE_LEAF, wood=SAGE_WOOD, stems=3, count=5000, shape="lance", leaf_long=0.04, outline="dome", bole=0.1, girth=0.06, gnarl=0.3),
+        _bush(1.9, 0.55, SAGE_LEAF, wood=SAGE_WOOD, stems=2, count=8000, shape="lance", leaf_long=0.05, outline="round", bole=0.2, girth=0.16, gnarl=0.36, wave=0.16, lean=0.2, stems_spread=0.03, splay=0.35, dead=0.6,
+              flowers=[{"kind": "wand", "colour": (176, 172, 120), "size": 0.012, "long": 0.24, "count": 90}]),
+        _bush(1.0, 0.68, SAGE_LEAF, wood=SAGE_WOOD, stems=3, count=6000, shape="lance", leaf_long=0.045, outline="dome", bole=0.12, girth=0.09, gnarl=0.32, wave=0.12),
+        _bush(1.5, 0.6, SAGE_LEAF, wood=SAGE_WOOD, stems=1, count=7000, shape="lance", leaf_long=0.05, outline="umbrella", bole=0.22, girth=0.15, gnarl=0.38, wave=0.2, lean=0.3, dead=0.8,
+              flowers=[{"kind": "wand", "colour": (170, 160, 116), "size": 0.012, "long": 0.2, "count": 40}]),
+    ],
+    "rabbitbrush": [
+        _bush(1.0, 0.62, RABBIT_LEAF, wood=RABBIT_WOOD, stems=14, count=6500, shape="needle", habit="up", leaf_long=0.07, outline="round", splay=0.55, leaf={"wide": 0.012},
+              flowers=[{"kind": "tuft", "colour": YELLOW, "size": 0.02, "each": 7, "count": 520, "sun": 1.2}]),
+        _bush(0.6, 0.7, RABBIT_LEAF, wood=RABBIT_WOOD, stems=10, count=5000, shape="needle", habit="up", leaf_long=0.06, outline="dome", splay=0.6, leaf={"wide": 0.011}),
+        _bush(1.4, 0.58, RABBIT_LEAF, wood=RABBIT_WOOD, stems=16, count=8000, shape="needle", habit="up", leaf_long=0.075, outline="round", splay=0.5, leaf={"wide": 0.013},
+              flowers=[{"kind": "tuft", "colour": YELLOW, "size": 0.022, "each": 7, "count": 800, "sun": 1.0}]),
+        _bush(0.9, 0.66, RABBIT_LEAF, wood=RABBIT_WOOD, stems=12, count=6000, shape="needle", habit="up", leaf_long=0.07, outline="round", splay=0.55, leaf={"wide": 0.012},
+              flowers=[{"kind": "tuft", "colour": (214, 196, 150), "size": 0.018, "each": 5, "count": 260, "sun": 1.2}]),
+        _bush(1.2, 0.6, RABBIT_LEAF, wood=RABBIT_WOOD, stems=14, count=7000, shape="needle", habit="up", leaf_long=0.07, outline="round", splay=0.5, leaf={"wide": 0.012}),
+        _bush(0.75, 0.68, RABBIT_LEAF, wood=RABBIT_WOOD, stems=11, count=5500, shape="needle", habit="up", leaf_long=0.065, outline="dome", splay=0.6, leaf={"wide": 0.011},
+              flowers=[{"kind": "tuft", "colour": YELLOW, "size": 0.02, "each": 7, "count": 420, "sun": 1.2}]),
+    ],
+    "shadscale": [
+        _bush(0.5, 0.8, SHAD_LEAF, wood=SHAD_WOOD, stems=8, count=3600, leaf_long=0.024, outline="dome", dead=1.6, dense=1.2, leaf={"wide": 0.02}),
+        _bush(0.35, 0.95, SHAD_LEAF, wood=SHAD_WOOD, stems=7, count=2600, leaf_long=0.022, outline="dome", dead=1.2, dense=1.2, leaf={"wide": 0.019}),
+        _bush(0.95, 0.62, GREASEWOOD_LEAF, wood=SHAD_WOOD, stems=8, count=5200, shape="needle", leaf_long=0.035, outline="round", dead=1.2, leaf={"wide": 0.009}),
+        _bush(0.6, 0.78, SHAD_LEAF, wood=SHAD_WOOD, stems=9, count=1100, leaf_long=0.022, outline="dome", dead=2.6, dense=0.8, leaf={"wide": 0.019, "odd": [(0.25, (190, 150, 124), "any")]}),
+        _bush(0.75, 0.7, SHAD_LEAF, wood=SHAD_WOOD, stems=9, count=4400, leaf_long=0.026, outline="dome", dead=1.4, dense=1.2, leaf={"wide": 0.021, "odd": [(0.12, (196, 160, 136), "sun")]}),
+    ],
+    "brittlebush": [
+        _bush(0.6, 0.85, BRITTLE_LEAF, stems=7, count=2400, leaf_long=0.075, outline="dome", leaf={"wide": 0.05},
+              flowers=[{"kind": "daisy", "colour": (250, 214, 40), "eye": (214, 140, 30), "stalk": (150, 150, 110), "size": 0.03, "long": 0.3, "count": 55}]),
+        _bush(0.45, 0.9, BRITTLE_LEAF, stems=6, count=2000, leaf_long=0.07, outline="dome", leaf={"wide": 0.046}),
+        _bush(0.9, 0.8, BRITTLE_LEAF, stems=8, count=3200, leaf_long=0.08, outline="dome", leaf={"wide": 0.052},
+              flowers=[{"kind": "daisy", "colour": (250, 214, 40), "eye": (214, 140, 30), "stalk": (150, 150, 110), "size": 0.032, "long": 0.36, "count": 100}]),
+        _bush(0.7, 0.82, [(110, 112, 100), (176, 180, 164), (232, 234, 222)], stems=7, count=1500, leaf_long=0.07, outline="dome", dead=1.2, leaf={"wide": 0.046},
+              flowers=[{"kind": "daisy", "colour": (120, 100, 70), "eye": (80, 60, 40), "stalk": (150, 134, 100), "size": 0.03, "long": 0.3, "count": 45, "spent": 1}]),
+        _bush(0.55, 0.88, BRITTLE_LEAF, stems=7, count=2300, leaf_long=0.075, outline="dome", leaf={"wide": 0.05},
+              flowers=[{"kind": "daisy", "colour": (250, 214, 40), "eye": (214, 140, 30), "stalk": (150, 150, 110), "size": 0.03, "long": 0.28, "count": 22}]),
+    ],
+    "chamise": [
+        _bush(2.4, 0.46, CHAMISE_LEAF, wood=CHAMISE_WOOD, stems=9, count=15000, shape="needle", habit="up", leaf_long=0.055, outline="vee", splay=0.42, dense=1.3, leaf={"wide": 0.013, "spread": 0.03},
+              flowers=[{"kind": "tuft", "colour": (236, 228, 196), "size": 0.022, "long": 0.12, "each": 9, "count": 380, "sun": 1.5}]),
+        _bush(1.6, 0.52, CHAMISE_LEAF, wood=CHAMISE_WOOD, stems=8, count=11000, shape="needle", habit="up", leaf_long=0.05, outline="vee", splay=0.46, dense=1.3, leaf={"wide": 0.012, "spread": 0.03}),
+        _bush(3.3, 0.42, CHAMISE_LEAF, wood=CHAMISE_WOOD, stems=10, count=19000, shape="needle", habit="up", leaf_long=0.06, outline="vee", splay=0.4, dense=1.3, leaf={"wide": 0.014, "spread": 0.028},
+              flowers=[{"kind": "tuft", "colour": (150, 84, 50), "size": 0.022, "long": 0.12, "each": 8, "count": 520, "sun": 1.5}]),
+        _bush(2.0, 0.5, CHAMISE_LEAF, wood=CHAMISE_WOOD, stems=9, count=13000, shape="needle", habit="up", leaf_long=0.055, outline="umbrella", splay=0.45, dense=1.3, leaf={"wide": 0.013, "spread": 0.03},
+              flowers=[{"kind": "tuft", "colour": (150, 84, 50), "size": 0.02, "long": 0.1, "each": 7, "count": 240, "sun": 1.5}]),
+    ],
+    "manzanita": [
+        _manzanita(2.6, 4),
+        _manzanita(1.6, 3, outline="round", wide=0.62),
+        _manzanita(3.8, 3, wide=0.5, lean=0.22),
+        _manzanita(2.1, 5, wide=0.66, flowers=[{"kind": "tuft", "colour": (240, 214, 214), "size": 0.014, "each": 5, "count": 200, "sun": 1.0}]),
+        _manzanita(3.0, 2, outline="round", wide=0.5, lean=0.3),
+    ],
+    "scrub_oak": [
+        _bush(2.6, 0.78, SCRUB_OAK_LEAF, wood=plants.ROUGH_GREY, stems=7, count=14000, leaf_long=0.055, outline="dome", dense=1.5, dead=0.15, girth=0.1, leaf={"wide": 0.034, "odd": [(0.03, (150, 128, 70), "any")]}),
+        _bush(1.6, 0.9, SCRUB_OAK_LEAF, wood=plants.ROUGH_GREY, stems=8, count=11000, leaf_long=0.05, outline="dome", dense=1.5, dead=0.15, girth=0.07, leaf={"wide": 0.032, "odd": [(0.03, (150, 128, 70), "any")]}),
+        _bush(3.8, 0.6, GAMBEL_LEAF, wood=plants.ROUGH_GREY, stems=6, count=17000, leaf_long=0.08, outline="round", dense=1.4, dead=0.2, girth=0.14, bole=0.12, leaf={"wide": 0.05, "odd": [(0.03, (176, 140, 60), "any")]}),
+        _bush(2.2, 0.85, SCRUB_OAK_LEAF, wood=plants.ROUGH_GREY, stems=9, count=13000, leaf_long=0.055, outline="dome", dense=1.5, dead=0.15, girth=0.09, leaf={"wide": 0.034, "odd": [(0.05, (160, 150, 84), "sun")]}),
+    ],
+}
+
+
+# ---- saw palmetto ----
+
+PALMETTO_GREEN = [(30, 54, 28), (78, 116, 52), (154, 182, 94)]
+PALMETTO_SILVER = [(52, 72, 60), (112, 140, 116), (184, 204, 172)]
+PALMETTO_DEAD = [(86, 66, 44), (146, 118, 80), (190, 164, 120)]
+PALMETTOS = [
+    {"high": 1.4, "crowns": 5, "colours": PALMETTO_GREEN},
+    {"high": 1.0, "crowns": 3, "colours": PALMETTO_GREEN},
+    {"high": 1.9, "crowns": 7, "colours": PALMETTO_SILVER, "trunk": 0.5},
+    {"high": 1.5, "crowns": 6, "colours": PALMETTO_GREEN, "wide": 1.4},
+]
+
+
+def _fan(plant, rng, hub, aim, size, colours, lit, z, ribs=20):
+    """One palmetto fan seen as it stands: stiff folded segments spread from the end of its stalk through
+    most of a circle, split to half their length. `aim` is the way its middle segment points (in space)."""
+    first, second = _basis(aim)
+    for k in range(ribs):
+        around = (k / (ribs - 1) - 0.5) * 4.4 + rng.normal(0.0, 0.03)
+        way = aim * np.cos(around * 0.5) * 0.9 + (first * np.sin(around) + second * np.cos(around) * 0.0) * 1.0 + aim * 0.25
+        way = aim * np.cos(around / 1.4) + first * np.sin(around / 1.4)
+        way = way + second * rng.normal(0.0, 0.08)
+        way /= np.linalg.norm(way)
+        seen = np.hypot(way[0], way[1])
+        long = size * rng.uniform(0.88, 1.05) * (1.0 - 0.12 * abs(around) / 2.2)
+        here = float(np.clip(lit + 0.2 * (way @ SUN) + rng.normal(0.0, 0.06), 0.0, 1.0))
+        low, high = _tone(colours, here * 0.5), _tone(colours, 0.3 + 0.7 * here) * rng.normal(1.0, 0.04)
+        tufts.blade(plant, z + 1e-4 * k + way[2] * 0.05, hub[:2], np.arctan2(way[0], way[1]), long * max(seen, 0.25), 0.12, size * 0.085, low, high, pieces=3)
+
+
+def saw_palmetto(rng: np.random.Generator, spec: dict) -> Plant:
+    """One clump of saw palmetto (Serenoa repens): stiff fans a metre across on thin saw-edged stalks, rising
+    in crowns from stems that creep along the ground, with the dead brown fans of other years hanging under."""
+    shape = spec["shapes"][spec.get("number", 0) % len(spec["shapes"])]
+    plant = Plant()
+    high = shape["high"] * rng.uniform(0.92, 1.08)
+    half = high * shape.get("wide", 1.0) * 0.75
+    count = shape["crowns"]
+    for c in range(count):
+        x = ((c + rng.uniform(0.2, 0.8)) / count * 2.0 - 1.0) * half
+        depth = rng.uniform(-0.4, 0.4) * half
+        tall = high * rng.uniform(0.62, 1.0) * (1.0 - 0.25 * abs(x) / half)
+        crown = np.array([x, shape.get("trunk", 0.12) * rng.uniform(0.3, 1.0), depth])
+        # the creeping stem it grows from
+        tail = crown + np.array([rng.choice([-1.0, 1.0]) * rng.uniform(0.3, 0.6), -crown[1] - 0.02, 0.0])
+        plant.line(depth - 0.01, [tail[:2], crown[:2]], 0.14, PALMETTO_DEAD[0])
+        plant.line(depth - 0.009, [tail[:2] + np.array([0.0, 0.03]), crown[:2] + np.array([0.0, 0.03])], 0.05, PALMETTO_DEAD[1])
+        fans = int(rng.integers(7, 12))
+        for f in range(fans + 3):
+            dead = f >= fans
+            turn = rng.uniform(0.0, 6.28)
+            tip_over = rng.uniform(0.15, 1.15) if not dead else rng.uniform(1.3, 1.9)
+            stalk_way = UP * np.cos(tip_over) + _level(turn) * np.sin(tip_over)
+            reach = tall * rng.uniform(0.42, 0.62) * (0.7 if dead else 1.0)
+            hub = crown + stalk_way * reach
+            hub[1] = max(hub[1], 0.06)
+            z = depth + stalk_way[2] * reach
+            lit = float(np.clip(0.5 + 0.3 * stalk_way[2] - 0.15 * stalk_way[0] + 0.2 * hub[1] / high + rng.normal(0.0, 0.07), 0.0, 1.0))
+            colours = PALMETTO_DEAD if dead else shape["colours"]
+            plant.line(z - 1e-3, [crown[:2], hub[:2]], 0.018, _tone(colours, lit * 0.6))
+            aim = stalk_way + UP * (0.5 if not dead else -0.8) + _level(turn) * 0.3
+            aim /= np.linalg.norm(aim)
+            _fan(plant, rng, hub, aim, tall * rng.uniform(0.34, 0.44), colours, lit, z)
+    return plant
+
+
+# ---- tumbleweed ----
+
+TUMBLE = [(96, 80, 56), (164, 142, 104), (220, 202, 160)]
+TUMBLEWEEDS = [{"across": 0.7}, {"across": 0.45, "squash": 0.9}, {"across": 1.0, "squash": 0.82}, {"across": 0.6, "grey": 1}, {"across": 0.85, "squash": 0.75}]
+
+
+def tumbleweed(rng: np.random.Generator, spec: dict) -> Plant:
+    """One tumbleweed (Russian thistle, Salsola, dead and broken off): a ball of stiff straw twigs, forking
+    and forking again from one short stem, dense at its heart and open at its rim, a little flattened where
+    it rests."""
+    shape = spec["shapes"][spec.get("number", 0) % len(spec["shapes"])]
+    plant = Plant()
+    radius = shape["across"] * 0.5 * rng.uniform(0.92, 1.08)
+    squash = shape.get("squash", 0.88)
+    colours = [np.asarray(colour, np.float64) * (np.array([0.92, 0.94, 0.98]) if shape.get("grey") else 1.0) for colour in TUMBLE]
+    centre = np.array([0.0, radius * squash, 0.0])
+    root_turn = rng.uniform(0.0, 6.28)
+    root = centre + (np.array([np.cos(root_turn) * 0.5, -0.75, np.sin(root_turn) * 0.3])) * radius * 0.7
+
+    def twig(start, way, long, thick, left):
+        bend = rng.normal(0.0, 0.25, 3)
+        middle = start + way * long * 0.5 + bend * long * 0.2
+        end = start + way * long + bend * long * 0.3
+        off = (end - centre) / np.array([radius, radius * squash, radius])
+        far = np.linalg.norm(off)
+        if far > 1.0:   # it stops at the ball's rim
+            end = centre + (end - centre) / far
+        height = (end[1]) / (2.0 * radius * squash)
+        lit = float(np.clip(0.25 + 0.5 * height + 0.2 * end[2] / radius - 0.12 * end[0] / radius + rng.normal(0.0, 0.08), 0.0, 1.0))
+        back = float(np.clip(-end[2] / radius, 0.0, 1.0)) * 0.25
+        colour = _tone(colours, lit) * (1.0 - back) + np.asarray(colours[0]) * 0.8 * back
+        plant.line(float(middle[2]), [start[:2], middle[:2], end[:2]], thick, colour)
+        if left > 0 and far <= 1.0:
+            for k in range(int(rng.integers(2, 4))):
+                out = way + rng.normal(0.0, 0.75, 3)
+                out /= np.linalg.norm(out)
+                twig(start + (end - start) * rng.uniform(0.35, 1.0), out, long * rng.uniform(0.6, 0.85), max(thick * 0.72, 0.0035), left - 1)
+
+    for k in range(int(9 + radius * 10)):
+        way = rng.normal(0.0, 1.0, 3) + (centre - root) / radius * 0.8
+        way /= np.linalg.norm(way)
+        twig(root, way, radius * rng.uniform(0.6, 1.0), 0.012 + 0.008 * radius, 5)
+    return plant
+
+
 KINDS = {
     "saguaro": ("dryland_saguaro", "T", 7, {"shapes": SAGUAROS, "skin": SAGUARO_SKIN, "spines": SAGUARO_SPINES, "bark": SAGUARO_BARK}),
     "cardon": ("dryland_cardon", "T", 3, {"shapes": CARDONS, "skin": CARDON_SKIN, "spines": CARDON_SPINES, "bark": CARDON_BARK}),
@@ -1218,6 +1519,16 @@ KINDS = {
     "soaptree_yucca": ("dryland_soaptree", "M", 4, {"shapes": SOAPTREES}),
     "agave": ("dryland_agave", "M", 5, {"shapes": AGAVES, "leaf": AGAVE_LEAF}),
     "boojum": ("dryland_boojum", "T", 3, {"shapes": BOOJUMS, "bark": BOOJUM_BARK}),
+    "creosote": ("dryland_shrub", "M", 5, {"each": SHRUBS["creosote"]}),
+    "big_sagebrush": ("dryland_shrub", "M", 5, {"each": SHRUBS["big_sagebrush"]}),
+    "rabbitbrush": ("dryland_shrub", "M", 6, {"each": SHRUBS["rabbitbrush"]}),
+    "shadscale": ("dryland_shrub", "S", 5, {"each": SHRUBS["shadscale"]}),
+    "brittlebush": ("dryland_shrub", "S", 5, {"each": SHRUBS["brittlebush"]}),
+    "chamise": ("dryland_shrub", "M", 4, {"each": SHRUBS["chamise"]}),
+    "manzanita": ("dryland_shrub", "M", 5, {"each": SHRUBS["manzanita"]}),
+    "scrub_oak": ("dryland_shrub", "M", 4, {"each": SHRUBS["scrub_oak"]}),
+    "saw_palmetto": ("dryland_saw_palmetto", "M", 4, {"shapes": PALMETTOS}),
+    "tumbleweed": ("dryland_tumbleweed", "S", 5, {"shapes": TUMBLEWEEDS}),
 }
 PAINTERS = {
     "dryland_saguaro": {"grow": saguaro, "sway": 0.0, "lies": False},
@@ -1231,4 +1542,7 @@ PAINTERS = {
     "dryland_soaptree": {"grow": soaptree_yucca, "sway": 0.01, "lies": False},
     "dryland_agave": {"grow": agave, "sway": 0.004, "lies": False},
     "dryland_boojum": {"grow": boojum, "sway": 0.012, "lies": False},
+    "dryland_shrub": {"grow": shrub, "sway": 0.012, "lies": False},
+    "dryland_saw_palmetto": {"grow": saw_palmetto, "sway": 0.02, "lies": False},
+    "dryland_tumbleweed": {"grow": tumbleweed, "sway": 0.01, "lies": False},
 }
