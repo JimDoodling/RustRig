@@ -108,8 +108,9 @@ def _head(plant: Plant, rng, z: float, spine, angle, head: dict, lit: float) -> 
             way = here + rng.choice([-1.0, 1.0]) * rng.uniform(0.25, 0.6)
             end = at + _way(way) * long * rng.uniform(0.6, 1.1)
             plant.line(z, [at, end], wide * 0.5, colour * 0.7)
-            for k in range(2):
-                plant.disc(z + 1e-5, at + (end - at) * rng.uniform(0.5, 1.0) + rng.normal(0.0, wide * 0.3, 2), wide * rng.uniform(0.55, 0.95), np.array(head["fluff"]) * rng.uniform(0.84, 1.0) * (0.8 + 0.2 * lit), sides=6, squash=1.8, turn=-way)
+            for k in range(4):  # the silvery hairs of the seeds: wisps, not balls
+                start = at + (end - at) * rng.uniform(0.4, 1.0)
+                plant.line(z + 1e-5, [start, start + _way(way + rng.normal(0.0, 0.6)) * wide * rng.uniform(1.4, 2.6)], wide * 0.5, np.array(head["fluff"]) * rng.uniform(0.84, 1.0) * (0.8 + 0.2 * lit))
     elif kind == "eyelash":  # blue grama: one to three combs held out sideways, the teeth all on one side
         for n in range(int(rng.choice([1, 2, 2, 3]))):
             at, here = _along(spine, angle, 1.0 - 0.16 * n)
@@ -448,7 +449,9 @@ def mat(rng: np.random.Generator, spec: dict) -> Plant:
 
 # ---- shrubs ----
 
-# a leaf cut into three lobes (cotton, and any maple-leaved shrub), for wood's leaf painter: along the leaf 0..1, across it -0.5..0.5
+# leaf outlines wood's leaf painter has not got: an egg with a point (salal), and a leaf cut into three lobes (cotton);
+# along the leaf 0..1, across it -0.5..0.5
+wood._LEAF_SHAPES.setdefault("egg", np.array([[0.0, 0.0], [0.12, 0.34], [0.35, 0.5], [0.65, 0.4], [1.0, 0.0], [0.65, -0.4], [0.35, -0.5], [0.12, -0.34]]))
 wood._LEAF_SHAPES.setdefault("lobed", np.array([[0.0, 0.0], [0.1, 0.24], [0.5, 0.5], [0.5, 0.2], [0.7, 0.22], [1.0, 0.0], [0.7, -0.22], [0.5, -0.2], [0.5, -0.5], [0.1, -0.24]]))
 
 
@@ -851,10 +854,10 @@ def corn(rng: np.random.Generator, spec: dict) -> Plant:
             here = np.clip(lit + 0.2 * share - 0.15 * side + rng.normal(0.0, 0.1), 0.0, 1.0)
             wide = s.get("leaf_wide", 0.085) * rng.uniform(0.8, 1.1)
             if dry:  # limp and frayed: out a little way, then straight down the stalk
-                reach *= rng.uniform(0.4, 0.85)
-                wide *= rng.uniform(0.4, 0.7)
-                first = rng.uniform(0.7, 1.3)
-                bend, power = side * (rng.uniform(2.6, 3.1) - first), 0.45
+                reach *= rng.uniform(0.45, 0.8)
+                wide *= rng.uniform(0.3, 0.5)
+                first = rng.uniform(0.4, 0.9)
+                bend, power = side * (rng.uniform(2.75, 3.2) - first), 0.28
             else:
                 bend, power, first = side * rng.uniform(1.1, 2.1) * (0.6 + 0.4 * seen), 1.7, rng.uniform(0.35, 0.65)
             if k <= 2 and not dry:
@@ -907,7 +910,7 @@ BIRCH_RED = [(96, 20, 16), (172, 46, 28), (222, 96, 46)]
 WILLOW_GREY = [(48, 66, 54), (108, 132, 106), (178, 194, 160)]
 WILLOW_FALL = [(96, 90, 40), (168, 158, 70), (220, 208, 110)]
 ALDER = [(12, 38, 20), (38, 90, 40), (102, 152, 68)]
-SALAL = [(8, 30, 18), (28, 72, 36), (96, 144, 72)]
+SALAL = [(8, 28, 18), (26, 68, 36), (112, 158, 84)]
 RHODO = [(8, 26, 16), (26, 62, 32), (82, 122, 62)]
 BLUEBERRY = [(30, 58, 28), (78, 124, 54), (152, 188, 96)]
 BLUEBERRY_FALL = [(88, 14, 22), (164, 30, 36), (220, 74, 56)]
@@ -942,7 +945,7 @@ PRAIRIE_GRASS = {"height": 0.45, "blades": 90, "foot": 0.1, "splay": 0.6, "droop
 BIRCH_TWIG = {"colours": [(26, 20, 20), (58, 44, 40), (96, 78, 70)]}
 WILLOW_WOOD = {"colours": [(70, 56, 32), (128, 108, 62), (182, 162, 104)]}
 ALDER_BARK = {"colours": [(62, 60, 56), (116, 112, 104), (164, 160, 148)], "marks": ("fleck", [(196, 190, 176), (80, 76, 70)], 0.7)}
-SALAL_TWIG = {"colours": [(66, 34, 30), (120, 68, 54), (168, 110, 86)]}
+SALAL_TWIG = {"colours": [(76, 30, 28), (146, 66, 52), (190, 110, 84)]}
 RHODO_BARK = {"colours": [(60, 42, 36), (110, 82, 68), (156, 126, 106)], "marks": ("streak", [(84, 60, 50), (140, 112, 94)], 0.8)}
 BLUEBERRY_TWIG = {"colours": [(60, 62, 34), (110, 104, 56), (160, 150, 90)]}
 COTTON_STALK = {"colours": [(66, 46, 34), (116, 86, 62), (164, 132, 100)]}
@@ -974,9 +977,9 @@ KINDS = {
         "looks": [
             {},
             {"height": 0.9, "foot": 0.15, "blades": 300, "culms": {"count": 26, "height": 1.8}},
-            {"height": 1.2, "foot": 0.28, "blades": 520, "culms": {"count": 54, "height": 2.5}},
+            {"height": 1.2, "foot": 0.28, "blades": 520, "culms": {"count": 54, "height": 2.35}},
             {"colours": COPPER, "dry": (214, 168, 110), "dry_share": 0.35, "droop": 0.95, "culms": {"colours": [(120, 60, 44), (190, 104, 70)], "head": {"colour": (140, 84, 70)}}},
-            {"colours": COPPER, "dry": (214, 168, 110), "dry_share": 0.35, "droop": 0.95, "height": 0.95, "foot": 0.26, "culms": {"count": 50, "height": 2.4, "colours": [(120, 60, 44), (190, 104, 70)], "head": {"colour": (140, 84, 70)}}},
+            {"colours": COPPER, "dry": (214, 168, 110), "dry_share": 0.35, "droop": 0.95, "height": 0.95, "foot": 0.26, "culms": {"count": 50, "height": 2.3, "colours": [(120, 60, 44), (190, 104, 70)], "head": {"colour": (140, 84, 70)}}},
         ]}),
     # Schizachyrium scoparium: a fine upright bunch, blue-green with purplish stems; in autumn rust-orange, its upper stems flecked with white fluff
     "little_bluestem": ("grass", "S", 5, {
@@ -1042,7 +1045,7 @@ KINDS = {
                   "leaves": [7, 0.5, 0.014, 0.3, 0.5, 1.0], "leaf_power": 2.2, "head": {"kind": "cord", "colour": (190, 184, 120), "long": 0.16, "wide": 0.007, "share": 0.05}},
         "looks": [
             {},
-            {"culms": {"height": 1.9, "leaves": [9, 0.6, 0.016, 0.3, 0.5, 1.0]}, "height": 0.8, "tufts": (52, 60), "across": 1.0},
+            {"culms": {"height": 1.75, "leaves": [9, 0.6, 0.016, 0.3, 0.5, 1.0]}, "height": 0.8, "tufts": (52, 60), "across": 1.0},
             {"culms": {"height": 0.7, "leaves": [5, 0.32, 0.01, 0.36, 0.45, 1.0]}, "height": 0.35, "tufts": (70, 84), "across": 0.9, "deep": 0.2},
             {"colours": CORD_GOLD, "dry": (226, 206, 150), "dry_share": 0.4, "culms": {"height": 1.2, "colours": [(130, 104, 44), (206, 176, 84)], "head": {"colour": (226, 208, 150), "share": 0.5}}},
         ]}),
@@ -1123,10 +1126,10 @@ KINDS = {
         "covers": [LICHEN_GREY, LICHEN_CREAM, LICHEN_GREEN],
         "looks": [
             {},
-            {"wide": 1.1, "height": 0.13, "lumps": (12, 15), "covers": [LICHEN_CREAM, LICHEN_CREAM, LICHEN_GREEN, SPRIGS]},
+            {"wide": 1.1, "height": 0.12, "lumps": (12, 15), "covers": [LICHEN_CREAM, LICHEN_CREAM, LICHEN_GREEN, SPRIGS]},
             {"wide": 0.6, "height": 0.07, "lumps": (6, 8), "covers": [LICHEN_GREY, LICHEN_GREY, LICHEN_GREEN]},
             {"wide": 1.0, "height": 0.12, "covers": [LICHEN_GREY, LICHEN_CREAM, LICHEN_GREEN, SPRIGS]},
-            {"wide": 0.9, "height": 0.14, "lumps": (8, 10), "covers": [LICHEN_GREEN, LICHEN_CREAM, SPRIGS]},
+            {"wide": 0.9, "height": 0.12, "lumps": (8, 10), "covers": [LICHEN_GREEN, LICHEN_CREAM, SPRIGS]},
         ]}),
     # ---- dwarf shrubs and thickets of the north ----
     # Betula nana and glandulosa: thin dark ascending stems and coin-round leaves no bigger than a thumbnail; orange to red in autumn
@@ -1145,7 +1148,7 @@ KINDS = {
     "arctic_willow": ("shrub", "M", 4, {
         "bushes": (2, 3), "across": 0.5, "deep": 0.2,
         "bush": {"height": 1.3, "wide": 0.5, "leaves": WILLOW_GREY, "wood": WILLOW_WOOD, "stems": 8, "count": 4200, "leaf_long": 0.06, "shape": "lance", "habit": "up", "outline": "vee",
-                 "leaf": {"wide": 0.017, "spread": 0.04}, "splay": 0.45, "gnarl": 0.16, "up": 0.3, "dense": 0.9, "dead": 0.25},
+                 "leaf": {"wide": 0.017, "spread": 0.04}, "splay": 0.45, "gnarl": 0.16, "up": 0.3, "dense": 0.9, "dead": 0.25, "leafy": 10.0, "crown": {"from": 1.6, "clumps": 18}},
         "looks": [
             {},
             {"bushes": (3, 4), "across": 0.6, "bush": {"height": 0.5, "wide": 0.9, "count": 2600, "outline": "dome", "leaf_long": 0.045}},
@@ -1169,12 +1172,13 @@ KINDS = {
     # Gaultheria shallon: a dense bank of leathery egg-shaped leaves on zigzag reddish twigs; pinkish bells, then dark berries
     "salal": ("shrub", "M", 4, {
         "bushes": (2, 3), "across": 0.6, "deep": 0.3, "ends": 0.25,
-        "bush": {"height": 1.2, "wide": 0.75, "leaves": SALAL, "wood": SALAL_TWIG, "stems": 8, "count": 4600, "leaf_long": 0.085, "shape": "oval", "habit": "any", "outline": "dome",
-                 "leaf": {"wide": 0.058, "spread": 0.04, "vary": 0.09}, "gnarl": 0.3, "dense": 1.5, "dead": 0.1, "splay": 0.6},
+        "bush": {"height": 1.2, "wide": 0.75, "leaves": SALAL, "wood": SALAL_TWIG, "stems": 10, "count": 3600, "leaf_long": 0.09, "shape": "egg", "habit": "out", "outline": "dome",
+                 "leaf": {"wide": 0.062, "spread": 0.03, "vary": 0.12, "curl": 0.1}, "gnarl": 0.34, "dense": 1.5, "dead": 0.12, "splay": 0.65, "up": 0.35, "leafy": 9.0, "twig": 0.006,
+                 "crown": {"from": 1.0, "clumps": 24, "clump": 0.09, "shell": 0.6, "points": 1300}},
         "looks": [
             {"blooms": [{"kind": "bells", "share": 0.1, "size": 0.03, "colours": [(240, 214, 214), (226, 170, 180)]}]},
-            {"bush": {"height": 0.6, "wide": 1.0, "count": 3200}, "bushes": (3, 4), "across": 0.7},
-            {"bush": {"height": 1.9, "wide": 0.6, "count": 5600}, "across": 0.8, "blooms": [{"kind": "berry", "share": 0.08, "size": 0.022, "colours": [(30, 24, 50), (90, 84, 130)]}]},
+            {"bush": {"height": 0.6, "wide": 1.0, "count": 2400}, "bushes": (3, 4), "across": 0.7},
+            {"bush": {"height": 1.9, "wide": 0.6, "count": 4600}, "across": 0.8, "blooms": [{"kind": "berry", "share": 0.08, "size": 0.022, "colours": [(30, 24, 50), (90, 84, 130)]}]},
             {"bush": {"height": 0.95, "wide": 0.85}},
         ]}),
     # great laurel, Catawba and Pacific rhododendron: crooked bare limbs under whorls of long leathery leaves; domed trusses of rose-pink flowers
