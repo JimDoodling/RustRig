@@ -57,13 +57,20 @@ def _plane(radii, way, far):
     return (scaled / np.linalg.norm(scaled), far / np.linalg.norm(scaled), None)
 
 
-def _lump(solid, rng, centre, half, stuff, look, frame=None, flats=2, swells=3, planes=(), grounded=True):
+def _lump(solid, rng, centre, half, stuff, look, frame=None, flats=2, swells=3, planes=(), grounded=True, blocky=0.0):
     """A boulder worn round: an egg made lopsided by a few swells, with one or two worn flats that do not
     face the eye. `planes` cut it (and its swells) off: each is (way, far) in metres from its centre, in
     its own frame."""
     frame = np.eye(3) if frame is None else frame
     centre, half = np.asarray(centre, np.float64), np.asarray(half, np.float64)
     planes = [(np.asarray(way, np.float64) / np.linalg.norm(way), far) for way, far in planes]
+    if blocky:   # it was a joint block: its sides, top and back are still nearly flat, though every edge is round
+        for axis, sign in ((0, -1.0), (0, 1.0), (1, 1.0), (1, -1.0), (2, -1.0)):
+            way = rng.normal(0.0, 0.12, 3)
+            way[axis] = sign
+            way /= np.linalg.norm(way)
+            if (frame @ way)[2] < 0.3 and rng.random() < 0.85:
+                planes.append((way, half[axis] * (1.0 - blocky * rng.uniform(0.6, 1.2))))
     cuts = [_plane(half, way, far) for way, far in planes]
     for n in range(flats):
         way = rng.normal(0.0, 1.0, 3)
@@ -790,7 +797,8 @@ def _toe_field(solid, rng, spec, side):
     look = {**spec["look"], "old": rng.uniform(0.0, 0.3)}
     wide = rng.uniform(1.4, 2.4)
     for row in range(3):
-        _toes(solid, rng, -wide * (1.0 - 0.2 * (2 - row)), wide * (1.0 - 0.2 * (2 - row)), int(rng.integers(4, 8)), (0.25, 0.55), look, z=(0.5 * row, 0.5 * row + 0.4), ropes=0.35, height=(2 - row) * rng.uniform(0.12, 0.24))
+        big = 0.22 * (2 - row)
+        _toes(solid, rng, -wide * (1.0 - 0.2 * (2 - row)), wide * (1.0 - 0.2 * (2 - row)), int(rng.integers(4, 8)), (0.25 + big, 0.5 + big * 1.4), look, z=(0.5 * row, 0.5 * row + 0.4), ropes=0.4)
     if rng.random() < 0.7:   # one toe broken open
         r = rng.uniform(0.25, 0.4)
         radii = np.array([r * 1.2, r * 0.6, r])
@@ -801,7 +809,7 @@ def _tumulus(solid, rng, spec, side):
     """A tumulus: the crust heaved up into a low dome by the lava under it and cracked along its top, the
     two halves leaning apart."""
     look = {**spec["look"], "old": rng.uniform(0.2, 0.6), "sheen": 0.5}
-    wide, high = rng.uniform(2.0, 3.0), rng.uniform(0.55, 0.95)
+    wide, high = rng.uniform(2.0, 3.0), rng.uniform(0.45, 0.75)
     radii = np.array([wide * 1.04, high * 3.0, wide * 0.5])
     crack = rng.uniform(-0.2, 0.2) * wide
     raw = solid.face((0, 0, 0), np.eye(3), (1, 1, 1), ropy, {"inside": 0.7, "tone": 0.9})
@@ -811,8 +819,8 @@ def _tumulus(solid, rng, spec, side):
         frame = turned(0.0, half * lean)
         solid.stone((half * (0.03 + lean * high), -high * 2.0, 0.0), radii, ropy, frame, [(way / np.linalg.norm(way) , -half * crack / radii[0] - 0.01, raw)], _toned(look, rng, 0.04))
     solid.stone((crack, -high * 2.05, -0.1), radii * np.array([0.3, 0.97, 0.9]), ropy, None, [], {**look, "tone": 0.45, "inside": 0.6})
-    for n in range(int(rng.integers(2, 5))):   # plates of crust broken off the lip of the crack
-        r = rng.uniform(0.15, 0.35)
+    for n in range(int(rng.integers(1, 4))):   # plates of crust broken off the lip of the crack
+        r = rng.uniform(0.1, 0.2)
         x = crack + rng.normal(0.0, 0.35) * wide
         block(solid, rng, (x, max(high * (1.0 - (x / wide) ** 2) * 0.8, 0.05) + r * 0.1, radii[2] * 0.75), (r * 1.4, r * 0.25, r), ropy, 1.6, turned(rng.uniform(0.0, 3.14), rng.normal(0.0, 0.4), rng.normal(0.3, 0.2)), 2, look)
     _toes(solid, rng, -wide * 1.1, wide * 1.1, int(rng.integers(4, 8)), (0.2, 0.42), look, z=(0.9, 1.5), ropes=0.3)
@@ -1074,7 +1082,7 @@ def _tiered(solid, rng, spec, side):
 
 # ---- desert granite ----
 
-@material(tone=1.0, varnish=0.5, seed=0.0)
+@material(tone=1.0, varnish=0.5, seed=0.0, hollow=0.0)
 def varnished(p, own, n, s):
     """Desert granite: coarse and tan inside, but what shows is its skin, varnished brown to near black
     by ten thousand years of dust and dew, darkest on the shoulders; where a flake has come off lately the
@@ -1091,6 +1099,8 @@ def varnished(p, own, n, s):
     foot = ramp(p[:, 1], 0.35 + 0.2 * noise(p, 0.5, 9.0), 0.05)   # the band the soil once covered
     colour = mix(colour, fresh * 0.97, foot * 0.7)
     pit = ramp(noise(p * np.array([1.0, 1.4, 1.0]), 0.12, 10.0), 0.7, 0.8) * ramp(cloud(p, 0.8, 11.0 + seed), 0.55, 0.66) * ramp(-n[:, 1], -0.5, 0.1)   # tafoni under the shoulders
+    cave = ramp(noise(p * np.array([1.0, 1.5, 1.0]), 0.3, 16.0 + seed), 0.6, 0.66) * ramp(-n[:, 1], -0.45, -0.05) * ramp(n[:, 0] * 0.6 - n[:, 1], -0.4, 0.2) * s["hollow"]
+    pit = np.maximum(pit, cave)
     colour = mix(colour, _rgb(72, 54, 46), pit * 0.75)
     return colour * (s["tone"] * _speckle(p, 12.0, 0.06))[:, None], cloud(p, 0.05, 13.0, 2) * 0.012 + cloud(p, 0.5, 14.0, 2) * 0.05 - 0.05 * pit - 0.012 * scar
 
@@ -1098,10 +1108,10 @@ def varnished(p, own, n, s):
 def _joint_block(solid, rng, centre, half, look, square=None, yaw=None, tilt=None, slices=0, lean=0.0):
     """A joint block of desert granite, every corner worn round. With `slices`, cracked through that many
     times along one set of joints (`lean` off upright), the pieces still in place."""
-    frame = turned(rng.uniform(0.0, 3.14) if yaw is None else yaw, rng.normal(0.0, 0.1) if tilt is None else tilt)
+    frame = turned(rng.normal(0.0, 0.5) if yaw is None else yaw, rng.normal(0.0, 0.1) if tilt is None else tilt)
     half = np.asarray(half, np.float64)
     if not slices:
-        _lump(solid, rng, centre, half, varnished, _toned(look, rng, 0.04), frame, flats=int(rng.integers(1, 4)), swells=int(rng.integers(2, 5)))
+        _lump(solid, rng, centre, half * 1.12, varnished, _toned(look, rng, 0.04), frame, flats=int(rng.integers(0, 2)), swells=int(rng.integers(2, 5)), blocky=rng.uniform(0.12, 0.22))
         return
     way = np.array([np.cos(lean), np.sin(lean), rng.normal(0.0, 0.15)])
     way /= np.linalg.norm(way)
@@ -1111,11 +1121,11 @@ def _joint_block(solid, rng, centre, half, look, square=None, yaw=None, tilt=Non
     for n in range(slices + 1):
         planes = []
         if n > 0:
-            planes.append((-way, -marks[n - 1] - 0.02))
+            planes.append((-way, -marks[n - 1] - 0.03))
         if n < slices:
-            planes.append((way, marks[n] - 0.02))
+            planes.append((way, marks[n] - 0.03))
         rng.bit_generator.state = state   # every piece is cut from the same boulder
-        _lump(solid, rng, centre, half, varnished, {**look, "tone": look.get("tone", 1.0) * (1.0 + 0.03 * np.sin(n * 2.3))}, frame, flats=2, swells=3, planes=planes)
+        _lump(solid, rng, centre, half * 1.12, varnished, {**look, "tone": look.get("tone", 1.0) * (1.0 + 0.03 * np.sin(n * 2.3))}, frame, flats=1, swells=3, planes=planes, blocky=0.17)
 
 
 def _grus(solid, rng, x, wide, look):
@@ -1136,11 +1146,11 @@ def _pile(solid, rng, spec, side):
     lodged in the saddles between them and one on top, some cracked through; sand at the foot."""
     from stone import _resting
     look = _varnish_look(rng, spec)
-    size = rng.uniform(1.0, 1.4)
+    size = rng.uniform(0.95, 1.3)
     placed = []
-    x = -side * size * 1.3
+    x = -side * size * 2.0
     rows = []
-    for n in range(int(rng.integers(2, 4))):   # the ground row
+    for n in range(int(rng.integers(3, 5))):   # the ground row
         r = size * rng.uniform(0.75, 1.1)
         x += side * r * 0.95
         rows.append((x, r))
@@ -1153,8 +1163,8 @@ def _pile(solid, rng, spec, side):
     for n, (x, r) in enumerate(rows):
         y = _resting(placed, x, r, sink=0.15)
         placed.append((x, y, r))
-        tall = rng.uniform(0.8, 1.15)
-        _joint_block(solid, rng, (x, y + r * (tall - 0.85) * 0.4, rng.normal(0.0, 0.08) * size), (r * rng.uniform(0.95, 1.2), r * tall, r * rng.uniform(0.9, 1.05)), look,
+        tall = rng.uniform(0.8, 1.3)
+        _joint_block(solid, rng, (x, y + r * (tall - 0.85) * 0.4, rng.normal(0.0, 0.08) * size + (0.25 if y > r else 0.0)), (r * rng.uniform(0.95, 1.2), r * tall, r * rng.uniform(0.9, 1.05)), look,
                      slices=int(rng.integers(1, 3)) if rng.random() < 0.3 else 0, lean=rng.choice([0.0, 1.57]) + rng.normal(0.0, 0.2))
     for n in range(int(rng.integers(1, 4))):   # what has rolled off
         r = size * rng.uniform(0.2, 0.36)
@@ -1202,17 +1212,11 @@ def _lone(solid, rng, spec, side):
 def _tafoni(solid, rng, spec, side):
     """A boulder the weather has hollowed from underneath: caves and pockets in its shaded side, a hard
     varnished shell over them."""
-    look = {**_varnish_look(rng, spec), "varnish": rng.uniform(0.5, 0.9)}
+    look = {**_varnish_look(rng, spec), "varnish": rng.uniform(0.5, 0.9), "hollow": 1.0}
     r = rng.uniform(1.0, 1.6)
     half = np.array([r * rng.uniform(1.0, 1.25), r * rng.uniform(0.8, 1.0), r * 0.9])
     centre = np.array([0.0, half[1] * 0.85, 0.0])
     _joint_block(solid, rng, centre, half, look, yaw=rng.uniform(0.0, 3.14))
-    for n in range(int(rng.integers(3, 7))):   # the hollows: dark mouths, wider than high, under the right-hand shoulder and along the foot
-        way = np.array([side * rng.uniform(0.0, 0.9), rng.uniform(-0.55, 0.2), rng.uniform(0.5, 1.0)])
-        way /= np.linalg.norm(way)
-        wide = r * rng.uniform(0.12, 0.3)
-        at = centre + half * way * 1.0
-        solid.stone(at, (wide, wide * rng.uniform(0.5, 0.8), 0.06), timber.end_wood, turned(rng.normal(0.0, 0.3), rng.normal(0.0, 0.3)), [], {"pipe": 3.0, "r": 1.0, "tone": 1.5})
     _joint_block(solid, rng, (-side * r * rng.uniform(1.4, 1.8), r * 0.25, 0.3), (r * 0.36, r * 0.3, r * 0.32), look)
     _grus(solid, rng, 0.0, r * 1.5, look)
 
@@ -1231,7 +1235,7 @@ def dogtooth(p, own, n, s):
     colour = mix(colour, pale * 0.95, flute * 0.5)
     pit = ramp(noise(p, 0.04, 5.0), 0.68, 0.76)
     colour = mix(colour, _rgb(44, 44, 48), pit * 0.7)
-    hole = ramp(noise(p * np.array([1.0, 0.75, 1.0]), 0.15, 6.0), 0.71, 0.75) * ramp(p[:, 1], 0.05, 0.2)
+    hole = ramp(noise(p * np.array([1.0, 0.75, 1.0]), 0.12, 6.0), 0.73, 0.77) * ramp(p[:, 1], 0.05, 0.2)
     colour = mix(colour, _rgb(26, 26, 30), hole * 0.92)
     colour = mix(colour, _rgb(112, 124, 84), ramp(cloud(p, 0.3, 7.0), 0.55, 0.7) * ramp(-n[:, 0], -0.2, 0.6) * s["green"] * (1.0 - hole) * 0.6)
     colour = mix(colour, _rgb(156, 92, 64), ramp(p[:, 1], 0.22 + 0.2 * noise(p, 0.3, 8.0), 0.0) * s["soil"] * 0.75)
@@ -1300,11 +1304,11 @@ def _knobs(solid, rng, spec, side):
     look = {**spec["look"], "soil": 0.8}
     x = -1.1
     for n in range(int(rng.integers(2, 5))):
-        r = rng.uniform(0.3, 0.6)
-        tall = r * rng.uniform(0.8, 1.5)
-        _lump(solid, rng, (x + r, tall * 0.4, rng.normal(0.0, 0.1)), (r * 1.1, tall, r * 0.9), dogtooth, _toned(look, rng, 0.05), turned(rng.uniform(0.0, 3.14), rng.normal(0.0, 0.12)), flats=0, swells=5)
-        if rng.random() < 0.6:
-            _tooth(solid, rng, x + r * rng.uniform(0.6, 1.4), tall * rng.uniform(1.0, 1.4), r * 0.5, look, lean=rng.normal(0.0, 0.1), z=-0.1, blunt=0.3)
+        r = rng.uniform(0.35, 0.65)
+        tall = r * rng.uniform(0.55, 1.0)
+        _lump(solid, rng, (x + r, tall * 0.4, rng.normal(0.0, 0.1)), (r * 1.2, tall, r * 0.9), dogtooth, _toned(look, rng, 0.05), turned(rng.uniform(0.0, 3.14), rng.normal(0.0, 0.2)), flats=3, swells=7, blocky=0.15)
+        for k in range(int(rng.integers(1, 4))):
+            _tooth(solid, rng, x + r * rng.uniform(0.3, 1.7), tall * rng.uniform(0.9, 1.7), r * rng.uniform(0.3, 0.5), look, lean=rng.normal(0.0, 0.12), z=rng.uniform(-0.2, 0.2), blunt=rng.uniform(0.2, 0.6))
         x += r * rng.uniform(1.3, 2.0)
     _karst_foot(solid, rng, -1.2, x, look, tall=0.2)
 
