@@ -26,6 +26,8 @@ public:
 
 	// ground
 	void set_soils(const godot::Array &soils);
+	void set_place_seed(int seed);
+	godot::Dictionary soil_patch(int soil, double x) const;
 	void set_ground_chunk(int chunk, const godot::PackedFloat64Array &tops, const godot::PackedByteArray &materials, const godot::PackedFloat32Array &thicknesses);
 	void drop_ground_chunk(int chunk);
 	bool has_ground_chunk(int chunk) const;

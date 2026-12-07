@@ -1,9 +1,38 @@
 // A soil (or rock) as the physics sees it. Every number is in SI units and means what it says.
 #pragma once
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <string>
 
 namespace rr {
+
+// Smooth random noise of a place along the ground, from -1 to +1, with one new value per unit of x and an
+// eased run between them. The same x and seed always give the same number.
+inline double place_noise(double x, uint32_t seed) {
+	const auto value = [seed](int64_t cell) {
+		uint64_t h = uint64_t(cell) * 0x9E3779B97F4A7C15ull + (uint64_t(seed) << 1 | 1u) * 0xBF58476D1CE4E5B9ull;
+		h ^= h >> 31;
+		h *= 0x94D049BB133111EBull;
+		h ^= h >> 29;
+		return double(h >> 11) * (2.0 / 9007199254740992.0) - 1.0;
+	};
+	const double cell = std::floor(x);
+	double t = x - cell;
+	t = t * t * (3.0 - 2.0 * t);
+	const double a = value(int64_t(cell)), b = value(int64_t(cell) + 1);
+	return a + (b - a) * t;
+}
+
+// A soil as it lies at one place, against its usual self. Everything is 1 (and packing 0) where it does not vary.
+struct Patch {
+	double packing = 0.0; // -1 the loosest and dampest it gets .. +1 the hardest packed
+	double firm = 1.0;    // multiplier on its strengths: what it bears (kc, kphi) and its cohesion
+	double grip = 1.0;    // multiplier on its two friction values: tan_phi and rubber_mu
+};
+
+const double kSteepestFriction = 1.0; // tan(45 degrees): no patch of soil is given a steeper friction angle than this
+const double kMostRubberGrip = 1.3;   // nor more grip under rubber than this
 
 struct SoilMaterial {
 	std::string id;
@@ -35,6 +64,39 @@ struct SoilMaterial {
 
 	// Bulk density, kg/m3.
 	double density = 1600.0;
+
+	// No soil is the same from place to place: here it is packed hard by sun and traffic, there it lies loose
+	// or damp. One smooth random number of the place, the packing, moves its strengths together: a hard patch
+	// bears more, sticks more and grips more, a soft patch less of all three. varies_by is how far the
+	// strengths swing: at 0.25 the hardest patch is 1.25 times as strong as the values above and the softest
+	// 1.25 times weaker. The two friction values swing half as far, as they do in the field (a soil's bearing
+	// strength changes several-fold between loose and packed, its friction angle by a few degrees).
+	// varies_over is the length of a patch in metres. 0 and the soil is the same everywhere.
+	double varies_by = 0.0;
+	double varies_over = 50.0;
+
+	// How packed this soil is at x, -1..+1: long patches with shorter, fainter ones laid over them, so
+	// they do not come round like a wave.
+	double packing(double x, uint32_t seed) const {
+		const double patches = x / varies_over;
+		return 0.7 * place_noise(patches, seed) + 0.3 * place_noise(patches * 3.23 + 0.5, seed ^ 0x5bd1e995u);
+	}
+	// A value that swings by `by` at this packing: up to (1 + by) times itself, down to that many times less.
+	static double swing(double by, double packing) {
+		return packing >= 0.0 ? 1.0 + by * packing : 1.0 / (1.0 - by * packing);
+	}
+	Patch patch(double x, uint32_t seed) const {
+		Patch here;
+		if (varies_by <= 0.0) return here;
+		here.packing = packing(x, seed);
+		here.firm = swing(varies_by, here.packing);
+		here.grip = swing(0.5 * varies_by, here.packing);
+		return here;
+	}
+	// The strengths at a patch. A value already set beyond its bound is left where it was set.
+	double cohesion_at(const Patch &here) const { return cohesion * here.firm; }
+	double tan_phi_at(const Patch &here) const { return std::min(tan_phi * here.grip, std::max(tan_phi, kSteepestFriction)); }
+	double rubber_mu_at(const Patch &here) const { return std::min(rubber_mu * here.grip, std::max(rubber_mu, kMostRubberGrip)); }
 
 	// Pressure this soil carries after sinking z under a contact b wide.
 	double bearing(double z, double b) const {
