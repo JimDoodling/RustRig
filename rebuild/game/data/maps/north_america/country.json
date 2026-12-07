@@ -44,7 +44,8 @@
 		"shield_outcrop": {"north_of": 43.0, "east_of": -119.0},
 		"beaver_lodge": {"north_of": 27.0},
 		"prairie_dog_town": {"south_of": 50.0, "east_of": -114.0, "west_of": -96.5},
-		"tulip_poplar": {"north_of": 12.8}
+		"tulip_poplar": {"north_of": 12.8},
+		"soaptree_yucca": {"south_of": 37.0}
 	},
 	"stands": {
 		"glacier": { "about": "A glacier or ice field: wind-packed snow over blue ice, with broken blocks and pinnacles where it cracks and dirty bands of moraine rubble along its edges; nothing grows.",
@@ -354,7 +355,7 @@
 			"tree": [10, {"eastern_oak": 2, "cottonwood": 1, "juniper_tree": 1, "mesquite": 0.6}, 0.0], "shrub": [40, {"blackberry": 1, "prickly_pear": 0.3}, 0.1],
 			"ground": [42000, {"big_bluestem": 7, "little_bluestem": 2.5, "prairie_flowers": 2, "green_tussock": 0.5, "lupine": 0.2}, 0.7], "thing": [7, {"limestone_floaters": 3, "limestone_pavement": 0.5, "ant_mound": 1}], "floor": ["grass", 1.0, "9a9a52"] },
 		"sandhills_prairie": { "about": "Sandhills prairie: grass-covered dunes of sand bluestem, prairie sandreed, little bluestem and needle-and-thread with yucca, sand cherry and sand sage, and a blowout of bare sand on a crest.",
-			"tree": [5, {"cottonwood": 1, "juniper_tree": 1, "ponderosa_pine": 0.5}, 0.0], "shrub": [120, {"soaptree_yucca": 3, "big_sagebrush": 1, "prickly_pear": 1, "rabbitbrush": 0.3}, 0.4],
+			"tree": [5, {"cottonwood": 1, "juniper_tree": 1, "ponderosa_pine": 0.5}, 0.0], "shrub": [90, {"big_sagebrush": 2, "prickly_pear": 1, "rabbitbrush": 0.4, "soaptree_yucca": 0.2}, 0.4],
 			"ground": [24000, {"little_bluestem": 5, "big_bluestem": 3, "bunchgrass": 3, "blue_grama": 1.5, "prairie_flowers": 0.8}, 0.6], "thing": [3, {"ant_mound": 2, "prairie_dog_town": 0.3}], "floor": ["sand", 0.6, "6a5a44"] },
 		"aspen_parkland": { "about": "Aspen parkland: bluffs of trembling aspen and balsam poplar scattered through rough fescue prairie, with willow round the sloughs and boulders the ice left in the fields.",
 			"tree": [450, {"quaking_aspen": 8, "cottonwood": 1, "white_spruce": 0.6, "paper_birch": 0.4}, 0.04], "shrub": [300, {"arctic_willow": 3, "dwarf_birch": 0.5}, 0.15],
