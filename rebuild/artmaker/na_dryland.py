@@ -803,6 +803,409 @@ def ocotillo(rng: np.random.Generator, spec: dict) -> Plant:
     return plant
 
 
+# ---- yuccas ----
+
+JOSHUA_BARK = {"colours": [(52, 44, 38), (104, 92, 78), (156, 142, 122)], "vary": 0.06}
+JOSHUA_LEAF = [(28, 44, 34), (72, 100, 68), (142, 162, 104)]
+THATCH = [(62, 52, 40), (126, 110, 86), (186, 168, 134)]
+SOAPTREE_LEAF = [(50, 70, 46), (112, 138, 90), (186, 202, 146)]
+SOAPTREE_THATCH = [(78, 66, 48), (150, 132, 98), (206, 190, 150)]
+
+
+def _basis(way):
+    """Two directions square to `way` and to each other."""
+    first = np.cross(way, UP if abs(way[1]) < 0.95 else np.array([1.0, 0.0, 0.0]))
+    first /= np.linalg.norm(first)
+    return first, np.cross(way, first)
+
+
+def _head(plant, rng, at, way, count, long, wide, colours, spread=1.9, deep=0.3, dead=None, dry=0.06):
+    """A yucca's head: stiff dagger leaves bursting from the end of a limb, the youngest standing along it
+    and the oldest laid back down it. `deep` is how far down the limb the head reaches; `dead` are the
+    colours of the spent leaves at its lower edge."""
+    first, second = _basis(way)
+    for k in range(count):
+        u = rng.uniform(0.0, 1.0)
+        tip_over = spread * (0.08 + 0.92 * u ** 0.85)
+        around = rng.uniform(0.0, 6.28)
+        aim = way * np.cos(tip_over) + (first * np.cos(around) + second * np.sin(around)) * np.sin(tip_over)
+        foot = at - way * deep * u + (first * np.cos(around) + second * np.sin(around)) * 0.03
+        seen = np.hypot(aim[0], aim[1])
+        lean = np.arctan2(aim[0], aim[1])
+        lit = float(np.clip(0.3 + 0.55 * max(aim @ SUN, 0.0) + 0.22 * aim[2] + 0.12 * aim[1] + rng.normal(0.0, 0.08), 0.0, 1.0))
+        tones = colours
+        if dead is not None and (u > 0.86 or rng.uniform() < dry):
+            tones = dead
+        low, high = _tone(tones, lit * 0.45), _tone(tones, 0.3 + lit * 0.7) * rng.normal(1.0, 0.05)
+        back = float(np.clip(-aim[2], 0.0, 1.0)) * 0.18
+        low, high = low * (1.0 - back) + SKY * 0.5 * back, high * (1.0 - back) + SKY * 0.5 * back
+        tufts.blade(plant, float(foot[2] + aim[2] * long * 0.5), foot[:2], lean, long * rng.uniform(0.75, 1.1) * max(seen, 0.3), 0.0, wide * (0.6 + 0.4 * seen), low, high, pieces=2)
+
+
+def _thatch(stems: Stems, stem, start: float, end: float, colours, long: float, dense: float) -> None:
+    """The dead leaves a yucca keeps: turned down along the limb between `start` and `end` (metres along
+    it), overlapping like a grass skirt."""
+    plant, rng = stems.plant, stems.rng
+    s = stem["s"]
+    end = min(end, s[-1])
+    if end <= start:
+        return
+    count = int((end - start) * dense * float(np.mean(stem["r"])) * 620)
+    for k in range(count):
+        n = int(np.clip(np.searchsorted(s, rng.uniform(start, end)), 0, len(s) - 1))
+        angle = rng.uniform(-1.75, 1.75)
+        place, z, out = stems.on(stem, n, angle, 1.02)
+        aim = -stem["way"][n] * 0.9 + out * rng.uniform(0.25, 0.7) - UP * 0.45
+        aim /= np.linalg.norm(aim)
+        lit = _light(out) * rng.uniform(0.75, 1.1)
+        reach = long * rng.uniform(0.6, 1.1)
+        tip = place + aim[:2] * reach
+        tip[1] = max(tip[1], 0.0)
+        plant.line(z + 0.004 + 0.002 * rng.uniform(), [place, tip], 0.012 + 0.012 * rng.uniform(), _tone(colours, lit) * rng.normal(1.0, 0.07))
+
+
+def _bark_plates(stems: Stems, stem, upto: float, dark, pale) -> None:
+    """The checked bark of an old yucca trunk, where the thatch has gone: small plates between dark cracks."""
+    plant, rng = stems.plant, stems.rng
+    s = stem["s"]
+    for k in range(int(min(upto, s[-1]) * float(np.mean(stem["r"])) * 900)):
+        n = int(np.clip(np.searchsorted(s, rng.uniform(0.0, min(upto, s[-1]))), 1, len(s) - 2))
+        angle = rng.uniform(-1.35, 1.35)
+        place, z, out = stems.on(stem, n, angle, 1.01)
+        lit = _light(out)
+        along = stem["way"][n][:2] * rng.uniform(0.03, 0.07)
+        colour = np.asarray(dark if rng.uniform() < 0.6 else pale, np.float64) * (0.6 + 0.6 * lit)
+        plant.line(z + 0.003, [place - along, place + along], 0.012, colour)
+
+
+def _panicle(plant, rng, foot, way, z, long, wide, colours, stalk, fresh=True):
+    """A flower stalk standing out of a yucca's head: bare below, and above a plume of cream bells on short
+    side stems (or, when it is spent, the dry brown stems alone)."""
+    side = np.array([-way[1], way[0]])
+    top = foot + way * long
+    plant.line(z, [foot, top], 0.03, np.asarray(stalk) * 0.9)
+    plant.line(z + 1e-4, [foot + side * 0.006 * -np.sign(side[0] or 1.0), top], 0.012, np.minimum(np.asarray(stalk) * 1.25, 255.0))
+    low = 0.48
+    for k in range(int(long * (70 if fresh else 22))):
+        t = rng.uniform(low, 1.0)
+        fat = np.sin(np.pi * ((t - low) / (1.0 - low)) ** 0.75) ** 0.8 * wide
+        out = rng.uniform(-1.0, 1.0)
+        spot = foot + way * long * t
+        end = spot + side * out * fat + way * abs(out) * fat * 0.5
+        depth = rng.uniform(-1.0, 1.0)
+        lit = float(np.clip(0.62 - 0.22 * out * np.sign(side[0] or 1.0) * -1.0 + 0.2 * depth + rng.normal(0.0, 0.08), 0.0, 1.0))
+        plant.line(z + 2e-4 + depth * 1e-3, [spot, end], 0.007, np.asarray(stalk) * (0.7 + 0.3 * lit))
+        if fresh:
+            for bell in range(3):
+                where = spot + (end - spot) * rng.uniform(0.3, 1.0) + rng.normal(0.0, 0.012, 2)
+                plant.disc(z + 3e-4 + depth * 1e-3 + 1e-5 * bell, where + np.array([0.0, -0.016]), 0.019, _tone(colours, lit) * rng.normal(1.0, 0.03), sides=7, squash=1.5)
+        else:
+            plant.disc(z + 3e-4, end, 0.012, np.asarray(stalk) * 0.7, sides=6, squash=1.6)
+
+
+JOSHUAS = [
+    {"high": 8.6, "forks": 5, "trunk": 2.6, "thick": 0.36, "spread": 1.0},
+    {"high": 5.6, "forks": 3, "trunk": 2.2, "thick": 0.26, "spread": 0.8, "bloom": 0.4},
+    {"high": 7.4, "forks": 4, "trunk": 3.0, "thick": 0.32, "spread": 1.15, "lean": 0.14},
+    {"high": 2.8, "forks": 0, "trunk": 2.8, "thick": 0.17},
+]
+
+
+def joshua_tree(rng: np.random.Generator, spec: dict) -> Plant:
+    """One Joshua tree (Yucca brevifolia). Young, it is one unbranched spike, leaves to the ground. Each
+    time a head flowers the limb forks, so an old tree is a thick checked trunk under crooked arms, every arm
+    shaggy with turned-down dead leaves and ending in a ball of short dark daggers."""
+    shape = spec["shapes"][spec.get("number", 0) % len(spec["shapes"])]
+    plant = Plant()
+    stems = Stems(plant, rng)
+    high = shape["high"] * rng.uniform(0.94, 1.06)
+    forks = shape["forks"]
+    each = (high - shape["trunk"] - 0.4) / max(forks, 1) * 1.25   # the run of a limb between forks
+    heads, limbs = [], []
+
+    def limb(start, turn, pitch, thick, left, long):
+        heading = _level(turn)
+        bend = rng.normal(0.25, 0.3) if left < forks else 0.0
+        points, s = _course(rng, start, heading, [(0.0, pitch), (long, min(pitch + bend, 1.75))], step=max(thick * 0.35, 0.03), wander=0.03 if left < forks else 0.012)
+        ends = thick * (0.8 if left else 0.9)
+        radii = thick + (ends - thick) * s / s[-1]
+        stem = stems.add(points, s, radii, spec["bark"], ribs=0)
+        limbs.append((stem, left))
+        end, way = points[-1], stem["way"][-1]
+        if left <= 0 or (left < forks - 1 and rng.uniform() < 0.14):
+            heads.append((end, way, stem))
+            return
+        count = 2 if rng.uniform() < 0.8 else 3
+        first = rng.uniform(0.0, 6.28)
+        for k in range(count):
+            around = first + k * 6.28 / count + rng.normal(0.0, 0.4)
+            lift = float(np.clip(rng.normal(0.85, 0.3) / shape.get("spread", 1.0), 0.25, 1.4))
+            limb(end - way * thick * 0.5, around, lift, thick * rng.uniform(0.72, 0.82), left - 1, each * rng.uniform(0.6, 1.25))
+
+    lean = shape.get("lean", 0.0)
+    limb(np.array([0.0, -0.03, 0.0]), 0.0 if lean >= 0.0 else np.pi, np.pi / 2 - abs(lean), shape["thick"], forks, shape["trunk"] * rng.uniform(0.9, 1.1))
+    for stem, left in limbs:
+        if forks == 0:
+            continue
+        if left >= forks - 1:   # the trunk and the oldest limbs have shed their thatch and show bark
+            stem["marks"].append(lambda stem=stem: _bark_plates(stems, stem, 99.0, (40, 32, 28), (150, 136, 116)))
+    stems.paint()
+    for stem, left in limbs:
+        long = stem["s"][-1]
+        if forks == 0:
+            _thatch(stems, stem, 0.0, long, THATCH, 0.3, 1.5)
+        elif left == 0:
+            _thatch(stems, stem, 0.0, long, THATCH, 0.28, 1.3)
+        elif left < forks - 1:
+            _thatch(stems, stem, long * rng.uniform(0.0, 0.5), long, THATCH, 0.24, 0.8)
+    for end, way, stem in heads:
+        size = 0.3 if forks else 0.36
+        _head(plant, rng, end, way, 150 if forks else 230, size, 0.03, spec["leaf"], spread=2.0, deep=0.45 if forks else 1.1, dead=THATCH)
+        if shape.get("bloom") and rng.uniform() < shape["bloom"]:   # a tight cream cluster sitting in the head
+            for k in range(60):
+                spot = end[:2] + way[:2] * rng.uniform(0.1, 0.42) + rng.normal(0.0, 0.06, 2)
+                plant.disc(float(end[2]) + 0.2 + 1e-4 * k, spot, 0.03, np.array((236, 232, 200)) * rng.uniform(0.82, 1.04), sides=7, squash=1.3)
+    return plant
+
+
+SOAPTREES = [
+    {"high": 2.6, "heads": 1, "stalk": 1.9, "fresh": 1},
+    {"high": 1.3, "heads": 1, "stalk": 0.0},
+    {"high": 3.8, "heads": 2, "stalk": 1.7, "fresh": 1, "lean": 0.08},
+    {"high": 3.0, "heads": 3, "stalk": 1.5, "fresh": 0, "lean": -0.1},
+]
+
+
+def soaptree_yucca(rng: np.random.Generator, spec: dict) -> Plant:
+    """One soaptree yucca (Yucca elata): a round burst of very narrow pale leaves on a trunk skirted to the
+    ground in straw-coloured dead ones, sometimes forked into two or three heads; from a head a tall stalk
+    with a plume of cream bells, which stands on, brown and bare, long after."""
+    shape = spec["shapes"][spec.get("number", 0) % len(spec["shapes"])]
+    plant = Plant()
+    stems = Stems(plant, rng)
+    high = shape["high"] * rng.uniform(0.92, 1.08)
+    lean = shape.get("lean", 0.0) + rng.normal(0.0, 0.03)
+    thick = 0.09 + 0.012 * high
+    heads = []
+    trunk_long = high * (1.0 if shape["heads"] == 1 else rng.uniform(0.5, 0.65))
+    points, s = _course(rng, (0.0, -0.03, 0.0), _level(0.0 if lean >= 0 else np.pi), [(0.0, np.pi / 2 - abs(lean)), (trunk_long, np.pi / 2 - abs(lean) * 0.5)], step=0.04, wander=0.02)
+    trunk = stems.add(points, s, np.full(len(s), thick), JOSHUA_BARK, ribs=0)
+    limbs = [trunk]
+    if shape["heads"] == 1:
+        heads.append((points[-1], trunk["way"][-1]))
+    else:
+        first = rng.uniform(0.0, 6.28)
+        for k in range(shape["heads"]):
+            around = first + k * 6.28 / shape["heads"] + rng.normal(0.0, 0.3)
+            arm, arm_s = _course(rng, points[-1] - trunk["way"][-1] * 0.05, _level(around), [(0.0, rng.uniform(0.6, 1.0)), ((high - trunk_long) * rng.uniform(0.7, 1.25), 1.45)], step=0.04, wander=0.02)
+            stem = stems.add(arm, arm_s, np.full(len(arm_s), thick * 0.85), JOSHUA_BARK, ribs=0)
+            limbs.append(stem)
+            heads.append((arm[-1], stem["way"][-1]))
+    stems.paint()
+    for stem in limbs:
+        _thatch(stems, stem, 0.0, 99.0, SOAPTREE_THATCH, 0.42, 2.4)
+    for n, (end, way) in enumerate(heads):
+        _head(plant, rng, end, way, 300, 0.62 + 0.03 * high, 0.016, SOAPTREE_LEAF, spread=2.25, deep=0.35, dead=SOAPTREE_THATCH, dry=0.1)
+        if shape["stalk"] and (n == 0 or rng.uniform() < 0.5):
+            aim = way[:2] + np.array([rng.normal(0.0, 0.08), 0.6])
+            aim /= np.hypot(*aim)
+            _panicle(plant, rng, end[:2] + way[:2] * 0.1, aim, float(end[2]) + 0.05, shape["stalk"] * rng.uniform(0.85, 1.15), 0.2, [(170, 164, 130), (232, 226, 196), (255, 252, 236)],
+                     (150, 150, 100) if shape.get("fresh") else (120, 96, 70), fresh=bool(shape.get("fresh")))
+    return plant
+
+
+# ---- agave ----
+
+AGAVE_LEAF = [(52, 72, 76), (116, 144, 144), (190, 208, 198)]
+AGAVE_DEAD = [(84, 70, 52), (150, 130, 98), (198, 180, 144)]
+AGAVES = [
+    {"across": 1.7, "blades": 38},
+    {"across": 1.1, "blades": 26, "pups": 3},
+    {"across": 2.0, "blades": 46, "mast": 6.5, "bloom": 1},
+    {"across": 1.4, "blades": 32, "open": 1.2},
+    {"across": 1.8, "blades": 36, "mast": 5.4, "bloom": 0, "dying": 1},
+]
+
+
+def _agave_blade(plant, rng, foot, first, last, long, wide, colours, sag=0.0):
+    """One thick agave blade: it leaves `foot` along `first` and has turned to `last` by its tip, broad a
+    third of the way out, guttered down its middle, toothed along both edges and ending in a dark spine."""
+    pieces = 7
+    t = np.linspace(0.0, 1.0, pieces + 1)
+    ways = first[None, :] * (1.0 - t)[:, None] + last[None, :] * t[:, None] - UP[None, :] * (sag * t ** 2)[:, None]
+    ways /= np.linalg.norm(ways, axis=1, keepdims=True)
+    spine = foot + np.concatenate([[[0.0, 0.0, 0.0]], np.cumsum(ways[:-1] * (long / pieces), axis=0)])
+    half = wide * 0.5 * (0.78 + 0.22 * np.sin(np.pi * np.clip(t / 0.36, 0.0, 1.0) * 0.5)) * (1.0 - t ** 2.4) ** 0.85
+    mid = ways[pieces // 2]
+    level = np.cross(mid, UP)
+    level = level / np.linalg.norm(level) if np.linalg.norm(level) > 1e-3 else np.array([1.0, 0.0, 0.0])
+    upper = np.cross(level, mid)
+    if upper[1] < 0.0:
+        upper = -upper
+    faces_eye = upper[2] > 0.0   # we look onto its guttered upper face, or under it at its keel
+    lit = _light(upper if faces_eye else -upper) * (1.0 if faces_eye else 0.8)
+    flat = ways[:, :2] / np.maximum(np.linalg.norm(ways[:, :2], axis=1, keepdims=True), 1e-6)
+    side = np.stack([-flat[:, 1], flat[:, 0]], axis=1)
+    shows = np.hypot(abs(level[:2] @ side[pieces // 2]), 0.2)   # edge on, a blade still shows its thickness
+    left = spine[:, :2] + side * (half * shows)[:, None]
+    right = spine[:, :2] - side * (half * shows)[:, None]
+    z = float(spine[pieces // 2, 2])
+    fade = 1.0 + rng.normal(0.0, 0.04)
+    for n in range(pieces):
+        tone = lit * (0.72 + 0.28 * t[n])   # darker down in the heart of the rosette
+        a = _tone(colours, min(tone + 0.07, 1.0)) * fade
+        b = _tone(colours, max(tone - 0.09, 0.0)) * fade
+        if side[n, 0] > 0.0:
+            a, b = b, a
+        plant.polygon(z, [left[n], left[n + 1], spine[n + 1, :2], spine[n, :2]], a)
+        plant.polygon(z, [right[n], right[n + 1], spine[n + 1, :2], spine[n, :2]], b)
+    if shows > 0.45:
+        plant.line(z + 1e-4, spine[1:-1, :2], 0.008, _tone(colours, lit * 0.5) if faces_eye else _tone(colours, min(lit + 0.25, 1.0)))
+    tooth = np.array((70, 50, 40))
+    for edge in (left, right):
+        for n in range(1, pieces):
+            for k in range(2):
+                spot = edge[n] + (edge[n + 1] - edge[n]) * (k * 0.5)
+                plant.disc(z + 2e-4, spot, 0.008, tooth, sides=4)
+    plant.line(z + 2e-4, [spine[-1, :2] - flat[-1] * 0.03, spine[-1, :2] + flat[-1] * 0.035], 0.012, (56, 38, 30))
+
+
+def _rosette(plant, rng, at, across, blades, colours, open_to=1.0, sag=0.0, upright=0.0):
+    long = across * 0.5 * 1.06
+    for k in range(blades):
+        u = (k + 0.5) / blades
+        turn = k * 2.39996 + rng.normal(0.0, 0.15)
+        tip_over = (0.1 + 1.32 * u ** 0.8) * open_to * (1.0 - upright) + rng.normal(0.0, 0.05)
+        heading = _level(turn)
+        first = UP * np.cos(tip_over * 0.55) + heading * np.sin(tip_over * 0.55)
+        last = UP * np.cos(min(tip_over * 1.12, 1.9)) + heading * np.sin(min(tip_over * 1.12, 1.9))
+        size = long * (0.6 + 0.4 * u ** 0.5) * rng.uniform(0.9, 1.06)
+        foot = np.asarray(at, np.float64) + heading * 0.05 * across * u + UP * 0.1 * across * (1.0 - u)
+        _agave_blade(plant, rng, foot, first, last, size, size * rng.uniform(0.2, 0.25), colours, sag=sag * u)
+
+
+def agave(rng: np.random.Generator, spec: dict) -> Plant:
+    """One agave (century plant, Agave americana, parryi and their kin): a great rosette of thick grey-blue
+    blades, the inner ones a closed spike, the outer ones laid down. Once in its life it sends up a mast
+    like a giant asparagus that branches into level arms, each holding up a plate of yellow flowers; then
+    the rosette yellows and dies under the standing dry mast."""
+    shape = spec["shapes"][spec.get("number", 0) % len(spec["shapes"])]
+    plant = Plant()
+    across = shape["across"] * rng.uniform(0.92, 1.08)
+    dying = shape.get("dying")
+    if shape.get("mast"):
+        stems = Stems(plant, rng)
+        high = shape["mast"] * rng.uniform(0.94, 1.06)
+        lean = rng.normal(0.0, 0.03)
+        points, s = _course(rng, (0.0, across * 0.12, 0.0), _level(0.0), [(0.0, np.pi / 2 - lean), (high, np.pi / 2 - lean * 2.0)], step=0.05, wander=0.006)
+        skin = {"colours": [(72, 62, 50), (136, 122, 100), (186, 172, 146)] if dying else [(62, 78, 56), (122, 144, 100), (184, 198, 146)], "vary": 0.04}
+        thick = 0.075 * (1.0 - 0.72 * s / s[-1])
+        mast = stems.add(points, s, thick, skin, ribs=0)
+        stems.paint()
+        for far in np.arange(across * 0.5, high * 0.52, 0.16):   # the bracts up the bare part of the mast
+            n = int(np.searchsorted(s, far))
+            place, z, out = stems.on(mast, n, rng.uniform(-1.3, 1.3))
+            plant.polygon(z + 0.004, [place + np.array([-0.022, 0.0]), place + np.array([0.022, 0.0]), place + np.array([0.0, 0.11])], _tone(skin["colours"], 0.25 + 0.4 * _light(out)))
+        arms = int(rng.integers(15, 22))
+        for k in range(arms):
+            u = k / (arms - 1)
+            n = int(np.searchsorted(s, high * (0.56 + 0.42 * u)))
+            turn = k * 2.39996
+            heading = _level(turn)
+            reach = (0.3 + 0.75 * np.sin(np.pi * (0.12 + 0.8 * u)) ** 0.9) * across * 0.42 * rng.uniform(0.85, 1.1)
+            arm = np.array([points[n], points[n] + heading * reach * 0.6 + UP * reach * 0.12, points[n] + heading * reach + UP * reach * 0.42])
+            z = float(arm[-1, 2])
+            lit = float(np.clip(0.55 + 0.3 * heading[2] - 0.2 * heading[0], 0.0, 1.0))
+            plant.line(z, arm[:, :2], 0.022, _tone(skin["colours"], lit * 0.8))
+            plate = reach * 0.34 + 0.06
+            top = arm[-1, :2]
+            for f in range(int(plate * 260)):   # the plate of flowers: upright tubes packed side by side
+                x = rng.uniform(-1.0, 1.0)
+                spot = top + np.array([x * plate, rng.uniform(-0.02, 0.03) + (1.0 - x * x) * 0.03])
+                here = float(np.clip(lit + 0.25 - 0.3 * x + rng.normal(0.0, 0.1), 0.0, 1.0))
+                if dying:
+                    colour = _tone([(60, 48, 38), (112, 94, 72), (160, 140, 110)], here)
+                    plant.line(z + 1e-4 * f, [spot, spot + np.array([rng.normal(0.0, 0.01), 0.05])], 0.014, colour)
+                else:
+                    colour = _tone([(120, 116, 40), (204, 190, 60), (250, 236, 110)], here)
+                    plant.line(z + 1e-4 * f, [spot - np.array([0.0, 0.03]), spot], 0.012, np.array((120, 140, 76)) * (0.7 + 0.3 * here))
+                    plant.line(z + 1e-4 * f + 5e-5, [spot, spot + np.array([rng.normal(0.0, 0.012), 0.06])], 0.016, colour)
+    colours = AGAVE_DEAD if dying else spec["leaf"]
+    _rosette(plant, rng, (0.0, 0.0, 0.0), across, shape["blades"], colours, open_to=shape.get("open", 1.0) * (1.2 if dying else 1.0), sag=0.9 if dying else 0.12)
+    for k in range(shape.get("pups", 0)):   # offsets at its foot
+        turn = rng.uniform(0.0, 6.28)
+        where = _level(turn) * across * rng.uniform(0.5, 0.7) * np.array([1.0, 0.0, 0.4])
+        _rosette(plant, rng, where, across * rng.uniform(0.25, 0.4), 14, colours, open_to=0.85)
+    return plant
+
+
+# ---- boojum ----
+
+BOOJUM_BARK = {"colours": [(96, 96, 78), (170, 168, 140), (226, 222, 196)], "vary": 0.035}
+BOOJUM_TWIG = [(70, 62, 50), (126, 114, 92), (178, 166, 138)]
+BOOJUMS = [
+    {"high": 11.0, "top": "straight", "leafy": 1},
+    {"high": 14.0, "top": "forked", "leafy": 0, "bloom": 1},
+    {"high": 9.0, "top": "bowed", "leafy": 1},
+]
+
+
+def boojum(rng: np.random.Generator, spec: dict) -> Plant:
+    """One boojum (cirio, Fouquieria columnaris): a pale trunk like a carrot stood on its root, thick as a
+    barrel at the ground and running to a whip, bristling all the way up with pencil twigs that stand
+    straight out; the top may fork into two or three whips, or bow right over."""
+    shape = spec["shapes"][spec.get("number", 0) % len(spec["shapes"])]
+    plant = Plant()
+    stems = Stems(plant, rng)
+    high = shape["high"] * rng.uniform(0.94, 1.06)
+    thick = 0.2 + 0.014 * high
+    lean = rng.normal(0.0, 0.03)
+    side = rng.choice([0.0, np.pi])
+    whips = []
+    if shape["top"] == "bowed":
+        pitches = [(0.0, np.pi / 2 - lean), (high * 0.72, np.pi / 2 - 0.08), (high * 0.2, 0.75), (high * 0.2, -0.5), (high * 0.14, -1.2)]
+    else:
+        pitches = [(0.0, np.pi / 2 - lean), (high, np.pi / 2 + lean)]
+    points, s = _course(rng, (0.0, -0.03, 0.0), _level(side), pitches, step=0.05, wander=0.02)
+    fine = 0.035 if shape["top"] == "forked" else 0.016
+    taper = (1.0 - s / s[-1]) ** 0.85
+    radii = fine + (thick - fine) * taper * (0.86 + 0.14 * _ramp(s, 0.0, high * 0.12))
+    trunk = stems.add(points, s, radii, spec["bark"], ribs=0)
+    whips.append(trunk)
+    if shape["top"] == "forked":
+        for k in range(int(rng.integers(2, 4))):
+            around = rng.uniform(0.0, 6.28)
+            n = int(np.searchsorted(s, s[-1] * rng.uniform(0.72, 0.86)))
+            long = (s[-1] - s[n]) * rng.uniform(0.8, 1.5)
+            arm, arm_s = _course(rng, points[n], _level(around), [(0.0, rng.uniform(0.7, 1.1)), (long * 0.4, 1.4), (long * 0.6, np.pi / 2 + rng.normal(0.0, 0.15))], step=0.05, wander=0.04)
+            whips.append(stems.add(arm, arm_s, 0.012 + (radii[n] * 0.7 - 0.012) * (1.0 - arm_s / arm_s[-1]), spec["bark"], ribs=0))
+    stems.paint()
+    for whip in whips:
+        ws = whip["s"]
+        for far in np.arange(0.25, ws[-1], 0.035):   # twigs all the way up, a few to every hand's breadth
+            n = int(np.clip(np.searchsorted(ws, far), 0, len(ws) - 1))
+            angle = rng.uniform(-np.pi, np.pi)
+            place, z, out = stems.on(whip, n, angle)
+            aim = out + whip["way"][n] * rng.uniform(0.0, 0.45) + rng.normal(0.0, 0.12, 3)
+            aim /= np.linalg.norm(aim)
+            reach = (0.16 + 0.34 * (whip["r"][n] / thick) ** 0.5) * rng.uniform(0.5, 1.15)
+            lit = float(np.clip(_light(aim) + rng.normal(0.0, 0.08), 0.0, 1.0))
+            end = place + aim[:2] * reach
+            depth = z + aim[2] * reach * 0.5 + (0.004 if aim[2] > 0 else -0.004)
+            plant.line(depth, [place, end], 0.011, _tone(BOOJUM_TWIG, lit))
+            if shape.get("leafy"):
+                for leaf in range(int(reach * 26)):
+                    spot = place + (end - place) * rng.uniform(0.15, 1.0) + rng.normal(0.0, 0.012, 2)
+                    plant.disc(depth + 1e-4, spot, 0.016, _tone([(46, 70, 34), (100, 136, 62), (166, 190, 96)], float(np.clip(lit + rng.normal(0.1, 0.15), 0.0, 1.0))), sides=5, squash=0.7, turn=rng.uniform(0.0, 3.14))
+        if shape.get("bloom"):   # a tuft of cream-yellow flowers at the very tip
+            tip, way = whip["at"][-1], whip["way"][-1]
+            for k in range(70):
+                t = rng.uniform(0.0, 1.0)
+                spot = tip[:2] + way[:2] * (t * 0.5 - 0.1) + rng.normal(0.0, 0.05 * (1.0 - 0.6 * t), 2)
+                plant.disc(float(tip[2]) + 0.01 + 1e-4 * k, spot, 0.022, np.array((240, 226, 150)) * rng.uniform(0.8, 1.05), sides=6, squash=1.3)
+    return plant
+
+
 KINDS = {
     "saguaro": ("dryland_saguaro", "T", 7, {"shapes": SAGUAROS, "skin": SAGUARO_SKIN, "spines": SAGUARO_SPINES, "bark": SAGUARO_BARK}),
     "cardon": ("dryland_cardon", "T", 3, {"shapes": CARDONS, "skin": CARDON_SKIN, "spines": CARDON_SPINES, "bark": CARDON_BARK}),
@@ -811,6 +1214,10 @@ KINDS = {
     "prickly_pear": ("dryland_prickly_pear", "M", 6, {"shapes": PEARS}),
     "cholla": ("dryland_cholla", "M", 5, {"shapes": CHOLLAS}),
     "ocotillo": ("dryland_ocotillo", "M", 5, {"shapes": OCOTILLOS}),
+    "joshua_tree": ("dryland_joshua_tree", "W", 4, {"shapes": JOSHUAS, "bark": JOSHUA_BARK, "leaf": JOSHUA_LEAF}),
+    "soaptree_yucca": ("dryland_soaptree", "M", 4, {"shapes": SOAPTREES}),
+    "agave": ("dryland_agave", "M", 5, {"shapes": AGAVES, "leaf": AGAVE_LEAF}),
+    "boojum": ("dryland_boojum", "T", 3, {"shapes": BOOJUMS, "bark": BOOJUM_BARK}),
 }
 PAINTERS = {
     "dryland_saguaro": {"grow": saguaro, "sway": 0.0, "lies": False},
@@ -820,4 +1227,8 @@ PAINTERS = {
     "dryland_prickly_pear": {"grow": prickly_pear, "sway": 0.0, "lies": False},
     "dryland_cholla": {"grow": cholla, "sway": 0.003, "lies": False},
     "dryland_ocotillo": {"grow": ocotillo, "sway": 0.02, "lies": False},
+    "dryland_joshua_tree": {"grow": joshua_tree, "sway": 0.003, "lies": False},
+    "dryland_soaptree": {"grow": soaptree_yucca, "sway": 0.01, "lies": False},
+    "dryland_agave": {"grow": agave, "sway": 0.004, "lies": False},
+    "dryland_boojum": {"grow": boojum, "sway": 0.012, "lies": False},
 }
