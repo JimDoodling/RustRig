@@ -12,6 +12,7 @@ const DRAIN_REACH := 8          # a low point is the lowest ground for this many
 const DRAIN_RISE_M := 0.3       # with ground at least this much higher (game metres) on both sides within that;
 const DRAIN_FULL_RISE_M := 3.0  # a dip this deep is as big as they are told apart
 const CREEK_LEAST := 0.04       # the smallest creek line (0 to 1, of the map's country) that counts
+const RIVER_CLEAR_OF_ENDS := 20.0  # metres: water nearer the start of the drive or the end of the land is forded, not bridged
 
 var route: Route
 var _map: MapData
@@ -23,6 +24,7 @@ var _far_km := 0.0                      # and with the line that carries straigh
 var _onward := PackedFloat64Array()     # the route's end and the way on from it (LandBeside.onward)
 var _far_name := ""                     # what stops the line: "the sea" or "the edge of the map"
 var _beside: LandBeside
+var _deck := 0                          # the soil a barge's landing is made of
 
 
 func _init(survey: RouteSurvey, map: MapData, rules: RouteRules) -> void:
@@ -51,8 +53,9 @@ func _init(survey: RouteSurvey, map: MapData, rules: RouteRules) -> void:
 		var detail := TerrainDetail.new(stretch["rule"]["detail"], seed, stretch["from"] + rules.blend_m, stretch["to"] - rules.blend_m, water_runs)
 		stretch["detail"] = detail
 		stretch["bed"] = rules.soil_order.find(rules.soils.index_of(detail.bed_soil())) if detail.bed_soil() != "" else -1
+	_deck = rules.soils.index_of("deck")
 	for stretch in _stretches:
-		if stretch["rule"]["ford"]:
+		if stretch["rule"]["ford"] and not _bridge(stretch):
 			_fill(stretch)
 
 
@@ -64,6 +67,13 @@ func height(x: float) -> float:
 ## Without its bumps, only the humps, ledges and dips are left.
 func shape(x: float, with_bumps: bool = true) -> float:
 	var stretch := _stretches[_stretch_at(x)]
+	if stretch.has("river"):
+		# a river's banks, landings and bed are its own; the land beside is shown its banks and its water,
+		# as far from the map's own height there as its shapes have room for
+		var river: RiverCrossing = stretch["river"]
+		if with_bumps:
+			return river.height(x) - _smooth(x)
+		return clampf(river.surface(x) - _smooth(x), -RouteRules.RIVER_ROOM, RouteRules.RIVER_ROOM)
 	var edge := minf(x - stretch["from"], stretch["to"] - x)
 	var y: float = _rules.soils.shaped(stretch["rule"]["top_soil"], stretch["detail"], x, with_bumps, place_seed) * smoothstep(0.0, _rules.blend_m, edge)
 	if stretch["rule"]["ford"]:
@@ -142,6 +152,8 @@ func stack(x: float, _top: float) -> Array:
 		if thick >= 0.005:
 			soils.append([_rules.soil_order[i], thick])
 	soils.append([_rules.soil_order[last], 0.0])
+	if stretch.has("river") and stretch["river"].deck_over(x) >= 0.005:
+		soils.push_front([_deck, stretch["river"].deck_over(x)])
 	# the physics keeps so many layers to a column: where two surfaces of many soils run together, the
 	# thinnest soil above the bedrock is taken into the one under it
 	while soils.size() > RigSim.max_layers():
@@ -307,6 +319,26 @@ func _stretch_at(x: float) -> int:
 	while x >= _stretches[_last]["to"]:
 		_last += 1
 	return _last
+
+
+# A stretch of water wide enough, and wholly on the drive, is a river that a barge crosses (RiverCrossing):
+# level water over a deep bed, with a landing on each bank. False if this one is not: it is a ford then.
+func _bridge(stretch: Dictionary) -> bool:
+	var from: float = stretch["from"]
+	var to: float = stretch["to"]
+	if not stretch["rule"]["drivable"] or from < RIVER_CLEAR_OF_ENDS or to > far_x() - RIVER_CLEAR_OF_ENDS:
+		return false
+	var lowest := INF
+	var steps := ceili((to - from) / 2.0)
+	for i in steps + 1:
+		lowest = minf(lowest, _smooth(lerpf(from, to, float(i) / steps)))
+	var river := RiverCrossing.fit(from, to, _smooth(from), _smooth(to), lowest)
+	if river == null:
+		return false
+	stretch["river"] = river
+	rivers.append(river)
+	water.append({ "from": river.near, "to": river.far, "level": river.level })
+	return true
 
 
 # Water stands level, just under the lowest the smooth ground goes in the stretch; the bed is dug below

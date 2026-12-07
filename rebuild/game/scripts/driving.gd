@@ -14,6 +14,8 @@ const FOOT_VIEW := 7.0        # metres of world top to bottom when the person st
 const REDRAW_AFTER := 0.06    # seconds from a mark to the rig being drawn again (blows come in bursts)
 const MEND_REACH := 1.2       # metres along the ground from a broken thing within which the person can work on it
 const SAY_FOR := 4.0          # seconds a line said to the person on foot stays up
+const SWAMPED_FOR := 1.5       # seconds wholly under a river before the rig is hauled out
+const BARGE_SEEN_FROM := 60.0  # metres from a river's landings within which its barge is drawn
 const PATCH_WORTH_SAYING := 0.1   # the dash names a patch this much softer or harder than the soil's usual self
 
 var sim := RigSim.new()
@@ -47,6 +49,9 @@ var clock := DayClock.new()     # the time of day; the trip's own when the drive
 var _day_tint := CanvasModulate.new()   # the daylight on the rig, the road and all that stands by them
 var lamps := LampLight.new()    # the light of the rig's lamps, on the drive and on the land beside it
 var winching := Winching.new()  # the rig's winch: its rope, and the hand that carries the hook
+var barges := BargeRide.new()   # the barges that carry the rig over the drive's rivers
+var barge_view := BargeView.new()
+var _swamped := 0.0             # seconds the rig has been wholly under a river
 
 @onready var sky: ColorRect = $Sky/Fill
 @onready var backdrop: Backdrop = $Land/Backdrop
@@ -87,19 +92,28 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 
 	sim.set_soils(soils.physics_rows())
 	stream = GroundStream.new(sim, ground)
+	x = ground.set_down_at(x)   # a trip left off in what is now a river begins on its bank
 	stream.load_all_around(x)
 	sim.place_rig(_spec, x)
 	blows = Blows.new(sim, [rig, built])  # what marks the rig on the drive marks the player's own rig too
 
 	space.follow(x, ground.height(x))
 	ground_view.setup(sim, space, stream, soils)
-	water_view.setup(space, ground.water)
+	water_view.setup(space, ground.water, _floors_about(ground.water))
 	rig_view.setup(rig, space)
 	# the lamps: drawn over the rig and under the ground, so the lit dust before them is not seen through the earth
 	$World.add_child(lamps)
 	$World.move_child(lamps, rig_view.get_index() + 1)
 	lamps.setup(rig, space)
 	driver.has_lamps = lamps.any()
+	# a barge: its far rail behind the rig, its hull and near rail before the rig and under the water's sheet
+	$World.add_child(barge_view)
+	$World.move_child(barge_view, rig_view.get_index())
+	$World.add_child(barge_view.front)
+	$World.move_child(barge_view.front, water_view.get_index())
+	barge_view.setup(space)
+	barges.setup(ground.rivers, x)
+	barges.told.connect(func(line: String) -> void: dash.flash(line))
 	_seat = rig.seat()
 	front = FrontGround.new(sim, ground, soils)
 	_dug = dug
@@ -111,6 +125,7 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	winching.told.connect(_tell)
 	diggings_view.setup(front, space, ground_view, soils)
 	roost.setup(sim, space, soils)
+	roost.set_water(ground.water)
 	camera.setup(space)
 	var land := ground.beside()
 	if land != null:
@@ -271,6 +286,27 @@ func _tell(line: String) -> void:
 		dash.flash(line)
 
 
+# The kind of floor the country has about each pool of water (a name in Flora.FLOORS; "" where it is not
+# known): the water is drawn clear or silty by it. Read off the land a little way up each bank.
+func _floors_about(pools: Array[Dictionary]) -> PackedStringArray:
+	var floors := PackedStringArray()
+	var land := ground.beside()
+	var flora := Flora.shared(land.map()) if land != null else null
+	var grows := PackedFloat32Array()
+	grows.resize(Flora.LOOK_ROOM)
+	for pool in pools:
+		var floor_name := ""
+		if flora != null:
+			for x: float in [pool["from"] - 15.0, pool["to"] + 15.0, pool["from"] - 60.0, pool["to"] + 60.0]:
+				var at := land.place(x, 0.0)
+				var stand := flora.look(at[0], at[1], grows)
+				if stand >= 0:
+					floor_name = Flora.FLOORS[flora.floor_kind[stand]]
+					break
+		floors.append(floor_name)
+	return floors
+
+
 func _beside_the_seat() -> bool:
 	var seat := seat_place()
 	return absf(on_foot.walker.x - seat.x) <= DOOR_REACH and absf(on_foot.walker.y - seat.y) <= DOOR_REACH + Walker.HEIGHT
@@ -280,7 +316,7 @@ func _physics_process(delta: float) -> void:
 	if ground == null:
 		return
 	Prof.start()
-	if FootInput.door():
+	if FootInput.door() and not barges.holding():
 		if on_foot.out:
 			get_in()
 		elif not step_out():
@@ -292,11 +328,14 @@ func _physics_process(delta: float) -> void:
 			mend_in_reach()
 	winching.work(not on_foot.out)
 	driver.winching_in = winching.motor > 0
-	if not on_foot.out:
+	var carried := barges.step(sim, delta)   # a barge that has the rig carries it as it stands: the physics waits
+	if not on_foot.out and not carried:
 		driver.drive(sim, sim.rig_readings()["speed"], delta)
 	blows.hold()   # what a bent frame has broken stays broken
 	Prof.mark("physics: driver and winch")
-	sim.step(delta)
+	if not carried:
+		sim.step(delta)
+		_haul_out_if_swamped(delta)
 	Prof.mark("physics: rig and soil")
 	var marked := blows.take()
 	if Input.is_action_just_pressed("go"):
@@ -310,6 +349,24 @@ func _physics_process(delta: float) -> void:
 	Prof.mark("physics: breaks and diggings")
 	stream.update(_focus().x, position_x())
 	Prof.mark("physics: new ground ahead")
+
+
+# A rig that has gone wholly under a river (driven off a bank where no barge lay, or over a barge's end) is
+# hauled out and set down on the nearer bank.
+func _haul_out_if_swamped(delta: float) -> void:
+	if ground.rivers.is_empty():
+		return
+	var x := position_x()
+	var river := barges.river_by(x)
+	var under := ground.rivers[river].wet(x)
+	if under:
+		for station: Dictionary in sim.rig_readings()["stations"]:
+			under = under and station["submerged"] >= 0.99
+	_swamped = _swamped + delta if under else 0.0
+	if _swamped >= SWAMPED_FOR:
+		_swamped = 0.0
+		place_rig_at(x)
+		dash.flash("Swamped.  Hauled out onto the bank")
 
 
 # Where the player is: the person when they are out on foot, otherwise the rig.
@@ -366,10 +423,13 @@ func _process(delta: float) -> void:
 	_show_the_day(ground.on_map(focus.x))
 	lamps.show_from(bodies, driver.lamps_on, _day_tint.color, camera.centre_x())   # as left when the driver got out
 	Prof.mark("day and lamps")
+	_show_barge(focus.x, delta)
 	roost.add_throws(sim.take_throws())
 	var under := PackedStringArray()
-	for station: Dictionary in readings["stations"]:
+	for n in readings["stations"].size():
+		var station: Dictionary = readings["stations"][n]
 		under.append(_patch_words(station))
+		roost.add_spray(bodies[n * 10 + 6], station["submerged"], readings["speed"], station["slip_speed"], delta)
 	dash.show_readings(readings, driver, under, delta)
 	if not under.is_empty() and readings["stations"][0]["load"] > 50.0:
 		tuning.rig_is_on(readings["stations"][0]["soil"])
@@ -387,6 +447,18 @@ func _process(delta: float) -> void:
 	if not _arrived and bodies[0] >= ground.end_x:
 		_arrived = true
 		dash.flash("You have arrived.  Drive on if you like, or M for the map")
+
+
+# The barge of the river nearest x, if that is near enough to be seen, and the wash at its bow when it is under way.
+func _show_barge(x: float, delta: float) -> void:
+	var at := barges.river_by(x)
+	if at < 0 or x < ground.rivers[at].near - BARGE_SEEN_FROM or x > ground.rivers[at].far + BARGE_SEEN_FROM:
+		barge_view.show_barge(false)
+		return
+	var deck := barges.deck_from(at)
+	barge_view.show_barge(true, deck, ground.rivers[at].deck, barges.ramps(at))
+	if barges.speed != 0.0:
+		roost.add_spray(deck + (RiverCrossing.DECK + 0.3 if barges.speed > 0.0 else -0.3), 0.5, barges.speed * 0.5, 0.0, delta)
 
 
 # What a wheel is on, for the dash: the soil's name, with a word before it where the patch under the wheel is
@@ -483,11 +555,13 @@ func relay_ground() -> void:
 
 ## Stand the rig upright on the ground at x, stopped. Used for "get me unstuck" and by tests.
 func place_rig_at(x: float) -> void:
+	x = ground.set_down_at(x)   # not in a river
 	stream.load_all_around(x)
 	if _spec_stale:
 		_spec_stale = false
 		_spec = RigPhysics.spec(rig)
 	sim.place_rig(_spec, x)
+	barges.wait_by(x)   # each river's barge is on the rig's side of it
 	sim.take_hits()
 	driver.reversing = false
 	camera.snap()

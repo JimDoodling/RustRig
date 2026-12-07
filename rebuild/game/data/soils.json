@@ -111,6 +111,21 @@
 			"strength_varies_pct": 15, "bumps_vary_pct": 20, "patch_length_m": 50,
 			"dig_s": 2.0, "loose_repose_deg": 38,
 			"look": { "light": "cfe4ee", "dark": "86aec4", "pattern": "blocks", "grain_m": 1.6 }
+		},
+		{
+			"id": "deck",
+			"name": "Barge deck",
+			"source": "Chequer steel plate, wet: rubber grips it about as it grips wet concrete (a typical figure, not a measurement). Not ground: the deck of a river barge at its landing, which the game draws itself (pattern none) and no panel tunes.",
+			"rigid": true,
+			"tuned": false,
+			"rubber_grip": 0.7,
+			"density_kg_m3": 7800,
+			"strength_varies_pct": 0,
+			"bumps_vary_pct": 0,
+			"patch_length_m": 40,
+			"dig_s": 1000000.0,
+			"loose_repose_deg": 40,
+			"look": { "light": "8a8f92", "dark": "5a5f63", "pattern": "none", "grain_m": 1.0 }
 		}
 	]
 }

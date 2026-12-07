@@ -4,7 +4,7 @@ extends Node2D
 ## so a rut, a dug hole or a pile of thrown sand shows the moment it exists.
 
 const SHADER := preload("res://shaders/ground.gdshader")
-const PATTERNS := { "packed": 0, "blocks": 1, "grains": 2, "wet": 3, "pebbles": 4 }
+const PATTERNS := { "packed": 0, "blocks": 1, "grains": 2, "wet": 3, "pebbles": 4, "none": 5 }
 const DEPTH_DRAWN := 40.0     # metres of ground drawn below a chunk's lowest point
 const HEADROOM := 1.5         # metres above its highest point (room for soil to pile up before a rebuild)
 const PATTERN_REPEAT := 512   # chunks before the soil pattern repeats (keeps its numbers small and sharp)

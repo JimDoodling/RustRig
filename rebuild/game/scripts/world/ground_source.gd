@@ -7,6 +7,7 @@ extends RefCounted
 var start_x := 0.0
 var end_x := INF  # where the drive finishes, if it does
 var water: Array[Dictionary] = []  # { from, to, level }
+var rivers: Array[RiverCrossing] = []  # the rivers a barge crosses, in order along the drive
 ## Which stretch of country this is. Each soil's soft and hard patches, and its smooth and rough stretches,
 ## are laid from it: the same number lays the same ground every time.
 var place_seed := 0
@@ -20,6 +21,14 @@ func height(_x: float) -> float:
 ## The soils under x, top first, as [soil number, thickness] pairs. The last one goes down for ever.
 func stack(_x: float, _top: float) -> Array:
 	return []
+
+
+## Somewhere a rig can be set down at or near x: x itself, but for open river, where it is the nearer bank.
+func set_down_at(x: float) -> float:
+	for river in rivers:
+		if river.wet(x):
+			return river.ashore(x)
+	return x
 
 
 ## A few words on where x is, for the driver.

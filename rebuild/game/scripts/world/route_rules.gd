@@ -4,6 +4,8 @@ extends RefCounted
 ## map lays down (data/route_ground.json, with a continent's own ground.json laid over it), and how the
 ## pack draws its soils.
 
+const RIVER_ROOM := 6.0   # metres: the land beside shows a river's level water this far from the map's own height there, and no further
+
 var game_m_per_real_km := 150.0
 var height_scale := 1.4
 var blend_m := 6.0             # two surfaces meet over this distance
@@ -116,6 +118,8 @@ func tallest_shape() -> float:
 		var rough := soils.roughest(soil)   # its roughest stretch
 		var reach := TerrainDetail.tallest(surface["detail"], rough * soils.value(soil, SoilTable.BUMPS), rough * soils.value(soil, SoilTable.HUMPS), soils.value(soil, SoilTable.HUMPS))
 		most = maxf(most, reach + (ford_depth_m if surface["ford"] else 0.0))
+		if surface["ford"] and surface["drivable"]:
+			most = maxf(most, RIVER_ROOM)
 	return most
 
 

@@ -40,6 +40,8 @@ public:
 
 	// Stand a rig on the ground with its origin over x, wheels just clear of the surface.
 	void place_rig(const RigSpec &spec, double x);
+	// Carry the rig as it stands to somewhere else (see Rig::carry). The clock does not move.
+	void carry_rig(double dx, double dy, bool stop);
 	// Advance by dt seconds of real time (whole fixed steps; the remainder is carried over).
 	void step(double dt);
 	// Advance by exactly n fixed steps.

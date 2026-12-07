@@ -194,6 +194,27 @@ void Rig::destroy() {
 	line_ = Line(); // a rig taken away takes its rope with it
 }
 
+void Rig::carry(double dx, double dy, bool stop) {
+	if (!exists()) return;
+	const auto move = [&](b2BodyId body) {
+		b2Pos p = b2Body_GetPosition(body);
+		p.x += dx;
+		p.y += dy;
+		b2Body_SetTransform(body, p, b2Body_GetRotation(body));
+		if (stop) {
+			b2Body_SetLinearVelocity(body, { 0.0f, 0.0f });
+			b2Body_SetAngularVelocity(body, 0.0f);
+		}
+	};
+	move(chassis_);
+	for (Station &s : stations_) {
+		move(s.arm);
+		move(s.wheel);
+		if (stop) s.tyre_state.shear = 0.0;
+	}
+	line_ = Line();
+}
+
 double Rig::forward_speed() const {
 	if (!exists()) return 0.0;
 	const b2Vec2 v = b2Body_GetLinearVelocity(chassis_);

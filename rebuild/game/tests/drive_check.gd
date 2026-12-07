@@ -13,7 +13,8 @@ func _init() -> void:
 	soils.stop_varying()
 	var rig := RigModel.load_file("res://data/rigs/long_travel_buggy.json", PartsCatalog.load_file("res://data/parts.json"))
 	var track := Track.load_file("res://data/tracks/proving_ground.json", soils)
-	_check(soils.ids.size() == 8 and soils.is_rock(soils.index_of("ice")) and not soils.is_rock(soils.index_of("snow")), "eight soils load: Australia's five, and loam, snow and ice")
+	_check(soils.ids.size() == 9 and soils.is_rock(soils.index_of("ice")) and not soils.is_rock(soils.index_of("snow")), "nine soils load: Australia's five, loam, snow and ice, and a barge's deck")
+	_check(soils.is_rock(soils.index_of("deck")) and not soils.is_tuned(soils.index_of("deck")) and soils.is_tuned(soils.index_of("rock")), "the deck is solid and no panel tunes it")
 	_check(rig.stations.size() == 2 and rig.tubes.size() > 10, "the buggy loads")
 
 	var sim := RigSim.new()
@@ -429,6 +430,8 @@ func _soft_and_hard_patches(rig: RigModel) -> void:
 	soils.load_tuning("res://data/soil_tuning.json")
 	var modest := true
 	for soil in soils.ids.size():
+		if not soils.is_tuned(soil):
+			continue   # a barge's steel deck is the same from end to end
 		var by := soils.book_value(soil, SoilTable.STRENGTH_VARIES)
 		var rough := soils.book_value(soil, SoilTable.BUMPS_VARY)
 		var over := soils.book_value(soil, SoilTable.PATCH_LENGTH)

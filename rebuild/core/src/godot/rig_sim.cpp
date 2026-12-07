@@ -324,6 +324,11 @@ void RigSim::place_rig(const Dictionary &spec, double x) {
 	sim_->place_rig(r, x);
 }
 
+// Carry the rig as it stands by (dx, dy), as a barge does; with `stop`, nothing of it is left moving.
+void RigSim::carry_rig(double dx, double dy, bool stop) {
+	sim_->carry_rig(dx, dy, stop);
+}
+
 bool RigSim::has_rig() const {
 	return sim_->rig.exists();
 }
@@ -573,6 +578,7 @@ void RigSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("take_changed_chunks"), &RigSim::take_changed_chunks);
 	ClassDB::bind_method(D_METHOD("chunk_pixels", "chunk"), &RigSim::chunk_pixels);
 	ClassDB::bind_method(D_METHOD("place_rig", "spec", "x"), &RigSim::place_rig);
+	ClassDB::bind_method(D_METHOD("carry_rig", "dx", "dy", "stop"), &RigSim::carry_rig);
 	ClassDB::bind_method(D_METHOD("has_rig"), &RigSim::has_rig);
 	ClassDB::bind_method(D_METHOD("set_drive", "throttle", "brake", "handbrake"), &RigSim::set_drive);
 	ClassDB::bind_method(D_METHOD("set_selector", "selector"), &RigSim::set_selector);

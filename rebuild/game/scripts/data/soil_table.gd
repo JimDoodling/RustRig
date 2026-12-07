@@ -77,6 +77,11 @@ func is_rock(soil: int) -> bool:
 	return _book[soil].get("rigid", false)
 
 
+## Whether the tuning panel has this soil: a barge's deck is steel, not ground, and is not tuned.
+func is_tuned(soil: int) -> bool:
+	return _book[soil].get("tuned", true)
+
+
 func book_value(soil: int, key: String) -> float:
 	return 1.0 if key == FIRMNESS or key in SHAPE else float(_book[soil].get(key, 0.0))
 

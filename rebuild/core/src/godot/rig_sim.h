@@ -39,6 +39,7 @@ public:
 
 	// rig
 	void place_rig(const godot::Dictionary &spec, double x);
+	void carry_rig(double dx, double dy, bool stop);
 	bool has_rig() const;
 	void set_drive(double throttle, double brake, bool handbrake);
 	void set_selector(int selector);

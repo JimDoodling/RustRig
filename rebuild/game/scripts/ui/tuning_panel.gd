@@ -62,6 +62,7 @@ func setup(soils: SoilTable, tuning_path: String) -> void:
 		button.button_group = group
 		button.focus_mode = Control.FOCUS_NONE
 		button.pressed.connect(_pick.bind(soil, true))
+		button.visible = soils.is_tuned(soil)
 		picker.add_child(button)
 		_soil_buttons.append(button)
 	PanelKit.tick_box(_follow_box, "Show whatever the rear wheels are on", true)
@@ -143,7 +144,7 @@ static func slider_row(spec: Dictionary, moved: Callable, let_go: Callable, widt
 
 ## Tell the panel which soil the rear wheels are on, so it can follow along.
 func rig_is_on(soil: int) -> void:
-	if visible and _follow and soil != _soil:
+	if visible and _follow and soil != _soil and _soils.is_tuned(soil):
 		_pick(soil, false)
 
 

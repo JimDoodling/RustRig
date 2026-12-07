@@ -116,18 +116,39 @@ func _ground_has_no_breaks() -> void:
 	_check(crossings > 20, "the route crosses from one surface to another many times (%d seen)" % crossings)
 	_check(biggest_step < 0.08, "no step in the ground: the biggest rise between columns is %.0f mm, at %.0f m" % [biggest_step * 1000.0, where])
 	_check(sound, "every column of %d looked at has soil, down to bedrock" % columns)
+	# water is a ford to wade or a river too deep to: a river's pool runs from the one landing to the other
 	var deepest := 0.0
 	var shallowest := INF
+	var fords := 0
+	var rivers_deep := true
 	for pool in ground.water:
 		var depth := 0.0
 		var x: float = pool["from"]
 		while x < pool["to"]:
 			depth = maxf(depth, pool["level"] - ground.height(x))
 			x += 0.25
+		if ground.rivers.any(func(river: RiverCrossing) -> bool: return river.near == pool["from"]):
+			rivers_deep = rivers_deep and depth > 2.5
+			continue
+		fords += 1
 		deepest = maxf(deepest, depth)
 		shallowest = minf(shallowest, depth)
-	_check(ground.water.size() > 0 and shallowest >= RouteGround.LEAST_WATER and deepest < _rules.ford_depth_m + 0.1,
-			"the %d water crossings can be waded: %.2f to %.2f m deep at their deepest" % [ground.water.size(), shallowest, deepest])
+	_check(fords > 0 and shallowest >= RouteGround.LEAST_WATER and deepest < _rules.ford_depth_m + 0.1,
+			"the %d fords can be waded: %.2f to %.2f m deep at their deepest" % [fords, shallowest, deepest])
+	_check(ground.rivers.size() > 0 and fords + ground.rivers.size() == ground.water.size() and rivers_deep,
+			"and the %d rivers cannot: each is over 2.5 m deep, and has a barge" % ground.rivers.size())
+	# a river's two landings are the only steps in the ground: the gate at the barge's river end and the drop off it
+	var stepped := 0
+	for river in ground.rivers:
+		for landing: Vector2 in [Vector2(river.near, 1.0), Vector2(river.far, -1.0)]:
+			var gate := landing.x + landing.y * (RiverCrossing.RAMP + RiverCrossing.DECK)
+			var level := true
+			var x := landing.x + landing.y * RiverCrossing.RAMP
+			while absf(x - gate) > 0.3:
+				level = level and absf(ground.height(x) - river.deck) < 1e-6
+				x += landing.y * 0.25
+			stepped += int(level and ground.height(gate + landing.y * 0.5 * RiverCrossing.GATE) > river.deck + 0.5 and ground.height(gate + landing.y * (RiverCrossing.GATE + 0.1)) < river.level)
+	_check(stepped == 2 * ground.rivers.size(), "each river has a level landing on both banks with a gate at its river end and deep water beyond (%d of %d)" % [stepped, 2 * ground.rivers.size()])
 
 
 # The first 200 m west out of Alice Springs are red dirt. Its bumps and humps are tuned like its soil.

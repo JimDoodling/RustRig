@@ -69,6 +69,9 @@ public:
 
 	void build(b2WorldId world, const RigSpec &spec, double x, double y);
 	void destroy();
+	// Carry the whole rig somewhere else as it stands, every part keeping its place among the others: a
+	// barge taking it over a river. With `stop`, nothing of it is left moving. The rope is let go.
+	void carry(double dx, double dy, bool stop);
 	// Give the frame a new shape while it is moving: bent tubes, and the mounts that went with them. Each
 	// station's arm pivot and coilover top are given in the order the stations were built. Nothing's weight moves.
 	void reshape(const std::vector<TubeSpec> &tubes, const std::vector<Vec2> &arm_pivots, const std::vector<Vec2> &shock_tops);

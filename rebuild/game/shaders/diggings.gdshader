@@ -5,7 +5,7 @@
 // UV is (cells from the texture's left edge, cells up from its bottom edge).
 shader_type canvas_item;
 
-const int MAX_SOILS = 8;
+const int MAX_SOILS = 12;
 
 uniform vec3 soil_light[MAX_SOILS];
 uniform vec3 soil_dark[MAX_SOILS];

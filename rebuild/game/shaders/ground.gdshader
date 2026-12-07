@@ -5,7 +5,7 @@
 // UV is (column, metres above the chunk's base).
 shader_type canvas_item;
 
-const int MAX_SOILS = 8;
+const int MAX_SOILS = 12;
 const int MAX_LAYERS = 4;
 
 uniform vec3 soil_light[MAX_SOILS];
@@ -54,6 +54,27 @@ vec3 cells(vec2 p) {
 	return vec3(sqrt(nearest), sqrt(second) - sqrt(nearest), id);
 }
 
+// Rounded stones, one to a cell, each of its own size and a little off its cell's middle: xy where p is on the
+// nearest stone (-1 to 1 across it, y up), z how much of the pixel is that stone, w a random number for it.
+vec4 cobbles(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	vec4 found = vec4(0.0);
+	float soft = max(fwidth(p.y), 1e-4);
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 g = vec2(float(x), float(y));
+			float id = hash(i + g + 5.3);
+			float radius = 0.3 + 0.24 * hash(i + g + 31.9);
+			vec2 from = f - g - 0.5 - (vec2(hash(i + g), hash(i + g + 19.7)) - 0.5) * (1.0 - 2.0 * radius);
+			float inside = 1.0 - smoothstep(radius - soft, radius + soft, length(from));
+			if (inside > found.z) {
+				found = vec4(from / radius, inside, id);
+			}
+		}
+	}
+	return found;
+}
+
 void fragment() {
 	float column = clamp(UV.x, 0.0, 255.999);
 	int k = int(floor(column));
@@ -65,7 +86,19 @@ void fragment() {
 	// Layers belong to whole columns; a little noise decides which neighbour a pixel takes them from,
 	// so seams between soils are ragged instead of stepped.
 	int c = t + (noise(p * 23.0) - 0.5) * 0.8 > 0.5 ? k + 1 : k;
+	// A barge's deck (pattern 5, which is not drawn) ends square: the ground beside it is its own column,
+	// no higher than that stands, and does not run up the deck's end as a sliver of soil.
+	bool deck_here = int(soil_style[int(texelFetch(TEXTURE, ivec2(k, 0), 0).g + 0.5)].x + 0.5) == 5;
+	bool deck_next = int(soil_style[int(texelFetch(TEXTURE, ivec2(k + 1, 0), 0).g + 0.5)].x + 0.5) == 5;
+	bool beside_deck = deck_here != deck_next;
+	if (beside_deck) {
+		c = deck_here ? k + 1 : k;
+	}
 	float c_top = texelFetch(TEXTURE, ivec2(c, 0), 0).r;
+	if (beside_deck) {
+		surface = c_top;
+		depth = surface - UV.y;
+	}
 	float ragged = depth + (noise(p * 17.0) - 0.5) * 0.03;
 	int soil = 0;
 	float pressed = 0.0;
@@ -106,10 +139,15 @@ void fragment() {
 	} else if (pattern == 3) {     // wet: dark and smeared
 		colour = mix(dark, light, smoothstep(0.3, 0.7, fbm(vec2(p.x * 1.2, p.y * 4.0) / grain)));
 		colour *= 0.92 + 0.08 * speck;
-	} else if (pattern == 4) {     // pebbles
-		vec3 cell = cells(p / grain * vec2(1.0, 1.5));
-		vec3 stone = mix(dark, light * 1.15, cell.z);
-		colour = mix(colour * 0.8, stone, smoothstep(0.05, 0.14, cell.y) * step(0.3, cell.z));
+	} else if (pattern == 4) {     // pebbles: water-rounded cobbles lying flat, packed in grit
+		vec4 cobble = cobbles(p / grain * vec2(1.0, 1.6));
+		// each its own stone: most grey-brown, some slate blue, some pale
+		vec3 stone = mix(dark, light * 1.15, fract(cobble.w * 7.3));
+		stone = mix(stone, vec3(0.42, 0.5, 0.56), 0.55 * step(0.72, cobble.w));
+		stone = mix(stone, light * 1.3, 0.5 * step(cobble.w, 0.12));
+		stone *= 0.78 + 0.5 * clamp(0.5 + 0.9 * cobble.y - 0.35 * cobble.x, 0.0, 1.0);   // round: lit from above and a little from the left
+		stone *= 1.0 - 0.3 * smoothstep(0.55, 1.0, length(cobble.xy));                      // and darker round its edge
+		colour = mix(colour * 0.6, stone, cobble.z);
 	} else {                        // packed: hard dirt with faint bedding and a few stones
 		colour *= 0.95 + 0.05 * sin((p.y + 0.15 * noise(p * 0.8)) * 26.0);
 		colour = mix(colour, light * 1.1, 0.5 * step(0.975, speck));
@@ -131,5 +169,6 @@ void fragment() {
 
 	float edge = max(fwidth(depth), 1e-5);
 	lamp_depth = depth;
-	COLOR = vec4(colour, clamp(depth / edge + 0.5, 0.0, 1.0));
+	// pattern 5 is not ground at all (a barge's deck, which has its own picture): nothing is drawn of it
+	COLOR = vec4(colour, pattern == 5 ? 0.0 : clamp(depth / edge + 0.5, 0.0, 1.0));
 }

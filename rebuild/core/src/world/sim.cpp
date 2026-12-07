@@ -61,6 +61,11 @@ void Sim::place_rig(const RigSpec &spec, double x) {
 	sync_ground_collision();
 }
 
+void Sim::carry_rig(double dx, double dy, bool stop) {
+	rig.carry(dx, dy, stop);
+	sync_ground_collision();
+}
+
 void Sim::step(double dt) {
 	carry_ += dt;
 	int n = int(carry_ / kStep);

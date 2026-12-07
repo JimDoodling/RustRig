@@ -949,6 +949,35 @@ static void test_a_winch_pulls_a_rig_up_what_it_cannot_climb() {
 	CHECK(parted && !t.rig.line().hooked, "a rope jerked tight at %.0f km/h held (%.0f N)", fastest * 3.6, hardest);
 }
 
+static void test_a_carried_rig_stands_as_it_stood() {
+	Sim s;
+	make_world(s, 0);
+	s.place_rig(fixtures::buggy(), 5.0);
+	s.rig.controls.handbrake = true;
+	s.step_fixed(120 * 4);
+	const double y0 = chassis_y(s), pitch0 = chassis_angle(s), shock0 = s.rig.stations()[0].shock_length;
+	// a barge's ride: carried a little at a time with the clock stopped, then let stand
+	for (int k = 0; k < 1000; k++) s.carry_rig(0.1, 0.0, false);
+	s.step_fixed(1);
+	const double weight = s.rig.mass() * 9.81;
+	NOTE("carried 100 m: y moved %.4f m, pitch %.4f deg, shock %.4f m, tyre load %.0f N of %.0f N the step after", chassis_y(s) - y0, (chassis_angle(s) - pitch0) * 180 / M_PI,
+			s.rig.stations()[0].shock_length - shock0, total_load(s), weight);
+	CHECK(std::fabs(total_load(s) - weight) / weight < 0.01, "the step after it was set down its tyres carried %.0f N of %.0f N", total_load(s), weight);
+	s.step_fixed(120 * 2);
+	const b2Vec2 v = b2Body_GetLinearVelocity(s.rig.chassis());
+	CHECK(std::fabs(chassis_x(s) - 105.0) < 0.02, "it stands at %.3f, not 105", chassis_x(s));
+	CHECK(std::fabs(chassis_y(s) - y0) < 0.002 && std::fabs(chassis_angle(s) - pitch0) < 0.001, "it stands %.4f m higher and %.4f rad more nose-up than it stood", chassis_y(s) - y0, chassis_angle(s) - pitch0);
+	CHECK(std::hypot(v.x, v.y) < 0.01, "still moving at %.4f m/s", std::hypot(v.x, v.y));
+	// lifted out and set down with `stop`: nothing of it is left moving
+	s.rig.controls.handbrake = false;
+	s.rig.controls.drive.selector = Selector::Drive;
+	s.rig.controls.drive.throttle = 1.0;
+	s.step_fixed(120 * 2);
+	s.carry_rig(-50.0, 0.5, true);
+	const b2Vec2 after = b2Body_GetLinearVelocity(s.rig.chassis());
+	CHECK(std::hypot(after.x, after.y) == 0.0 && std::fabs(s.rig.forward_speed()) == 0.0, "set down still moving at %.3f m/s", std::hypot(after.x, after.y));
+}
+
 static void test_same_inputs_same_result() {
 	double xs[2], ys[2];
 	for (int run = 0; run < 2; run++) {
@@ -997,6 +1026,7 @@ int main(int argc, char **argv) {
 		{ "a coilover driven onto its stop blows, and the rig bounces on", test_a_coilover_driven_onto_its_stop_blows },
 		{ "a shaft twisted too hard snaps, and the other axle still drives", test_a_shaft_twisted_too_hard_snaps },
 		{ "a winch pulls a rig up what it cannot climb, an anchor lets go, a jerked rope parts", test_a_winch_pulls_a_rig_up_what_it_cannot_climb },
+		{ "a rig carried somewhere else stands there as it stood", test_a_carried_rig_stands_as_it_stood },
 		{ "same inputs, same result", test_same_inputs_same_result },
 	};
 	const char *filter = nullptr;
