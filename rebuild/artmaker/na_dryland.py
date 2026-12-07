@@ -1082,9 +1082,7 @@ def _agave_blade(plant, rng, foot, first, last, long, wide, colours, sag=0.0):
     tooth = np.array((70, 50, 40))
     for edge in (left, right):
         for n in range(1, pieces):
-            for k in range(2):
-                spot = edge[n] + (edge[n + 1] - edge[n]) * (k * 0.5)
-                plant.disc(z + 2e-4, spot, 0.0045 + 0.001 * long, tooth, sides=4)
+            plant.disc(z + 2e-4, edge[n], 0.004 + 0.001 * long, tooth, sides=4)
     plant.line(z + 2e-4, [spine[-1, :2] - flat[-1] * 0.03, spine[-1, :2] + flat[-1] * 0.012], 0.008, (70, 48, 38))
 
 
@@ -1305,111 +1303,153 @@ def _bush(height, wide, leaves, flowers=(), **more):
 
 
 CREOSOTE_WOOD = {"colours": [(30, 27, 25), (70, 62, 56), (120, 110, 98)], "marks": ("fleck", [(18, 16, 15), (40, 36, 32)], 1.4)}
-CREOSOTE_LEAF = [(40, 52, 24), (94, 110, 48), (158, 166, 84)]
+CREOSOTE_LEAF = [(34, 46, 22), (80, 98, 42), (140, 152, 74)]
 SAGE_WOOD = {"colours": [(56, 48, 42), (108, 96, 84), (160, 148, 132)], "marks": ("streak", [(40, 34, 30), (176, 164, 146), (130, 116, 100)], 1.6)}
-SAGE_LEAF = [(64, 76, 68), (130, 144, 128), (200, 208, 188)]
+SAGE_LEAF = [(60, 72, 66), (118, 134, 120), (180, 192, 172)]
 RABBIT_WOOD = {"colours": [(84, 90, 72), (150, 158, 128), (206, 210, 180)]}
-RABBIT_LEAF = [(60, 76, 56), (122, 144, 106), (186, 200, 158)]
+RABBIT_LEAF = [(56, 74, 54), (112, 136, 98), (176, 192, 148)]
 SHAD_WOOD = {"colours": [(92, 82, 68), (154, 142, 120), (204, 194, 170)]}
-SHAD_LEAF = [(88, 92, 80), (152, 156, 138), (208, 210, 192)]
+SHAD_LEAF = [(84, 90, 80), (140, 146, 130), (192, 196, 178)]
 GREASEWOOD_LEAF = [(48, 76, 40), (102, 142, 70), (168, 194, 112)]
-BRITTLE_LEAF = [(94, 106, 98), (162, 176, 162), (226, 232, 218)]
+BRITTLE_LEAF = [(86, 100, 94), (146, 164, 152), (206, 218, 204)]
 CHAMISE_WOOD = {"colours": [(50, 34, 28), (98, 70, 56), (146, 114, 94)], "marks": ("streak", [(36, 26, 22), (160, 140, 124)], 1.4)}
 CHAMISE_LEAF = [(22, 34, 20), (60, 82, 40), (124, 140, 74)]
 MANZANITA_BARK = {"colours": [(64, 18, 18), (136, 44, 34), (198, 96, 68)], "marks": ("streak", [(150, 144, 136), (90, 30, 26), (176, 170, 160)], 0.35)}
-MANZANITA_LEAF = [(52, 72, 54), (116, 142, 104), (186, 202, 158)]
-SCRUB_OAK_LEAF = [(18, 32, 18), (52, 80, 38), (114, 138, 68)]
+MANZANITA_LEAF = [(44, 68, 48), (100, 132, 90), (168, 190, 138)]
+SCRUB_OAK_LEAF = [(16, 28, 16), (46, 68, 34), (100, 122, 62)]
 GAMBEL_LEAF = [(24, 46, 20), (66, 106, 42), (136, 168, 76)]
 YELLOW = (242, 204, 44)
+FULL = {"clumps": 26, "clump": 0.12, "points": 1700, "shell": 0.6}   # a crown with no holes in it
 
 
 def _creosote(height, stems, wide=0.62, flowers=()):
     """Creosote bush (Larrea tridentata): thin dark stems fanning from the ground, leafy only at their ends."""
-    spec = plants.gum(height, 0.03 + height * 0.008, CREOSOTE_WOOD, CREOSOTE_LEAF, "vee", wide, 0.3, 15, 6500, trunks=stems, stems_spread=0.05, splay=0.62, lean=0.12, wave=0.05,
+    spec = plants.gum(height, 0.03 + height * 0.008, CREOSOTE_WOOD, CREOSOTE_LEAF, "vee", wide, 0.3, 17, 6500, trunks=stems, stems_spread=0.05, splay=0.62, lean=0.12, wave=0.05,
                       gnarl=0.16, up=0.25, flare=0.0, dense=0.55, dead=0.5, step=0.028, twig=0.004 + 0.0012 * height,
-                      crown={"clump": 0.085, "shell": 0.85, "points": 700, "from": 1.0},
-                      leaf={"count": int(3600 + 1500 * height), "shape": "oval", "habit": "any", "long": 0.03, "wide": 0.016, "spread": 0.035, "odd": [(0.03, (160, 150, 84), "any")]})
+                      crown={"clump": 0.085, "shell": 0.85, "points": 800, "from": 1.0},
+                      leaf={"count": int(7000 + 3500 * height), "shape": "oval", "habit": "any", "long": 0.022, "wide": 0.012, "spread": 0.03, "odd": [(0.03, (160, 150, 84), "any")]})
     return {**spec, "flowers": list(flowers)}
+
+
+def _sagebrush(height, stems, outline="dome", wide=0.66, bole=0.07, lean=0.14, dead=0.5, wands=0):
+    """Big sagebrush (Artemisia tridentata): a rounded silver-grey crown, leafy nearly to the ground, on a
+    short twisted trunk with grey bark that hangs in shreds; in autumn thin seed stalks stand out of the top."""
+    spec = plants.bush(height, wide, SAGE_LEAF, wood=SAGE_WOOD, stems=stems, count=int(6000 + 6000 * height), shape="lance", leaf_long=0.034, outline=outline, bole=bole, girth=0.05 + 0.06 * height,
+                       gnarl=0.34, wave=0.14, lean=lean, stems_spread=0.05, splay=0.5, dead=dead, dense=1.0, crown={"clumps": 20, "clump": 0.11, "points": 1400, "shell": 0.65, "from": 2.2},
+                       leaf={"wide": 0.013, "spread": 0.04})
+    flowers = [{"kind": "wand", "colour": (176, 172, 120), "size": 0.011, "long": 0.14 + 0.06 * height, "count": wands}] if wands else []
+    return {**spec, "flowers": flowers}
+
+
+def _rabbitbrush(height, stems, outline="round", wide=0.62, bloom=None, share=1.0):
+    """Rubber rabbitbrush (Ericameria nauseosa): a round broom of fine pale felted stems with thread leaves,
+    capped all over with yellow in autumn, then with the buff fluff of its seed."""
+    spec = plants.bush(height, wide, RABBIT_LEAF, wood=RABBIT_WOOD, stems=stems, count=int(8000 + 7000 * height), shape="needle", habit="up", leaf_long=0.05, outline=outline, splay=0.55, dense=0.9,
+                       crown={**FULL, "from": 3.0}, leaf={"wide": 0.007, "spread": 0.035})
+    flowers = [{"kind": "tuft", "colour": bloom, "size": 0.012, "long": 0.03, "each": 9, "count": int((700 + 900 * height) * share), "sun": 0.8}] if bloom else []
+    return {**spec, "flowers": flowers}
+
+
+def _shadscale(height, wide, leaves=SHAD_LEAF, count=1.0, dead=1.6, odd=None, needle=False):
+    """Shadscale (Atriplex confertifolia) and greasewood (Sarcobatus): low, stiff, round, the twig ends bare
+    and spiny; shadscale grey and scurfy with small round leaves, greasewood green with fleshy needles."""
+    spec = plants.bush(height, wide, leaves, wood=SHAD_WOOD, stems=9, count=int((5000 + 5000 * height) * count), shape="needle" if needle else "oval", leaf_long=0.03 if needle else 0.016, outline="dome",
+                       dead=dead, dense=1.1, crown={"clumps": 22, "clump": 0.12, "points": 1500, "shell": 0.6}, leaf={"wide": 0.007 if needle else 0.013, "spread": 0.035, "odd": odd})
+    return {**spec, "flowers": []}
+
+
+def _brittlebush(height, wide=0.85, leaves=BRITTLE_LEAF, count=1.0, daisies=0, spent=False, dead=0.2):
+    """Brittlebush (Encelia farinosa): a low silver dome of felted leaves; its yellow daisies stand clear above
+    it on bare forking stalks, which stay on, brown, when the flowers are done."""
+    spec = plants.bush(height, wide, leaves, stems=7, count=int((2600 + 3000 * height) * count), leaf_long=0.055, outline="dome", dead=dead, crown={**FULL}, leaf={"wide": 0.036, "spread": 0.04})
+    flowers = []
+    if daisies:
+        flowers = [{"kind": "daisy", "colour": (120, 100, 70) if spent else (250, 214, 40), "eye": (80, 60, 40) if spent else (214, 140, 30), "stalk": (150, 134, 100) if spent else (150, 150, 110),
+                    "size": 0.026, "long": 0.26 + 0.1 * height, "count": daisies, "spent": spent}]
+    return {**spec, "flowers": flowers}
+
+
+def _chamise(height, stems, outline="vee", wide=0.46, bloom=None, share=1.0):
+    """Chamise (Adenostoma fasciculatum): many slender upright stems from a burl, clothed in bundles of
+    needle leaves a centimetre long; cream flower plumes at the stem tips in late spring, which dry rust brown."""
+    spec = plants.bush(height, wide, CHAMISE_LEAF, wood=CHAMISE_WOOD, stems=stems, count=int(9000 + 5000 * height), shape="needle", habit="up", leaf_long=0.04, outline=outline, splay=0.42, dense=1.3,
+                       crown={"clumps": 20, "clump": 0.09, "points": 1400, "shell": 0.7}, leaf={"wide": 0.01, "spread": 0.028}, up=0.3)
+    flowers = [{"kind": "tuft", "colour": bloom, "size": 0.016, "long": 0.1, "each": 12, "count": int((120 + 110 * height) * share), "sun": 1.5}] if bloom else []
+    return {**spec, "flowers": flowers}
 
 
 def _manzanita(height, stems, outline="umbrella", wide=0.56, lean=0.15, flowers=()):
     """Manzanita (Arctostaphylos): smooth mahogany stems, bare and twisting below a crown of stiff leaves."""
-    spec = plants.gum(height, 0.06 + height * 0.035, MANZANITA_BARK, MANZANITA_LEAF, outline, wide, 0.3, 12, 8000, trunks=stems, stems_spread=0.05, splay=0.5, lean=lean, wave=0.14,
+    spec = plants.gum(height, 0.06 + height * 0.035, MANZANITA_BARK, MANZANITA_LEAF, outline, wide, 0.3, 16, 8000, trunks=stems, stems_spread=0.05, splay=0.5, lean=lean, wave=0.14,
                       gnarl=0.36, up=0.1, flare=0.1, dense=1.15, dead=0.5, step=0.024, pipe=2.15,
-                      crown={"clump": 0.08, "shell": 0.8, "points": 1000},
-                      leaf={"count": int(3000 + 2400 * height), "shape": "oval", "habit": "up", "long": 0.05, "wide": 0.034, "spread": 0.04, "odd": [(0.02, (176, 150, 96), "any")]})
+                      crown={"clump": 0.085, "shell": 0.7, "points": 1300},
+                      leaf={"count": int(5000 + 4500 * height), "shape": "oval", "habit": "up", "long": 0.04, "wide": 0.027, "spread": 0.04, "odd": [(0.02, (176, 150, 96), "any")]})
     return {**spec, "flowers": list(flowers)}
+
+
+def _scrub_oak(height, wide, stems, leaves=SCRUB_OAK_LEAF, outline="dome", leaf=0.035, bole=0.04, new=None):
+    """Scrub oak (Quercus berberidifolia and its kin; Gambel oak where the leaf is larger and brighter): a
+    dense rounded thicket of small hard dark leaves on many grey stems, leafy to the ground."""
+    spec = plants.bush(height, wide, leaves, wood=plants.ROUGH_GREY, stems=stems, count=int(9000 + 6000 * height), leaf_long=leaf, outline=outline, dense=1.5, dead=0.12, girth=0.03 + 0.03 * height, bole=bole,
+                       crown={**FULL, "clumps": 32, "from": 2.0 if bole == 0.04 else 1.2}, leaf={"wide": leaf * 0.62, "spread": 0.04, "odd": [new or (0.03, (150, 128, 70), "any")]})
+    return {**spec, "flowers": []}
 
 
 SHRUBS = {
     "creosote": [
-        _creosote(2.0, 10, flowers=[{"kind": "dot", "colour": YELLOW, "size": 0.014, "count": 120}]),
+        _creosote(2.0, 10, flowers=[{"kind": "dot", "colour": YELLOW, "size": 0.012, "count": 140}]),
         _creosote(1.2, 7, wide=0.7),
-        _creosote(2.8, 13, wide=0.55, flowers=[{"kind": "dot", "colour": (236, 232, 220), "size": 0.013, "count": 160}]),
+        _creosote(2.8, 13, wide=0.55, flowers=[{"kind": "dot", "colour": (236, 232, 220), "size": 0.012, "count": 180}]),
         _creosote(1.6, 9, wide=0.75),
-        _creosote(2.3, 11, flowers=[{"kind": "dot", "colour": YELLOW, "size": 0.014, "count": 60}, {"kind": "dot", "colour": (236, 232, 220), "size": 0.013, "count": 60}]),
+        _creosote(2.3, 11, flowers=[{"kind": "dot", "colour": YELLOW, "size": 0.012, "count": 70}, {"kind": "dot", "colour": (236, 232, 220), "size": 0.012, "count": 70}]),
     ],
     "big_sagebrush": [
-        _bush(1.2, 0.62, SAGE_LEAF, wood=SAGE_WOOD, stems=2, count=6500, shape="lance", leaf_long=0.045, outline="round", bole=0.16, girth=0.11, gnarl=0.34, wave=0.14, lean=0.16, stems_spread=0.04, splay=0.4,
-              flowers=[{"kind": "wand", "colour": (176, 172, 120), "size": 0.012, "long": 0.2, "count": 60}]),
-        _bush(0.7, 0.72, SAGE_LEAF, wood=SAGE_WOOD, stems=3, count=5000, shape="lance", leaf_long=0.04, outline="dome", bole=0.1, girth=0.06, gnarl=0.3),
-        _bush(1.9, 0.55, SAGE_LEAF, wood=SAGE_WOOD, stems=2, count=8000, shape="lance", leaf_long=0.05, outline="round", bole=0.2, girth=0.16, gnarl=0.36, wave=0.16, lean=0.2, stems_spread=0.03, splay=0.35, dead=0.6,
-              flowers=[{"kind": "wand", "colour": (176, 172, 120), "size": 0.012, "long": 0.24, "count": 90}]),
-        _bush(1.0, 0.68, SAGE_LEAF, wood=SAGE_WOOD, stems=3, count=6000, shape="lance", leaf_long=0.045, outline="dome", bole=0.12, girth=0.09, gnarl=0.32, wave=0.12),
-        _bush(1.5, 0.6, SAGE_LEAF, wood=SAGE_WOOD, stems=1, count=7000, shape="lance", leaf_long=0.05, outline="umbrella", bole=0.22, girth=0.15, gnarl=0.38, wave=0.2, lean=0.3, dead=0.8,
-              flowers=[{"kind": "wand", "colour": (170, 160, 116), "size": 0.012, "long": 0.2, "count": 40}]),
+        _sagebrush(1.2, 3, wands=70),
+        _sagebrush(0.7, 4, wide=0.74),
+        _sagebrush(1.9, 2, outline="round", wide=0.56, bole=0.14, dead=0.7, wands=110),
+        _sagebrush(1.0, 3, wide=0.7),
+        _sagebrush(1.5, 2, outline="round", wide=0.62, bole=0.16, lean=0.26, dead=0.9, wands=50),
     ],
     "rabbitbrush": [
-        _bush(1.0, 0.62, RABBIT_LEAF, wood=RABBIT_WOOD, stems=14, count=6500, shape="needle", habit="up", leaf_long=0.07, outline="round", splay=0.55, leaf={"wide": 0.012},
-              flowers=[{"kind": "tuft", "colour": YELLOW, "size": 0.02, "each": 7, "count": 520, "sun": 1.2}]),
-        _bush(0.6, 0.7, RABBIT_LEAF, wood=RABBIT_WOOD, stems=10, count=5000, shape="needle", habit="up", leaf_long=0.06, outline="dome", splay=0.6, leaf={"wide": 0.011}),
-        _bush(1.4, 0.58, RABBIT_LEAF, wood=RABBIT_WOOD, stems=16, count=8000, shape="needle", habit="up", leaf_long=0.075, outline="round", splay=0.5, leaf={"wide": 0.013},
-              flowers=[{"kind": "tuft", "colour": YELLOW, "size": 0.022, "each": 7, "count": 800, "sun": 1.0}]),
-        _bush(0.9, 0.66, RABBIT_LEAF, wood=RABBIT_WOOD, stems=12, count=6000, shape="needle", habit="up", leaf_long=0.07, outline="round", splay=0.55, leaf={"wide": 0.012},
-              flowers=[{"kind": "tuft", "colour": (214, 196, 150), "size": 0.018, "each": 5, "count": 260, "sun": 1.2}]),
-        _bush(1.2, 0.6, RABBIT_LEAF, wood=RABBIT_WOOD, stems=14, count=7000, shape="needle", habit="up", leaf_long=0.07, outline="round", splay=0.5, leaf={"wide": 0.012}),
-        _bush(0.75, 0.68, RABBIT_LEAF, wood=RABBIT_WOOD, stems=11, count=5500, shape="needle", habit="up", leaf_long=0.065, outline="dome", splay=0.6, leaf={"wide": 0.011},
-              flowers=[{"kind": "tuft", "colour": YELLOW, "size": 0.02, "each": 7, "count": 420, "sun": 1.2}]),
+        _rabbitbrush(1.0, 14, bloom=YELLOW),
+        _rabbitbrush(0.6, 10, outline="dome", wide=0.7),
+        _rabbitbrush(1.4, 16, wide=0.58, bloom=YELLOW, share=1.2),
+        _rabbitbrush(0.9, 12, wide=0.66, bloom=(214, 196, 150), share=0.6),
+        _rabbitbrush(1.2, 14, wide=0.6),
+        _rabbitbrush(0.75, 11, outline="dome", wide=0.68, bloom=YELLOW),
     ],
     "shadscale": [
-        _bush(0.5, 0.8, SHAD_LEAF, wood=SHAD_WOOD, stems=8, count=3600, leaf_long=0.024, outline="dome", dead=1.6, dense=1.2, leaf={"wide": 0.02}),
-        _bush(0.35, 0.95, SHAD_LEAF, wood=SHAD_WOOD, stems=7, count=2600, leaf_long=0.022, outline="dome", dead=1.2, dense=1.2, leaf={"wide": 0.019}),
-        _bush(0.95, 0.62, GREASEWOOD_LEAF, wood=SHAD_WOOD, stems=8, count=5200, shape="needle", leaf_long=0.035, outline="round", dead=1.2, leaf={"wide": 0.009}),
-        _bush(0.6, 0.78, SHAD_LEAF, wood=SHAD_WOOD, stems=9, count=1100, leaf_long=0.022, outline="dome", dead=2.6, dense=0.8, leaf={"wide": 0.019, "odd": [(0.25, (190, 150, 124), "any")]}),
-        _bush(0.75, 0.7, SHAD_LEAF, wood=SHAD_WOOD, stems=9, count=4400, leaf_long=0.026, outline="dome", dead=1.4, dense=1.2, leaf={"wide": 0.021, "odd": [(0.12, (196, 160, 136), "sun")]}),
+        _shadscale(0.5, 0.8),
+        _shadscale(0.35, 0.95),
+        _shadscale(0.95, 0.62, leaves=GREASEWOOD_LEAF, dead=1.2, needle=True),
+        _shadscale(0.6, 0.78, count=0.3, dead=2.6, odd=[(0.25, (190, 150, 124), "any")]),
+        _shadscale(0.75, 0.7, odd=[(0.12, (196, 160, 136), "sun")]),
     ],
     "brittlebush": [
-        _bush(0.6, 0.85, BRITTLE_LEAF, stems=7, count=2400, leaf_long=0.075, outline="dome", leaf={"wide": 0.05},
-              flowers=[{"kind": "daisy", "colour": (250, 214, 40), "eye": (214, 140, 30), "stalk": (150, 150, 110), "size": 0.03, "long": 0.3, "count": 55}]),
-        _bush(0.45, 0.9, BRITTLE_LEAF, stems=6, count=2000, leaf_long=0.07, outline="dome", leaf={"wide": 0.046}),
-        _bush(0.9, 0.8, BRITTLE_LEAF, stems=8, count=3200, leaf_long=0.08, outline="dome", leaf={"wide": 0.052},
-              flowers=[{"kind": "daisy", "colour": (250, 214, 40), "eye": (214, 140, 30), "stalk": (150, 150, 110), "size": 0.032, "long": 0.36, "count": 100}]),
-        _bush(0.7, 0.82, [(110, 112, 100), (176, 180, 164), (232, 234, 222)], stems=7, count=1500, leaf_long=0.07, outline="dome", dead=1.2, leaf={"wide": 0.046},
-              flowers=[{"kind": "daisy", "colour": (120, 100, 70), "eye": (80, 60, 40), "stalk": (150, 134, 100), "size": 0.03, "long": 0.3, "count": 45, "spent": 1}]),
-        _bush(0.55, 0.88, BRITTLE_LEAF, stems=7, count=2300, leaf_long=0.075, outline="dome", leaf={"wide": 0.05},
-              flowers=[{"kind": "daisy", "colour": (250, 214, 40), "eye": (214, 140, 30), "stalk": (150, 150, 110), "size": 0.03, "long": 0.28, "count": 22}]),
+        _brittlebush(0.6, daisies=55),
+        _brittlebush(0.45, wide=0.9),
+        _brittlebush(0.9, wide=0.8, daisies=100),
+        _brittlebush(0.7, wide=0.82, leaves=[(104, 108, 98), (164, 170, 156), (216, 220, 208)], count=0.6, daisies=45, spent=True, dead=1.2),
+        _brittlebush(0.55, wide=0.88, daisies=22),
     ],
     "chamise": [
-        _bush(2.4, 0.46, CHAMISE_LEAF, wood=CHAMISE_WOOD, stems=9, count=15000, shape="needle", habit="up", leaf_long=0.055, outline="vee", splay=0.42, dense=1.3, leaf={"wide": 0.013, "spread": 0.03},
-              flowers=[{"kind": "tuft", "colour": (236, 228, 196), "size": 0.022, "long": 0.12, "each": 9, "count": 380, "sun": 1.5}]),
-        _bush(1.6, 0.52, CHAMISE_LEAF, wood=CHAMISE_WOOD, stems=8, count=11000, shape="needle", habit="up", leaf_long=0.05, outline="vee", splay=0.46, dense=1.3, leaf={"wide": 0.012, "spread": 0.03}),
-        _bush(3.3, 0.42, CHAMISE_LEAF, wood=CHAMISE_WOOD, stems=10, count=19000, shape="needle", habit="up", leaf_long=0.06, outline="vee", splay=0.4, dense=1.3, leaf={"wide": 0.014, "spread": 0.028},
-              flowers=[{"kind": "tuft", "colour": (150, 84, 50), "size": 0.022, "long": 0.12, "each": 8, "count": 520, "sun": 1.5}]),
-        _bush(2.0, 0.5, CHAMISE_LEAF, wood=CHAMISE_WOOD, stems=9, count=13000, shape="needle", habit="up", leaf_long=0.055, outline="umbrella", splay=0.45, dense=1.3, leaf={"wide": 0.013, "spread": 0.03},
-              flowers=[{"kind": "tuft", "colour": (150, 84, 50), "size": 0.02, "long": 0.1, "each": 7, "count": 240, "sun": 1.5}]),
+        _chamise(2.4, 9, bloom=(236, 228, 196)),
+        _chamise(1.6, 8, wide=0.52),
+        _chamise(3.3, 10, wide=0.42, bloom=(150, 84, 50), share=1.2),
+        _chamise(2.0, 9, wide=0.5, outline="tall", bloom=(150, 84, 50), share=0.6),
     ],
     "manzanita": [
         _manzanita(2.6, 4),
         _manzanita(1.6, 3, outline="round", wide=0.62),
         _manzanita(3.8, 3, wide=0.5, lean=0.22),
-        _manzanita(2.1, 5, wide=0.66, flowers=[{"kind": "tuft", "colour": (240, 214, 214), "size": 0.014, "each": 5, "count": 200, "sun": 1.0}]),
+        _manzanita(2.1, 5, wide=0.66, flowers=[{"kind": "tuft", "colour": (240, 214, 214), "size": 0.012, "each": 5, "count": 220, "sun": 1.0}]),
         _manzanita(3.0, 2, outline="round", wide=0.5, lean=0.3),
     ],
     "scrub_oak": [
-        _bush(2.6, 0.78, SCRUB_OAK_LEAF, wood=plants.ROUGH_GREY, stems=7, count=14000, leaf_long=0.055, outline="dome", dense=1.5, dead=0.15, girth=0.1, leaf={"wide": 0.034, "odd": [(0.03, (150, 128, 70), "any")]}),
-        _bush(1.6, 0.9, SCRUB_OAK_LEAF, wood=plants.ROUGH_GREY, stems=8, count=11000, leaf_long=0.05, outline="dome", dense=1.5, dead=0.15, girth=0.07, leaf={"wide": 0.032, "odd": [(0.03, (150, 128, 70), "any")]}),
-        _bush(3.8, 0.6, GAMBEL_LEAF, wood=plants.ROUGH_GREY, stems=6, count=17000, leaf_long=0.08, outline="round", dense=1.4, dead=0.2, girth=0.14, bole=0.12, leaf={"wide": 0.05, "odd": [(0.03, (176, 140, 60), "any")]}),
-        _bush(2.2, 0.85, SCRUB_OAK_LEAF, wood=plants.ROUGH_GREY, stems=9, count=13000, leaf_long=0.055, outline="dome", dense=1.5, dead=0.15, girth=0.09, leaf={"wide": 0.034, "odd": [(0.05, (160, 150, 84), "sun")]}),
+        _scrub_oak(2.6, 0.78, 7),
+        _scrub_oak(1.6, 0.9, 8),
+        _scrub_oak(3.8, 0.6, 6, leaves=GAMBEL_LEAF, outline="round", leaf=0.07, bole=0.1, new=(0.03, (176, 140, 60), "any")),
+        _scrub_oak(2.2, 0.85, 9, new=(0.06, (150, 150, 84), "sun")),
     ],
 }
 
