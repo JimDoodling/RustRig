@@ -8,6 +8,7 @@ extends RefCounted
 
 const EARTH_RADIUS_KM := 6371.0088
 const PACKS := "res://data/maps/packs.json"   # the packs the game has
+const PICTURE := "picture.pictures"   # the picture the player sees, packed (PackedPictures) from the map maker's picture.jpg
 const HEIGHTS_MB := 192.0    # the most of each layer held at once: all of Australia, a good part of a bigger map
 const SURFACES_MB := 64.0
 const LAND_MB := 48.0
@@ -32,6 +33,7 @@ var _land_height := 0
 var _step := 0.1
 var _offset := -10000.0
 var _picture_path := ""
+var _picture: Texture2D
 var _info_path := ""
 var _names: MapNames
 
@@ -74,7 +76,7 @@ static func load_file(info_path: String) -> MapData:
 	map.credits = PackedStringArray(info["credits"])
 	map._step = info["heights"]["metres_per_step"]
 	map._offset = info["heights"]["offset_m"]
-	map._picture_path = map.folder.path_join(info["picture"])
+	map._picture_path = map.folder.path_join(PICTURE)
 	var heights: Dictionary = info["heights"]
 	var surfaces: Dictionary = info["surfaces"]
 	var land: Dictionary = info["land"]
@@ -106,7 +108,9 @@ func layers() -> Array[MapSheets]:
 
 
 func picture() -> Texture2D:
-	return load(_picture_path)
+	if _picture == null:
+		_picture = PackedPictures.one(_picture_path)   # unpacked once: the map screen and the mini map share it
+	return _picture
 
 
 ## The names that can be written on the map, read when first asked for.

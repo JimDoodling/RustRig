@@ -41,23 +41,24 @@ func _the_pictures_are_whole() -> void:
 	var touching := 0
 	for letter: String in list["sheets"]:
 		var sheet: Dictionary = list["sheets"][letter]
-		var image := Image.load_from_file(ProjectSettings.globalize_path(sheet["file"]))
 		var wide: int = sheet["cell"][0]
 		var high: int = sheet["cell"][1]
-		_check(image.get_width() == wide * int(sheet["across"]) and image.get_height() == high * int(sheet["down"]),
-				"sheet %s is %d by %d cells of %d x %d" % [letter, sheet["across"], sheet["down"], wide, high])
-		image.convert(Image.FORMAT_RGBA8)
-		var data := image.get_data()
-		var row := image.get_width() * 4
-		for picture in int(sheet["pictures"]):
-			var x0 := picture % int(sheet["across"]) * wide
-			var y0 := picture / int(sheet["across"]) * high
+		var packed := PackedPictures.images(_map.beside(sheet["file"]))
+		_check(packed.size() == int(sheet["pictures"]) and packed.size() > 0 and packed[0].get_width() == wide and packed[0].get_height() == high,
+				"sheet %s holds its %d pictures of %d x %d" % [letter, sheet["pictures"], wide, high])
+		# the pictures are packed in blocks of 4 x 4 pixels: the blocks wholly inside the margin must be empty
+		var margin := int(sheet["margin"]) / 4 * 4
+		for image in packed:
+			image.decompress()
+			image.convert(Image.FORMAT_RGBA8)
+			var data := image.get_data()   # the whole picture first, then its smaller copies
+			var row := wide * 4
 			var clear := true
-			for edge in int(sheet["margin"]):
+			for edge in margin:
 				for x in wide:
-					clear = clear and data[(y0 + edge) * row + (x0 + x) * 4 + 3] == 0 and data[(y0 + high - 1 - edge) * row + (x0 + x) * 4 + 3] == 0
+					clear = clear and data[edge * row + x * 4 + 3] == 0 and data[(high - 1 - edge) * row + x * 4 + 3] == 0
 				for y in high:
-					clear = clear and data[(y0 + y) * row + (x0 + edge) * 4 + 3] == 0 and data[(y0 + y) * row + (x0 + wide - 1 - edge) * 4 + 3] == 0
+					clear = clear and data[y * row + edge * 4 + 3] == 0 and data[y * row + (wide - 1 - edge) * 4 + 3] == 0
 			pictures += 1
 			if not clear:
 				touching += 1

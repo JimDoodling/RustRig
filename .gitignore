@@ -46,3 +46,6 @@ rebuild/export/
 
 # the rebuild: downloaded Godot editor
 rebuild/tools/
+
+# the art maker's painted sheets: packed for the game by rebuild/game/tools/pack_pictures.gd, and painted again at need
+rebuild/artmaker/sheets/

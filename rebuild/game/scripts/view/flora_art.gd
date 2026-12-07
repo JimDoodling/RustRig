@@ -2,8 +2,8 @@ class_name FloraArt
 extends RefCounted
 ## The pictures of plants, rocks and mounds that are scattered over the land, and how each one stands:
 ## which sheet it is on, how many pixels there are to a metre of the real thing, where its foot is.
-## Each continent has its own: the sheets (art/flora/<pack>) and their list (sprites.json in the map's
-## folder) are made by rebuild/artmaker.
+## Each continent has its own, in its map's folder: the sheets (flora_T.pictures and so on, see
+## PackedPictures) and their list (sprites.json), made by rebuild/artmaker and tools/pack_pictures.gd.
 
 const LIST := "sprites.json"   # in the map's folder
 const SHEETS: Array[String] = ["T", "W", "M", "S"]   # the order the shader knows them in
@@ -86,7 +86,7 @@ func _read() -> bool:
 				laid[(row * total + picture) * 4 + part] = rows[(picture * ROWS + row) * 4 + part]
 	numbers = ImageTexture.create_from_image(Image.create_from_data(total, ROWS, false, Image.FORMAT_RGBAF, laid.to_byte_array()))
 	for letter in SHEETS:
-		var sheet: TextureLayered = load(list["sheets"][letter]["file"])
+		var sheet: TextureLayered = PackedPictures.layers(list_path.get_base_dir().path_join(list["sheets"][letter]["file"]))
 		if sheet == null:
 			push_error("%s: the sheet %s is missing" % [list_path, list["sheets"][letter]["file"]])
 			return false

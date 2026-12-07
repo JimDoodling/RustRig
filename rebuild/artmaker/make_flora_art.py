@@ -2,9 +2,14 @@
 """Paints every plant and thing a continent pack has (packs.py) and packs them into the sheets the game
 scatters over the land.
 
-  art/flora/<pack>/flora_T.png ...   one sheet for each picture size: a grid of equal cells, one plant to a cell
+  sheets/<pack>/flora_T.png ...      one sheet for each picture size: a grid of equal cells, one plant to a cell
+                                     (here, beside this file; not kept in the repository: they can be painted again)
   data/maps/<pack>/sprites.json      for each kind, where its pictures are and how they stand: the pixels to a
                                      metre, where the ground line and the plant's middle are, and its edges
+
+The game does not read the sheets themselves. After painting, pack them for it:
+  godot --headless --path ../game -s tools/pack_pictures.gd -- --pack <pack> --only=plants
+which writes data/maps/<pack>/flora_T.pictures and so on (see the game's PackedPictures).
 
 Every picture is checked: nothing of the plant may come near the edge of its cell, so nothing is ever cut
 off. The same plants come out every time (each is grown from a number made from its name).
@@ -33,22 +38,6 @@ KINDS = {}  # the pack's kinds, set by main before anything is painted
 # that, and the engine would stretch any other size up to the next one, blurring it for no saving.
 CELLS = {"T": (512, 1024), "W": (1024, 1024), "M": (512, 512), "S": (256, 256)}
 ACROSS = {"T": 12, "W": 8, "M": 16, "S": 16}  # cells in a row of each sheet
-IMPORT = """[remap]
-
-importer="2d_array_texture"
-type="CompressedTexture2DArray"
-
-[params]
-
-compress/mode=2
-compress/high_quality=false
-mipmaps/generate=true
-mipmaps/limit=-1
-slices/horizontal={across}
-slices/vertical={down}
-"""
-
-
 def grow(kind: str, number: int):
     painter, cell, _, spec = KINDS[kind]
     spec = {**spec, "number": number}  # some painters take a picture's shape or facing from its number
@@ -82,7 +71,7 @@ def _grow(job):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--pack", default="australia", help="the continent pack to paint: " + ", ".join(packs.KINDS))
-    parser.add_argument("--out", help="the game's folder: sheets go in art/flora/<pack>, the list in data/maps/<pack>")
+    parser.add_argument("--out", help="the game's folder: the list goes in data/maps/<pack> (the sheets stay here, in sheets/<pack>)")
     parser.add_argument("--only", help="paint only these kinds (for looking at them): no sheets are written")
     parser.add_argument("--look", help="write a contact sheet of what was painted, on sky and soil, to this file")
     parser.add_argument("--shrink", type=int, default=1, help="make the contact sheet this many times smaller")
@@ -109,11 +98,10 @@ def main():
                 "sheet": size, "layer": layer, "per_m": round(where["per_m"], 4), "x": round(where["x"], 2), "ground": round(where["ground"], 2),
                 "top": where["top"], "bottom": where["bottom"], "left": where["left"], "right": where["right"], "foot": where["foot"]})
         name = f"flora_{size}.png"
-        folder = os.path.join(args.out, "art", "flora", args.pack)
+        folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sheets", args.pack)
         os.makedirs(folder, exist_ok=True)
-        sheet.save(os.path.join(folder, name), compress_level=9)
-        _say_how_to_cut(os.path.join(folder, name + ".import"), ACROSS[size], rows)
-        sheets[size] = {"file": f"res://art/flora/{args.pack}/{name}", "cell": [wide, high], "across": ACROSS[size], "down": rows, "pictures": len(mine), "margin": margin_of(wide, high) - 2}
+        sheet.save(os.path.join(folder, name), compress_level=6)
+        sheets[size] = {"file": f"flora_{size}.pictures", "cell": [wide, high], "across": ACROSS[size], "down": rows, "pictures": len(mine), "margin": margin_of(wide, high) - 2}
         print(f"{name}: {len(mine)} pictures, {sheet.size[0]} x {sheet.size[1]}")
     listing = {
         "format": 1,
@@ -129,24 +117,6 @@ def main():
     with open(os.path.join(args.out, "data", "maps", args.pack, "sprites.json"), "w", encoding="utf-8") as out:
         json.dump(listing, out, indent="\t")
         out.write("\n")
-
-
-def _say_how_to_cut(path: str, across: int, down: int) -> None:
-    """The game engine reads a sheet as a stack of pictures; this tells it how many cells the sheet has each
-    way. An engine-written file is kept and only its two counts are changed."""
-    if not os.path.exists(path):
-        with open(path, "w", encoding="utf-8") as out:
-            out.write(IMPORT.format(across=across, down=down))
-        return
-    with open(path, encoding="utf-8") as old:
-        lines = old.read().split("\n")
-    for at, line in enumerate(lines):
-        if line.startswith("slices/horizontal="):
-            lines[at] = f"slices/horizontal={across}"
-        if line.startswith("slices/vertical="):
-            lines[at] = f"slices/vertical={down}"
-    with open(path, "w", encoding="utf-8") as out:
-        out.write("\n".join(lines))
 
 
 def _contact_sheet(painted, path: str, shrink: int) -> None:
