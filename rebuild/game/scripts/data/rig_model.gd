@@ -16,6 +16,7 @@ const RIM_WIDTH_SHARE := 0.72 # a rim's barrel is this much of its tyre's width
 const RIM_GYRATION := 0.82    # a rim's weight sits this far out, as a share of its radius
 
 var catalog: PartsCatalog
+var _built := {}   # engine parts as built with their upgrades, by "part|upgrade,upgrade"
 var name := "My rig"
 var paint := Color("c23b22")
 var width := 1.4
@@ -83,7 +84,7 @@ func read(data: Dictionary) -> void:
 		if not catalog.has("parts", placed["part"]):
 			push_warning("Rig '%s': no part '%s' in the catalogue any more; left off" % [name, placed["part"]])
 			continue
-		parts.append({ "part": placed["part"], "at": JsonFile.vec(placed["at"]), "flip": placed.get("flip", false) })
+		parts.append({ "part": placed["part"], "at": JsonFile.vec(placed["at"]), "flip": placed.get("flip", false), "upgrades": placed.get("upgrades", []).duplicate() })
 	for saved: Dictionary in data.get("stations", []):
 		if not (catalog.has("axles", saved["axle"]) and catalog.has("tyres", saved["tyre"]) and catalog.has("coilovers", saved["coilover"])):
 			push_warning("Rig '%s': a wheel station uses parts that are not in the catalogue any more; left off" % name)
@@ -124,7 +125,10 @@ func to_data() -> Dictionary:
 	for tube in tubes:
 		out["tubes"].append([tube[0], tube[1]])
 	for placed in parts:
-		out["parts"].append({ "part": placed["part"], "at": _pair(placed["at"]), "flip": placed["flip"] })
+		var saved_part := { "part": placed["part"], "at": _pair(placed["at"]), "flip": placed["flip"] }
+		if not placed.get("upgrades", []).is_empty():
+			saved_part["upgrades"] = placed["upgrades"].duplicate()
+		out["parts"].append(saved_part)
 	for station in stations:
 		var saved := {}
 		for key: String in ["axle", "tyre", "rim", "coilover", "final_drive", "handbrake_nm", "shock_on_arm", "ride_hz"]:
@@ -194,7 +198,7 @@ func fitted() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var two_driven := shafted().size() >= 2
 	for i in parts.size():
-		_fit(out, parts[i]["part"], parts[i]["at"], parts[i]["flip"], i, two_driven)
+		_fit(out, parts[i]["part"], parts[i]["at"], parts[i]["flip"], i, two_driven, parts[i].get("upgrades", []))
 	return out
 
 
@@ -376,7 +380,7 @@ func remove_node(node: String) -> void:
 # ---- changing what is on it ----
 
 func add_part(id: String, at: Vector2, flip: bool) -> int:
-	parts.append({ "part": id, "at": at, "flip": flip })
+	parts.append({ "part": id, "at": at, "flip": flip, "upgrades": [] })
 	return parts.size() - 1
 
 
@@ -409,8 +413,13 @@ func remove_station(index: int) -> void:
 
 # ---- inside ----
 
-func _fit(out: Array[Dictionary], id: String, at: Vector2, flip: bool, of: int, two_driven: bool) -> void:
+func _fit(out: Array[Dictionary], id: String, at: Vector2, flip: bool, of: int, two_driven: bool, upgrades: Array = []) -> void:
 	var def := catalog.part(id)
+	if def.has("engine"):
+		var key := id + "|" + ",".join(PackedStringArray(upgrades))
+		if not _built.has(key):
+			_built[key] = EngineBuild.built(def, upgrades, catalog)
+		def = _built[key]
 	var bolted: Array = def.get("with", []).duplicate()
 	if two_driven and def.has("transfer_case"):
 		bolted.append(def["transfer_case"])

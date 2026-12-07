@@ -29,6 +29,7 @@ var _side := PanelContainer.new()
 var _tool_buttons: Array[Button] = []
 var _hint := Label.new()
 var _tool_panel := VBoxContainer.new()
+var _tool_scroll := ScrollContainer.new()   # the tool's panel scrolls when the side panel would run off the screen
 var _paint := ColorPickerButton.new()
 var _numbers := Label.new()
 var _problems := Label.new()
@@ -116,6 +117,14 @@ func refresh_panel() -> void:
 		child.queue_free()
 	in_hand.fill_panel(_tool_panel)
 	_paint.color = model.paint
+
+
+# Give the tool's panel the height it asks for, or what the screen has left for it.
+func _fit_tool_panel() -> void:
+	var wanted := _tool_panel.get_combined_minimum_size().y
+	var rest := _side.get_combined_minimum_size().y - _tool_scroll.custom_minimum_size.y
+	_tool_scroll.custom_minimum_size.y = maxf(120.0, minf(wanted, get_viewport_rect().size.y - 2.0 * EDGE - rest))
+	_side.reset_size()
 
 
 func redraw() -> void:
@@ -278,7 +287,12 @@ func _build() -> void:
 		_tool_buttons.append(pick)
 	column.add_child(PanelKit.text(_hint, "", 14, PanelKit.DIM))
 	_tool_panel.add_theme_constant_override("separation", 6)
-	column.add_child(_tool_panel)
+	_tool_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tool_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_tool_scroll.add_child(_tool_panel)
+	column.add_child(_tool_scroll)
+	_tool_panel.minimum_size_changed.connect(_fit_tool_panel)
+	get_viewport().size_changed.connect(_fit_tool_panel)
 	column.add_child(PanelKit.text(_notice, "", 16, PanelKit.AMBER))
 
 	column.add_child(HSeparator.new())

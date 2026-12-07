@@ -1,5 +1,5 @@
 {
-	"about": "Everything a rig can be built from. Masses in kg, lengths in metres unless the name says otherwise. The first tyre, rim and coilover are what new wheels are hung on until others are chosen. A tyre's mass and inertia are the tyre alone; its rim's are worked out from the rim's kg_per_m2 (the weight of its metal for each square metre of disc and barrel) and the tyre's own rim size and width. A rim's paint is the colour it comes in ('' for bare metal). A tyre's or rim's 'look' is what rebuild/artmaker/make_wheel_art.py draws its pictures from (art/wheels); 'wheel_art' gives those pictures' sizes. New tyres' numbers are from general knowledge of such tyres, not from a maker's sheet. A part with 'like' is the part it names with what is written here laid over it (lists are replaced whole). The engines' power, torque and weight are the published figures of well-known engines of each kind under plain names, written from general knowledge; each has an automatic gearbox whose torque converter is sized to it, because the driveline models no clutch yet. A part with 'one_per_rig' can only be fitted if nothing else on the rig says the same word there. A sprite's pivot is the pixel that sits on the part's own position (its centre of mass). A part's 'with' lists what comes bolted to it: where ('at', from the part's own position, as drawn facing the nose) and whether it faces the other way ('mirrored') or is drawn behind it ('behind'). A 'fitted_only' part is never placed by hand.",
+	"about": "Everything a rig can be built from. Masses in kg, lengths in metres unless the name says otherwise. The first tyre, rim and coilover are what new wheels are hung on until others are chosen. A tyre's mass and inertia are the tyre alone; its rim's are worked out from the rim's kg_per_m2 (the weight of its metal for each square metre of disc and barrel) and the tyre's own rim size and width. A rim's paint is the colour it comes in ('' for bare metal). A tyre's or rim's 'look' is what rebuild/artmaker/make_wheel_art.py draws its pictures from (art/wheels); 'wheel_art' gives those pictures' sizes. New tyres' numbers are from general knowledge of such tyres, not from a maker's sheet. A part with 'like' is the part it names with what is written here laid over it (lists are replaced whole). The engines' power, torque and weight are the published figures of well-known engines of each kind under plain names, written from general knowledge; each has an automatic gearbox whose torque converter is sized to it, because the driveline models no clutch yet. An engine's 'kind' says what upgrades fit it and its 'intake' is where a blower sits on it. 'engine_upgrades' are parts fitted to an engine (scripts/data/engine_build.gd): 'fits' is what the engine's kind has to say, 'torque_x_at_revs' is what the upgrade multiplies full-throttle torque by against revs as a share of the engine's own redline, and 'part' is something it bolts on that can be seen. Their gains are rules of thumb from general knowledge of such parts, not a dyno sheet. A part with 'one_per_rig' can only be fitted if nothing else on the rig says the same word there. A sprite's pivot is the pixel that sits on the part's own position (its centre of mass). A part's 'with' lists what comes bolted to it: where ('at', from the part's own position, as drawn facing the nose) and whether it faces the other way ('mirrored') or is drawn behind it ('behind'). A 'fitted_only' part is never placed by hand.",
 
 	"wheel_art": { "tyre_px": 512, "tyre_margin": 16, "rim_px": 256, "rim_margin": 8, "rim_lip_m": 0.018 },
 
@@ -194,16 +194,63 @@
 		}
 	},
 
+	"engine_upgrades": {
+		"headers": {
+			"name": "Tube headers and an open exhaust",
+			"about": "Lets the engine breathe out: about 7% more at the top of the revs, a touch less at the bottom. 6 kg lighter than cast manifolds.",
+			"fits": { "fuel": "petrol" }, "mass": -6,
+			"torque_x_at_revs": [[0.25, 0.98], [0.45, 1.0], [0.65, 1.04], [0.9, 1.07], [1.1, 1.08]]
+		},
+		"cam": {
+			"name": "Hot camshaft",
+			"about": "Moves the power up the revs: about 15% more near the redline, which goes up by 6%, and 10% less low down. It idles faster and lumpier.",
+			"fits": { "fuel": "petrol", "camshaft": true },
+			"torque_x_at_revs": [[0.2, 0.86], [0.4, 0.93], [0.55, 1.0], [0.75, 1.08], [0.95, 1.15], [1.1, 1.2]],
+			"redline_x": 1.06, "idle_add_rpm": 150
+		},
+		"blower": {
+			"name": "Roots blower",
+			"about": "A belt-driven blower on top of a V8, pushing about 6 psi: close to 40% more torque from idle to redline. 45 kg on top of the engine.",
+			"fits": { "fuel": "petrol", "boosted": false, "vee": true }, "part": "blower",
+			"torque_x_at_revs": [[0.15, 1.3], [0.35, 1.38], [0.7, 1.4], [1.0, 1.36], [1.1, 1.33]],
+			"friction_x": 1.1
+		},
+		"turbo": {
+			"name": "Turbocharger",
+			"about": "A turbo and more fuel for a diesel that has none: nothing extra off idle, then close to 40% more torque once it spins up. 22 kg.",
+			"fits": { "fuel": "diesel", "boosted": false }, "mass": 22,
+			"torque_x_at_revs": [[0.2, 1.0], [0.32, 1.08], [0.45, 1.35], [0.9, 1.38], [1.1, 1.35]]
+		},
+		"boost": {
+			"name": "More boost and an intercooler",
+			"about": "For an engine that already has a turbo: about 25% more torque once it is on boost, a touch less before. 14 kg of cooler and pipes.",
+			"fits": { "boosted": true }, "mass": 14,
+			"torque_x_at_revs": [[0.2, 0.97], [0.35, 1.02], [0.5, 1.2], [0.9, 1.25], [1.1, 1.25]]
+		},
+		"pump": {
+			"name": "Injection pump turned up",
+			"about": "More fuel into a diesel: about 14% more torque everywhere above idle, and more smoke.",
+			"fits": { "fuel": "diesel" },
+			"torque_x_at_revs": [[0.2, 1.05], [0.4, 1.14], [1.1, 1.14]]
+		},
+		"flywheel": {
+			"name": "Light flywheel",
+			"about": "7 kg off the flywheel. No more power, but the engine picks up and drops its revs a third quicker.",
+			"mass": -7, "inertia_x": 0.7
+		}
+	},
+
 	"parts": {
 		"bbv8_74": {
 			"name": "7.4 litre V8 with a 3-speed automatic",
 			"about": "380 hp at 4,500 rpm, 678 N m at 3,500. The most shove of the petrol engines, and 400 kg of iron with its gearbox.",
 			"mass": 320, "size": [0.85, 0.75],
+			"kind": { "fuel": "petrol", "boosted": false, "vee": true, "camshaft": true }, "intake": [0.04, 0.245],
 			"one_per_rig": "engine",
 			"with": [{ "part": "th400", "at": [-0.677, -0.123], "behind": true }],
 			"sprite": { "file": "bbv8_74.png", "px_per_m": 530, "pivot": [230, 280] },
 			"engine": {
-				"torque_nm_at_rpm": [[800, 500], [1000, 540], [1500, 600], [2000, 640], [2500, 665], [3000, 678], [3500, 678], [4000, 650], [4500, 600], [5000, 530], [5500, 440], [6000, 330]],
+				"torque_nm_at_rpm": [[800, 500], [1000, 540], [1500, 600], [2000, 640], [2500, 665], [3000, 678], [3500, 678], [4000, 650], [4500, 601], [5000, 530], [5500, 440], [6000, 330]],
 				"idle_rpm": 750, "redline_rpm": 5500,
 				"inertia_kg_m2": 0.28,
 				"friction_nm": 30, "friction_nm_per_1000rpm": 16,
@@ -234,6 +281,7 @@
 			"name": "5.3 litre V8 with a 4-speed automatic",
 			"about": "285 hp at 5,200 rpm, 441 N m at 4,000. A third lighter than the big block and happy to rev; less shove low down.",
 			"mass": 215, "size": [0.74, 0.74],
+			"kind": { "fuel": "petrol", "boosted": false, "vee": true, "camshaft": true }, "intake": [0.0, 0.173],
 			"one_per_rig": "engine",
 			"with": [{ "part": "auto_4l60", "at": [-0.659, -0.13], "behind": true }],
 			"sprite": { "file": "lsv8_53.png", "px_per_m": 173, "pivot": [64, 64] },
@@ -269,6 +317,7 @@
 			"name": "7.3 litre V8 turbo diesel with a 4-speed automatic",
 			"about": "275 hp at 2,800 rpm, 712 N m from 1,600. It pulls hardest just off idle and is all done by 3,300. With its gearbox it weighs 540 kg.",
 			"mass": 420, "size": [0.88, 0.88],
+			"kind": { "fuel": "diesel", "boosted": true, "vee": true, "camshaft": true },
 			"one_per_rig": "engine",
 			"with": [{ "part": "auto_4r100", "at": [-0.77, -0.16], "behind": true }],
 			"sprite": { "file": "v8_td_73.png", "px_per_m": 145.5, "pivot": [64, 64] },
@@ -304,6 +353,7 @@
 			"name": "1.6 litre air-cooled flat four with a 3-speed automatic",
 			"about": "50 hp at 4,000 rpm, 106 N m at 2,200. The dune buggy classic: 170 kg with its gearbox, a third of what a V8 weighs, and no radiator to hole. It will not hurry a heavy rig anywhere.",
 			"mass": 115, "size": [0.5, 0.5],
+			"kind": { "fuel": "petrol", "boosted": false, "vee": false, "camshaft": true },
 			"one_per_rig": "engine",
 			"with": [{ "part": "auto_3_light", "at": [-0.497, -0.077], "behind": true }],
 			"sprite": { "file": "flat4_16.png", "px_per_m": 233, "pivot": [64, 64] },
@@ -336,6 +386,7 @@
 			"name": "4.9 litre truck straight six with a 3-speed automatic",
 			"about": "150 hp at 3,400 rpm, 353 N m at 2,000. A long-stroke truck six that pulls from walking pace and is finished by 4,000. 318 kg with its gearbox.",
 			"mass": 240, "size": [0.88, 0.58],
+			"kind": { "fuel": "petrol", "boosted": false, "vee": false, "camshaft": true },
 			"one_per_rig": "engine",
 			"with": [{ "part": "auto_3_six", "at": [-0.747, -0.076], "behind": true }],
 			"sprite": { "file": "i6_49.png", "px_per_m": 210, "pivot": [96, 64] },
@@ -368,6 +419,7 @@
 			"name": "5.7 litre V8 with a 3-speed automatic",
 			"about": "350 hp at 5,200 rpm, 515 N m at 3,800. The small block that goes in everything: most of the big block's shove for 90 kg less. 310 kg with its gearbox.",
 			"mass": 250, "size": [0.7, 0.68],
+			"kind": { "fuel": "petrol", "boosted": false, "vee": true, "camshaft": true }, "intake": [0.0, 0.19],
 			"one_per_rig": "engine",
 			"with": [{ "part": "auto_3_small", "at": [-0.64, -0.135], "behind": true }],
 			"sprite": { "file": "sbv8_57.png", "px_per_m": 178, "pivot": [64, 64] },
@@ -399,6 +451,7 @@
 			"name": "6.2 litre aluminium V8 with a 4-speed automatic",
 			"about": "430 hp at 5,900 rpm, 575 N m at 4,600. More power than the big block from an engine 130 kg lighter, but it has to be revved to get it. 278 kg with its gearbox.",
 			"mass": 190, "size": [0.72, 0.72],
+			"kind": { "fuel": "petrol", "boosted": false, "vee": true, "camshaft": true }, "intake": [0.0, 0.08],
 			"one_per_rig": "engine",
 			"with": [{ "part": "auto_4_strong", "at": [-0.663, -0.137], "behind": true }],
 			"sprite": { "file": "ls3_62.png", "px_per_m": 175, "pivot": [64, 64] },
@@ -431,6 +484,7 @@
 			"name": "4.2 litre straight six diesel with a 4-speed automatic",
 			"about": "129 hp at 3,800 rpm, 285 N m at 2,200. The bush wagon diesel, no turbo: slow, steady, and it pulls evenly from idle to the governor. 395 kg with its gearbox.",
 			"mass": 300, "size": [0.93, 0.62],
+			"kind": { "fuel": "diesel", "boosted": false, "vee": false, "camshaft": true },
 			"one_per_rig": "engine",
 			"with": [{ "part": "auto_4_wagon", "at": [-0.788, -0.089], "behind": true }],
 			"sprite": { "file": "i6_d_42.png", "px_per_m": 202, "pivot": [96, 64] },
@@ -462,6 +516,7 @@
 			"name": "3.9 litre four cylinder turbo diesel with a 4-speed automatic",
 			"about": "105 hp at 2,500 rpm, 360 N m at 1,700. The swap that goes in everything: tractor torque in a short block, all of it below 2,800. 450 kg with its gearbox.",
 			"mass": 340, "size": [0.76, 0.76],
+			"kind": { "fuel": "diesel", "boosted": true, "vee": false, "camshaft": true },
 			"one_per_rig": "engine",
 			"with": [{ "part": "auto_4_tractor", "at": [-0.717, -0.189], "behind": true }],
 			"sprite": { "file": "i4_td_39.png", "px_per_m": 164, "pivot": [64, 64] },
@@ -494,6 +549,7 @@
 			"name": "3.0 litre twin-turbo straight six with a 4-speed automatic",
 			"about": "320 hp at 5,600 rpm, 427 N m at 4,000. Soft until the turbos come in near 2,500, then it pulls hard to 6,800. 305 kg with its gearbox.",
 			"mass": 230, "size": [0.73, 0.73],
+			"kind": { "fuel": "petrol", "boosted": true, "vee": false, "camshaft": true },
 			"one_per_rig": "engine",
 			"with": [{ "part": "auto_4_six", "at": [-0.655, -0.133], "behind": true }],
 			"sprite": { "file": "i6_tt_30.png", "px_per_m": 256, "pivot": [96, 96] },
@@ -526,6 +582,7 @@
 			"name": "1.3 litre twin-rotor turbo rotary with a 4-speed automatic",
 			"about": "276 hp at 6,500 rpm, 314 N m at 5,000. Tiny, light and all at the top: little below 3,000 and it spins to 8,000. 205 kg with its gearbox.",
 			"mass": 140, "size": [0.5, 0.5],
+			"kind": { "fuel": "petrol", "boosted": true, "vee": false, "camshaft": false },
 			"one_per_rig": "engine",
 			"with": [{ "part": "auto_4_light", "at": [-0.507, -0.033], "behind": true }],
 			"sprite": { "file": "rotary_13.png", "px_per_m": 246, "pivot": [64, 64] },
@@ -553,6 +610,12 @@
 				"about": "a very loose converter: this engine has nothing until 3,000",
 				"capacity_at_speed_ratio": [[0, 19.5], [0.4, 20.2], [0.6, 21.5], [0.8, 25.4], [0.9, 32.2]]
 			}
+		},
+		"blower": {
+			"name": "Roots blower with its scoop and belt",
+			"fitted_only": true,
+			"mass": 45, "size": [0.75, 0.32],
+			"sprite": { "file": "blower.png", "px_per_m": 170, "pivot": [64, 27] }
 		},
 		"tcase_272": {
 			"name": "Part-time transfer case, 2.72 low range",

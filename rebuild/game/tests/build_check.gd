@@ -169,6 +169,7 @@ func _the_shelf(buggy: RigModel) -> void:
 		heaviest = id if heaviest == "" or mass[id] > mass[heaviest] else heaviest
 	_check(mass.size() >= 11 and lightest == "flat4_16" and heaviest == "v8_td_73", "of %d engines the flat four makes the lightest rig and the 7.3 diesel the heaviest (%d and %d kg)" % [mass.size(), roundi(mass[lightest]), roundi(mass[heaviest])])
 	_engines_are_as_described()
+	_engine_upgrades(buggy)
 	var fitted := 0
 	for coilover in _catalog.ids("coilovers"):
 		var rig := _with(buggy, "coilover", coilover)
@@ -206,6 +207,99 @@ func _engines_are_as_described() -> void:
 				and box.has("sprite") and box["sprite"].has("file") and box.has("transfer_case") and box["converter"].has("torque_ratio_at_speed_ratio"),
 				"%s: its curve makes the %d hp at %d rpm and %d N m it is said to, it changes up at %d under a %d redline, its converter stalls near %d rpm" % [
 				String(def["name"]).get_slice(" with ", 0), roundi(hp), roundi(at), roundi(nm), roundi(up), roundi(redline), roundi(stall)])
+
+
+# Upgrade parts change the engine they are on by what they say, only fit the engines they say, and are kept
+# with the rig.
+func _engine_upgrades(buggy: RigModel) -> void:
+	var stock := _with(buggy, "engine", "bbv8_74")
+	var blown := _upgraded(stock, ["blower"])
+	var before := PartsCatalog.engine_peaks(_engine_on(stock)["engine"])
+	var after := PartsCatalog.engine_peaks(_engine_on(blown)["engine"])
+	var heavier: float = RigWeights.new(blown, RigDriveline.new(blown)).mass - RigWeights.new(stock, RigDriveline.new(stock)).mass
+	var blower_shows := false
+	for piece in blown.fitted():
+		blower_shows = blower_shows or piece["id"] == "blower"
+	_check(after["nm"] > 1.35 * before["nm"] and after["nm"] < 1.45 * before["nm"] and absf(heavier - 45.0) < 0.5 and blower_shows and RigCheck.new(blown).problems().is_empty(),
+			"a blower on the big block: %d N m becomes %d, the rig is %d kg heavier, and the blower sits on the engine" % [roundi(before["nm"]), roundi(after["nm"]), roundi(heavier)])
+	var stock_climb := _up_the_hill(stock)
+	var blown_climb := _up_the_hill(blown)
+	_check(blown_climb < stock_climb - 0.8, "and at half throttle it is up the test hill in %.1f s, %.1f without (flat out on dirt both only spin their wheels)" % [blown_climb, stock_climb])
+
+	var cammed: Dictionary = _engine_on(_upgraded(stock, ["cam"]))["engine"]
+	var plain: Dictionary = _engine_on(stock)["engine"]
+	var changes_up: float = RigPhysics.spec(RigCheck.new(_upgraded(stock, ["cam"])).held_copy())["driveline"]["gearbox"]["upshift"][-1][1]
+	var changed_up: float = RigPhysics.spec(RigCheck.new(stock).held_copy())["driveline"]["gearbox"]["upshift"][-1][1]
+	_check(cammed["torque_nm_at_rpm"][2][1] < 0.95 * plain["torque_nm_at_rpm"][2][1] and PartsCatalog.engine_peaks(cammed)["hp"] > 1.08 * before["hp"]
+			and cammed["redline_rpm"] > plain["redline_rpm"] + 250.0 and cammed["idle_rpm"] > plain["idle_rpm"] and changes_up > changed_up * 1.04,
+			"a hot camshaft gives up torque low down (%d N m at %d rpm, %d without) for power at the top (%d hp, %d without), revs to %d and has the gearbox change up later" % [
+			roundi(cammed["torque_nm_at_rpm"][2][1]), roundi(plain["torque_nm_at_rpm"][2][0]), roundi(plain["torque_nm_at_rpm"][2][1]),
+			roundi(PartsCatalog.engine_peaks(cammed)["hp"]), roundi(before["hp"]), roundi(cammed["redline_rpm"])])
+	var light: Dictionary = _engine_on(_upgraded(stock, ["flywheel"]))["engine"]
+	_check(absf(light["inertia_kg_m2"] - 0.7 * plain["inertia_kg_m2"]) < 0.001 and PartsCatalog.engine_peaks(light)["hp"] == before["hp"], "a light flywheel makes no more power, only less to spin up")
+
+	var diesel := _with(buggy, "engine", "i6_d_42")
+	var wrong := _upgraded(diesel, ["blower", "cam", "headers"])
+	_check(_engine_on(wrong)["mass"] == _engine_on(diesel)["mass"] and _engine_on(wrong)["engine"]["torque_nm_at_rpm"] == _engine_on(diesel)["engine"]["torque_nm_at_rpm"],
+			"petrol parts do nothing on a diesel")
+	_check(EngineBuild.choices(_catalog.part("i6_d_42"), _catalog) == PackedStringArray(["turbo", "pump", "flywheel"])
+			and EngineBuild.choices(_catalog.part("rotary_13"), _catalog) == PackedStringArray(["headers", "boost", "flywheel"])
+			and EngineBuild.choices(_catalog.part("flat4_16"), _catalog) == PackedStringArray(["headers", "cam", "flywheel"]),
+			"each engine is offered the upgrades that fit it: a diesel with no turbo can have one, a rotary has no camshaft to change, a flat four takes no blower")
+	var turbo := PartsCatalog.engine_peaks(_engine_on(_upgraded(diesel, ["turbo", "pump"]))["engine"])
+	var no_turbo := PartsCatalog.engine_peaks(_engine_on(diesel)["engine"])
+	_check(turbo["nm"] > 1.45 * no_turbo["nm"] and _engine_on(_upgraded(diesel, ["turbo"]))["engine"]["torque_nm_at_rpm"][0][1] == _engine_on(diesel)["engine"]["torque_nm_at_rpm"][0][1],
+			"a turbo and a turned-up pump take the 4.2 diesel from %d to %d N m, and the turbo adds nothing at idle" % [roundi(no_turbo["nm"]), roundi(turbo["nm"])])
+	for id in _catalog.ids("engine_upgrades"):
+		var takers := 0
+		for part in _catalog.placeable():
+			takers += int(EngineBuild.fits(_catalog.part(part), _catalog.entry("engine_upgrades", id)))
+		_check(takers > 0, "%s fits %d of the engines" % [_catalog.entry("engine_upgrades", id)["name"], takers])
+	var again := RigModel.new(_catalog)
+	again.read(blown.to_data())
+	_check(_engine_part(again)["upgrades"] == ["blower"] and _engine_part(buggy)["upgrades"] == [] and not buggy.to_data()["parts"][0].has("upgrades"),
+			"upgrades are saved with the rig, and a rig file from before there were any reads as it did")
+
+
+# Seconds from standing at the foot of the proving ground's 20 degree hill (444 m) to its top (486 m) at half
+# throttle, or 30 if it does not get there.
+func _up_the_hill(rig: RigModel) -> float:
+	var sim := RigSim.new()
+	sim.set_soils(_soils.physics_rows())
+	var stream := GroundStream.new(sim, _track)
+	stream.load_all_around(444.0)
+	sim.place_rig(RigPhysics.spec(RigCheck.new(rig).held_copy()), 444.0)
+	sim.set_selector(RigSim.SELECT_DRIVE)
+	sim.set_drive(0.0, 1.0, false)
+	sim.step_fixed(240)
+	var began := sim.time()
+	sim.set_drive(0.5, 0.0, false)
+	while sim.time() - began < 30.0 and sim.rig_bodies()[0] < 486.0:
+		sim.step_fixed(12)
+		stream.update(sim.rig_bodies()[0], 4)
+	return sim.time() - began
+
+
+func _upgraded(rig: RigModel, upgrades: Array) -> RigModel:
+	var out := rig.copy()
+	_engine_part(out)["upgrades"] = upgrades
+	return out
+
+
+# The rig's placed engine, as it is written in its parts.
+func _engine_part(rig: RigModel) -> Dictionary:
+	for part in rig.parts:
+		if _catalog.part(part["part"]).has("engine"):
+			return part
+	return {}
+
+
+# The rig's engine as built, upgrades and all.
+func _engine_on(rig: RigModel) -> Dictionary:
+	for piece in rig.fitted():
+		if piece["def"].has("engine"):
+			return piece["def"]
+	return {}
 
 
 # The buggy with one kind of thing swapped: "tyre" or "coilover" on every station, or its "engine".

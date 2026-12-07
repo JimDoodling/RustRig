@@ -1,7 +1,7 @@
 extends SceneTree
 ## Dev probe: what a choice of engine, tyres or coilovers does to the buggy. Swaps them in and drives the
 ## same five trials on the test track.
-## godot --headless --path rebuild/game -s tests/_parts_probe.gd -- [--engine=id] [--tyre=id] [--rim=id] [--coilover=id] [--rig=path] [--throttle=1]
+## godot --headless --path rebuild/game -s tests/_parts_probe.gd -- [--engine=id] [--upgrades=id,id] [--tyre=id] [--rim=id] [--coilover=id] [--rig=path] [--throttle=1]
 
 var _soils: SoilTable
 var _track: Track
@@ -20,6 +20,8 @@ func _init() -> void:
 	for part in rig.parts:
 		if args.has("engine") and rig.catalog.part(part["part"]).has("engine"):
 			part["part"] = args["engine"]
+		if args.has("upgrades") and rig.catalog.part(part["part"]).has("engine"):
+			part["upgrades"] = Array(args["upgrades"].split(","))
 	for station in rig.stations:
 		station["tyre"] = args.get("tyre", station["tyre"])
 		if args.has("rim"):
@@ -28,7 +30,7 @@ func _init() -> void:
 	var check := RigCheck.new(rig)
 	var held := check.held_copy()
 	var weights := RigWeights.new(held, RigDriveline.new(held))
-	print("%s / %s / %s: %d kg, %s" % [args.get("engine", "as built"), args.get("tyre", "as built"), args.get("coilover", "as built"),
+	print("%s / %s / %s: %d kg, %s" % [args.get("engine", "as built") + (" + " + args["upgrades"] if args.has("upgrades") else ""), args.get("tyre", "as built"), args.get("coilover", "as built"),
 			roundi(weights.mass), "all held" if check.problems().is_empty() else "NOT HELD: " + "; ".join(check.problems())])
 	var spec := RigPhysics.spec(held)
 

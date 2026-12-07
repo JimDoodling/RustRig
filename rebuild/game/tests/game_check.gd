@@ -378,6 +378,19 @@ func _build_a_rig() -> void:
 			"picking another engine from the list swaps it in where the old one sat (%s: %s)" % [_main.rig.parts[0]["part"], "held" if garage.check.parts[0] == "" else garage.check.parts[0]])
 	garage.undo()
 	_check(_main.rig.parts[0]["part"] == "bbv8_74", "and undo puts the old engine back")
+	garage.in_hand.fit_upgrade("blower", true)
+	var blower_on := false
+	for piece in _main.rig.fitted():
+		blower_on = blower_on or piece["id"] == "blower"
+	_check(_main.rig.parts[0]["upgrades"] == ["blower"] and blower_on, "an upgrade ticked in the list goes on the engine")
+	garage.in_hand.fit_upgrade("turbo", true)
+	garage.in_hand.fit_upgrade("flywheel", true)
+	garage.in_hand.fit_upgrade("blower", false)
+	_check(_main.rig.parts[0]["upgrades"] == ["flywheel"], "comes off again, and one that does not fit the engine is not put on")
+	garage.undo()
+	garage.undo()
+	garage.undo()
+	_check(_main.rig.parts[0]["upgrades"] == [], "and undo takes each step back")
 	garage.in_hand.pick_up("cockpit")
 	_click(garage, Vector2(0.75, 0.42))
 	garage.in_hand.pick_up("fuel_cell_60")

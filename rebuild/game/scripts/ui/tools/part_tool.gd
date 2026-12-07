@@ -170,7 +170,7 @@ func fill_panel(into: VBoxContainer) -> void:
 		var pick := PanelKit.button("%s   %d kg" % [def["name"], roundi(_weight(id))], func() -> void: pass)
 		pick.button_down.connect(pick_up.bind(id))
 		pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		pick.custom_minimum_size.y = 36.0
+		pick.custom_minimum_size.y = 32.0
 		pick.disabled = id == _carrying
 		into.add_child(pick)
 
@@ -203,6 +203,52 @@ func _fill_engines(into: VBoxContainer) -> void:
 		pick.button_down.connect(pick_up.bind(_engine))
 		pick.disabled = _engine == _carrying
 		into.add_child(pick)
+		return
+	var on: Array = model.parts[fitted]["upgrades"]
+	into.add_child(PanelKit.line("Upgrades on it", 14, PanelKit.DIM))
+	var grid := GridContainer.new()
+	grid.columns = 1
+	for id in EngineBuild.choices(def, model.catalog):
+		var upgrade := model.catalog.entry("engine_upgrades", id)
+		var tick := PanelKit.button(("[x] " if on.has(id) else "[  ] ") + String(upgrade["name"]), fit_upgrade.bind(id, not on.has(id)))
+		tick.tooltip_text = upgrade.get("about", "")
+		tick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		tick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tick.add_theme_font_size_override("font_size", 14)
+		tick.custom_minimum_size.y = 30.0
+		grid.add_child(tick)
+	into.add_child(grid)
+	if not on.is_empty():
+		for piece in model.fitted():
+			if piece["of"] == fitted and piece["def"].has("engine"):
+				var most := PartsCatalog.engine_peaks(piece["def"]["engine"])
+				into.add_child(PanelKit.text(Label.new(), "As built: %d hp at %s rpm, %d N m at %s, redline %s." % [roundi(most["hp"]), _thousands(most["hp_rpm"]),
+						roundi(most["nm"]), _thousands(most["nm_rpm"]), _thousands(piece["def"]["engine"]["redline_rpm"])], 13, PanelKit.INK))
+
+
+## Put an upgrade on the rig's engine, or take it off.
+func fit_upgrade(id: String, fit: bool) -> void:
+	var fitted := _engine_on_rig()
+	if fitted < 0:
+		return
+	var on: Array = garage.model.parts[fitted]["upgrades"]
+	var catalog := garage.model.catalog
+	if on.has(id) == fit or not catalog.has("engine_upgrades", id) or not EngineBuild.fits(catalog.part(garage.model.parts[fitted]["part"]), catalog.entry("engine_upgrades", id)):
+		return
+	garage.remember()
+	if fit:
+		on.append(id)
+	else:
+		on.erase(id)
+	selected = fitted
+	garage.changed()
+	garage.say(garage.model.catalog.entry("engine_upgrades", id).get("about", "") if fit else "Taken off.")
+	garage.refresh_panel.call_deferred()  # not now: the box that was ticked is in that panel
+
+
+static func _thousands(number: float) -> String:
+	var digits := str(roundi(number))
+	return digits if digits.length() < 4 else digits.left(-3) + "," + digits.right(3)
 
 
 func _choose_engine(id: String) -> void:
@@ -210,7 +256,12 @@ func _choose_engine(id: String) -> void:
 	_engine = id
 	if fitted >= 0 and garage.model.parts[fitted]["part"] != id:
 		garage.remember()
+		var kept := []
+		for upgrade: String in garage.model.parts[fitted]["upgrades"]:  # what was on the old engine stays if it fits the new one
+			if EngineBuild.fits(garage.model.catalog.part(id), garage.model.catalog.entry("engine_upgrades", upgrade)):
+				kept.append(upgrade)
 		garage.model.parts[fitted]["part"] = id
+		garage.model.parts[fitted]["upgrades"] = kept
 		selected = fitted
 		garage.changed()
 		garage.say("Swapped where the old one sat. Check it still touches a tube and clears the frame.")

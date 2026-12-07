@@ -100,6 +100,12 @@ static func _driveline(model: RigModel, driveline: RigDriveline) -> Dictionary:
 			"upshift": _rpm_curve(gearbox["upshift_rpm_at_throttle"], 1),
 			"downshift": _rpm_curve(gearbox["downshift_rpm_at_throttle"], 1),
 		}
+		if not driveline.engine.is_empty():  # an engine built to rev higher has its gearbox set to change later
+			var engine: Dictionary = driveline.engine["def"]["engine"]
+			var higher: float = engine["redline_rpm"] / engine.get("stock_redline_rpm", engine["redline_rpm"])
+			for curve: String in ["upshift", "downshift"]:
+				for point: Array in out["gearbox"][curve]:
+					point[1] *= higher
 	if driveline.has_transfer_case():
 		var transfer: Dictionary = driveline.transfer["def"]["transfer"]
 		out["transfer"] = { "high": transfer["high"], "low": transfer["low"], "shift_time": transfer["shift_time_s"] }

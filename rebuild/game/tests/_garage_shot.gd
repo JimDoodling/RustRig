@@ -3,7 +3,7 @@ extends SceneTree
 ## pictures. xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-driver opengl3 --path rebuild/game -s tests/_garage_shot.gd -- --out=/tmp/garage
 ##   [--build]   clear the floor and build a rig click by click (pictures after each tool)
 ##   [--tool=N]  the tool in hand for the first picture (0 frame, 1 wheels, 2 parts, 3 driveline)
-##   [--engine=id] [--tyre=id] [--rim=id] [--rear-tyre=id] [--coilover=id]   the starting rig with these swapped in
+##   [--engine=id] [--upgrades=id,id] [--tyre=id] [--rim=id] [--rear-tyre=id] [--coilover=id]   the starting rig with these swapped in
 ##   [--carry=N] [--click]   pick the Nth part of the list with the real mouse and drag it onto the rig (or click, move, click)
 ##   [--drive] [--seconds=4] [--go=0.7]   then take it for a test drive and take a picture of that too
 
@@ -31,6 +31,8 @@ func _process(_delta: float) -> bool:
 		for part: Dictionary in built["parts"]:
 			if _args.has("engine") and _main.catalog.part(part["part"]).has("engine"):
 				part["part"] = _args["engine"]
+			if _args.has("upgrades") and _main.catalog.part(part["part"]).has("engine"):
+				part["upgrades"] = Array(_args["upgrades"].split(","))
 		for station: Dictionary in built["stations"]:
 			station["tyre"] = _args.get("tyre", station["tyre"])
 			if _args.has("rim"):
