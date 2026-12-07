@@ -853,7 +853,7 @@ def claron(p, own, n, s):
     colour = mix(colour, _rgb(240, 178, 144), ramp(broad, 0.44, 0.5))
     colour = mix(colour, _rgb(246, 226, 204), ramp(broad, 0.56, 0.6))
     colour = mix(colour, _rgb(228, 138, 102), ramp(broad, 0.68, 0.74))
-    thin = ramp(_level(p, up, 0.11, 5.0 + seed), 0.7, 0.76)   # thin hard white ledges
+    thin = ramp(_level(p, up, 0.14, 5.0 + seed), 0.74, 0.8)   # thin hard white ledges
     colour = mix(colour, _rgb(244, 230, 210), thin * 0.85)
     wash = ramp(noise(p * np.array([1.0, 0.05, 1.0]), 0.09, 6.0), 0.56, 0.72) * ramp(-n[:, 1], -0.7, -0.2)   # red mud run down from above
     colour = mix(colour, _rgb(214, 124, 84), wash * 0.45)
@@ -862,7 +862,7 @@ def claron(p, own, n, s):
     colour = mix(colour, _rgb(238, 190, 160) * (0.94 + 0.12 * cloud(p, 0.4, 9.0))[:, None], s["slope"])
     rill = ramp(noise(p * np.array([1.0, 0.05, 1.0]), 0.06, 10.0), 0.52, 0.7) * ramp(-n[:, 1], -0.8, -0.2)
     nub = cloud(p, 0.1, 11.0, 2)
-    return colour * (s["tone"] * (0.94 + 0.12 * cloud(p, 0.5, 12.0)) * _speckle(p, 13.0, 0.03))[:, None], nub * 0.008 + cloud(p, 0.35, 14.0, 2) * 0.03 - rill * 0.03 * (1.0 - s["cap"]) + 0.012 * thin
+    return colour * (s["tone"] * (0.94 + 0.12 * cloud(p, 0.5, 12.0)) * _speckle(p, 13.0, 0.03))[:, None], nub * 0.008 + cloud(p, 0.35, 14.0, 2) * 0.03 - rill * 0.014 * (1.0 - s["cap"]) + 0.006 * thin
 
 
 def _hard(y, seed):
@@ -871,7 +871,7 @@ def _hard(y, seed):
     return float(noise(at, 0.55, 3.0)[0] * 0.6 + noise(at, 0.17, 4.0)[0] * 0.4)
 
 
-def _spire(solid, rng, x, high, girth, look, cap=0.0, z=0.0, lean=0.0, point=1.0, start=0.0):
+def _spire(solid, rng, x, high, girth, look, cap=0.0, z=0.0, lean=0.0, point=1.0, start=0.0, flare=0.5):
     """One hoodoo: beds stacked from the ground up, the hard ones standing out as collars and the soft
     ones eaten in to necks, thinning upward. With `cap`, a hard bed that much wider than its neck roofs it
     (and it is the cap that made it: the neck under it is the thinnest thing there). `point` < 1 leaves
@@ -883,7 +883,7 @@ def _spire(solid, rng, x, high, girth, look, cap=0.0, z=0.0, lean=0.0, point=1.0
         share = (y - start) / max(high - start, 0.1)
         thick = rng.uniform(0.14, 0.42) * (0.7 + 0.3 * girth)
         hard = _hard(y + thick * 0.5, seed)
-        r = girth * (1.0 - (0.62 * point) * share ** 0.75) * (0.8 + 0.2 * hard + 0.3 * max(hard - 0.6, 0.0)) * (1.0 + 0.5 * np.exp(-share * 6.0))
+        r = girth * (1.0 - (0.62 * point) * share ** 0.75) * (0.8 + 0.2 * hard + 0.3 * max(hard - 0.6, 0.0)) * (1.0 + flare * np.exp(-share * 6.0))
         if cap and share > 0.82:
             r *= 0.8
         drift += rng.normal(0.0, 0.02) * girth
@@ -936,7 +936,7 @@ def _pair_of(solid, rng, spec, side):
     high, girth = rng.uniform(6.0, 9.0), rng.uniform(0.9, 1.2)
     _spire(solid, rng, -side * girth * 0.9, high, girth, look, cap=rng.uniform(1.4, 1.9), point=0.85)
     _spire(solid, rng, side * girth * 1.0, high * rng.uniform(0.5, 0.75), girth * 0.85, look, z=0.2)
-    _spire(solid, rng, 0.0, high * 0.28, girth * 1.9, look, z=-0.3, point=0.35)   # the wall they are both cut from
+    _spire(solid, rng, 0.0, high * 0.28, girth * 1.9, look, z=-0.3, point=0.35, flare=0.1)   # the wall they are both cut from
     _waste(solid, rng, 0.0, girth * 3.0, rng.uniform(0.5, 0.9), look)
 
 
@@ -952,7 +952,7 @@ def _fin(solid, rng, spec, side):
         _spire(solid, rng, side * (x + girth * 0.75), mine, girth * rng.uniform(0.85, 1.15), look, cap=rng.uniform(1.35, 1.8) if rng.random() < 0.45 else 0.0, z=rng.normal(0.0, 0.12), start=high * 0.2, point=rng.uniform(0.7, 1.0))
         x += girth * 1.5
     for n in range(count):   # the wall
-        _spire(solid, rng, side * (-span * 0.5 + (n + 0.5) * span / count), high * rng.uniform(0.3, 0.42), girth * rng.uniform(1.3, 1.6), look, z=-0.2, point=0.3)
+        _spire(solid, rng, side * (-span * 0.5 + (n + 0.5) * span / count), high * rng.uniform(0.3, 0.42), girth * rng.uniform(1.3, 1.6), look, z=-0.2, point=0.3, flare=0.1)
     _waste(solid, rng, 0.0, span * 0.62, rng.uniform(0.5, 0.9), look)
 
 
