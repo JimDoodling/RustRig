@@ -155,7 +155,7 @@ vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float
 		return vec3(1.0);
 	}
 	// they gather in drifts a few of their own rooms across, and are thin between
-	lying *= mix(0.12, 1.7, smoothstep(0.3, 0.75, 0.7 * lumps(ground / (size * 14.0) + seed, GRAIN_REPEAT / (size * 14.0))
+	lying *= mix(form == 1 ? 0.3 : 0.12, form == 1 ? 1.15 : 1.7, smoothstep(0.3, 0.75, 0.7 * lumps(ground / (size * 14.0) + seed, GRAIN_REPEAT / (size * 14.0))
 			+ 0.3 * lumps(ground / (size * 3.5) + seed + 5.0, GRAIN_REPEAT / (size * 3.5))));
 	// no more rows are looked through than FLOOR_ROWS: on ground squashed flatter than that reaches, a thing is
 	// drawn shorter rather than cut off, and blades and pegs, which would be left as flat dashes, are not drawn
@@ -186,7 +186,7 @@ vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float
 			continue;
 		}
 		float radius = (0.26 + 0.2 * hash(own + 41.1)) * size;
-		float half_tall = radius * tall * (0.75 + 0.5 * hash(own + 67.9));
+		float half_tall = radius * tall * (form == 1 ? 0.45 + 1.1 * hash(own + 67.9) : 0.75 + 0.5 * hash(own + 67.9));   // tufts in a drift are of all heights, or they make a hedge
 		middle.x = (column + 0.5) * size + (hash(own + 11.3) - 0.5) * (size - 2.0 * radius);
 		float up = (ground.y - middle.y) / squash / half_tall;   // above its foot on the screen, in its own half heights
 		float x = (across - middle.x) / radius;
@@ -198,6 +198,7 @@ vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float
 		float fair = hash(own + 57.3);
 		float inside = 0.0;
 		float light = 1.0;
+		vec3 hue = vec3(1.0);
 		if (form == 0) {
 			vec2 from = vec2(x, up - 0.6);
 			inside = 1.0 - smoothstep(1.0 - edge, 1.0 + edge, length(from));
@@ -205,20 +206,21 @@ vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float
 			shaded = max(shaded, 0.35 * shows * (1.0 - smoothstep(0.6, 1.25, length(vec2(x - 0.25, up * 2.0 + 0.3)))));
 		} else if (form == 1) {
 			// a fan of blades: tallest in the middle, its top cut into points
-			float blades = 1.5 + 1.5 * hash(own + 23.9);
+			float blades = 2.0 + 2.5 * hash(own + 23.9);
 			float point = abs(fract(x * blades + fair) - 0.5) * 2.0;
-			float top = 2.0 * sqrt(max(1.0 - x * x, 0.0)) * (0.4 + 0.6 * point);
+			float top = 2.0 * sqrt(max(1.0 - x * x, 0.0)) * (0.25 + 0.75 * point);
 			inside = smoothstep(-rise, rise, top - up) * (1.0 - smoothstep(1.0 - edge, 1.0 + edge, abs(x)));
-			light = (0.7 + 0.6 * fair) * mix(0.6, 1.25, clamp(up * 0.5, 0.0, 1.0));
-			shaded = max(shaded, 0.25 * shows * (1.0 - smoothstep(0.5, 1.1, length(vec2(x, up * 3.0 + 0.2)))));
+			light = (0.7 + 0.6 * fair) * mix(0.72, 1.25, clamp(up * 0.5, 0.0, 1.0));
+			shaded = max(shaded, 0.15 * shows * (1.0 - smoothstep(0.5, 1.1, length(vec2(x, up * 3.0 + 0.2)))));
 		} else if (form == 2 || form == 4) {
 			// a leaf (2), or a stick or strip of bark (4): long and thin, lying at its own slant
-			float thin = form == 2 ? 0.34 : 0.1;
+			float thin = form == 2 ? 0.5 : 0.1;
 			float slant = (hash(own + 23.9) - 0.5) * 1.5;
 			vec2 from = vec2(x, (up - 1.0 - slant * x) / thin);
 			float soft = max(edge, rise / thin);
 			inside = (1.0 - smoothstep(1.0 - soft, 1.0 + soft, length(from))) * clamp(2.0 * thin / rise, 0.0, 1.0);
 			light = fair > 0.35 ? 0.7 + 0.5 * fair : 0.55;
+			hue = form == 2 ? mix(vec3(1.14, 0.9, 0.74), vec3(0.94, 1.0, 1.06), hash(own + 77.7)) : vec3(1.0);   // rust to grey
 		} else {
 			float wide = 0.2 * (1.0 - 0.3 * up);
 			inside = (1.0 - smoothstep(wide - edge, wide + edge, abs(x - 0.15 * (fair - 0.5) * up))) * smoothstep(-rise, rise, 2.0 - up);
@@ -226,7 +228,7 @@ vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float
 		}
 		inside *= smoothstep(-rise, rise, up);
 		float more = (1.0 - cover) * inside * shows;
-		paint += more * tint * light;
+		paint += more * tint * light * hue;
 		cover += more;
 		if (cover > 0.98) {
 			break;
@@ -280,17 +282,17 @@ vec3 floored(int kind, float much, vec3 tint, vec2 ground, float aside, float al
 	vec3 look = vec3(1.0);
 	if (kind == SAND) {
 		// ripples running away from the eye, in patches, their lee sides dark; two sizes
-		float patchy = smoothstep(0.3, 0.6, lumps(ground / 4.0 + 61.7, GRAIN_REPEAT / 4.0));
-		float wave = 0.11;
+		float patchy = smoothstep(0.4, 0.7, lumps(ground / 4.0 + 61.7, GRAIN_REPEAT / 4.0));   // none in the lee of things, or where the sand is held
+		float wave = 0.13;
 		vec2 crest = vec2(0.99, -0.14);
 		for (int n = 0; n < 2; n++) {
 			float shows = 1.0 - smoothstep(0.25, 0.5, (abs(crest.x) * along + abs(crest.y) * deep) / wave);
 			if (shows > 0.0) {
-				float bend = lumps(ground * vec2(1.6, 0.35) / wave / 6.0 + float(n) * 13.1, GRAIN_REPEAT * 1.6 / wave / 6.0);
-				float v = fract(dot(ground, crest) / wave + 2.4 * bend);
+				float bend = lumps(ground * vec2(1.6, 1.0) / wave / 6.0 + float(n) * 13.1, GRAIN_REPEAT * 1.6 / wave / 6.0);   // crests wander and run into one another
+				float v = fract(dot(ground, crest) / wave + 3.2 * bend);
 				// the small ones have a sharp lee edge; the big ones are soft swells
 				float lit_by = n == 0 ? (v < 0.72 ? mix(-0.25, 0.55, v / 0.72) : mix(-1.0, -0.25, (v - 0.72) / 0.28)) : 0.5 * sin(v * 6.2832);
-				look *= 1.0 + 0.17 * much * shows * lit_by * (n == 0 ? patchy : 0.45);
+				look *= 1.0 + 0.14 * much * shows * lit_by * (n == 0 ? patchy : 0.45);
 			}
 			wave = 0.5;
 			crest = vec2(0.94, 0.34);
@@ -318,22 +320,28 @@ vec3 floored(int kind, float much, vec3 tint, vec2 ground, float aside, float al
 		float shows = 1.0 - smoothstep(0.2, 0.5, max(along, 0.35 * deep) / size);
 		if (shows > 0.0) {
 			vec2 pulled = ground + 0.35 * (vec2(lumps(ground / 0.7 + 3.3, GRAIN_REPEAT / 0.7), lumps(ground / 0.7 + 47.9, GRAIN_REPEAT / 0.7)) - 0.5);
-			vec2 plate = plates(pulled, size, 0.14, along, deep);
+			vec2 plate = plates(pulled, size, 0.09, along, deep);
 			look *= mix(vec3(1.0), vec3(0.9, 0.86, 0.8), much * shows * (1.0 - plate.x) * (0.35 + 0.65 * plate.y));
-			look *= mix(vec3(1.0), tint * 1.05, 0.8 * much * shows * plate.x);
+			look *= mix(vec3(1.0), tint, 0.65 * much * shows * plate.x * smoothstep(0.25, 0.5, lumps(ground / 0.5 + 7.7, GRAIN_REPEAT / 0.5)));   // the ridges are broken, not a net
 		}
-		look *= dotted(ground, aside, 0.05 * much, tint, along, squash, 0.07, 0.5, 0, 31.0);
+		look *= dotted(ground, aside, 0.02 * much, tint, along, squash, 0.07, 0.5, 0, 31.0);
 	} else if (kind == LITTER) {
-		look *= dotted(ground, aside, 0.14 * much, tint * 0.75, along, squash, 0.3, 0.45, 4, 43.0);   // sticks and strips of bark
-		look *= dotted(ground, aside, 0.55 * much, tint, along, squash, 0.075, 0.6, 2, 47.0);        // leaves
+		// dark and damp where it lies thick, then sticks and strips of bark, then the leaves
+		look *= 1.0 - 0.2 * much * smoothstep(0.35, 0.7, lumps(ground * vec2(1.0, 0.45) / 2.2 + 33.1, GRAIN_REPEAT / 2.2));
+		look *= dotted(ground, aside, 0.22 * much, tint * 0.72, along, squash, 0.3, 0.45, 4, 43.0);
+		look *= dotted(ground, aside, 0.8 * much, tint, along, squash, 0.11, 0.7, 2, 47.0);
 	} else if (kind == GRIT) {
 		vec3 stone = mix(vec3(1.0), tint, 0.7);
 		look *= dotted(ground, aside, 0.14 * much, stone, along, squash, 0.1, 0.7, 0, 53.0);
 		look *= dotted(ground, aside, 0.3 * much, stone, along, squash, 0.045, 0.75, 0, 59.0);
 	} else if (kind == GRASS) {
-		vec3 blade = mix(vec3(1.0), tint, 0.75);
-		look *= dotted(ground, aside, 0.3 * much, blade * 0.88, along, squash, 0.17, 1.5, 1, 61.0);
-		look *= dotted(ground, aside, 0.6 * much, blade, along, squash, 0.07, 1.7, 1, 67.0);
+		// a sward: the ground between the tufts takes the grass's colour too, in ragged sheets, so the tufts
+		// are not green dots on bare soil; the tufts are of two sizes, the big ones darker
+		vec3 blade = mix(vec3(1.0), tint, 0.7);
+		float sward = smoothstep(0.25, 0.6, 0.6 * lumps(ground * vec2(1.0, 0.45) / 2.2 + 91.3, GRAIN_REPEAT / 2.2) + 0.4 * lumps(ground / 0.5 + 17.9, GRAIN_REPEAT / 0.5));
+		look *= mix(vec3(1.0), blade * 0.92, 0.8 * much * sward);
+		look *= dotted(ground, aside, 0.35 * much, blade * 0.93, along, squash, 0.26, 1.3, 1, 61.0);
+		look *= dotted(ground, aside, 0.6 * much, blade * 1.04, along, squash, 0.09, 1.7, 1, 67.0);
 	} else if (kind == CROP) {
 		// drill rows a hand apart running off at a slant, the stubble standing in them
 		vec2 drill = vec2(0.9, 0.44);
@@ -341,7 +349,7 @@ vec3 floored(int kind, float much, vec3 tint, vec2 ground, float aside, float al
 		float shows = 1.0 - smoothstep(0.25, 0.5, (abs(drill.x) * along + abs(drill.y) * deep) / gap);
 		float in_row = 1.0 - smoothstep(0.1, 0.6, abs(fract(dot(ground, drill) / gap) - 0.5) * 2.0);
 		vec3 straw = mix(vec3(1.0), tint, 0.55);
-		look *= mix(vec3(1.0), mix(vec3(0.86), straw, in_row), 0.2 * much * shows);
+		look *= mix(vec3(1.0), mix(vec3(0.82), straw, in_row), 0.32 * much * shows);
 		look *= dotted(ground, aside, 0.55 * much * mix(0.25, 1.0, in_row), straw * 0.92, along, squash, 0.06, 1.6, 3, 71.0);
 	} else if (kind == MUD) {
 		// sheets of standing water that take the sky's light, and peg roots standing out of the mud
@@ -351,12 +359,14 @@ vec3 floored(int kind, float much, vec3 tint, vec2 ground, float aside, float al
 		look *= 1.0 - 0.25 * much * smoothstep(0.55, 0.7, wet) * (1.0 - water);
 		look *= dotted(ground, aside, 0.3 * much * (1.0 - water), tint, along, squash, 0.12, 2.4, 3, 73.0);
 	} else if (kind == ROCK) {
-		float size = 1.5;
+		// long slabs parted by a few straight joints, some faces weathered pale and warm
+		float size = 2.2;
 		float shows = 1.0 - smoothstep(0.2, 0.5, max(along, 0.35 * deep) / size);
 		if (shows > 0.0) {
-			vec2 plate = plates(ground * vec2(0.6, 1.0), size, 0.06, along, deep);
+			vec2 plate = plates(ground * vec2(0.4, 1.0), size, 0.07, 0.4 * along, deep);
 			look *= mix(vec3(1.0), tint, 0.8 * much * shows * plate.x);
-			look *= 1.0 + 0.22 * much * shows * (plate.y - 0.5);
+			look *= mix(vec3(1.0), vec3(1.42, 1.24, 1.0), 0.85 * much * shows * (1.0 - plate.x) * smoothstep(0.4, 0.8, plate.y));
+			look *= 1.0 - 0.12 * much * shows * smoothstep(0.3, 0.0, plate.y);
 		}
 		look *= dotted(ground, aside, 0.07 * much, mix(vec3(1.0), tint, 0.5), along, squash, 0.07, 0.6, 0, 79.0);
 	}
@@ -451,7 +461,7 @@ void fragment() {
 	// the floor of whichever kind of country is nearest, the edge between two kinds ragged
 	// (not where the eye's line misses the ground between two strips and the pixel is a strip's own face:
 	// there every pixel is the same place on the ground, and nothing can be laid out on it)
-	if (along < 0.12 && floor_detail > 0.0 && share > 0.002 && share < 0.998 && deep > 0.0) {
+	if (along < 0.3 && floor_detail > 0.0 && share > 0.002 && share < 0.998 && deep > 0.0) {
 		float ragged = lumps(ground / FLOOR_PATCH + 23.9, GRAIN_REPEAT / FLOOR_PATCH);
 		bool nearer_one = nearer.w >= 0.0 && share > 0.25 + 0.5 * ragged;
 		float place = nearer.w >= 0.0 ? ((nearer_one ? nearer.z : strip.z) + aside * away) / (nearer_one ? nearer.y : strip.y) : at.x / strip.y;
@@ -460,7 +470,7 @@ void fragment() {
 		vec4 floor_here = texelFetch(stones, reading_at + ivec2(0, room.y / 3), 0);
 		if (floor_here.r > 0.5 && floor_here.g > 0.0) {
 			vec3 floor_tint = texelFetch(stones, reading_at + ivec2(0, 2 * (room.y / 3)), 0).rgb;
-			colour *= mix(vec3(1.0), floored(int(floor_here.r + 0.5), floor_here.g * floor_detail, floor_tint, ground, aside, along, deep), clear);
+			colour *= mix(vec3(1.0), floored(int(floor_here.r + 0.5), floor_here.g * floor_detail * (1.0 - smoothstep(0.18, 0.3, along)), floor_tint, ground, aside, along, deep), clear);
 		}
 	}
 	COLOR = vec4(colour * mix(haze_light, lamplit(daylight, vec3(aside * away, eye.x - down * away, away - eye.y)), clear), 1.0);   // lamplit: the rig's lamps, on the ground where the eye's line meets it
