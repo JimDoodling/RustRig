@@ -88,7 +88,7 @@ def carried(p, own, n, s):
 def _erratic(solid, rng, x, r, look, shape, z=0.0, sink=0.06, tilt=None, flat=None):
     """One boulder the ice dropped, half-width r, sitting on the ground and hardly in it. `shape`: round
     (rolled far in the ice), angular (plucked near by) or between. Gives back (x, top, r)."""
-    high = flat or {"round": rng.uniform(0.74, 0.9), "between": rng.uniform(0.68, 0.9), "angular": rng.uniform(0.6, 0.88)}[shape]
+    high = flat or {"round": rng.uniform(0.66, 0.84), "between": rng.uniform(0.68, 0.9), "angular": rng.uniform(0.6, 0.88)}[shape]
     half = np.array([r * rng.uniform(1.0, 1.25), r * high, r * rng.uniform(0.82, 1.0)])
     tilt = rng.normal(0.0, 0.14) if tilt is None else tilt
     y = half[1] * (1.0 - 2.0 * sink) + abs(np.sin(tilt)) * half[0] * 0.45
@@ -108,7 +108,7 @@ def _erratic(solid, rng, x, r, look, shape, z=0.0, sink=0.06, tilt=None, flat=No
             way /= np.linalg.norm(way)
             solid.stone(np.array([x, y, z]) + frame @ (way * half * rng.uniform(0.3, 0.42)), half * rng.uniform(0.6, 0.7), carried, frame, [], mine)
     else:
-        square = rng.uniform(1.22, 1.34) if shape == "between" else rng.uniform(1.42, 1.58)
+        square = rng.uniform(1.34, 1.46) if shape == "between" else rng.uniform(1.6, 1.74)
         block(solid, rng, (x, y, z), half, carried, square, frame, 3, mine)
     return x, y + half[1], half[0]
 
@@ -247,7 +247,7 @@ def shield(p, own, n, s):
 
 def _cushion(solid, rng, at, wide, tone=0.9):
     """Moss, and the first soil, in a crack or a hollow of bare rock: `at` is on the rock's face."""
-    solid.stone(at, (wide, wide * rng.uniform(0.3, 0.5), wide * 0.3), timber.moss, turned(rng.uniform(-0.3, 0.3), rng.normal(0.0, 0.15)), [], {"tone": tone * rng.uniform(0.75, 1.0)})
+    solid.stone(at, (wide, wide * rng.uniform(0.3, 0.5), wide * 0.3), timber.moss, turned(rng.uniform(-0.3, 0.3), rng.normal(0.0, 0.15)), [], {"tone": tone * rng.uniform(0.95, 1.25)})
 
 
 class _Back:
@@ -278,26 +278,27 @@ def _whaleback(solid, rng, x, wide, high, deep, look, side, joints, plucked=0, z
     marks = np.sort(rng.uniform(-0.75, 0.75, joints)) if joints else np.array([])
     if plucked:   # the lee end is all joints
         marks = np.sort(np.concatenate([marks[marks * side < 0.25], side * np.linspace(0.36, 0.66, plucked) + rng.normal(0.0, 0.03, plucked)]))
-    planes = []
-    lean = rng.normal(0.0, 0.2)   # one set of joints: they lean together
+    planes = []   # each joint: the way it faces and how far along that it lies from the middle, metres
+    lean = rng.normal(0.0, 0.16)   # one set of joints: they lean together
     for mark in marks:
-        way = np.array([1.0, lean + rng.normal(0.0, 0.06), rng.normal(0.0, 0.25)])
-        planes.append((way / np.linalg.norm(way), mark * wide / radii[0]))
-    gap = rng.uniform(0.025, 0.05) / radii[0]
-    inside = [(np.array([side, 0.0, 0.0]), 0.3 * wide / radii[0], None)] if plucked else []
+        way = np.array([1.0, lean + rng.normal(0.0, 0.05), rng.normal(0.0, 0.22)])
+        way /= np.linalg.norm(way)
+        planes.append((way, float(way @ np.array([mark * wide, under + high * 0.5, 0.0]))))
+    gap = rng.uniform(0.025, 0.05)
+    inside = []
+    if plucked:   # nothing shows behind the steps but the steps
+        way, far = planes[len(planes) - plucked if side > 0 else plucked - 1]
+        inside = [_plane(radii, side * way, side * far - 0.06)]
     solid.stone(centre - np.array([0.0, 0.03, 0.1]), radii * 0.975, shield, frame, inside, {**look, "tone": look.get("tone", 1.0) * 0.42, "lichen": 0.0})   # what shows down the joints
     for n in range(len(planes) + 1):
         cuts = []
         if n > 0:
-            cuts.append((-planes[n - 1][0], -planes[n - 1][1] - gap * 0.5, None))
+            cuts.append(_plane(radii, -planes[n - 1][0], -planes[n - 1][1] - gap * 0.5))
         if n < len(planes):
-            cuts.append((planes[n][0], planes[n][1] - gap * 0.5, None))
-        mid = (planes[n - 1][1] if n > 0 else -1.0) * 0.5 + (planes[n][1] if n < len(planes) else 1.0) * 0.5
-        if plucked and mid * side * radii[0] / wide > 0.34:
-            order = int(np.sum(np.abs(marks[marks * side > 0.3]) < abs(mid * radii[0] / wide)))
-            step = 1.0 - 0.2 * order - rng.uniform(0.02, 0.1)
-            if order >= plucked:
-                step = rng.uniform(0.12, 0.3)
+            cuts.append(_plane(radii, planes[n][0], planes[n][1] - gap * 0.5))
+        order = (len(planes) - n if side < 0 else n) - (len(planes) - plucked)   # which step down from the body this piece is
+        if plucked and order > 0:
+            step = 1.0 - 0.2 * order - rng.uniform(0.02, 0.1) if order < plucked else rng.uniform(0.12, 0.3)
             cuts.append(_plane(radii, UP + rng.normal(0.0, 0.05, 3), under + high * step))
             cuts.append(_plane(radii, np.array([0.0, 0.2, 1.0]), deep * rng.uniform(0.7, 0.92)))
         solid.stone(centre + np.array([0.0, rng.normal(0.0, 0.012), 0.0]), radii, shield, frame, cuts, _toned(look, rng, 0.03))
@@ -378,12 +379,12 @@ def _swells(solid, rng, spec, side):
 def scree(p, own, n, s):
     """Broken cliff rock: grey, each block its own shade, bedded faintly across its own upright; the
     faces that broke lately are pale and clean, the old ones darker and flecked with lichen."""
-    colour = mix(_rgb(150, 150, 150), _rgb(160, 144, 126), s["warm"]) * (0.92 + 0.16 * cloud(p, 0.5, 1.0))[:, None]
+    colour = mix(_rgb(190, 190, 188), _rgb(194, 178, 158), s["warm"]) * (0.92 + 0.16 * cloud(p, 0.5, 1.0))[:, None]
     bed = _level(p, own[:, 1] + 0.03 * noise(own, 0.3, 2.0), 0.05, 3.0)
     colour = colour * (1.0 + (0.1 * (bed - 0.5) - 0.16 * ramp(np.abs(bed - 0.5), 0.03, 0.0)) * s["bed"])[:, None]
     old = ramp(cloud(p, 0.35, 4.0) + 0.3 * n[:, 1], 0.45, 0.7) * (1.0 - s["fresh"])
-    colour = mix(colour, colour * _rgb(0.76, 0.76, 0.78), old * 0.7)
-    colour = mix(colour, _rgb(204, 200, 192), s["fresh"] * 0.6)
+    colour = mix(colour, colour * _rgb(0.8, 0.8, 0.83), old * 0.7)
+    colour = mix(colour, _rgb(226, 222, 212), s["fresh"] * 0.6)
     colour = mix(colour, _rgb(168, 124, 92), ramp(cloud(p, 0.25, 5.0), 0.68, 0.76) * 0.4)   # a rusty seam
     colour = _crusts(colour, p, n, s["lichen"] * (1.0 - s["fresh"]), 6.0, [(198, 198, 186), (70, 68, 66), (176, 180, 110), (188, 150, 80)], 0.1, 0.5)
     return colour * (s["tone"] * _speckle(p, 7.0, 0.04))[:, None], cloud(p, 0.09, 8.0, 2) * 0.012 - 0.008 * ramp(np.abs(bed - 0.5), 0.03, 0.0) * s["bed"]
@@ -398,8 +399,12 @@ def _heaped(solid, rng, stuff, look_of, profile, wide, deep, count, size, square
     for at in xs[1:-1]:   # the inside of the heap
         up = profile(at)
         if up > 0.12:
-            solid.stone((at, up * 0.1, -0.25), (wide * 0.2, up * 0.78, deep * 0.5), stuff, None, [], {**(behind or look_of()), "tone": 0.4})
+            solid.stone((at, up * 0.1, -0.25), (wide * 0.2, up * 0.78, deep * 0.5), stuff, None, [], {**(behind or look_of()), "tone": 0.5})
     crest = max(profile(at) for at in xs)
+    for n in range(count // 2):   # small stuff packed between the blocks
+        x = rng.uniform(-0.95, 0.95) * wide
+        r = rng.uniform(0.05, 0.13)
+        block(solid, rng, (x, profile(x) * rng.uniform(0.1, 0.8), rng.uniform(0.0, 0.25)), (r * 1.4, r * 0.8, r), stuff, 1.6, turned(rng.uniform(0.0, 3.14), rng.normal(0.0, 0.4)), 1, {**look_of(), "tone": rng.uniform(0.62, 0.8)})
     for n in range(count):
         x = rng.uniform(-1.0, 1.0) * wide
         back = rng.random() ** 0.8   # 1 at the back, where the heap is highest
@@ -409,7 +414,7 @@ def _heaped(solid, rng, stuff, look_of, profile, wide, deep, count, size, square
         slope = (profile(x + 0.2) - profile(x - 0.2)) / 0.4 * back
         tilt = np.arctan(slope) * rng.uniform(0.5, 1.0) + rng.normal(0.0, 0.3 * (1.0 - slabby) + 0.08)
         half = (r * rng.uniform(1.0, 1.7), r * rng.uniform(*flat), r * rng.uniform(0.8, 1.1))
-        block(solid, rng, (x, max(up - r * 0.15, r * 0.25), (1.0 - back) * deep + rng.normal(0.0, 0.05)), half, stuff, rng.uniform(*square), turned(rng.uniform(0.0, 3.14), tilt, rng.normal(0.25, 0.2)), 2, look_of())
+        block(solid, rng, (x, max(up - r * 0.45, r * 0.25), (1.0 - back) * deep + rng.normal(0.0, 0.05)), half, stuff, rng.uniform(*square), turned(rng.uniform(0.0, 3.14), tilt, rng.normal(0.25, 0.2)), 2, look_of())
 
 
 def _scree_look(rng, spec):
@@ -484,16 +489,16 @@ def till(p, own, n, s):
     The pebbles are of every rock the ice crossed."""
     colour = mix(_rgb(158, 150, 136), _rgb(134, 126, 116), ramp(cloud(p, 0.5, 1.0), 0.35, 0.65))
     stones = np.array([(176, 174, 170), (120, 120, 126), (200, 170, 150), (214, 210, 200), (150, 132, 110), (96, 96, 100), (184, 160, 124)], np.float64)
-    pebble = dabs(p, 0.045, 2.0)
-    shows = ramp(noise(p, 0.05, 3.0), 0.5, 0.58)
-    colour = mix(colour, stones[(dabs(p, 0.045, 4.0) * 6.999).astype(int)], shows * 0.8)
-    fine = ramp(noise(p, 0.018, 5.0), 0.62, 0.7)
-    colour = mix(colour, stones[(dabs(p, 0.02, 6.0) * 6.999).astype(int)] * 0.95, fine * 0.5 * (1.0 - shows))
+    pebble = dabs(p, 0.03, 2.0)
+    shows = ramp(noise(p, 0.032, 3.0), 0.6, 0.66)
+    colour = mix(colour, stones[(dabs(p, 0.03, 4.0) * 6.999).astype(int)], shows * 0.6)
+    fine = ramp(noise(p, 0.014, 5.0), 0.62, 0.7)
+    colour = mix(colour, stones[(dabs(p, 0.016, 6.0) * 6.999).astype(int)] * 0.95, fine * 0.35 * (1.0 - shows))
     # rills the rain has cut down it
     rill = ramp(noise(p * np.array([1.0, 0.07, 1.0]), 0.09, 7.0), 0.6, 0.74) * ramp(-n[:, 1], -0.85, -0.3)
     colour = colour * (1.0 - 0.14 * rill)[:, None]
     colour = mix(colour, colour * _rgb(0.72, 0.7, 0.68), s["wet"] * ramp(-p[:, 1], -0.5, 0.0))
-    return colour * (s["tone"] * _speckle(p, 8.0, 0.05))[:, None], shows * (0.012 + 0.012 * pebble) - 0.02 * rill + cloud(p, 0.25, 9.0, 2) * 0.03
+    return colour * (s["tone"] * _speckle(p, 8.0, 0.05))[:, None], shows * (0.004 + 0.004 * pebble) - 0.012 * rill + cloud(p, 0.3, 9.0, 2) * 0.016
 
 
 def _stone_of(rng):
@@ -504,31 +509,37 @@ def _stone_of(rng):
     if pick < 4:
         return carried, {"lichen": 0.0, "stain": 0.0, "band": float(rng.choice([0.0, 1.0])), "dark": float(rng.choice([0.0, 0.8])), "tone": rng.uniform(0.9, 1.05)}, rng.uniform(1.1, 1.4)
     if pick == 4:
-        return basalt, {"lichen": 0.0, "tone": rng.uniform(0.75, 0.95)}, rng.uniform(1.15, 1.4)
+        return basalt, {"lichen": 0.0, "tone": rng.uniform(0.9, 1.1)}, rng.uniform(1.08, 1.25)
     if pick == 5:
         return scree, {"lichen": 0.0, "warm": rng.uniform(0.0, 1.0), "bed": 1.0, "tone": rng.uniform(0.85, 1.1)}, rng.uniform(1.3, 1.55)
     return quartz, {"stain": rng.uniform(0.0, 0.6), "tone": rng.uniform(0.85, 0.95)}, rng.uniform(1.15, 1.4)
 
 
-def _hummock(solid, rng, x, wide, high, deep, stones, biggest, z=0.0, look=None):
-    """One hummock of till with stones of all sizes bedded in it and lying on it."""
+def _hummock(solid, rng, x, wide, high, deep, stones, biggest, z=0.0, look=None, peak=0.0, sharp=0.75):
+    """One hummock of till, `wide` its half-width: not an egg but a heap that has slumped and been rained
+    on, so it is built of lumps whose tops follow a rough tent, highest at `peak` (a share of its
+    half-width off the middle), `sharp` 1 for a crest and less for a round top. Stones of all sizes
+    are bedded in it and lie on it."""
     look = look or {}
-    under = high * rng.uniform(0.5, 0.9)
-    centre = np.array([x, -under, z])
-    radii = np.array([wide / np.sqrt(1.0 - (under / (under + high)) ** 2), under + high, deep])
-    solid.stone(centre, radii, till, None, [], look)
-    for n in range(int(rng.integers(2, 5))):   # it is not an egg: slumps and shoulders
-        way = np.array([rng.uniform(-0.9, 0.9), rng.uniform(0.25, 0.8), rng.uniform(0.2, 0.7)])
-        way /= np.linalg.norm(way)
-        r = wide * rng.uniform(0.25, 0.5)
-        solid.stone(centre + radii * way * 0.84, (r, r * rng.uniform(0.4, 0.7), r * 0.8), till, turned(rng.uniform(0.0, 3.14)), [], _toned(look, rng, 0.03))
+    lumps = []
+    count = int(rng.integers(6, 10))
+    for n in range(count):
+        at = (n / (count - 1) * 2.0 - 1.0) * 0.72 + rng.normal(0.0, 0.07)
+        reach = 1.0 - np.sign(at - peak) * peak
+        up = high * max(1.0 - (abs(at - peak) / reach) ** (1.0 / max(sharp, 0.3)) * 0.9, 0.12) ** sharp * rng.uniform(0.86, 1.06)
+        r = wide * rng.uniform(0.3, 0.44) * (0.75 + 0.25 * up / high)
+        centre = np.array([x + at * wide * 0.8, -up * 0.5, z + rng.uniform(-0.3, 0.3) * deep])
+        radii = np.array([r * 1.06, up * 1.5, deep * rng.uniform(0.6, 0.9)])
+        lumps.append((centre, radii))
+        solid.stone(centre, radii, till, turned(rng.uniform(-0.3, 0.3)), [], _toned(look, rng, 0.035))
     for n in range(stones):
-        way = np.array([rng.uniform(-0.98, 0.98), rng.uniform(0.0, 1.0), rng.uniform(0.15, 1.0)])
+        centre, radii = lumps[int(rng.integers(0, count))]
+        way = np.array([rng.uniform(-0.98, 0.98), rng.uniform(0.3, 1.0), rng.uniform(0.25, 1.0)])
         way /= np.linalg.norm(way)
         at = centre + radii * way
-        if at[1] < 0.02:
+        r = 0.035 + (biggest - 0.035) * rng.random() ** 4.5
+        if at[1] < r * 0.3:
             continue
-        r = 0.05 + (biggest - 0.05) * rng.random() ** 3.0
         stuff, mine, square = _stone_of(rng)
         block(solid, rng, at - way * r * rng.uniform(0.1, 0.6) + np.array([0.0, 0.0, 0.02]), (r * rng.uniform(1.0, 1.4), r * rng.uniform(0.6, 0.9), r), stuff, square, turned(rng.uniform(0.0, 3.14), rng.normal(0.0, 0.3)), 1, mine)
 
@@ -545,46 +556,43 @@ def _washed(solid, rng, low, high, count):
 def _knob(solid, rng, spec, side):
     """One steep-sided hummock, with a boulder or two too big for the rain to move."""
     wide, high = rng.uniform(1.3, 2.4), rng.uniform(0.8, 1.5)
-    _hummock(solid, rng, 0.0, wide, high, wide * 0.6, int(wide * high * 22), rng.uniform(0.3, 0.5), look=spec["look"])
-    _washed(solid, rng, -wide * 1.2, wide * 1.2, int(rng.integers(8, 16)))
+    _hummock(solid, rng, 0.0, wide, high, wide * 0.5, int(wide * high * 34), rng.uniform(0.3, 0.5), look=spec["look"], peak=side * rng.uniform(0.0, 0.3), sharp=0.6)
+    _washed(solid, rng, -wide * 1.05, wide * 1.05, int(rng.integers(8, 16)))
 
 
 def _ridge(solid, rng, spec, side):
     """A short length of moraine ridge: two or three hummocks run together, one end higher."""
     wide = rng.uniform(1.0, 1.5)
-    x = -side * wide * 1.3
+    x = -side * wide * 1.2
     for n in range(int(rng.integers(2, 4))):
         mine = wide * rng.uniform(0.8, 1.2)
-        high = rng.uniform(0.7, 1.4) * (1.0 - 0.2 * n)
-        _hummock(solid, rng, x, mine, high, mine * 0.7, int(mine * high * 22), rng.uniform(0.22, 0.42), z=0.15 * n, look=spec["look"])
-        x += side * mine * rng.uniform(1.0, 1.3)
-    _washed(solid, rng, -wide * 2.6, wide * 2.6, int(rng.integers(10, 20)))
+        high = rng.uniform(0.8, 1.4) * (1.0 - 0.22 * n)
+        _hummock(solid, rng, x, mine, high, mine * 0.6, int(mine * high * 34), rng.uniform(0.22, 0.42), z=0.15 * n, look=spec["look"], peak=rng.uniform(-0.3, 0.3))
+        x += side * mine * rng.uniform(0.95, 1.2)
+    _washed(solid, rng, -wide * 2.2, wide * 2.2, int(rng.integers(10, 20)))
 
 
 def _boulder_till(solid, rng, spec, side):
     """Till with the fines washed off its top: a low heap that is mostly boulders."""
-    wide, high = rng.uniform(1.4, 2.4), rng.uniform(0.5, 0.9)
-    _hummock(solid, rng, 0.0, wide, high, wide * 0.6, int(wide * high * 46), rng.uniform(0.4, 0.62), look=spec["look"])
+    wide, high = rng.uniform(1.4, 2.4), rng.uniform(0.5, 0.8)
+    _hummock(solid, rng, 0.0, wide, high, wide * 0.5, int(wide * high * 80), rng.uniform(0.4, 0.6), look=spec["look"], peak=side * rng.uniform(0.0, 0.4), sharp=0.5)
     for n in range(int(rng.integers(1, 3))):
         r = rng.uniform(0.3, 0.5)
         stuff, mine, square = _stone_of(rng)
-        block(solid, rng, (rng.uniform(-0.6, 0.6) * wide, high * 0.7 + r * 0.3, 0.3), (r * 1.25, r * 0.85, r), stuff, square, turned(rng.uniform(0.0, 3.14), rng.normal(0.0, 0.2)), 1, mine)
-    _washed(solid, rng, -wide * 1.3, wide * 1.3, int(rng.integers(12, 22)))
+        block(solid, rng, (rng.uniform(-0.6, 0.6) * wide, high * 0.6 + r * 0.3, 0.3), (r * 1.25, r * 0.85, r), stuff, square, turned(rng.uniform(0.0, 3.14), rng.normal(0.0, 0.2)), 1, mine)
+    _washed(solid, rng, -wide * 1.1, wide * 1.1, int(rng.integers(12, 22)))
 
 
-def _slumped(solid, rng, spec, side):
-    """A hummock one side of which has slumped: a raw steep face of till, the stones it let go below it."""
-    wide, high = rng.uniform(1.6, 2.5), rng.uniform(0.9, 1.5)
-    under = high * 0.7
-    radii = np.array([wide / np.sqrt(1.0 - (under / (under + high)) ** 2), under + high, wide * 0.6])
-    way = np.array([side * 1.0, 0.45, 0.25])
-    solid.stone((0.0, -under, 0.0), radii, till, None, [_plane(radii, way, wide * rng.uniform(0.35, 0.5))], {**spec["look"], "wet": 0.6})
-    _hummock(solid, rng, -side * wide * 0.35, wide * 0.7, high * 0.92, wide * 0.55, int(wide * high * 14), rng.uniform(0.25, 0.4), z=-0.1, look=spec["look"])
+def _sharp_crest(solid, rng, spec, side):
+    """The end of a young moraine ridge: a sharp crest, its sides as steep as loose till will stand, one
+    of them raw where it is still sliding, the stones it has let go lying below."""
+    wide, high = rng.uniform(1.5, 2.3), rng.uniform(1.2, 1.9)
+    _hummock(solid, rng, 0.0, wide, high, wide * 0.5, int(wide * high * 26), rng.uniform(0.25, 0.4), look={**spec["look"], "wet": 0.5}, peak=side * rng.uniform(0.15, 0.45), sharp=1.0)
     for n in range(int(rng.integers(5, 10))):
         r = 0.06 + 0.3 * rng.random() ** 2.0
         stuff, mine, square = _stone_of(rng)
-        block(solid, rng, (side * wide * rng.uniform(0.3, 1.2), r * 0.4, 0.6 + rng.uniform(0.0, 0.5)), (r * 1.3, r * 0.75, r), stuff, square, turned(rng.uniform(0.0, 3.14), rng.normal(0.0, 0.25)), 1, mine)
-    _washed(solid, rng, -wide * 1.2, wide * 1.3, int(rng.integers(8, 16)))
+        block(solid, rng, (side * wide * rng.uniform(0.5, 1.1), r * 0.4, 0.6 + rng.uniform(0.0, 0.5)), (r * 1.3, r * 0.75, r), stuff, square, turned(rng.uniform(0.0, 3.14), rng.normal(0.0, 0.25)), 1, mine)
+    _washed(solid, rng, -wide * 1.05, wide * 1.1, int(rng.integers(8, 16)))
 
 
 # ---- the painter ----
@@ -603,12 +611,12 @@ def things(rng: np.random.Generator, spec: dict) -> Solid:
 FORMS = {"perched": _perched, "rolled": _rolled, "banded": _banded, "frost split": _frost_split, "trio": _trio, "standing": _standing, "table": _table, "strewn": _strewn,
          "back": _back, "moutonnee": _moutonnee, "pavement": _pavement, "swells": _swells,
          "fan": _fan, "apron": _apron, "block field": _block_field, "slabs": _slabs,
-         "knob": _knob, "ridge": _ridge, "boulder till": _boulder_till, "slumped": _slumped}
+         "knob": _knob, "ridge": _ridge, "boulder till": _boulder_till, "sharp crest": _sharp_crest}
 
 KINDS = {
     "glacial_erratic": ("na_thing", "M", 12, {"forms": ["perched", "rolled", "banded", "trio", "frost split", "strewn", "table", "standing"], "look": {"lichen": 0.55}}),
     "shield_outcrop": ("na_thing", "M", 8, {"forms": ["back", "moutonnee", "pavement", "swells"], "look": {"lichen": 0.55}}),
     "talus": ("na_thing", "M", 8, {"forms": ["fan", "apron", "block field", "slabs"], "look": {"lichen": 0.25}}),
-    "moraine_rubble": ("na_thing", "M", 8, {"forms": ["knob", "ridge", "boulder till", "slumped"], "look": {}}),
+    "moraine_rubble": ("na_thing", "M", 8, {"forms": ["knob", "ridge", "boulder till", "sharp crest"], "look": {}}),
 }
 PAINTERS = {"na_thing": {"grow": things, "sway": 0.0, "lies": True}}
