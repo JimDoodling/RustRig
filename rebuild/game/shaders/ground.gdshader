@@ -1,6 +1,7 @@
 // One chunk of ground seen side-on, drawn straight from the physics' own layer data.
 // TEXTURE is the chunk as a small float image: one pixel per soil column across, one row per layer.
-//   R: height of that layer's top above the chunk's base (m)   G: soil number   B: how far it is pressed (m)   A: 1 if the layer exists
+//   R: height of that layer's top above the chunk's base (m)   G: soil number   B: how far it is pressed (m)
+//   A: 0 if there is no such layer, else how firm its soil lies there against its usual self (1 as usual, under 1 on a soft patch, over 1 on a hard one)
 // UV is (column, metres above the chunk's base).
 shader_type canvas_item;
 
@@ -67,17 +68,19 @@ void fragment() {
 	float ragged = depth + (noise(p * 17.0) - 0.5) * 0.03;
 	int soil = 0;
 	float pressed = 0.0;
+	float firm = 1.0;
 	float into = depth;        // metres below the top of the layer this pixel is in
 	int layer = 0;
 	for (int l = 0; l < MAX_LAYERS; l++) {
 		vec4 s = texelFetch(TEXTURE, ivec2(c, l), 0);
-		if (s.a < 0.5) {
+		if (s.a < 0.25) {
 			break;
 		}
 		float layer_top = c_top - s.r;
 		if (l == 0 || ragged >= layer_top) {
 			soil = int(s.g + 0.5);
 			pressed = s.b;
+			firm = s.a;
 			into = depth - layer_top;
 			layer = l;
 		}
@@ -111,6 +114,9 @@ void fragment() {
 		colour = mix(colour, light * 1.1, 0.5 * step(0.975, speck));
 	}
 
+	// a soft patch lies damp and dark, a hard one dry and pale: a driver can read the ground ahead
+	colour *= 1.0 - 0.45 * clamp(1.0 - firm, 0.0, 0.5);
+	colour = mix(colour, light, 0.3 * clamp(firm - 1.0, 0.0, 1.0));
 	// deeper is darker; pressed soil is darker and smoother at its top
 	colour *= mix(1.0, 0.6, smoothstep(0.0, 5.0, depth));
 	float packed = clamp(pressed / 0.06, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.1, into)) * float(layer == 0);

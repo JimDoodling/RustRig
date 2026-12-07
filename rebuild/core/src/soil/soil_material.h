@@ -24,6 +24,19 @@ inline double place_noise(double x, uint32_t seed) {
 	return a + (b - a) * t;
 }
 
+// Patches along the ground, -1..+1 at x, each about `length` metres long: long patches with shorter,
+// fainter ones laid over them, so they do not come round like a wave.
+inline double patch_noise(double x, double length, uint32_t seed) {
+	const double patches = x / length;
+	return 0.7 * place_noise(patches, seed) + 0.3 * place_noise(patches * 3.23 + 0.5, seed ^ 0x5bd1e995u);
+}
+
+// A value that swings by `by` at a place whose noise is `at` (-1..+1): up to (1 + by) times itself, down to
+// that many times less. Never nothing and never negative, however far it swings.
+inline double swing(double by, double at) {
+	return at >= 0.0 ? 1.0 + by * at : 1.0 / (1.0 - by * at);
+}
+
 // A soil as it lies at one place, against its usual self. Everything is 1 (and packing 0) where it does not vary.
 struct Patch {
 	double packing = 0.0; // -1 the loosest and dampest it gets .. +1 the hardest packed
@@ -75,20 +88,10 @@ struct SoilMaterial {
 	double varies_by = 0.0;
 	double varies_over = 50.0;
 
-	// How packed this soil is at x, -1..+1: long patches with shorter, fainter ones laid over them, so
-	// they do not come round like a wave.
-	double packing(double x, uint32_t seed) const {
-		const double patches = x / varies_over;
-		return 0.7 * place_noise(patches, seed) + 0.3 * place_noise(patches * 3.23 + 0.5, seed ^ 0x5bd1e995u);
-	}
-	// A value that swings by `by` at this packing: up to (1 + by) times itself, down to that many times less.
-	static double swing(double by, double packing) {
-		return packing >= 0.0 ? 1.0 + by * packing : 1.0 / (1.0 - by * packing);
-	}
 	Patch patch(double x, uint32_t seed) const {
 		Patch here;
 		if (varies_by <= 0.0) return here;
-		here.packing = packing(x, seed);
+		here.packing = patch_noise(x, varies_over, seed);
 		here.firm = swing(varies_by, here.packing);
 		here.grip = swing(0.5 * varies_by, here.packing);
 		return here;

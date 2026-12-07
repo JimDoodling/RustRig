@@ -11,9 +11,11 @@ signal ground_shape_changed
 const INK := Color(0.93, 0.9, 0.84)
 const DIM := Color(0.93, 0.9, 0.84, 0.55)
 const AMBER := Color(1.0, 0.72, 0.2)
+const WIDTH := 480.0  # pixels: room for the longest row with its value moved, so the panel keeps its width
 
 ## key: the value's name in soils.json.  rock: whether solid rock has it too.  shape: it changes the lie of
-## the ground, not how the soil behaves.
+## the ground, so the ground is laid again when it is let go.  from: what to call the value it starts at
+## ("measured" if not said, "as laid" for a shape).
 const SLIDERS: Array[Dictionary] = [
 	{ "key": "firmness", "label": "Firmness", "hint": "how well it holds a tyre up", "min": 0.2, "max": 5.0, "step": 0.05, "unit": "x", "rock": false },
 	{ "key": "friction_angle_deg", "label": "Grip from weight", "hint": "more load, more grip", "min": 0.0, "max": 45.0, "step": 0.5, "unit": " deg", "rock": false },
@@ -25,6 +27,10 @@ const SLIDERS: Array[Dictionary] = [
 	{ "key": SoilTable.BUMPS, "label": "Bumps", "hint": "how tall the ripples and stones are", "min": 0.0, "max": 5.0, "step": 0.05, "unit": "x", "rock": true, "shape": true },
 	{ "key": SoilTable.BUMP_SPACING, "label": "Bump spacing", "hint": "how far apart they lie", "min": 0.25, "max": 4.0, "step": 0.05, "unit": "x", "rock": true, "shape": true },
 	{ "key": SoilTable.HUMPS, "label": "Humps", "hint": "rolls, dunes, ledges and washouts on a route", "min": 0.0, "max": 3.0, "step": 0.05, "unit": "x", "rock": true, "shape": true },
+	# from place to place along the drive: the first works at once under the tyres, the other two lay the ground again
+	{ "key": SoilTable.STRENGTH_VARIES, "label": "Grip and firmness vary", "hint": "soft patches and hard ones", "min": 0.0, "max": 100.0, "step": 1.0, "unit": " %", "rock": true, "from": "shipped" },
+	{ "key": SoilTable.BUMPS_VARY, "label": "Bumps vary", "hint": "smooth stretches and rough ones", "min": 0.0, "max": 100.0, "step": 1.0, "unit": " %", "rock": true, "shape": true, "from": "shipped" },
+	{ "key": SoilTable.PATCH_LENGTH, "label": "Varies over", "hint": "how long a patch or a stretch is", "min": 5.0, "max": 500.0, "step": 5.0, "unit": " m", "rock": true, "shape": true, "from": "shipped" },
 ]
 
 var _soils: SoilTable
@@ -34,8 +40,6 @@ var _tuning_path := ""
 var _soil_buttons: Array[Button] = []
 var _rows: Array[Dictionary] = []  # { spec, box, slider, value }
 var _status := Label.new()
-var _column := VBoxContainer.new()
-var _buttons := HBoxContainer.new()
 var _follow_box := CheckBox.new()
 var _setting_up := false
 
@@ -43,7 +47,7 @@ var _setting_up := false
 func setup(soils: SoilTable, tuning_path: String) -> void:
 	_soils = soils
 	_tuning_path = tuning_path
-	var column := _column
+	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
 	add_child(column)
 	column.add_child(_text("Surface tuning", 20, INK))
@@ -80,7 +84,7 @@ func setup(soils: SoilTable, tuning_path: String) -> void:
 		slider.max_value = spec["max"]
 		slider.step = spec["step"]
 		slider.focus_mode = Control.FOCUS_NONE  # the arrow keys are for driving
-		slider.custom_minimum_size = Vector2(430.0, 20.0)
+		slider.custom_minimum_size = Vector2(WIDTH, 20.0)
 		slider.value_changed.connect(_moved.bind(_rows.size()))
 		if spec.get("shape", false):
 			slider.drag_ended.connect(_shape_let_go)
@@ -88,13 +92,13 @@ func setup(soils: SoilTable, tuning_path: String) -> void:
 		column.add_child(box)
 		_rows.append({ "spec": spec, "box": box, "slider": slider, "value": value })
 
-	var buttons := _buttons
+	var buttons := HBoxContainer.new()
 	column.add_child(buttons)
 	var reset := Button.new()
 	reset.text = "Back to measured values"
 	reset.focus_mode = Control.FOCUS_NONE
 	reset.pressed.connect(func() -> void:
-		var shaped := SoilTable.SHAPE.any(func(key: String) -> bool: return _soils.value(_soil, key) != 1.0)
+		var shaped := SoilTable.LIE.any(func(key: String) -> bool: return not is_equal_approx(_soils.value(_soil, key), _soils.book_value(_soil, key)))
 		_soils.reset(_soil)
 		_pick(_soil, false)
 		if shaped:
@@ -112,19 +116,10 @@ func setup(soils: SoilTable, tuning_path: String) -> void:
 	_pick(0, false)
 
 
-## Add a slider for something that is not a soil's, under the soil's own. spec is as a row of SLIDERS, with
-## "value" (where it stands) and "book" (where it stands as shipped). moved is called with each new value
-## while it is dragged, let_go once when it is released.
-func add_slider(spec: Dictionary, moved: Callable, let_go: Callable) -> HSlider:
-	var box := slider_row(spec, moved, let_go)
-	_column.add_child(box)
-	_column.move_child(box, _buttons.get_index())
-	return box.get_child(1)
-
-
-## A slider under its name, hint and value, for any panel: spec, moved and let_go as add_slider's, and
-## spec may have "top", words to show in place of the value when the slider is at its top. The slider is
-## the row's second child.
+## A slider under its name, hint and value, for any panel. spec is as a row of SLIDERS, with "value" (where
+## it stands), "book" (where it stands as shipped) and, if wanted, "top": words to show in place of the
+## value when the slider is at its top. moved is called with each new value while it is dragged, let_go
+## once when it is released. The slider is the row's second child.
 static func slider_row(spec: Dictionary, moved: Callable, let_go: Callable, width := 430.0) -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 0)
@@ -202,7 +197,7 @@ func _label(row: Dictionary) -> void:
 		label.text = "%s%s" % [_number(now), spec["unit"]]
 		label.add_theme_color_override("font_color", INK)
 	else:
-		label.text = "%s%s  (%s %s)" % [_number(now), spec["unit"], "as laid" if spec.get("shape", false) else "measured", _number(book)]
+		label.text = "%s%s  (%s %s)" % [_number(now), spec["unit"], spec.get("from", "as laid" if spec.get("shape", false) else "measured"), _number(book)]
 		label.add_theme_color_override("font_color", AMBER)
 
 

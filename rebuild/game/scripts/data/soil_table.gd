@@ -14,6 +14,13 @@ const BUMPS := "bumps"                # how tall the small shapes are
 const BUMP_SPACING := "bump_spacing"  # how long the small shapes are
 const HUMPS := "humps"                # how tall the large shapes are
 const SHAPE: Array[String] = [BUMPS, BUMP_SPACING, HUMPS]
+## How a soil differs from place to place along a drive, in patches PATCH_LENGTH metres long. Set by feel in
+## soils.json, like any other value there.
+const STRENGTH_VARIES := "strength_varies_pct"  # how far its firmness and grip swing, soft patch to hard (in the physics)
+const BUMPS_VARY := "bumps_vary_pct"            # how far the height of its bumps and humps swings, smooth stretch to rough
+const PATCH_LENGTH := "patch_length_m"
+## What the lie of the ground is made from: when one of these changes, the ground must be laid again.
+const LIE: Array[String] = [BUMPS, BUMP_SPACING, HUMPS, BUMPS_VARY, PATCH_LENGTH]
 
 var ids: PackedStringArray = []
 var names: PackedStringArray = []
@@ -70,8 +77,34 @@ func reset(soil: int) -> void:
 
 ## Small shapes of the ground at x where this soil is on top, from the shapes its track or route lays down.
 ## Without its bumps, only the humps are left: the shapes long enough to carry on into the land beside.
-func shaped(soil: int, detail: TerrainDetail, x: float, with_bumps: bool = true) -> float:
-	return detail.height(x, value(soil, BUMPS) if with_bumps else 0.0, value(soil, BUMP_SPACING), value(soil, HUMPS))
+## place_seed says which stretch of country this is (GroundSource.place_seed), so its smooth stretches and
+## rough ones lie where they lay the last time.
+func shaped(soil: int, detail: TerrainDetail, x: float, with_bumps: bool = true, place_seed: int = 0) -> float:
+	var rough := roughness(soil, x, place_seed)
+	return detail.height(x, rough * value(soil, BUMPS) if with_bumps else 0.0, value(soil, BUMP_SPACING), rough * value(soil, HUMPS))
+
+
+## How tall this soil's bumps and humps stand at x against their set height: under 1 on a smooth stretch,
+## over 1 on a rough one, and 1 everywhere if they are set not to vary. The patches are laid as the physics
+## lays a soil's soft and hard ones, but are not the same patches: rough ground is no softer than smooth.
+func roughness(soil: int, x: float, place_seed: int) -> float:
+	var by := value(soil, BUMPS_VARY) / 100.0
+	if by <= 0.0:
+		return 1.0
+	return RigSim.swing(by, RigSim.patch_noise(x, value(soil, PATCH_LENGTH), hash([place_seed, soil, "lie"]) & 0x7fffffff))
+
+
+## The tallest roughness() can make this soil's bumps and humps.
+func roughest(soil: int) -> float:
+	return 1.0 + value(soil, BUMPS_VARY) / 100.0
+
+
+## Every soil the same everywhere and its bumps the same height all along, for measuring one thing at a time.
+func stop_varying() -> void:
+	for soil in ids.size():
+		_tuned[soil][STRENGTH_VARIES] = 0.0
+		_tuned[soil][BUMPS_VARY] = 0.0
+	changed.emit()
 
 
 ## Lay a tuning file's values over the book. A missing file is not an error: there is just no tuning.
@@ -110,6 +143,8 @@ func physics_rows() -> Array[Dictionary]:
 			"rigid": is_rock(soil),
 			"rubber_mu": value(soil, "rubber_grip"),
 			"density": value(soil, "density_kg_m3"),
+			"varies_by": value(soil, STRENGTH_VARIES) / 100.0,
+			"varies_over": value(soil, PATCH_LENGTH),
 		}
 		if not row["rigid"]:
 			var firmness := value(soil, FIRMNESS)

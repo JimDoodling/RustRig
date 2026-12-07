@@ -603,6 +603,8 @@ void RigSim::_bind_methods() {
 	ClassDB::bind_static_method("RigSim", D_METHOD("chunk_columns"), &RigSim::chunk_columns);
 	ClassDB::bind_static_method("RigSim", D_METHOD("column_width"), &RigSim::column_width);
 	ClassDB::bind_static_method("RigSim", D_METHOD("max_layers"), &RigSim::max_layers);
+	ClassDB::bind_static_method("RigSim", D_METHOD("patch_noise", "x", "length", "seed"), &RigSim::patch_noise);
+	ClassDB::bind_static_method("RigSim", D_METHOD("swing", "by", "at"), &RigSim::swing);
 	BIND_ENUM_CONSTANT(SELECT_REVERSE);
 	BIND_ENUM_CONSTANT(SELECT_NEUTRAL);
 	BIND_ENUM_CONSTANT(SELECT_DRIVE);

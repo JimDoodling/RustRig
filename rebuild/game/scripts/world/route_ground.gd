@@ -27,6 +27,7 @@ func _init(survey: RouteSurvey, map: MapData, rules: RouteRules) -> void:
 	_length_km = route.length_km()
 	end_x = _length_km * rules.game_m_per_real_km
 	var seed := hash([snappedf(route.lons[0], 0.0001), snappedf(route.lats[0], 0.0001)])
+	place_seed = seed
 	var by_value := rules.for_map(map)
 	var last := route.waypoints() - 1
 	_onward = LandBeside.onward(route.lons[last], route.lats[last], route.lons[last - 1], route.lats[last - 1])
@@ -55,7 +56,7 @@ func height(x: float) -> float:
 func shape(x: float, with_bumps: bool = true) -> float:
 	var stretch := _stretches[_stretch_at(x)]
 	var edge := minf(x - stretch["from"], stretch["to"] - x)
-	var y: float = _rules.soils.shaped(stretch["rule"]["top_soil"], stretch["detail"], x, with_bumps) * smoothstep(0.0, _rules.blend_m, edge)
+	var y: float = _rules.soils.shaped(stretch["rule"]["top_soil"], stretch["detail"], x, with_bumps, place_seed) * smoothstep(0.0, _rules.blend_m, edge)
 	if stretch["rule"]["ford"]:
 		y -= _rules.ford_depth_m * smoothstep(0.0, _rules.ford_bank_m, edge)
 	return y

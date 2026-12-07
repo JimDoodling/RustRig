@@ -7,6 +7,9 @@ extends RefCounted
 var start_x := 0.0
 var end_x := INF  # where the drive finishes, if it does
 var water: Array[Dictionary] = []  # { from, to, level }
+## Which stretch of country this is. Each soil's soft and hard patches, and its smooth and rough stretches,
+## are laid from it: the same number lays the same ground every time.
+var place_seed := 0
 
 
 ## Height of the untouched ground at x.

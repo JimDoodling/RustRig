@@ -68,6 +68,10 @@ public:
 	static int chunk_columns() { return rr::kChunkColumns; }
 	static double column_width() { return rr::kColumnWidth; }
 	static int max_layers() { return rr::kMaxLayers; }
+	// The patches the physics lays along the ground and the rule its values swing by, for whoever shapes the
+	// ground the same way (see soil_material.h).
+	static double patch_noise(double x, double length, int seed) { return rr::patch_noise(x, length > 0.0 ? length : 1.0, uint32_t(seed)); }
+	static double swing(double by, double at) { return rr::swing(by, at); }
 
 protected:
 	static void _bind_methods();

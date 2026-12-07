@@ -14,6 +14,7 @@ const FOOT_VIEW := 7.0        # metres of world top to bottom when the person st
 const REDRAW_AFTER := 0.06    # seconds from a mark to the rig being drawn again (blows come in bursts)
 const MEND_REACH := 1.2       # metres along the ground from a broken thing within which the person can work on it
 const SAY_FOR := 4.0          # seconds a line said to the person on foot stays up
+const PATCH_WORTH_SAYING := 0.1   # the dash names a patch this much softer or harder than the soil's usual self
 
 var sim := RigSim.new()
 var soils: SoilTable
@@ -21,6 +22,7 @@ var rig: RigModel  # what was held on the rig that came out of the garage
 var blows: Blows       # what the ground does to the frame
 var damage := DamageTuning.new()   # how easily the rig is hurt, as the player has set it
 var damage_panel := DamagePanel.new()   # shown and hidden with the tuning panel
+var day_panel := SliderPanel.new()      # the land behind and the time of day: under the damage panel, shown with it
 var _spec_stale := false
 var _redraw_in := -1.0
 var _said := ""        # a line for the person on foot (the dash is put away then)
@@ -35,7 +37,7 @@ var _progress_in := 0.0
 var _arrived := false
 var _on_a_map := false  # true once show_on_map has given the mini map a route
 var _panels: PanelPlaces
-var land_starts: HSlider  # the tuning panel's slider for where the land behind begins; null with no land to show
+var land_starts: HSlider  # the day panel's slider for where the land behind begins; null with no land to show
 var _seat := Vector2.ZERO   # where the driver sits, in the rig's frame
 var _drive_view := 0.0      # the view the player had before stepping out, to go back to
 var front: FrontGround      # the ground a person on foot stands on
@@ -125,27 +127,32 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	driver.notice.connect(dash.flash)
 	dash.set_faults(RigHarm.words(rig))
 	tuning.setup(soils, tuning_path)
+	day_panel.setup("Land and day")
 	if land != null:
 		var land_path := tuning_path.get_base_dir().path_join(LAND_TUNING)
 		backdrop.load_tuning(land_path)
-		land_starts = tuning.add_slider({ "label": "Land behind starts", "hint": "this far under the road's edge", "min": 0.0,
+		land_starts = day_panel.add_slider({ "label": "Land behind starts", "hint": "this far under the road's edge", "min": 0.0,
 				"max": Backdrop.STARTS_BELOW_MOST, "step": 0.25, "unit": " m lower", "value": backdrop.starts_below,
 				"book": backdrop.starts_below_shipped }, backdrop.start_below, backdrop.save_tuning.bind(land_path))
-		tuning.add_slider({ "label": "Ground detail", "hint": "the fine things painted on the land; 0 is none, and the quickest to draw", "min": 0.0, "max": 1.0, "step": 0.1, "unit": "",
+		day_panel.add_slider({ "label": "Ground detail", "hint": "fine things painted on the land; 0 draws quickest", "min": 0.0, "max": 1.0, "step": 0.1, "unit": "",
 				"value": 1.0, "book": 1.0 }, func(to: float) -> void: RenderingServer.global_shader_parameter_set("floor_detail", to), func() -> void: pass)
-	tuning.add_slider({ "label": "Time of day", "hint": "0 is midnight, 12 midday", "min": 0.0, "max": 23.75, "step": 0.25, "unit": " h",
+	day_panel.add_slider({ "label": "Time of day", "hint": "0 is midnight, 12 midday", "min": 0.0, "max": 23.75, "step": 0.25, "unit": " h",
 			"value": snappedf(clock.hour, 0.25), "book": DayClock.START_HOUR }, func(to: float) -> void: clock.hour = to, func() -> void: pass)
-	tuning.add_slider({ "label": "A day lasts", "hint": "0 stops the clock", "min": 0.0, "max": 120.0, "step": 5.0, "unit": " min",
+	day_panel.add_slider({ "label": "A day lasts", "hint": "0 stops the clock", "min": 0.0, "max": 120.0, "step": 5.0, "unit": " min",
 			"value": clock.day_minutes, "book": DayClock.DAY_MINUTES }, func(to: float) -> void: clock.day_minutes = to, func() -> void: pass)
 	var damage_path := tuning_path.get_base_dir().path_join(DamageTuning.FILE)
 	damage.load_file(damage_path)
 	blows.retune(damage)
 	damage_panel.setup(damage, damage_path)
 	damage_panel.changed.connect(func() -> void: blows.retune(damage))
-	$Hud.add_child(damage_panel)
-	damage_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 20)
-	damage_panel.visible = false
-	tuning.visible = false
+	var side := VBoxContainer.new()   # the panels down the right of the screen, one under the other
+	side.add_theme_constant_override("separation", 12)
+	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	side.add_child(damage_panel)
+	side.add_child(day_panel)
+	$Hud.add_child(side)
+	side.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 20)
+	show_tuning(false)
 	tuning.ground_shape_changed.connect(relay_ground)
 	soils.changed.connect(_soils_changed)
 	top_map.setup(ground, soils)
@@ -353,7 +360,7 @@ func _process(delta: float) -> void:
 	roost.add_throws(sim.take_throws())
 	var under := PackedStringArray()
 	for station: Dictionary in readings["stations"]:
-		under.append(soils.names[station["soil"]])
+		under.append(soils.names[station["soil"]] + _patch_words(station))
 	dash.show_readings(readings, driver, under, delta)
 	if not under.is_empty() and readings["stations"][0]["load"] > 50.0:
 		tuning.rig_is_on(readings["stations"][0]["soil"])
@@ -370,6 +377,16 @@ func _process(delta: float) -> void:
 	if not _arrived and bodies[0] >= ground.end_x:
 		_arrived = true
 		dash.flash("You have arrived.  Drive on if you like, or M for the map")
+
+
+# A word for the dash on the patch of soil a wheel is on, where it is far enough from the soil's usual self
+# to feel: soft or hard for a soil, slick or grippy for rock and ice (which only grip).
+func _patch_words(station: Dictionary) -> String:
+	if soils.is_rock(station["soil"]):
+		var grip: float = station["patch_grip"] - 1.0
+		return "" if absf(grip) < 0.5 * PATCH_WORTH_SAYING else (", slick patch" if grip < 0.0 else ", grippy patch")
+	var firm: float = station["patch_firm"] - 1.0
+	return "" if absf(firm) < PATCH_WORTH_SAYING else (", soft patch" if firm < 0.0 else ", hard patch")
 
 
 # Light the land, the sky and everything on the drive for the time of day at a place on the map
@@ -414,8 +431,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_H:
 			help.visible = not help.visible
 		KEY_T:
-			tuning.visible = not tuning.visible
-			damage_panel.visible = tuning.visible
+			show_tuning(not tuning.visible)
 		KEY_N:
 			if _on_a_map:
 				mini_map_panel.turn(not mini_map_panel.visible)
@@ -432,6 +448,13 @@ func _exit_tree() -> void:
 
 func _soils_changed() -> void:
 	sim.set_soils(soils.physics_rows())
+
+
+## Show or put away the panels a drive is tuned from: the surfaces', the damage settings and the day's.
+func show_tuning(on: bool) -> void:
+	tuning.visible = on
+	damage_panel.visible = on
+	day_panel.visible = on
 
 
 ## Lay the ground again from its source, whose shape has been retuned, and set the rig down where it was.
