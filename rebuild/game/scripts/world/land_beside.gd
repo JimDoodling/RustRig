@@ -34,8 +34,8 @@ func _init(ground: RouteGround, map: MapData, rules: RouteRules) -> void:
 	_length_km = route.length_km()
 	grain = (map.north - map.south) * KM_PER_DEGREE / map.height * _m_per_km
 	var last := route.waypoints() - 1
-	_start = _onward(route.lons[0], route.lats[0], route.lons[1], route.lats[1])
-	_end = _onward(route.lons[last], route.lats[last], route.lons[last - 1], route.lats[last - 1])
+	_start = onward(route.lons[0], route.lats[0], route.lons[1], route.lats[1])
+	_end = onward(route.lons[last], route.lats[last], route.lons[last - 1], route.lats[last - 1])
 
 
 ## Where x along the route and `out` to its left falls on the map, and the way the route is heading there:
@@ -107,8 +107,9 @@ func _on_line(km: float) -> PackedFloat64Array:
 	return _route.place_at(km)
 
 
-# A waypoint at an end of the route and how longitude and latitude change per km going away from `inner`.
-static func _onward(lon: float, lat: float, inner_lon: float, inner_lat: float) -> PackedFloat64Array:
+## A waypoint at an end of the route and how longitude and latitude change per km going away from `inner`:
+## [lon, lat, degrees of lon per km, degrees of lat per km]. The line that carries a route straight on.
+static func onward(lon: float, lat: float, inner_lon: float, inner_lat: float) -> PackedFloat64Array:
 	var narrowing := cos(deg_to_rad(lat))
 	var east := (lon - inner_lon) * narrowing
 	var north := lat - inner_lat

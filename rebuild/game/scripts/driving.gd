@@ -237,7 +237,7 @@ func _process(delta: float) -> void:
 		progress.text = ground.progress(bodies[0])
 	if not _arrived and bodies[0] >= ground.end_x:
 		_arrived = true
-		dash.flash("You have arrived.  M: the map")
+		dash.flash("You have arrived.  Drive on if you like, or M for the map")
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

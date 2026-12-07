@@ -27,6 +27,7 @@ func _init() -> void:
 	_the_land_beside_a_route()
 	_a_trip_saves_and_comes_back()
 	_a_place_is_found_again()
+	_the_drive_carries_on_past_the_end()
 	_the_buggy_drives_a_route()
 	print("route_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
@@ -279,6 +280,47 @@ func _the_buggy_drives_a_route() -> void:
 		stream.update(bodies[0], 4)
 	_check(trouble == "" and sim.rig_bodies()[0] > far, "the buggy drives the first %.1f km out of Alice Springs (over %s)%s" % [
 			far / 1000.0, ", ".join(seen.keys()), "" if trouble == "" else ": " + trouble])
+
+
+# Past the end of a route the ground carries straight on over the real land, as far as the sea or the map's edge.
+func _the_drive_carries_on_past_the_end() -> void:
+	var began := Time.get_ticks_msec()
+	var ground := _ground([[144.0, -34.5], [145.5, -34.5]])  # east across the Hay plain; the line runs on to the Tasman Sea
+	var took := Time.get_ticks_msec() - began
+	var m_per_km := _rules.game_m_per_real_km
+	var past := ground.far_x() - ground.end_x
+	_check(past > 400.0 * m_per_km and past < 800.0 * m_per_km and took < 3000, "a route east from Hay carries on %d km past its end, to the coast (worked out in %d ms)" % [roundi(past / m_per_km), took])
+	var lowest := INF
+	var highest := -INF
+	var off_map := 0.0
+	var off_line := 0.0
+	for k in range(1, 200):
+		var x := ground.end_x + past * k / 200.0
+		var smooth := ground.height(x) - ground.shape(x)
+		lowest = minf(lowest, smooth)
+		highest = maxf(highest, smooth)
+		var place := ground.place_of(x)
+		off_map = maxf(off_map, absf(smooth - _map.height_at(place["lon"], place["lat"]) * _rules.height_scale))
+		off_line = maxf(off_line, absf(place["lat"] + 34.5))
+		var beside := ground.beside().place(x, 0.0)
+		off_line = maxf(off_line, MapData.distance_km(place["lon"], place["lat"], beside[0], beside[1]))
+	_check(highest - lowest > 100.0 * _rules.height_scale and off_map < 0.001, "the ground past the end is the map's real land, not a flat (it climbs %d m over the ranges)" % roundi((highest - lowest) / _rules.height_scale))
+	_check(off_line < 0.001, "it runs straight on the way the last leg was going, and the land drawn beside it is the land there")
+	var step := 0.0
+	for k in range(-40, 40):
+		step = maxf(step, absf(ground.height(ground.end_x + (k + 1) * 0.25) - ground.height(ground.end_x + k * 0.25)))
+	_check(step < 0.5, "there is no step in the ground where the route ends (most %.2f m in 25 cm)" % step)
+	var spot := ground.place_of(ground.end_x + 0.37 * past)
+	_check(absf(ground.x_of(spot) - (ground.end_x + 0.37 * past)) < 0.5 and ground.progress(ground.end_x + 0.37 * past).contains("past the end"), "a place past the end is found again, and the drive says how far past it is")
+	var beyond := ground.far_x() + 5000.0
+	_check(ground.progress(beyond).contains("The sea") and absf(ground.height(beyond) - ground.shape(beyond) - (ground.height(beyond + 800.0) - ground.shape(beyond + 800.0))) < 0.001
+			and _surface(ground.place_of(ground.far_x() - 100.0)["lon"], ground.place_of(ground.far_x() - 100.0)["lat"]) != "sea"
+			and _surface(ground.place_of(ground.far_x())["lon"] + 0.01, ground.place_of(ground.far_x())["lat"]) == "sea",
+			"at the sea the land stops: the last of it lies level from there on")
+	began = Time.get_ticks_msec()
+	var long := _ground([[117.0, -26.0], [117.5, -26.0]])  # east from the Murchison: right across the continent
+	took = Time.get_ticks_msec() - began
+	_check(long.far_x() - long.end_x > 2500.0 * m_per_km and took < 5000, "a line right across Australia is worked out too (%d km in %d ms)" % [roundi((long.far_x() - long.end_x) / m_per_km), took])
 
 
 func _route(points: Array) -> Route:
