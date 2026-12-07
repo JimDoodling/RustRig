@@ -194,6 +194,7 @@ func _load_pack(pack: String) -> void:
 	map = MapData.load_pack(pack)
 	rules = RouteRules.load_file(ROUTE_RULES, soils, map.beside("ground.json"))
 	rules.load_tuning(_scale_path())
+	soils.use_looks(rules.looks)   # the soils are drawn this pack's way, and no longer the last pack's
 	trip = Trip.load_saved(_trip_path())
 
 

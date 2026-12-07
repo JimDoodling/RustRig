@@ -8,14 +8,16 @@ It fails loudly (prints every fault, exits 1) unless:
       other than the halves of a split
   every stand named anywhere (a kind of ground, open, dense, a high step) exists, and every stand is used
   every kind in every stand, in limits and in scarce is an allowed kind, and every allowed kind is used in
-      at least one stand
+      at least one stand (but a pack that uses another pack's pictures need not use them all)
   every floor is a known kind of floor
   counts and shares are positive numbers (a layer may be empty: [0, {}])
   high steps rise (a step is never lower than the one before it)
   a split names a latitude with north and south, or a longitude with west and east, and both halves are listed
 
 The allowed kinds are the pack's own: the names in ALLOWED below if the pack has a list there (North America's
-pictures are still being painted, so its list is fixed here), otherwise the plants in the pack's sprites.json.
+pictures are still being painted, so its list is fixed here), otherwise the plants in the pack's sprites.json,
+or, if that only says it `uses` another pack's pictures, the plants in that pack's sprites.json (the folder
+beside it).
 Plain Python 3, standard library only.
 """
 import json
@@ -83,13 +85,20 @@ def check(folder: str) -> tuple[list[str], list[str], str]:
         return [f"map.json's country.ecoregions cannot be read: {problem}"], notes, ""
 
     painted = None
+    borrowed = False   # the pictures are another pack's
     sprites = os.path.join(folder, "sprites.json")
     if os.path.exists(sprites):
         try:
             with open(sprites, encoding="utf-8") as file:
-                painted = list(json.load(file)["plants"])
+                listed = json.load(file)
+            if "uses" in listed:
+                borrowed = True
+                sprites = os.path.join(os.path.dirname(os.path.normpath(folder)), listed["uses"], "sprites.json")
+                with open(sprites, encoding="utf-8") as file:
+                    listed = json.load(file)
+            painted = list(listed["plants"])
         except (OSError, ValueError, KeyError) as problem:
-            faults.append(f"sprites.json cannot be read: {problem}")
+            faults.append(f"{sprites} cannot be read: {problem}")
     if pack in ALLOWED:
         allowed = list(ALLOWED[pack])
         source = "the fixed list in check_country.py"
@@ -97,7 +106,7 @@ def check(folder: str) -> tuple[list[str], list[str], str]:
             faults.append("the fixed list of kinds names a kind twice")
     elif painted is not None:
         allowed = painted
-        source = "sprites.json"
+        source = sprites if borrowed else "sprites.json"
     else:
         return faults + [f"no list of kinds for the pack {pack}: it has no sprites.json and no list in ALLOWED"], notes, ""
     allowed_set = set(allowed)
@@ -127,7 +136,10 @@ def check(folder: str) -> tuple[list[str], list[str], str]:
         if layer not in LAYERS:
             faults.append(f"layers has \"{layer}\", which is not a layer")
     for name, value in data.get("telling", {}).items():
-        if name != "about" and (not is_number(value) or value <= 0):
+        if name == "coast_not_on":   # the surfaces that keep their own ground by the sea
+            if not isinstance(value, list) or not all(isinstance(surface, str) for surface in value):
+                faults.append(f"telling.coast_not_on is {value!r}, not a list of the map's surfaces")
+        elif name != "about" and (not is_number(value) or value <= 0):
             faults.append(f"telling.{name} is {value!r}, not a positive number")
     for name, value in data.get("patchiness", {}).items():
         if name != "about" and (not is_number(value) or value <= 0):
@@ -200,7 +212,7 @@ def check(folder: str) -> tuple[list[str], list[str], str]:
         if not is_number(share) or share <= 0:
             faults.append(f"scarce.{kind} is {share!r}, not a positive number")
     for kind in allowed:
-        if kind not in used_kinds:
+        if kind not in used_kinds and not borrowed:
             faults.append(f"the kind {kind} is allowed but no stand has it")
 
     # ecoregions

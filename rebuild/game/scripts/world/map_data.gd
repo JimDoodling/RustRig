@@ -40,10 +40,16 @@ var _has_country := false
 var _country: FloraMap
 
 
-## The packs the game has, in the order the map screen offers them: their folder names.
+## The packs the game has, in the order the map screen offers them: their folder names. A pack that is
+## listed but whose maps are not built yet (no map.json in its folder) is left out.
 static func packs() -> PackedStringArray:
 	var listing: Variant = JsonFile.read(PACKS)
-	return PackedStringArray() if listing == null else PackedStringArray(listing["packs"])
+	var built := PackedStringArray()
+	if listing != null:
+		for pack: String in listing["packs"]:
+			if FileAccess.file_exists(path_of(pack)):
+				built.append(pack)
+	return built
 
 
 ## Where a pack's map is described.

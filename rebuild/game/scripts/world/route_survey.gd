@@ -3,18 +3,25 @@ extends RefCounted
 ## What a route crosses, read off the map: the real height along it and each stretch of surface. Legs are
 ## surveyed once each, so adding a waypoint only reads the new leg.
 
-const HEIGHT_STEP_KM := 0.25    # the height is read at least this often (a map pixel is about 0.5 km)
+const HEIGHT_STEP_KM := 0.25    # the height is read at least this often (a continent's map pixel is about 0.5 km)
 const SURFACE_STEP_KM := 0.05   # the surface is looked at this often,
 const EDGE_KM := 0.002          # and where it changes, the change is found to this
+const KM_PER_DEGREE := 111.195
 
 var route: Route
 var _map: MapData
+var _height_step_km := HEIGHT_STEP_KM     # on a map finer than those steps (Hawaii's pixels are 40 m), both are
+var _surface_step_km := SURFACE_STEP_KM   # read once in every pixel, so no gulch or beach is stepped over
 var _legs: Array[Dictionary] = []  # { key, metres, stretches: [[from km in the leg, to, surface value], ...] }
 
 
 func _init(route_to_survey: Route, map: MapData) -> void:
 	route = route_to_survey
 	_map = map
+	if map.height > 0:
+		var pixel_km := (map.north - map.south) / map.height * KM_PER_DEGREE
+		_height_step_km = minf(HEIGHT_STEP_KM, pixel_km)
+		_surface_step_km = minf(SURFACE_STEP_KM, pixel_km)
 	refresh()
 
 
@@ -107,7 +114,7 @@ func _key(leg: int) -> String:
 func _survey(leg: int) -> Dictionary:
 	var length := route.leg_length_km(leg)
 	var metres := PackedFloat32Array()
-	var count := maxi(1, ceili(length / HEIGHT_STEP_KM))
+	var count := maxi(1, ceili(length / _height_step_km))
 	metres.resize(count + 1)
 	for i in count + 1:
 		var place := route.place_on_leg(leg, length * i / count)
@@ -116,7 +123,7 @@ func _survey(leg: int) -> Dictionary:
 	var rows := []
 	var from := 0.0
 	var surface := _surface(leg, 0.0)
-	var steps := maxi(1, ceili(length / SURFACE_STEP_KM))
+	var steps := maxi(1, ceili(length / _surface_step_km))
 	for i in range(1, steps + 1):
 		var km := length * i / steps
 		var here := _surface(leg, km)

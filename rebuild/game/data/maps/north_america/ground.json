@@ -2,6 +2,10 @@
 	"format": 1,
 	"about": "North America's own ground, laid over data/route_ground.json surface by surface (a surface not named here is as it is there). The continent's ordinary dirt is brown loam, not Australia's red; it lies under the water, the mud, the sand and the dunes too. One rule for the whole continent: the red dirt of the canyon country is brown here too.",
 	"scales_about": "This continent has real mountains, so its heights are stretched less than Australia's 0.55: at 150 m to the km, 0.15 would drive every slope as steep as it really is, and 0.2 leaves them a third steeper. A straight line over the Rockies is still a hard climb. Both can be changed on the map screen, and are kept apart from Australia's (route_scale_north_america.json).",
+	"looks_about": "How this pack draws soils that look different here (see SoilTable.use_looks): each names only what differs from the soil's look in data/soils.json. Sand is the tan of quartz dunes and beaches, not the orange of Australia's deserts (a colour chosen by eye, not measured).",
+	"looks": {
+		"dry_sand": { "light": "dcc59a", "dark": "b99d6c" }
+	},
 	"height_scale": 0.2,
 	"surfaces": [
 		{

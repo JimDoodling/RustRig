@@ -1,4 +1,4 @@
 {
-	"about": "The continent packs the game has, in the order the map screen offers them. Each is a folder here holding its map.json (the maps, built by rebuild/mapmaker), names.json, country.json (what grows where) and sprites.json (its plant pictures, painted by rebuild/artmaker into art/flora/<pack>).",
-	"packs": ["australia", "north_america"]
+	"about": "The map packs the game has (two continents and one island chain), in the order the map screen offers them. Each is a folder here holding its map.json (the maps, built by rebuild/mapmaker), names.json, country.json (what grows where), sprites.json (its plant pictures, painted by rebuild/artmaker into art/flora/<pack>, or the name of the pack whose pictures it uses) and, if its ground differs from the first pack's, ground.json (its own soils, their looks and its scales: see route_ground.json). A pack listed here whose folder has no map.json yet is not offered.",
+	"packs": ["australia", "north_america", "hawaii"]
 }

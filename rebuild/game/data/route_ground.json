@@ -6,6 +6,7 @@
 	"blend_m": 6,
 	"ford_depth_m": 0.5,
 	"ford_bank_m": 8,
+	"packs_about": "What else a pack's ground.json may hold besides its surfaces: its own game_m_per_real_km and height_scale, its own shortest_stretch_m, and `looks`, how it draws a soil that looks different there, as { soil id: what differs from the soil's look in soils.json } (Hawaii's sand is pale coral and its rock dark basalt; North America's sand is tan). The soil is the same to drive on.",
 	"shortest_stretch_m": 30,
 	"soil_order": ["snow", "mud", "dry_sand", "creek_bed", "red_dirt", "loam", "ice", "rock"],
 	"surfaces": [

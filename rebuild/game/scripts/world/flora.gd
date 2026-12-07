@@ -64,6 +64,7 @@ var _list := ""                               # the file all this was read from
 var _tell := {}
 var _ice_snow := 0.5                          # the share of the ground under lasting snow at which it is ice country
 var _coast_reach := 12.0                      # km inland the map's nearness to the sea runs out
+var _coast_not_on := PackedStringArray()      # surfaces that keep their own ground by the sea (a beach is sand, not coast)
 var _wander := Vector2.ZERO                   # degrees a border can wander by, east and north
 var _paddock := Vector2.ZERO                  # degrees across a paddock
 
@@ -194,7 +195,7 @@ func _ground_at(lon: float, lat: float, shares: PackedFloat32Array, grounds: Pac
 		return SWAMP
 	if grounds[CREEK] != grounds[PLAIN] and shares[FloraMap.CREEK] >= _tell["creek"]:
 		return CREEK
-	if grounds[COAST] != grounds[PLAIN] and sea_km <= _tell["coast_km"]:
+	if grounds[COAST] != grounds[PLAIN] and sea_km <= _tell["coast_km"] and surface not in _coast_not_on:
 		return COAST
 	if grounds[FARM] != grounds[PLAIN] and shares[FloraMap.CROP] > 0.02:
 		# one paddock is all crop or none: the share of crop says how many paddocks are
@@ -229,6 +230,7 @@ func _read(map: MapData, country_path: String, pictures_path: String) -> bool:
 		return false
 	_tell = data["telling"]
 	_ice_snow = _tell.get("ice", 0.5)
+	_coast_not_on = PackedStringArray(_tell.get("coast_not_on", []))
 	var info: Dictionary = JsonFile.read(map.info_path())
 	_coast_reach = info["country"]["coast_km"]
 	var patchiness: Dictionary = data["patchiness"]

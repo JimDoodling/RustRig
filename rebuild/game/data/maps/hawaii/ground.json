@@ -1,0 +1,23 @@
+{
+	"format": 1,
+	"about": "Hawaii's own ground, laid over data/route_ground.json surface by surface (a surface not named here is as it is there). The islands are basalt: the dirt is the red-brown soil that weathers out of it (the red_dirt soil, drawn darker and browner than Australia's), the rock is dark lava, and the sand of the beaches is pale coral and shell over rock. The map's sand here is beach, not desert: it lies thin and nearly flat, a low berm and ripples, not dunes.",
+	"scales_about": "The islands are small (the Big Island is 130 km across, Oahu 70, Kauai 50), so the distance is squeezed far less than a continent's 150 m to the km: at 400 m a drive across the Big Island is some 50 km of ground and round Kauai's road 40. Heights are stretched by 0.4, which with 400 m to the km leaves every slope exactly as steep as it really is (0.4 = 400 / 1000): the saddle road climbs as it does, and a pali is a wall. Both can be changed on the map screen (50 to 1000 m, heights 0.2 to 2), and are kept apart from the other packs' (route_scale_hawaii.json). shortest_stretch_m: a sliver of a surface shorter than this many driven metres is taken into its neighbour; the continents' 30 would be 75 real metres here, two pixels of this map, and a beach crossed square would vanish, so a stretch may be as short as 12 (30 real metres, less than one 40 m pixel).",
+	"game_m_per_real_km": 400,
+	"height_scale": 0.4,
+	"shortest_stretch_m": 12,
+	"looks_about": "How this pack draws soils that look different here (see SoilTable.use_looks): each names only what differs from the soil's look in data/soils.json. The colours are chosen by eye from general knowledge, not measured: coral sand cream-white, the oxisol of the old islands a dark rust brown, basalt near black with a brown-grey weathered face, mud and stream beds dark with it.",
+	"looks": {
+		"dry_sand": { "light": "ebdfc2", "dark": "cbb994" },
+		"red_dirt": { "light": "8e4a30", "dark": "5a2c1e" },
+		"rock": { "light": "57504c", "dark": "2c2928" },
+		"mud": { "light": "4e3428", "dark": "2e1e18" },
+		"creek_bed": { "light": "6e675f", "dark": "433e3a" }
+	},
+	"surfaces": [
+		{
+			"id": "sand", "name": "Beach sand",
+			"layers": [{ "soil": "dry_sand", "thickness": 1.5 }, { "soil": "rock" }],
+			"detail": [{ "kind": "roll", "height": 0.3, "length": 30 }, { "kind": "roll", "height": 0.08, "length": 6 }, { "kind": "roll", "height": 0.03, "length": 1.5 }]
+		}
+	]
+}

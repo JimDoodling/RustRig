@@ -4,6 +4,7 @@ extends RefCounted
 ## them without touching the measurements, and can make the small shapes of ground with this soil on top
 ## rougher or smoother. This class hands the physics the result in SI units and the ground shader each
 ## soil's look. A soil's place in the list is the number the physics and the shader know it by.
+## A soil is the same to drive on everywhere, but a map pack may draw it its own way (use_looks).
 
 signal changed
 
@@ -25,7 +26,8 @@ const LIE_SEED := 0x2545f491   # stirred into a place's seed, so its rough stret
 
 var ids: PackedStringArray = []
 var names: PackedStringArray = []
-var looks: Array[Dictionary] = []
+var looks: Array[Dictionary] = []     # how each soil is drawn now: { light, dark, pattern, grain_m }
+var _own_looks: Array[Dictionary] = []   # as soils.json draws them, whatever pack is in play
 var _book: Array[Dictionary] = []    # as measured
 var _tuned: Array[Dictionary] = []   # what differs from the book, per soil
 
@@ -39,9 +41,29 @@ static func load_file(path: String) -> SoilTable:
 		table.ids.append(soil["id"])
 		table.names.append(soil["name"])
 		table.looks.append(soil["look"])
+		table._own_looks.append(soil["look"])
 		table._book.append(soil)
 		table._tuned.append({})
 	return table
+
+
+## Draw the soils as a map pack has them: `pack_looks` is { soil id: what differs in its look }, the
+## "looks" of the pack's ground.json (Hawaii's beach sand is pale coral, not Australia's orange). A soil it
+## does not name is drawn as soils.json has it, so this also undoes the looks of the pack before; with
+## nothing, every soil is its own again. Whatever draws soil reads `looks` when a drive or the map screen
+## is set up, so call this before that.
+func use_looks(pack_looks: Dictionary = {}) -> void:
+	for soil in ids.size():
+		looks[soil] = _own_looks[soil]
+	for id: String in pack_looks:
+		var soil := ids.find(id)
+		if soil < 0:
+			if id != "about":
+				push_error("A pack gives a look to the soil '%s', which there is not" % id)
+			continue
+		var look := _own_looks[soil].duplicate()
+		look.merge(pack_looks[id], true)
+		looks[soil] = look
 
 
 func index_of(id: String) -> int:
