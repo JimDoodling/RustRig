@@ -5,12 +5,12 @@ the painter's settings). PAINTERS names any painter of this module's own that th
 name -> {"grow": function(rng, spec) giving something with paint(wide, high), "sway": how far its top leans in
 a breeze as a share of its height, "lies": True for a thing that lies on the ground and takes its slope}.
 
-Two painters are this module's own. "broadleaf" grows a tree as wood.py does (the same skeleton, limbs, bark and
+Two painters are this module's own. "broadleaf_tree" grows a tree as wood.py does (the same skeleton, limbs, bark and
 leaves) and then adds what these trees have that a gum does not: a different tree for each picture of a kind
 (its settings hold one whole tree under "each" for every picture, so the pictures differ in age and shape, not
 only by chance); a lean, a one-sided crown or limbs that sag to the ground; twigs of another colour than the
 trunk (a birch is white only where it is thick); the black scars of aspen and birch; plank buttresses;
-stilt roots that fork; hanging moss, lianas and air roots; tufts of flowers. "palm" paints a palm on a trunk
+stilt roots that fork; hanging moss, lianas and air roots; tufts of flowers. "broadleaf_palm" paints a palm on a trunk
 that may curve, with feather fronds whose leaflets hang, or fans, a crownshaft, old leaf bases and nuts.
 Sizes are real, in metres."""
 import numpy as np
