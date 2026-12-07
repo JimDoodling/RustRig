@@ -197,11 +197,18 @@ func show_from(strip: Vector4, nearer: Vector4, eye: Vector4, lie: Vector4, sun_
 	shader_material.set_shader_parameter("sun_along", sun_along)
 
 
-## Leave room above the smooth skyline for shapes that can stand `tallest` high where they are whole.
-func make_room(tallest: float) -> void:
+## Leave room above the smooth skyline for shapes that can stand `tallest` high where they are whole. Gives the room left.
+func make_room(tallest: float) -> float:
 	_room = tallest * shapes
 	if not _heights.is_empty():
 		_build()
+	return _room
+
+
+## The next strip nearer the eye can lie this far under its smooth skyline: this strip is drawn down to there.
+func leave_below(metres: float) -> void:
+	var shader_material: ShaderMaterial = material
+	shader_material.set_shader_parameter("below", metres)
 
 
 ## The lowest the true skyline can be among the readings held.

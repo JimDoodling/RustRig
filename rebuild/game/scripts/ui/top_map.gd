@@ -26,7 +26,9 @@ const RIG := Color(1.0, 0.86, 0.3)
 const TICKS: Array[float] = [10.0, 20.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0]
 
 var _ground: GroundSource
-var _colours: Array[Color] = []  # by soil
+var _colours: Array[Color] = []  # by soil, at the top of the ground,
+var _deep: Array[Color] = []     # and at the strip's floor
+var _corners := PackedInt32Array()   # which points make each column's two triangles
 var _font: Font = ThemeDB.fallback_font
 var _span := STARTS_M   # metres of ground in the strip
 var _step := 1.0        # metres between readings
@@ -49,8 +51,10 @@ func _ready() -> void:
 func setup(ground: GroundSource, soils: SoilTable) -> void:
 	_ground = ground
 	_colours.clear()
+	_deep.clear()
 	for look: Dictionary in soils.looks:
 		_colours.append(Color(String(look["light"])))
+		_deep.append(_colours[-1].darkened(0.45))
 	_start_again()
 
 
@@ -101,10 +105,28 @@ func _draw() -> void:
 	top.resize(_heights.size())
 	for k in _heights.size():
 		top[k] = Vector2(_across((_first + k) * _step, from_x), _up(_heights[k], floor_y))
-	for k in _heights.size() - 1:
-		var colour := _colours[_soils[k]]
-		draw_primitive(PackedVector2Array([top[k], top[k + 1], Vector2(top[k + 1].x, floor_y), Vector2(top[k].x, floor_y)]),
-				PackedColorArray([colour, colour, colour.darkened(0.45), colour.darkened(0.45)]), PackedVector2Array())
+	# the ground as one lot of triangles, a column to each reading: sent in one go, hundreds of small drawings would cost a millisecond a frame
+	var count := _heights.size()
+	var points := PackedVector2Array()
+	var colours := PackedColorArray()
+	points.resize((count - 1) * 4)
+	colours.resize((count - 1) * 4)
+	for k in count - 1:
+		var soil := _soils[k]
+		points[k * 4] = top[k]
+		points[k * 4 + 1] = top[k + 1]
+		points[k * 4 + 2] = Vector2(top[k + 1].x, floor_y)
+		points[k * 4 + 3] = Vector2(top[k].x, floor_y)
+		colours[k * 4] = _colours[soil]
+		colours[k * 4 + 1] = _colours[soil]
+		colours[k * 4 + 2] = _deep[soil]
+		colours[k * 4 + 3] = _deep[soil]
+	if _corners.size() != (count - 1) * 6:
+		_corners.resize((count - 1) * 6)
+		for k in count - 1:
+			for corner in 6:
+				_corners[k * 6 + corner] = k * 4 + [0, 1, 2, 0, 2, 3][corner]
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _corners, points, colours)
 	for pool: Dictionary in _ground.water:
 		_draw_water(pool, top, from_x, floor_y)
 	draw_polyline(top, OUTLINE, 1.5, true)

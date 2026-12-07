@@ -146,8 +146,10 @@ func relay() -> void:
 		return
 	_shapes_count = 0
 	var tallest := _land.tallest_shape()
-	for slice in _slices:
-		slice.make_room(tallest)
+	var nearer_room := 0.0
+	for slice in _slices:   # nearest first
+		slice.leave_below(nearer_room)
+		nearer_room = slice.make_room(tallest)
 	if _looked.z > 0.0:
 		look_from(_looked.x, _looked.y, _looked.z)
 

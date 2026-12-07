@@ -29,7 +29,8 @@ const int GRAINS = 7;
 const float GRAIN_TALL = 8.0;        // pixels a grain must stand tall on the screen to be drawn in full,
 const float GRAIN_WIDE = 2.0;        // and be wide; at half of either it is gone
 
-const int PINNED = 2;                 // times the eye looks again to find where its line meets the ground between two strips
+const int PINNED = 2;                 // times the eye looks again to find where its line meets the ground between two strips,
+const float SETTLED = 0.0004;         // unless the place moved less than this share of the way to it (about half a pixel)
 const float STONE = 0.09;            // metres across a stone; one in a few is STONE_BIG times that
 const float STONE_BIG = 2.6;
 const float STONE_BIG_SHARE = 0.4;   // how thick the big ones lie, to the small
@@ -63,6 +64,7 @@ uniform sampler2D stones : filter_nearest, repeat_disable;   // rows of stones, 
 uniform float sun_along = 0.0;   // how much brighter ground gets per unit of fall along the route, while the fall is gentle
 uniform float shade = 0.45;      // how bright ground is with no sun on it, where level ground in the sun is 1
 uniform float haze_per_m = 0.0001;
+uniform float below = 0.0;       // metres the nearer strip's true skyline can lie under its smooth one (its shapes)
 global uniform float floor_detail; // 0 to 1: how much of the floor is drawn (the tuning panel's "Ground detail")
 global uniform vec3 daylight;     // what the time of day makes of the land's own colour,
 global uniform vec3 haze_light;   // and of the haze it is lost in far off
@@ -403,7 +405,23 @@ vec3 floored(int kind, float much, vec3 tint, vec2 ground, float aside, float al
 void vertex() {
 	skyline = UV.x;
 	if (UV.y > 0.5) {
-		VERTEX.y = eye.w;
+		// The strip's lower edge. Nothing of it shows below the skyline of the next strip nearer, so it is
+		// drawn down to that and no further, a little lower for what the nearer skyline does between two of
+		// this strip's readings: on a hillside a strip drawn down to the lowest land in view would be worked
+		// out over most of the screen and then covered.
+		float lower = eye.w;
+		if (nearer.w >= 0.0) {
+			float least = 1e9, most = -1e9;   // the nearer skyline's lowest and highest about here
+			for (int n = -2; n <= 2; n++) {
+				float aside = (VERTEX.x + 0.5 * float(n) * strip.y - strip.z) / strip.x;
+				float height = reading((nearer.z + aside * nearer.x) / nearer.y, int(nearer.w)).r;
+				least = min(least, height);
+				most = max(most, height);
+			}
+			least -= 0.5 * (most - least) + below + 0.002 * nearer.x;
+			lower = min(lower, (eye.x - least) * strip.x / nearer.x - eye.x);
+		}
+		VERTEX.y = lower;
 	}
 	at = VERTEX;
 }
@@ -444,7 +462,11 @@ void fragment() {
 			there_shaped = lie.w > 0.0 ? shape(along_m, nearer.x - eye.y) * lie.w : vec2(0.0);
 			there_height = there.r + there_shaped.x;
 			over = (there_height - far_top) - down * gap;
+			float before = share;
 			share = over < -1e-6 ? clamp(((eye.x - far_top) - down * strip.x) / over, 0.0, 1.0) : 1.0;
+			if (abs(share - before) * gap < SETTLED * strip.x) {
+				break;   // looking again would find the same place
+			}
 		}
 	}
 	float away = strip.x - share * gap;   // metres from the eye
@@ -463,8 +485,9 @@ void fragment() {
 	float size = FINEST_GRAIN;
 	float grain = 0.0;
 	for (int n = 0; n < GRAINS; n++) {
-		float shows = 1.0 - smoothstep(1.0, 2.0, covers / size);
-		grain += shows * (lumps(ground / size + float(n) * 17.3, GRAIN_REPEAT / size) - 0.5);
+		if (covers < 2.0 * size) {
+			grain += (1.0 - smoothstep(1.0, 2.0, covers / size)) * (lumps(ground / size + float(n) * 17.3, GRAIN_REPEAT / size) - 0.5);
+		}
 		size *= 4.0;
 	}
 	float clear = exp(-max(away - eye.y, 0.0) * haze_per_m);   // the haze takes the grain as it takes the land
