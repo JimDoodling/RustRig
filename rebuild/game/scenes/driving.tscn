@@ -210,6 +210,7 @@ Space: handbrake
 1, 2: hold first or second gear.  3: drive
 L: low range (when stopped)
 F: four wheel drive on and off
+K: lamps on and off (if the rig has any)
 Backspace: put the rig back on its wheels
 E: get out and walk (when stopped), get back in
 On foot: A, D walk.  Shift: jog.  W or Space: jump.  W, S: ladders

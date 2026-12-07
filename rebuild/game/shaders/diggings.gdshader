@@ -15,6 +15,8 @@ uniform float cell = 0.2;             // metres
 uniform float column_width = 0.05;    // metres, of the driven ground's columns
 uniform vec2 pattern_origin;          // where the texture's bottom-left corner sits in the pattern (m), kept small
 
+#include "res://shaders/lamp_skin.gdshaderinc"
+
 float hash(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1030));
 	p += dot(p, p.yx + 33.33);
@@ -70,5 +72,6 @@ void fragment() {
 	dirt *= mix(1.18, 0.9, smoothstep(0.3, 0.9, above));
 
 	float alpha = loose + wall * (1.0 - loose);
+	lamp_depth = depth;
 	COLOR = vec4((dirt * loose + vec3(0.035, 0.025, 0.02) * wall * (1.0 - loose)) / max(alpha, 1e-4), alpha);
 }

@@ -50,6 +50,7 @@ func _initialize() -> void:
 	var soils := SoilTable.load_file("res://data/soils.json")
 	soils.load_tuning("res://data/soil_tuning.json")
 	var rig := RigModel.load_file("res://data/rigs/long_travel_buggy.json", PartsCatalog.load_file("res://data/parts.json"))
+	rig.add_part("light_bar", Vector2(0.9, 1.61), false)   # on the roof, to work by at night
 	var track := Track.load_file("res://data/tracks/proving_ground.json", soils)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PANELS))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(DUG))
@@ -133,6 +134,26 @@ func _physics_process(_delta: float) -> bool:
 	match _ticks:
 		1:
 			_begin.call()
+		60:
+			_check(driving.driver.has_lamps and not driving.driver.lamps_on and not driving.lamps.on, "the buggy has a light bar on its roof, switched off")
+			driving.clock.hour = 23.0   # night, and it stays night
+			driving.clock.day_minutes = 0.0
+			_press("lights", 1)
+		110:
+			var night: Color = driving._day_tint.color
+			var from_eye := driving.position_x() - driving.camera.centre_x()
+			var road := driving.sim.rig_bodies()[1] - 0.5
+			var ahead := driving.lamps.lit_at(Vector3(from_eye + 8.0, road, 2.0))
+			var behind := driving.lamps.lit_at(Vector3(from_eye - 8.0, road, 2.0))
+			_check(driving.driver.lamps_on and driving.lamps.on and driving.lamps.is_visible_in_tree() and driving.dash._notice == "Lamps on" and driving.dash._shown["lamps_on"],
+					"K switches the lamps on, and the dash says so and lights its lamp")
+			_check(night.get_luminance() < 0.3 and ahead > 0.9 and behind == 0.0 and night.lerp(driving.lamps.warm, ahead).get_luminance() > 3.0 * night.lerp(driving.lamps.warm, behind).get_luminance(),
+					"at night the land 8 m ahead of the rig is lit (%.2f of full lamplight) and the land behind it is as dark as the night left it" % ahead)
+			var lights := 0
+			for light in driving.lamps._lights:
+				lights += int(light.is_visible_in_tree() and light.blend_mode == Light2D.BLEND_MODE_MIX and light.color.get_luminance() > 3.0 * night.get_luminance())
+			_check(lights == 2 and driving.lamps.get_index() == driving.rig_view.get_index() + 1 and driving.lamps.get_index() < driving.ground_view.get_index(),
+					"and the driven ground has the beam's two lights on it, mixing its colours toward full lamplight")
 		120:
 			_check(not driving.on_foot.out and not driving.on_foot.visible and driving.rig_view._driver.visible, "the drive begins with the driver in the seat")
 			_press("go", 240)
@@ -155,6 +176,8 @@ func _physics_process(_delta: float) -> bool:
 		840:
 			_check(driving.sim.rig_readings()["engine_speed"] < 1.0, "the engine has stopped (%.0f rpm)" % (driving.sim.rig_readings()["engine_speed"] * 60.0 / TAU))
 			_check(driving.prompt.text == "E: get in", "beside the rig the screen says how to get back in")
+			_check(driving.driver.lamps_on and driving.lamps.on and driving.lamps.lit_at(Vector3(driving.position_x() - driving.camera.centre_x() + 8.0, driving.sim.rig_bodies()[1] - 0.5, 2.0)) > 0.9,
+					"the lamps are left on, and still light the ground ahead of the parked rig")
 			_check(absf(driving.camera.view_height - Driving.FOOT_VIEW) < 0.05, "and the view has moved in close (%.1f m top to bottom)" % driving.camera.view_height)
 			_walked_from = person.x
 			_press("foot_right", 480)
@@ -214,8 +237,11 @@ func _physics_process(_delta: float) -> bool:
 			_check(absf(driving.camera.view_height - 10.0) < 0.3, "the view is back where it was for driving (%.1f m)" % driving.camera.view_height)
 			_walked_from = driving.position_x()
 			_press("go", 300)
+			_press("lights", 1)
 		2240:
 			_check(driving.position_x() > _walked_from + 5.0, "and the buggy drives on (%.0f m)" % (driving.position_x() - _walked_from))
+			_check(not driving.driver.lamps_on and not driving.lamps.on and driving.lamps.lit_at(Vector3(driving.position_x() - driving.camera.centre_x() + 8.0, driving.sim.rig_bodies()[1] - 0.5, 2.0)) == 0.0,
+					"with the lamps switched off again and the ground ahead dark")
 			print("foot_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 			quit(1 if _failed > 0 else 0)
 	return false

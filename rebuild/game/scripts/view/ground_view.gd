@@ -58,7 +58,7 @@ func _show_chunk(chunk: int) -> void:
 	material.set_shader_parameter("soil_style", _style)
 	material.set_shader_parameter("column_width", RigSim.column_width())
 	node.material = material
-	node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR   # for a lamp's light on it, which is a smooth picture; the shader reads the chunk's own texels one by one whatever this says
 	add_child(node)
 	_chunks[chunk] = { "node": node, "texture": null, "base": 0.0, "low": INF, "high": -INF }
 	_refresh(chunk)

@@ -21,12 +21,14 @@ const KEYS := {
 	"drive": [KEY_3],
 	"range": [KEY_L],
 	"four_wheel": [KEY_F],
+	"lights": [KEY_K],
 	"reset": [KEY_BACKSPACE],
 }
 const PAD_BUTTONS := {
 	"handbrake": JOY_BUTTON_A,
 	"range": JOY_BUTTON_X,
 	"four_wheel": JOY_BUTTON_Y,
+	"lights": JOY_BUTTON_DPAD_RIGHT,
 	"reset": JOY_BUTTON_BACK,
 	"hold_first": JOY_BUTTON_DPAD_DOWN,
 	"hold_second": JOY_BUTTON_DPAD_LEFT,
@@ -42,6 +44,8 @@ var reversing := false
 var low_range := false
 var four_wheel_drive := true
 var has_transfer_case := true  # false: one shaft straight from the gearbox, so no low range and no second axle to engage
+var lamps_on := false          # the light switch. It stays as it was left when the driver gets out
+var has_lamps := false         # false: no lamp is bolted to the rig, so the switch does nothing
 var _still_for := 0.0
 
 
@@ -107,6 +111,12 @@ func drive(sim: RigSim, speed: float, delta: float) -> void:
 		else:
 			four_wheel_drive = not four_wheel_drive
 			notice.emit("Four wheel drive" if four_wheel_drive else "Rear wheel drive")
+	if Input.is_action_just_pressed("lights"):
+		if not has_lamps:
+			notice.emit("No lamps on this rig: bolt some on in the garage")
+		else:
+			lamps_on = not lamps_on
+			notice.emit("Lamps on" if lamps_on else "Lamps off")
 	if Input.is_action_just_pressed("reset"):
 		reset_requested.emit()
 

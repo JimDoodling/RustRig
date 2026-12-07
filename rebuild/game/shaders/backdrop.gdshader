@@ -47,6 +47,7 @@ uniform float shade = 0.45;      // how bright ground is with no sun on it, wher
 uniform float haze_per_m = 0.0001;
 global uniform vec3 daylight;     // what the time of day makes of the land's own colour,
 global uniform vec3 haze_light;   // and of the haze it is lost in far off
+#include "res://shaders/lamps.gdshaderinc"   // and the rig's lamps: lamplit()
 
 varying vec2 at;         // where this pixel is in the strip's own metres (y down)
 varying float skyline;   // height of the strip's smooth skyline above it
@@ -210,5 +211,6 @@ void fragment() {
 			colour *= mix(vec3(1.0), strewn(ground, aside, thick, stone.gba, along, squash), clear);
 		}
 	}
-	COLOR = vec4(colour * mix(haze_light, daylight, clear), 1.0);
+	// (the rig's lamps light the ground where the eye's line meets it)
+	COLOR = vec4(colour * mix(haze_light, lamplit(daylight, vec3(aside * away, eye.x - down * away, away - eye.y)), clear), 1.0);
 }

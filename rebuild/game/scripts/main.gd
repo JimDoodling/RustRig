@@ -119,6 +119,7 @@ func _drive(ground: GroundSource, x: float) -> void:
 	driving = DRIVING.instantiate()
 	add_child(driving)
 	driving.begin(soils, _beside_game(TUNING_FILE), ground, x, rig, panels, dug, trip.clock)
+	driving.driver.lamps_on = trip.lamps_on   # the light switch is as it was left
 	driving.map_requested.connect(back_to_map)
 	driving.rig_marked.connect(func() -> void: _rig_marked = true)
 
@@ -165,6 +166,7 @@ func _keep_place() -> void:
 		rig.save_file(garage.save_path)
 	if driving != null:
 		driving.keep_diggings()
+		trip.lamps_on = driving.driver.lamps_on
 	if driving != null and _route != null:
 		trip.at_km = _route.km_at(driving.position_x())
 		trip.save(save_path)

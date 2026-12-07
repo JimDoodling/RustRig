@@ -247,11 +247,13 @@ func _a_trip_saves_and_comes_back() -> void:
 	trip.at_km = 412.75
 	trip.clock.hour = 21.5
 	trip.clock.day_minutes = 15.0
+	trip.lamps_on = true
 	trip.save(path)
 	var back := Trip.load_saved(path)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	_check(back.route.lons == trip.route.lons and back.route.lats == trip.route.lats and back.at_km == trip.at_km, "a saved trip comes back exactly")
 	_check(back.clock.hour == 21.5 and back.clock.day_minutes == 15.0, "with the time of day it was, and how long its days last")
+	_check(back.lamps_on and not Trip.new().lamps_on, "and the lamps as they were left: on (a new trip sets off with them off)")
 
 
 # The clock, the sun and the moon over Alice Springs, and the light they give.

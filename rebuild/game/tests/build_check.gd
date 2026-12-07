@@ -241,6 +241,7 @@ func _the_shelf(buggy: RigModel) -> void:
 	_paint_and_rust(buggy)
 	_panels(buggy)
 	_bolt_ons_and_gearing(buggy)
+	_lamps(buggy)
 	var fitted := 0
 	for coilover in _catalog.ids("coilovers"):
 		var rig := _with(buggy, "coilover", coilover)
@@ -502,6 +503,97 @@ func _bolt_ons_and_gearing(buggy: RigModel) -> void:
 			and absf(RigWeights.new(again, RigDriveline.new(again)).mass - before.mass - 7.0) < 0.001 and RigDriveline.new(fallen).transfer["id"] == "tcase_272",
 			"a crawler transfer case chosen for the rig is fitted in place of the gearbox's own (4.0 low range, 7 kg more), is saved with it, and one not on the shelf falls back to the standard case")
 	_fits_and_drives(again, "with the crawler transfer case")
+
+
+# The lamps: what the parts list says of them, where they sit on a rig, and the light they throw.
+func _lamps(buggy: RigModel) -> void:
+	var kinds := 0
+	var sane := true
+	for id in _catalog.placeable():
+		var def := _catalog.part(id)
+		if not def.has("lamp"):
+			continue
+		kinds += 1
+		var lamp: Dictionary = def["lamp"]
+		var picture: Texture2D = load(PartArt.ART + String(def["sprite"]["file"]))
+		sane = sane and lamp["candela"] >= 1000.0 and lamp["candela"] <= 1e6 and lamp["spread_deg"] >= 2.0 and lamp["spread_deg"] <= 120.0 \
+				and lamp["lens_m"] > 0.02 and lamp["lens_m"] < 0.5 and Rect2(Vector2.ZERO, picture.get_size()).has_point(JsonFile.vec(lamp["lens"])) \
+				and is_equal_approx(JsonFile.vec(lamp["points"]).length(), 1.0)
+	_check(kinds == 2 and sane and _catalog.part("spotlight")["lamp"]["spread_deg"] < _catalog.part("light_bar")["lamp"]["spread_deg"],
+			"the light bar and the spotlight each have a lamp: its candela, its spread, a lens on its picture and a way to point; the spotlight's beam is the tighter")
+	_check(RigLamps.of(buggy).is_empty() and RigLamps.beams(RigLamps.of(buggy)).is_empty(), "the buggy as shipped carries no lamp")
+
+	var lit := buggy.copy()
+	lit.add_part("light_bar", Vector2(0.9, 1.61), false)    # on the roof tube
+	lit.add_part("spotlight", Vector2(2.05, 0.77), false)   # on the nose
+	lit.add_part("spotlight", Vector2(2.05, 1.02), false)   # a second one on top of it
+	lit.add_part("spotlight", Vector2(-2.2, 1.05), true)    # and one on the tail, turned round
+	lit.add_part("spotlight", Vector2(4.0, 3.0), false)     # this one is bolted to nothing
+	var lamps := RigLamps.of(RigCheck.new(lit).held_copy())
+	_check(lamps.size() == 4 and lamps[0]["candela"] == 40000.0 and lamps[0]["at"].x > 0.95 and lamps[0]["at"].y > 1.61 and lamps[0]["aim"] == Vector2.RIGHT
+			and lamps[3]["at"].x < -2.25 and lamps[3]["aim"] == Vector2.LEFT,
+			"lamps bolted to the rig have their glass at the front of them and shine ahead; one turned round has it behind and shines back; one held by nothing is left in the garage")
+	var beams := RigLamps.beams(lamps)
+	_check(beams.size() == 3 and beams[0]["candela"] == 200000.0 and absf(beams[0]["at"].y - (lamps[1]["at"].y + lamps[2]["at"].y) * 0.5) < 1e-6
+			and beams[1]["candela"] == 100000.0 and beams[1]["aim"] == Vector2.LEFT and beams[2]["spread_deg"] == 60.0,
+			"they shine as three beams, strongest first: the two spotlights on the nose are one beam of 200,000 candela from between them")
+
+	var spot := RigLamps.tightness(10.0)
+	var at_edge := RigLamps.lux(100000.0, spot, 10.0, 10.0 * tan(deg_to_rad(5.0)))
+	_check(absf(RigLamps.lux(100000.0, spot, 10.0, 0.0) - 1000.0) < 0.01 and absf(RigLamps.lux(100000.0, spot, 100.0, 0.0) - 10.0) < 1e-4
+			and absf(at_edge * (100.0 + pow(10.0 * tan(deg_to_rad(5.0)), 2.0)) / 100000.0 - 0.5) < 1e-6
+			and RigLamps.lux(100000.0, spot, 10.0, 3.0) < 1.0 and RigLamps.lux(100000.0, spot, -1.0, 0.0) == 0.0 and RigLamps.lux(100000.0, spot, 0.0, 1.0) == 0.0,
+			"a 100,000 candela spotlight puts 1,000 lux on a thing 10 m ahead and 10 lux at 100 m, is half as bright at the edge of its 10 degrees, and gives next to nothing well to the side and nothing behind")
+	var flood := RigLamps.tightness(60.0)
+	_check(RigLamps.lux(40000.0, flood, 10.0, 3.0) > 200.0 and RigLamps.lux(40000.0, flood, 10.0, 3.0) > 100.0 * RigLamps.lux(100000.0, spot, 10.0, 3.0),
+			"the light bar's flood lights what the spotlight's pencil beam passes by (%.0f lux 3 m off the middle, 10 m ahead)" % RigLamps.lux(40000.0, flood, 10.0, 3.0))
+	var grows := true
+	for step in 200:
+		grows = grows and RigLamps.lit(step * 5.0 + 5.0) > RigLamps.lit(step * 5.0) - 1e-12 and RigLamps.lit(step * 5.0 + 5.0) <= 1.0
+	_check(RigLamps.lit(0.0) == 0.0 and absf(RigLamps.lit(RigLamps.HALF_LUX) - 0.5) < 1e-9 and grows and RigLamps.lit(1e6) == 1.0 and RigLamps.lit(1.0) > 0.03,
+			"no lux leave a thing as the night has it, %d lux light it half way, more light it more, and the brightest beam no further than its own colours" % roundi(RigLamps.HALF_LUX))
+	var far := 0.0   # how far ahead the spotlight still lifts the ground a twentieth of the way
+	while RigLamps.lit(RigLamps.lux(100000.0, spot, far + 10.0, 0.0)) >= 0.05:
+		far += 10.0
+	_check(far >= 200.0 and far <= 400.0 and RigLamps.lit(RigLamps.lux(40000.0, flood, 5.0, 1.5)) > 0.95,
+			"so the spotlight's beam shows out to %.0f m, and ground 5 m ahead of the light bar is plainly lit" % far)
+	var noon := Color.WHITE
+	var clock := DayClock.new()
+	clock.hour = 0.0
+	var night := clock.daylight(DayClock.NO_PLACE)
+	_check(RigLamps.full(noon) == noon and RigLamps.full(night).get_luminance() > 3.0 * night.get_luminance() and RigLamps.full(night).r <= 1.0,
+			"by day lamps change the look of nothing; by night full lamplight shows a thing in its own colours, a little warm")
+
+	# the light itself, as the drive sends it to the land's shaders: the rig stands at 1000 m along, 50 m up, the eye 5 m behind it
+	var two := buggy.copy()
+	two.add_part("light_bar", Vector2(0.9, 1.61), false)
+	two.add_part("spotlight", Vector2(2.05, 0.77), false)
+	var light := LampLight.new()
+	light.setup(RigCheck.new(two).held_copy(), ViewSpace.new())
+	light.show_from(PackedFloat64Array([1000.0, 50.0, 0.0]), true, night, 995.0)
+	var ahead := light.lit_at(Vector3(5.0 + 15.0, 50.0, 3.0))
+	var behind := light.lit_at(Vector3(5.0 - 15.0, 50.0, 3.0))
+	var tint_ahead := night.lerp(light.warm, ahead)
+	_check(light.any() and light.on and ahead > 0.9 and behind == 0.0 and tint_ahead.get_luminance() > 3.0 * night.get_luminance() and tint_ahead.r <= 1.0 and tint_ahead.r > tint_ahead.b,
+			"at night with the lamps on, land 15 m ahead of the rig and 3 m off the route is lit nearly as by day (%.2f of full lamplight) and land behind it not at all" % ahead)
+	var up_the_beam := Vector3(5.0 + 2.0 + 30.0 * cos(0.5), 50.0 + 0.8 + 30.0 * sin(0.5), 0.0)   # 30 m off, half a radian up from the nose
+	var on_the_road := Vector3(5.0 + 30.0, 50.5, 0.0)
+	var level := [light.lit_at(up_the_beam), light.lit_at(on_the_road)]
+	light.show_from(PackedFloat64Array([1000.0, 50.0, 0.5]), true, night, 995.0)
+	var nose_up := [light.lit_at(up_the_beam), light.lit_at(on_the_road)]
+	_check(nose_up[0] > 0.9 and level[0] < 0.7 and nose_up[1] < 0.7 and level[1] > 0.9,
+			"a rig nosing up a bank throws its beams up with it: a thing 30 m up that way is lit %.2f (%.2f with the rig level), the road 30 m ahead %.2f (%.2f)" % [nose_up[0], level[0], nose_up[1], level[1]])
+	var picture: Image = light._lights[0].texture.get_image()   # the light on the drive's own canvas: the spotlight's, near
+	var glass := roundi(LampLight.BEHIND * LampLight.TEXELS)
+	_check(light._lights.size() == 4 and picture.get_pixel(glass + roundi(5.0 / LampLight.FINE), LampLight.TEXELS / 2).a > 0.95 and picture.get_pixel(glass - 8, LampLight.TEXELS / 2).a == 0.0
+			and picture.get_pixel(glass + roundi(5.0 / LampLight.FINE), 2).a < 0.05,
+			"and the light on the drive itself is a picture of the beam: bright ahead of the glass, dark behind it and far to the side")
+	light.show_from(PackedFloat64Array([1000.0, 50.0, 0.0]), false, night, 995.0)
+	_check(not light.on and not light.visible and light.to_land == [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO] and light.lit_at(Vector3(20.0, 50.0, 3.0)) == 0.0, "switched off, they light nothing")
+	light.setup(buggy, ViewSpace.new())
+	light.show_from(PackedFloat64Array([1000.0, 50.0, 0.0]), true, night, 995.0)
+	_check(not light.any() and not light.on and light.lit_at(Vector3(20.0, 50.0, 3.0)) == 0.0, "and a rig with no lamps has no light, switch or no switch")
+	light.free()
 
 
 func _upgraded(rig: RigModel, upgrades: Array) -> RigModel:

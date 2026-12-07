@@ -57,6 +57,13 @@ func _process(_delta: float) -> bool:
 		Input.action_press("go", 0.6)
 	if _frames >= 340 and _frames <= 370:
 		_the_two_maps(_main.driving)
+	if _frames == 374:
+		Input.action_press("lights")
+	if _frames == 384:
+		Input.action_release("lights")
+		var unlit: Driving = _main.driving
+		_check(not unlit.driver.has_lamps and not unlit.driver.lamps_on and not unlit.lamps.on and not unlit.dash._shown["lamps"] and unlit.dash._notice.begins_with("No lamps on this rig"),
+				"the buggy carries no lamps: the light switch does nothing, the dash has no lamp for them and says why (%s)" % unlit.dash._notice)
 	if _frames == 400:
 		Input.action_release("go")
 		var x: float = _main.driving.position_x()
