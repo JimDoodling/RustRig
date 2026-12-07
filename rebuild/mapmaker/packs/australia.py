@@ -16,6 +16,11 @@ ECOREGIONS_LEFT_OUT = (  # ecoregions whose boxes reach the map's edge but which
 RIVER_FILES = ("ne_10m_rivers_lake_centerlines", "ne_10m_rivers_australia")  # of Natural Earth
 LAKE_FILES = ("ne_10m_lakes", "ne_10m_lakes_australia")
 SAND = "silica"  # the module that says where the sand is: measured here, by ASTER
+DUNE_REGIONS = (  # ecoregions (Ecoregions 2017) whose sand is dune fields: from general knowledge, not a measurement.
+    # The Simpson (with the Strzelecki) and the Great Sandy are long parallel dunes, the Great Victoria dunes and
+    # sandhills. Left out: the Gibson (mostly gravel plains), the Tirari-Sturt stony desert (gibber, though the
+    # Tirari itself has dunes), the mallee's old dunes under scrub, and the sand plains of the west
+    "Simpson desert", "Great Sandy-Tanami desert", "Great Victoria desert")
 
 COVER_COLOURS = {  # what each kind of cover looks like from above
     "tree": (58, 92, 52), "shrub": (150, 112, 74), "grass": (176, 128, 80), "crop": (186, 170, 96),
