@@ -30,8 +30,6 @@ func _init(terms: Array, seed: int, from: float = -INF, to: float = INF) -> void
 		if row["kind"] == GULLIES and row["width"] > 0.4 * row["every"]:
 			push_error("A gully must be narrower than 0.4 of the distance between gullies")
 		if row["kind"] == DUNES:
-			row["rise"] = tan(deg_to_rad(row["windward_deg"]))
-			row["fall"] = tan(deg_to_rad(row["slip_deg"]))
 			if _dune_run(row, row["height"]) > row["spacing"]:
 				push_error("The tallest dune is %.0f m long: longer than the %.0f m from one dune to the next" % [_dune_run(row, row["height"]), row["spacing"]])
 		_terms.append(row)
@@ -66,7 +64,7 @@ func height(x: float, bumps: float = 1.0, bump_spacing: float = 1.0, humps: floa
 					if across < 1.0:
 						y -= humps * term["depth"] * (0.5 + 0.5 * cos(across * PI))
 			DUNES:
-				y += humps * _dune(term, x, seed)
+				y += _dune(term, x, seed, humps)
 	return y
 
 
@@ -82,7 +80,7 @@ static func tallest(terms: Array, bumps: float, humps: float) -> float:
 			"gullies":
 				most += float(term["depth"]) * humps
 			"dunes":
-				most += float(term["height"]) * humps
+				most += minf(float(term["height"]) * humps, _dune_fitting(term))
 	return most
 
 
@@ -92,26 +90,37 @@ static func tallest(terms: Array, bumps: float, humps: float) -> float:
 # in its cell that the whole of it fits, so crests come at uneven distances. The windward side is an S:
 # level at the foot and at the crest, as steep as windward_deg half way up. The slip face is a straight
 # slope at slip_deg, rounded into the crest over `crest` metres of height and into the flat over `foot`.
-# No part of a dune is steeper than its slip face.
-func _dune(term: Dictionary, x: float, seed: int) -> float:
+# No part of a dune is steeper than its slip face. `humps` makes a dune taller or lower and longer or
+# shorter with it, so its two sides keep their angles; no dune grows longer than its cell.
+func _dune(term: Dictionary, x: float, seed: int, humps: float) -> float:
 	var spacing: float = term["spacing"]
 	var cell := floori(x / spacing)
 	if _hash(cell * 3 + seed) >= term["chance"]:
 		return 0.0
-	var high := lerpf(term["least"], term["height"], _hash(cell * 3 + 1 + seed))
+	var high := minf(lerpf(term["least"], term["height"], _hash(cell * 3 + 1 + seed)) * humps, _dune_fitting(term))
+	if high <= 0.0:
+		return 0.0
 	var run := _dune_run(term, high)
 	var start := cell * spacing + (spacing - run) * _hash(cell * 3 + 2 + seed)
 	if start < _from or start + run > _to:
 		return 0.0
-	var climb: float = 0.5 * PI * high / term["rise"]
+	var rounding := minf(high / term["least"], 1.0)   # a dune lower than the least has its corners rounded less, in proportion
+	var climb: float = 0.5 * PI * high / tan(deg_to_rad(term["windward_deg"]))
 	var up := high * (0.5 - 0.5 * cos(PI * clampf((x - start) / climb, 0.0, 1.0)))
-	var slip: float = high + term["crest"] - (x - start - climb) * term["fall"]
-	return _lower(up, -_lower(-slip, 0.0, term["foot"]), term["crest"])
+	var slip: float = high + term["crest"] * rounding - (x - start - climb) * tan(deg_to_rad(term["slip_deg"]))
+	return _lower(up, -_lower(-slip, 0.0, term["foot"] * rounding), term["crest"] * rounding)
 
 
 # How much ground a dune `high` tall takes up, from the foot of its windward side to the foot of its slip face.
 static func _dune_run(term: Dictionary, high: float) -> float:
-	return 0.5 * PI * high / term["rise"] + (high + term["crest"] + term["foot"]) / term["fall"]
+	var corners: float = (term["crest"] + term["foot"]) * minf(high / term["least"], 1.0)
+	return 0.5 * PI * high / tan(deg_to_rad(term["windward_deg"])) + (high + corners) / tan(deg_to_rad(term["slip_deg"]))
+
+
+# The tallest dune that fits in the `spacing` from one dune to the next.
+static func _dune_fitting(term: Dictionary) -> float:
+	var slip := tan(deg_to_rad(term["slip_deg"]))
+	return (term["spacing"] - (term["crest"] + term["foot"]) / slip) / (0.5 * PI / tan(deg_to_rad(term["windward_deg"])) + 1.0 / slip)
 
 
 # The lower of a and b, the corner where they cross rounded off over `round` of height. Its slope is

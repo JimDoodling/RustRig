@@ -374,7 +374,7 @@ func _dunes_are_dunes() -> void:
 	_check(lowest >= term["least"] - 0.05 and lowest < term["least"] + 1.0 and tallest <= term["height"] and tallest > term["height"] - 1.0,
 			"they stand from %.1f to %.1f m tall (the rules say %.0f to %.0f m)" % [lowest, tallest, term["least"], term["height"]])
 	_check(nearest > 30.0 and nearest < 0.7 * term["spacing"] and furthest > 1.5 * term["spacing"] and furthest < 4.0 * term["spacing"], "crest follows crest unevenly: %.0f to %.0f m apart" % [nearest, furthest])
-	_check(up.x > term["windward_deg"] - 0.5 and up.y < term["windward_deg"] + 0.05 and mean_up.x > 6.0 and mean_up.y < 9.0,
+	_check(up.x > term["windward_deg"] - 0.5 and up.y < term["windward_deg"] + 0.05 and mean_up.x > 7.5 and mean_up.y < 10.0,
 			"the windward side is a long gentle climb: %.1f to %.1f degrees from foot to crest, %.1f at its steepest" % [mean_up.x, mean_up.y, up.y])
 	_check(down.x > term["slip_deg"] - 0.5 and down.y < term["slip_deg"] + 0.05 and down.x > 2.0 * up.y, "the slip face is steep: %.1f to %.1f degrees" % [down.x, down.y])
 	# with the ripples on, as it is driven
@@ -388,6 +388,17 @@ func _dunes_are_dunes() -> void:
 	_check(rad_to_deg(atan(steepest)) < repose and term["slip_deg"] < repose, "with its ripples on it no dune is steeper than sand stands: %.1f degrees at the steepest 10 cm, and sand stands at %.0f" % [rad_to_deg(atan(steepest)), repose])
 	_check(is_equal_approx(driven.height(7777.7), TerrainDetail.new(rule["detail"], 4711).height(7777.7)) and _dunes(func(at: float) -> float: return TerrainDetail.new([term], 4712).height(at), 0.0, 1000.0)[0]["crest"] != dunes[0]["crest"],
 			"the same route always has the same dunes, and another route has its own")
+	# Humps on the tuning panel makes dunes taller or lower, never steeper
+	var half := _dunes(func(at: float) -> float: return bare.height(at, 1.0, 1.0, 0.5), 0.0, 3000.0, 0.1)
+	var twice := _dunes(func(at: float) -> float: return bare.height(at, 1.0, 1.0, 2.0), 0.0, 3000.0)
+	var tall := 0.0
+	var steep := 0.0
+	for dune: Dictionary in half + twice:
+		tall = maxf(tall, dune["height"])
+		steep = maxf(steep, dune["down"])
+	_check(half.size() > 20 and half.all(func(dune: Dictionary) -> bool: return dune["height"] < 0.5 * term["height"] + 0.01 and dune["down"] > term["slip_deg"] - 1.5) and tall > term["height"] and tall < 1.1 * term["height"]
+			and steep < term["slip_deg"] + 0.05 and bare.height(1234.5, 1.0, 1.0, 0.0) == 0.0 and TerrainDetail.tallest([term], 1.0, 2.0) >= tall,
+			"Humps at a half makes the dunes half as tall and at twice as tall as fits between them (%.1f m), with the same slip face (%.1f degrees at most); at nothing the sand lies flat" % [tall, steep])
 	# on a stretch of dune country 400 m long, only the dunes that fit on it whole
 	var fenced := TerrainDetail.new([term], 4711, 1000.0, 1400.0)
 	var inside := _dunes(func(at: float) -> float: return fenced.height(at), 900.0, 1500.0)
@@ -458,10 +469,10 @@ func _the_simpson_desert() -> void:
 
 
 # The dunes in a stretch of ground, from its shape (metres above the flat at x): each { from, to (its feet),
-# crest, height, up, down (the steepest 25 cm of its climb and of its slip face, in degrees) }.
-func _dunes(shape: Callable, from: float, to: float) -> Array[Dictionary]:
+# crest, height, up, down (the steepest 25 cm of its climb and of its slip face, in degrees) }. Ground lower
+# than `flat` metres is the flat between dunes, ripples and all.
+func _dunes(shape: Callable, from: float, to: float, flat: float = 0.3) -> Array[Dictionary]:
 	const STEP := 0.25
-	const FLAT := 0.3   # metres: lower than this is the flat between dunes, ripples and all
 	var found: Array[Dictionary] = []
 	var dune := {}
 	var before: float = shape.call(from)
@@ -469,7 +480,7 @@ func _dunes(shape: Callable, from: float, to: float) -> Array[Dictionary]:
 	while x < to:
 		x += STEP
 		var here: float = shape.call(x)
-		if dune.is_empty() and before < FLAT and here >= FLAT:
+		if dune.is_empty() and before < flat and here >= flat:
 			dune = { "from": x - STEP, "crest": x, "height": here, "up": 0.0, "down": 0.0 }
 		if not dune.is_empty():
 			var slope := rad_to_deg(atan((here - before) / STEP))
@@ -478,7 +489,7 @@ func _dunes(shape: Callable, from: float, to: float) -> Array[Dictionary]:
 			if here > dune["height"]:
 				dune["height"] = here
 				dune["crest"] = x
-			if here < FLAT:
+			if here < flat:
 				dune["to"] = x
 				found.append(dune)
 				dune = {}
