@@ -8,7 +8,7 @@ extends RefCounted
 enum { ROLL, LEDGES, WASHOUTS, DUNES }
 const KINDS := { "roll": ROLL, "ledges": LEDGES, "washouts": WASHOUTS, "gullies": WASHOUTS, "dunes": DUNES }   # gullies: the washouts' old name
 const BUMP_LIMIT := 5.0  # metres
-const KNOT_SHIFT := 0.3  # how far a roll's knots stand off their even places, as a share of the roll's length
+const KNOT_SHIFT := 0.25 # how far a roll's knots stand off their even places, as a share of the roll's length
 
 var _terms: Array[Dictionary] = []
 var _seed := 0
@@ -47,9 +47,9 @@ func height(x: float, bumps: float = 1.0, bump_spacing: float = 1.0, humps: floa
 		match term["kind"]:
 			ROLL:
 				if term["length"] < BUMP_LIMIT:
-					y += bumps * term["height"] * (rolling(x / (term["length"] * bump_spacing), seed) - 0.5)
+					y += bumps * term["height"] * (_roll(term, x / (term["length"] * bump_spacing), seed) - 0.5)
 				else:
-					y += humps * term["height"] * (rolling(x / term["length"], seed) - 0.5)
+					y += humps * term["height"] * (_roll(term, x / term["length"], seed) - 0.5)
 			LEDGES:
 				# a smooth rise cut into flat treads with short steep risers between them
 				var steps: float = term["steps"]
@@ -150,6 +150,11 @@ static func _dune_fitting(term: Dictionary) -> float:
 static func _lower(a: float, b: float, round: float) -> float:
 	var share := clampf(0.5 + 0.5 * (b - a) / round, 0.0, 1.0)
 	return lerpf(b, a, share) - round * share * (1.0 - share)
+
+
+# A roll's ground in 0..1: at uneven distances as the land lies, or with `even` as a made track's is.
+static func _roll(term: Dictionary, x: float, seed: int) -> float:
+	return noise(x, seed) if term.has("even") else rolling(x, seed)
 
 
 ## Rolling ground in 0..1 with a crest or a hollow to about every unit of x, at uneven distances: a smooth

@@ -140,13 +140,13 @@ func _cell(cell: int) -> Array[Dictionary]:
 		if kept.is_empty() or washout["from"] >= kept.back()["to"] + GAP:
 			kept.append(washout)
 	_cells[cell] = kept
-	# each group lies in a hollow, which lies whole in the cell too
+	# each group lies on the level floor of a hollow, which lies whole in the cell too
 	var hollows: Array[Dictionary] = []
 	for washout in kept:
 		if not hollows.is_empty() and hollows.back()["group"] == washout["group"]:
-			hollows.back()["floor_to"] = washout["at"]
+			hollows.back()["floor_to"] = washout["to"]
 		else:
-			hollows.append({ "group": washout["group"], "floor": washout["at"], "floor_to": washout["at"] })
+			hollows.append({ "group": washout["group"], "floor": washout["from"], "floor_to": washout["to"] })
 	for hollow in hollows:
 		var group: int = hollow["group"]
 		var before := minf(_width * lerpf(HOLLOW_REACH.x, HOLLOW_REACH.y, _draw(group, 17)), hollow["floor"] - from)

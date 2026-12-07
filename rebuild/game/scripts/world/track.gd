@@ -32,7 +32,8 @@ static func load_file(path: String, soils: SoilTable) -> Track:
 		from = section.get("to", INF)
 		section["top_soil"] = soils.index_of(section["layers"][0]["soil"])
 		if section.has("roughness"):
-			section["detail"] = TerrainDetail.new([{ "kind": "roll", "height": section["roughness"]["height"], "length": section["roughness"]["length"] }], 0)
+			# a made track's roughness comes evenly, as it always has: the checks that drive it are tuned to it
+			section["detail"] = TerrainDetail.new([{ "kind": "roll", "height": section["roughness"]["height"], "length": section["roughness"]["length"], "even": true }], 0)
 		track._sections.append(section)
 	for pool: Dictionary in data.get("water", []):
 		track.water.append(pool)
