@@ -4,8 +4,10 @@ extends RefCounted
 ## which sheet it is on, how many pixels there are to a metre of the real thing, where its foot is.
 ## Each continent has its own, in its map's folder: the sheets (flora_T.pictures and so on, see
 ## PackedPictures) and their list (sprites.json), made by rebuild/artmaker and tools/pack_pictures.gd.
+## A map that grows another's plants keeps no copy of them: its list is only { "uses": that pack's folder }.
 
 const LIST := "sprites.json"   # in the map's folder
+const USES := "uses"           # in a list that has no pictures of its own: the pack whose pictures it uses
 const SHEETS: Array[String] = ["T", "W", "M", "S"]   # the order the shader knows them in
 const ROWS := 4   # pixels of numbers for each picture: see shaders/scatter.gdshader
 
@@ -44,6 +46,13 @@ func kind_of(name: String) -> int:
 
 func _read() -> bool:
 	var list: Variant = JsonFile.read(list_path)
+	var folder := list_path.get_base_dir()   # where the sheets are
+	if list != null and list.has(USES):   # another pack's pictures: its folder is beside this one
+		folder = folder.get_base_dir().path_join(String(list[USES]))
+		list = JsonFile.read(folder.path_join(LIST))
+		if list != null and list.has(USES):
+			push_error("%s: uses the pictures of %s, which has none of its own" % [list_path, folder])
+			return false
 	if list == null:
 		return false
 	if int(list.get("format", 0)) != 1:
@@ -86,7 +95,7 @@ func _read() -> bool:
 				laid[(row * total + picture) * 4 + part] = rows[(picture * ROWS + row) * 4 + part]
 	numbers = ImageTexture.create_from_image(Image.create_from_data(total, ROWS, false, Image.FORMAT_RGBAF, laid.to_byte_array()))
 	for letter in SHEETS:
-		var sheet: TextureLayered = PackedPictures.layers(list_path.get_base_dir().path_join(list["sheets"][letter]["file"]))
+		var sheet: TextureLayered = PackedPictures.layers(folder.path_join(list["sheets"][letter]["file"]))
 		if sheet == null:
 			push_error("%s: the sheet %s is missing" % [list_path, list["sheets"][letter]["file"]])
 			return false

@@ -29,6 +29,7 @@ func _init() -> void:
 		_cells_meet_without_a_seam()
 		_look_alikes_keep_apart()
 		_another_continent()
+		_a_pack_with_anothers_pictures()
 	print("flora_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
 
@@ -409,6 +410,61 @@ func _another_continent() -> void:
 		var west := flora.look(-118.0, 40.5, into)
 		var east := flora.look(-114.0, 40.0, into)
 		_check(west == flora.stand_of("trial_west") and east == flora.stand_of("trial_east"), "the Great Basin cut at 116 W has its western stand in Nevada's west and its eastern in the east")
+	Flora.shared(_map)   # the pictures are Australia's again for anything that follows
+
+
+# Hawaii: a pack that keeps no plant pictures of its own but uses North America's, and its plant list, where
+# a beach or a lava shore keeps its own ground by the sea. Hawaii's own map may not be built yet, so its
+# lists are tried on the islands as North America's map has them (coarser, so with a wider coast strip).
+func _a_pack_with_anothers_pictures() -> void:
+	var map := MapData.load_pack("north_america")
+	var hawaii := MapData.path_of("hawaii").get_base_dir()
+	var borrowed: Dictionary = JsonFile.read(hawaii.path_join(FloraArt.LIST))
+	_check(borrowed.get(FloraArt.USES, "") == "north_america" and not borrowed.has("plants") and not FileAccess.file_exists(hawaii.path_join("flora_T.pictures")),
+			"Hawaii's picture list holds no pictures: it says it uses North America's")
+	var own := FloraArt.shared(map.beside(FloraArt.LIST))
+	var own_kinds := own.kinds.duplicate() if own != null else PackedStringArray()
+	var own_total := own.total if own != null else -1
+	var art := FloraArt.shared(hawaii.path_join(FloraArt.LIST))
+	_check(art != null and own_total > 0 and art.kinds == own_kinds and art.total == own_total and art.sheets.size() == FloraArt.SHEETS.size(),
+			"and the game reads North America's %d pictures of %d kinds for it, sheets and all" % [own_total, own_kinds.size()])
+	var trial: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(hawaii.path_join(Flora.COUNTRY)))
+	var listed: int = trial["ecoregions"].size()
+	var country := FloraMap.load_file(map.info_path())
+	var in_map := 0
+	for region in country.regions:
+		in_map += int(trial["ecoregions"].has(region))
+		if not trial["ecoregions"].has(region):
+			trial["ecoregions"][region] = { "plain": "hawaii_low_scrub" }   # the rest of the continent: anything
+	_check(listed == 4 and in_map == 4, "Hawaii's plant list names the four Hawaiian ecoregions as the maps spell them")
+	trial["telling"]["coast_km"] = 3.0
+	var path := "user://flora_check_hawaii.json"
+	FileAccess.open(path, FileAccess.WRITE).store_string(JSON.stringify(trial))
+	var flora := Flora.from_files(map, path, hawaii.path_join(FloraArt.LIST))
+	_check(flora != null, "Hawaii's plant list is read with those pictures: every kind it names has one")
+	if flora != null:
+		var into := PackedFloat32Array()
+		into.resize(Flora.LOOK_ROOM)
+		var top := flora.look(-155.468, 19.821, into)
+		var forest := flora.look(-155.25, 19.62, into)
+		var trees := into[0]
+		_check(top == flora.stand_of("hawaii_alpine_desert") and forest == flora.stand_of("hawaii_wet_forest") and trees > 0.02,
+				"Mauna Kea's summit is alpine stone desert and the slopes above Hilo rain forest (%d trees to the hectare)" % roundi(trees * Flora.HA))
+		var shore := flora.look(-155.10, 19.30, into)
+		_check(map.surface_names[map.surface_at(-155.10, 19.30)] == "rock" and shore == flora.stand_of("hawaii_dry_lava") and into[0] * Flora.HA < 1.0,
+				"Kilauea's lava shore is rock by the sea, and stays lava ground with under one tree to the hectare (%s)" % (flora.stand_names[shore] if shore >= 0 else "nothing"))
+		var beach := flora.stand_of("hawaii_beach")
+		_check(beach >= 0 and flora.per_m2[beach * 4] == 0.0 and flora.per_m2[beach * 4 + 1] * Flora.HA <= 30.0 and flora.per_m2[beach * 4 + 2] * Flora.HA <= 500.0
+				and flora.floor_kind[beach] == Flora.FLOORS.find("sand"), "a Hawaiian beach has no trees at all, and few low plants on its sand")
+		for region: String in ["Hawai'i tropical moist forests", "Hawai'i tropical dry forests", "Hawai'i tropical low shrublands"]:
+			if trial["ecoregions"][region].get("sand", "") != "hawaii_beach":
+				_check(false, "%s has a beach for its sand" % region)
+		# the same list without the rule: the shore strip takes the lava
+		trial["telling"].erase("coast_not_on")
+		FileAccess.open(path, FileAccess.WRITE).store_string(JSON.stringify(trial))
+		var without := Flora.from_files(map, path, hawaii.path_join(FloraArt.LIST))
+		_check(without != null and without.look(-155.10, 19.30, into) == without.stand_of("hawaii_leeward_coast"),
+				"without coast_not_on in the list the same shore would be the coast strip, palms and all")
 	Flora.shared(_map)   # the pictures are Australia's again for anything that follows
 
 

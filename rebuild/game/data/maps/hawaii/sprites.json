@@ -1,0 +1,5 @@
+{
+	"format": 1,
+	"about": "Hawaii grows North America's plants: its stands (country.json) are made of kinds painted for that pack, ohia, tree fern, coconut palm and the lava among them, so the game reads the pictures from the north_america folder beside this one and no second copy is kept. `uses` is that pack's folder name.",
+	"uses": "north_america"
+}
