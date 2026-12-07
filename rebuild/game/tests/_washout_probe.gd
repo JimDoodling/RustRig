@@ -54,7 +54,7 @@ func _init() -> void:
 		if args.has("list"):
 			print("  %s at %7.0f m: %4.1f m from lip to lip, bed %4.1f m, %.2f m deep with the rolls, %.2f its own; banks %4.1f and %4.1f deg; %s on its bed; %s" % [
 					"swale  " if washout["swale"] else "washout", washout["at"], washout["lip_to"] - washout["lip"], washout["toe_to"] - washout["toe"], deep, washout["depth"],
-					banks[0], banks[1], soils.names[ground.stack(washout["at"], 0.0)[0][0]] if "names" in soils else soils.ids[ground.stack(washout["at"], 0.0)[0][0]], ground.place_name(washout["at"])])
+					banks[0], banks[1], soils.names[ground.stack(washout["at"], 0.0)[0][0]], ground.place_name(washout["at"])])
 	gaps.sort()
 	if gaps.size() > 2:
 		print("%d washouts (%d swales) in %.1f km: one to %.0f m; from one to the next %.0f m at the least, %.0f in the middle, %.0f at the most; deepest %.2f m, steepest bank %.1f deg" % [
