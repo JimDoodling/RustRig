@@ -28,6 +28,11 @@ ECOREGIONS_LEFT_OUT = (  # ecoregions whose boxes reach into the map but which l
 RIVER_FILES = ("ne_10m_rivers_lake_centerlines", "ne_10m_rivers_north_america")  # of Natural Earth
 LAKE_FILES = ("ne_10m_lakes", "ne_10m_lakes_north_america")
 
+# Sloping ground is rock (range country) unless it keeps its soil: forested hills and mountainsides do until
+# they are very steep (0.45 is 24 degrees over a kilometre: cliffs and couloirs), grassed and farmed hills
+# until 0.12. Desert, shrub steppe and tundra slopes stay rock. A judgement, not a measurement: without it
+# 31% of the continent's land came out as rock, the Appalachians and the boreal hills with it.
+SOIL_ON_SLOPES = {"forest": 0.35, "forest_slope": 0.45, "grass": 0.6, "grass_slope": 0.12}
 SAND = "sand_guess"  # the module that says where the sand is: nothing measures it here, so a guess (see the module)
 SAND_BIOMES = ("Deserts & Xeric Shrublands",)  # where bare, gently sloping ground is taken for sand
 SAND_UNDER_COVER = ("Nebraska Sand Hills mixed grasslands",)  # ecoregions that are sand under their grass

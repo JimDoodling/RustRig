@@ -42,6 +42,11 @@ static func load_file(path: String, soils: SoilTable, own_path: String = "") -> 
 			push_error("%s: this build reads route ground format 1" % own_path)
 	rules.game_m_per_real_km = data["game_m_per_real_km"]
 	rules.height_scale = data["height_scale"]
+	if own_path != "" and FileAccess.file_exists(own_path):   # a continent may have its own two scales
+		var scales: Variant = JsonFile.read(own_path)
+		if scales != null:
+			rules.game_m_per_real_km = scales.get("game_m_per_real_km", rules.game_m_per_real_km)
+			rules.height_scale = scales.get("height_scale", rules.height_scale)
 	rules.blend_m = data["blend_m"]
 	rules.ford_depth_m = data["ford_depth_m"]
 	rules.ford_bank_m = data["ford_bank_m"]

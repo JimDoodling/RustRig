@@ -55,7 +55,7 @@ func _ready() -> void:
 	rig = RigModel.load_file(rig_path, catalog)
 	if rig == null:
 		rig = RigModel.load_file(STARTING_RIG, catalog)
-	planner.setup(map, rules, soils, trip, _beside_game(SCALE_FILE), packs)
+	planner.setup(map, rules, soils, trip, _scale_path(), packs)
 	planner.pack_requested.connect(change_pack)
 	planner.drive_requested.connect(drive_route)
 	planner.proving_ground_requested.connect(drive_track)
@@ -74,7 +74,7 @@ func change_pack(to: String) -> void:
 	trip.save(_trip_path())
 	Flora.forget()   # the plants and the map of the continent left behind
 	_load_pack(to)
-	planner.change_map(map, rules, trip)
+	planner.change_map(map, rules, trip, _scale_path())
 	var file := FileAccess.open(_pack_path(), FileAccess.WRITE)
 	if file != null:
 		file.store_string(JSON.stringify({ "pack": to }))
@@ -190,8 +190,16 @@ func _keep_place() -> void:
 func _load_pack(pack: String) -> void:
 	map = MapData.load_pack(pack)
 	rules = RouteRules.load_file(ROUTE_RULES, soils, map.beside("ground.json"))
-	rules.load_tuning(_beside_game(SCALE_FILE))
+	rules.load_tuning(_scale_path())
 	trip = Trip.load_saved(_trip_path())
+
+
+# Each continent keeps its own scale sliders (its mountains may call for others): the first in route_scale.json
+# as ever, another in route_scale_<its folder>.json.
+func _scale_path() -> String:
+	if packs.is_empty() or map == null or map.pack == packs[0]:
+		return _beside_game(SCALE_FILE)
+	return _beside_game("%s_%s.%s" % [SCALE_FILE.get_basename(), map.pack, SCALE_FILE.get_extension()])
 
 
 # Each continent keeps its own trip: the first in the save file itself, the others beside it.

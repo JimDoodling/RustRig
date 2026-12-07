@@ -23,9 +23,17 @@ def slope_of(metres: np.ndarray, grid: Grid) -> np.ndarray:
     return np.hypot(down / ns, across / ew[:, None]).astype(np.float32)
 
 
-def classify(slope: np.ndarray, cover: Cover, sand: np.ndarray, no_sand: np.ndarray, dunes: np.ndarray) -> np.ndarray:
+def soil_on_slopes(slope: np.ndarray, cover: Cover, rule: dict) -> np.ndarray:
+    """Where sloping ground keeps its soil, by a pack's rule: under forest (at least `forest` of the ground
+    under trees) unless steeper than `forest_slope`, on grassed hills (at least `grass` under grass or crops)
+    unless steeper than `grass_slope`. Without this every hill is taken for bare range country."""
+    green = cover["grass"] + cover["crop"]
+    return ((cover["tree"] >= rule["forest"]) & (slope < rule["forest_slope"])) | ((green >= rule["grass"]) & (slope < rule["grass_slope"]))
+
+
+def classify(slope: np.ndarray, cover: Cover, sand: np.ndarray, no_sand: np.ndarray, dunes: np.ndarray, soil: np.ndarray | None = None) -> np.ndarray:
     """`sand` is where the ground is sand; `no_sand` where it is surely not, so that bare flat ground is a
-    crust; `dunes` where steep ground is sand all the same."""
+    crust; `dunes` where steep ground is sand all the same; `soil` where sloping ground is not rock."""
     wet = (cover["mapped"] < 0.5) | (cover["water"] >= WATER_SHARE)
     # the sea is the water joined to the edge of the map; any other water is a lake or a river
     regions, _ = ndimage.label(wet)
@@ -34,7 +42,10 @@ def classify(slope: np.ndarray, cover: Cover, sand: np.ndarray, no_sand: np.ndar
 
     first = np.full(slope.shape, DIRT, np.uint8)
     first[sand] = SAND
-    first[(slope >= ROCK_SLOPE) & ~dunes] = ROCK
+    rock = (slope >= ROCK_SLOPE) & ~dunes
+    if soil is not None:
+        rock &= ~soil
+    first[rock] = ROCK
     salt_lake = (cover["bare"] >= SALT_LAKE_BARE) & (slope < SALT_LAKE_SLOPE) & no_sand
     first[salt_lake | (cover["wetland"] >= WETLAND_SHARE)] = MUD
     first[cover["snow"] >= ICE_SHARE] = ICE

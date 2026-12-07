@@ -55,11 +55,12 @@ func setup(map: MapData, rules: RouteRules, soils: SoilTable, trip: Trip, scale_
 	_view.place_clicked.connect(_add)
 	_view.back_requested.connect(_take_back)
 	_view.pointed_at.connect(_point)
-	change_map(map, rules, trip)
+	change_map(map, rules, trip, scale_path)
 
 
 ## Turn to another map, with its own rules for the ground and its own trip.
-func change_map(map: MapData, rules: RouteRules, trip: Trip) -> void:
+func change_map(map: MapData, rules: RouteRules, trip: Trip, scale_path: String) -> void:
+	_scale_path = scale_path
 	_map = map
 	_rules = rules
 	_trip = trip

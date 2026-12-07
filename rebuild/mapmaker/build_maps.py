@@ -67,7 +67,8 @@ def main():
     metres = heights.load(grid, args.work, pack.MEND_HEIGHTS)
     cover = landcover.load(grid, args.work)
     slope = surfaces.slope_of(metres, grid)
-    surface = surfaces.classify(slope, cover, *importlib.import_module(pack.SAND).find(grid, args.work, cover, slope, pack))
+    soil = surfaces.soil_on_slopes(slope, cover, pack.SOIL_ON_SLOPES) if hasattr(pack, "SOIL_ON_SLOPES") else None
+    surface = surfaces.classify(slope, cover, *importlib.import_module(pack.SAND).find(grid, args.work, cover, slope, pack), soil)
     sea = country.is_sea(surface, LAND_SHRINK)
     regions, region_names, biomes = country.ecoregions(land_grid, ~sea, args.work, pack.REALMS, pack.ECOREGIONS_LEFT_OUT)
     land = pictures(args.out, pack, grid, metres, cover, surface, regions, biomes)  # uses the sea floor, so before the sea is levelled
