@@ -74,10 +74,8 @@ func floor_between(x: float, low: float, high: float) -> float:
 
 ## Metres of water standing over the point (0 where it is dry).
 func water_over(x: float, y: float) -> float:
-	for pool in _source.water:
-		if x >= pool["from"] and x <= pool["to"]:
-			return maxf(pool["level"] - y, 0.0)
-	return 0.0
+	var pool := _source.pool_at(x)
+	return maxf(pool["level"] - y, 0.0) if not pool.is_empty() else 0.0
 
 
 ## The x at which to hold a ladder that stands within reach of x at height y. NAN if there is none.

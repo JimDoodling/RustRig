@@ -6,7 +6,7 @@ extends RefCounted
 
 var start_x := 0.0
 var end_x := INF  # where the drive finishes, if it does
-var water: Array[Dictionary] = []  # { from, to, level }
+var water: Array[Dictionary] = []  # { from, to, level }: the pools known from the start, in order along the ground
 var rivers: Array[RiverCrossing] = []  # the rivers a barge crosses, in order along the drive
 ## Which stretch of country this is. Each soil's soft and hard patches, and its smooth and rough stretches,
 ## are laid from it: the same number lays the same ground every time.
@@ -21,6 +21,34 @@ func height(_x: float) -> float:
 ## The soils under x, top first, as [soil number, thickness] pairs. The last one goes down for ever.
 func stack(_x: float, _top: float) -> Array:
 	return []
+
+
+## The pools of water that reach between two x, in order. A source may find more of them as the drive goes
+## than `water` holds (a route's creeks), so whatever draws or wades in water asks here, by place.
+func pools_between(from: float, to: float) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	for pool in water:
+		if pool["to"] >= from and pool["from"] <= to:
+			found.append(pool)
+	return found
+
+
+## The pool of water over x: { from, to, level }, or nothing where the ground is dry.
+func pool_at(x: float) -> Dictionary:
+	for pool in pools_between(x, x):
+		return pool
+	return {}
+
+
+## The kind of floor the country has about x (a name in Flora.FLOORS; "" where it is not known): water is
+## drawn clear or silty by it.
+func floor_about(_x: float) -> String:
+	return ""
+
+
+## The ground's shape has been retuned: whatever was worked out from its heights is forgotten.
+func retuned() -> void:
+	pass
 
 
 ## Somewhere a rig can be set down at or near x: x itself, but for open river, where it is the nearer bank.

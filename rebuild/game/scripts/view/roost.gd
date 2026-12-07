@@ -20,7 +20,6 @@ var _size := PackedFloat32Array()
 var _spin := PackedFloat32Array()
 var _tint := PackedColorArray()
 var _lands := PackedFloat32Array()   # the height at which it is gone once it is falling; NAN: the ground's own
-var _pools: Array[Dictionary] = []   # GroundSource.water
 var _rng := RandomNumberGenerator.new()
 
 
@@ -66,22 +65,14 @@ func add_throws(throws: Array) -> void:
 		_count += 1
 
 
-## The pools of water on the drive (GroundSource.water): wheels wading in them throw spray.
-func set_water(pools: Array[Dictionary]) -> void:
-	_pools = pools
-
-
-## A wheel at x wading: `under` is the share of its height under water, `speed` how fast it goes along (m/s),
-## `slip` how fast its tread goes by the ground (m/s). The faster, the more spray and the higher.
-func add_spray(x: float, under: float, speed: float, slip: float, delta: float) -> void:
+## A wheel at x wading in water whose surface is at `level`: `under` is the share of its height under water,
+## `speed` how fast it goes along (m/s), `slip` how fast its tread goes by the ground (m/s). The faster, the
+## more spray and the higher.
+func add_spray(x: float, level: float, under: float, speed: float, slip: float, delta: float) -> void:
 	if under <= 0.0 or under >= 0.95:
 		return
-	var level := NAN
-	for pool in _pools:
-		if x >= pool["from"] and x <= pool["to"]:
-			level = pool["level"]
 	var pace := absf(speed) + 0.5 * absf(slip)
-	if is_nan(level) or pace < 0.4:
+	if pace < 0.4:
 		return
 	var drops := int(pace * DROPS_PER_M * minf(under * 4.0, 1.0) * delta + _rng.randf())
 	for n in drops:

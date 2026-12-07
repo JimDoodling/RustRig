@@ -37,6 +37,7 @@ func _init() -> void:
 	_rolls_come_unevenly()
 	_washouts_are_washouts()
 	_washouts_lie_where_water_runs()
+	_creeks_hold_water()
 	_north_america()
 	_packs_and_their_looks()
 	print("route_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
@@ -783,6 +784,66 @@ func _washouts_lie_where_water_runs() -> void:
 # The dunes in a stretch of ground, from its shape (metres above the flat at x): each { from, to (its feet),
 # crest, height, up, down (the steepest 25 cm of its climb and of its slip face, in degrees) }. Ground lower
 # than `flat` metres is the flat between dunes, ripples and all.
+# In wet country the washouts that water runs to hold it: creeks to ford. In the desert nearly all are dry beds.
+func _creeks_hold_water() -> void:
+	var wet := _ground([[145.6, -17.2], [146.0, -18.2]])     # the wet tropics behind Cairns
+	var dry := _ground([ALICE, [134.19, -19.65]])             # north from Alice Springs
+	var shares := PackedFloat64Array()
+	for ground: RouteGround in [wet, dry]:
+		var washouts: Array[Dictionary] = []
+		for stretch in ground._stretches:
+			if not stretch.has("river") and not stretch["rule"]["ford"]:
+				washouts.append_array(stretch["detail"].washouts(maxf(stretch["from"], 0.0), minf(stretch["to"], ground.end_x)))
+		var creeks: Array[Dictionary] = []
+		for pool in ground.pools_between(0.0, ground.end_x):
+			if not ground.water.has(pool):
+				creeks.append(pool)
+		shares.append(float(creeks.size()) / maxf(washouts.size(), 1.0))
+		var sound := true
+		var shallowest := INF
+		var deepest := 0.0
+		for pool in creeks:
+			var mid: float = 0.5 * (pool["from"] + pool["to"])
+			var held := {}
+			for washout in washouts:
+				if mid > washout["from"] and mid < washout["to"]:
+					held = washout
+			# in a washout that water runs to, not a swale, from bank to bank and under both its lips
+			sound = sound and not held.is_empty() and held["runs"] > 0.0 and not held["swale"] and pool["from"] >= held["from"] - 0.2 and pool["to"] <= held["to"] + 0.2
+			if held.is_empty():
+				continue
+			sound = sound and pool["level"] < ground.height(held["lip"]) and pool["level"] < ground.height(held["lip_to"])
+			sound = sound and ground.height(pool["from"] - 0.3) >= pool["level"] - 0.05 and ground.height(pool["to"] + 0.3) >= pool["level"] - 0.05
+			var depth := 0.0
+			var x: float = pool["from"]
+			while x < pool["to"]:
+				depth = maxf(depth, pool["level"] - ground.height(x))
+				x += 0.1
+			shallowest = minf(shallowest, depth)
+			deepest = maxf(deepest, depth)
+		if ground == wet:
+			_check(creeks.size() >= 3 and sound and shallowest >= RouteGround.LEAST_WATER and deepest <= RouteGround.CREEK_DEEPEST + 0.15,
+					"in the wet tropics %d of %d washouts hold a creek, each in a washout that water runs to, from bank to bank and under its lips, %.2f to %.2f m deep: all can be forded" % [creeks.size(), washouts.size(), shallowest, deepest])
+			# asked for a piece of the drive at a time, the same creeks are found, and again once the ground has been retuned
+			var piecemeal: Array[Dictionary] = []
+			var x := 0.0
+			while x < ground.end_x:
+				for pool in ground.pools_between(x, x + 99.999):
+					if not ground.water.has(pool) and not piecemeal.has(pool):
+						piecemeal.append(pool)
+				x += 100.0
+			ground.retuned()
+			var again: Array[Dictionary] = []
+			for pool in ground.pools_between(0.0, ground.end_x):
+				if not ground.water.has(pool):
+					again.append(pool)
+			_check(piecemeal == creeks and again == creeks and ground.pool_at(0.5 * (creeks[0]["from"] + creeks[0]["to"])) == creeks[0] and ground.pool_at(creeks[0]["from"] - 3.0).is_empty(),
+					"looked for a stretch at a time the same creeks are found, and the same again after the ground is retuned; the pool over a place is found by the place")
+		else:
+			_check(sound, "the desert's few creeks lie as soundly (%d of %d washouts)" % [creeks.size(), washouts.size()])
+	_check(shares[0] > 0.25 and shares[1] < 0.15 and shares[0] > 2.0 * shares[1], "wet country has creeks and the desert dry beds: %d%% of washouts hold water behind Cairns, %d%% north of Alice Springs" % [roundi(shares[0] * 100.0), roundi(shares[1] * 100.0)])
+
+
 func _dunes(shape: Callable, from: float, to: float, flat: float = 0.3) -> Array[Dictionary]:
 	const STEP := 0.25
 	var found: Array[Dictionary] = []

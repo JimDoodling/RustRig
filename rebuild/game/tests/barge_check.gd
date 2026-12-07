@@ -20,6 +20,7 @@ var _clock := 0.0          # the physics' clock when the barge took the rig
 var _ticks := 0            # and the engine's count of physics steps
 var _fastest := 0.0
 var _said := PackedStringArray()
+var _creek := {}           # a creek on the route
 
 
 func _initialize() -> void:
@@ -49,7 +50,23 @@ func _process(_delta: float) -> bool:
 		_river = ground.rivers[0]
 		_the_river_is_shaped(_main.driving)
 		_main.driving.barges.told.connect(func(line: String) -> void: _said.append(line))
-		_main.driving.place_rig_at(_river.near - 8.0)
+		# first a creek: the rig is set down in one, and stands in its water
+		for pool in ground.pools_between(0.0, ground.end_x):
+			if not ground.water.has(pool) and _creek.is_empty():
+				_creek = pool
+		_check(not _creek.is_empty(), "the route has a creek on it as well")
+		_main.driving.place_rig_at(0.5 * (_creek["from"] + _creek["to"]) if not _creek.is_empty() else _river.near - 8.0)
+		return false
+	if _frames == 40 and not _creek.is_empty():
+		var wading: Driving = _main.driving
+		var under := 0.0
+		for station: Dictionary in wading.sim.rig_readings()["stations"]:
+			under = maxf(under, station["submerged"])
+		_check(under > 0.1 and under < 0.9, "set down in the creek, the rig stands in its water (a wheel %d%% under)" % roundi(under * 100.0))
+		_check(wading.water_view._sheets.has(_creek["from"]) and wading.front.water_over(0.5 * (_creek["from"] + _creek["to"]), _creek["level"] - 0.2) > 0.19, "the creek is drawn, and a person on foot would be in it too")
+		wading.place_rig_at(_river.near - 8.0)
+		_since = _frames
+	if _frames <= 40:
 		return false
 	var driving: Driving = _main.driving
 	var bodies := driving.sim.rig_bodies()

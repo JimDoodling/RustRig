@@ -17,6 +17,7 @@ var _source: GroundSource
 var _loaded: Dictionary[int, bool] = {}
 var _width: float
 var _making := {}   # the chunk being worked out a piece at a time: see GroundSource.begin_chunk
+var _wet := {}      # the pools the physics has been given, by where each begins
 
 
 func _init(sim: RigSim, source: GroundSource) -> void:
@@ -24,8 +25,7 @@ func _init(sim: RigSim, source: GroundSource) -> void:
 	_source = source
 	_width = RigSim.chunk_columns() * RigSim.column_width()
 	sim.set_place_seed(source.place_seed & 0x7fffffff)
-	for pool in source.water:
-		sim.add_water(pool["from"], pool["to"], pool["level"])
+	_flood()
 
 
 func chunk_at(x: float) -> int:
@@ -74,6 +74,7 @@ func update(focus_x: float, keep_x: float = NAN, all_now: bool = false) -> void:
 func _lay(columns: Dictionary) -> void:
 	var chunk: int = columns["chunk"]
 	_sim.set_ground_chunk(chunk, columns["tops"], columns["materials"], columns["thicknesses"])
+	_wet_chunk(chunk)
 	_loaded[chunk] = true
 	chunk_loaded.emit(chunk)
 
@@ -81,9 +82,29 @@ func _lay(columns: Dictionary) -> void:
 ## Lay every loaded chunk again from the source, as it is now. Ruts and holes are gone with the old ground.
 func relay() -> void:
 	_making = {}
+	_source.retuned()
+	_flood()
 	for chunk: int in _loaded:
 		var columns := _source.chunk_columns(chunk)
 		_sim.set_ground_chunk(chunk, columns["tops"], columns["materials"], columns["thicknesses"])
+		_wet_chunk(chunk)
+
+
+# The water the source has found on a chunk's ground since the drive began (a route's creeks).
+func _wet_chunk(chunk: int) -> void:
+	for pool in _source.pools_between(chunk * _width, (chunk + 1) * _width):
+		if not _wet.has(pool["from"]):
+			_wet[pool["from"]] = true
+			_sim.add_water(pool["from"], pool["to"], pool["level"])
+
+
+# The physics is given the water known from the start; what is found later goes in with the ground it lies on.
+func _flood() -> void:
+	_sim.clear_water()
+	_wet.clear()
+	for pool in _source.water:
+		_wet[pool["from"]] = true
+		_sim.add_water(pool["from"], pool["to"], pool["level"])
 
 
 ## Everything within reach, at once. For the first frame and for tests.

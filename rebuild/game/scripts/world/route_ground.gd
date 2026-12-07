@@ -12,6 +12,9 @@ const DRAIN_REACH := 8          # a low point is the lowest ground for this many
 const DRAIN_RISE_M := 0.3       # with ground at least this much higher (game metres) on both sides within that;
 const DRAIN_FULL_RISE_M := 3.0  # a dip this deep is as big as they are told apart
 const CREEK_LEAST := 0.04       # the smallest creek line (0 to 1, of the map's country) that counts
+const CREEK_CELL := 256.0       # metres: a route's creeks are looked for this much of the drive at a time, as it is come to
+const CREEK_BELOW_LIP := 0.06   # a creek stands this far under the lower of its washout's two lips,
+const CREEK_DEEPEST := 0.6      # and no deeper than this: every creek can be forded
 const RIVER_CLEAR_OF_ENDS := 20.0  # metres: water nearer the start of the drive or the end of the land is forded, not bridged
 
 var route: Route
@@ -25,6 +28,8 @@ var _onward := PackedFloat64Array()     # the route's end and the way on from it
 var _far_name := ""                     # what stops the line: "the sea" or "the edge of the map"
 var _beside: LandBeside
 var _deck := 0                          # the soil a barge's landing is made of
+var _creeks := {}                       # the creeks found so far: for each CREEK_CELL of the drive looked at, its pools
+var _grows := PackedFloat32Array()      # room for Flora.look to work in
 
 
 func _init(survey: RouteSurvey, map: MapData, rules: RouteRules) -> void:
@@ -126,6 +131,88 @@ func water_runs(from: float, to: float) -> PackedFloat64Array:
 		elif crossing and not low_near:
 			found.append((first + n - 2 * DRAIN_REACH) * DRAIN_STEP_M)
 			found.append(0.3 + 0.7 * creek[n])
+	return found
+
+
+## The fords and rivers known from the start, and the creeks: washouts that hold water where enough runs
+## to them for the country they lie in (Flora.CREEKS). Creeks are found a stretch of the drive at a time.
+func pools_between(from: float, to: float) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	# the first of `water` that could reach: they lie in order and none overlaps another
+	var low := 0
+	var high := water.size()
+	while low < high:
+		var mid := (low + high) / 2
+		if water[mid]["to"] < from:
+			low = mid + 1
+		else:
+			high = mid
+	while low < water.size() and water[low]["from"] <= to:
+		found.append(water[low])
+		low += 1
+	for cell in range(floori(maxf(from, 0.0) / CREEK_CELL), floori(minf(to, far_x()) / CREEK_CELL) + 1):
+		if not _creeks.has(cell):
+			_creeks[cell] = _find_creeks(cell * CREEK_CELL, (cell + 1) * CREEK_CELL)
+		for pool: Dictionary in _creeks[cell]:
+			if pool["to"] >= from and pool["from"] <= to:
+				found.append(pool)
+	if found.size() > 1:
+		found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["from"] < b["from"])
+	return found
+
+
+func floor_about(x: float) -> String:
+	var flora := Flora.shared(_map)
+	if flora == null:
+		return ""
+	_grows.resize(Flora.LOOK_ROOM)
+	var at := _place(line_km(x))
+	var stand := flora.look(at[0], at[1], _grows)
+	return Flora.FLOORS[flora.floor_kind[stand]] if stand >= 0 else ""
+
+
+# How much water must run to a washout at x for it to hold a creek: by the country it lies in (Flora.CREEKS).
+func _creek_runs_needed(x: float) -> float:
+	var flora := Flora.shared(_map)
+	if flora == null:
+		return Flora.CREEKS["some"]
+	_grows.resize(Flora.LOOK_ROOM)
+	var at := _place(line_km(x))
+	var stand := flora.look(at[0], at[1], _grows)
+	return flora.creek_runs[stand] if stand >= 0 else float(Flora.CREEKS["some"])
+
+
+func retuned() -> void:
+	_creeks.clear()   # a washout retuned shallower or deeper holds a different pool
+
+
+# The creeks whose washouts have their lowest point between two x.
+func _find_creeks(from: float, to: float) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	var at := _stretch_at(clampf(from, 0.0, far_x()))
+	while at < _stretches.size() and _stretches[at]["from"] < to:
+		var stretch := _stretches[at]
+		at += 1
+		if stretch.has("river") or stretch["rule"]["ford"]:
+			continue
+		var detail: TerrainDetail = stretch["detail"]
+		for washout in detail.washouts(maxf(from, stretch["from"]), minf(to, stretch["to"])):
+			if washout["swale"] or washout["runs"] <= 0.0:
+				continue   # water spreads thin over a swale, and none runs to a stray washout
+			if washout["runs"] < _creek_runs_needed(washout["at"]):
+				continue
+			var lowest: float = height(washout["at"])
+			var level := minf(minf(height(washout["lip"]), height(washout["lip_to"])) - CREEK_BELOW_LIP, lowest + CREEK_DEEPEST)
+			if level - lowest < LEAST_WATER:
+				continue
+			# from bank to bank: out from its lowest point each way to where the ground stands clear of the water
+			var bank := PackedFloat64Array([washout["at"], washout["at"]])
+			for side in 2:
+				var way := -0.2 if side == 0 else 0.2
+				var limit: float = washout["from"] if side == 0 else washout["to"]
+				while absf(bank[side] - limit) > 0.2 and height(bank[side] + way) < level:
+					bank[side] += way
+			found.append({ "from": bank[0] - 0.1, "to": bank[1] + 0.1, "level": level })
 	return found
 
 

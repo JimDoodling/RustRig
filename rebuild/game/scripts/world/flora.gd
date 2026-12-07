@@ -18,6 +18,10 @@ const NOISE := 256            # the wave table is this many readings each way,
 const LUMP := 4               # and a lump in it is this many readings across
 const WANDER_KM := 4.0        # how far apart the swings of a wandering border are
 const KM_PER_DEGREE := 111.195
+## How readily a stand's washouts hold water to ford (its `creeks`): how much water must run to one (Washouts'
+## `runs`, 0 to 1). Wet country: every washout that water runs to; some: where a creek line of some size
+## crosses; dry: only the biggest. By feel, not measured.
+const CREEKS := { "wet": 0.01, "some": 0.45, "dry": 0.8 }
 const FLOORS: Array[String] = ["", "sand", "clay", "salt", "litter", "grit", "grass", "crop", "mud", "rock", "snow", "moss"]   # as backdrop.gdshader numbers them
 const HA := 10000.0           # square metres
 
@@ -37,6 +41,7 @@ var stone_colour := PackedColorArray()
 var floor_kind := PackedInt32Array()
 var floor_much := PackedFloat32Array()
 var floor_colour := PackedColorArray()
+var creek_runs := PackedFloat32Array()        # how much water must run to a washout there (0 to 1) for it to hold a creek: see CREEKS
 # For each kind of thing:
 var limited := PackedByteArray()              # 1 if it only grows in part of the country
 var patch_across := 45.0
@@ -304,6 +309,11 @@ func _read_stands(stands: Dictionary, scarce: Dictionary) -> bool:
 		floor_kind.append(maxi(FLOORS.find(String(lies[0])), 0))
 		floor_much.append(clampf(lies[1], 0.0, 1.0))
 		floor_colour.append(Color(String(lies[2])))
+		var creeks: String = stands[name].get("creeks", "some")
+		if not CREEKS.has(creeks):
+			push_error("%s: stand %s has creeks that are %s, which is not one of wet, some and dry" % [_list, name, creeks])
+			sound = false
+		creek_runs.append(CREEKS.get(creeks, CREEKS["some"]))
 		for layer in LAYERS.size():
 			var row: Array = stands[name].get(LAYERS[layer], [0.0, {}])
 			var shares: Dictionary = row[1].duplicate()

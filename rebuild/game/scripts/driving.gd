@@ -99,7 +99,7 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 
 	space.follow(x, ground.height(x))
 	ground_view.setup(sim, space, stream, soils)
-	water_view.setup(space, ground.water, _floors_about(ground.water))
+	water_view.setup(space, ground)
 	rig_view.setup(rig, space)
 	# the lamps: drawn over the rig and under the ground, so the lit dust before them is not seen through the earth
 	$World.add_child(lamps)
@@ -125,7 +125,6 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	winching.told.connect(_tell)
 	diggings_view.setup(front, space, ground_view, soils)
 	roost.setup(sim, space, soils)
-	roost.set_water(ground.water)
 	camera.setup(space)
 	var land := ground.beside()
 	if land != null:
@@ -286,27 +285,6 @@ func _tell(line: String) -> void:
 		dash.flash(line)
 
 
-# The kind of floor the country has about each pool of water (a name in Flora.FLOORS; "" where it is not
-# known): the water is drawn clear or silty by it. Read off the land a little way up each bank.
-func _floors_about(pools: Array[Dictionary]) -> PackedStringArray:
-	var floors := PackedStringArray()
-	var land := ground.beside()
-	var flora := Flora.shared(land.map()) if land != null else null
-	var grows := PackedFloat32Array()
-	grows.resize(Flora.LOOK_ROOM)
-	for pool in pools:
-		var floor_name := ""
-		if flora != null:
-			for x: float in [pool["from"] - 15.0, pool["to"] + 15.0, pool["from"] - 60.0, pool["to"] + 60.0]:
-				var at := land.place(x, 0.0)
-				var stand := flora.look(at[0], at[1], grows)
-				if stand >= 0:
-					floor_name = Flora.FLOORS[flora.floor_kind[stand]]
-					break
-		floors.append(floor_name)
-	return floors
-
-
 func _beside_the_seat() -> bool:
 	var seat := seat_place()
 	return absf(on_foot.walker.x - seat.x) <= DOOR_REACH and absf(on_foot.walker.y - seat.y) <= DOOR_REACH + Walker.HEIGHT
@@ -424,12 +402,16 @@ func _process(delta: float) -> void:
 	lamps.show_from(bodies, driver.lamps_on, _day_tint.color, camera.centre_x())   # as left when the driver got out
 	Prof.mark("day and lamps")
 	_show_barge(focus.x, delta)
+	water_view.show_about(camera.centre_x())
 	roost.add_throws(sim.take_throws())
 	var under := PackedStringArray()
 	for n in readings["stations"].size():
 		var station: Dictionary = readings["stations"][n]
 		under.append(_patch_words(station))
-		roost.add_spray(bodies[n * 10 + 6], station["submerged"], readings["speed"], station["slip_speed"], delta)
+		if station["submerged"] > 0.0:
+			var pool := ground.pool_at(bodies[n * 10 + 6])
+			if not pool.is_empty():
+				roost.add_spray(bodies[n * 10 + 6], pool["level"], station["submerged"], readings["speed"], station["slip_speed"], delta)
 	dash.show_readings(readings, driver, under, delta)
 	if not under.is_empty() and readings["stations"][0]["load"] > 50.0:
 		tuning.rig_is_on(readings["stations"][0]["soil"])
@@ -458,7 +440,7 @@ func _show_barge(x: float, delta: float) -> void:
 	var deck := barges.deck_from(at)
 	barge_view.show_barge(true, deck, ground.rivers[at].deck, barges.ramps(at))
 	if barges.speed != 0.0:
-		roost.add_spray(deck + (RiverCrossing.DECK + 0.3 if barges.speed > 0.0 else -0.3), 0.5, barges.speed * 0.5, 0.0, delta)
+		roost.add_spray(deck + (RiverCrossing.DECK + 0.3 if barges.speed > 0.0 else -0.3), ground.rivers[at].level, 0.5, barges.speed * 0.5, 0.0, delta)
 
 
 # What a wheel is on, for the dash: the soil's name, with a word before it where the patch under the wheel is
@@ -549,6 +531,7 @@ func show_tuning(on: bool) -> void:
 ## Lay the ground again from its source, whose shape has been retuned, and set the rig down where it was.
 func relay_ground() -> void:
 	stream.relay()
+	water_view.forget()
 	backdrop.relay()
 	place_rig_at(position_x())
 

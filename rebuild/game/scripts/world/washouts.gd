@@ -90,7 +90,8 @@ func bed(x: float) -> float:
 
 ## The washouts whose lowest point lies between two x, in order: each { at (its lowest point), from, to (where
 ## the ground is first and last touched), lip, lip_to (the tops of its banks), toe, toe_to (the ends of its
-## bed), depth (its own, without the hollow it lies in), swale }.
+## bed), depth (its own, without the hollow it lies in), swale, runs (how much water runs there, 0 to 1: 0 for
+## a stray one that lies where none does) }.
 func between(from: float, to: float) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	for cell in range(floori(from / _cell_m), floori(to / _cell_m) + 1):
@@ -187,7 +188,7 @@ func _one(at: float, size: float, key: int) -> Dictionary:
 	var lip := at - first - bed_wide * (0.25 if first < second else 0.75)   # the bed is lowest a quarter of the way in from the cut bank
 	var washout := {
 		"at": at, "from": lip - out, "lip": lip, "toe": lip + first, "toe_to": lip + first + bed_wide, "lip_to": lip + wide, "to": lip + wide + out,
-		"depth": deep, "swale": swale, "sag": SAG * _draw(key, 6),
+		"depth": deep, "swale": swale, "runs": size, "sag": SAG * _draw(key, 6),
 		"curve": lerpf(CURVE.x, CURVE.y, _draw(key, 7)), "curve_to": lerpf(CURVE.x, CURVE.y, _draw(key, 8)),
 		"shoulder": 0.0 if swale else deep * SHOULDER * maxf(2.0 * _draw(key, 14) - 1.0, 0.0),
 		"shoulder_to": 0.0 if swale else deep * SHOULDER * maxf(2.0 * _draw(key, 15) - 1.0, 0.0),

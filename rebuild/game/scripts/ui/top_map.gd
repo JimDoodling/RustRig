@@ -127,7 +127,7 @@ func _draw() -> void:
 			for corner in 6:
 				_corners[k * 6 + corner] = k * 4 + [0, 1, 2, 0, 2, 3][corner]
 	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _corners, points, colours)
-	for pool: Dictionary in _ground.water:
+	for pool in _ground.pools_between(from_x, from_x + _span):
 		_draw_water(pool, top, from_x, floor_y)
 	draw_polyline(top, OUTLINE, 1.5, true)
 
