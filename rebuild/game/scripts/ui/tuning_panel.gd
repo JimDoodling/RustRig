@@ -28,7 +28,7 @@ const SLIDERS: Array[Dictionary] = [
 	{ "key": SoilTable.BUMP_SPACING, "label": "Bump spacing", "hint": "how far apart they lie", "min": 0.25, "max": 4.0, "step": 0.05, "unit": "x", "rock": true, "shape": true },
 	{ "key": SoilTable.HUMPS, "label": "Humps", "hint": "rolls, dunes, ledges and washouts on a route", "min": 0.0, "max": 3.0, "step": 0.05, "unit": "x", "rock": true, "shape": true },
 	# from place to place along the drive: the first works at once under the tyres, the other two lay the ground again
-	{ "key": SoilTable.STRENGTH_VARIES, "label": "Grip and firmness vary", "hint": "soft patches and hard ones", "min": 0.0, "max": 100.0, "step": 1.0, "unit": " %", "rock": true, "from": "shipped" },
+	{ "key": SoilTable.STRENGTH_VARIES, "label": "Grip and firmness vary", "hint": "soft and hard patches", "min": 0.0, "max": 100.0, "step": 1.0, "unit": " %", "rock": true, "from": "shipped" },
 	{ "key": SoilTable.BUMPS_VARY, "label": "Bumps vary", "hint": "smooth stretches and rough ones", "min": 0.0, "max": 100.0, "step": 1.0, "unit": " %", "rock": true, "shape": true, "from": "shipped" },
 	{ "key": SoilTable.PATCH_LENGTH, "label": "Varies over", "hint": "how long a patch or a stretch is", "min": 5.0, "max": 500.0, "step": 5.0, "unit": " m", "rock": true, "shape": true, "from": "shipped" },
 ]

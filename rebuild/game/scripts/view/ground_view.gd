@@ -15,6 +15,7 @@ var _stream: GroundStream
 var _light := PackedVector3Array()
 var _dark := PackedVector3Array()
 var _style := PackedVector2Array()
+var _soft_paler := PackedFloat32Array()   # 1 for a soil whose soft patches are drawn paler, 0 for one whose are drawn darker
 var _chunks: Dictionary[int, Dictionary] = {}  # chunk -> { node, texture, base, low, high }
 
 
@@ -28,6 +29,7 @@ func setup(sim: RigSim, space: ViewSpace, stream: GroundStream, soils: SoilTable
 		_light.append(Vector3(light.r, light.g, light.b))
 		_dark.append(Vector3(dark.r, dark.g, dark.b))
 		_style.append(Vector2(PATTERNS[look["pattern"]], look["grain_m"]))
+		_soft_paler.append(1.0 if look.get("soft_patches", "darker") == "paler" else 0.0)
 	stream.chunk_loaded.connect(_show_chunk)
 	stream.chunk_dropped.connect(_hide_chunk)
 	space.origin_moved.connect(_place_all)
@@ -56,6 +58,7 @@ func _show_chunk(chunk: int) -> void:
 	material.set_shader_parameter("soil_light", _light)
 	material.set_shader_parameter("soil_dark", _dark)
 	material.set_shader_parameter("soil_style", _style)
+	material.set_shader_parameter("soil_soft_paler", _soft_paler)
 	material.set_shader_parameter("column_width", RigSim.column_width())
 	node.material = material
 	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR   # for a lamp's light on it, which is a smooth picture; the shader reads the chunk's own texels one by one whatever this says

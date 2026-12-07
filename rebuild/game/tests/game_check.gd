@@ -457,6 +457,12 @@ func _the_surface_varies(driving: Driving, x: float, under: int) -> void:
 	over.drag_ended.emit(true)
 	_check(_off_ahead(driving, x) < 1e-4 and _heights_ahead(driving, x) != rougher and sim.soil_patch(under, soft_x) != patch_before and _land_lies_as_ground(driving, x) < 1e-4,
 			"'Varies over' let go at 5 m lays it again in shorter stretches, moves the soft and hard patches with them, and the land behind follows")
+	var rock := soils.index_of("rock")
+	var name := soils.names[under]
+	_check(driving._patch_words({ "soil": under, "patch_firm": 0.85, "patch_grip": 0.92 }) == "Soft " + name.to_lower() and driving._patch_words({ "soil": under, "patch_firm": 1.15, "patch_grip": 1.07 }) == "Hard " + name.to_lower()
+			and driving._patch_words({ "soil": under, "patch_firm": 1.04, "patch_grip": 1.02 }) == name and driving._patch_words({ "soil": rock, "patch_firm": 0.92, "patch_grip": 0.94 }) == "Slick rock"
+			and driving._patch_words({ "soil": rock, "patch_firm": 1.1, "patch_grip": 1.06 }) == "Grippy rock" and sim.rig_readings()["stations"][0].has("patch_firm"),
+			"the dash names a patch that is soft or hard enough to feel ('%s'; on rock, slick or grippy), and says nothing of one that is not" % driving._patch_words({ "soil": under, "patch_firm": 0.85, "patch_grip": 0.92 }))
 	# the rig set down again: the land is the same land
 	var laid := _heights_ahead(driving, x)
 	var patch_laid: Dictionary = sim.soil_patch(under, soft_x)

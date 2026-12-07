@@ -360,7 +360,7 @@ func _process(delta: float) -> void:
 	roost.add_throws(sim.take_throws())
 	var under := PackedStringArray()
 	for station: Dictionary in readings["stations"]:
-		under.append(soils.names[station["soil"]] + _patch_words(station))
+		under.append(_patch_words(station))
 	dash.show_readings(readings, driver, under, delta)
 	if not under.is_empty() and readings["stations"][0]["load"] > 50.0:
 		tuning.rig_is_on(readings["stations"][0]["soil"])
@@ -379,14 +379,21 @@ func _process(delta: float) -> void:
 		dash.flash("You have arrived.  Drive on if you like, or M for the map")
 
 
-# A word for the dash on the patch of soil a wheel is on, where it is far enough from the soil's usual self
-# to feel: soft or hard for a soil, slick or grippy for rock and ice (which only grip).
+# What a wheel is on, for the dash: the soil's name, with a word before it where the patch under the wheel is
+# far enough from the soil's usual self to feel. Soft or hard for a soil; slick or grippy for rock and ice,
+# which only grip.
 func _patch_words(station: Dictionary) -> String:
-	if soils.is_rock(station["soil"]):
+	var soil: int = station["soil"]
+	var word := ""
+	if soils.is_rock(soil):
 		var grip: float = station["patch_grip"] - 1.0
-		return "" if absf(grip) < 0.5 * PATCH_WORTH_SAYING else (", slick patch" if grip < 0.0 else ", grippy patch")
-	var firm: float = station["patch_firm"] - 1.0
-	return "" if absf(firm) < PATCH_WORTH_SAYING else (", soft patch" if firm < 0.0 else ", hard patch")
+		if absf(grip) >= 0.5 * PATCH_WORTH_SAYING:
+			word = "Slick" if grip < 0.0 else "Grippy"
+	else:
+		var firm: float = station["patch_firm"] - 1.0
+		if absf(firm) >= PATCH_WORTH_SAYING:
+			word = "Soft" if firm < 0.0 else "Hard"
+	return soils.names[soil] if word == "" else "%s %s" % [word, soils.names[soil].to_lower()]
 
 
 # Light the land, the sky and everything on the drive for the time of day at a place on the map

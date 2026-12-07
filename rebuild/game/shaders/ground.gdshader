@@ -11,6 +11,7 @@ const int MAX_LAYERS = 4;
 uniform vec3 soil_light[MAX_SOILS];
 uniform vec3 soil_dark[MAX_SOILS];
 uniform vec2 soil_style[MAX_SOILS];   // x: pattern (0 packed, 1 blocks, 2 grains, 3 wet, 4 pebbles)   y: grain size in metres
+uniform float soil_soft_paler[MAX_SOILS];  // 1 where a soil's soft patches are its pale ones (loose dry sand, fresh snow); 0 where they are its damp, dark ones
 uniform float column_width = 0.05;
 uniform vec2 pattern_origin;          // where this chunk's bottom-left corner sits in the pattern (m), kept small
 
@@ -121,9 +122,12 @@ void fragment() {
 	// the sunlit skin of the surface
 	float skin = 1.0 - smoothstep(0.0, 0.035, depth);
 	colour = mix(colour, light * (pattern == 3 ? 1.5 : 1.22), skin * 0.6);
-	// a soft patch lies damp and dark, a hard one dry and pale: a driver can read the ground ahead
-	colour *= 1.0 - clamp(1.0 - firm, 0.0, 0.5);
-	colour = mix(colour, light * 1.1, 0.8 * clamp(firm - 1.0, 0.0, 1.0));
+	// A driver can read the ground ahead: most soils lie damp and dark where they are soft and dry and pale
+	// where they are hard; sand and snow the other way about, loose and pale or packed and dark.
+	float damp = firm < 1.0 ? (1.0 - firm) * 2.0 : 1.0 - firm;   // 1 on the softest patch there can be, -1 on the hardest
+	damp = soil_soft_paler[soil] > 0.5 ? -damp : damp;
+	colour *= 1.0 - 0.5 * clamp(damp, 0.0, 1.0);
+	colour = mix(colour, light * 1.1, 0.8 * clamp(-damp, 0.0, 1.0));
 
 	float edge = max(fwidth(depth), 1e-5);
 	lamp_depth = depth;
