@@ -211,6 +211,5 @@ void fragment() {
 			colour *= mix(vec3(1.0), strewn(ground, aside, thick, stone.gba, along, squash), clear);
 		}
 	}
-	// (the rig's lamps light the ground where the eye's line meets it)
-	COLOR = vec4(colour * mix(haze_light, lamplit(daylight, vec3(aside * away, eye.x - down * away, away - eye.y)), clear), 1.0);
+	COLOR = vec4(colour * mix(haze_light, lamplit(daylight, vec3(aside * away, eye.x - down * away, away - eye.y)), clear), 1.0);   // lamplit: the rig's lamps, on the ground where the eye's line meets it
 }

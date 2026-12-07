@@ -119,7 +119,7 @@ func _drive(ground: GroundSource, x: float) -> void:
 	driving = DRIVING.instantiate()
 	add_child(driving)
 	driving.begin(soils, _beside_game(TUNING_FILE), ground, x, rig, panels, dug, trip.clock)
-	driving.driver.lamps_on = trip.lamps_on   # the light switch is as it was left
+	driving.driver.lamps_on = trip.lamps_on and driving.driver.has_lamps   # the light switch is as it was left
 	driving.map_requested.connect(back_to_map)
 	driving.rig_marked.connect(func() -> void: _rig_marked = true)
 
