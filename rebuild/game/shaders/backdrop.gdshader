@@ -156,8 +156,16 @@ vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float
 	// they gather in drifts a few of their own rooms across, and are thin between
 	lying *= mix(0.12, 1.7, smoothstep(0.3, 0.75, 0.7 * lumps(ground / (size * 14.0) + seed, GRAIN_REPEAT / (size * 14.0))
 			+ 0.3 * lumps(ground / (size * 3.5) + seed + 5.0, GRAIN_REPEAT / (size * 3.5))));
-	// no more rows are looked through than FLOOR_ROWS: on ground squashed flatter than that reaches, a thing is drawn shorter rather than cut off
-	squash = min(squash, float(FLOOR_ROWS) * FLOOR_ROW / (1.15 * tall));
+	// no more rows are looked through than FLOOR_ROWS: on ground squashed flatter than that reaches, a thing is
+	// drawn shorter rather than cut off, and blades and pegs, which would be left as flat dashes, are not drawn
+	float reach = float(FLOOR_ROWS) * FLOOR_ROW / (1.15 * tall);
+	if (needs < 1.0) {
+		shows *= 1.0 - smoothstep(0.8, 1.25, squash / reach);
+		if (shows <= 0.0) {
+			return vec3(1.0);
+		}
+	}
+	squash = min(squash, reach);
 	float cover = 0.0;
 	vec3 paint = vec3(0.0);
 	float shaded = 0.0;
