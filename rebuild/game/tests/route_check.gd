@@ -553,6 +553,7 @@ func _washouts_are_washouts() -> void:
 	var widths := Vector2(INF, 0.0)
 	var depths := Vector2(INF, 0.0)
 	var narrowest_bed := INF
+	var deep_for_wide := 0.0   # the most any is deep for its width from lip to lip
 	var steepest := 0.0
 	var deepest := 0.0
 	var straightest := INF   # the least any ditch's bank is steeper at its steepest than from lip to toe
@@ -569,6 +570,7 @@ func _washouts_are_washouts() -> void:
 		widths = Vector2(minf(widths.x, wide), maxf(widths.y, wide))
 		depths = Vector2(minf(depths.x, washout["depth"]), maxf(depths.y, washout["depth"]))
 		narrowest_bed = minf(narrowest_bed, washout["toe_to"] - washout["toe"])
+		deep_for_wide = maxf(deep_for_wide, washout["depth"] / wide)
 		shapes["%.2f %.2f %.2f %.2f" % [wide, washout["depth"], washout["toe"] - washout["lip"], washout["lip_to"] - washout["toe_to"]]] = true
 		var banks := [0.0, 0.0]   # the steepest 10 cm of the bank met first and of the one climbed out by
 		var highest := -INF
@@ -603,8 +605,8 @@ func _washouts_are_washouts() -> void:
 	_check(widths.x >= Washouts.DITCH_WIDE.x * term["width"] - 0.01 and widths.y <= Washouts.SWALE_WIDE.y * term["width"] + 0.01 and depths.y <= Washouts.DITCH_DEEP.y * term["depth"] and depths.x > 0.1
 			and deepest > term["depth"] and deepest <= Washouts.deepest(term) and TerrainDetail.tallest([term], 1.0, 1.0) == Washouts.deepest(term),
 			"they are %.1f to %.1f m from lip to lip and %.2f to %.2f m deep; with the hollow it lies in the deepest is %.2f m down (the rules allow %.2f)" % [widths.x, widths.y, depths.x, depths.y, deepest, Washouts.deepest(term)])
-	_check(rad_to_deg(atan(steepest)) <= term["steepest_deg"] + 0.01 and rad_to_deg(atan(steepest)) > term["steepest_deg"] - 3.0 and depths.y / widths.x < 0.25,
-			"none is deep or steep out of all proportion to its width: the steepest bank is %.1f degrees (the rules allow %.0f)" % [rad_to_deg(atan(steepest)), term["steepest_deg"]])
+	_check(rad_to_deg(atan(steepest)) <= term["steepest_deg"] + 0.01 and rad_to_deg(atan(steepest)) > term["steepest_deg"] - 3.0 and deep_for_wide < 0.15,
+			"none is deep or steep out of all proportion to its width: the deepest for its width is a %.0fth as deep as it is wide, and the steepest bank is %.1f degrees (the rules allow %.0f)" % [1.0 / deep_for_wide, rad_to_deg(atan(steepest)), term["steepest_deg"]])
 	_check(straightest > 1.3 and sharpest_end < 0.5 and narrowest_bed > 0.5, "none is a straight-sided V: every bank is at least %.2f times steeper at its steepest than from lip to toe and eases off at its lip or its toe (to %.2f of that at the most in its first or last tenth), and every bed is at least %.1f m across" % [straightest, sharpest_end, narrowest_bed])
 	_check(lopsided > 0.5 * ditches and swales > 0.15 * washouts.size() and swales < 0.4 * washouts.size() and shoulders > 0.2 * washouts.size() and shoulders < 0.8 * washouts.size(),
 			"%d of the %d ditches have a cut bank a third steeper than the other; %d more are wide shallow swales; %d have a shoulder at a lip" % [lopsided, ditches, swales, shoulders])
@@ -613,8 +615,11 @@ func _washouts_are_washouts() -> void:
 	var at: float = washouts[0]["at"]
 	_check(again.size() > 0 and again[0]["at"] == at and again[0]["depth"] == washouts[0]["depth"] and (other.is_empty() or other[0]["at"] != at) and lone.height(at) == TerrainDetail.new([term], 4711).height(at),
 			"the same route always has the same washouts, and another route has its own")
-	_check(lone.height(at, 1.0, 1.0, 0.0) == 0.0 and is_equal_approx(lone.height(at, 1.0, 1.0, 2.0), 2.0 * lone.height(at)) and lone.bed(at) == term["bed"]["thickness"] and lone.bed(washouts[0]["lip"]) == 0.0 and lone.bed_soil() == "creek_bed",
-			"Humps on the tuning panel makes them deeper or does away with them; %.2f m of creek bed lies on a washout's bed and none at its lip" % lone.bed(at))
+	var ditch: Dictionary = washouts.filter(func(washout: Dictionary) -> bool: return not washout["swale"])[0]
+	var swale: Dictionary = washouts.filter(func(washout: Dictionary) -> bool: return washout["swale"])[0]
+	_check(lone.height(at, 1.0, 1.0, 0.0) == 0.0 and is_equal_approx(lone.height(at, 1.0, 1.0, 2.0), 2.0 * lone.height(at)) and lone.bed(ditch["at"]) == term["bed"]["thickness"] and lone.bed(ditch["lip"]) == 0.0
+			and lone.bed(swale["at"]) == 0.0 and lone.bed_soil() == "creek_bed",
+			"Humps on the tuning panel makes them deeper or does away with them; %.2f m of creek bed lies on a ditch's bed, none at its lip and none in a swale" % lone.bed(ditch["at"]))
 	var old := TerrainDetail.new([{ "kind": "gullies", "depth": 0.5, "width": 5, "every": 150, "chance": 0.5 }], 4711).washouts(0.0, far)
 	_check(absf(old.size() - washouts.size()) < 0.3 * washouts.size(), "a ground file that still asks for gullies gets washouts (%d in %.0f km)" % [old.size(), far / 1000.0])
 
