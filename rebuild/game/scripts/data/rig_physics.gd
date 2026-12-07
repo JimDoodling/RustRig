@@ -85,7 +85,7 @@ static func _driveline(model: RigModel, driveline: RigDriveline) -> Dictionary:
 			"final_drive": model.stations[i]["final_drive"],
 			"shaft_stiffness": axle["shaft_stiffness_nm_rad"],
 			"shaft_damping": axle["shaft_damping_nms_rad"],
-			"connected": not shaft.is_empty(),
+			"connected": not shaft.is_empty() and not model.stations[i]["shaft_out"],
 			"part_time": shaft.get("part_time", false),
 		})
 	var out := { "has_engine": not driveline.engine.is_empty(), "has_gearbox": not driveline.gearbox.is_empty(), "axles": axles }

@@ -124,6 +124,13 @@ func tell() -> String:
 	return said
 
 
+## Say again what is stopping the rig, if anything is.
+func remind() -> void:
+	if not _told.is_empty() and not RigHarm.engine_runs(_rigs[0]):
+		_told.clear()
+		_note_broken()
+
+
 func _note_broken() -> void:
 	for line in RigHarm.words(_rigs[0]):
 		if not _told.has(line):

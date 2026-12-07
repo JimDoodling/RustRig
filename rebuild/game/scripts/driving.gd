@@ -208,8 +208,13 @@ func _physics_process(delta: float) -> void:
 		on_foot.walk(delta)
 	else:
 		driver.drive(sim, sim.rig_readings()["speed"], delta)
+	blows.hold()   # what a bent frame has broken stays broken
 	sim.step(delta)
 	var marked := blows.take()
+	if Input.is_action_just_pressed("go"):
+		blows.remind()   # a driver who asks a dead engine to go is told again why it will not
+	if not blows.news.is_empty():
+		dash.flash(blows.tell())
 	if marked > 0 and _redraw_in < 0.0:
 		_redraw_in = REDRAW_AFTER
 	_spec_stale = _spec_stale or marked == 2
