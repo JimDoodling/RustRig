@@ -159,6 +159,12 @@ def _head(plant: Plant, rng, z: float, spine, angle, head: dict, lit: float) -> 
         sun = np.array([np.cos(heading), -np.sin(heading)]) * (-1.0 if np.cos(heading) > 0 else 1.0)
         plant.disc(z + 2e-5, body + sun * wide * 0.1, wide * 0.36, colour, sides=10, squash=long / wide * 1.15, turn=-heading)
         plant.disc(z + 3e-5, body + sun * wide * 0.2, wide * 0.14, pale, sides=8, squash=long / wide * 2.2, turn=-heading)
+    elif kind == "cotton":  # cottongrass: one white tuft to a stalk, a little ragged, shaded underneath
+        size = wide * rng.uniform(0.75, 1.2)
+        white = np.array(head["colour"], np.float64)
+        for k in range(5):
+            off = rng.normal(0.0, size * 0.35, 2) + np.array([0.0, size * 0.2])
+            plant.disc(z + 1e-5 * k, tip + off, size * rng.uniform(0.5, 0.8), white * (0.8 + 0.2 * np.clip(0.5 + off[1] / size - off[0] / size * 0.5, 0.0, 1.0)), sides=7, squash=rng.uniform(0.7, 1.0), turn=rng.uniform(0.0, 3.0))
     else:  # "club": timothy, foxtail, plantain: a tight cylinder
         body = tip + _way(heading) * long * 0.45
         plant.disc(z + 1e-5, body, wide * 0.5, colour, sides=9, squash=long / wide, turn=-heading)
@@ -177,8 +183,11 @@ def _tuft(plant: Plant, rng, s: dict, at=(0.0, 0.0), size: float = 1.0, shade: f
     dry = np.array(s.get("dry", (196, 176, 120)), np.float64)
     dry_share = s.get("dry_share", 0.25)
     curl = s.get("curl", 0.0)
-    dim = 1.0 - 0.25 * shade
-    for _ in range(int(round(s.get("blades", 200) * (0.5 + 0.5 * size)))):
+    dim = 1.0 - 0.4 * shade
+    mound = s.get("mound")
+    if mound:
+        _mop(plant, rng, s, at, height, foot, dim)
+    for _ in range(0 if mound else int(round(s.get("blades", 200) * (0.5 + 0.5 * size)))):
         r = np.sqrt(rng.uniform(0.0, 1.0))
         around = rng.uniform(0.0, 2.0 * np.pi)
         x, z = np.cos(around) * r * foot, np.sin(around) * r * foot * 0.6
@@ -221,7 +230,8 @@ def _tuft(plant: Plant, rng, s: dict, at=(0.0, 0.0), size: float = 1.0, shade: f
             high = _far(np.array(culm["colours"][1], np.float64) * rng.normal(1.0, 0.05) * (0.8 + 0.25 * lit) * dim, -z / foot)
             bend = rng.normal(0.0, culm.get("bend", 0.15)) + np.sign(lean) * culm.get("nod", 0.0) * rng.uniform(0.4, 1.2)
             here = z + at[1] + 1e-4
-            spine, angle = _ribbon(plant, here, (x + at[0], -0.3 * (z + at[1])), lean, long, bend, culm.get("wide", 0.006), low, high, pieces=6, outline="stem", power=culm.get("power", 2.0))
+            up = height * mound[0] * np.sqrt(max(1.0 - r * r, 0.0)) * 0.8 if mound else 0.0  # from the crown of a tussock's heap
+            spine, angle = _ribbon(plant, here, (x + at[0], up - 0.3 * (z + at[1])), lean, long, bend, culm.get("wide", 0.006), low, high, pieces=6, outline="stem", power=culm.get("power", 2.0))
             leaves = culm.get("leaves")  # [how many, length, width, angle from the culm, droop, highest share of the culm]
             if leaves:
                 side = rng.choice([-1.0, 1.0])
@@ -236,6 +246,38 @@ def _tuft(plant: Plant, rng, s: dict, at=(0.0, 0.0), size: float = 1.0, shade: f
             head = culm.get("head")
             if head and rng.uniform() < head.get("share", 1.0):
                 _head(plant, rng, here + 2e-4, spine, angle, head, lit)
+
+
+def _mop(plant: Plant, rng, s: dict, at, height: float, foot: float, dim: float) -> None:
+    """A tussock sedge: a firm round heap of old leaf bases (`mound`: its height as a share of the whole, and
+    its colours), wiry leaves standing out of it all over and falling away down its sides. The crown is this
+    year's green; the skirt is years of straw."""
+    share, colours = s["mound"]
+    core = height * share
+    dark, mid, bright = (np.array(colour, np.float64) for colour in s["colours"])
+    dry = np.array(s.get("dry", (196, 176, 120)), np.float64)
+    plant.disc(at[1] - foot * 0.3, (at[0], core * 0.52 - 0.3 * at[1]), foot * 0.8, _tones(colours, 0.25) * dim, sides=18, squash=core * 0.5 / (foot * 0.8))
+    for _ in range(s.get("blades", 600)):
+        way = rng.normal(0.0, 1.0, 3)
+        way[1] = abs(way[1]) * 1.1 + 0.05
+        if rng.uniform() < 0.75:
+            way[2] = abs(way[2])
+        way /= np.linalg.norm(way)
+        start = np.array([way[0] * foot * 0.8, way[1] * core * rng.uniform(0.75, 1.0)])
+        z = way[2] * foot * 0.5
+        lean = np.arctan2(way[0], way[1] * 1.3) + rng.normal(0.0, s.get("ruffle", 0.2))
+        long = (height - core * 0.7) * rng.uniform(s.get("least", 0.5), 1.0) * (0.75 + 0.5 * way[1])
+        side = np.sign(lean if lean != 0.0 else 1.0)
+        droop = side * s.get("droop", 1.2) * rng.uniform(0.5, 1.3) * (1.2 - way[1])
+        old = rng.uniform() < s.get("dry_share", 0.5) + 0.45 * (1.0 - way[1]) - 0.25 * way[1]
+        lit = np.clip(0.3 + 0.45 * way[1] - 0.25 * way[0] + 0.2 * way[2] + rng.normal(0.0, 0.1), 0.0, 1.0)
+        if old:
+            low, high = _tones(colours, lit * 0.6), (dry * (0.62 + 0.42 * lit)) * rng.normal(1.0, 0.06)
+        else:
+            low, high = dark * (0.8 + 0.3 * lit), (mid + (bright - mid) * lit) * rng.normal(1.0, 0.06)
+        back = -way[2]
+        _ribbon(plant, z + at[1], start + np.array([at[0], -0.3 * (z + at[1])]), lean, long, droop, s.get("wide", 0.004) * rng.uniform(0.7, 1.3),
+                _far(low * dim, back), _far(high * dim, back), pieces=5, power=s.get("power", 1.4))
 
 
 def grass(rng: np.random.Generator, spec: dict) -> Plant:
@@ -265,7 +307,7 @@ def _herbs(plant: Plant, rng, herbs: dict, across: float, deep: float) -> None:
     heads just above them) and the odd yellow flower."""
     dark, mid, bright = (np.array(colour, np.float64) for colour in herbs["colours"])
     for _ in range(herbs.get("patches", 3)):
-        middle = np.array([rng.uniform(-0.8, 0.8) * across, rng.uniform(-1.0, 1.0) * deep])
+        middle = np.array([rng.uniform(-0.55, 0.55) * across, rng.uniform(0.0, 1.0) * deep])
         reach = herbs.get("patch", 0.12) * rng.uniform(0.7, 1.3)
         for _ in range(herbs.get("leaves", 40)):
             x, z = middle + rng.normal(0.0, 1.0, 2) * np.array([reach, reach * 0.4])
@@ -273,7 +315,7 @@ def _herbs(plant: Plant, rng, herbs: dict, across: float, deep: float) -> None:
             foot = np.array([x + rng.normal(0.0, 0.02), -0.3 * z])
             top = np.array([x, -0.3 * z + high])
             lit = np.clip(0.6 + rng.normal(0.0, 0.2), 0.0, 1.0)
-            plant.line(z, [foot, top], 0.003, dark * 0.9)
+            plant.line(z, [foot, top], 0.003, mid * 0.8)
             size = herbs.get("leaf", 0.016) * rng.uniform(0.75, 1.2)
             turn = rng.uniform(0.0, 2.0 * np.pi)
             for k in range(3):
@@ -296,6 +338,113 @@ def _herbs(plant: Plant, rng, herbs: dict, across: float, deep: float) -> None:
         plant.disc(z + 2e-4, top + np.array([0.0, 0.002]), 0.006, (250, 226, 90), sides=6, squash=0.6)
 
 
+# ---- mats and cushions ----
+
+def mat(rng: np.random.Generator, spec: dict) -> Plant:
+    """A low mat of dwarf shrubs or lichen: a row of cushions `wide` metres across in all and up to `height`
+    high, each cushion covered in one of the kind's `covers` (so a mat is a patchwork, as tundra is):
+      leaf    small leaves, [dark, middle, sunlit], with `twigs` standing out of it and `dots` (berries, flowers)
+      needle  short needle sprays (crowberry, heather)
+      puff    the round pale heads of a cushion lichen, with forked tips along its skyline
+    The light on each leaf is worked out as it is for a tree's crown."""
+    s = _look(spec)
+    plant = Plant()
+    half = s["wide"] * 0.5 * rng.uniform(0.88, 1.1)
+    deep = s.get("deep", 0.22)
+    count = int(rng.integers(s["lumps"][0], s["lumps"][1] + 1))
+    covers = s["covers"]
+    odds = np.array([cover.get("share", 1.0) for cover in covers], np.float64)
+    lumps = []
+    for k in range(count):
+        cx = ((k + rng.uniform(0.15, 0.85)) / count * 2.0 - 1.0) * half * 0.86
+        high = s["height"] * rng.uniform(0.45, 1.0) * (1.0 - 0.45 * abs(cx / half) ** 2)
+        reach = half / count * rng.uniform(1.5, 2.6)
+        cover = covers[rng.choice(len(covers), p=odds / odds.sum())]
+        lumps.append((cx, rng.uniform(-1.0, 1.0) * deep, reach, high * cover.get("tall", 1.0), cover))
+    places, ways, owners = [], [], []
+    for n, (cx, cz, reach, high, cover) in enumerate(lumps):
+        many = int(cover.get("count", 500) * reach / (half / count * 1.6) * s.get("thick", 1.0))
+        way = rng.normal(0.0, 1.0, (many, 3))
+        way[:, 1] = np.abs(way[:, 1]) * 0.85 + 0.03
+        front = rng.uniform(0.0, 1.0, many) < 0.7
+        way[front, 2] = np.abs(way[front, 2])
+        way /= np.linalg.norm(way, axis=1, keepdims=True)
+        size = np.array([reach, high, min(reach, deep * 1.2)])
+        places.append(np.array([cx, 0.0, cz]) + way * size * rng.uniform(0.72, 1.0, (many, 1)))
+        ways.append(way)
+        # a cushion is mostly one plant, with its neighbours growing through it
+        owners.append(np.where(rng.uniform(0.0, 1.0, many) < s.get("mixed", 0.25), np.clip(n + rng.choice([-1, 1], many), 0, count - 1), n))
+    places, ways, owners = np.concatenate(places), np.concatenate(ways), np.concatenate(owners)
+    shade = wood._Shade(places, s.get("dense", 1.4))
+    lit = shade.light(places) * (0.35 + 0.65 * np.clip(ways @ SUN * 0.5 + 0.5, 0.0, 1.0))
+    lit = np.clip(lit / max(np.percentile(lit, 96), 1e-6) + rng.normal(0.0, 0.06, len(places)), 0.0, 1.0)
+    flat = places[:, :2] + np.stack([np.zeros(len(places)), -0.3 * places[:, 2]], axis=1)
+    for n in range(len(places)):
+        cover = lumps[owners[n]][4]
+        z = places[n, 2] + rng.normal(0.0, 0.004)
+        back = -(places[n, 2] - lumps[owners[n]][1]) / deep
+        colours = cover["colours"]
+        patch = cover.get("patch")  # [share, colours]: another colour through the cushion, as leaves turn one by one
+        if patch and rng.uniform() < patch[0]:
+            colours = patch[1]
+        colour = _far(_tones(colours, lit[n]) * rng.normal(1.0, cover.get("vary", 0.07)), back)
+        size = cover.get("size", 0.012) * rng.uniform(0.65, 1.25)
+        kind = cover.get("kind", "leaf")
+        if kind == "needle":
+            way = ways[n, :2] + rng.normal(0.0, 0.5, 2)
+            way /= max(np.linalg.norm(way), 1e-6)
+            plant.line(z, [flat[n], flat[n] + way * size * 2.6], size * 0.42, colour)
+        elif kind == "puff":
+            colour = _far(_tones(colours, lit[n] ** 1.8 * rng.uniform(0.7, 1.0)), back)  # pale all over, so its shadows must carry its shape
+            plant.disc(z, flat[n], size, colour * 0.86, sides=7, squash=rng.uniform(0.75, 1.0), turn=rng.uniform(0.0, 3.0))
+            plant.disc(z + 1e-5, flat[n] + np.array([-0.22, 0.26]) * size, size * 0.6, np.minimum(colour * 1.06 + 4.0, 255.0), sides=6)
+            if rng.uniform() < cover.get("tips", 0.5):  # the forked tips: fine antlers all over it, plainest against the sky
+                for k in range(3):
+                    way = np.arctan2(ways[n, 0], ways[n, 1]) + rng.normal(0.0, 0.7)
+                    plant.line(z + 2e-5, [flat[n], flat[n] + _way(way) * size * rng.uniform(1.0, 1.9)], size * 0.28, np.minimum(colour * 1.1, 255.0))
+        else:
+            plant.disc(z, flat[n], size, colour, sides=6, squash=rng.uniform(0.45, 0.9), turn=rng.uniform(0.0, 3.14))
+        dots = cover.get("dots")  # [share of leaves, colour, size]: berries and small flowers, on the near side
+        if dots and ways[n, 2] > 0.2 and rng.uniform() < dots[0]:
+            plant.disc(z + 2e-4, flat[n] + rng.normal(0.0, size, 2), dots[2] * rng.uniform(0.8, 1.2), np.array(dots[1], np.float64) * (0.7 + 0.35 * lit[n]), sides=7)
+            if len(dots) > 3:  # a flower's eye
+                plant.disc(z + 3e-4, flat[n], dots[2] * 0.35, dots[3], sides=5)
+    for n, (cx, cz, reach, high, cover) in enumerate(lumps):
+        twigs = cover.get("twigs")  # [how many, how long, colour, leaves to a twig]: shoots standing out of the cushion
+        if not twigs:
+            continue
+        for _ in range(int(twigs[0] * reach / (half / count * 1.6))):
+            x = rng.uniform(-0.95, 0.95)
+            z = rng.uniform(-0.6, 1.0) * min(reach, deep * 1.2)
+            start = np.array([cx + x * reach, high * np.sqrt(max(1.0 - x * x, 0.0)) * rng.uniform(0.6, 0.95) - 0.3 * (cz + z)])
+            lean = x * 0.9 + rng.normal(0.0, 0.35)
+            long = twigs[1] * rng.uniform(0.5, 1.2)
+            here = np.clip(0.55 - 0.3 * x + rng.normal(0.0, 0.12), 0.0, 1.0)
+            spine, angle = _ribbon(plant, cz + z, start, lean, long, rng.normal(0.0, 0.5), 0.004, np.array(twigs[2]) * 0.8, twigs[2], pieces=3, outline="stem")
+            for k in range(twigs[3]):
+                at, heading = _along(spine, angle, rng.uniform(0.15, 1.0))
+                colours = cover.get("patch", [0, cover["colours"]])[1] if rng.uniform() < cover.get("patch", [0])[0] else cover["colours"]
+                plant.disc(cz + z + 1e-4, at + rng.normal(0.0, 0.005, 2), cover.get("size", 0.012) * rng.uniform(0.6, 1.0), _tones(colours, 0.35 + 0.6 * here + rng.normal(0.0, 0.12)), sides=6, squash=rng.uniform(0.5, 0.9), turn=rng.uniform(0.0, 3.14))
+    # the mat's edge: shoots creeping out over the ground, so no cushion ends in a clean curve
+    for _ in range(s.get("runners", 40)):
+        n = int(rng.integers(count))
+        cx, cz, reach, high, cover = lumps[n]
+        if cover.get("kind") == "puff" and rng.uniform() < 0.7:
+            continue
+        side = rng.choice([-1.0, 1.0])
+        z = cz + rng.uniform(0.2, 1.1) * min(reach, deep * 1.2)
+        start = np.array([cx + side * reach * rng.uniform(0.5, 0.95), -0.3 * z + rng.uniform(0.0, 0.015)])
+        spine, angle = _ribbon(plant, z, start, side * rng.uniform(1.0, 1.6), reach * rng.uniform(0.2, 0.55), rng.normal(0.0, 0.4), 0.003, np.array(_TWIG) * 0.8, _TWIG, pieces=3, outline="stem")
+        for k in range(7):
+            at, _ = _along(spine, angle, rng.uniform(0.0, 1.0))
+            tone = _tones(cover["colours"], rng.uniform(0.25, 0.8))
+            if cover.get("kind") == "needle":
+                plant.line(z + 1e-4, [at, at + _way(rng.normal(0.0, 1.0)) * cover["size"] * 2.0], cover["size"] * 0.42, tone)
+            else:
+                plant.disc(z + 1e-4, at + rng.normal(0.0, 0.004, 2), cover.get("size", 0.012) * rng.uniform(0.6, 1.0), tone, sides=6, squash=rng.uniform(0.5, 0.9), turn=rng.uniform(0.0, 3.14))
+    return plant
+
+
 # ---- colours: dark, middle, sunlit ----
 BLUESTEM = [(38, 64, 46), (84, 124, 82), (148, 180, 118)]
 COPPER = [(92, 46, 30), (164, 88, 50), (220, 146, 88)]
@@ -313,7 +462,24 @@ CATTAIL = [(28, 66, 40), (78, 128, 72), (150, 190, 114)]
 CATTAIL_FALL = [(110, 96, 50), (176, 160, 88), (224, 208, 136)]
 MEADOW = [(34, 72, 28), (84, 138, 52), (156, 196, 92)]
 
+COTTONGRASS = [(62, 76, 44), (120, 136, 72), (178, 188, 112)]
+
 STRAW_CULM = [(150, 132, 84), (220, 204, 150)]
+
+# what a cushion of the tundra's mat is covered in (see mat)
+_TWIG = (70, 50, 40)
+CROWBERRY = {"kind": "needle", "colours": [(14, 30, 18), (38, 68, 36), (88, 120, 60)], "size": 0.008, "count": 1100, "share": 1.3, "dots": [0.01, (20, 18, 28), 0.005]}
+BEARBERRY = {"colours": [(16, 38, 20), (44, 84, 40), (104, 144, 68)], "size": 0.01, "count": 800, "tall": 0.6, "dots": [0.015, (190, 34, 30), 0.006], "twigs": [6, 0.05, _TWIG, 6]}
+BOG_BLUEBERRY = {"colours": [(28, 50, 38), (66, 104, 70), (126, 160, 104)], "size": 0.01, "count": 760, "tall": 1.2, "dots": [0.01, (60, 70, 120), 0.006], "twigs": [14, 0.08, _TWIG, 8]}
+AVENS = {"colours": [(20, 40, 22), (50, 84, 44), (112, 140, 78)], "size": 0.009, "count": 760, "tall": 0.5, "dots": [0.03, (248, 246, 236), 0.012, (232, 196, 60)]}
+LICHEN_PATCH = {"kind": "puff", "colours": [(112, 118, 96), (176, 180, 150), (222, 222, 196)], "size": 0.009, "count": 700, "tall": 0.45, "share": 0.4, "tips": 0.3}
+BEARBERRY_RED = {**BEARBERRY, "colours": [(78, 12, 16), (158, 28, 30), (220, 70, 48)], "patch": [0.2, BEARBERRY["colours"]]}
+BLUEBERRY_RED = {**BOG_BLUEBERRY, "colours": [(70, 16, 28), (140, 34, 44), (196, 72, 60)], "patch": [0.25, [(96, 60, 30), (160, 104, 44), (206, 150, 70)]]}
+WILLOW_GOLD = {"colours": [(106, 78, 26), (172, 134, 46), (216, 182, 84)], "size": 0.01, "count": 700, "tall": 0.9, "share": 0.6, "patch": [0.3, [(60, 80, 40), (112, 132, 66), (160, 174, 96)]], "twigs": [12, 0.07, _TWIG, 8]}
+LICHEN_GREY = {"kind": "puff", "colours": [(92, 100, 94), (160, 170, 160), (214, 220, 210)], "size": 0.0095, "count": 1000, "tips": 0.7}
+LICHEN_CREAM = {"kind": "puff", "colours": [(104, 104, 72), (178, 176, 128), (228, 226, 180)], "size": 0.011, "count": 900, "tips": 0.45}
+LICHEN_GREEN = {"kind": "puff", "colours": [(84, 100, 82), (148, 168, 140), (204, 216, 188)], "size": 0.009, "count": 1000, "tips": 0.6}
+SPRIGS = {"colours": [(16, 36, 20), (44, 80, 40), (104, 140, 66)], "size": 0.008, "count": 400, "tall": 0.7, "share": 0.35, "dots": [0.03, (190, 30, 34), 0.006], "twigs": [8, 0.05, _TWIG, 7]}
 
 
 KINDS = {
@@ -348,7 +514,7 @@ KINDS = {
     "blue_grama": ("grass", "S", 5, {
         "tufts": (7, 9), "across": 0.36, "deep": 0.1, "ends": 0.5, "vary": 0.35,
         "height": 0.14, "blades": 240, "foot": 0.08, "splay": 1.0, "droop": 0.9, "curl": 1.5, "wide": 0.006, "colours": GRAMA, "dry": (206, 190, 140), "dry_share": 0.35, "flat": 0.4, "least": 0.4,
-        "culms": {"count": 7, "height": 0.3, "least": 0.55, "splay": 0.5, "lean": 0.16, "bend": 0.3, "wide": 0.004, "colours": [(120, 124, 84), (176, 160, 110)],
+        "culms": {"count": 5, "height": 0.3, "least": 0.55, "splay": 0.5, "lean": 0.16, "bend": 0.3, "wide": 0.004, "colours": [(120, 124, 84), (176, 160, 110)],
                   "head": {"kind": "eyelash", "colour": (112, 70, 78), "long": 0.03, "wide": 0.006, "share": 0.9}},
         "looks": [
             {},
@@ -389,23 +555,23 @@ KINDS = {
     # ---- marsh ----
     # Spartina alterniflora: stiff shoots in an even sward, each stem's leaves standing off it alternately; yellow-green, gold by autumn
     "cordgrass": ("grass", "M", 4, {
-        "tufts": (34, 42), "across": 1.15, "deep": 0.22, "ends": 0.4, "vary": 0.25,
-        "height": 0.55, "blades": 4, "foot": 0.03, "splay": 0.3, "droop": 0.3, "wide": 0.012, "colours": CORD_GREEN, "dry": (200, 190, 110), "dry_share": 0.15, "flat": 0.0, "ruffle": 0.15,
+        "tufts": (64, 76), "across": 1.15, "deep": 0.3, "ends": 0.4, "vary": 0.25,
+        "height": 0.6, "blades": 5, "foot": 0.03, "splay": 0.3, "droop": 0.3, "wide": 0.012, "colours": CORD_GREEN, "dry": (200, 190, 110), "dry_share": 0.15, "flat": 0.0, "ruffle": 0.15,
         "culms": {"count": 1.6, "height": 1.35, "least": 0.75, "splay": 0.1, "lean": 0.07, "bend": 0.08, "wide": 0.012, "colours": [(70, 96, 40), (150, 180, 80)],
-                  "leaves": [7, 0.5, 0.014, 0.42, 0.45, 1.0], "leaf_power": 2.2, "head": {"kind": "cord", "colour": (190, 184, 120), "long": 0.16, "wide": 0.008, "share": 0.25}},
+                  "leaves": [7, 0.5, 0.014, 0.3, 0.5, 1.0], "leaf_power": 2.2, "head": {"kind": "cord", "colour": (190, 184, 120), "long": 0.16, "wide": 0.007, "share": 0.15}},
         "looks": [
             {},
-            {"culms": {"height": 1.9, "leaves": [9, 0.6, 0.016, 0.42, 0.45, 1.0]}, "tufts": (28, 34), "across": 1.0},
-            {"culms": {"height": 0.7, "leaves": [5, 0.32, 0.01, 0.5, 0.4, 1.0]}, "height": 0.35, "tufts": (40, 50), "across": 0.9, "deep": 0.16},
-            {"colours": CORD_GOLD, "dry": (226, 206, 150), "dry_share": 0.4, "culms": {"height": 1.2, "colours": [(130, 104, 44), (206, 176, 84)], "head": {"colour": (226, 208, 150), "share": 0.75}}},
+            {"culms": {"height": 1.9, "leaves": [9, 0.6, 0.016, 0.3, 0.5, 1.0]}, "height": 0.8, "tufts": (52, 60), "across": 1.0},
+            {"culms": {"height": 0.7, "leaves": [5, 0.32, 0.01, 0.36, 0.45, 1.0]}, "height": 0.35, "tufts": (70, 84), "across": 0.9, "deep": 0.2},
+            {"colours": CORD_GOLD, "dry": (226, 206, 150), "dry_share": 0.4, "culms": {"height": 1.2, "colours": [(130, 104, 44), (206, 176, 84)], "head": {"colour": (226, 208, 150), "share": 0.5}}},
         ]}),
     # Cladium jamaicense: fans of long stiff keeled leaves that arch over only at their tips, grey-green and brown-tipped; rusty flower heads nod above them
     "sawgrass": ("grass", "M", 4, {
-        "tufts": (8, 11), "across": 0.95, "deep": 0.2, "ends": 0.3, "vary": 0.2,
-        "height": 2.1, "blades": 26, "foot": 0.07, "splay": 0.3, "droop": 1.0, "power": 3.2, "wide": 0.02, "colours": SAW_GREEN, "dry": (186, 150, 92), "dry_share": 0.45, "flat": 0.06, "ruffle": 0.13,
+        "tufts": (10, 13), "across": 0.95, "deep": 0.22, "ends": 0.3, "vary": 0.2,
+        "height": 2.1, "blades": 38, "foot": 0.07, "splay": 0.3, "droop": 1.0, "power": 3.2, "wide": 0.02, "colours": SAW_GREEN, "dry": (186, 150, 92), "dry_share": 0.45, "flat": 0.06, "ruffle": 0.13,
         "rib": (190, 200, 140), "thatch": [8, (150, 124, 84)], "least": 0.5,
         "culms": {"count": 0.55, "height": 2.7, "least": 0.85, "splay": 0.12, "lean": 0.05, "bend": 0.1, "wide": 0.014, "colours": [(96, 110, 60), (150, 140, 84)],
-                  "head": {"kind": "saw", "colour": (132, 80, 46), "long": 0.2, "wide": 0.022, "tiers": 5}},
+                  "head": {"kind": "saw", "colour": (128, 78, 46), "long": 0.2, "wide": 0.012, "tiers": 6}},
         "looks": [
             {},
             {"height": 1.6, "culms": {"count": 0.2, "height": 2.0}, "tufts": (9, 12), "across": 0.8},
@@ -425,26 +591,65 @@ KINDS = {
             {"colours": CATTAIL_FALL, "dry": (214, 196, 140), "dry_share": 0.5, "broken": 0.25, "height": 1.8, "culms": {"count": 0.8, "height": 1.5, "colours": [(130, 116, 64), (190, 172, 108)], "head": {"colour": (112, 66, 40)}}},
             # tule, the hardstem bulrush: round dark leafless stems, a small brown cluster nodding just under each tip
             {"height": 2.2, "blades": 22, "wide": 0.012, "outline": "stem", "splay": 0.18, "ruffle": 0.1, "broken": 0.05, "colours": [(26, 62, 40), (64, 112, 70), (128, 168, 110)],
-             "culms": {"count": 9, "height": 2.2, "least": 0.6, "splay": 0.18, "lean": 0.1, "wide": 0.012, "colours": [(40, 80, 50), (110, 150, 96)], "head": {"kind": "panicle", "colour": (128, 84, 50), "long": 0.07, "wide": 0.016, "branches": 5, "spikelets": 2, "open": 1.3}}},
+             "culms": {"count": 7, "height": 2.2, "least": 0.6, "splay": 0.18, "lean": 0.1, "wide": 0.012, "colours": [(40, 80, 50), (110, 150, 96)], "head": {"kind": "panicle", "colour": (112, 74, 46), "long": 0.05, "wide": 0.011, "branches": 4, "spikelets": 2, "open": 1.3, "share": 0.6}}},
         ]}),
     # ---- farm grass ----
     # mown and grazed pasture of the east and the Pacific coast: ryegrass, timothy and orchard grass kept short, clover through it, a few seed heads the stock have left
     "hay_meadow": ("grass", "S", 6, {
-        "tufts": (7, 9), "across": 0.42, "deep": 0.12, "ends": 0.45, "vary": 0.3,
-        "height": 0.14, "blades": 200, "foot": 0.085, "splay": 0.75, "droop": 0.9, "wide": 0.006, "colours": MEADOW, "dry": (176, 180, 100), "dry_share": 0.12, "flat": 0.3, "ruffle": 0.35,
+        "tufts": (11, 14), "across": 0.42, "deep": 0.12, "ends": 0.45, "vary": 0.3,
+        "height": 0.14, "blades": 200, "foot": 0.1, "splay": 0.75, "droop": 0.9, "wide": 0.006, "colours": MEADOW, "dry": (176, 180, 100), "dry_share": 0.12, "flat": 0.3, "ruffle": 0.35,
         "culms": {"count": 0.7, "height": 0.38, "least": 0.6, "splay": 0.4, "lean": 0.12, "bend": 0.2, "wide": 0.004, "colours": [(84, 120, 56), (160, 176, 100)],
                   "head": {"kind": "club", "colour": (150, 160, 104), "long": 0.06, "wide": 0.009}},
         "herbs": {"colours": [(24, 66, 30), (58, 122, 52), (112, 170, 84)], "patches": 2, "patch": 0.1, "leaves": 34, "height": 0.07, "heads": 4, "flower": [(244, 242, 232), (236, 226, 220), (226, 150, 176)], "yellow": 0.6},
         "looks": [
             {},
             {"height": 0.09, "culms": {"count": 0.15, "height": 0.2}, "herbs": {"patches": 3, "heads": 6}},                       # grazed tight, clover showing
-            {"height": 0.24, "blades": 260, "culms": {"count": 2.2, "height": 0.5, "head": {"kind": "panicle", "colour": (170, 170, 110), "long": 0.09, "wide": 0.012, "branches": 5, "open": 0.7}}, "herbs": {"patches": 1, "yellow": 1.5}},  # shut up for hay
-            {"height": 0.12, "tufts": (8, 10), "across": 0.48, "herbs": {"patches": 1, "heads": 2, "yellow": 2.5}},
+            {"height": 0.24, "blades": 260, "culms": {"count": 2.2, "height": 0.5, "head": {"kind": "panicle", "colour": (170, 170, 110), "long": 0.09, "wide": 0.007, "branches": 6, "open": 0.7}}, "herbs": {"patches": 1, "yellow": 1.5}},  # shut up for hay
+            {"height": 0.12, "tufts": (12, 15), "across": 0.48, "herbs": {"patches": 1, "heads": 2, "yellow": 2.5}},
             {"height": 0.18, "culms": {"count": 1.3, "height": 0.45}, "dry_share": 0.3, "herbs": {"patches": 2, "flower": [(226, 150, 176), (214, 120, 160)], "head": 0.014, "height": 0.1}},  # red clover
-            {"height": 0.1, "tufts": (6, 8), "across": 0.36, "dry_share": 0.35, "culms": {"count": 0.4, "height": 0.3}, "herbs": {"patches": 1}},
+            {"height": 0.1, "tufts": (9, 12), "across": 0.36, "dry_share": 0.35, "culms": {"count": 0.4, "height": 0.3}, "herbs": {"patches": 1}},
+        ]}),
+    # ---- tundra ----
+    # Eriophorum vaginatum: a firm round head of wiry leaves, mostly last year's straw hanging down its sides, green at the crown; one white tuft to a stalk in early summer
+    "cottongrass_tussock": ("grass", "S", 6, {
+        "height": 0.34, "blades": 900, "foot": 0.17, "splay": 0.9, "droop": 1.5, "power": 1.4, "wide": 0.004, "colours": COTTONGRASS, "dry": (204, 180, 122), "dry_share": 0.3, "ruffle": 0.22, "least": 0.5,
+        "mound": [0.62, [(60, 48, 34), (112, 92, 60), (160, 138, 94)]],
+        "culms": {"count": 14, "height": 0.36, "least": 0.6, "splay": 0.7, "lean": 0.14, "bend": 0.25, "wide": 0.003, "colours": [(110, 120, 70), (170, 170, 110)],
+                  "head": {"kind": "cotton", "colour": (252, 252, 248), "wide": 0.019}},
+        "looks": [
+            {},
+            {"height": 0.45, "foot": 0.24, "blades": 1200, "culms": {"count": 26, "height": 0.42}},
+            {"height": 0.24, "foot": 0.13, "blades": 700, "culms": {"count": 0}},
+            {"height": 0.4, "foot": 0.2, "blades": 1000, "dry_share": 0.7, "colours": [(84, 76, 48), (150, 132, 80), (204, 184, 122)], "culms": {"count": 0}},     # autumn: all straw and rust
+            {"height": 0.3, "foot": 0.15, "culms": {"count": 5, "height": 0.34}},
+            {"tufts": (2, 2), "across": 0.2, "deep": 0.08, "ends": 0.0, "vary": 0.35, "height": 0.32, "foot": 0.14, "blades": 700, "culms": {"count": 8}},  # two grown together
+        ]}),
+    # the dwarf shrub mat: crowberry's dark needles, bearberry and blueberry leaves, mountain avens in flower, a little pale lichen; crimson and gold in autumn
+    "tundra_heath": ("mat", "S", 6, {
+        "wide": 1.1, "height": 0.16, "deep": 0.2, "lumps": (7, 9), "dense": 1.5, "mixed": 0.3,
+        "covers": [CROWBERRY, BEARBERRY, BOG_BLUEBERRY, AVENS, LICHEN_PATCH],
+        "looks": [
+            {},
+            {"wide": 1.4, "height": 0.24, "lumps": (8, 10), "covers": [CROWBERRY, BOG_BLUEBERRY, BEARBERRY]},
+            {"wide": 0.9, "height": 0.09, "lumps": (6, 8), "covers": [AVENS, AVENS, CROWBERRY, LICHEN_PATCH]},          # the exposed ridge: avens and lichen, pressed flat
+            {"covers": [CROWBERRY, BEARBERRY_RED, BLUEBERRY_RED, WILLOW_GOLD, LICHEN_PATCH]},
+            {"wide": 1.4, "height": 0.26, "lumps": (8, 10), "covers": [BEARBERRY_RED, BLUEBERRY_RED, BLUEBERRY_RED, WILLOW_GOLD, CROWBERRY]},
+            {"wide": 1.0, "height": 0.12, "covers": [BEARBERRY_RED, CROWBERRY, CROWBERRY, WILLOW_GOLD, LICHEN_PATCH]},
+        ]}),
+    # Cladonia: pale cushions packed like small cauliflowers, grey-white to cream, a few dark sprigs of the heath coming through
+    "reindeer_lichen": ("mat", "S", 5, {
+        "wide": 0.8, "height": 0.1, "deep": 0.18, "lumps": (9, 12), "dense": 1.7, "mixed": 0.15, "runners": 14,
+        "covers": [LICHEN_GREY, LICHEN_CREAM, LICHEN_GREEN],
+        "looks": [
+            {},
+            {"wide": 1.1, "height": 0.13, "lumps": (12, 15), "covers": [LICHEN_CREAM, LICHEN_CREAM, LICHEN_GREEN, SPRIGS]},
+            {"wide": 0.6, "height": 0.07, "lumps": (6, 8), "covers": [LICHEN_GREY, LICHEN_GREY, LICHEN_GREEN]},
+            {"wide": 1.0, "height": 0.12, "covers": [LICHEN_GREY, LICHEN_CREAM, LICHEN_GREEN, SPRIGS]},
+            {"wide": 0.9, "height": 0.14, "lumps": (8, 10), "covers": [LICHEN_GREEN, LICHEN_CREAM, SPRIGS]},
         ]}),
 }
 
 PAINTERS = {
     "grass": {"grow": grass, "sway": 0.05, "lies": False},
+    "mat": {"grow": mat, "sway": 0.004, "lies": False},
 }
