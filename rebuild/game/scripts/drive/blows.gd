@@ -26,6 +26,7 @@ var _scraped := {}     # m of scrape gathering at each spot (by SCRAPE_CELL) tha
 var _told := {}        # the lines the driver has been given
 var _landing := {}     # blows still landing, by BLOW_CELL: [the step last felt, J brought and not yet spent, whether the steel has given]
 var _step := 0
+var _landed := 0       # what land() has done that take() has not yet told of
 
 
 ## rigs: the rig the physics is driving first, then any other copy of it that should take the same damage.
@@ -47,7 +48,8 @@ func take() -> int:
 	_step += 1
 	if _landing.size() > 32:
 		_landing.clear()
-	var done := 0
+	var done := _landed
+	_landed = 0
 	for k in range(0, hits.size(), 8):
 		done = maxi(done, _land(Vector2(hits[k + 1], hits[k + 2]), Vector2(hits[k + 3], hits[k + 4]), hits[k + 5], hits[k + 6], hits[k + 7]))
 	if done == 2:
@@ -56,12 +58,14 @@ func take() -> int:
 
 
 ## Land one blow on the frame, as the physics would report it: where (rig metres), the way it pushes (unit
-## length), N at its hardest, J of work, m of slide. Returns what take() would.
+## length), N at its hardest, J of work, m of slide. Returns what take() would, and the next take() tells
+## of it as well.
 func land(at: Vector2, push: Vector2, force: float, work: float, slide := 0.0) -> int:
 	_step += 1
 	var done := _land(at, push, force, work, slide)
 	if done == 2:
 		_bent()
+	_landed = maxi(_landed, done)
 	return done
 
 

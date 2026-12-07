@@ -98,10 +98,96 @@ func _init() -> void:
 	_check(blows.bends >= 1 and driven.is_damaged() and driven.to_data() == owned.to_data() and driven.nodes != rig.nodes,
 			"flat out over the rough the frame bends (%d times, hardest blow %.0f kN), and the player's own rig is bent the same" % [blows.bends, blows.hardest / 1000.0])
 	_check(whole and RigCheck.new(driven).problems().is_empty(), "the bent rig stays in one piece on the ground, with everything still held on")
+	var metal := RigBend.steel(rig)
+	var sharpest := 0.0
+	for key: String in driven.nodes:
+		if driven.is_bend(key):
+			sharpest = maxf(sharpest, RigBend.turn_at(driven, key))
+	_check(sharpest > 0.0 and sharpest < metal["flat"] * 0.5 and RigHarm.words(driven).is_empty() and blows.tell() == "",
+			"it is a slight bend: a tube bowed %.1f degrees, nothing kinked and nothing broken" % rad_to_deg(sharpest))
+	var kept := RigModel.new(rig.catalog)
+	kept.read(JSON.parse_string(JSON.stringify(driven.to_data())))
+	_check(kept.to_data() == driven.to_data(), "the bent rig comes back from its file exactly as it went in")
+	_check(_away(soils, track, driven) > 0.95 * _away(soils, track, rig), "and stood on its wheels again it drives away as it did when straight (%.0f m in six seconds)" % _went)
 	_check(owned.put_right() and owned.to_data() == rig.to_data(), "and put right it is the rig that set off")
+
+	# flat out off a ledge with an eight metre fall to rock: the frame crumples under the engine
+	var drop := Track.load_file("res://tests/the_drop.json", soils)
+	var fallen := rig.copy()
+	var own := rig.copy()
+	var fall := RigSim.new()
+	fall.set_soils(soils.physics_rows())
+	var below := GroundStream.new(fall, drop)
+	below.load_all_around(drop.start_x)
+	fall.place_rig(RigPhysics.spec(fallen), drop.start_x)
+	var landing := Blows.new(fall, [fallen, own])
+	fall.set_selector(RigSim.SELECT_DRIVE)
+	fall.set_drive(1.0, 0.0, false)
+	var told := ""
+	var fastest := 0.0
+	var broke_at := 0.0   # m/s when the driver was told
+	for k in 14 * 120:
+		landing.hold()
+		fall.step_fixed(1)
+		var at := fall.rig_bodies()
+		below.update(at[0], 1, at[0])
+		landing.take()
+		var speed: float = fall.rig_readings()["speed"]
+		fastest = maxf(fastest, speed)
+		if told == "" and not landing.news.is_empty():
+			told = landing.tell()
+			broke_at = speed
+	var kinks := 0
+	for key: String in fallen.nodes:
+		kinks += 1 if fallen.is_bend(key) and RigBend.is_kink(fallen, key, metal) else 0
+	_check(landing.bends >= 1 and kinks >= 1 and fallen.to_data() == own.to_data(),
+			"off the ledge at %.0f km/h the frame crumples where it lands (%d bends, %d kinks, hardest blow %.0f kN), and the player's own rig is crumpled the same" % [fastest * 3.6, landing.bends, kinks, landing.hardest / 1000.0])
+	_check(told.begins_with("Engine") and not RigHarm.engine_runs(fallen) and not RigHarm.engine_runs(own), "which breaks it, and the driver is told: '%s'" % told)
+	var rolling: float = fall.rig_readings()["speed"]
+	_check(rolling < broke_at - 2.0, "foot still flat down, it only rolls on and slows (%.0f km/h when it broke, %.0f km/h ten seconds on)" % [broke_at * 3.6, rolling * 3.6])
+	fall.set_drive(0.0, 1.0, false)
+	for k in 6 * 120:
+		landing.hold()
+		fall.step_fixed(1)
+	var stopped_at: float = fall.rig_bodies()[0]
+	fall.set_drive(1.0, 0.0, false)
+	for k in 5 * 120:
+		landing.hold()
+		fall.step_fixed(1)
+	_check(absf(fall.rig_bodies()[0] - stopped_at) < 0.2 and fall.rig_readings()["engine_speed"] < 1.0,
+			"braked to a stop, it will not drive again: %.2f m in five seconds with the foot flat down, the engine not turning" % (fall.rig_bodies()[0] - stopped_at))
+	kept.read(JSON.parse_string(JSON.stringify(own.to_data())))
+	_check(kept.to_data() == own.to_data() and not RigHarm.engine_runs(kept), "the crumpled rig comes back from its file crumpled and broken")
+	_check(_away(soils, track, kept) < 0.2, "and set off again as it is, still goes nowhere (%.2f m)" % _went)
+	_check(own.put_right() and own.to_data() == rig.to_data() and _away(soils, track, own) > 50.0, "until the workshop has put it right: then it is the rig that set off, and drives (%.0f m in six seconds)" % _went)
 
 	print("drive_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
+
+
+var _went := 0.0
+
+
+# Stand a rig on the track's start pad and hold the throttle flat for six seconds, with what is broken on
+# it held broken as it is on a drive. Returns how far it got.
+func _away(soils: SoilTable, track: Track, rig: RigModel) -> float:
+	var sim := RigSim.new()
+	sim.set_soils(soils.physics_rows())
+	GroundStream.new(sim, track).load_all_around(track.start_x)
+	sim.place_rig(RigPhysics.spec(rig), track.start_x)
+	var blows := Blows.new(sim, [rig.copy()])
+	sim.set_selector(RigSim.SELECT_DRIVE)
+	sim.set_drive(0.0, 1.0, false)
+	for k in 120 * 3:
+		blows.hold()
+		sim.step_fixed(1)
+	var from: float = sim.rig_bodies()[0]
+	sim.set_drive(1.0, 0.0, false)
+	for k in 120 * 6:
+		blows.hold()
+		sim.step_fixed(1)
+	_went = sim.rig_bodies()[0] - from
+	return _went
 
 
 func _check(ok: bool, what: String) -> void:
