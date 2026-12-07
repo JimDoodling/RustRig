@@ -23,6 +23,9 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import forms
+import mounds
+import stone
+import timber
 import tufts
 import wood
 from paint import edges_clear, margin_of
@@ -31,7 +34,7 @@ from plants import KINDS
 # The size of a picture on each sheet. Each side is a power of two: the game's graphics card format wants
 # that, and the engine would stretch any other size up to the next one, blurring it for no saving.
 CELLS = {"T": (512, 1024), "W": (1024, 1024), "M": (512, 512), "S": (256, 256)}
-ACROSS = {"T": 12, "W": 8, "M": 12, "S": 16}  # cells in a row of each sheet
+ACROSS = {"T": 12, "W": 8, "M": 16, "S": 16}  # cells in a row of each sheet
 # How far the top of a plant leans in a steady breeze, as a share of its height. Stone does not move.
 SWAY = {"tree": 0.012, "tussock": 0.05, "hummock": 0.01, "stems": 0.05, "rosette": 0.03, "thicket": 0.015,
         "rocks": 0.0, "mound": 0.0, "log": 0.0}
@@ -61,7 +64,7 @@ def grow(kind: str, number: int):
             forms.prop_roots(plant, rng, 0.0, spec["height"] * 0.3, spec["height"] * 0.35, spec["props"], spec["girth"] * 0.35, spec["bark"]["colours"])
     else:
         plant = {"tussock": tufts.tussock, "hummock": tufts.hummock, "stems": tufts.stems, "rosette": forms.rosette,
-                 "thicket": forms.thicket, "rocks": forms.rocks, "mound": forms.mound, "log": forms.log}[painter](rng, spec)
+                 "thicket": forms.thicket, "rocks": stone.rocks, "mound": mounds.mound, "log": timber.logs}[painter](rng, spec)
     image, where = plant.paint(*CELLS[cell])
     if not edges_clear(image):
         raise SystemExit(f"{kind} {number}: the plant comes too near the edge of its picture")

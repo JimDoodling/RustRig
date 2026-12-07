@@ -72,7 +72,8 @@ func _the_pictures_are_whole() -> void:
 
 func _things_are_their_real_size() -> void:
 	for want: Array in [["river_red_gum", 14.0, 35.0], ["mountain_ash", 45.0, 90.0], ["mulga", 3.0, 9.0], ["boab", 6.0, 16.0], ["saltbush", 0.4, 1.6],
-			["spinifex", 0.2, 1.2], ["grass_tree", 1.0, 4.0], ["termite_cathedral", 2.0, 6.0], ["gibber", 0.02, 0.5], ["wheat", 0.5, 1.3]]:
+			["spinifex", 0.2, 1.2], ["grass_tree", 1.0, 4.0], ["termite_cathedral", 2.0, 6.0], ["termite_magnetic", 1.8, 4.2], ["termite_spinifex", 0.6, 2.8], ["gibber", 0.02, 0.8],
+			["granite_tor", 2.0, 9.0], ["breakaway", 1.5, 5.0], ["log_wet", 1.0, 5.0], ["wheat", 0.5, 1.3]]:
 		var kind := _flora.art.kind_of(want[0])
 		var tall := _flora.art.tall[kind] if kind >= 0 else -1.0
 		_check(tall >= want[1] and tall <= want[2], "%s stands %.1f m, as the real thing does (%.1f to %.1f m)" % [String(want[0]).replace("_", " "), tall, want[1], want[2]])
