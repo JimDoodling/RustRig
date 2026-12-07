@@ -249,8 +249,9 @@ def _boughs(rng, spec, stem, height):
         while y < top:
             t = (y - base) / max(top - base, 1e-6)
             per = crown.get("per", 3.0)
-            count = int(per) + (rng.uniform() < per - int(per))
-            turn += rng.uniform(0.6, 2.2)
+            whorled = crown.get("whorled", True)  # boughs leave the stem in rings; if not, each at its own height
+            count = int(per) + (rng.uniform() < per - int(per)) if whorled else 1
+            turn += rng.uniform(0.6, 2.2) if whorled else rng.uniform(1.6, 3.2)
             for k in range(count):
                 if rng.uniform() < crown.get("gaps", 0.0):
                     continue
@@ -261,13 +262,16 @@ def _boughs(rng, spec, stem, height):
                 if length < crown.get("least", 0.12):
                     continue
                 at_y = y + rng.uniform(-0.3, 0.3) * crown["tier"]
-                dead = rng.uniform() < crown.get("dead", 0.0) * (1.0 - t) ** 3
+                dead = crown.get("bare", False) or rng.uniform() < crown.get("dead", 0.0) * (1.0 - t) ** 3
                 if dead:
                     length *= rng.uniform(0.3, 0.75)
                 start = rise[0] + (rise[2] - rise[0]) * t + rng.normal(0.0, crown.get("unruly", 6.0))
                 tip = rise[1] + (rise[3] - rise[1]) * t + rng.normal(0.0, crown.get("unruly", 6.0))
                 boughs.append(_bough(stem, at_y, facing, length, start, tip, crown.get("bend", 1.0), max(twig, min(length * crown.get("limb", 0.018), stem.radius(at_y) * 0.55)), twig, dead, t))
-            y += crown["tier"] * rng.uniform(0.7, 1.3)
+            y += crown["tier"] * rng.uniform(0.7, 1.3) / (1.0 if whorled else per)
+        leader = crown.get("leader", 0.0)  # the year's shoot at the very top, standing straight up
+        if leader > 0.0 and spec.get("live_top", 1.0) >= 1.0 and spec.get("snap", 1.0) >= 1.0:
+            boughs.append({**_bough(stem, stem.y[-1] - leader * 0.5, 0.0, leader * 1.5, 89.0, 89.0, 1.0, twig, twig, crown.get("bare", False), 1.0), "leader": True})
     stubs = spec.get("stubs")
     if stubs:
         count, low, long = stubs[:3]
@@ -278,7 +282,8 @@ def _boughs(rng, spec, stem, height):
                 continue
             length = long * rng.uniform(0.2, 1.0) ** 1.5
             thick = min(max(twig, length * rng.uniform(0.03, 0.07)), stem.radius(at_y) * 0.5)
-            boughs.append(_bough(stem, at_y, rng.uniform(0.0, 6.283), length, rng.uniform(-35.0, 30.0), rng.uniform(-50.0, 45.0), 1.0, thick, twig * 0.8, True, 0.0, blunt=rng.uniform(0.3, 0.8)))
+            start = rng.uniform(-35.0, 30.0)
+            boughs.append(_bough(stem, at_y, rng.uniform(0.0, 6.283), length, start, start + rng.normal(0.0, 14.0), 1.0, thick, twig * 0.8, True, 0.0, blunt=rng.uniform(0.3, 0.8)))
     return boughs
 
 
@@ -318,11 +323,18 @@ class _Gloom:
         np.add.at(self.grid, (index[:, 0], index[:, 1], index[:, 2]), 1.0)
         filled = self.grid[self.grid > 0]
         self.thick = 2.4 * dense / (filled.mean() * 14.0)
-        self.middle_z = float(np.median(places[:, 2]))
-        self.half_z = max(float(size[2]) * 0.5, 1e-6)
+        self.middle = (places.min(axis=0) + places.max(axis=0)) * 0.5
+        self.half = np.maximum(size * 0.5, 1e-6)
 
     def light(self, places):
         return 0.72 * self._through(places, SUN) + 0.28 * self._through(places, np.array([0.0, 1.0, 0.0]))
+
+    def facing(self, places):
+        """How squarely the crown's surface near each place faces the sun, 0..1."""
+        out = (places - self.middle) / self.half
+        out[:, 1] *= 0.35  # a tall crown: its side is what turns to or from the sun
+        out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-6)
+        return np.clip(out @ SUN * 0.5 + 0.5, 0.0, 1.0)
 
     def _through(self, places, toward):
         depth = np.zeros(len(places))
@@ -334,10 +346,20 @@ class _Gloom:
         return np.exp(-depth * self.thick)
 
 
+def _tuft_size(bough, leaf):
+    """A short bough's tufts are small, and the leader's smallest of all."""
+    if bough.get("leader"):
+        return leaf["size"] * 0.3
+    return min(leaf["size"], max(bough["long"] * 0.4, leaf["size"] * 0.3))
+
+
 def _tuft_count(bough, leaf):
+    if bough.get("leader"):
+        return max(3, int(bough["long"] / (leaf["size"] * 0.25)))
     long = bough["long"] * (1.0 - leaf.get("inner", 0.25))
-    area = long * (1.3 * leaf.get("spread", 0.25) * bough["long"] + leaf["size"] + leaf.get("hang", 0.0) * 0.6)
-    return max(1, int(round(leaf.get("cover", 1.0) * area / (2.5 * leaf["size"] ** 2))))
+    size = _tuft_size(bough, leaf)
+    area = long * (1.3 * leaf.get("spread", 0.25) * bough["long"] + size + leaf.get("hang", 0.0) * 0.6)
+    return max(1, int(round(leaf.get("cover", 1.0) * area / (2.5 * size ** 2))))
 
 
 def _foliage(rng, boughs, leaf, height):
@@ -348,32 +370,42 @@ def _foliage(rng, boughs, leaf, height):
     if not live:
         return None
     per = int(np.clip(round(leaf.get("count", 30000) / max(sum(counts), 1)), 3, leaf.get("most", 60)))
-    size, flat = leaf["size"], leaf.get("flat", 0.6)
+    flat = leaf.get("flat", 0.6)
     inner = leaf.get("inner", 0.25)
     habit = leaf.get("habit", "along")
     starts, ends, locals_, twigs = [], [], [], []
     for bough, count in zip(live, counts):
+        size = _tuft_size(bough, leaf)
+        small = (size / leaf["size"]) ** 0.5
         u = rng.uniform(0.0, 1.0, count) ** leaf.get("tipward", 0.8)
         u[0] = 1.0  # every bough ends in a tuft
-        s = inner + (1.0 - inner) * u
-        fan = leaf.get("spread", 0.25) * bough["long"] * (1.0 - u) ** 0.6 * np.minimum(1.0, 0.35 + u * 3.0)
+        if bough.get("leader"):  # the leader is clothed all the way up, and thinly
+            s = np.linspace(0.0, 1.0, count)
+            fan = np.zeros(count)
+        else:
+            s = inner + (1.0 - inner) * u
+            fan = leaf.get("spread", 0.25) * bough["long"] * (1.0 - u) ** 0.6 * np.minimum(1.0, 0.35 + u * 3.0)
         out = rng.uniform(-1.0, 1.0, count) * fan
         low = rng.uniform(0.0, 1.0, count) ** 0.7
-        drop = -leaf.get("sag", 0.0) * np.abs(out) - leaf.get("hang", 0.0) * low * (0.4 + 0.6 * np.sin(np.pi * np.clip(u, 0.0, 1.0) ** 0.7))
+        drop = -leaf.get("sag", 0.0) * np.abs(out) - leaf.get("hang", 0.0) * small * low * (0.4 + 0.6 * np.sin(np.pi * np.clip(u, 0.0, 1.0) ** 0.7))
         on_bough = _along(bough, s)
         centre = on_bough + bough["side"] * out[:, None] + np.array([0.0, 1.0, 0.0]) * drop[:, None]
         centre[:, 1] = np.maximum(centre[:, 1], size * flat * 0.6)
-        if leaf.get("twigs", False):
+        if leaf.get("twigs", False) and not bough.get("leader"):
             back = _along(bough, s - 0.12 - 0.5 * np.abs(out) / max(bough["long"], 1e-6))
             for k in range(count):
                 middle = (back[k] + centre[k]) * 0.5
                 middle[1] = min(back[k][1], centre[k][1]) + abs(back[k][1] - centre[k][1]) * 0.2
                 twigs.append((centre[k][2] - 1e-3, [back[k][:2], middle[:2], centre[k][:2]]))
         off = rng.normal(0.0, 1.0, (count, per, 3))
-        start = centre[:, None, :] + off * np.array([size, size * flat, size]) * (0.35 if habit == "out" else 1.0)
+        start = centre[:, None, :] + off * np.array([size, size * flat, size]) * (0.3 if habit in ("out", "weep", "plume") else 1.0)
         start[..., 1] = np.maximum(start[..., 1], 0.02)
-        if habit == "out":
+        if habit == "out":      # a ball of needles round the branchlet's end
             angle = np.arctan2(off[..., 1] * flat, off[..., 0]) + rng.normal(0.0, 0.3, (count, per))
+        elif habit == "weep":   # long needles that fall away from the branchlet's end
+            angle = np.arctan2(off[..., 1] * flat - 1.1, off[..., 0] * 1.2) + rng.normal(0.0, 0.25, (count, per))
+        elif habit == "plume":  # needles brushed up and out along the top of the branchlet
+            angle = np.arctan2(np.abs(off[..., 1]) * flat + 0.45, off[..., 0] * 1.3) + rng.normal(0.0, 0.3, (count, per))
         elif habit == "hang":
             angle = rng.normal(-np.pi / 2, 0.3, (count, per))
         elif habit == "up":
@@ -387,8 +419,8 @@ def _foliage(rng, boughs, leaf, height):
             run[:, 0] += np.where(rng.uniform(0.0, 1.0, count) < 0.5, -1.0, 1.0) * abs(bough["way"][2]) * size * 0.8
             angle = np.arctan2(run[:, 1], run[:, 0])[:, None] + rng.normal(0.0, 0.55, (count, per))
             if habit == "droop":
-                angle = np.where(np.cos(angle) >= 0.0, angle - 0.6, angle + 0.6)
-        long = leaf["long"] * rng.uniform(0.6, 1.15, (count, per))
+                angle = np.where(np.cos(angle) >= 0.0, angle - leaf.get("fall", 0.6), angle + leaf.get("fall", 0.6))
+        long = leaf["long"] * small * rng.uniform(0.6, 1.15, (count, per))
         ends.append((np.stack([np.cos(angle), np.sin(angle)], axis=-1) * long[..., None]).reshape(-1, 2))
         starts.append(start.reshape(-1, 3))
         within = np.clip(0.5 + 0.42 * (off @ SUN), 0.0, 1.0) * (1.0 - leaf.get("under", 0.4) * low[:, None] * (leaf.get("hang", 0.0) > 0.0))
@@ -406,8 +438,9 @@ def _moss(rng, boughs, moss):
             continue
         s = rng.uniform(0.15, 1.0, count)
         hung = rng.uniform(0.25, 1.0, count) ** 1.3 * long * np.sin(np.pi * s ** 0.8 * 0.92 + 0.15)
+        side = rng.normal(0.0, 0.12, count)
         for piece in range(3):  # a strand is three strokes, end to end, swaying
-            at = _along(bough, s) + bough["side"] * rng.normal(0.0, 0.12, count)[:, None]
+            at = _along(bough, s) + bough["side"] * side[:, None]
             at[:, 1] -= hung * piece / 3.0
             at[:, 0] += rng.normal(0.0, 0.04, count) * piece
             at[:, 1] = np.maximum(at[:, 1], 0.05)
@@ -418,16 +451,16 @@ def _moss(rng, boughs, moss):
     return {"at": np.concatenate(starts), "run": np.concatenate(ends)}
 
 
-def _paint_strokes(plant, rng, strokes, colours, wide, shade, shift, vary=0.07, odd=None, dim=1.0):
+def _paint_strokes(plant, rng, strokes, colours, wide, shade, shift, vary=0.07, odd=None, dim=1.0, contrast=1.0):
     places = strokes["at"]
     count = len(places)
-    lit = shade.light(places)
+    lit = shade.light(places) * (0.55 + 0.45 * shade.facing(places))
     if "within" in strokes:
         lit = lit * (0.3 + 0.7 * strokes["within"])
     lit = lit / max(np.percentile(lit, 96), 1e-6)
-    lit = np.clip(lit * dim + rng.normal(0.0, 0.06, count), 0.0, 1.0)
+    lit = np.clip((lit * dim - 0.5) * contrast + 0.5 + rng.normal(0.0, 0.06, count), 0.0, 1.0)
     paint = _ramp(colours, lit) * rng.normal(1.0, vary, (count, 1))
-    back = np.clip((shade.middle_z - places[:, 2]) / shade.half_z, 0.0, 1.0)[:, None] * 0.24
+    back = np.clip((shade.middle[2] - places[:, 2]) / shade.half[2], 0.0, 1.0)[:, None] * 0.24
     paint = paint * (1.0 - back) + SKY * 0.55 * back
     if odd:
         for share, colour, where in odd:
@@ -443,9 +476,10 @@ def _paint_strokes(plant, rng, strokes, colours, wide, shade, shift, vary=0.07, 
 
 
 def _paint_boughs(plant, rng, boughs, spec, shade, shift):
+    limbs = spec.get("limb_colours") or [tuple(part * 0.8 for part in colour) for colour in spec["bark"]["colours"]]
     for bough in boughs:
         points = bough["points"]
-        colours = (spec.get("dead_wood") or SILVER_WOOD["colours"]) if bough["dead"] else spec["bark"]["colours"]
+        colours = (spec.get("dead_wood") or SILVER_WOOD["colours"]) if bough["dead"] else limbs
         light = 0.4 + 0.6 * shade.light(points) if shade is not None else np.ones(len(points))
         flat = points[:, :2] + np.array([shift[0], 0.0])
         for n in range(len(points) - 1):
@@ -494,6 +528,9 @@ def add_conifer(plant: Plant, rng: np.random.Generator, spec: dict, at=(0.0, 0.0
     stem = _Stem(rng, spec, height)
     boughs = _boughs(rng, spec, stem, height)
     leaf = spec.get("leaf")
+    if leaf and spec.get("sized_for"):  # a kind's small trees are painted with smaller strokes than its tall ones
+        size = (height / spec["sized_for"]) ** 0.85
+        leaf = {**leaf, **{key: leaf[key] * size for key in ("long", "wide", "size") if key in leaf}, "hang": leaf.get("hang", 0.0) * size}
     strokes = _foliage(rng, boughs, leaf, height) if leaf else None
     moss = _moss(rng, boughs, spec["moss"]) if spec.get("moss") else None
     shade = None
@@ -508,7 +545,7 @@ def add_conifer(plant: Plant, rng: np.random.Generator, spec: dict, at=(0.0, 0.0
             light[1:-1] = (light[:-2] + light[1:-1] + light[2:]) / 3.0
     else:
         light = np.ones(len(stem.y))
-    _paint_stem(plant, rng, stem, spec, light, at)
+    _paint_stem(plant, rng, stem, spec, light, at, at[1])
     if spec.get("knees"):
         _knees(plant, rng, spec, at)
     _paint_boughs(plant, rng, boughs, spec, shade, at)
@@ -516,32 +553,169 @@ def add_conifer(plant: Plant, rng: np.random.Generator, spec: dict, at=(0.0, 0.0
         dark = np.array(spec["bark"]["colours"][0], np.float64)
         for z, points in strokes["twigs"]:
             plant.line(z + at[1], np.array(points) + [at[0], 0.0], leaf.get("twig_wide", 0.02 + 0.0008 * height), dark * (1.25 if z > 0 else 1.0))
-        _paint_strokes(plant, rng, strokes, leaf["colours"], leaf["wide"], shade, at, leaf.get("vary", 0.07), leaf.get("odd"))
+        _paint_strokes(plant, rng, strokes, leaf["colours"], leaf["wide"], shade, at, leaf.get("vary", 0.07), leaf.get("odd"), contrast=leaf.get("contrast", 1.15))
         if moss is not None:
             _paint_strokes(plant, rng, moss, spec["moss"][2], spec["moss"][3] if len(spec["moss"]) > 3 else 0.05, shade, at, 0.05, dim=1.15)
 
 
-# ---- bark ----
+def _dead_limb(plant, rng, foot, angle, long, thick, colours, z, forks=2):
+    """A bare, twisted dead limb: it wanders, forks and ends in a point. Sunlit along its top."""
+    pieces = 7
+    at = np.array(foot, np.float64)
+    step = long / pieces
+    for n in range(pieces):
+        angle += rng.normal(0.0, 0.32)
+        to = at + np.array([np.cos(angle), np.sin(angle)]) * step
+        to[1] = max(to[1], 0.03)
+        wide = thick * (1.0 - n / pieces) + 0.012
+        plant.line(z, [at, to], wide, _ramp(colours, 0.3))
+        over = np.array([-np.sin(angle), np.cos(angle)])
+        if over @ SUN_FLAT < 0:
+            over = -over
+        plant.line(z + 1e-4, [at + over * wide * 0.2, to + over * wide * 0.2], wide * 0.5, _ramp(colours, 0.85))
+        if forks > 0 and n >= 2 and rng.uniform() < 0.4:
+            _dead_limb(plant, rng, to, angle + rng.choice([-1.0, 1.0]) * rng.uniform(0.5, 1.1), long * (1.0 - n / pieces) * rng.uniform(0.5, 0.9), wide * 0.7, colours, z + 2e-4, forks - 1)
+        at = to
+
+
+def juniper(rng: np.random.Generator, spec: dict) -> Plant:
+    """A juniper: a low twisted tree grown as wood.py grows one, with the bare silver limbs it keeps for
+    centuries after they die standing out of its crown."""
+    spec = _pictured(spec)
+    plant = Plant()
+    wood.add(plant, rng, spec)
+    height = spec["height"]
+    for _ in range(spec.get("dead_limbs", 0)):
+        side = rng.choice([-1.0, 1.0])
+        foot = (side * spec["girth"] * 0.2, height * spec["bole"] * rng.uniform(0.5, 1.2))
+        _dead_limb(plant, rng, foot, np.pi / 2 - side * rng.uniform(0.2, 1.1), height * rng.uniform(0.55, 0.95), spec["girth"] * rng.uniform(0.25, 0.45), SILVER_WOOD["colours"], rng.choice([-0.4, 0.5]) * height * 0.3)
+    return plant
+
+
+def krummholz(rng: np.random.Generator, spec: dict) -> Plant:
+    """Tree-line spruce and fir: a mat as low as the winter's snow lies, shorn smooth by the wind and rising
+    to leeward, and a few leaders that got above the snow and kept boughs only on their lee side."""
+    spec = _pictured(spec)
+    plant = Plant()
+    wide, high, deep = spec["wide"], spec["height"], spec.get("deep", 1.6)
+    leaf = spec["leaf"]
+    lumps = rng.uniform(0.0, 6.28, 3)
+
+    def top(x):  # the mat's upper face: low to windward (left), highest most of the way to leeward
+        v = np.clip(x / wide + 0.5, 0.0, 1.0)
+        shape = (v ** 0.75) * (1.0 - v) ** 0.32 / 0.557
+        return high * shape * (1.0 + 0.2 * np.sin(v * 9.0 + lumps[0]) + 0.12 * np.sin(v * 23.0 + lumps[1]))
+
+    tufts = leaf.get("tufts", 700)
+    per = max(3, leaf["count"] // tufts)
+    x = rng.uniform(-0.5, 0.5, tufts) * wide
+    z = rng.uniform(-0.5, 0.5, tufts) * deep
+    lid = top(x) * np.sqrt(np.clip(1.0 - (2.0 * z / deep) ** 2 * 0.7, 0.0, 1.0))
+    y = lid * rng.uniform(0.2, 1.0, tufts) ** 0.45
+    size = leaf["size"]
+    off = rng.normal(0.0, 1.0, (tufts, per, 3))
+    start = np.stack([x, y, z], axis=1)[:, None, :] + off * np.array([size, size * 0.5, size])
+    start[..., 1] = np.clip(start[..., 1], 0.02, None)
+    angle = rng.normal(0.5, 0.55, (tufts, per))  # combed to leeward
+    long = leaf["long"] * rng.uniform(0.6, 1.15, (tufts, per))
+    strokes = {"at": start.reshape(-1, 3), "run": (np.stack([np.cos(angle), np.sin(angle)], axis=-1) * long[..., None]).reshape(-1, 2),
+               "within": np.clip(0.5 + 0.42 * (off @ SUN), 0.0, 1.0).reshape(-1)}
+    shade = _Gloom(strokes["at"], spec.get("dense", 1.3))
+    # the creeping stems under it, seen at the windward edge and through the gaps
+    bark = spec["bark"]["colours"]
+    for _ in range(spec.get("stems", 7)):
+        foot = np.array([rng.uniform(-0.5, 0.2) * wide, 0.0])
+        reach = rng.uniform(0.2, 0.45) * wide
+        tip = foot + np.array([reach, min(float(top(foot[0] + reach)) * 0.6, reach * 0.5)])
+        plant.line(rng.uniform(-0.3, 0.3) * deep, [foot, (foot + tip) * 0.5 + [0.0, 0.05], tip], rng.uniform(0.03, 0.07), _ramp(bark, 0.35))
+    for _ in range(spec.get("dead_twigs", 5)):  # wind-killed silver twigs along the windward edge and the top
+        x0 = rng.uniform(-0.5, 0.3) * wide
+        _dead_limb(plant, rng, (x0, float(top(x0)) * rng.uniform(0.4, 0.8)), rng.uniform(0.5, 1.5), rng.uniform(0.3, 0.7) * max(high, 0.5), 0.03, SILVER_WOOD["colours"], rng.uniform(-0.2, 0.4) * deep, forks=1)
+    _paint_strokes(plant, rng, strokes, leaf["colours"], leaf["wide"], shade, (0.0, 0.0), contrast=1.15, odd=leaf.get("odd"))
+    for x0, flag in spec.get("flags", ()):
+        add_conifer(plant, rng, flag, at=(x0 * wide, rng.uniform(-0.2, 0.2) * deep))
+    return plant
+
+
+# ---- bark: colours dark, middle, sunlit; marks (kind, colours, how many to a square metre, long, wide) ----
 
 def bark(colours, *marks):
     return {"colours": colours, "marks": list(marks)}
 
 
-SPRUCE_BARK = bark([(50, 42, 40), (96, 84, 78), (142, 128, 118)], ("plate", [(120, 106, 98), (76, 66, 62), (150, 136, 124)], 16.0, (0.06, 0.16), (0.03, 0.06)), ("cross", [(40, 34, 32)], 8.0, (0.04, 0.1), (0.008, 0.016)))
-PONDEROSA_BARK = bark([(112, 60, 34), (192, 122, 68), (236, 178, 112)], ("plate", [(214, 150, 88), (226, 164, 100), (180, 110, 62), (240, 190, 124)], 4.5, (0.35, 0.9), (0.08, 0.17)),
-                      ("line", [(38, 26, 22), (56, 36, 28)], 7.0, (0.4, 1.3), (0.02, 0.045)), ("cross", [(44, 30, 24)], 4.0, (0.08, 0.2), (0.015, 0.03)))
+def scaly(colours, grain=1.0, share=1.0):
+    """Thin bark in small scales: spruce, lodgepole, larch."""
+    dark, mid, bright = colours
+    return bark(colours, ("plate", [mid, bright, tuple(c * 0.8 for c in mid)], 22.0 * share / grain ** 2, (0.07 * grain, 0.18 * grain), (0.025 * grain, 0.05 * grain)),
+                ("cross", [tuple(c * 0.75 for c in dark)], 10.0 * share / grain ** 2, (0.04 * grain, 0.1 * grain), (0.008 * grain, 0.016 * grain)))
+
+
+def furrowed(colours, grain=1.0, share=1.0, ridge=None, deep=None):
+    """Thick bark in long ridges with dark furrows between: Douglas-fir, redwood, sequoia, old pine."""
+    dark, mid, bright = colours
+    deep = deep or tuple(c * 0.5 for c in dark)
+    return bark(colours, ("line", [deep, tuple(c * 0.75 for c in dark)], 9.0 * share / grain ** 2, (0.5 * grain, 1.8 * grain), (0.02 * grain, 0.045 * grain)),
+                ("line", [ridge or bright, mid], 5.0 * share / grain ** 2, (0.4 * grain, 1.4 * grain), (0.02 * grain, 0.04 * grain)))
+
+
+def plated(colours, plates, grain=1.0, share=1.0, deep=(40, 28, 24)):
+    """Bark in big flat plates with dark seams: ponderosa and the southern pines."""
+    return bark(colours, ("plate", plates, 5.0 * share / grain ** 2, (0.35 * grain, 0.9 * grain), (0.07 * grain, 0.15 * grain)),
+                ("line", [deep, tuple(c * 1.3 for c in deep)], 8.0 * share / grain ** 2, (0.3 * grain, 1.1 * grain), (0.014 * grain, 0.032 * grain)),
+                ("cross", [deep], 5.0 * share / grain ** 2, (0.07 * grain, 0.18 * grain), (0.012 * grain, 0.024 * grain)))
+
+
+SPRUCE_BARK = scaly([(50, 42, 40), (96, 84, 78), (142, 128, 118)])
+BLACK_SPRUCE_BARK = scaly([(40, 34, 32), (78, 68, 64), (120, 108, 100)], 0.6)
+FIR_BARK = bark([(74, 74, 70), (128, 128, 120), (178, 178, 166)], ("cross", [(96, 96, 90), (150, 150, 140)], 5.0, (0.06, 0.16), (0.012, 0.025)), ("plate", [(150, 152, 140), (110, 110, 104)], 3.0, (0.1, 0.25), (0.04, 0.07)))
+LODGEPOLE_BARK = scaly([(66, 50, 40), (122, 98, 80), (170, 144, 120)], 0.7)
+PONDEROSA_BARK = plated([(112, 62, 36), (186, 120, 70), (232, 176, 112)], [(206, 142, 84), (222, 160, 98), (176, 108, 62), (238, 188, 124)], 1.0)
+PONDEROSA_UPPER = scaly([(40, 32, 28), (84, 66, 54), (130, 104, 84)], 1.2)
+DOUGLAS_BARK = furrowed([(44, 34, 28), (92, 74, 60), (140, 120, 100)], 1.7, ridge=(150, 132, 112), deep=(30, 18, 14))
+HEMLOCK_BARK = furrowed([(58, 42, 36), (108, 84, 70), (152, 126, 108)], 1.1)
+REDCEDAR_BARK = bark([(74, 50, 40), (136, 100, 80), (186, 152, 126)], ("line", [(52, 34, 28), (96, 66, 52)], 7.0, (0.8, 3.0), (0.02, 0.05)), ("line", [(176, 160, 146), (160, 120, 96)], 6.0, (0.8, 3.0), (0.025, 0.05)))
+SITKA_BARK = scaly([(60, 50, 54), (110, 96, 100), (156, 142, 142)], 2.2)
+REDWOOD_BARK = furrowed([(80, 40, 28), (146, 82, 54), (196, 128, 90)], 3.2, ridge=(180, 130, 104), deep=(40, 18, 12))
+SEQUOIA_BARK = furrowed([(112, 56, 32), (182, 102, 60), (228, 154, 102)], 3.6, ridge=(236, 170, 118), deep=(60, 26, 16))
+WHITE_PINE_BARK = furrowed([(42, 38, 36), (86, 78, 72), (130, 120, 110)], 1.2)
+SOUTHERN_BARK = plated([(86, 58, 44), (150, 110, 84), (198, 160, 128)], [(170, 124, 92), (186, 146, 114), (140, 100, 78), (160, 150, 140)], 0.8)
+PINYON_BARK = {"colours": [(48, 38, 34), (94, 78, 68), (138, 120, 106)], "marks": ("streak", [(34, 26, 24), (116, 98, 86)], 1.2)}
+JUNIPER_BARK = {"colours": [(72, 64, 58), (132, 122, 110), (186, 176, 162)], "marks": ("streak", [(52, 44, 40), (200, 192, 178), (110, 84, 66)], 1.6)}
+CYPRESS_BARK = bark([(72, 60, 52), (130, 112, 98), (178, 160, 142)], ("line", [(50, 40, 36), (98, 80, 68)], 7.0, (0.6, 2.2), (0.018, 0.04)), ("line", [(190, 176, 160), (150, 110, 84)], 5.0, (0.5, 2.0), (0.02, 0.04)))
+TAMARACK_BARK = scaly([(66, 50, 46), (118, 94, 86), (162, 138, 126)], 0.6)
+MEXICAN_BARK = plated([(58, 38, 30), (112, 80, 62), (160, 124, 100)], [(134, 96, 74), (150, 112, 88), (100, 70, 56)], 0.8, deep=(28, 18, 16))
+BARK_LEFT = bark(SILVER_WOOD["colours"], *SILVER_WOOD["marks"], ("plate", [(104, 80, 64), (84, 64, 52), (124, 98, 80)], 2.2, (0.4, 1.4), (0.08, 0.2)))
 
 # ---- foliage: dark, middle, sunlit ----
-WHITE_SPRUCE = [(14, 32, 30), (42, 76, 62), (106, 140, 108)]
-PONDEROSA = [(24, 38, 22), (68, 94, 50), (142, 162, 96)]
+WHITE_SPRUCE = [(16, 34, 28), (46, 80, 58), (118, 150, 104)]
+BLACK_SPRUCE = [(12, 24, 22), (34, 58, 46), (88, 114, 84)]
+FIR = [(10, 28, 22), (30, 66, 46), (88, 128, 88)]
+LODGEPOLE = [(24, 38, 20), (66, 90, 44), (136, 154, 82)]
+PONDEROSA = [(24, 38, 22), (68, 94, 50), (146, 164, 98)]
+DOUGLAS = [(14, 32, 20), (42, 76, 44), (108, 140, 80)]
+HEMLOCK = [(16, 36, 20), (50, 88, 46), (124, 158, 88)]
+REDCEDAR = [(24, 40, 20), (62, 92, 44), (132, 156, 82)]
+SITKA = [(12, 30, 28), (38, 72, 60), (100, 136, 108)]
+REDWOOD = [(12, 30, 18), (36, 70, 40), (96, 130, 74)]
+SEQUOIA = [(18, 36, 26), (52, 88, 58), (118, 150, 100)]
+WHITE_PINE = [(22, 42, 38), (62, 100, 84), (140, 172, 144)]
+SOUTHERN = [(22, 40, 20), (64, 98, 46), (140, 170, 86)]
+PINYON = [(24, 36, 22), (62, 84, 48), (128, 146, 86)]
+JUNIPER = [(30, 40, 24), (78, 96, 54), (150, 164, 98)]
+CYPRESS_LEAF = [(34, 56, 28), (94, 136, 62), (176, 204, 112)]
+TAMARACK = [(40, 62, 40), (104, 144, 86), (186, 210, 138)]
+MEXICAN = [(22, 42, 22), (62, 104, 50), (136, 176, 92)]
+KRUMMHOLZ = [(14, 30, 24), (40, 70, 50), (100, 130, 90)]
+SPANISH_MOSS = [(92, 100, 90), (150, 158, 142), (200, 206, 190)]
+DEAD_NEEDLE = (150, 96, 60)
 
 
 def tree(height, girth, bark, leaves, **more):
     """A conifer's settings: the usual ones, with whatever this kind says laid over them."""
     spec = {
-        "height": height, "girth": girth, "bole": 0.1, "bark": bark, "dense": 1.0,
-        "crown": {"profile": [(0.0, 0.75), (0.12, 1.0), (1.0, 0.04)], "wide": 0.15, "tier": 0.45, "per": 4.0, "ragged": 0.25, "rise": (-12.0, 8.0, 25.0, 40.0), "limb": 0.016},
-        "leaf": {"colours": leaves, "count": 34000, "long": min(max(0.2, height * 0.014), 0.8), "wide": min(max(0.04, height * 0.003), 0.16), "size": min(max(0.22, height * 0.016), 1.0), "flat": 0.5},
+        "height": height, "sized_for": height, "girth": girth, "bole": 0.1, "bark": bark, "dense": 1.0,
+        "crown": {"profile": [(0.0, 0.75), (0.12, 1.0), (1.0, 0.03)], "wide": 0.15, "tier": 0.45, "per": 4.0, "ragged": 0.25, "rise": (-12.0, 8.0, 25.0, 40.0), "limb": 0.016, "leader": height * 0.03},
+        "leaf": {"colours": leaves, "count": 42000, "long": min(max(0.16, height * 0.011), 0.7), "wide": min(max(0.03, height * 0.0023), 0.14), "size": min(max(0.2, height * 0.015), 1.0), "flat": 0.5},
     }
     for key, value in more.items():
         if key in ("crown", "leaf"):
@@ -551,14 +725,105 @@ def tree(height, girth, bark, leaves, **more):
     return spec
 
 
+def _flag(height, lean=0.05, live=0.85):
+    """A krummholz leader: boughs to leeward only, the top often dead."""
+    return tree(height, 0.05 + height * 0.025, BLACK_SPRUCE_BARK, KRUMMHOLZ, bole=0.12, lean=lean, live_top=live, flare=(0.2, 0.05),
+                zones=[(live, 2.0, SILVER_WOOD)], stubs=[int(4 + height * 2), 0.1, 0.25, 1.0],
+                crown={"profile": [(0.0, 0.8), (0.4, 1.0), (1.0, 0.45)], "wide": 0.3, "tier": 0.16, "per": 3.0, "ragged": 0.4, "flag": (1.0, 1.0), "rise": (-10.0, 5.0, 5.0, 20.0), "leader": 0.0, "least": 0.08},
+                leaf={"count": 2500, "long": 0.12, "wide": 0.028, "size": 0.1, "inner": 0.1, "spread": 0.3, "habit": "along", "cover": 1.6})
+
+
+SNAG = {"height": 24, "girth": 0.6, "bole": 0.3, "hold": 0.8, "taper": 0.8, "bark": SILVER_WOOD, "twiggy": 0.6}
+
 KINDS = {
     "white_spruce": ("conifer", "T", 4, tree(20, 0.42, SPRUCE_BARK, WHITE_SPRUCE, bole=0.06,
-                                             leaf={"inner": 0.2, "spread": 0.3, "sag": 0.25, "hang": 0.25, "habit": "droop", "cover": 1.6},
+                                             leaf={"inner": 0.2, "spread": 0.3, "sag": 0.25, "hang": 0.25, "habit": "droop", "cover": 1.6, "count": 48000},
                                              each=[{"height": 21}, {"height": 17, "crown": {"wide": 0.18}}, {"height": 24, "bole": 0.14, "crown": {"wide": 0.12}}, {"height": 14, "bole": 0.03, "crown": {"wide": 0.19}}])),
-    "ponderosa_pine": ("conifer", "T", 3, tree(32, 1.0, PONDEROSA_BARK, PONDEROSA, bole=0.45, hold=0.8, taper=0.8, stubs=[8, 0.25, 2.5],
-                                               crown={"profile": [(0.0, 0.7), (0.3, 1.0), (0.75, 0.75), (1.0, 0.3)], "wide": 0.16, "tier": 1.3, "per": 2.6, "ragged": 0.4, "rise": (-15.0, 25.0, 25.0, 55.0), "limb": 0.03, "bend": 1.6},
-                                               leaf={"inner": 0.35, "spread": 0.3, "sag": -0.3, "habit": "out", "size": 0.55, "flat": 0.85, "long": 0.55, "wide": 0.05, "cover": 0.55, "twigs": True, "count": 30000})),
+    "black_spruce": ("conifer", "T", 4, tree(9, 0.16, BLACK_SPRUCE_BARK, BLACK_SPRUCE, bole=0.1, wave=0.015, flare=(0.25, 0.04), stubs=[14, 0.05, 0.5, 0.7], twiggy=0.8,
+                                             crown={"profile": [(0.0, 0.9), (0.12, 1.0), (0.45, 0.6), (0.74, 0.38), (0.84, 0.8), (0.93, 0.7), (1.0, 0.12)], "wide": 0.08, "tier": 0.26, "per": 3.0, "ragged": 0.55, "gaps": 0.25, "dead": 1.2,
+                                                    "rise": (-38.0, -8.0, 5.0, 25.0), "leader": 0.35},
+                                             leaf={"inner": 0.1, "spread": 0.35, "sag": 0.3, "hang": 0.12, "habit": "droop", "cover": 1.8, "count": 22000, "odd": [(0.02, (120, 124, 108), "any")]},
+                                             each=[{"height": 10.5, "lean": 0.03}, {"height": 4.2, "girth": 0.08, "lean": -0.07, "crown": {"wide": 0.11, "gaps": 0.4, "tier": 0.22}, "leaf": {"count": 9000}},
+                                                   {"height": 7.5, "lean": 0.14, "crown": {"gaps": 0.3}}, {"height": 3.2, "girth": 0.06, "lean": 0.1, "crown": {"wide": 0.13, "gaps": 0.45, "tier": 0.2}, "leaf": {"count": 7000}}])),
+    "spire_fir": ("conifer", "T", 4, tree(18, 0.4, FIR_BARK, FIR, bole=0.07, dense=1.2,
+                                          crown={"profile": [(0.0, 0.8), (0.1, 1.0), (0.55, 0.55), (0.85, 0.2), (1.0, 0.03)], "wide": 0.085, "tier": 0.3, "per": 4.0, "ragged": 0.22, "rise": (-14.0, -2.0, 4.0, 16.0), "unruly": 9.0, "leader": 0.7},
+                                          leaf={"inner": 0.12, "spread": 0.36, "sag": 0.2, "flat": 0.45, "habit": "along", "cover": 1.7, "count": 48000},
+                                          each=[{"height": 19}, {"height": 24, "bole": 0.12, "crown": {"wide": 0.07}}, {"height": 13, "crown": {"wide": 0.1}}, {"height": 16, "crown": {"wide": 0.075, "ragged": 0.25}, "lean": 0.02}])),
+    "lodgepole_pine": ("conifer", "T", 4, tree(20, 0.28, LODGEPOLE_BARK, LODGEPOLE, bole=0.58, hold=0.78, taper=0.8, flare=(0.2, 0.03), stubs=[16, 0.12, 0.9],
+                                               crown={"profile": [(0.0, 0.7), (0.3, 1.0), (0.75, 0.75), (1.0, 0.3)], "wide": 0.075, "tier": 0.6, "per": 3.0, "ragged": 0.5, "rise": (-12.0, 20.0, 20.0, 50.0), "limb": 0.02, "bend": 1.4, "dead": 0.5, "leader": 0.3},
+                                               leaf={"inner": 0.3, "spread": 0.3, "sag": -0.2, "habit": "out", "size": 0.26, "flat": 0.85, "long": 0.24, "wide": 0.032, "cover": 0.9, "twigs": True, "count": 20000},
+                                               each=[{"height": 21}, {"height": 17, "bole": 0.45, "crown": {"wide": 0.09}}, {"height": 25, "bole": 0.68, "girth": 0.32}, {"height": 15, "bole": 0.5, "lean": 0.03, "wave": 0.012, "crown": {"wide": 0.1, "ragged": 0.6}}])),
+    "ponderosa_pine": ("conifer", "T", 3, tree(32, 1.05, PONDEROSA_BARK, PONDEROSA, bole=0.42, hold=0.8, taper=0.8, stubs=[7, 0.22, 1.6], limb_colours=PONDEROSA_UPPER["colours"], zones=[(0.62, 2.0, PONDEROSA_UPPER)], zone_edge=0.03,
+                                               crown={"profile": [(0.0, 0.7), (0.3, 1.0), (0.75, 0.8), (1.0, 0.35)], "wide": 0.17, "tier": 1.0, "per": 3.2, "ragged": 0.4, "rise": (-18.0, 25.0, 25.0, 55.0), "limb": 0.03, "bend": 1.6, "leader": 0.6},
+                                               leaf={"inner": 0.35, "spread": 0.32, "sag": -0.3, "habit": "out", "size": 0.5, "flat": 0.85, "long": 0.5, "wide": 0.045, "cover": 1.0, "twigs": True, "count": 42000},
+                                               each=[{"height": 33}, {"height": 38, "girth": 1.25, "bole": 0.5, "crown": {"profile": [(0.0, 0.6), (0.35, 1.0), (0.8, 0.9), (1.0, 0.6)], "wide": 0.15}}, {"height": 26, "girth": 0.8, "bole": 0.34, "crown": {"wide": 0.18}}])),
+    "douglas_fir": ("conifer", "T", 4, tree(50, 1.8, DOUGLAS_BARK, DOUGLAS, bole=0.42, hold=0.8, taper=0.8, flare=(0.3, 0.035), stubs=[10, 0.2, 3.0],
+                                            crown={"whorled": False, "profile": [(0.0, 0.6), (0.25, 1.0), (0.7, 0.7), (0.92, 0.42), (1.0, 0.2)], "wide": 0.13, "tier": 1.5, "per": 3.2, "ragged": 0.45, "rise": (-22.0, -4.0, 10.0, 35.0), "limb": 0.022, "leader": 1.0},
+                                            leaf={"inner": 0.2, "spread": 0.3, "sag": 0.3, "hang": 1.3, "habit": "droop", "cover": 1.5, "count": 52000},
+                                            each=[{"height": 52}, {"height": 44, "girth": 1.4, "bole": 0.3, "crown": {"profile": [(0.0, 0.7), (0.15, 1.0), (1.0, 0.04)], "wide": 0.14}},
+                                                  {"height": 58, "girth": 2.2, "bole": 0.5, "crown": {"wide": 0.115}}, {"height": 47, "girth": 2.0, "snap": 0.9, "live_top": 0.9, "bole": 0.45, "crown": {"profile": [(0.0, 0.6), (0.3, 1.0), (0.8, 0.8), (1.0, 0.5)], "rise": (-22.0, -4.0, 20.0, 50.0)}}])),
+    "western_hemlock": ("conifer", "T", 3, tree(42, 1.1, HEMLOCK_BARK, HEMLOCK, bole=0.34, hold=0.8, nod=2.4, flare=(0.3, 0.035), stubs=[6, 0.18, 2.0],
+                                                crown={"whorled": False, "profile": [(0.0, 0.7), (0.15, 1.0), (0.6, 0.55), (1.0, 0.1)], "wide": 0.115, "tier": 1.0, "per": 3.6, "ragged": 0.35, "rise": (-18.0, -34.0, 2.0, -22.0), "leader": 0.0, "least": 0.4},
+                                                leaf={"inner": 0.15, "spread": 0.34, "sag": 0.35, "hang": 0.7, "habit": "droop", "fall": 0.9, "flat": 0.35, "cover": 1.3, "count": 56000, "long": 0.34, "wide": 0.07, "size": 0.5},
+                                                each=[{"height": 43, "nod_side": 1.0}, {"height": 36, "girth": 0.9, "bole": 0.25, "nod_side": -1.0, "crown": {"wide": 0.13}}, {"height": 49, "girth": 1.3, "bole": 0.42, "nod_side": 1.0, "crown": {"wide": 0.1}}])),
+    "western_redcedar": ("conifer", "T", 3, tree(42, 1.9, REDCEDAR_BARK, REDCEDAR, bole=0.22, hold=0.62, taper=0.75, flare=(0.95, 0.07), flutes=6, stubs=[5, 0.12, 2.0],
+                                                 crown={"whorled": False, "profile": [(0.0, 0.8), (0.2, 1.0), (0.7, 0.6), (1.0, 0.15)], "wide": 0.13, "tier": 1.1, "per": 3.4, "ragged": 0.35, "rise": (-48.0, 38.0, -18.0, 48.0), "bend": 2.0, "limb": 0.02, "leader": 0.8},
+                                                 leaf={"inner": 0.2, "spread": 0.3, "sag": 0.3, "hang": 1.4, "habit": "hang", "flat": 0.6, "cover": 1.4, "count": 54000},
+                                                 each=[{"height": 44, "live_top": 0.9, "zones": [(0.9, 2.0, SILVER_WOOD)], "stubs": [10, 0.86, 1.0, 0.99]}, {"height": 36, "girth": 1.5},
+                                                       {"height": 48, "girth": 2.4, "bole": 0.3, "live_top": 0.86, "zones": [(0.87, 2.0, SILVER_WOOD)], "stubs": [12, 0.8, 1.4, 0.98]}])),
+    "sitka_spruce": ("conifer", "T", 3, tree(60, 2.3, SITKA_BARK, SITKA, bole=0.4, hold=0.74, taper=0.8, flare=(0.7, 0.05), flutes=4, stubs=[10, 0.2, 3.0],
+                                             crown={"whorled": False, "profile": [(0.0, 0.6), (0.2, 1.0), (0.75, 0.55), (1.0, 0.08)], "wide": 0.115, "tier": 1.6, "per": 3.4, "ragged": 0.4, "rise": (-14.0, 6.0, 12.0, 32.0), "limb": 0.02, "leader": 1.4},
+                                             leaf={"inner": 0.18, "spread": 0.3, "sag": 0.25, "hang": 1.6, "habit": "droop", "cover": 1.5, "count": 54000},
+                                             each=[{"height": 62}, {"height": 52, "girth": 1.9, "bole": 0.3, "crown": {"wide": 0.13}}, {"height": 69, "girth": 2.8, "bole": 0.48}])),
+    "coast_redwood": ("conifer", "T", 3, tree(90, 4.2, REDWOOD_BARK, REDWOOD, bole=0.5, hold=0.7, taper=0.8, flare=(0.3, 0.03), stubs=[8, 0.3, 4.0],
+                                              crown={"whorled": False, "profile": [(0.0, 0.5), (0.2, 0.9), (0.55, 1.0), (0.9, 0.6), (1.0, 0.25)], "wide": 0.085, "tier": 2.2, "per": 3.6, "ragged": 0.5, "rise": (-28.0, -6.0, 0.0, 25.0), "limb": 0.02, "leader": 1.5},
+                                              leaf={"inner": 0.15, "spread": 0.3, "sag": 0.25, "hang": 1.4, "habit": "droop", "cover": 1.5, "count": 54000},
+                                              each=[{"height": 92}, {"height": 76, "girth": 3.4, "bole": 0.42, "crown": {"wide": 0.1}}, {"height": 100, "girth": 5.0, "bole": 0.55}])),
+    "giant_sequoia": ("conifer", "T", 3, tree(72, 6.4, SEQUOIA_BARK, SEQUOIA, bole=0.45, hold=0.72, taper=0.55, flare=(0.22, 0.04), tip=0.25, stubs=[5, 0.3, 4.0],
+                                              crown={"whorled": False, "profile": [(0.0, 0.5), (0.2, 0.9), (0.5, 1.0), (0.8, 0.85), (0.95, 0.55), (1.0, 0.35)], "wide": 0.15, "tier": 2.6, "per": 3.2, "ragged": 0.4, "rise": (-12.0, 25.0, 20.0, 50.0), "limb": 0.035, "bend": 1.5, "leader": 0.0},
+                                              leaf={"inner": 0.3, "spread": 0.36, "sag": -0.1, "habit": "any", "size": 1.5, "flat": 0.8, "cover": 1.1, "count": 56000, "twigs": True},
+                                              each=[{"height": 74}, {"height": 80, "girth": 7.4, "live_top": 0.93, "zones": [(0.93, 2.0, SILVER_WOOD)]}, {"height": 62, "girth": 5.6, "bole": 0.4}])),
+    "eastern_white_pine": ("conifer", "T", 3, tree(32, 0.9, WHITE_PINE_BARK, WHITE_PINE, bole=0.36, hold=0.8, stubs=[6, 0.2, 1.5],
+                                                   crown={"profile": [(0.0, 0.6), (0.2, 1.0), (0.6, 0.9), (0.85, 0.7), (1.0, 0.35)], "wide": 0.2, "tier": 1.7, "per": 4.0, "ragged": 0.45, "rise": (-4.0, 14.0, 6.0, 26.0), "limb": 0.024, "bend": 1.6, "leader": 0.8},
+                                                   leaf={"inner": 0.3, "spread": 0.3, "sag": 0.0, "habit": "plume", "size": 0.45, "flat": 0.4, "long": 0.42, "wide": 0.04, "cover": 1.3, "twigs": True, "count": 50000},
+                                                   each=[{"height": 33}, {"height": 39, "girth": 1.1, "bole": 0.45, "crown": {"flag": (1.0, 0.35)}}, {"height": 26, "girth": 0.7, "bole": 0.28, "crown": {"profile": [(0.0, 0.7), (0.2, 1.0), (1.0, 0.15)], "wide": 0.18}}])),
+    "southern_pine": ("conifer", "T", 3, tree(26, 0.6, SOUTHERN_BARK, SOUTHERN, bole=0.62, hold=0.8, taper=0.75, flare=(0.2, 0.03), stubs=[4, 0.3, 1.0],
+                                              crown={"profile": [(0.0, 0.6), (0.4, 1.0), (0.8, 0.85), (1.0, 0.5)], "wide": 0.13, "tier": 0.9, "per": 3.0, "ragged": 0.4, "rise": (0.0, 30.0, 30.0, 60.0), "limb": 0.03, "bend": 1.5, "leader": 0.4},
+                                              leaf={"inner": 0.4, "spread": 0.3, "sag": -0.3, "habit": "out", "size": 0.55, "flat": 0.9, "long": 0.6, "wide": 0.04, "cover": 0.8, "twigs": True, "count": 36000},
+                                              each=[{"height": 27}, {"height": 22, "bole": 0.55, "lean": 0.03}, {"height": 30, "girth": 0.7, "bole": 0.7, "crown": {"wide": 0.11}}])),
+    "mexican_pine": ("conifer", "T", 3, tree(25, 0.7, MEXICAN_BARK, MEXICAN, bole=0.4, hold=0.8, taper=0.8, stubs=[4, 0.2, 1.2],
+                                             crown={"profile": [(0.0, 0.6), (0.3, 1.0), (0.75, 0.9), (1.0, 0.5)], "wide": 0.19, "tier": 1.1, "per": 3.0, "ragged": 0.4, "rise": (-5.0, 30.0, 25.0, 55.0), "limb": 0.03, "bend": 1.5, "leader": 0.4},
+                                             leaf={"inner": 0.35, "spread": 0.32, "sag": -0.25, "habit": "weep", "size": 0.55, "flat": 0.9, "long": 0.7, "wide": 0.04, "cover": 0.9, "twigs": True, "count": 40000},
+                                             each=[{"height": 26}, {"height": 21, "bole": 0.32}, {"height": 30, "girth": 0.85, "bole": 0.48}])),
+    "bald_cypress": ("conifer", "T", 3, tree(28, 1.1, CYPRESS_BARK, CYPRESS_LEAF, bole=0.32, hold=0.62, taper=0.8, flare=(1.5, 0.075), flutes=7, knees=[8, 4.0, 1.3],
+                                             crown={"whorled": False, "profile": [(0.0, 0.7), (0.3, 1.0), (0.8, 0.9), (1.0, 0.55)], "wide": 0.2, "tier": 1.2, "per": 3.4, "ragged": 0.4, "rise": (-6.0, 4.0, 14.0, 34.0), "limb": 0.026, "leader": 0.0},
+                                             leaf={"inner": 0.25, "spread": 0.34, "sag": 0.15, "hang": 0.3, "habit": "droop", "flat": 0.45, "cover": 1.0, "count": 46000, "long": 0.26, "wide": 0.045, "size": 0.45, "twigs": True},
+                                             moss=[1.1, 2.4, SPANISH_MOSS, 0.05],
+                                             each=[{"height": 29}, {"height": 22, "girth": 0.8, "crown": {"profile": [(0.0, 0.8), (0.15, 1.0), (1.0, 0.1)], "wide": 0.17, "leader": 0.6}, "knees": [5, 3.0, 0.9]}, {"height": 34, "girth": 1.4, "bole": 0.42, "knees": [10, 5.0, 1.5]}])),
+    "tamarack": ("conifer", "T", 3, tree(13, 0.24, TAMARACK_BARK, TAMARACK, bole=0.14, wave=0.008, flare=(0.25, 0.04), stubs=[6, 0.04, 0.5],
+                                         crown={"profile": [(0.0, 0.8), (0.15, 1.0), (1.0, 0.04)], "wide": 0.14, "tier": 0.42, "per": 2.6, "ragged": 0.45, "gaps": 0.12, "rise": (-12.0, 4.0, 12.0, 30.0), "leader": 0.5},
+                                         leaf={"inner": 0.12, "spread": 0.22, "sag": 0.2, "habit": "any", "size": 0.16, "flat": 0.7, "long": 0.11, "wide": 0.03, "cover": 0.8, "twigs": True, "count": 22000},
+                                         each=[{"height": 14}, {"height": 9, "girth": 0.16, "lean": 0.04}, {"height": 17, "girth": 0.3, "bole": 0.22}])),
+    "pinyon_pine": ("tree", "M", 4, plants.gum(5.5, 0.32, PINYON_BARK, PINYON, "round", 0.5, 0.2, 13, 15000, lean=0.1, wave=0.06, gnarl=0.24, up=0.25, dense=1.5, dead=0.15,
+                                               leaf={"shape": "needle", "habit": "out", "long": 0.16, "wide": 0.028, "spread": 0.03, "odd": None})),
+    "juniper_tree": ("juniper", "M", 4, {**plants.gum(5.0, 0.4, JUNIPER_BARK, JUNIPER, "round", 0.48, 0.22, 11, 15000, trunks=2, stems_spread=0.03, splay=0.25, lean=0.16, wave=0.1, gnarl=0.3, up=0.2, dense=1.6, dead=0.5, flare=0.6,
+                                                     leaf={"shape": "needle", "habit": "any", "long": 0.1, "wide": 0.035, "spread": 0.03, "odd": None}),
+                                         "each": [{"dead_limbs": 1}, {"dead_limbs": 2, "height": 4.0}, {"dead_limbs": 0, "height": 6.5}, {"dead_limbs": 3, "height": 3.4}]}),
+    "conifer_snag": ("snag", "T", 6, {**SNAG, "each": [
+        {"height": 28, "girth": 0.7, "snap": 0.92, "stubs": [26, 0.25, 2.6, 0.9]},
+        {"height": 15, "girth": 0.75, "snap": 0.55, "bark": BARK_LEFT, "stubs": [4, 0.2, 0.8, 0.5]},
+        {"height": 19, "girth": 0.38, "bark": CHARRED, "dead_wood": CHARRED["colours"], "zones": [(0.55, 0.75, SILVER_WOOD)], "zone_edge": 0.04, "stubs": [14, 0.3, 1.4, 0.95], "lean": 0.02},
+        {"height": 21, "girth": 0.45, "bole": 0.25, "crown": {"profile": [(0.0, 0.8), (0.2, 1.0), (1.0, 0.15)], "wide": 0.12, "tier": 0.9, "per": 2.6, "ragged": 0.6, "gaps": 0.2, "rise": (-30.0, -20.0, 0.0, 10.0), "limb": 0.02, "bare": True}, "stubs": [6, 0.08, 0.8]},
+        {"height": 13, "girth": 0.42, "snap": 0.85, "lean": 0.13, "bark": BARK_LEFT, "stubs": [10, 0.2, 1.2, 0.8]},
+        {"height": 30, "girth": 0.95, "snap": 0.8, "zones": [(0.0, 0.3, CHARRED)], "zone_edge": 0.05, "stubs": [12, 0.4, 3.2, 0.78]},
+    ]}),
+    "krummholz": ("krummholz", "M", 4, {"height": 0.9, "wide": 4.0, "bark": BLACK_SPRUCE_BARK, "leaf": {"colours": KRUMMHOLZ, "count": 16000, "long": 0.12, "wide": 0.028, "size": 0.14, "odd": [(0.02, DEAD_NEEDLE, "any")]},
+                                        "each": [{"flags": [(0.2, _flag(2.6))]}, {"height": 0.6, "wide": 4.6, "flags": []}, {"height": 1.1, "wide": 3.6, "flags": [(-0.05, _flag(1.7, 0.1)), (0.25, _flag(3.0, 0.06, 0.7))]},
+                                                 {"height": 0.8, "wide": 3.0, "flags": [(0.15, _flag(2.0, 0.12))]}]}),
 }
 PAINTERS = {
     "conifer": {"grow": conifer, "sway": 0.01, "lies": False},
+    "snag": {"grow": conifer, "sway": 0.002, "lies": False},
+    "juniper": {"grow": juniper, "sway": 0.006, "lies": False},
+    "krummholz": {"grow": krummholz, "sway": 0.004, "lies": False},
 }
