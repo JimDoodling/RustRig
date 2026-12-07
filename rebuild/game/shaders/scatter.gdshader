@@ -31,6 +31,7 @@ const float FOOT_PX = 3.0;    // a foot narrower than this on the screen is on o
 const float SINKS_FROM = 0.03; // a thing sunk less than this share of its height is left standing on the ground, shadow and all
 const float BURIED_SHADE = 0.55; // how dark a sunk thing is where it meets the ground,
 const float BURIED_BAND = 0.07;  // fading out this share of its height above that
+const float IN_SKY = 3.0;     // a thing whose foot is this many pixels above the land drawn there has begun to fade; at three times this it is gone
 const float FIRMEST = 1.6;    // the most a small picture's thin edges are firmed up: more makes hard-edged blocks of them
 
 uniform sampler2DArray sheet_t : filter_linear_mipmap, repeat_disable;
@@ -69,6 +70,16 @@ float ground_at(float from_eye, float away) {
 		near_height += shape(from_eye, nearer.x - eye.y).x * lie.w;
 	}
 	return mix(far_height, near_height, clamp((strip.x - away) / (strip.x - nearer.x), 0.0, 1.0));
+}
+
+// How steeply the eye looks down at a strip's skyline, at the place on it that the eye sees `aside` to the side
+// (metres along the route for each metre away). its: the strip. shaped: the share of the driven ground's shapes it has.
+float skyline_down(vec4 its, float shaped, float aside) {
+	float height = reading((its.z + aside * its.x) / its.y, int(its.w)).r;
+	if (shaped > 0.0) {
+		height += shape(aside * its.x, its.x - eye.y).x * shaped;
+	}
+	return (eye.x - height) / its.x;
 }
 
 void vertex() {
@@ -119,6 +130,9 @@ void vertex() {
 			ground = min(ground, min(ground_left, ground_right));
 		}
 	}
+	// Steep land seen far to the side can stand, between the two strips, above both their skylines as the
+	// eye sees them. No land is drawn there, and a thing standing on it would hang in the sky: it is left out.
+	float in_sky = (min(skyline_down(strip, lie.z, from_eye / away), skyline_down(nearer, lie.w, from_eye / away)) - (eye.x - ground) / away) * per_m * eye.y;
 	// what lies on the ground can be part buried: it is let down, and cut off where the ground now meets it
 	float sunk = foot.z > 0.5 ? MODEL_MATRIX[1].y * sink_most : 0.0;
 	cut = vec3(2.0, 0.0001, 1.0);
@@ -132,7 +146,7 @@ void vertex() {
 	where = vec3(in_cell / kind.yz, stands.w);
 	sheet = kind.x;
 	float shown = tall * pixels;   // pixels tall on the screen
-	look = vec4(INSTANCE_CUSTOM.rgb, smoothstep(SMALLEST, SMALLEST * 2.0, shown));
+	look = vec4(INSTANCE_CUSTOM.rgb, smoothstep(SMALLEST, SMALLEST * 2.0, shown) * (1.0 - smoothstep(IN_SKY, IN_SKY * 3.0, in_sky)));
 	lost = 1.0 - exp(-max(away - eye.y, 0.0) * haze_per_m);
 	firm = min(1.0 + 0.3 * log2(shrunk), FIRMEST);
 	lamp_place = vec3(from_eye + from_foot.x, ground + from_foot.y, away - eye.y);
