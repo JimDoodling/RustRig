@@ -63,6 +63,7 @@ var _foot := 0.0                  # the throttle as it is held
 var _grip := 1.0                  # the most throttle the ground is taking without the wheels spinning
 var _at := 0.0
 var _fuel_asked := 0.0
+var _hurt := false                # something on the rig is broken, and it has stopped for it
 
 
 ## Begin: hold `speed_kmh` to `to_x` (game metres; INF for as far as the drive goes).
@@ -85,6 +86,7 @@ func begin(speed_kmh: float, slow_kmh: float, to_x: float, x: float) -> void:
 	_foot = 0.0
 	_grip = 1.0
 	_at = x
+	_hurt = false
 	wants = {}
 	_say("Auto drive: %d km/h, %d at obstacles" % [roundi(kmh), roundi(careful_kmh)])
 
@@ -139,7 +141,25 @@ func step(delta: float, now: Dictionary) -> void:
 	if x >= until_x:
 		_ending = "arrived"
 		return
+	# something has just broken: it pulls up and mends what the rig's spares and tools can, as a driver would
+	# sooner than drive on a flat. What cannot be mended is driven on with, at the careful speed.
+	if not now["broken"]:
+		_hurt = false
+	elif not _hurt:
+		brake = 0.8
+		_mark_x = x
+		_still = 0.0
+		if absf(speed) < 0.3:
+			_hurt = true
+			if only_drives:
+				_say("Something broke at %d m (%s): driving on with care" % [roundi(x), now["where"]])
+			else:
+				asks.append(["mend"])
+				_say("Something broke at %d m (%s): stopped to mend what can be mended" % [roundi(x), now["where"]])
+		return
 	var target := kmh / 3.6
+	if _hurt:
+		target = minf(target, careful_kmh / 3.6)
 	if _running > 0.0:
 		_running -= delta
 		target = minf(target, RUN_KMH / 3.6)   # a run at it, not a ram: the frame is to live through it
@@ -287,6 +307,11 @@ func _over(why: String) -> void:
 	handbrake = false
 	wants = {}
 	_say("Auto drive ended at %d m: %s" % [roundi(_at), why])
+
+
+## Something done for it that belongs with its news (what a mend it asked for did).
+func note(words: String) -> void:
+	_say(words)
 
 
 func _say(words: String) -> void:

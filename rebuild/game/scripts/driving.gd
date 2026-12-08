@@ -550,7 +550,7 @@ func _cruise(delta: float, carried: bool) -> void:
 	for station: Dictionary in readings["stations"]:
 		if station["load"] > 50.0:
 			slip = maxf(slip, absf(station["slip_speed"]))
-	var now := { "x": x, "speed": readings["speed"], "slip": slip, "span": span, "carried": carried, "dry": dry, "broken": not RigHarm.words(rig).is_empty(),
+	var now := { "x": x, "speed": readings["speed"], "slip": slip, "span": span, "carried": carried, "dry": dry, "broken": not RigHarm.jobs(rig).is_empty(),
 			"obstacles": obstacles, "where": ground.progress(x) }
 	var river := barges.river_by(x)
 	if river >= 0 and span.x <= span.y:
@@ -564,7 +564,7 @@ func _cruise(delta: float, carried: bool) -> void:
 					fuel_wanted.emit()
 			"mend":
 				for line in mend_all():
-					cruise.news.append(line)
+					cruise.note(line)
 			"report":
 				report_wanted.emit(ask[1])
 			"carry":

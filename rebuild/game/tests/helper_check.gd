@@ -20,6 +20,8 @@ var _route_km := 0.0
 var _data := {}                 # the rig file the game gave
 var _from_x := 0.0              # where the rig stood when the game began to drive it
 var _wants_kept := false
+var _torn := false
+var _torn_from := -1.0
 var _marked := false
 var _marked_at := 0
 var _saw_chip := false          # the dash said the game was driving
@@ -130,6 +132,24 @@ func _initialize() -> void:
 				if _main.driving.remote.cruise.on and _marked and _frames - _marked_at > 20:
 					_wants_kept = _main.driving.remote.cruise.wants.get("four_wheel") == true
 				return not _main.driving.remote.cruise.on and _frames - _sent_at > 30],
+		[{ "do": "cruise", "kmh": 20, "for_m": 30 }, func(a: Dictionary) -> void:
+			var driving: Driving = _main.driving
+			var told := " / ".join(driving.remote.cruise.last)
+			_check(a["ok"] and _torn and told.contains("stopped to mend") and told.contains("lash the engine") and RigHarm.engine_runs(driving.rig),
+					"an engine torn off while the game drives: it pulls up and lashes it back down: %s" % told)
+			_check(driving.remote.cruise.ended == "arrived" and driving.position_x() - _torn_from > 28.0, "and drives on to where it was going: %.1f m made, ended '%s'" % [driving.position_x() - _torn_from, driving.remote.cruise.ended]),
+			func() -> bool:
+				var driving: Driving = _main.driving
+				if _torn_from < 0.0:
+					_torn_from = driving.position_x()
+				if driving.remote.cruise.on and not _torn and driving.position_x() - _torn_from > 6.0:
+					_torn = true
+					for piece in driving.rig.fitted():
+						if piece["def"].has("engine"):
+							for rig: RigModel in driving.blows._rigs:
+								rig.parts[piece["of"]]["broken"] = true
+					driving.blows._note_broken()
+				return _torn and not driving.remote.cruise.on],
 		[{ "do": "cruise", "kmh": 20 }, func(a: Dictionary) -> void:
 			_check(_saw_chip, "while it drove the dash said AUTO DRIVE")
 			_check(a["ok"] and _main.driving.remote.cruise.on and _main.driving.remote.cruise.until_x == _main.driving.ground.end_x, "with no distance given it drives for the end of the route: '%s'" % a["said"])

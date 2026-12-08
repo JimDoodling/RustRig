@@ -52,9 +52,11 @@ remote_state.json has "screen": "map", "garage" or "drive", and on a drive all t
   "mend"            On a drive: mend all that the rig's own spares and tools can mend (the day pays the minutes).
                     The result's "lines" say what was done and what could not be.
   "cruise"          On a drive: the game drives for you, with nothing to keep fresh. "kmh" (30), "careful_kmh"
-                    (8: its speed at obstacles), and how far: "to_km" (real km along the route), "for_m" (game
+                    (8: its speed at obstacles, which it sees coming and brakes for; tall or deep ones it
+                    takes slower still), and how far: "to_km" (real km along the route), "for_m" (game
                     metres from here), or neither for the end of the route. It boards barges, sends for fuel
-                    when dry, and where it gets nowhere tries what a driver would (mend, low range, lowest
+                    when dry, pulls up and mends when something breaks (what it cannot mend it drives on with,
+                    at the careful speed), and where it gets nowhere tries what a driver would (mend, low range, lowest
                     range, back up and take a run, stand the rig up). A place it cannot pass is noted, a
                     report is saved, and the rig is set down 30 m on ("carry_on": false ends the cruise there
                     instead; "reports": false saves none). The answer comes at once; watch remote_state.json
