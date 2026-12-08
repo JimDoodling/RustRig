@@ -69,7 +69,7 @@ func flash(text: String, seconds: float = 2.0) -> void:
 
 
 ## readings: RigSim.rig_readings(); names: the soil under each station, in station order.
-func show_readings(readings: Dictionary, driver: DriverInput, soil_names: PackedStringArray, delta: float) -> void:
+func show_readings(readings: Dictionary, driver: DriverInput, soil_names: PackedStringArray, delta: float, helper := "") -> void:
 	if _notice_left > 0.0:
 		_notice_left -= delta
 		if _notice_left <= 0.0:
@@ -88,6 +88,7 @@ func show_readings(readings: Dictionary, driver: DriverInput, soil_names: Packed
 		"lamps": driver.has_lamps,
 		"lamps_on": driver.lamps_on,
 		"notice": _notice,
+		"helper": helper,   # a helper program has the pedals (RemoteDrive.chip)
 		"ground": [],
 	}
 	for i in stations.size():
@@ -154,6 +155,8 @@ func _draw_lamps(at: Vector2) -> void:
 	_chip(at + Vector2(164.0, 0.0), "HANDBRAKE", RED if _shown["handbrake"] else DIM)
 	if _shown["lamps"]:   # only a rig that carries lamps has a lamp for them
 		_chip(at + Vector2(-84.0, 0.0), "LAMPS", AMBER if _shown["lamps_on"] else DIM)
+	if _shown["helper"] != "":
+		_chip(at + Vector2(0.0, -70.0), _shown["helper"], AMBER)
 	if _fuel[1] > 0.0:   # the fuel gauge: litres left, amber when low, red when dry
 		_chip(at + Vector2(-142.0, 91.0), "FUEL %s L" % str(_fuel[0]), RED if _fuel[0] <= 0.0 else AMBER if _fuel[2] else INK)
 

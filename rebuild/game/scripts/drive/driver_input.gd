@@ -34,6 +34,7 @@ const PAD_BUTTONS := {
 	"hold_second": JOY_BUTTON_DPAD_LEFT,
 	"drive": JOY_BUTTON_DPAD_UP,
 }
+const TOUCHED: Array[String] = ["hold_first", "hold_second", "drive", "range", "four_wheel", "lights", "reset"]   # a press of any of these, too, takes the controls back from a helper program
 const PAD_AXES := { "go": JOY_AXIS_TRIGGER_RIGHT, "back": JOY_AXIS_TRIGGER_LEFT }
 
 var throttle := 0.0
@@ -77,11 +78,23 @@ func selector() -> int:
 	return RigSim.SELECT_REVERSE if reversing else forward_selector
 
 
-## Call once per physics tick with the rig's forward speed (m/s).
-func drive(sim: RigSim, speed: float, delta: float) -> void:
+## Call once per physics tick with the rig's forward speed (m/s). With `remote`, a helper program may have
+## the pedals (RemoteDrive): its feet are read for the player's, until the player touches a control.
+func drive(sim: RigSim, speed: float, delta: float, remote: RemoteDrive = null) -> void:
 	var go := Input.get_action_strength("go")
 	var back := Input.get_action_strength("back")
 	handbrake = Input.is_action_pressed("handbrake")
+	var foot := 0.0   # the helper's foot on the brake
+	if remote != null and remote.live:
+		if go > 0.1 or back > 0.1 or handbrake or TOUCHED.any(func(action: String) -> bool: return Input.is_action_just_pressed(action)):
+			remote.release()
+			notice.emit("You have the controls")
+		else:
+			go = remote.go
+			back = remote.back
+			handbrake = remote.handbrake
+			foot = remote.brake
+			_as_asked(remote, speed)
 
 	# change direction: only from a standstill, with the other pedal held
 	var wants_other_way := (back > 0.1 and go < 0.1) if not reversing else (go > 0.1 and back < 0.1)
@@ -94,6 +107,7 @@ func drive(sim: RigSim, speed: float, delta: float) -> void:
 	# An automatic creeps in gear. Stopped with both feet off, the driver rests a foot on the brake.
 	if go < 0.05 and back < 0.05 and absf(speed) < STANDSTILL and not winching_in:   # and lifts it to let the winch pull
 		brake = HOLD_BRAKE
+	brake = maxf(brake, foot)
 
 	if Input.is_action_just_pressed("hold_first"):
 		_select(RigSim.SELECT_FIRST, "Holding 1st")
@@ -123,6 +137,29 @@ func drive(sim: RigSim, speed: float, delta: float) -> void:
 	sim.set_low_range(low_range)
 	sim.set_crawl_range(crawl_range)
 	sim.set_four_wheel_drive(four_wheel_drive)
+
+
+# Set the switches as the helper at the wheel asks for them.
+func _as_asked(remote: RemoteDrive, speed: float) -> void:
+	var asked := remote.wants
+	if asked.has("lights") and has_lamps and lamps_on != asked["lights"]:
+		lamps_on = asked["lights"]
+		notice.emit("Lamps on" if lamps_on else "Lamps off")
+	if asked.has("four_wheel") and has_transfer_case and four_wheel_drive != asked["four_wheel"]:
+		four_wheel_drive = asked["four_wheel"]
+		notice.emit(drive_words())
+	if asked.has("selector") and forward_selector != RemoteDrive.SELECTORS[asked["selector"]]:
+		forward_selector = RemoteDrive.SELECTORS[asked["selector"]]
+	if asked.has("range") and has_transfer_case and absf(speed) <= RANGE_SHIFT_SPEED:
+		var low: bool = asked["range"] != "high"
+		var crawl: bool = asked["range"] == "crawl" and has_crawl_range
+		if low != low_range or crawl != crawl_range:
+			low_range = low
+			crawl_range = crawl
+			notice.emit("Crawl range" if crawl else "Low range" if low else "High range")
+	if remote.reset_asked:
+		remote.reset_asked = false
+		reset_requested.emit()
 
 
 ## Nobody is in the seat: feet off, the gearbox in park and the handbrake on.

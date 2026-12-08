@@ -73,6 +73,8 @@ var load_line := Callable()     # gives the line about the load for the top of t
 var _load_told_at := 1.0        # how whole the load was when the driver was last told of it
 var fuel: FuelUse               # what the engine burns; null until the drive is told what fuel costs (count_fuel)
 var fuel_book: HaulageBook      # whose tank and cans the rig runs from; null where fuel is not counted
+var remote := RemoteDrive.new()   # a helper program that may have the pedals
+var _drive_s := 0.0             # seconds this drive has run
 var dry := false                # the tank is empty: the engine gets nothing (run_dry, fuelled)
 var _dry_words := ""            # what the driver of a dry rig is told, and told again when they ask it to go
 
@@ -486,8 +488,10 @@ func _physics_process(delta: float) -> void:
 		camera.snap()
 		clock.spend(minutes)
 		dash.flash("A long crossing: %s on the water" % ("%d hours" % roundi(minutes / 60.0) if minutes >= 90.0 else "%d minutes" % roundi(minutes)))
+	remote.look(delta)
+	_drive_s += delta
 	if not on_foot.out and not carried:
-		driver.drive(sim, sim.rig_readings()["speed"], delta)
+		driver.drive(sim, sim.rig_readings()["speed"], delta, remote)
 	blows.hold()   # what a bent frame has broken stays broken
 	if dry:
 		sim.set_ignition(false)   # and an empty tank stays empty
@@ -608,7 +612,8 @@ func _process(delta: float) -> void:
 				var bed: float = sim.ground_height(bodies[n * 10 + 6])
 				wading.append(Vector3(bodies[n * 10 + 6], readings["speed"] * minf(station["submerged"] * 2.5, 1.0), 1.0 if is_nan(bed) else pool["level"] - bed))
 	water_view.waded(wading, delta)
-	dash.show_readings(readings, driver, under, delta)
+	dash.show_readings(readings, driver, under, delta, remote.chip())
+	remote.tell(delta, func() -> Dictionary: return _state_for_a_helper(readings, bodies, under))
 	if not under.is_empty() and readings["stations"][0]["load"] > 50.0:
 		tuning.rig_is_on(readings["stations"][0]["soil"])
 	telemetry.show_readings(readings, bodies, _station_names, ground.place_name(bodies[0]), delta)
@@ -788,6 +793,27 @@ func _exit_tree() -> void:
 
 func _soils_changed() -> void:
 	sim.set_soils(soils.physics_rows())
+
+
+# What a helper program at the wheel is told of the drive (RemoteDrive.HELP lists it).
+func _state_for_a_helper(readings: Dictionary, bodies: PackedFloat64Array, under: PackedStringArray) -> Dictionary:
+	var wheels := []
+	var stations: Array = readings["stations"]
+	for n in stations.size():
+		var station: Dictionary = stations[n]
+		wheels.append({ "on": under[n] if n < under.size() and station["load"] > 50.0 else "in the air", "sunk_cm": snappedf(station["sinkage"] * 100.0, 0.1), "slipping": absf(station["slip_speed"]) > Dash.SLIP_LAMP })
+	var build: Variant = JsonFile.read(Report.BUILD) if FileAccess.file_exists(Report.BUILD) else null
+	return {
+		"t": snappedf(_drive_s, 0.01), "at_m": snappedf(bodies[0], 0.01), "km": snappedf((ground as RouteGround).km_at(bodies[0]), 0.0001) if ground is RouteGround else 0.0,
+		"height_m": snappedf(bodies[1], 0.01), "pitch_deg": snappedf(rad_to_deg(bodies[2]), 0.1),
+		"speed_kmh": snappedf(readings["speed"] * 3.6, 0.1), "rpm": roundi(readings["engine_speed"] * 60.0 / TAU), "gear": readings["gear"],
+		"selector": ["drive", "first", "second"][[RigSim.SELECT_DRIVE, RigSim.SELECT_FIRST, RigSim.SELECT_SECOND].find(driver.forward_selector)] if driver.forward_selector in [RigSim.SELECT_DRIVE, RigSim.SELECT_FIRST, RigSim.SELECT_SECOND] else "",
+		"reversing": driver.reversing, "range": "crawl" if driver.crawl_range else "low" if driver.low_range else "high", "four_wheel": driver.four_wheel_drive,
+		"handbrake": driver.handbrake, "lamps": driver.lamps_on, "throttle": snappedf(driver.throttle, 0.01), "brake": snappedf(driver.brake, 0.01),
+		"wheels": wheels, "top_line": progress.text, "obstacle": obstacle_words(), "broken": Array(RigHarm.words(rig)),
+		"fuel_l": snappedf(fuel_book.in_tank, 0.1) if fuel_book != null else -1.0, "tank_l": fuel_book.tank_holds if fuel_book != null else -1.0, "dry": dry,
+		"on_foot": on_foot.out, "on_barge": barges.holding(), "build": build.get("commit", "") if build is Dictionary else "",
+	}
 
 
 ## The obstacle the rig is at, as the ground tells of it (GroundSource.obstacles_between): the one under the

@@ -9,6 +9,7 @@ const PACK_SAVE := "user://game_check_trip_pack.json"             # and which co
 const RIG_SAVE := "user://game_check_rig.json"
 const RIGS := "user://game_check_rigs"
 const PANELS := "user://game_check_panels.json"
+var _helper := {}   # what a helper program at the wheel is writing, each frame
 const DUG := "user://game_check_diggings.json"
 const LAYERS := "user://game_check_map_layers.json"
 const REPORTS := "user://game_check_reports"
@@ -315,6 +316,33 @@ func _process(_delta: float) -> bool:
 		var driving: Driving = _main.driving
 		_check(not driving.sim.rig_readings()["winch"]["hooked"] and driving.dash._winch == "" and not driving.winching.visible and driving.dash._notice.begins_with("Winch rope unhooked"),
 				"U unhooks it and winds it home: '%s'" % driving.dash._notice)
+		# a helper program takes the wheel: it keeps a file fresh with where the pedals stand (RemoteDrive)
+		_helper = { "engage": 7, "throttle": 1.0, "name": "Muse" }
+	if not _helper.is_empty():
+		_helper["seq"] = _frames
+		FileAccess.open(RemoteDrive.DRIVE_FILE, FileAccess.WRITE).store_string(JSON.stringify(_helper))
+	if _frames == 1256:
+		var driving: Driving = _main.driving
+		var state: Variant = JSON.parse_string(FileAccess.get_file_as_string(RemoteDrive.STATE_FILE))
+		_check(driving.remote.live and driving.driver.throttle == 1.0 and driving.dash._shown["helper"] == "MUSE DRIVING" and state is Dictionary and state["control"] == "remote" and state["throttle"] == 1.0,
+				"a helper program that keeps its file fresh has the pedals: full throttle, and the dash says '%s'" % driving.dash._shown["helper"])
+		_helper = {}   # and it goes quiet
+	if _frames == 1470:
+		var driving: Driving = _main.driving
+		_check(driving.remote.control() == "lost" and driving.driver.throttle == 0.0 and driving.driver.brake >= RemoteDrive.STOP_BRAKE and driving.dash._shown["helper"] == "MUSE: NO SIGNAL",
+				"gone quiet for a second, its foot is off and the rig is braked: '%s'" % driving.dash._shown["helper"])
+		_helper = { "engage": 7, "throttle": 0.5, "name": "Muse" }
+	if _frames == 1480:
+		_check(_main.driving.remote.control() == "remote" and _main.driving.driver.throttle == 0.5, "back again, it drives on")
+		Input.action_press("back")
+	if _frames == 1486:
+		var driving: Driving = _main.driving
+		Input.action_release("back")
+		_check(driving.remote.control() == "player" and driving.dash._shown["helper"] == "" and driving.dash._notice == "You have the controls",
+				"a touch of the player's own pedal takes the controls back, for as long as the helper asks with the same number: '%s'" % driving.dash._notice)
+		_helper = {}
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(RemoteDrive.DRIVE_FILE))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(RemoteDrive.STATE_FILE))
 		_main.back_to_map()
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(RIG_SAVE))
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(PANELS))
