@@ -114,7 +114,7 @@ func hold(x0: float, x1: float) -> bool:
 		if wet > SHORE_FROM:
 			# water stands level: the land comes down to it at its edge, and from there on it is the water's own height
 			var is_water := smoothstep(SHORE_FROM, SHORE, wet)
-			height = lerpf(height, _land.water_level(at[0], at[1]), is_water)
+			height = lerpf(height, _land.water_level(at[0], at[1], x, out), is_water)
 			rises *= 1.0 - is_water
 		heights[k] = height - _drop
 		back[k] = rises

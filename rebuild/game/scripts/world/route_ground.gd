@@ -15,6 +15,8 @@ const CREEK_LEAST := 0.04       # the smallest creek line (0 to 1, of the map's 
 const CREEK_CELL := 256.0       # metres: a route's creeks are looked for this much of the drive at a time, as it is come to
 const CREEK_BELOW_LIP := 0.06   # a creek stands this far under the lower of its washout's two lips,
 const CREEK_DEEPEST := 0.6      # and no deeper than this: every creek can be forded
+const BED_ABOVE_WATER := 0.2   # metres above a river's water its bed's soil lies up the bank in full,
+const BED_GIVES_WAY := 0.6     # and the metres more by which the land's own soil has taken over
 const RIVER_CLEAR_OF_ENDS := 20.0  # metres: water nearer the start of the drive or the end of the land is forded, not bridged
 
 var route: Route
@@ -229,6 +231,13 @@ func stack(x: float, _top: float) -> Array:
 	elif stretch["to"] - x < 0.5 * _rules.blend_m:
 		other = _stretches[at + 1]["rule"]["thickness"]
 		share = 0.5 - (stretch["to"] - x) / _rules.blend_m
+	if stretch.has("river"):
+		# a river's bank above the water is the land's own ground, not the bed the water left: only its foot is bed
+		var river: RiverCrossing = stretch["river"]
+		var dry := clampf((river.bank(x) - river.level - BED_ABOVE_WATER) / BED_GIVES_WAY, 0.0, 1.0)
+		if dry > share and (x < river.near or x > river.far):
+			other = _stretches[at - 1 if x < river.near else at + 1]["rule"]["thickness"]
+			share = dry
 	var soils := []
 	var last := thickness.size() - 1
 	for i in last:
@@ -415,11 +424,7 @@ func _bridge(stretch: Dictionary) -> bool:
 	var to: float = stretch["to"]
 	if not stretch["rule"]["drivable"] or from < RIVER_CLEAR_OF_ENDS or to > far_x() - RIVER_CLEAR_OF_ENDS:
 		return false
-	var lowest := INF
-	var steps := ceili((to - from) / 2.0)
-	for i in steps + 1:
-		lowest = minf(lowest, _smooth(lerpf(from, to, float(i) / steps)))
-	var river := RiverCrossing.fit(from, to, _smooth(from), _smooth(to), lowest)
+	var river := RiverCrossing.fit(from, to, _smooth(from), _smooth(to))
 	if river == null:
 		return false
 	stretch["river"] = river

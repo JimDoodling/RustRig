@@ -11,6 +11,10 @@ const EARTH_RADIUS_KM := 7433.0  # the real 6371, as light bending in the air ma
 const BEND_REACH := 2.0  # the way the route is heading is taken between points this many times the distance
                          # out, behind and ahead: land far out swings round a bend slowly and never doubles back
 
+const CROSSING_ALONG := 300.0      # metres along the route past a river's banks by which its water is at the map's level again,
+const CROSSING_OUT_FROM := 300.0   # and metres out from the route from which,
+const CROSSING_OUT_TO := 1500.0    # and by which
+
 var grain := 0.0  # game metres across one pixel of the height map: the land has no shape finer than this
 var _ground: RouteGround
 var _route: Route
@@ -21,6 +25,7 @@ var _height_scale := 1.0
 var _length_km := 0.0
 var _start := PackedFloat64Array()  # [lon, lat, degrees of lon per km onward, degrees of lat per km onward]
 var _end := PackedFloat64Array()
+var _by := 0   # the river of the drive last asked about (water_level): the next asked about is mostly the same
 
 
 func _init(ground: RouteGround, map: MapData, rules: RouteRules) -> void:
@@ -72,9 +77,23 @@ func wet(lon: float, lat: float) -> float:
 	return _map.wet_at(lon, lat)
 
 
-## The height water about a place stands at, as the driven ground has heights. NAN where there is none.
-func water_level(lon: float, lat: float) -> float:
-	return _map.water_level_at(lon, lat) * _height_scale
+## The height water about a place stands at, as the driven ground has heights; the place is x along the
+## route and `out` to its left. NAN where there is none. By a river the drive crosses it is the river's own
+## level, as the barge floats on it: the map's level comes in only well away from the crossing, so the water
+## behind the barge is the water the barge is on.
+func water_level(lon: float, lat: float, x: float, out: float) -> float:
+	var level := _map.water_level_at(lon, lat) * _height_scale
+	var rivers := _ground.rivers
+	if rivers.is_empty() or out >= CROSSING_OUT_TO:
+		return level
+	while _by > 0 and x < rivers[_by].from - CROSSING_ALONG:
+		_by -= 1
+	while _by < rivers.size() - 1 and x > rivers[_by].to + CROSSING_ALONG:
+		_by += 1
+	var river := rivers[_by]
+	var beyond := maxf(maxf(river.from - x, x - river.to), 0.0)
+	var its := (1.0 - smoothstep(0.0, CROSSING_ALONG, beyond)) * (1.0 - smoothstep(CROSSING_OUT_FROM, CROSSING_OUT_TO, out))
+	return lerpf(level, river.level, its)
 
 
 ## Colour of the land at a place with no light on it.

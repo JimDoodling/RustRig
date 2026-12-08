@@ -14,7 +14,7 @@ const DECK := 10.0       # of deck to stand on
 const GATE := 0.3        # of raised ramp at the river end,
 const GATE_UP := 1.0     # which stands this high above the deck: nothing rolls off into the river
 const DECK_UP := 0.6     # the deck above the water
-const BANK_UP := 0.3     # the water below the lowest ground the map has in the river
+const BANK_UP := 0.3     # the water below the lower of its two banks
 const DEPTH := 3.2       # the bed below the water, in midstream
 const BOWL := 10.0       # run of each bank from its landing down to the bed
 const GRADE := 0.3       # the steepest a bank's cutting down to its landing gets
@@ -31,15 +31,17 @@ var near := 0.0      # where the near bank's cutting reaches the height of the d
 var far := 0.0       # and the far bank's
 
 
-## The river between `from` and `to`, where the land stands `high_from` and `high_to` and is nowhere lower
-## than `lowest` between. Null if the two cuttings and landings leave no room for a river: a ford then.
-static func fit(from: float, to: float, high_from: float, high_to: float, lowest: float) -> RiverCrossing:
+## The river between `from` and `to`, where the land stands `high_from` and `high_to`. It is full: the
+## water stands just under its lower bank, whatever the map has for the ground between (a height map's
+## pixels are too coarse to know a river's surface, and a river low in a wide bed of its own cuttings
+## reads as a drain). Null if the two cuttings and landings leave no room for a river: a ford then.
+static func fit(from: float, to: float, high_from: float, high_to: float) -> RiverCrossing:
 	var river := RiverCrossing.new()
 	river.from = from
 	river.to = to
 	river.high_from = high_from
 	river.high_to = high_to
-	river.level = lowest - BANK_UP
+	river.level = minf(high_from, high_to) - BANK_UP
 	river.deck = river.level + DECK_UP
 	river.near = from + maxf(SHORTEST_RUN, 1.5 * absf(high_from - river.deck) / GRADE)
 	river.far = to - maxf(SHORTEST_RUN, 1.5 * absf(high_to - river.deck) / GRADE)

@@ -52,3 +52,9 @@ rebuild/artmaker/sheets/
 
 # what a measuring run (--perf) writes when the game is run from its project folder
 rebuild/game/perf_log.txt
+
+# a player's own settings, written beside the game when it is run from its project folder: never part of the game
+rebuild/game/route_scale*.json
+rebuild/game/soil_tuning.json
+rebuild/game/land_tuning.json
+rebuild/game/damage_tuning.json

@@ -170,8 +170,11 @@ func _the_river_is_shaped(driving: Driving) -> void:
 	grows.resize(Flora.LOOK_ROOM)
 	var flora := Flora.shared(land.map())
 	_check(land.wet(by[0], by[1]) >= MapData.SHORE and land.wet(beyond[0], beyond[1]) >= MapData.SHORE, "beside the barge the map has water (%.2f and %.2f of the ground)" % [land.wet(by[0], by[1]), land.wet(beyond[0], beyond[1])])
-	_check(absf(land.water_level(by[0], by[1]) - land.water_level(beyond[0], beyond[1])) < 0.3 and absf(land.water_level(by[0], by[1]) - _river.level) < 1.5,
-			"it stands level there, about where the river is crossed (%.2f m and %.2f m, the crossing %.2f m)" % [land.water_level(by[0], by[1]), land.water_level(beyond[0], beyond[1]), _river.level])
+	var level_by := land.water_level(by[0], by[1], mid, 10.0)
+	var level_beyond := land.water_level(beyond[0], beyond[1], mid, 60.0)
+	_check(absf(level_by - _river.level) < 1e-6 and absf(level_beyond - _river.level) < 1e-6,
+			"it stands there at the height the barge floats at (%.2f m and %.2f m, the crossing %.2f m)" % [level_by, level_beyond, _river.level])
+	_check(_river.level > minf(_river.high_from, _river.high_to) - 0.5, "which is up at the lower bank: the river is full (%.2f m under it)" % (minf(_river.high_from, _river.high_to) - _river.level))
 	_check(flora == null or flora.look(by[0], by[1], grows) < 0, "and nothing grows in it")
 
 
