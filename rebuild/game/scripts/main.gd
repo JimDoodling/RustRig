@@ -619,6 +619,11 @@ func _begin_helpers_game() -> void:
 	rig_path = _kept(RIG_SAVE)
 	MapLayers.save_path = _kept(MapLayers.save_path)
 	var settings: Array[String] = [TUNING_FILE, Driving.LAND_TUNING, DamageTuning.FILE, Obstacles.FILE]
+	var put_by := HELPER_FOLDER.path_join(SETTINGS_PUT_BY)   # settings put by while a mod's were in use: the helper starts from the player's again
+	if DirAccess.dir_exists_absolute(put_by):
+		for file in DirAccess.get_files_at(put_by):
+			DirAccess.remove_absolute(put_by.path_join(file))
+		DirAccess.remove_absolute(put_by)
 	for file in settings:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(_beside_game(file)))   # one the player has since thrown away
 	for file in DirAccess.get_files_at(_beside_exe("")):
