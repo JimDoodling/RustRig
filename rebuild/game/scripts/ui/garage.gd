@@ -7,6 +7,7 @@ extends Control
 signal done
 signal test_drive_requested
 
+const PICTURE_WIDEST := 1024   # pixels across the picture kept with a shared rig
 const PANEL_WIDTH := 430.0
 const EDGE := 20.0
 const PICK_PIXELS := 12.0   # how near the mouse has to be to something to mean it
@@ -23,6 +24,11 @@ var marks := GarageMarks.new(view)
 var in_hand: GarageTool  # the tool in use
 var save_path := ""      # the file the rig is kept in
 var shelf: RigShelf      # the rigs put by, to come back to
+var mods: Mods           # what other people have made, and what has been shared from here
+var mods_folder := ""    # where a shared rig is written, and the first place mods are looked for ("" = no sharing)
+var mod_folders := PackedStringArray()   # everywhere mods are looked for
+var maker_file := ""     # where the name the player shares under is kept
+var game_build := ""     # which build of the game this is, noted in what is shared
 
 var _tools: Array[GarageTool] = []
 var _starting_rig := ""
@@ -43,14 +49,24 @@ var _undo_button: Button
 var _rig_name := LineEdit.new()
 var _kept: OptionButton       # the rigs on the shelf, under a first line that is none of them
 var _throwing_out := ""       # the kept rig "Delete" has been pressed once for
+var _shared: OptionButton     # the rigs that came in mods, under a first line that is none of them
+var _shared_rigs: Array[Dictionary] = []   # what that list shows, in its order (Mods.rigs)
+var _maker := LineEdit.new()  # the name the player shares under
 
 
 ## rig: the player's rig, changed in place. rig_file: where it is kept. starting_rig: the rig file that
 ## "start again" goes back to. rigs_folder: where the rigs the player saves by name are kept.
-func setup(rig: RigModel, rig_file: String, starting_rig: String, rigs_folder: String) -> void:
+## sharing: { folder (the player's mods folder), folders (everywhere mods are looked for), maker_file,
+## build }; left empty, the garage neither shares rigs nor offers anyone else's.
+func setup(rig: RigModel, rig_file: String, starting_rig: String, rigs_folder: String, sharing := {}) -> void:
 	model = rig
 	save_path = rig_file
 	shelf = RigShelf.new(rigs_folder)
+	mods_folder = sharing.get("folder", "")
+	mod_folders = sharing.get("folders", PackedStringArray([mods_folder]) if mods_folder != "" else PackedStringArray())
+	maker_file = sharing.get("maker_file", "")
+	game_build = sharing.get("build", "")
+	mods = Mods.read(mod_folders, rig.catalog)
 	_starting_rig = starting_rig
 	_tools = [FrameTool.new(self), WheelTool.new(self), PartTool.new(self), ShaftTool.new(self), PanelTool.new(self)]
 	_build()
@@ -67,6 +83,8 @@ func setup(rig: RigModel, rig_file: String, starting_rig: String, rigs_folder: S
 ## Call when the garage comes on screen.
 func open() -> void:
 	_notice.text = ""
+	if mods_folder != "":
+		look_for_mods()   # what has been put in the mods folder since the garage was last open
 	_put_right(true)
 	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
 	changed(false)
@@ -307,6 +325,81 @@ func _list_kept(chosen: String) -> void:
 	_kept.select(maxi(names.find(chosen), -1) + 1)
 
 
+## Make a mod of the rig on the floor, in the player's mods folder, for them to hand on.
+func share_rig() -> void:
+	_maker.release_focus()
+	_rig_name.release_focus()
+	if mods_folder == "":
+		return
+	var done := Mods.share_rig(model, _maker.text, mods_folder, _picture(), game_build)
+	if done["ok"] and maker_file != "":
+		var file := FileAccess.open(maker_file, FileAccess.WRITE)
+		if file != null:
+			file.store_string(JSON.stringify({ "maker": _maker.text.strip_edges() }))
+	say(done["said"])
+	look_for_mods()
+
+
+## Bring a rig that came in a mod onto the floor in place of the one there. Undo brings that one back.
+## `index` is its place in the list of them.
+func take_shared(index: int) -> void:
+	if index < 0 or index >= _shared_rigs.size():
+		return
+	var rig := _shared_rigs[index]
+	var data: Variant = Mods.take_rig(rig["file"], model.catalog)
+	if data == null:
+		say("\"%s\" is no longer in the mods folder, or its file is no longer one the game can read." % rig["name"])
+		look_for_mods()
+		return
+	in_hand.cancel()
+	remember()
+	model.read(data)
+	changed()
+	refresh_panel()
+	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
+	_shared.select(index + 1)
+	var missing := "" if rig["left_off"] == 0 else " %d of its parts are not in this game and were left off." % rig["left_off"]
+	say("\"%s\" by %s is on the floor.%s Ctrl+Z brings back the rig that was." % [rig["name"], rig["by"], missing])
+
+
+## Look through the mods folders again: what has been put there since shows in the list.
+func look_for_mods() -> void:
+	mods = Mods.read(mod_folders, model.catalog)
+	_shared_rigs = mods.rigs()
+	if _shared == null:
+		return
+	_shared.clear()
+	_shared.add_item("Load a rig from a mod (%d)" % _shared_rigs.size() if not _shared_rigs.is_empty() else "No rigs from mods yet")
+	for rig in _shared_rigs:
+		_shared.add_item("%s, by %s" % [rig["name"], rig["by"]])
+	_shared.select(0)
+
+
+# Show the mods folder in the computer's own file browser, made first if it is not there yet.
+func _open_mods_folder() -> void:
+	DirAccess.make_dir_recursive_absolute(mods_folder)
+	OS.shell_open(ProjectSettings.globalize_path(mods_folder))
+	look_for_mods()
+	var turned_away := "" if mods.refused.is_empty() else " %d turned away: %s: %s." % [mods.refused.size(), mods.refused[0]["what"].get_file(), mods.refused[0]["why"]]
+	say("Mods go in %s, each in a folder of its own. %d found.%s" % [ProjectSettings.globalize_path(mods_folder), mods.found.size(), turned_away])
+
+
+# A picture of the rig on the floor as the garage shows it, for a shared rig's page; null where there is
+# no screen to take it from.
+func _picture() -> Image:
+	if DisplayServer.get_name() == "headless" or not is_inside_tree():
+		return null
+	var shown := get_viewport().get_texture().get_image()
+	if shown == null or shown.is_empty():
+		return null
+	var floor_from := int(_side.global_position.x + _side.size.x + EDGE)   # the floor is what lies right of the side panel
+	if floor_from > 0 and shown.get_width() - floor_from > 200:
+		shown = shown.get_region(Rect2i(floor_from, 0, shown.get_width() - floor_from, shown.get_height()))
+	if shown.get_width() > PICTURE_WIDEST:   # a small file: a mod's page takes a picture of under 1 MB
+		shown.resize(PICTURE_WIDEST, roundi(shown.get_height() * float(PICTURE_WIDEST) / shown.get_width()), Image.INTERPOLATE_LANCZOS)
+	return shown
+
+
 func _clear() -> void:
 	remember()
 	model.read({ "name": model.name, "paint": model.paint.to_html(false), "width": model.width, "drag_area": model.drag_area, "tube_stock": model.tube_stock })
@@ -454,6 +547,25 @@ func _build() -> void:
 	kept.add_child(_kept)
 	kept.add_child(PanelKit.button("Delete", drop_rig))
 	_list_kept("")
+	if mods_folder != "":
+		var shared := PanelKit.row()
+		column.add_child(shared)
+		_shared = PanelKit.chooser(PackedStringArray(), -1, func(index: int) -> void: take_shared(index - 1))
+		shared.add_child(_shared)
+		shared.add_child(PanelKit.button("Mods folder", _open_mods_folder))
+		var sharing := PanelKit.row()
+		column.add_child(sharing)
+		sharing.add_child(PanelKit.line("Made by", 15, PanelKit.INK))
+		var kept_maker: Variant = JsonFile.read(maker_file) if maker_file != "" and FileAccess.file_exists(maker_file) else null
+		_maker.text = String(kept_maker.get("maker", "")) if kept_maker is Dictionary else ""
+		_maker.placeholder_text = "Your name"
+		_maker.max_length = 40
+		_maker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_maker.custom_minimum_size.y = 36.0
+		_maker.text_submitted.connect(func(_typed: String) -> void: share_rig())
+		sharing.add_child(_maker)
+		sharing.add_child(PanelKit.button("Share rig", share_rig))
+		look_for_mods()
 	var more := PanelKit.row()
 	column.add_child(more)
 	_undo_button = PanelKit.button("Undo (Ctrl+Z)", undo)

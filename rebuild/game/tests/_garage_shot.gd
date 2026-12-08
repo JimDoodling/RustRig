@@ -6,6 +6,7 @@ extends SceneTree
 ##   [--panels [--panel-paint=hex] [--panel-wear=0..1] [--panel-stock=id] [--half]] [--baked=0] [--zoom=2]   panels cut onto the rig; the baked shading off; closer in
 ##   [--engine=id] [--upgrades=id,id] [--paint=hex [--all]] [--wear=0..1] [--rim-paint=hex] [--rim-wear=0..1] [--rust=0..1] [--tyre=id] [--rim=id] [--rear-tyre=id] [--coilover=id]   the starting rig with these swapped in
 ##   [--load]   bolt-on parts put about the rig
+##   [--share=folder]   share the rig as a mod in that folder (the mod's own picture is taken there too)
 ##   [--carry=N] [--click]   pick the Nth part of the list with the real mouse and drag it onto the rig (or click, move, click)
 ##   [--drive] [--seconds=4] [--go=0.7]   then take it for a test drive and take a picture of that too
 
@@ -78,6 +79,12 @@ func _process(_delta: float) -> bool:
 					at = part["at"]
 			_click(garage, at)
 	if _frames == 6:
+		if _args.has("share"):   # share the rig as a mod in the folder given, as "Share rig" does
+			garage.mods_folder = _args["share"]
+			garage.mod_folders = PackedStringArray([_args["share"]])
+			garage.maker_file = ""
+			garage._maker.text = "Garage shot"
+			garage.share_rig()
 		_shoot("start")
 	if _args.has("carry"):  # with the real mouse: press a part in the list, carry it over the rig, let go
 		if _frames == 8:

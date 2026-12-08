@@ -8,6 +8,7 @@ const NORTH_SAVE := "user://game_check_trip_north_america.json"   # where the ga
 const PACK_SAVE := "user://game_check_trip_pack.json"             # and which continent the map was left on
 const RIG_SAVE := "user://game_check_rig.json"
 const RIGS := "user://game_check_rigs"
+const MODS := "user://game_check_mods"
 const PANELS := "user://game_check_panels.json"
 var _helper := {}   # what a helper program at the wheel is writing, each frame
 const DUG := "user://game_check_diggings.json"
@@ -1169,6 +1170,26 @@ func _build_a_rig() -> void:
 	_check(garage.shelf.names() == PackedStringArray(["Bare floor", "Rock hopper"]) and garage._kept.item_count == 3, "a rig is saved under the name typed for it, and a second under another name")
 	garage._kept.item_selected.emit(2)
 	_check(_main.rig.to_data() == as_kept and garage._rig_name.text == "Rock hopper", "a saved rig picked from the list comes back as it was saved")
+	# shared as a mod, it is offered in the list of rigs from mods and comes back from there
+	garage.mods_folder = MODS   # the player's own mods are left alone
+	garage.mod_folders = PackedStringArray([MODS])
+	garage.maker_file = ""
+	garage._maker.text = ""
+	garage.share_rig()
+	var unnamed := garage._notice.text
+	garage._maker.text = "Game check"
+	garage.share_rig()
+	_check(unnamed.contains("Made by") and garage._notice.text.begins_with("Shared") and FileAccess.file_exists(MODS.path_join("game_check.rock_hopper/rigs/rock_hopper.json")) and garage._shared.item_count == 2
+			and garage._shared.get_item_text(1) == "Rock hopper, by Game check", "Share rig asks for the maker's name, then makes a mod of the rig, and it shows among the rigs from mods: %s" % garage._notice.text)
+	garage._clear()
+	garage._shared.item_selected.emit(1)
+	_check(_main.rig.to_data() == as_kept and garage._notice.text.contains("by Game check"), "a rig picked from a mod comes onto the floor as it was shared")
+	garage.undo()
+	garage.undo()
+	for file: String in ["game_check.rock_hopper/rigs/rock_hopper.json", "game_check.rock_hopper/mod.json", "game_check.rock_hopper/preview.png", "game_check.rock_hopper/rigs", "game_check.rock_hopper", ""]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(MODS.path_join(file)))
+	garage.look_for_mods()
+	_check(_main.rig.to_data() == as_kept and garage._shared.item_count == 1, "undo brings back the rig that was, and a mod taken out of the folder is no longer offered")
 	garage.undo()
 	_check(_main.rig.tubes.is_empty() and _main.rig.name == "Bare floor", "and undo puts back the rig that was on the floor")
 	garage._kept.select(1)
