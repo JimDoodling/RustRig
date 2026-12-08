@@ -735,9 +735,9 @@
 		},
 		"winch": {
 			"name": "Electric winch with its rope", "group": "Recovery and tools",
-			"about": "Pulls 42 kN on a 28 metre rope, winding in at 10 metres a minute with nothing on it and slower the harder it pulls. On a drive, stop, take the hook with the mouse and drag the rope to where it is to be made fast: its anchor plate is dug in there and holds what the soil lets it. The rope parts at 90 kN, which a rig driven off against it can do.",
+			"about": "Pulls 42 kN on a 28 metre rope, winding in at 30 metres a minute with nothing on it and slower the harder it pulls. On a drive, stop, take the hook with the mouse and drag the rope to where it is to be made fast: its big anchor plate is dug in a metre down there and holds what the soil lets it, which even in mud is about what a four tonne truck weighs. The rope parts at 90 kN, which a rig driven off against it can do.",
 			"carries": "rope", "spares": 1,
-			"winch": { "pull_kn": 42, "line_m_per_s": 0.17, "rope_m": 28, "rope_stretch_kn": 2500, "rope_breaks_kn": 90, "hook": [140, 86], "anchor_plate_m2": 0.12, "anchor_depth_m": 0.6 },
+			"winch": { "pull_kn": 42, "line_m_per_s": 0.5, "rope_m": 28, "rope_stretch_kn": 2500, "rope_breaks_kn": 90, "hook": [140, 86], "anchor_plate_m2": 0.4, "anchor_depth_m": 1.0 },
 			"paints": false,
 			"mass": 45, "size": [0.38, 0.29],
 			"sprite": { "file": "winch.png", "px_per_m": 400, "pivot": [76, 58] }

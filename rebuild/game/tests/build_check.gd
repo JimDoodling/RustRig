@@ -870,12 +870,12 @@ func _winch(buggy: RigModel) -> void:
 	for id: String in ["rock", "red_dirt", "dry_sand", "mud"]:
 		holds[id] = RigWinch.holds(winch, _soils, _soils.index_of(id))
 	var weight: float = _stand(fitted).rig_readings()["mass"] * 9.81
-	_check(holds["rock"] == 0.0 and holds["red_dirt"] > 3.0 * holds["dry_sand"] and holds["dry_sand"] > 1.5 * holds["mud"] and holds["mud"] > 0.4 * weight and holds["mud"] < weight
+	_check(holds["rock"] == 0.0 and holds["red_dirt"] > 3.0 * holds["dry_sand"] and holds["dry_sand"] > 1.5 * holds["mud"] and holds["mud"] > 2.0 * weight and holds["mud"] < winch["pull"]
 			and holds["red_dirt"] > winch["pull"],
-			"its anchor holds %.0f kN dug into red dirt, %.0f kN in dry sand and %.0f kN in mud, which is less than the buggy weighs (%.0f kN); rock holds whatever the rope can pull" % [
+			"its anchor holds %.0f kN dug into red dirt, %.0f kN in dry sand and %.0f kN in mud, which is more than twice what the buggy weighs (%.0f kN) and a little less than the winch can pull; rock holds whatever the rope can pull" % [
 			holds["red_dirt"] / 1000.0, holds["dry_sand"] / 1000.0, holds["mud"] / 1000.0, weight / 1000.0])
 	_check(RigWinch.soil_at_depth([[3, 0.4], [1, 1.2], [0, 0.0]], 0.6) == 1 and RigWinch.soil_at_depth([[3, 0.8], [1, 1.2], [0, 0.0]], 0.6) == 3 and RigWinch.soil_at_depth([[0, 0.0]], 0.6) == 0,
-			"the plate is dug 60 cm down, and holds as the soil at that depth does")
+			"the plate holds as the soil at its depth does (60 cm down here; the winch's own is dug %.0f cm down)" % (winch["depth"] * 100.0))
 	var parted := fitted.copy()
 	RigWinch.part_rope(parted)
 	var back := RigModel.new(_catalog)

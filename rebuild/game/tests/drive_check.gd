@@ -2,6 +2,8 @@ extends SceneTree
 ## Test: the shipped buggy, on the shipped track, with the shipped soils.
 ## godot --headless --path rebuild/game -s tests/drive_check.gd      (exit code 0 = all passed)
 
+const WEAK_ANCHOR := 3000.0   # N: what a plate a tenth the size of the winch's would hold in mud
+
 var _failed := 0
 
 
@@ -366,13 +368,14 @@ func _winching(soils: SoilTable, track: Track, rig: RigModel) -> void:
 			"out of gear on the hill the buggy rolls back %.1f m in three seconds; on its winch it is pulled %.1f m up in twenty at %.1f kN (its weight down the %d degree slope is %.1f kN) and held there; 40 m off is out of the rope's reach" % [
 			rolled, climbed, pull / 1000.0, roundi(rad_to_deg(slope)), weight * sin(slope) / 1000.0])
 
-	# in the bog: the anchor comes out of mud, and holds in the firm ground past it
+	# in the bog: an anchor that holds too little comes out of the mud; the winch's own holds there, and in the firm ground past it
 	var bog_ends := track.section_start("Hill climb")
 	var in_mud := fitted.copy()
 	var mud := _winched(soils, track, [in_mud], bog_ends - 30.0)
 	sim = mud[0]
 	var blows: Blows = mud[2]
-	_hook_ahead(sim, track, soils, in_mud, 15.0)
+	var weak_at: float = sim.rig_bodies()[0] + 15.0
+	sim.winch_hook(weak_at, track.height(weak_at), WEAK_ANCHOR)
 	sim.set_drive(0.0, 0.0, false)
 	sim.set_winch(1)
 	for k in 120 * 20:
@@ -381,6 +384,17 @@ func _winching(soils: SoilTable, track: Track, rig: RigModel) -> void:
 		if not sim.rig_readings()["winch"]["hooked"]:
 			break
 	var said := blows.tell()
+	var own := _winched(soils, track, [fitted.copy()], bog_ends - 30.0)
+	sim = own[0]
+	var bogged_at: float = sim.rig_bodies()[0]
+	var held := _hook_ahead(sim, track, soils, fitted, 15.0)
+	sim.set_drive(0.0, 0.0, false)
+	sim.set_winch(1)
+	for second in 20:
+		sim.step_fixed(120)
+		(own[1] as GroundStream).update(sim.rig_bodies()[0], 4)
+	held = held and sim_hooked(sim)
+	var through: float = sim.rig_bodies()[0] - bogged_at
 	var firm := _winched(soils, track, [fitted.copy()], bog_ends - 26.0)
 	sim = firm[0]
 	var from: float = sim.rig_bodies()[0]
@@ -390,8 +404,10 @@ func _winching(soils: SoilTable, track: Track, rig: RigModel) -> void:
 	for second in 20:
 		sim.step_fixed(120)
 		(firm[1] as GroundStream).update(sim.rig_bodies()[0], 4)
-	_check(said.contains("anchor pulled out") and not sim_hooked(mud[0]) and not in_mud.is_damaged() and blows.breaks == 0 and made_fast and sim_hooked(sim) and sim.rig_bodies()[0] - from > 2.0,
-			"sunk in the bog, the anchor comes out of the mud before the buggy moves far ('%s') and nothing is the worse for it; made fast to the firm ground past the bog, the rope pulls it %.1f m through in twenty seconds" % [said, sim.rig_bodies()[0] - from])
+	_check(said.contains("anchor pulled out") and not sim_hooked(mud[0]) and not in_mud.is_damaged() and blows.breaks == 0,
+			"sunk in the bog, an anchor that holds only %.0f kN comes out of the mud before the buggy moves far ('%s') and nothing is the worse for it" % [WEAK_ANCHOR / 1000.0, said])
+	_check(held and through > 2.0 and made_fast and sim_hooked(sim) and sim.rig_bodies()[0] - from > 2.0,
+			"the winch's own anchor holds in the mud and the rope pulls the buggy %.1f m through in twenty seconds; made fast to the firm ground past the bog, %.1f m" % [through, sim.rig_bodies()[0] - from])
 
 	# driven off against the rope
 	var driven := fitted.copy()
