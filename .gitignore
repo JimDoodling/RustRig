@@ -49,3 +49,6 @@ rebuild/tools/
 
 # the art maker's painted sheets: packed for the game by rebuild/game/tools/pack_pictures.gd, and painted again at need
 rebuild/artmaker/sheets/
+
+# what a measuring run (--perf) writes when the game is run from its project folder
+rebuild/game/perf_log.txt
