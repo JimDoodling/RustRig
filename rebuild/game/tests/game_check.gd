@@ -131,6 +131,7 @@ func _process(_delta: float) -> bool:
 		_the_day_goes_by(driving)
 		_the_damage_settings(driving)
 		_the_obstacle_panel(driving)
+		_obstacles_shared(driving)
 		# a hole is dug beside the route, to be found again later
 		var hole := Diggings.cell_at(x + 3.0, driving.front.surface(x + 3.0) - 0.3)
 		_dug_at = driving.ground.place_of(Diggings.middle(hole.x))
@@ -151,6 +152,7 @@ func _process(_delta: float) -> bool:
 		_the_rig_stays_put(_main.planner)
 		_check(absf(kept.clock.hour - 13.5) < 0.01, "with the time of day it was there (%s)" % kept.clock.words())
 		_check(_main.planner._drive.text == "Carry on", "the map offers to carry on")
+		_settings_shared()
 		_another_continent()
 		_main.drive_track()
 		_check(_main.driving.ground is Track, "the proving ground still opens")
@@ -1397,3 +1399,105 @@ func _check(ok: bool, what: String) -> void:
 	if not ok:
 		_failed += 1
 	print("  %s  %s" % ["ok  " if ok else "FAIL", what])
+
+
+# An obstacle shared from the panel is a mod, and comes back from the mods folder as one of the player's own.
+func _obstacles_shared(driving: Driving) -> void:
+	var all := Obstacles.shared()
+	var panel := driving.obstacle_panel
+	var home := Mods.home
+	_empty(MODS)
+	Mods.home = { "folder": MODS, "folders": PackedStringArray([MODS]), "maker_file": MODS.path_join("maker.json"), "build": "test", "catalog": _main.catalog }
+	DirAccess.make_dir_recursive_absolute(MODS)
+	panel.look_for_mods()
+	var mine := panel.kind
+	var had := all.kinds.size()
+	panel.share_kind()
+	var unnamed := panel.says.text
+	Mods.keep_maker("Game check")
+	panel.share_kind()
+	_check(unnamed.contains("name first") and panel.says.text.begins_with("Shared") and panel.from_mods.item_count == 2 and panel.from_mods.get_item_text(1) == "%s, by Game check" % mine["name"],
+			"Share this one asks for the maker's name, then makes a mod of the obstacle shown, and it shows among those from mods: %s" % panel.says.text)
+	panel.from_mods.item_selected.emit(1)
+	var taken := panel.kind
+	_check(all.kinds.size() == had + 1 and taken != mine and taken["id"] != mine["id"] and taken["on"] and taken["name"] == mine["name"] + " 2" and taken["shape"] == mine["shape"]
+			and taken["length"] == mine["length"] and taken["tall"] == mine["tall"] and taken["not_on"] == mine["not_on"],
+			"picked from there it joins the player's own under a free name, in use, with the same drawing and rules")
+	all.remove(taken)
+	panel.show_kind(mine)
+	panel._list_kinds()
+	all.touch()
+	driving.relay_ground()
+	_empty(MODS)
+	Mods.home = home
+
+
+# The player's settings shared as a mod, someone else's taken up, and their own put back.
+func _settings_shared() -> void:
+	var screen: ModsScreen = _main.planner.mods_screen
+	var home := Mods.home
+	var own := "user://game_check_beside"
+	_empty(MODS)
+	_empty(own)
+	DirAccess.make_dir_recursive_absolute(own)
+	Mods.home = { "folder": MODS, "folders": PackedStringArray([MODS]), "maker_file": MODS.path_join("maker.json"), "build": "test", "catalog": _main.catalog }
+	_main.beside = own
+	_main._read_settings()   # the game's own values: this folder has no settings yet
+	var sand: int = _main.soils.index_of("dry_sand")
+	screen.bring_up()
+	screen._maker.text = "Game check"
+	screen._maker.text_changed.emit("Game check")
+	screen.share_settings()
+	_check(screen.visible and screen._notice.text.contains("no settings of your own") and screen.mods.found.is_empty(), "with every slider where the game set it there are no settings to share: %s" % screen._notice.text)
+	# the player's own: firmer sand and a longer kilometre
+	_main.soils.set_value(sand, "firmness", 2.0)
+	_main.soils.save_tuning(own.path_join(SettingsFile.SOILS))
+	_main.rules.game_m_per_real_km = 300.0
+	_main.rules.save_tuning(_main._scale_path())
+	screen._title.text = "Firm sand"
+	screen.share_settings()
+	_check(screen._notice.text.begins_with("Shared") and screen._from.item_count == 2 and screen._from.get_item_text(1) == "Firm sand, by Game check: soils, map scale and water"
+			and FileAccess.file_exists(MODS.path_join("game_check.settings_firm_sand/settings/soil_tuning.json")), "the player's settings are shared as a mod, listed with what it holds: %s" % screen._notice.text)
+	# someone else's settings, with a value far out of range and a file that is no settings file
+	var theirs := MODS.path_join("other.settings_soft")
+	DirAccess.make_dir_recursive_absolute(theirs.path_join("settings"))
+	_write(theirs.path_join("mod.json"), JSON.stringify({ "format": 1, "id": "other.settings_soft", "name": "Soft going", "author": "Other" }))
+	_write(theirs.path_join("settings/soil_tuning.json"), JSON.stringify({ "soils": { "dry_sand": { "firmness": 0.5, "rubber_grip": 1.0e12, "made_up": 3 } } }))
+	_write(theirs.path_join("settings/damage_tuning.json"), JSON.stringify({ "on": true, "frame": 4.0, "tyres": "strong" }))
+	_write(theirs.path_join("settings/passwords.json"), "{}")
+	screen.look()
+	var soft := -1
+	for item in screen._from.item_count:
+		if screen._from.get_item_text(item).begins_with("Soft going, by Other"):
+			soft = item
+	screen._from.select(soft)
+	screen.use_chosen()
+	var damage: Variant = JsonFile.read(own.path_join(SettingsFile.DAMAGE))
+	_check(soft > 0 and screen.mods.refused.size() == 1 and is_equal_approx(_main.soils.value(sand, "firmness"), 0.5) and is_equal_approx(_main.soils.value(sand, "rubber_grip"), 1.3)
+			and damage is Dictionary and damage["frame"] == 4.0 and not damage.has("tyres") and is_equal_approx(_main.rules.game_m_per_real_km, 300.0) and not screen._back.disabled,
+			"settings taken from a mod are in use at once, each value held inside its slider's range, and what the mod does not hold is left as it was: %s" % screen._notice.text)
+	screen._back.pressed.emit()
+	_check(is_equal_approx(_main.soils.value(sand, "firmness"), 2.0) and is_equal_approx(_main.soils.value(sand, "rubber_grip"), _main.soils.book_value(sand, "rubber_grip"))
+			and not FileAccess.file_exists(own.path_join(SettingsFile.DAMAGE)) and screen._back.disabled and not DirAccess.dir_exists_absolute(own.path_join(_main.SETTINGS_PUT_BY)),
+			"Put my own back brings the player's settings back as they were: %s" % screen._notice.text)
+	screen.put_away()
+	_empty(own)
+	_empty(MODS)
+	Mods.home = home
+	_main.beside = ""
+	_main._read_settings()
+
+
+func _write(path: String, text: String) -> void:
+	FileAccess.open(path, FileAccess.WRITE).store_string(text)
+
+
+# Take a test's folder away, with all that is in it.
+func _empty(folder: String) -> void:
+	if not DirAccess.dir_exists_absolute(folder):
+		return
+	for sub in DirAccess.get_directories_at(folder):
+		_empty(folder.path_join(sub))
+	for file in DirAccess.get_files_at(folder):
+		DirAccess.remove_absolute(folder.path_join(file))
+	DirAccess.remove_absolute(folder)

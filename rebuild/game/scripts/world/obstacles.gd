@@ -152,6 +152,59 @@ func remove(kind: Dictionary) -> void:
 	placed = placed.filter(func(one: Dictionary) -> bool: return one["kind"] != kind["id"])
 
 
+## What is wrong with a kind that someone else wrote, before `_whole` is let near it ("" if nothing): every
+## value must be of its own sort. Values out of range are no fault: they are brought into range.
+static func fault(row: Variant) -> String:
+	if not (row is Dictionary):
+		return "it is not an obstacle"
+	if not (row.get("name") is String and row["name"].strip_edges() != "" and row["name"].length() <= 60):
+		return "it has no name, or one over 60 letters"
+	for key: String in ["length", "tall", "every_m", "soil_m"]:
+		if row.has(key) and not _is_number(row[key]):
+			return "its %s is not a number" % key
+	for key: String in ["on", "flips"]:
+		if row.has(key) and not (row[key] is bool):
+			return "its %s is not yes or no" % key
+	if not (row.get("soil", "") is String and row.get("soil", "").length() <= 40):
+		return "its soil is not a name"
+	var shape: Variant = row.get("shape")
+	if not (shape is Array and shape.size() >= 2 and shape.size() <= 1000 and shape.all(_is_number)):
+		return "its shape is not a line of heights"
+	var size: Variant = row.get("size", [0.7, 1.3])
+	if not (size is Array and size.size() == 2 and size.all(_is_number)):
+		return "its sizes are not a least and a most"
+	for key: String in ["not_on", "not_in"]:
+		var list: Variant = row.get(key, [])
+		if not (list is Array and list.size() <= 100 and list.all(func(name: Variant) -> bool: return name is String and name.length() <= 40)):
+			return "its list of where it keeps off is not a list of names"
+	return ""
+
+
+## A kind someone else wrote (one with no `fault`) as a kind to hand to `take_in`: whole, in range, no id.
+static func as_shared(row: Dictionary) -> Dictionary:
+	var whole := Obstacles.new()._whole(row.merged({ "id": 0 }, true))
+	whole.erase("id")
+	return whole
+
+
+## Take a kind from a mod into this list as one of the player's own, in use, under a name not yet taken.
+func take_in(shared: Dictionary) -> Dictionary:
+	var kind := shared.duplicate(true)
+	kind["id"] = _next_id()
+	kind["on"] = true
+	var wanted: String = kind["name"]
+	var n := 2
+	while kinds.any(func(one: Dictionary) -> bool: return one["name"] == kind["name"]):
+		kind["name"] = "%s %d" % [wanted, n]
+		n += 1
+	kinds.append(kind)
+	return kind
+
+
+static func _is_number(value: Variant) -> bool:
+	return (value is float or value is int) and is_finite(float(value))
+
+
 func kind_of(id: int) -> Dictionary:
 	for kind in kinds:
 		if kind["id"] == id:

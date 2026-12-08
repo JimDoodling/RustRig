@@ -31,6 +31,8 @@ const ALL_SLIDERS: Array[Dictionary] = [
 ]
 const SOIL_SLIDER := { "key": "soil_m", "label": "Let in this deep", "hint": "a mound is made of it all through", "min": 0.0, "max": 2.0, "step": 0.05, "unit": " m" }
 
+var from_mods: OptionButton   # the obstacles that came in mods, under a first line that is none of them
+var _from_mods: Array[Dictionary] = []   # what that list shows (Mods.obstacles)
 var canvas := ObstacleCanvas.new()
 var kind := {}            # the one being drawn
 var kinds_box: OptionButton
@@ -96,6 +98,16 @@ func setup(all: Obstacles, soils: SoilTable, ground: GroundSource, rig_x: Callab
 	_delete = _small_button("Delete", _delete_pressed)
 	pick.add_child(_delete)
 	column.add_child(pick)
+	if Mods.home.get("folder", "") != "":   # sharing: this one out as a mod, and other people's in
+		var sharing := PanelKit.row()
+		from_mods = PanelKit.chooser(PackedStringArray(), -1, func(at: int) -> void: take_from_mod(at - 1))
+		sharing.add_child(from_mods)
+		sharing.add_child(_small_button("Share this one", share_kind))
+		column.add_child(sharing)
+		visibility_changed.connect(func() -> void:
+			if is_visible_in_tree():
+				look_for_mods())
+		look_for_mods()
 
 	var naming := PanelKit.row()
 	name_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -277,6 +289,39 @@ func _take_away_near() -> void:
 
 
 # Keep the file, and have the ground laid again if its shape may have changed.
+## Make a mod of the obstacle shown, in the player's mods folder, for them to hand on.
+func share_kind() -> void:
+	if kind.is_empty():
+		return
+	var done := Mods.share_obstacles([kind], kind["name"], Mods.maker(), Mods.home["folder"], Mods.home.get("build", ""))
+	says.text = done["said"] if done["ok"] or Mods.maker() != "" else "Type your name first: \"Made by\" in the garage, or on the map under Mods and sharing."
+	look_for_mods()
+
+
+## Take the obstacle at `index` in the list of those from mods into the player's own, in use, and show it.
+func take_from_mod(index: int) -> void:
+	if index < 0 or index >= _from_mods.size():
+		return
+	var one := _from_mods[index]
+	show_kind(_all.take_in(one["kind"]))
+	_list_kinds()
+	_keep(true)
+	says.text = "\"%s\" by %s is now one of yours, in use. Change it as you like." % [kind["name"], one["by"]]
+	from_mods.select(0)
+
+
+## Look through the mods folders again: the obstacles in them fill the list.
+func look_for_mods() -> void:
+	if from_mods == null:
+		return
+	_from_mods = Mods.look().obstacles()
+	from_mods.clear()
+	from_mods.add_item("Add one from a mod (%d)" % _from_mods.size() if not _from_mods.is_empty() else "No obstacles from mods yet")
+	for one in _from_mods:
+		from_mods.add_item("%s, by %s" % [one["name"], one["by"]])
+	from_mods.select(0)
+
+
 func _keep(relay: bool) -> void:
 	_all.touch()
 	says.text = ""
