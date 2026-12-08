@@ -9,6 +9,7 @@ extends RefCounted
 const KM_PER_DEGREE := 111.195   # of latitude, and of longitude at the equator
 const EARTH_RADIUS_KM := 7433.0  # the real 6371, as light bending in the air makes it seem (7/6 of it)
 const BEND_REACH := 2.0  # the way the route is heading is taken between points this many times the distance
+const BEND_LEAST_KM := 0.05   # out from it either way along it, and no nearer than this
                          # out, behind and ahead: land far out swings round a bend slowly and never doubles back
 
 const CROSSING_ALONG := 300.0      # metres along the route past a river's banks by which its water is at the map's level again,
@@ -33,13 +34,24 @@ func _init(ground: RouteGround, map: MapData, rules: RouteRules) -> void:
 	grain = (map.north - map.south) * KM_PER_DEGREE / map.height * _m_per_km
 
 
+## How many metres before a place where the route has been changed the land `out` from it may be other
+## land than it was: the way the route is heading there is taken from that far along it either way.
+func bends_before(out: float) -> float:
+	return maxf(BEND_REACH * out, BEND_LEAST_KM * _m_per_km)
+
+
+## The route has been changed and the ground worked out again (RouteGround.reroute): its rivers are other rivers.
+func rerouted() -> void:
+	_by = 0
+
+
 ## Where x along the route and `out` to its left falls on the map, and the way the route is heading there:
 ## [longitude, latitude, east, north], the last two a direction one long.
 func place(x: float, out: float) -> PackedFloat64Array:
 	# past either end of the land the drive has (RouteGround.line_km) the land beside is that at the end, as the driven ground is
 	var km := clampf(x / _m_per_km, _ground.near_x() / _m_per_km, _ground.far_x() / _m_per_km)
 	var out_km := out / _m_per_km
-	var reach := maxf(BEND_REACH * out_km, 0.05)
+	var reach := maxf(BEND_REACH * out_km, BEND_LEAST_KM)
 	var here := _on_line(km)
 	var behind := _on_line(km - reach)
 	var ahead := _on_line(km + reach)

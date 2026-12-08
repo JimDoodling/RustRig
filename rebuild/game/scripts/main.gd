@@ -144,6 +144,7 @@ func _drive(ground: GroundSource, x: float) -> void:
 	driving.driver.lamps_on = trip.lamps_on and driving.driver.has_lamps   # the light switch is as it was left
 	driving.map_requested.connect(back_to_map)
 	driving.rig_marked.connect(func() -> void: _rig_marked = true)
+	driving.route_changed.connect(_keep_place)   # a route changed on the drive is the trip's route from then on
 
 
 func _process(delta: float) -> void:

@@ -94,6 +94,19 @@ func relay() -> void:
 		_wet_chunk(chunk)
 
 
+## The ground from x on is other ground than it was (a route changed ahead): every loaded chunk that reaches
+## past x is laid again from the source, and the ground before it is left as it lies, ruts and all.
+func relay_from(x: float) -> void:
+	_making = {}
+	_flood()
+	for chunk: int in _loaded:
+		if (chunk + 1) * _width > x:
+			var columns := _source.chunk_columns(chunk)
+			_sim.set_ground_chunk(chunk, columns["tops"], columns["materials"], columns["thicknesses"])
+			_laid[chunk] = columns
+		_wet_chunk(chunk)
+
+
 ## A laid chunk's column heights as they were laid, whatever has been dug or heaped since. Empty if it is not laid.
 func laid_tops(chunk: int) -> PackedFloat64Array:
 	return _laid[chunk]["tops"] if _laid.has(chunk) else PackedFloat64Array()

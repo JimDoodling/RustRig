@@ -44,6 +44,7 @@ func _init() -> void:
 	_drought_and_flood()
 	_the_players_obstacles()
 	_hawaiis_two_lavas()
+	_routes_that_bend()
 	print("route_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
 
@@ -1792,6 +1793,128 @@ func _hawaiis_two_lavas() -> void:
 			asked += 1
 			agree += int(from_back == name and RouteRules.darker_here(map, place[0], place[1], smooth["darker"]) == (name == "Rubble lava"))
 	_check(agree >= asked - 1 and asked >= 15, "driven the other way %d of the same %d places are the same lava" % [agree, asked])
+	Flora.shared(_map)   # the plants are Australia's again for anything that follows
+
+
+# A waypoint's knobs bend the route through it; a route can be changed further on without the ground
+# before the change changing.
+func _routes_that_bend() -> void:
+	var straight := _route([ALICE, [134.19, -19.65], [136.0, -18.0]])
+	var bent := Route.from_rows(straight.to_rows())
+	_check(straight.to_rows()[1].size() == 2 and not straight.is_bent(0) and not straight.is_bent(1), "a route with no knobs is straight legs, and is saved as it always was")
+	bent.set_knobs(1, -40.0, -60.0, 40.0, 60.0)
+	var whole := bent.length_km()
+	_check(bent.is_bent(0) and bent.is_bent(1) and whole > straight.length_km() + 1.0 and bent.to_rows()[1].size() == 6 and bent.to_rows()[0].size() == 2,
+			"a waypoint's knobs bend the legs that meet at it: the way round is longer (%.0f km for %.0f)" % [whole, straight.length_km()])
+	var least := INF
+	var most := 0.0
+	var last := bent.place_at(0.0)
+	var places := [last]
+	for n in range(1, 2001):
+		var here := bent.place_at(whole * n / 2000.0)
+		var step := MapData.distance_km(last[0], last[1], here[0], here[1])
+		least = minf(least, step)
+		most = maxf(most, step)
+		last = here
+		places.append(here)
+	_check(most / least < 1.01 and absf(most - whole / 2000.0) < 0.01 * whole / 2000.0 and absf(last[0] - 136.0) < 1e-9 and absf(last[1] + 18.0) < 1e-9,
+			"distances along a bent route fall evenly, from its first waypoint to its last (steps of %.4f to %.4f km)" % [least, most])
+	var at := bent.km_at_waypoint(1)
+	var before := bent.place_at(at - 0.05)
+	var after := bent.place_at(at + 0.05)
+	var through := Route.off_km(before[0], before[1], after[0], after[1])
+	var heads := Vector2(through[0], through[1]).normalized().dot(Vector2(40.0, 60.0).normalized())
+	_check(heads > 0.9999, "the route goes through the waypoint the way its knobs point (%.5f)" % heads)
+	var first := bent.split(0, 123.0)
+	var second := bent.split(2, 77.0)
+	var worst := 0.0
+	for n in places.size():
+		var here := bent.place_at(whole * n / 2000.0)
+		worst = maxf(worst, MapData.distance_km(here[0], here[1], places[n][0], places[n][1]))
+	_check(first == 1 and second == 3 and bent.waypoints() == 5 and absf(bent.length_km() - whole) < 1e-9 and worst < 1e-9,
+			"a waypoint put on a bent route leaves every place along it where it was (%.9f km off at most)" % worst)
+	var kept := Route.from_rows(JSON.parse_string(JSON.stringify(bent.to_rows(), "", false, true)))
+	worst = 0.0
+	for n in places.size():
+		var here := kept.place_at(kept.length_km() * n / 2000.0)
+		worst = maxf(worst, MapData.distance_km(here[0], here[1], places[n][0], places[n][1]))
+	_check(kept.waypoints() == 5 and absf(kept.length_km() - whole) < 0.001 and worst < 0.002, "saved and read back it is the same route (%.9f km off at most)" % worst)
+	var near := bent.nearest_on_leg(3, places[1700][0], places[1700][1])
+	_check(near[1] < 1e-6 and absf(bent.km_at_waypoint(3) + near[0] - whole * 1700.0 / 2000.0) < 1e-4, "a place on a bent leg is found on it")
+	bent.remove(3)
+	bent.remove(1)
+	_check(bent.waypoints() == 3 and bent.lons[1] == 134.19 and not bent.is_bent(0) == false, "waypoints can be taken out again")
+	var smooth := straight.smooth_knobs(1)
+	_check(absf(smooth[0] * smooth[3] - smooth[1] * smooth[2]) < 1e-6 and smooth[0] * smooth[2] + smooth[1] * smooth[3] < 0.0
+			and absf(sqrt(smooth[2] * smooth[2] + smooth[3] * smooth[3]) - straight.leg_length_km(1) / 3.0) < 0.5,
+			"a waypoint's smooth knobs lie in line, one each way, a third of a leg long")
+
+	# on the drive: Hawaii's saddle, where the ground changes most often (the two lavas)
+	var map := MapData.load_pack("hawaii")
+	var rules := RouteRules.load_file("res://data/route_ground.json", _soils, map.beside("ground.json"))
+	var route := _route([[-155.57, 19.697], [-155.47, 19.687]])
+	var ground := RouteGround.new(RouteSurvey.new(route, map, rules), map, rules)
+	var end_was := ground.end_x
+	for round in 2:
+		var from_x := (0.3 if round == 0 else 0.55) * end_was
+		var was := PackedFloat64Array()
+		var was_named := PackedStringArray()
+		var x := ground.near_x() if round == 0 else 0.0
+		var first_x := x
+		while x < from_x:
+			was.append(ground.height(x))
+			was_named.append(ground.place_name(x))
+			x += 0.5
+		var legs_were := route.waypoints()
+		var change := ground.route_to_change(from_x)
+		var copy: Route = change["route"]
+		var fixed: int = change["fixed"]
+		_check(copy.waypoints() == legs_were + 1 and route.waypoints() == legs_were and absf(change["at_x"] - from_x) < 0.01 and fixed == legs_were - 1,
+				"a copy of the route to change has a waypoint where the change may begin, %.0f m along; the route itself is as it was" % from_x)
+		if round == 0:
+			copy.move(fixed + 1, -155.50, 19.735)   # the end goes off up the mountain, and the way there swings out
+			copy.set_knobs(fixed, 0.0, 0.0, 1.2, -0.12)
+			copy.set_knobs(fixed + 1, 0.5, -1.5, 0.0, 0.0)
+		else:
+			copy.add(-155.46, 19.76)                # a bent leg is cut, and the route carried on
+		var from := ground.take_route(change)
+		var off := 0.0
+		var renamed := 0
+		var looked := 0
+		x = first_x
+		while x < from:
+			off = maxf(off, absf(ground.height(x) - was[looked]))
+			renamed += int(ground.place_name(x) != was_named[looked])
+			looked += 1
+			x += 0.5
+		_check(ground.route == route and route.waypoints() == legs_were + 1 + round and route.is_bent(fixed),
+				"taken, the changed copy is the route (%d waypoints)" % route.waypoints())
+		_check(from <= from_x and from >= from_x - RouteGround.CHANGE_LOOKS_BACK and off < 0.001 and renamed == 0,
+				"the ground before the change is the ground it was to the millimetre, to %.0f m short of it (%.9f m off, %d renamed, over %d places)" % [from_x - from, off, renamed, looked])
+	_check(absf(ground.end_x - end_was) > 100.0 and absf(ground.end_x - route.length_km() * rules.game_m_per_real_km) < 1e-6,
+			"the drive is as long as the route now is (%.0f m, was %.0f)" % [ground.end_x, end_was])
+	var end := ground.place_of(ground.end_x)
+	_check(absf(end["lon"] + 155.46) < 1e-6 and absf(end["lat"] - 19.76) < 1e-6, "and ends where the route now ends")
+	var lost := 0.0
+	var turned := 1.0
+	var beside := ground.beside()
+	for share: float in [0.35, 0.45, 0.6, 0.8, 0.95]:
+		var x := share * ground.end_x
+		lost = maxf(lost, absf(ground.x_of(ground.place_of(x)) - x))
+		var behind := ground.place_of(x - 5.0)
+		var ahead := ground.place_of(x + 5.0)
+		var along := Route.off_km(behind["lon"], behind["lat"], ahead["lon"], ahead["lat"])
+		var land := beside.place(x, 0.0)
+		turned = minf(turned, Vector2(along[0], along[1]).normalized().dot(Vector2(land[2], land[3])))
+	_check(lost < 0.05, "a place on the bent route is found again on the drive (%.3f m off at most)" % lost)
+	_check(turned > 0.995, "and the land beside it is looked at square to the way the route bends (%.4f)" % turned)
+	var names := {}
+	var x := 0.3 * end_was
+	while x < ground.end_x:
+		names[ground.place_name(x)] = true
+		x += 2.0
+	_check(names.has("Smooth lava") and names.has("Rubble lava") and is_finite(ground.height(ground.end_x + 300.0)),
+			"the new way is laid as any route is: %s" % ", ".join(names.keys()))
 	Flora.shared(_map)   # the plants are Australia's again for anything that follows
 
 

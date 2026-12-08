@@ -5,6 +5,7 @@ extends Node
 
 signal map_requested
 signal rig_marked   # the rig was bent or scraped: it wants saving
+signal route_changed   # the player has changed the route ahead on the mini map: it wants saving
 
 const PROGRESS_EVERY := 0.25  # seconds between updates of the line at the top
 const LAND_TUNING := "land_tuning.json"  # kept beside the soil tuning file
@@ -17,6 +18,10 @@ const SAY_FOR := 4.0          # seconds a line said to the person on foot stays 
 const SWAMPED_FOR := 1.5       # seconds wholly under a river before the rig is hauled out
 const BARGE_SEEN_FROM := 60.0  # metres from a river's landings within which its barge is drawn
 const PATCH_WORTH_SAYING := 0.1   # the dash names a patch this much softer or harder than the soil's usual self
+const CHANGE_LEAD_M := 300.0      # the route can be changed from this far ahead of the rig: further than a change reaches back (a washout is found from the ground 240 m either way of it),
+const CHANGE_LEAD_S := 12.0       # and as much further as it goes in this many seconds: the time a change takes to draw
+const CHANGE_KEPT_M := 40.0       # a change is not taken once the rig is this near where it leaves the route as it was; and whatever it has altered, the ground is never laid again nearer the rig than this
+const CHANGE_CLEAR_M := 400.0     # nor with diggings from this far before there on: they would be left on ground that has gone
 
 var sim := RigSim.new()
 var soils: SoilTable
@@ -197,10 +202,72 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 ## The drive is along a route on this map: show it on the mini map. Without this the mini map stays empty.
 func show_on_map(map: MapData, route: Route) -> void:
 	mini_map.setup_route(map, route)
+	var on := ground as RouteGround
+	if on != null and on.route == route:
+		mini_map.let_change(route, route_to_change, change_route, on.takes_waypoint).told.connect(_tell)
 	mini_map_panel.visible = true
 	mini_map_panel.setup(_panels)
 	mini_map.mark(_dug.on_map())
 	_on_a_map = true
+
+
+## A copy of the route for the player to change ahead of the rig, as RouteGround.route_to_change gives it:
+## from far enough ahead that the ground the rig stands on stays as it is, and that the rig has not got
+## there by the time the change is made. Empty, with the reason told, when the way cannot be changed now.
+func route_to_change() -> Dictionary:
+	var on := ground as RouteGround
+	if on == null:
+		return {}
+	if barges.holding():
+		_tell("The way cannot be changed from a barge")
+		return {}
+	var x := _furthest_on()
+	if x < 0.0:
+		_tell("Back before the start of the route the way cannot be changed from here")
+		return {}
+	var by_then: float = absf(sim.rig_readings()["speed"]) * CHANGE_LEAD_S
+	var change := on.route_to_change(x + CHANGE_LEAD_M + by_then, x + CHANGE_LEAD_M, x + 2.0 * CHANGE_LEAD_M + by_then)
+	if change["at_x"] - x < CHANGE_KEPT_M:
+		_tell("Past the end of the route the way cannot be changed from here: M for the map")
+		return {}
+	return change
+
+
+## Take a changed copy of the route (from route_to_change) as the route. The ground from where it leaves
+## the old way is laid again along it, and the land beside it read again; the rig stays as it stands, on
+## ground that has not changed. False, with the reason told, if the change cannot be taken.
+func change_route(change: Dictionary) -> bool:
+	var on := ground as RouteGround
+	var x := _furthest_on()
+	var at_x: float = change["at_x"]
+	if on == null or barges.holding():
+		return false
+	if at_x - x < CHANGE_KEPT_M:
+		_tell("Too late: the rig has reached where that change began. Make it again.")
+		return false
+	for column in front.diggings.columns():
+		if Diggings.middle(column) > at_x - CHANGE_CLEAR_M:
+			_tell("There are diggings on the way ahead: it cannot be changed across them")
+			return false
+	backdrop.hold_for_change()
+	var from := maxf(on.take_route(change), x + CHANGE_KEPT_M)
+	stream.relay_from(from)
+	water_view.forget()
+	ground_view.relay()
+	backdrop.land_changed(from)
+	barges.setup(on.rivers, position_x())
+	top_map.relay()
+	mini_map.route_changed()
+	_arrived = position_x() >= ground.end_x
+	_progress_in = 0.0
+	route_changed.emit()
+	_tell("The way ahead is changed: %d km to its end" % roundi(on.route.length_km() - on.km_at(position_x())))
+	return true
+
+
+# How far along the ground the rig is, or the person on foot if they have walked on ahead of it.
+func _furthest_on() -> float:
+	return maxf(position_x(), _focus().x)
 
 
 ## Save the diggings, if any have been dug or have moved since they were last saved. True if they were saved.
@@ -444,6 +511,8 @@ func _process(delta: float) -> void:
 	telemetry.show_readings(readings, bodies, _station_names, ground.place_name(bodies[0]), delta)
 	top_map.follow(focus.x, focus.y, delta)
 	if _on_a_map and mini_map_panel.visible:
+		if mini_map.editing != null:
+			mini_map.editing.rig_km = (ground as RouteGround).km_at(bodies[0])
 		mini_map.follow(ground.on_map(focus.x))
 	if _has_engine:
 		engine_audio.update(readings["engine_speed"] * 60.0 / TAU, driver.throttle, delta)

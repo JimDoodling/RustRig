@@ -99,6 +99,19 @@ func _init(land: LandBeside, flora: Flora, strips: PackedFloat64Array, px_far: f
 
 ## True if anything could be seen standing on a band at all: beyond some distance even the tallest tree
 ## is too small to draw.
+## The land is other land than it was (the route was changed further on): what has been gone over is gone
+## over again when it is next wanted. Not while another thread is working a cell out (Scatter.finish).
+func forget() -> void:
+	_stretch_lock.lock()
+	_stretches.clear()
+	_stretch_lock.unlock()
+
+
+## How far before a change to the route the land of a band may be other land (LandBeside.bends_before).
+func bends_before(band: int) -> float:
+	return _land.bends_before(outs[band])
+
+
 func band_shows(band: int) -> bool:
 	var tallest := 0.0
 	for height in _art.tall:

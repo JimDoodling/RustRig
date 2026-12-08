@@ -21,6 +21,9 @@ const MOVED_MOST := 2.0     # metres: the land follows a hole or a heap no furth
 const MOVED_LEAST := 0.004  # metres: less than this is the ground as it was laid
 const MOVED_ROOM_STEP := 0.25  # metres: the strips make room for holes and heaps this much at a time
 
+const RELOOK_AT_ONCE := 14     # when the land changes ahead, this many of the nearest strips read it again at once,
+const RELOOK_A_FRAME := 4      # and this many of the rest each frame after: the far land settles over half a second, and no frame waits for all of it
+
 const STARTS_BELOW := "starts_below_m"  # the name of the player's setting in the look and in a tuning file
 const STARTS_BELOW_MOST := 30.0          # metres
 
@@ -52,6 +55,8 @@ var _looked := Vector3.ZERO           # where look_from last looked from (x, y, 
 var _sunk_within := 60.0              # metres out by which land that starts lower is back at its true height
 var _rows_stale := false              # every strip's row of the shared picture must be written again
 var _scatter: Scatter                 # the plants, rocks and mounds standing on the land; null if there are none
+var _relook_from := INF               # the land from here on along the route is other land than the strips hold (land_changed),
+var _relook_next := 1 << 30                 # and this strip and those further off have still to read it again
 
 
 ## Lay out the strips for the land beside a route. Without this the backdrop draws nothing.
@@ -166,6 +171,33 @@ func relay() -> void:
 		look_from(_looked.x, _looked.y, _looked.z)
 
 
+## The route is about to be changed: nothing on another thread may be reading it meanwhile.
+func hold_for_change() -> void:
+	if _scatter != null:
+		_scatter.finish()
+
+
+## The land beside the drive is other land from x on (the route was changed there): it is read again, and
+## what stands on it worked out again. hold_for_change() was called before the route changed.
+func land_changed(from_x: float) -> void:
+	if _land == null:
+		return
+	_relook_from = minf(from_x, _relook_from) if _relook_next < _slices.size() else from_x
+	_relook_next = 0
+	_relook(RELOOK_AT_ONCE)
+	if _scatter != null:
+		_scatter.forget_from(from_x)
+	relay()
+
+
+# The next few strips that hold land that has changed let it go, to read it again as they are next looked at.
+func _relook(strips: int) -> void:
+	var to := mini(_relook_next + strips, _slices.size())
+	for n in range(_relook_next, to):
+		_slices[n].forget_from(_relook_from)
+	_relook_next = to
+
+
 ## The land at the drive's edge follows the driven ground as wheels dig it and heap it: `changes` is asked
 ## how far each of `count` columns from `first` on now lies from where it was laid (GroundStream.changes),
 ## `soils` which soil each of them lays bare (GroundStream.soils_bared), drawn in `colours` by soil number.
@@ -269,6 +301,8 @@ func look_from(x: float, y: float, view_m: float) -> void:
 	if _slices.is_empty():
 		return
 	_looked = Vector3(x, y, view_m)
+	if _relook_next < _slices.size():
+		_relook(RELOOK_A_FRAME)
 	var screen := get_viewport_rect().size
 	var eye := view_m * _eye_per_view
 	var half := 0.5 * view_m * screen.x / screen.y

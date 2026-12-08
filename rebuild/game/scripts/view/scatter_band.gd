@@ -34,6 +34,18 @@ func keep(from: int, to: int) -> void:
 		_cells.erase(index)
 
 
+## Let go of every cell from `index` on.
+func drop_from(index: int) -> void:
+	var gone := PackedInt32Array()
+	for held: int in _cells:
+		if held >= index:
+			gone.append(held)
+	for held in gone:
+		if _cells[held] != null:
+			_cells[held].queue_free()
+		_cells.erase(held)
+
+
 ## Take what stands in a cell, as ScatterField.cell gives it.
 func take(index: int, rows: PackedFloat32Array) -> void:
 	if _cells.get(index) != null:

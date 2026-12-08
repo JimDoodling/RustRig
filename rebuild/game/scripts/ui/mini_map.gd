@@ -2,12 +2,13 @@ class_name MiniMap
 extends MapView
 ## The map kept small on the drive's screen: north up, the route drawn on it, and the rig always in the
 ## middle with an arrow for the way it is heading and its coordinates written along the bottom. Roll the
-## wheel over it to see more land or less.
+## wheel over it to see more land or less. On a drive whose route can be changed, the mouse changes the
+## route ahead of the rig on it (RouteEditing).
 
 signal kept_changed  # how much land it shows was changed
 
 const STARTS_KM := 300.0   # of land across it to begin with
-const LEAST_KM := 20.0
+const LEAST_KM := 2.0      # (close enough to put a waypoint to a few metres; a map with coarser pixels stops at MapView.CLOSEST)
 const MOST_KM := 4000.0
 const ARROW := 13.0        # pixels from the arrow's middle to its tip
 const MARK := 6.0          # pixels from the middle of a digging's mark to its points
@@ -29,6 +30,26 @@ func setup_route(map: MapData, route: Route) -> void:
 	show_route(route, open, PackedFloat64Array())
 
 
+## Let the mouse change the route on this map: see RouteEditing for the three things it is given.
+func let_change(route: Route, change_from: Callable, change_to: Callable, takes: Callable) -> RouteEditing:
+	editing = RouteEditing.new(self, route, change_from, change_to, takes)
+	if not mouse_exited.is_connected(_mouse_left):
+		mouse_exited.connect(_mouse_left)
+	return editing
+
+
+## The route shown has been changed: it has other legs.
+func route_changed() -> void:
+	_blocked_legs.resize(_route.legs())
+	_blocked_legs.fill(false)
+	queue_redraw()
+
+
+func _mouse_left() -> void:
+	if editing != null and not editing.holding():
+		editing.hover(Vector2(-INF, -INF))
+
+
 ## Mark these places on the map, in place of any marked before: (longitude, latitude) each.
 func mark(places: Array[Vector2]) -> void:
 	_marks = places
@@ -45,14 +66,26 @@ func follow(place: PackedFloat64Array) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
 			_show_km(_km_across / ZOOM_STEP)
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
 			_show_km(_km_across * ZOOM_STEP)
+		elif editing != null and event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				editing.press(event.position)
+			else:
+				editing.release(event.position)
+		elif editing != null and event.button_index == MOUSE_BUTTON_RIGHT and not event.pressed:
+			editing.right_click(event.position)
 		else:
 			return
 		accept_event()
+	elif event is InputEventMouseMotion and editing != null:
+		if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			editing.drag(event.position, event.shift_pressed)
+		else:
+			editing.hover(event.position)
 
 
 func _draw() -> void:

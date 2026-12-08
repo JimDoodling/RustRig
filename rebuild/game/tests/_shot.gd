@@ -17,6 +17,9 @@ extends SceneTree
 ##   [--nopanel]              with --obstacle: the panel put away again
 ##   [--draws]                with --obstacle: the mouse draws a zigzag across the panel's drawing, as a player's hand would
 ##   [--obstacles=60]         every shipped obstacle in use, one to about every so many metres
+##   [--knobs=1,-2,1,2,-1]    with --route: that waypoint (counted from 0) has knobs, km east and north for the leg coming in, then for the leg going out
+##   [--bend=3,2]             on a drive: the route ahead is changed as the mouse would on the mini map, a waypoint made halfway on and moved so many km east and north
+##   [--minimap=30,700]       the mini map shows so many km across, in a panel so many pixels square
 
 var _args := {}
 var _main: Node
@@ -65,6 +68,9 @@ func _process(_delta: float) -> bool:
 			var numbers: PackedStringArray = _args["route"].split(",")
 			for n in range(0, numbers.size(), 2):
 				_main.trip.route.add(float(numbers[n]), float(numbers[n + 1]))
+			if _args.has("knobs"):
+				var knobs: PackedStringArray = _args["knobs"].split(",")
+				_main.trip.route.set_knobs(int(knobs[0]), float(knobs[1]), float(knobs[2]), float(knobs[3]), float(knobs[4]))
 			_main.trip.at_km = float(_args.get("km", "0"))
 			_main.planner.show_trip()
 			if _args.has("look"):
@@ -133,6 +139,28 @@ func _process(_delta: float) -> bool:
 					for k in 3:
 						_main.soils.set_value(soil, [SoilTable.STRENGTH_VARIES, SoilTable.BUMPS_VARY, SoilTable.PATCH_LENGTH][k], float(varies[k]))
 				driving.relay_ground()
+	if _frames == 30 and _main.driving != null and _args.has("minimap"):
+		var wanted: PackedStringArray = _args["minimap"].split(",")
+		_main.driving.mini_map_panel.move_to(root.get_visible_rect().size - Vector2(float(wanted[1]), float(wanted[1])) - Vector2(12.0, 12.0))
+		_main.driving.mini_map_panel.resize_to(Vector2(float(wanted[1]), float(wanted[1])))
+		_main.driving.mini_map._show_km(float(wanted[0]))
+	if _frames == 40 and _main.driving != null and _args.has("bend"):
+		var by: PackedStringArray = _args["bend"].split(",")
+		var change: Dictionary = _main.driving.route_to_change()
+		var changed: Route = change["route"]
+		var fixed: int = change["fixed"]
+		var made := changed.split(fixed, minf(0.5 * changed.leg_length_km(fixed), float(_args.get("bendat", "1e9"))))   # (--bendat=40: that many km on, not halfway)
+		var to := Route.off_from(changed.lons[made], changed.lats[made], float(by[0]), float(by[1]))
+		changed.move(made, to[0], to[1])
+		var smooth := changed.smooth_knobs(made)
+		changed.set_knobs(made, smooth[0], smooth[1], smooth[2], smooth[3])
+		var before := changed.place_on_leg(fixed - 1, changed.leg_length_km(fixed - 1) - 0.02)
+		var heading := Route.off_km(before[0], before[1], changed.lons[fixed], changed.lats[fixed])
+		var lead := Vector2(heading[0], heading[1]).normalized() * MapData.distance_km(changed.lons[fixed], changed.lats[fixed], to[0], to[1]) / 3.0
+		changed.set_knobs(fixed, 0.0, 0.0, lead.x, lead.y)
+		var took := Time.get_ticks_msec()
+		print("route changed: %s in %d ms, %d waypoints, %.2f km" % [_main.driving.change_route(change), Time.get_ticks_msec() - took, changed.waypoints(), changed.length_km()])
+		_main.driving.mini_map.editing.chosen = made
 	if _frames == _target + 20 and _args.has("mouse"):  # rest the mouse somewhere, to show what it brings up
 		var at: PackedStringArray = _args["mouse"].split(",")
 		var event := InputEventMouseMotion.new()

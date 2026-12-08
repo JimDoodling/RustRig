@@ -36,6 +36,7 @@ const MOST_NAMES := 160           # written at once
 const RIVERS_EARLY := 1.0         # a river's line shows this much further out than its name
 const GRID_STEPS: Array[float] = [10.0, 5.0, 2.0, 1.0, 0.5, 0.25, 0.1]   # degrees between the lines of the grid
 const GRID_APART := 110.0         # screen pixels: the lines are never closer
+const BENT_PIECES := 48           # straight lines a leg of the route that bends is drawn as
 
 var _map: MapData
 var _picture: Texture2D
@@ -43,6 +44,8 @@ var _font: Font = ThemeDB.fallback_font
 var _zoom := 0.0          # screen pixels per map pixel; 0 until the first layout
 var _centre := Vector2()  # the map pixel in the middle of the view
 var _route: Route
+var _instead: Route               # drawn in place of the route for the time being: a change being made to it (show_instead)
+var editing: RouteEditing         # the hand that changes the route with the mouse, where the route can be changed; else null
 var _blocked_legs: Array[bool] = []
 var _rig := PackedFloat64Array()  # [lon, lat] of the rig, or empty
 var _pressed_at := Vector2()
@@ -78,6 +81,13 @@ func show_route(route: Route, blocked_legs: Array[bool], rig: PackedFloat64Array
 	_route = route
 	_blocked_legs = blocked_legs
 	_rig = rig
+	queue_redraw()
+
+
+## Draw another route in place of the one shown, for the time being: a copy of it that is being changed.
+## null goes back to the route shown.
+func show_instead(route: Route) -> void:
+	_instead = route
 	queue_redraw()
 
 
@@ -128,6 +138,8 @@ func _draw() -> void:
 		_draw_rivers()
 	if _route != null:
 		_draw_route()
+		if editing != null:
+			editing.draw()
 	_draw_names()
 	if not _rig.is_empty():
 		_draw_rig()
@@ -237,16 +249,33 @@ static func _degrees(degrees: float, step: float, above: String, below: String) 
 
 
 func _draw_route() -> void:
+	var route := _instead if _instead != null else _route
 	var points := PackedVector2Array()
-	for n in _route.waypoints():
-		points.append(_on_screen(_map.pixel_of(_route.lons[n], _route.lats[n])))
+	for n in route.waypoints():
+		points.append(place_on_screen(route.lons[n], route.lats[n]))
+	var bent: Array[PackedVector2Array] = []   # a leg that bends, as the line it is drawn as; empty for a straight one
 	for leg in points.size() - 1:
-		draw_line(points[leg], points[leg + 1], CASING, 7.0, true)
-		_draw_ticks(points[leg], points[leg + 1], CASING, 5.0, 1.5)
+		var line := PackedVector2Array()
+		if route.is_bent(leg):
+			var places := route.leg_line(leg, BENT_PIECES)
+			for n in range(0, places.size(), 2):
+				line.append(place_on_screen(places[n], places[n + 1]))
+		bent.append(line)
 	for leg in points.size() - 1:
-		var colour := BLOCKED if _blocked_legs[leg] else ROUTE
-		draw_line(points[leg], points[leg + 1], colour, 3.5, true)
-		_draw_ticks(points[leg], points[leg + 1], colour, 2.0, 0.0)
+		if bent[leg].is_empty():
+			draw_line(points[leg], points[leg + 1], CASING, 7.0, true)
+			_draw_ticks(points[leg], points[leg + 1], CASING, 5.0, 1.5)
+		else:
+			draw_polyline(bent[leg], CASING, 7.0, true)
+			_draw_ticks_along(bent[leg], CASING, 5.0, 1.5)
+	for leg in points.size() - 1:
+		var colour := BLOCKED if leg < _blocked_legs.size() and _blocked_legs[leg] else ROUTE
+		if bent[leg].is_empty():
+			draw_line(points[leg], points[leg + 1], colour, 3.5, true)
+			_draw_ticks(points[leg], points[leg + 1], colour, 2.0, 0.0)
+		else:
+			draw_polyline(bent[leg], colour, 3.5, true)
+			_draw_ticks_along(bent[leg], colour, 2.0, 0.0)
 	for n in points.size():
 		draw_circle(points[n], 8.0 if n == 0 else 6.0, CASING)
 		draw_circle(points[n], 5.5 if n == 0 else 4.0, INK if n == 0 else ROUTE)
@@ -289,6 +318,29 @@ func _draw_ticks(from: Vector2, to: Vector2, colour: Color, width: float, longer
 			draw_line(at, at + left * (TICK_LENGTH + longer), colour, width, true)
 
 
+# The same ticks along a leg that bends, drawn as a line through `points`.
+func _draw_ticks_along(points: PackedVector2Array, colour: Color, width: float, longer: float) -> void:
+	var length := 0.0
+	for n in points.size() - 1:
+		length += points[n].distance_to(points[n + 1])
+	if length < TICK_EVERY:
+		return
+	var count := floori(length / TICK_EVERY)
+	var next := (length - (count - 1) * TICK_EVERY) * 0.5   # how far along the line the next tick is
+	var view := Rect2(Vector2.ZERO, size).grow(TICK_LENGTH)
+	var gone := 0.0
+	for n in points.size() - 1:
+		var piece := points[n].distance_to(points[n + 1])
+		while piece > 0.0 and next <= gone + piece and count > 0:
+			var along := (points[n + 1] - points[n]) / piece
+			var at := points[n] + along * (next - gone)
+			if view.has_point(at):
+				draw_line(at, at + Vector2(along.y, -along.x) * (TICK_LENGTH + longer), colour, width, true)
+			next += TICK_EVERY
+			count -= 1
+		gone += piece
+
+
 # A bar of a round number of kilometres, top right.
 func _draw_scale() -> void:
 	var km_per_pixel := MapData.distance_km(_map.lon_of(_centre.x), _map.lat_of(_centre.y), _map.lon_of(_centre.x + 1.0), _map.lat_of(_centre.y)) / _zoom
@@ -309,6 +361,22 @@ func _draw_scale() -> void:
 # The right-hand end of the scale bar.
 func _scale_ends_at() -> Vector2:
 	return Vector2(size.x - 24.0, 44.0)
+
+
+## Where a place on the map is in the view.
+func place_on_screen(lon: float, lat: float) -> Vector2:
+	return _on_screen(_map.pixel_of(lon, lat))
+
+
+## The place on the map under a point of the view: [longitude, latitude].
+func place_under(on_screen: Vector2) -> PackedFloat64Array:
+	var pixel := _map_pixel(on_screen)
+	return PackedFloat64Array([_map.lon_of(pixel.x), _map.lat_of(pixel.y)])
+
+
+## Kilometres of the map to a pixel of the view, about its middle.
+func km_per_pixel() -> float:
+	return MapData.distance_km(_map.lon_of(_centre.x), _map.lat_of(_centre.y), _map.lon_of(_centre.x + 1.0), _map.lat_of(_centre.y)) / _zoom
 
 
 func _on_screen(map_pixel: Vector2) -> Vector2:

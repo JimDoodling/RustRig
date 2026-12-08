@@ -36,8 +36,12 @@ const FLOOD_DEEPEST := 0.8        # the holes in ground a flood stands over have
 const CREEKS_IN_FLOOD := 4.0      # in the worst flood a washout holds a creek with a quarter of the water run to it that it takes as the map has it, and in the worst drought it takes this many times as much
 const CREEK_LOW := 0.4            # the share of its depth a creek has left in the worst drought,
 const FORD_LOW := 0.5             # and a ford
+const CHANGE_LOOKS_BACK := 400.0  # metres before where a changed route leaves the old that the ground is looked at for what the change has altered,
+const CHANGE_LOOK_STEP := 1.0     # this often
+const CHANGE_AT_WAYPOINT_KM := 0.001   # a route changed from this near a waypoint is changed from the waypoint
 
 var route: Route
+var _survey: RouteSurvey
 var _map: MapData
 var _rules: RouteRules
 var _stretches: Array[Dictionary] = []  # { from, to, rule, detail }: game metres, in order, no gaps
@@ -62,8 +66,95 @@ var _obstacles: Obstacles.Run           # the player's own obstacles, as they fa
 
 func _init(survey: RouteSurvey, map: MapData, rules: RouteRules) -> void:
 	route = survey.route
+	_survey = survey
 	_map = map
 	_rules = rules
+	_lay_out()
+
+
+## The route has been changed (ahead of whoever is driving it): the ground is worked out again along it.
+## Where the route lies as it lay, the ground is the ground it was, but for what reached back from ground
+## that has changed (the run-in to a new surface, a dune or an obstacle that no longer fits). The physics
+## and whatever draws the ground are told by whoever called (Driving.change_route).
+func reroute() -> void:
+	_stretches.clear()
+	_last = 0
+	_legs_from.clear()
+	_legs.clear()
+	_creeks.clear()
+	_floods.clear()
+	rivers.clear()
+	water.clear()
+	if _beside != null:
+		_beside.rerouted()
+	_lay_out()
+
+
+## A copy of the route for changes further on than x, and what take_route() needs to take it: { route,
+## fixed (the copy's waypoint up to which nothing may be changed: where the new way leaves the old),
+## at_x (where that waypoint is on the drive), cut_leg and cut_km (where it was put on the route to make it;
+## cut_leg -1 if it was a waypoint already) }. A waypoint the route already has between `least_x` and
+## `most_x` is the fixed one, if there is one (so that change after change does not leave waypoint after
+## waypoint). Past the route's last waypoint there is nothing to cut: the fixed waypoint is then the last,
+## and all that can be done is to add to the route.
+func route_to_change(x: float, least_x: float = INF, most_x: float = -INF) -> Dictionary:
+	var copy := route.duplicate()
+	var km := x / _rules.game_m_per_real_km
+	var change := { "route": copy, "fixed": copy.waypoints() - 1, "at_x": end_x, "cut_leg": -1, "cut_km": 0.0 }
+	for waypoint in copy.waypoints():
+		var at := copy.km_at_waypoint(waypoint) * _rules.game_m_per_real_km
+		if at >= least_x and at <= most_x:
+			change["fixed"] = waypoint
+			change["at_x"] = at
+			return change
+	if km >= _length_km - CHANGE_AT_WAYPOINT_KM:
+		return change
+	var on := copy.leg_at(maxf(km, 0.0))
+	var leg := int(on[0])
+	if on[1] <= CHANGE_AT_WAYPOINT_KM or on[1] >= copy.leg_length_km(leg) - CHANGE_AT_WAYPOINT_KM:
+		change["fixed"] = leg if on[1] <= CHANGE_AT_WAYPOINT_KM else leg + 1
+		change["at_x"] = copy.km_at_waypoint(change["fixed"]) * _rules.game_m_per_real_km
+		return change
+	change["fixed"] = copy.split(leg, on[1])
+	change["at_x"] = copy.km_at_waypoint(change["fixed"]) * _rules.game_m_per_real_km
+	change["cut_leg"] = leg
+	change["cut_km"] = on[1]
+	return change
+
+
+## Whether a waypoint can be put at a place: on the map, and not on the sea.
+func takes_waypoint(lon: float, lat: float) -> bool:
+	return _map.contains(lon, lat) and _rules.for_map(_map)[_map.surface_at(lon, lat)]["drivable"]
+
+
+## Take a changed copy of the route (as route_to_change() gave it) as the route, and work the ground out
+## again along it. Returns the x from which the ground is not the ground it was: where the new way leaves
+## the old, or as far before that as the change has reached back.
+func take_route(change: Dictionary) -> float:
+	var at_x: float = change["at_x"]
+	var from := maxf(at_x - CHANGE_LOOKS_BACK, near_x())
+	var count := maxi(ceili((at_x - from) / CHANGE_LOOK_STEP), 0)
+	var was := PackedFloat64Array()
+	var was_of := PackedInt32Array()
+	for n in count:
+		var x := from + n * CHANGE_LOOK_STEP
+		was.append(height(x))
+		was_of.append(stack(x, 0.0)[0][0])
+	route.take(change["route"])
+	if change["cut_leg"] >= 0:
+		_survey.cut(change["cut_leg"], change["cut_km"])
+	reroute()
+	for n in count:
+		var x := from + n * CHANGE_LOOK_STEP
+		if absf(height(x) - was[n]) > 0.001 or stack(x, 0.0)[0][0] != was_of[n]:
+			return x - CHANGE_LOOK_STEP
+	return at_x
+
+
+func _lay_out() -> void:
+	var survey := _survey
+	var map := _map
+	var rules := _rules
 	_length_km = route.length_km()
 	map.use_rivers(rules.game_m_per_real_km)   # the map's rivers at the width they have at this scale,
 	rules.wet(map)                             # in drought or in flood,
@@ -426,8 +517,8 @@ func place_of(x: float) -> Dictionary:
 	return { "lon": place[0], "lat": place[1] }
 
 
-## The route's legs are straight on the map, so along each the distance to a place falls and then rises:
-## the nearest point of each is closed in on from both ends.
+## Where along the drive a place on the map is; NAN if the drive does not go there. The nearest point of each
+## leg of the route is found (Route.nearest_on_leg).
 func x_of(place: Dictionary) -> float:
 	if not place.has("lon"):
 		return NAN
@@ -436,21 +527,10 @@ func x_of(place: Dictionary) -> float:
 	var nearest := INF
 	var nearest_km := 0.0
 	for leg in route.legs():
-		var low := 0.0
-		var high := route.leg_length_km(leg)
-		for narrowing in 60:
-			var third := (high - low) / 3.0
-			var a := route.place_on_leg(leg, low + third)
-			var b := route.place_on_leg(leg, high - third)
-			if MapData.distance_km(lon, lat, a[0], a[1]) < MapData.distance_km(lon, lat, b[0], b[1]):
-				high -= third
-			else:
-				low += third
-		var at := route.place_on_leg(leg, 0.5 * (low + high))
-		var away := MapData.distance_km(lon, lat, at[0], at[1])
-		if away < nearest:
-			nearest = away
-			nearest_km = route.km_at_waypoint(leg) + 0.5 * (low + high)
+		var found := route.nearest_on_leg(leg, lon, lat)
+		if found[1] < nearest:
+			nearest = found[1]
+			nearest_km = route.km_at_waypoint(leg) + found[0]
 	# and the way that carries on from the end: its legs are straight, so the nearest point of each is found in one step
 	var onward_km := NAN
 	for leg in _legs_from.size():
@@ -534,14 +614,16 @@ func _smooth(x: float) -> float:
 # driving is taken into the one before it (the first into the one after).
 func _darker_runs(from_km: float, to_km: float, rule: Dictionary) -> PackedFloat64Array:
 	var runs := PackedFloat64Array([from_km, 1.0 if _darker(from_km, rule) else 0.0])
-	var steps := maxi(1, ceili((to_km - from_km) / DARKER_STEP_KM))
 	var shortest: float = rule["shortest_m"] / _rules.game_m_per_real_km
-	for i in range(1, steps + 1):
-		var km := lerpf(from_km, to_km, float(i) / steps)
+	# the places looked at are the same ones wherever the stretch ends, so a route changed further on leaves the runs behind as they were
+	var looked := from_km
+	for i in range(floori(from_km / DARKER_STEP_KM) + 1, ceili(to_km / DARKER_STEP_KM) + 1):
+		var km := minf(i * DARKER_STEP_KM, to_km)
 		var was := runs[runs.size() - 1] > 0.0
+		var before := looked
+		looked = km
 		if _darker(km, rule) == was:
 			continue
-		var before := lerpf(from_km, to_km, float(i - 1) / steps)
 		var after := km
 		while after - before > ONWARD_EDGE_KM:
 			var middle := 0.5 * (before + after)
@@ -585,7 +667,8 @@ func _place(km: float) -> PackedFloat64Array:
 # same form. Only where no turn finds land (a rock in the sea), or ONWARD_MOST_M on, does the land stop.
 func _carry_on(found_along: Array[Dictionary], by_value: Array[Dictionary], shortest_km: float) -> void:
 	var last := route.waypoints() - 1
-	var end := LandBeside.onward(route.lons[last], route.lats[last], route.lons[last - 1], route.lats[last - 1])
+	var inner := route.before_end()   # (a last leg that bends carries on the way it was heading as it ended)
+	var end := LandBeside.onward(route.lons[last], route.lats[last], inner[0], inner[1])
 	var heading := Vector2(end[2] * cos(deg_to_rad(end[1])), end[3]).normalized()   # east, north
 	_leg(_length_km, end[0], end[1], heading)
 	_far_km = _length_km
@@ -640,7 +723,8 @@ func _carry_on(found_along: Array[Dictionary], by_value: Array[Dictionary], shor
 # Before the start the drive carries straight back over the real land, the way the first leg came, as far
 # as the first water, the map's edge or BACK_MOST_KM. The first stretch's ground carries back with it.
 func _carry_back(surface: int, by_value: Array[Dictionary]) -> void:
-	_back = LandBeside.onward(route.lons[0], route.lats[0], route.lons[1], route.lats[1])
+	var inner := route.after_start()
+	_back = LandBeside.onward(route.lons[0], route.lats[0], inner[0], inner[1])
 	_near_km = 0.0
 	if by_value[surface]["ford"]:
 		return

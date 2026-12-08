@@ -104,6 +104,19 @@ func finish() -> void:
 	_take_finished()
 
 
+## The land from x on along the route is other land than it was (the route was changed there): what stands
+## on it is let go, and worked out again as it is looked at. finish() must have been called before the
+## land changed, so that no other thread was reading it meanwhile.
+func forget_from(x: float) -> void:
+	finish()
+	field.forget()
+	for number in _bands.size():
+		var strip_band := _bands[number]
+		if strip_band != null:
+			# (the land a band stands on goes by the way the route heads, which a change bends from some way before it)
+			strip_band.drop_from(floori((x - field.bends_before(number) - SPARE_M) / strip_band.wide))
+
+
 ## How many things are standing, in all the cells held.
 func standing() -> int:
 	var count := 0

@@ -27,6 +27,12 @@ var _bent_from := 0.0      # where the rig was when its frame was bent
 var _saw_notice := false   # the dash has said what broke
 var _hook_from := Vector2.ZERO   # where the winch's hook hung before it was taken
 var _rope_out := 0.0       # metres of rope out when the hook was made fast
+var _route_hold := Vector2.ZERO   # where on the screen the mouse took hold of the route on the mini map
+var _route_was := []              # the route's places every 5 km before it was changed there,
+var _route_km := 0.0              # and its length
+var _route_x := 0.0               # where the rig was then,
+var _ground_was := PackedFloat64Array()   # and the physics' ground about it
+var _route_made := Vector2.ZERO   # where on the screen the waypoint made there is
 
 
 func _initialize() -> void:
@@ -73,6 +79,8 @@ func _process(_delta: float) -> bool:
 		Input.action_press("go", 0.6)
 	if _frames >= 340 and _frames <= 370:
 		_the_two_maps(_main.driving)
+	if _frames >= 363 and _frames <= 371:   # (done before the light switch is tried: the dash says one thing at a time)
+		_the_route_is_changed_on_the_mini_map(_main.driving)
 	if _frames == 372:
 		_the_report_key()
 	if _frames == 374:
@@ -127,8 +135,8 @@ func _process(_delta: float) -> bool:
 		_main.back_to_map()
 		_check(_main.driving == null and _main.map_layer.visible, "M brings the map back")
 		_check(DigSites.load_saved(DUG).sites.size() == 1, "a hole dug by the route is saved with its place on the map")
-		var kept := Trip.load_saved(SAVE)
-		_check(kept.route.waypoints() == 2 and absf(kept.at_km - x / _main.rules.game_m_per_real_km) < 0.001 and kept.at_km > 100.0,
+		var kept := Trip.load_saved(SAVE)   # (its route has a third waypoint: where it was changed on the mini map)
+		_check(kept.route.waypoints() == 3 and absf(kept.at_km - x / _main.rules.game_m_per_real_km) < 0.001 and kept.at_km > 100.0,
 				"the trip is saved where the rig got to (%.2f km)" % kept.at_km)
 		_check(absf(kept.clock.hour - 13.5) < 0.01, "with the time of day it was there (%s)" % kept.clock.words())
 		_check(_main.planner._drive.text == "Carry on", "the map offers to carry on")
@@ -357,7 +365,7 @@ func _another_continent() -> void:
 	_check(Trip.load_saved(NORTH_SAVE).route.waypoints() == 2, "the trip there is saved in a file of its own")
 	planner._continent.select(0)
 	planner._continent.item_selected.emit(0)
-	_check(_main.map.pack == "australia" and _main.trip.route.waypoints() == 2 and absf(_main.trip.at_km - left_at) < 1e-6 and planner._drive.text == "Carry on",
+	_check(_main.map.pack == "australia" and _main.trip.route.waypoints() == 3 and absf(_main.trip.at_km - left_at) < 1e-6 and planner._drive.text == "Carry on",
 			"back on Australia the trip there is as it was left (%.1f km along)" % _main.trip.at_km)
 	_check(String(_main.soils.looks[sand]["light"]) == orange and _main.rules.looks.is_empty(), "and sand is Australia's orange again (%s)" % orange)
 	var kept: Variant = JsonFile.read(PACK_SAVE)
@@ -783,6 +791,70 @@ func _the_two_maps(driving: Driving) -> void:
 			_key(KEY_N)
 		362:
 			_check(panel.visible and driving.mini_map_panel.visible, "and bring them back")
+
+
+# The route ahead of the rig is changed with the mouse on the mini map, while the rig drives.
+func _the_route_is_changed_on_the_mini_map(driving: Driving) -> void:
+	var mini := driving.mini_map
+	var route: Route = _main.trip.route
+	var x := driving.position_x()
+	var let_go_at := _route_hold + Vector2(40.0, -6.0)
+	match _frames:
+		363:
+			var ahead := Vector2(mini._heading.x, -mini._heading.y).normalized()
+			_route_hold = mini.global_position + mini.size * 0.5 + ahead * 50.0
+			_mouse_moves(_route_hold, Vector2.ZERO, false)
+		364:
+			_check(mini.editing != null and mini.editing._hint.distance_to(_route_hold - mini.global_position) < 2.0,
+					"on the mini map the route ahead of the rig shows where the mouse can take hold of it")
+			_route_km = route.length_km()
+			_route_was.clear()
+			for km in range(0, floori(_route_km), 5):
+				_route_was.append(route.place_at(km))
+			_route_x = x
+			_ground_was.clear()
+			for k in 400:
+				_ground_was.append(driving.sim.ground_height(x - 20.0 + k * 0.25))
+			_mouse_button(MOUSE_BUTTON_LEFT, _route_hold, true)
+		365:
+			_mouse_moves(_route_hold + Vector2(20.0, 0.0), Vector2(20.0, 0.0), true)
+		366:
+			_mouse_moves(let_go_at, Vector2(20.0, -6.0), true)
+		367:
+			var drawn := mini._instead
+			_check(drawn != null and drawn.waypoints() == 4 and route.waypoints() == 2 and drawn.is_bent(1) and drawn.is_bent(2)
+					and mini.place_on_screen(drawn.lons[2], drawn.lats[2]).distance_to(let_go_at - mini.global_position) < 2.0,
+					"dragged, it has a waypoint under the mouse that the route bends through; the map draws that while the route itself waits")
+			_mouse_button(MOUSE_BUTTON_LEFT, let_go_at, false)
+		369:
+			var ground: RouteGround = driving.ground
+			_check(route.waypoints() == 4 and mini._instead == null and route.is_bent(1) and route.is_bent(2) and route.length_km() > _route_km + 1.0 and mini.editing.chosen == 2,
+					"let go, the route is the changed one (%.0f km, was %.0f)" % [route.length_km(), _route_km])
+			var per_km: float = _main.rules.game_m_per_real_km
+			var leaves := route.km_at_waypoint(1) * per_km
+			var moved := 0.0
+			for k in 400:
+				moved = maxf(moved, absf(driving.sim.ground_height(_route_x - 20.0 + k * 0.25) - _ground_was[k]))
+			_check(x > _route_x and absf(driving.sim.rig_readings()["speed"]) > 0.5 and leaves - _route_x >= Driving.CHANGE_LEAD_M - 0.01,
+					"it leaves the old way %.0f m ahead of where the rig was, and the rig drives on (%.1f m since)" % [leaves - _route_x, x - _route_x])
+			_check(moved < 0.012 and _off_ahead(driving, x) < RELAID,
+					"over the ground it was on, which is still the route's ground there (%.2f mm moved by its own wheels, %.2f mm off the source ahead)" % [moved * 1000.0, _off_ahead(driving, x) * 1000.0])
+			var made := ground.place_of(route.km_at_waypoint(2) * per_km)
+			_check(absf(made["lon"] - route.lons[2]) < 1e-6 and absf(made["lat"] - route.lats[2]) < 1e-6 and absf(ground.end_x - route.length_km() * per_km) < 1e-6,
+					"the drive now goes by the new waypoint, and is as long as the changed route")
+			_check(driving.dash._notice.begins_with("The way ahead is changed"), "the dash says so (%s)" % driving.dash._notice)
+			var saved: Dictionary = JsonFile.read(SAVE)
+			_check(saved["route"].size() == 4 and saved["route"][2].size() == 6, "and the trip is saved with the changed route")
+			_route_made = mini.global_position + mini.place_on_screen(route.lons[2], route.lats[2])
+			_mouse_button(MOUSE_BUTTON_RIGHT, _route_made, true)
+			_mouse_button(MOUSE_BUTTON_RIGHT, _route_made, false)
+		371:
+			var off := 0.0
+			for n in _route_was.size():
+				var here := route.place_at(n * 5.0)
+				off = maxf(off, MapData.distance_km(here[0], here[1], _route_was[n][0], _route_was[n][1]))
+			_check(route.waypoints() == 3 and absf(route.length_km() - _route_km) < 1e-4 and off < 1e-4 and mini.editing.chosen == -1,
+					"a right-click on the waypoint takes it out again: the route goes the way it went (%.2f m off at most), with a waypoint left where the change began" % (off * 1000.0))
 
 
 # Where a place in the drive's world is on the game's screen.

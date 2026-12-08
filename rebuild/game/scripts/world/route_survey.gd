@@ -35,12 +35,14 @@ func refresh() -> void:
 	if _rules != null:
 		_map.use_rivers(_rules.game_m_per_real_km)
 		_rules.wet(_map)
-	var same := 0
-	while same < mini(_legs.size(), route.legs()) and _legs[same]["key"] == _key(same):
-		same += 1
-	_legs.resize(same)
-	for leg in range(same, route.legs()):
-		_legs.append(_survey(leg))
+	# a leg that lies as one already surveyed lay is not surveyed again, wherever in the route it now comes
+	var known := {}
+	for leg in _legs:
+		known[leg["key"]] = leg
+	_legs.clear()
+	for leg in route.legs():
+		var key := _key(leg)
+		_legs.append(known[key] if known.has(key) else _survey(leg))
 
 
 ## The real height along the route: { km, metres }, evenly spaced within each leg.
@@ -61,21 +63,27 @@ func profile() -> Dictionary:
 ## Each stretch of one surface along the route: { from_km, to_km, surface (the map's value) }. A stretch
 ## shorter than `shortest_km` is taken into the one before it.
 func stretches(shortest_km: float = 0.0) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
+	# a surface that carries on through a waypoint is one stretch, however near the waypoint it began
+	var found: Array[Dictionary] = []
 	var from := 0.0
 	for leg in _legs.size():
 		for row: Array in _legs[leg]["stretches"]:
-			var stretch := { "from_km": from + row[0], "to_km": from + row[1], "surface": row[2] }
-			if out.is_empty():
-				out.append(stretch)
-			elif out.back()["surface"] == stretch["surface"] or stretch["to_km"] - stretch["from_km"] < shortest_km:
-				out.back()["to_km"] = stretch["to_km"]
-			elif out.size() == 1 and out[0]["to_km"] - out[0]["from_km"] < shortest_km:
-				out[0]["surface"] = stretch["surface"]  # a sliver at the very start goes into what follows
-				out[0]["to_km"] = stretch["to_km"]
+			if not found.is_empty() and found.back()["surface"] == row[2]:
+				found.back()["to_km"] = from + row[1]
 			else:
-				out.append(stretch)
+				found.append({ "from_km": from + row[0], "to_km": from + row[1], "surface": row[2] })
 		from += route.leg_length_km(leg)
+	var out: Array[Dictionary] = []
+	for stretch in found:
+		if out.is_empty():
+			out.append(stretch)
+		elif out.back()["surface"] == stretch["surface"] or stretch["to_km"] - stretch["from_km"] < shortest_km:
+			out.back()["to_km"] = stretch["to_km"]
+		elif out.size() == 1 and out[0]["to_km"] - out[0]["from_km"] < shortest_km:
+			out[0]["surface"] = stretch["surface"]  # a sliver at the very start goes into what follows
+			out[0]["to_km"] = stretch["to_km"]
+		else:
+			out.append(stretch)
 	return out
 
 
@@ -115,13 +123,28 @@ func legs_crossing(surfaces: Array[bool]) -> Array[bool]:
 	return out
 
 
+## A waypoint has been put on the route `km` along a leg, without moving the route (Route.split): what was
+## found along the leg before the cut stays as it was found, to the metre, and the rest of that leg is read
+## again at the next refresh().
+func cut(leg: int, km: float) -> void:
+	if leg >= _legs.size():
+		return
+	var rows := []
+	for row: Array in _legs[leg]["stretches"]:
+		if row[0] < km:
+			rows.append([row[0], minf(row[1], km), row[2]])
+	_legs[leg] = { "key": _key(leg), "metres": _heights(leg), "stretches": rows }
+
+
 func _key(leg: int) -> String:
 	# (in a flood, what is water goes by how deep it stands as the heights are stretched)
-	return "%.6f %.6f %.6f %.6f %.2f %.3f %.3f" % [route.lons[leg], route.lats[leg], route.lons[leg + 1], route.lats[leg + 1], _map.river_scale(),
+	return "%.6f %.6f %.6f %.6f %s %s %.2f %.3f %.3f" % [route.lons[leg], route.lats[leg], route.lons[leg + 1], route.lats[leg + 1],
+			route.knobs(leg).slice(2), route.knobs(leg + 1).slice(0, 2), _map.river_scale(),
 			_map.water(), _rules.height_scale if _rules != null and _map.water() > 0.0 else 0.0]
 
 
-func _survey(leg: int) -> Dictionary:
+# The real height along a leg, evenly spaced.
+func _heights(leg: int) -> PackedFloat32Array:
 	var length := route.leg_length_km(leg)
 	var metres := PackedFloat32Array()
 	var count := maxi(1, ceili(length / _height_step_km))
@@ -129,7 +152,12 @@ func _survey(leg: int) -> Dictionary:
 	for i in count + 1:
 		var place := route.place_on_leg(leg, length * i / count)
 		metres[i] = _map.height_at(place[0], place[1])
+	return metres
 
+
+func _survey(leg: int) -> Dictionary:
+	var length := route.leg_length_km(leg)
+	var metres := _heights(leg)
 	var rows := []
 	var from := 0.0
 	var surface := _surface(leg, 0.0)

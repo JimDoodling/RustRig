@@ -208,6 +208,11 @@ func _hold(x0: float, x1: float) -> bool:
 	return true
 
 
+## The ground has been changed (a route changed ahead): it is read again.
+func relay() -> void:
+	_start_again()
+
+
 # The strip's size or how far it shows has changed: every reading is at a new place.
 func _start_again() -> void:
 	_step = _span / maxf((size.x - 2.0 * MARGIN.x) / COLUMN, 8.0)

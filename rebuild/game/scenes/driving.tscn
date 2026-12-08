@@ -224,6 +224,8 @@ T: surface tuning and damage settings
 F3: obstacles: draw your own and say where they turn up
 N: mini map.  B: top map (the ground ahead)
 Mouse over a map: drag its bar, drag its corner, fade it
+On the mini map: drag the route ahead to bend it, drag a point to move it,
+click a point for its handles, right-click it to take it out, click the land to go on to there
 M or Esc: back to the map (or the garage)
 F2: report what looks wrong (saves a picture and the settings)
 F1: numbers.  F11: full screen.  H: hide this"

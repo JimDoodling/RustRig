@@ -136,6 +136,21 @@ func hold(x0: float, x1: float) -> bool:
 	return true
 
 
+## The land from x on along the route is other land than it was: the readings there are let go, and
+## hold() reads them again.
+func forget_from(x: float) -> void:
+	var kept := clampi(floori((x - _land.bends_before(out)) / spacing) - _first, 0, _heights.size())
+	if kept == _heights.size():
+		return
+	_heights.resize(kept)
+	_back.resize(kept)
+	_ground.resize(kept)
+	_heading.resize(kept)
+	_stony.resize(kept)
+	_floor.resize(kept)
+	_floor_tint.resize(kept)
+
+
 # The loose stones a stand has on its ground: how much of it they cover, and their colour as a share of
 # the land's own (so the land's light and haze fall on them too). stand: -1 for none.
 func _stones_of(stand: int, land_colour: Color) -> Color:
