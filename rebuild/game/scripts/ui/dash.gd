@@ -70,6 +70,8 @@ func show_readings(readings: Dictionary, driver: DriverInput, soil_names: Packed
 		"gear": readings["gear"],
 		"selector": driver.selector(),
 		"low": driver.low_range,
+		"crawl": driver.crawl_range,
+		"drive": driver.drive_chip(),
 		"four": driver.four_wheel_drive,
 		"handbrake": driver.handbrake,
 		"lamps": driver.has_lamps,
@@ -136,8 +138,8 @@ func _draw_selector(at: Vector2) -> void:
 
 func _draw_lamps(at: Vector2) -> void:
 	if _has_transfer_case:
-		_chip(at, "4WD" if _shown["four"] else "2WD", GREEN if _shown["four"] else INK)
-		_chip(at + Vector2(78.0, 0.0), "LOW" if _shown["low"] else "HIGH", AMBER if _shown["low"] else INK)
+		_chip(at, _shown["drive"], GREEN if _shown["four"] else INK)
+		_chip(at + Vector2(78.0, 0.0), "CRAWL" if _shown["crawl"] else "LOW" if _shown["low"] else "HIGH", AMBER if _shown["low"] else INK)
 	_chip(at + Vector2(164.0, 0.0), "HANDBRAKE", RED if _shown["handbrake"] else DIM)
 	if _shown["lamps"]:   # only a rig that carries lamps has a lamp for them
 		_chip(at + Vector2(-84.0, 0.0), "LAMPS", AMBER if _shown["lamps_on"] else DIM)

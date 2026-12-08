@@ -157,7 +157,7 @@ func _check_shafts() -> void:
 		elif driveline.gearbox.is_empty() or parts[driveline.gearbox["of"]] != "":
 			why = "there is no engine on the rig to turn it"
 		elif driveline.spare.has(i):
-			why = "the transfer case has only two outputs"
+			why = "one shaft from the gearbox can turn only one axle"
 		else:
 			for bend: Vector2 in bends:
 				if not _model.is_on_tube(bend):

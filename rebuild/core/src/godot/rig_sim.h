@@ -44,6 +44,7 @@ public:
 	void set_drive(double throttle, double brake, bool handbrake);
 	void set_selector(int selector);
 	void set_low_range(bool low);
+	void set_crawl_range(bool crawl);
 	void set_four_wheel_drive(bool on);
 	void set_ignition(bool on);
 	void set_axle_driven(int station, bool driven);

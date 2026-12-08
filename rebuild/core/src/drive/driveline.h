@@ -27,6 +27,7 @@ struct GearboxSpec {
 struct TransferSpec {
 	double high = 1.0;
 	double low = 2.72;
+	double crawl = 0.0;      // a third, deeper range (a second reduction box behind the first); 0: the case has none
 	double shift_time = 0.5; // s to move between ranges
 };
 
@@ -54,6 +55,7 @@ struct DriveControls {
 	bool ignition = true;  // off: the engine gets no fuel and runs down
 	Selector selector = Selector::Neutral;
 	bool low_range = false;
+	bool crawl_range = false; // the deepest range, in a case that has one; it wins over low_range
 	bool four_wheel_drive = true;
 };
 

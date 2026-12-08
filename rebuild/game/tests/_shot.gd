@@ -80,6 +80,9 @@ func _process(_delta: float) -> bool:
 				driving.clock.day_minutes = 0.0
 			if _args.has("low"):
 				driving.driver.low_range = true
+			if _args.has("crawl"):   # the range under low, for a rig whose transfer case has one
+				driving.driver.low_range = true
+				driving.driver.crawl_range = driving.driver.has_crawl_range
 			if _args.has("lights"):
 				driving.driver.lamps_on = true
 			if _args.has("numbers"):

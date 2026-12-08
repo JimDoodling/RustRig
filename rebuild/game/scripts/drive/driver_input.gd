@@ -42,8 +42,11 @@ var handbrake := false
 var forward_selector := RigSim.SELECT_DRIVE
 var reversing := false
 var low_range := false
+var crawl_range := false       # the deepest range, in a transfer case that has one
 var four_wheel_drive := true
 var has_transfer_case := true  # false: one shaft straight from the gearbox, so no low range and no second axle to engage
+var has_crawl_range := false   # true: the transfer case has a third range under low
+var driven := PackedInt32Array([2, 1])  # how many axles are turned: with the front drive in, and with it out
 var lamps_on := false          # the light switch. It stays as it was left when the driver gets out
 var has_lamps := false         # false: no lamp is bolted to the rig, so the switch does nothing
 var winching_in := false       # the winch is winding in: set by whoever works it
@@ -99,19 +102,13 @@ func drive(sim: RigSim, speed: float, delta: float) -> void:
 	if Input.is_action_just_pressed("drive"):
 		_select(RigSim.SELECT_DRIVE, "Drive")
 	if Input.is_action_just_pressed("range"):
-		if not has_transfer_case:
-			notice.emit("No transfer case: no low range")
-		elif absf(speed) > RANGE_SHIFT_SPEED:
-			notice.emit("Stop to change range")
-		else:
-			low_range = not low_range
-			notice.emit("Low range" if low_range else "High range")
+		change_range(speed)
 	if Input.is_action_just_pressed("four_wheel"):
 		if not has_transfer_case:
 			notice.emit("Only one axle has a shaft to it")
 		else:
 			four_wheel_drive = not four_wheel_drive
-			notice.emit("Four wheel drive" if four_wheel_drive else "Rear wheel drive")
+			notice.emit(drive_words())
 	if Input.is_action_just_pressed("lights"):
 		if not has_lamps:
 			notice.emit("No lamps on this rig: bolt some on in the garage")
@@ -124,6 +121,7 @@ func drive(sim: RigSim, speed: float, delta: float) -> void:
 	sim.set_drive(throttle, brake, handbrake)
 	sim.set_selector(selector())
 	sim.set_low_range(low_range)
+	sim.set_crawl_range(crawl_range)
 	sim.set_four_wheel_drive(four_wheel_drive)
 
 
@@ -136,6 +134,36 @@ func park(sim: RigSim) -> void:
 	_still_for = 0.0
 	sim.set_drive(0.0, 1.0, true)
 	sim.set_selector(RigSim.SELECT_NEUTRAL)
+
+
+## Move the range lever one step: high, low, then crawl where the transfer case has it, and back to high.
+func change_range(speed: float) -> void:
+	if not has_transfer_case:
+		notice.emit("No transfer case: no low range")
+	elif absf(speed) > RANGE_SHIFT_SPEED:
+		notice.emit("Stop to change range")
+	elif low_range and has_crawl_range and not crawl_range:
+		crawl_range = true
+		notice.emit("Crawl range")
+	else:
+		low_range = not low_range
+		crawl_range = false
+		notice.emit("Low range" if low_range else "High range")
+
+
+## How many wheels are driven as the levers stand: "6WD".
+func drive_chip() -> String:
+	return "%dWD" % (2 * driven[0 if four_wheel_drive else 1])
+
+
+## The same in words, for the driver: "Four wheel drive", "Front drive out: rear wheel drive".
+func drive_words() -> String:
+	const COUNTS := ["No", "Two", "Four", "Six", "Eight", "Ten", "Twelve"]
+	var axles := driven[0 if four_wheel_drive else 1]
+	var words := "%s wheel drive" % (COUNTS[axles] if axles < COUNTS.size() else str(2 * axles))
+	if four_wheel_drive:
+		return words
+	return "Rear wheel drive" if axles == 1 else "Front drive out: %s" % words.to_lower()
 
 
 func _select(choice: int, text: String) -> void:

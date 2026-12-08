@@ -97,7 +97,8 @@ static func _driveline(model: RigModel, driveline: RigDriveline) -> Dictionary:
 			"final_drive": model.stations[i]["final_drive"],
 			"shaft_stiffness": axle["shaft_stiffness_nm_rad"],
 			"shaft_damping": axle["shaft_damping_nms_rad"],
-			"shaft_strength": axle.get("shaft_strength_nm", 0.0),
+			# gears at the hubs come after the shafts: the same shafts stand so many times the twist at the wheels
+			"shaft_strength": axle.get("shaft_strength_nm", 0.0) * model.catalog.entry("axle_gears", model.gears_of(i)).get("at_the_hubs", 1.0),
 			"connected": not shaft.is_empty(),
 			"part_time": shaft.get("part_time", false),
 		})
@@ -137,7 +138,7 @@ static func _driveline(model: RigModel, driveline: RigDriveline) -> Dictionary:
 					point[1] *= higher
 	if driveline.has_transfer_case():
 		var transfer: Dictionary = driveline.transfer["def"]["transfer"]
-		out["transfer"] = { "high": transfer["high"], "low": transfer["low"], "shift_time": transfer["shift_time_s"] }
+		out["transfer"] = { "high": transfer["high"], "low": transfer["low"], "crawl": transfer.get("crawl", 0.0), "shift_time": transfer["shift_time_s"] }
 	else:  # one shaft straight from the gearbox: one ratio, and no low range to change to
 		out["transfer"] = { "high": 1.0, "low": 1.0, "shift_time": 0.5 }
 	return out

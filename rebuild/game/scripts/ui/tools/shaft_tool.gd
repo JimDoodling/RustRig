@@ -89,6 +89,7 @@ func fill_panel(into: VBoxContainer) -> void:
 	var driveline := RigDriveline.new(model)
 	var names := model.station_names()
 	var lines := PackedStringArray()
+	var through := ", through the axle before them"
 	if driveline.gearbox.is_empty():
 		lines.append("No engine on the rig yet.")
 	elif driveline.shafts.is_empty():
@@ -98,11 +99,13 @@ func fill_panel(into: VBoxContainer) -> void:
 		if why != "":
 			lines.append("%s wheels: the shaft turns nothing, %s." % [names[shaft["station"]], why])
 		elif shaft["part_time"]:
-			lines.append("%s wheels: driven in four wheel drive (F when driving)." % names[shaft["station"]])
+			lines.append("%s wheels: driven with the front drive in (F when driving)%s." % [names[shaft["station"]], through if shaft["through"] else ""])
 		else:
-			lines.append("%s wheels: always driven." % names[shaft["station"]])
-	if driveline.has_transfer_case():
-		lines.append("Two shafts: a transfer case is fitted, and with it low range (L when driving).")
+			lines.append("%s wheels: always driven%s." % [names[shaft["station"]], through if shaft["through"] else ""])
+	if driveline.crawl() > 0.0:
+		lines.append("A transfer case is fitted: high, low and a crawl range of %s to 1 (L steps through them when driving)." % String.num(driveline.crawl(), 1))
+	elif driveline.has_transfer_case():
+		lines.append("%s shafts: a transfer case is fitted, and with it low range (L when driving)." % ("Two" if driveline.shafts.size() == 2 else "More than one"))
 	elif driveline.shafts.size() == 1:
 		lines.append("One shaft straight from the gearbox: no transfer case, no low range.")
 	into.add_child(PanelKit.text(Label.new(), "\n".join(lines), 15, PanelKit.INK))
@@ -159,9 +162,9 @@ func draw(marks: GarageMarks) -> void:
 
 func _finish(station: int, driveline: RigDriveline) -> void:
 	var model := garage.model
-	var most := 2 if driveline.gearbox["def"].has("transfer_case") else 1
-	if model.stations[station]["shaft"] == null and model.shafted().size() >= most:
-		garage.say("The transfer case has two outputs: two axles can be driven." if most == 2 else "This gearbox has one output: one axle can be driven.")
+	# with a transfer case every axle can be driven: the ones past the first two through the axle before them
+	if model.stations[station]["shaft"] == null and not model.shafted().is_empty() and not driveline.gearbox["def"].has("transfer_case"):
+		garage.say("This gearbox has one output: one axle can be driven.")
 		return
 	garage.remember()
 	model.stations[station]["shaft"] = _bends.duplicate()

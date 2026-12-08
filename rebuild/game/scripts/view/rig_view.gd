@@ -37,7 +37,7 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 			var span := ShaftView.new()
 			add_child(span)
 			spans.append(span)
-		_shafts.append({ "station": drawn["station"], "path": drawn["path"], "spans": spans })
+		_shafts.append({ "station": drawn["station"], "path": drawn["path"], "spans": spans, "before": drawn["before"] })
 
 	_frame = Node2D.new()
 	add_child(_frame)
@@ -117,12 +117,19 @@ func show_bodies(bodies: PackedFloat64Array) -> void:
 		var station: int = shaft["station"]
 		var at := 3 + station * 10
 		var saved := _model.stations[station]
-		var pinion: Vector2 = _wheels[station].position - Vector2.from_angle(_arms[station].rotation) \
-				* signf(saved["hub"].x - saved["arm_pivot"].x) * _model.axle_of(station)["pinion_reach"] * ViewSpace.PIXELS_PER_METRE
+		var pinion := _pinion_now(station)
 		var turn: float = (bodies[at + 2] - bodies[at + 5]) * saved["final_drive"]
 		var path: PackedVector2Array = shaft["path"]
-		var from := _frame.transform * ViewSpace.local(path[0])
+		# a shaft to an axle driven through the one before it starts at that axle's pinion, wherever it now rides
+		var from := _frame.transform * ViewSpace.local(path[0]) if shaft["before"] < 0 else _pinion_now(shaft["before"])
 		for k in shaft["spans"].size():
 			var to := pinion if k == path.size() - 2 else _frame.transform * ViewSpace.local(path[k + 1])
 			shaft["spans"][k].show_between(from, to, turn)
 			from = to
+
+
+# Where a station's pinion is on the screen now: on its arm, a little inboard of the hub.
+func _pinion_now(station: int) -> Vector2:
+	var saved := _model.stations[station]
+	return _wheels[station].position - Vector2.from_angle(_arms[station].rotation) \
+			* signf(saved["hub"].x - saved["arm_pivot"].x) * _model.axle_of(station)["pinion_reach"] * ViewSpace.PIXELS_PER_METRE

@@ -101,6 +101,7 @@ rr::DrivelineSpec driveline_spec(const Dictionary &d) {
 	const Dictionary t = d.get("transfer", Dictionary());
 	out.transfer.high = num(t, "high", out.transfer.high);
 	out.transfer.low = num(t, "low", out.transfer.low);
+	out.transfer.crawl = num(t, "crawl", out.transfer.crawl);
 	out.transfer.shift_time = num(t, "shift_time", out.transfer.shift_time);
 
 	const Array axles = d.get("axles", Array());
@@ -347,6 +348,10 @@ void RigSim::set_low_range(bool low) {
 	sim_->rig.controls.drive.low_range = low;
 }
 
+void RigSim::set_crawl_range(bool crawl) {
+	sim_->rig.controls.drive.crawl_range = crawl;
+}
+
 void RigSim::set_four_wheel_drive(bool on) {
 	sim_->rig.controls.drive.four_wheel_drive = on;
 }
@@ -583,6 +588,7 @@ void RigSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_drive", "throttle", "brake", "handbrake"), &RigSim::set_drive);
 	ClassDB::bind_method(D_METHOD("set_selector", "selector"), &RigSim::set_selector);
 	ClassDB::bind_method(D_METHOD("set_low_range", "low"), &RigSim::set_low_range);
+	ClassDB::bind_method(D_METHOD("set_crawl_range", "crawl"), &RigSim::set_crawl_range);
 	ClassDB::bind_method(D_METHOD("set_four_wheel_drive", "on"), &RigSim::set_four_wheel_drive);
 	ClassDB::bind_method(D_METHOD("set_ignition", "on"), &RigSim::set_ignition);
 	ClassDB::bind_method(D_METHOD("set_axle_driven", "station", "driven"), &RigSim::set_axle_driven);

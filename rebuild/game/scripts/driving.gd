@@ -132,6 +132,8 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 		sky.material.set_shader_parameter("horizon", backdrop.haze)
 		sky.material.set_shader_parameter("horizon_at", 0.5)  # the backdrop's eye looks level
 	driver.has_transfer_case = driveline.has_transfer_case()
+	driver.has_crawl_range = driveline.crawl() > 0.0
+	driver.driven = driveline.driven()
 	if _has_engine:
 		var engine: Dictionary = driveline.engine["def"]["engine"]
 		dash.setup(engine["redline_rpm"], _station_names, driver.has_transfer_case)

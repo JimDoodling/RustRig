@@ -6,8 +6,9 @@ extends RefCounted
 var engine := {}    # the fitted part (as RigModel.fitted() gives it), or empty if the rig has none
 var gearbox := {}
 var transfer := {}
-## Each shaft: { station, path (PackedVector2Array: the output, the bends, the axle's pinion), part_time
-## (true: only driven in four wheel drive) }.
+## Each shaft: { station, path (PackedVector2Array: where it starts, the bends, the axle's pinion), part_time
+## (true: only driven with the front drive in), through (true: it starts at the axle before it, which it is
+## driven through, not at the case), before (that axle's station, or -1) }.
 var shafts: Array[Dictionary] = []
 var spare := PackedInt32Array()  # stations with a shaft drawn that has no output left to join
 
@@ -26,14 +27,27 @@ func _init(model: RigModel) -> void:
 	var driven := Array(model.shafted())
 	driven.sort_custom(func(a: int, b: int) -> bool: return model.stations[a]["hub"].x > model.stations[b]["hub"].x)
 	var outputs := _outputs()
-	while driven.size() > outputs.size():  # the axles nearest the nose and the tail are the ones driven
-		spare.append(driven.pop_at(1 if driven.size() > 1 else 0))
+	if outputs.size() == 1:  # one shaft straight from the gearbox turns one axle
+		while driven.size() > 1:
+			spare.append(driven.pop_back())
+	# The axles toward the nose hang on the case's front output and the rest on its rear one. The axle
+	# nearest the case takes the shaft from it, and each one beyond is driven through the axle before it.
+	var first_behind := 0
+	while first_behind < driven.size() and model.stations[driven[first_behind]]["hub"].x > outputs[0].x:
+		first_behind += 1
+	if outputs.size() > 1 and driven.size() > 1:
+		first_behind = clampi(first_behind, 1, driven.size() - 1)  # neither output is left with nothing to turn
+	elif outputs.size() == 1:
+		first_behind = 0
 	for k in driven.size():
 		var station: int = driven[k]
-		var path := PackedVector2Array([outputs[k]])
+		var ahead := k < first_behind
+		var nearest := first_behind - 1 if ahead else first_behind
+		var before: int = -1 if k == nearest else driven[k + 1 if ahead else k - 1]
+		var path := PackedVector2Array([outputs[0 if ahead else outputs.size() - 1] if before < 0 else model.pinion(before)])
 		path.append_array(model.stations[station]["shaft"])
 		path.append(model.pinion(station))
-		shafts.append({ "station": station, "path": path, "part_time": driven.size() == 2 and k == 0 })
+		shafts.append({ "station": station, "path": path, "part_time": ahead and first_behind < driven.size(), "through": before >= 0, "before": before })
 
 
 ## Where a shaft leaves the gearbox, or Vector2.INF if the rig has no gearbox.
@@ -53,6 +67,20 @@ func shaft_to(station: int) -> Dictionary:
 
 func has_transfer_case() -> bool:
 	return not transfer.is_empty()
+
+
+## The transfer case's crawl range (so many to one), or 0 if it has none.
+func crawl() -> float:
+	return transfer["def"]["transfer"].get("crawl", 0.0) if has_transfer_case() else 0.0
+
+
+## How many axles are turned: [with the front drive in, with it out].
+func driven() -> PackedInt32Array:
+	var always := 0
+	for shaft in shafts:
+		if not shaft["part_time"]:
+			always += 1
+	return PackedInt32Array([shafts.size(), always])
 
 
 # Where shafts can start, the one nearest the nose first.

@@ -1,5 +1,6 @@
 #include "driveline.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace rr {
@@ -46,8 +47,9 @@ void Driveline::step(const DriveControls &controls, const std::vector<double> &w
 	const double target = gear > 0 ? box.ratios[gear - 1] : gear < 0 ? -box.reverse : 0.0;
 	const double ratio_rate = box.ratios[0] / box.shift_time;
 	ratio += std::max(-ratio_rate * dt, std::min(ratio_rate * dt, target - ratio));
-	const double range_target = controls.low_range ? spec_.transfer.low : spec_.transfer.high;
-	const double range_rate = std::fabs(spec_.transfer.low - spec_.transfer.high) / spec_.transfer.shift_time;
+	const bool crawling = controls.crawl_range && spec_.transfer.crawl > 0.0;
+	const double range_target = crawling ? spec_.transfer.crawl : controls.low_range ? spec_.transfer.low : spec_.transfer.high;
+	const double range_rate = std::fabs(std::max(spec_.transfer.low, spec_.transfer.crawl) - spec_.transfer.high) / spec_.transfer.shift_time;
 	transfer_ratio += std::max(-range_rate * dt, std::min(range_rate * dt, range_target - transfer_ratio));
 
 	// converter: engine on one side, gearbox input on the other

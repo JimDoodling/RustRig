@@ -210,7 +210,9 @@
 		"g456": { "name": "4.56 to 1", "about": "Standard, and right for tyres near 37 inches.", "ratio": 4.56 },
 		"g488": { "name": "4.88 to 1", "about": "A little shorter: gets big tyres moving.", "ratio": 4.88 },
 		"g513": { "name": "5.13 to 1", "about": "Short: for tyres of 40 inches and over.", "ratio": 5.13 },
-		"g538": { "name": "5.38 to 1", "about": "The shortest: the most pull at the wheels and the least top speed. For the biggest tyres and small engines.", "ratio": 5.38 }
+		"g538": { "name": "5.38 to 1", "about": "The shortest gears the axle's own housing takes: the most pull at the wheels and the least top speed. For the biggest tyres and small engines.", "ratio": 5.38 },
+		"h650": { "name": "Hub reduction, 6.5 to 1", "about": "Working truck axles: tall gears in the axle and a two to one gear case at each wheel. Slow, about two thirds the speed of standard gears, with half as much pull again. The shafts carry half the twist, so they take twice as much to snap.", "ratio": 6.5, "at_the_hubs": 2.0 },
+		"h760": { "name": "Hub reduction, 7.6 to 1", "about": "The slowest axles on the shelf: hub gear cases behind short axle gears. Top speed a little over half of standard, and two thirds more pull at the wheels. The shafts take twice as much to snap.", "ratio": 7.6, "at_the_hubs": 2.0 }
 	},
 
 	"panel_stock": {
@@ -678,6 +680,13 @@
 			"about": "A deep low range for crawling: half as much again at the wheels as the standard case, at walking pace.",
 			"mass": 52,
 			"transfer": { "high": 1.0, "low": 4.0, "shift_time_s": 0.5, "outputs": [[0.19, -0.09], [-0.19, -0.09]] }
+		},
+		"tcase_crawl": {
+			"like": "tcase_272",
+			"name": "Three-range transfer case: 2.72 low, 10.9 crawl",
+			"about": "The standard case with a second reduction box behind it. L steps from high to low to crawl, where both boxes work together at 10.9 to one: flat out the tyres turn a quarter as fast as in low, so they claw at soft ground where low range would spin them into a hole.",
+			"mass": 64,
+			"transfer": { "high": 1.0, "low": 2.72, "crawl": 10.9, "shift_time_s": 0.5, "outputs": [[0.19, -0.09], [-0.19, -0.09]] }
 		},
 		"cockpit": {
 			"name": "Seats, steering and pedals, with the driver",

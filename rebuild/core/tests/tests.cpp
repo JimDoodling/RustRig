@@ -563,6 +563,43 @@ static void test_wheelspin_digs_in_sand() {
 	CHECK(chassis_x(soft) - 5.0 > 15.0, "only went %.2f m", chassis_x(soft) - 5.0);
 }
 
+static void test_a_crawl_range_turns_the_wheels_slowly() {
+	// the same rig flat out in sand, held in first, four wheel drive: in low range and in a 7.4 to 1 crawl range
+	double spin[2] = { 0.0, 0.0 }, thrown[2] = { 0.0, 0.0 }, went[2] = { 0.0, 0.0 };
+	for (int crawl = 0; crawl < 2; crawl++) {
+		Sim s;
+		make_world(s, 1);
+		RigSpec rig = fixtures::buggy();
+		rig.driveline.transfer.crawl = 7.4;
+		s.place_rig(rig, 5.0);
+		s.step_fixed(120 * 2);
+		s.rig.controls.drive.selector = Selector::First;
+		s.rig.controls.drive.low_range = true;
+		s.rig.controls.drive.crawl_range = crawl == 1;
+		s.step_fixed(120);  // the case changes range before the foot goes down
+		s.rig.controls.drive.throttle = 1.0;
+		for (int k = 0; k < 120 * 5; k++) {
+			s.step_fixed(1);
+			for (const Throw &t : s.take_throws()) thrown[crawl] += t.area;
+			spin[crawl] = std::max(spin[crawl], std::fabs(s.rig.stations()[0].wheel_speed) * rig.stations[0].tyre.radius);
+		}
+		went[crawl] = chassis_x(s) - 5.0;
+		const double ratio = s.rig.driveline.transfer_ratio;
+		NOTE("sand, flat out in first, %s: tyres turned at up to %.1f m/s, went %.1f m, threw %.3f m2 of sand", crawl ? "crawl" : "low", spin[crawl], went[crawl], thrown[crawl]);
+		CHECK(std::fabs(ratio - (crawl ? 7.4 : rig.driveline.transfer.low)) < 0.01, "transfer case at %.2f to 1", ratio);
+	}
+	CHECK(spin[1] < 0.5 * spin[0], "crawl turned the tyres at %.1f m/s, low at %.1f", spin[1], spin[0]);
+	CHECK(thrown[1] < thrown[0], "crawl threw %.3f m2 of sand, low %.3f", thrown[1], thrown[0]);
+	CHECK(went[1] > 2.0, "in crawl it went only %.2f m", went[1]);
+	// a case with no crawl range stays in the range its lever is in
+	Sim plain;
+	make_world(plain, 2, 0.0, -2, 200);
+	plain.place_rig(fixtures::buggy(), 5.0);
+	plain.rig.controls.drive.crawl_range = true;
+	plain.step_fixed(120);
+	CHECK(std::fabs(plain.rig.driveline.transfer_ratio - plain.rig.driveline.spec().transfer.high) < 1e-9, "a case with no crawl range went to %.2f to 1", plain.rig.driveline.transfer_ratio);
+}
+
 // Firm clay with a pond of soft mud let into it: the mud starts at x = 20 m, deepens to 0.8 m over 6 m
 // and stays that deep. Rock lies 1.2 m under the clay.
 static void make_bog(Sim &s) {
@@ -1019,6 +1056,7 @@ int main(int argc, char **argv) {
 		{ "climbs 30 degrees of rock, not 40", test_climbs_30_degrees_of_rock },
 		{ "flat out on hardpack", test_flat_out_on_hardpack },
 		{ "wheelspin digs in sand, a light foot drives away", test_wheelspin_digs_in_sand },
+		{ "a crawl range turns the wheels slowly and throws less sand", test_a_crawl_range_turns_the_wheels_slowly },
 		{ "driving into a bog: slowed by the mud, not stopped by a wall", test_driving_into_a_bog },
 		{ "a dropped frame reports the blow it takes", test_a_dropped_frame_reports_the_blow },
 		{ "a bent frame keeps its wheels and meets the ground", test_a_bent_frame_keeps_its_wheels_and_meets_the_ground },

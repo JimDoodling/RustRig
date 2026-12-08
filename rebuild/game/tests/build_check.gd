@@ -367,6 +367,7 @@ func _the_shelf(buggy: RigModel) -> void:
 	_paint_and_rust(buggy)
 	_panels(buggy)
 	_bolt_ons_and_gearing(buggy)
+	_crawl_hub_gears_and_six_wheels(buggy)
 	_lamps(buggy)
 	_breakdowns(buggy)
 	_winch(buggy)
@@ -626,11 +627,101 @@ func _bolt_ons_and_gearing(buggy: RigModel) -> void:
 	odd["transfer_case"] = "no_such_case"
 	var fallen := RigModel.new(_catalog)
 	fallen.read(odd)
-	_check(cases.size() == 3 and cases[0] == "tcase_272" and again.transfer_case == "tcase_40" and RigDriveline.new(again).transfer["id"] == "tcase_40"
+	_check(cases.size() == 4 and cases[0] == "tcase_272" and again.transfer_case == "tcase_40" and RigDriveline.new(again).transfer["id"] == "tcase_40"
 			and is_equal_approx(RigPhysics.spec(again)["driveline"]["transfer"]["low"], 4.0) and is_equal_approx(RigPhysics.spec(buggy)["driveline"]["transfer"]["low"], 2.72)
 			and absf(RigWeights.new(again, RigDriveline.new(again)).mass - before.mass - 7.0) < 0.001 and RigDriveline.new(fallen).transfer["id"] == "tcase_272",
 			"a crawler transfer case chosen for the rig is fitted in place of the gearbox's own (4.0 low range, 7 kg more), is saved with it, and one not on the shelf falls back to the standard case")
 	_fits_and_drives(again, "with the crawler transfer case")
+
+
+# The driveline choices of a working truck: a third, crawl range under low; gears at the hubs; a third driven axle.
+func _crawl_hub_gears_and_six_wheels(buggy: RigModel) -> void:
+	var crawler := buggy.copy()
+	crawler.transfer_case = "tcase_crawl"
+	var driveline := RigDriveline.new(crawler)
+	var spec := RigPhysics.spec(crawler)
+	_check(is_equal_approx(driveline.crawl(), 10.9) and is_equal_approx(spec["driveline"]["transfer"]["crawl"], 10.9) and is_equal_approx(spec["driveline"]["transfer"]["low"], 2.72)
+			and RigDriveline.new(buggy).crawl() == 0.0 and RigPhysics.spec(buggy)["driveline"]["transfer"]["crawl"] == 0.0,
+			"the three-range transfer case has the standard low and a 10.9 to 1 crawl range; the standard case has no crawl")
+	var fastest := PackedFloat64Array()
+	for crawl: bool in [false, true]:
+		var sim := _stand(crawler)
+		sim.set_selector(RigSim.SELECT_FIRST)
+		sim.set_low_range(true)
+		sim.set_crawl_range(crawl)
+		sim.step_fixed(120)
+		sim.set_drive(1.0, 0.0, false)
+		sim.step_fixed(120 * 5)
+		fastest.append(sim.rig_readings()["speed"])
+		_check(is_equal_approx(sim.rig_readings()["transfer_ratio"], 10.9 if crawl else 2.72), "the case is in %s: %.2f to 1" % ["crawl" if crawl else "low", sim.rig_readings()["transfer_ratio"]])
+	_check(fastest[1] > 1.0 and fastest[1] < 0.35 * fastest[0], "flat out in first the buggy does %.0f km/h in low and %.0f km/h in crawl" % [fastest[0] * 3.6, fastest[1] * 3.6])
+	var plain := _stand(buggy)
+	plain.set_low_range(true)
+	plain.set_crawl_range(true)
+	plain.step_fixed(120)
+	_check(is_equal_approx(plain.rig_readings()["transfer_ratio"], 2.72), "a case with no crawl range stays in low when asked to crawl")
+
+	# gears at the hubs: slower still, and the same shafts stand twice the twist at the wheels
+	var hubs := buggy.copy()
+	for station in hubs.stations:
+		station["final_drive"] = _catalog.entry("axle_gears", "h650")["ratio"]
+	var hub_spec: Dictionary = RigPhysics.spec(hubs)["driveline"]["axles"][0]
+	var own_spec: Dictionary = RigPhysics.spec(buggy)["driveline"]["axles"][0]
+	_check(hubs.gears_of(0) == "h650" and is_equal_approx(hub_spec["final_drive"], 6.5) and is_equal_approx(hub_spec["shaft_strength"], 2.0 * own_spec["shaft_strength"]) and own_spec["shaft_strength"] > 0.0,
+			"hub reduction axles gear the rig 6.5 to 1, and their shafts take twice the twist at the wheels to snap")
+	_fits_and_drives(hubs, "with hub reduction axles")
+
+	# three axles: the front on the case's front output, the middle on its rear one, the last driven through the middle
+	var six := RigModel.new(_catalog)
+	var tail := six.add_node(Vector2(-3.1, 0.0))
+	var nose := six.add_node(Vector2(1.4, 0.0))
+	var tail_tower := six.add_node(Vector2(-3.1, 0.85))
+	var mid_tower := six.add_node(Vector2(-1.5, 0.85))
+	var nose_tower := six.add_node(Vector2(1.5, 0.85))
+	for pair: Array in [[tail, nose], [tail, tail_tower], [tail_tower, mid_tower], [mid_tower, nose_tower], [nose, nose_tower]]:
+		six.add_tube(pair[0], pair[1])
+	six.add_part("bbv8_74", Vector2(0.0, 0.4), false)
+	six.add_part("cockpit", Vector2(0.9, 0.42), false)
+	var middle := six.add_station(Vector2(-1.9, -0.05), Vector2(-0.9, 0.0), Vector2(-1.5, 0.85))
+	var front := six.add_station(Vector2(1.9, -0.05), Vector2(0.9, 0.0), Vector2(1.5, 0.85))
+	var last := six.add_station(Vector2(-3.5, -0.05), Vector2(-2.5, 0.0), Vector2(-3.1, 0.85))
+	for station: int in [middle, front, last]:
+		six.stations[station]["shaft"] = PackedVector2Array()
+	driveline = RigDriveline.new(six)
+	var check := RigCheck.new(six)
+	var axles: Array = RigPhysics.spec(check.held_copy())["driveline"]["axles"]
+	_check(check.problems().is_empty() and driveline.shafts.size() == 3 and driveline.spare.is_empty() and driveline.driven() == PackedInt32Array([3, 2])
+			and driveline.shaft_to(front)["part_time"] and not driveline.shaft_to(front)["through"]
+			and not driveline.shaft_to(middle)["part_time"] and not driveline.shaft_to(middle)["through"]
+			and not driveline.shaft_to(last)["part_time"] and driveline.shaft_to(last)["through"] and driveline.shaft_to(last)["path"][0].is_equal_approx(six.pinion(middle))
+			and axles[front]["connected"] and axles[middle]["connected"] and axles[last]["connected"] and axles[front]["part_time"] and not axles[last]["part_time"],
+			"three axles can all be driven: the last through the middle one, and the front is the one let go%s" % ("" if check.problems().is_empty() else ": " + "; ".join(check.problems())))
+	var driver := DriverInput.new()
+	driver.driven = driveline.driven()
+	var all_in := "%s, %s" % [driver.drive_chip(), driver.drive_words()]
+	driver.four_wheel_drive = false
+	_check(all_in == "6WD, Six wheel drive" and driver.drive_chip() == "4WD" and driver.drive_words() == "Front drive out: four wheel drive", "its dash says %s, and with the front let go %s" % [all_in, driver.drive_chip()])
+	var said := PackedStringArray()
+	driver.notice.connect(func(text: String) -> void: said.append(text))
+	driver.has_crawl_range = true
+	for speed: float in [0.0, 0.0, 5.0, 0.0]:
+		driver.change_range(speed)
+	_check(said == PackedStringArray(["Low range", "Crawl range", "Stop to change range", "High range"]) and not driver.low_range and not driver.crawl_range,
+			"the range lever steps from high to low to crawl and back to high, and only when stopped (%s)" % ", ".join(said))
+	driver.has_crawl_range = false
+	driver.change_range(0.0)
+	driver.change_range(0.0)
+	_check(said.slice(4) == PackedStringArray(["Low range", "High range"]), "with no crawl range the lever goes from low straight back to high")
+	driver.driven = RigDriveline.new(buggy).driven()
+	_check(driver.drive_chip() == "2WD" and driver.drive_words() == "Rear wheel drive", "the buggy with its front let go is in rear wheel drive")
+	driver.free()
+	var sim := _stand(six)
+	var turning := true
+	sim.set_drive(0.4, 0.0, false)
+	sim.step_fixed(120 * 3)
+	for station: Dictionary in sim.rig_readings()["stations"]:
+		turning = turning and station["drive_torque"] > 1.0
+	_check(turning and sim.rig_readings()["speed"] > 2.0, "on the road all three of its axles pull (%.1f m/s after 3 s)" % sim.rig_readings()["speed"])
 
 
 # The lamps: what the parts list says of them, where they sit on a rig, and the light they throw.
