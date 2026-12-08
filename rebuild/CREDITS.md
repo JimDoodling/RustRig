@@ -72,7 +72,7 @@ download date. The sounds here are cut, looped and mixed, which is the kind of c
 | Tyres and rims | drawn by code (make_wheel_art.py) | ours | ok |
 | Stencils | drawn by code; digits drawn with DejaVu Sans Bold (free font licence, allows this) | ours | ok |
 | Finish and bumps layers of parts | made by code from the paintings | ours | ok |
-| Part paintings (engines, tanks, gearboxes, seat, lamps...) and the driver frames | carried over from the old game: Krea (AI) and Jim's own work | Krea's terms | CHECK: Krea gives commercial rights only on a paid plan, so these must have been made on a paid plan, or be remade |
+| Part paintings (engines, tanks, gearboxes, seat, lamps...) and the driver frames | carried over from the old game: Krea (AI) and Jim's own work | Krea's terms (paid plan) | ok: Jim confirmed 2026-12-08 he was on a paid Krea plan the whole time; declare as AI-made on Steam |
 | Winch and light bar | drawn by code over the lamp painting | ours + the painting's | as above |
 | Game icon | from the old game | unknown | CHECK the source |
 
