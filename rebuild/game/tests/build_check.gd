@@ -38,6 +38,7 @@ func _init() -> void:
 			"one put by again under its name takes the old one's place, and each comes back as it was put by")
 	_check(shelf.drop(other.name) and not shelf.drop(other.name) and shelf.names() == PackedStringArray([buggy.name]) and shelf.drop(buggy.name), "and one thrown away is gone, the other left")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(shelf.folder))
+	_mods(buggy)
 
 	# wheels: a tyre on a rim. Every one on the shelf has its pictures, and a rim's metal is weighed
 	var drawn := true
@@ -1084,6 +1085,102 @@ func _handbrake(sim: RigSim, station: int) -> float:
 		sim.step_fixed(1)
 		_handbrake_result = minf(_handbrake_result, absf(sim.rig_readings()["stations"][station]["wheel_speed"]))
 	return _handbrake_result
+
+
+# Mods: a rig shared as a folder comes back as the rig that was built, and whatever is broken or was made to
+# break the game is turned away with a reason.
+func _mods(buggy: RigModel) -> void:
+	var folder := "user://build_check_mods"
+	_empty(folder)
+	var none := Mods.read(PackedStringArray([folder]), _catalog)
+	_check(none.found.is_empty() and none.refused.is_empty() and none.summary() == "none", "no mods folder yet is no fault")
+	var mine := buggy.copy()
+	mine.name = "Test: Unimog 6x6!"
+	mine.add_scar(Vector2(0.5, 0.2), 0.3, 0.1)   # the marks of a drive
+	mine.stations[0]["flats"] = 1
+	var nameless := Mods.share_rig(mine, "  ", folder, null, "abc1234")
+	var shared := Mods.share_rig(mine, "Jim D.", folder, Image.create(64, 48, false, Image.FORMAT_RGB8), "abc1234")
+	_check(not nameless["ok"] and shared["ok"] and shared["id"] == "jim_d.test_unimog_6x6" and Mods.is_id(shared["id"]) and not Mods.is_id("Jim.rig") and not Mods.is_id("a.b.c") and not Mods.is_id("../x.y")
+			and FileAccess.file_exists(folder.path_join(shared["id"]).path_join("mod.json")) and FileAccess.file_exists(folder.path_join(shared["id"]).path_join("preview.png")),
+			"a rig is shared as a folder named for its maker and itself, with its picture, and not without a maker's name: %s" % shared.get("id", shared["said"]))
+	var mods := Mods.read(PackedStringArray([folder]), _catalog)
+	var rigs := mods.rigs()
+	var back: Variant = Mods.take_rig(rigs[0]["file"], _catalog) if rigs.size() == 1 else null
+	_check(mods.found.size() == 1 and mods.refused.is_empty() and rigs.size() == 1 and rigs[0]["name"] == mine.name and rigs[0]["by"] == "Jim D." and rigs[0]["left_off"] == 0
+			and mods.found[0]["version"] == "1" and mods.found[0]["game"] == "abc1234" and back is Dictionary and _as_rig(back) == mine.as_built().to_data() and not back.has("damage"),
+			"it is found there by its name and maker, and comes back as the rig that was built, without the marks of the drive")
+	Mods.share_rig(mine, "Jim D.", folder, null, "abc1234")
+	mods = Mods.read(PackedStringArray([folder]), _catalog)
+	_check(mods.found.size() == 1 and mods.found[0]["version"] == "2" and mods.rigs().size() == 1 and mods.summary() == "jim_d.test_unimog_6x6 2", "shared again it takes the old one's place as version 2")
+
+	# what is turned away: each with a reason, none with a crash
+	var good: Dictionary = mine.as_built().to_data(true)
+	var bad := {
+		"not_json": "{ this is not json",
+		"a_list": "[1, 2, 3]",
+		"old_format": JSON.stringify(_put(good, "format", 99)),
+		"nodes_text": JSON.stringify(_put(good, "nodes", "none")),
+		"node_far": JSON.stringify(_put(good, "nodes", { "a": [1.0e9, 0.0] })),
+		"tube_numbers": JSON.stringify(_put(good, "tubes", [[1, 2]])),
+		"part_no_place": JSON.stringify(_put(good, "parts", [{ "part": "bbv8_74" }])),
+		"part_a_number": JSON.stringify(_put(good, "parts", [7])),
+		"station_no_hub": JSON.stringify(_put(good, "stations", [{ "axle": "a", "tyre": "b", "coilover": "c" }])),
+		"station_no_joint": JSON.stringify(_put(good, "stations", [_put(good["stations"][0], "arm_pivot", "no such joint")])),
+		"panel_text": JSON.stringify(_put(good, "panels", ["x"])),
+		"name_long": JSON.stringify(_put(good, "name", "x".repeat(500))),
+		"tube_stock": JSON.stringify(_put(good, "tube_stock", "unobtainium")),
+		"too_many": JSON.stringify(_put(good, "tubes", range(RigFile.TUBES_MOST + 1).map(func(_i: int) -> Array: return ["n1", "n2"]))),
+	}
+	var pack := folder.path_join("tester.bad_rigs")
+	DirAccess.make_dir_recursive_absolute(pack.path_join("rigs"))
+	_write(pack.path_join("mod.json"), JSON.stringify({ "format": 1, "id": "tester.bad_rigs", "name": "Bad rigs", "author": "Tester" }))
+	for name: String in bad:
+		_write(pack.path_join("rigs").path_join(name + ".json"), bad[name])
+	var foreign := _put(good, "name", "From another game")   # parts this game has not got are left off, not a fault
+	foreign["parts"] = good["parts"].duplicate(true)
+	foreign["parts"].append({ "part": "tester.rocket", "at": [0.0, 0.0], "flip": false })
+	_write(pack.path_join("rigs").path_join("zz_foreign.json"), JSON.stringify(foreign))
+	_write(pack.path_join("rigs").path_join("run_me.gd"), "extends Node")   # nothing but rig files is looked at
+	for broken: Array in [["no_id", { "format": 1, "name": "No id" }], ["Bad.Id", { "format": 1, "id": "Bad.Id", "name": "x" }], ["newer", { "format": 2, "id": "a.newer", "name": "x" }],
+			["twin", { "format": 1, "id": "tester.bad_rigs", "name": "Twin" }], ["nameless", { "format": 1, "id": "a.nameless" }], ["text", "mod"]]:
+		DirAccess.make_dir_recursive_absolute(folder.path_join(broken[0]))
+		_write(folder.path_join(broken[0]).path_join("mod.json"), JSON.stringify(broken[1]))
+	DirAccess.make_dir_recursive_absolute(folder.path_join("just_a_folder"))
+	mods = Mods.read(PackedStringArray([folder, "user://no_such_mods_folder"]), _catalog)
+	var whys := PackedStringArray()
+	for row in mods.refused:
+		whys.append("%s: %s" % [row["what"].get_file(), row["why"]])
+	var from_pack: Array = mods.mod("tester.bad_rigs").get("rigs", [])
+	_check(mods.found.size() == 2 and mods.refused.size() == bad.size() + 6 and from_pack.size() == 1 and from_pack[0]["name"] == "From another game" and from_pack[0]["left_off"] == 1,
+			"%d broken rig files and 6 broken mods are each turned away with a reason, a folder that is no mod is passed by, and the good ones are still found (%d found, %d turned away)" % [bad.size(), mods.found.size(), mods.refused.size()])
+	if mods.refused.size() != bad.size() + 6:
+		print("      " + "\n      ".join(whys))
+	var read_back := RigModel.new(_catalog)
+	read_back.read(Mods.take_rig(from_pack[0]["file"], _catalog))
+	_check(read_back.parts.size() == mine.parts.size() and RigCheck.new(read_back).problems().is_empty(), "a rig with a part this game has not got is read without that part")
+	_check(Mods.take_rig(pack.path_join("rigs").path_join("node_far.json"), _catalog) == null and Mods.take_rig(pack.path_join("rigs").path_join("gone.json"), _catalog) == null, "and a file that does not pass, or has gone, is never read as a rig")
+	_empty(folder)
+
+
+func _put(data: Dictionary, key: String, value: Variant) -> Dictionary:
+	var out := data.duplicate(true)
+	out[key] = value
+	return out
+
+
+func _write(path: String, text: String) -> void:
+	FileAccess.open(path, FileAccess.WRITE).store_string(text)
+
+
+# Take a test's folder away, with all that is in it.
+func _empty(folder: String) -> void:
+	if not DirAccess.dir_exists_absolute(folder):
+		return
+	for sub in DirAccess.get_directories_at(folder):
+		_empty(folder.path_join(sub))
+	for file in DirAccess.get_files_at(folder):
+		DirAccess.remove_absolute(folder.path_join(file))
+	DirAccess.remove_absolute(folder)
 
 
 func _check(ok: bool, what: String) -> void:

@@ -135,11 +135,19 @@ func _write(says: String) -> void:
 	file.store_string("\n".join(lines) + "\n")
 
 
+## Which build of the game this is, in a word: the state it was built from, or "" run from the project folder.
+static func build_name() -> String:
+	var build: Variant = JsonFile.read(BUILD) if FileAccess.file_exists(BUILD) else null
+	return String(build.get("commit", "")) if build is Dictionary else ""
+
+
 # Which game this is and what it is running on.
 func _the_game() -> PackedStringArray:
 	var lines := PackedStringArray()
 	var build: Variant = JsonFile.read(BUILD) if FileAccess.file_exists(BUILD) else null
 	lines.append("Build: %s" % ("%s, built %s" % [build.get("commit", "?"), build.get("built", "?")] if build is Dictionary else "not stamped (run from the project folder)"))
+	if _main.garage.mods != null:
+		lines.append("Mods: %s" % _main.garage.mods.summary())
 	var window := get_window()
 	lines.append("Window: %d x %d%s    drawn by %s on %s    %d fps" % [window.size.x, window.size.y,
 			", full screen" if window.mode == Window.MODE_FULLSCREEN or window.mode == Window.MODE_EXCLUSIVE_FULLSCREEN else "",

@@ -15,6 +15,7 @@ const SAVE := "user://trip.json"   # the first continent's trip; another's is tr
 const PACK_SAVE := "user://pack.json"   # which continent the map screen was left on
 const RIG_SAVE := "user://rig.json"
 const RIGS_FOLDER := "rigs"
+const MAKER_SAVE := "user://maker.json"   # the name the player shares what they make under
 const PANELS_SAVE := "user://panels.json"
 const DIG_SAVE := "user://diggings.json"
 const HAULAGE := "res://data/haulage.json"
@@ -90,7 +91,7 @@ func _ready() -> void:
 	planner.drive_requested.connect(drive_route)
 	planner.proving_ground_requested.connect(drive_track)
 	planner.garage_requested.connect(open_garage)
-	garage.setup(rig, rig_path, STARTING_RIG, _rigs_folder())
+	garage.setup(rig, rig_path, STARTING_RIG, _rigs_folder(), { "folder": mods_folder(), "maker_file": _kept(MAKER_SAVE), "build": Report.build_name() })
 	garage.charge = func(needs: Dictionary) -> Array:
 		var bill := haulage.workshop_bill(needs)
 		if bill[0] > 0:
@@ -503,6 +504,13 @@ func _rigs_folder() -> String:
 ## The player's own shelf of rigs, whoever's game this is. A helper may read it, and never writes there.
 func players_rigs_folder() -> String:
 	return "user://rigs" if OS.has_feature("editor") else OS.get_executable_path().get_base_dir().path_join(RIGS_FOLDER)
+
+
+## Where mods are kept: a folder beside the game, as the saved rigs are. Each mod is a folder in it (Mods).
+func mods_folder() -> String:
+	if helper_game:
+		return HELPER_FOLDER.path_join(Mods.FOLDER)
+	return "user://mods" if OS.has_feature("editor") else OS.get_executable_path().get_base_dir().path_join(Mods.FOLDER)
 
 
 # Where a file the player can find and send is kept: beside the game. The helper's game keeps its own.
