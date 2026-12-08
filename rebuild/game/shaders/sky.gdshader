@@ -1,6 +1,6 @@
 // The sky behind the land: deep overhead, the colour of the far haze at its foot, with the sun, the moon
-// and the stars where they stand for the time of day and the way the eye is looking. The game sets the
-// colours and places every frame (DayClock).
+// and the stars where they stand for the time of day. The game sets the colours and places every frame
+// (DayClock).
 shader_type canvas_item;
 
 const float SUN = 0.016;        // how big the sun and moon are drawn, in screen heights: twice life size
@@ -11,7 +11,7 @@ uniform vec3 horizon : source_color = vec3(0.86, 0.82, 0.74);
 uniform float horizon_at = 0.6;   // how far down the screen the horizon sits when the camera is level, 0..1
 uniform float aspect = 1.7778;    // the screen's width for its height
 // where the sun and the moon are on the screen, in screen heights right of the middle and above the
-// horizon; far off the screen when they are behind the eye
+// horizon; far off the screen when they are down
 uniform vec2 sun_at = vec2(-99.0);
 uniform vec2 moon_at = vec2(-99.0);
 uniform vec3 sun_colour = vec3(1.0, 0.96, 0.86);
@@ -42,7 +42,9 @@ void fragment() {
 	float to_moon = distance(at, moon_at);
 	float moonlit = smoothstep(0.0, 0.5, night) * 0.75 + 0.25;
 	colour += vec3(0.55, 0.62, 0.8) * 0.12 * exp(-to_moon / 0.06) * moonlit;
-	colour = mix(colour, vec3(0.93, 0.94, 0.9) * moonlit, 1.0 - smoothstep(SUN * 0.85, SUN, to_moon));
+	// by night the moon is its own pale white; in a light sky it is a pale ghost of that, never darker than the sky behind it
+	vec3 moon = mix(mix(colour, vec3(0.97, 0.97, 0.95), 0.3), vec3(0.93, 0.94, 0.9) * moonlit, smoothstep(0.0, 0.5, night));
+	colour = mix(colour, max(moon, colour), 1.0 - smoothstep(SUN * 0.85, SUN, to_moon));
 
 	float to_sun = distance(at, sun_at);
 	colour += sun_colour * (0.35 * exp(-to_sun / 0.05) + glow * 0.3 * exp(-to_sun / 0.35));

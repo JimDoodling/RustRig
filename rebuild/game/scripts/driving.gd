@@ -472,7 +472,6 @@ func _patch_words(station: Dictionary) -> String:
 # ([longitude, latitude, east, north], the last two the way the drive runs; empty for ground on no map).
 func _show_the_day(place: PackedFloat64Array) -> void:
 	var latitude := place[1] if place.size() >= 4 else DayClock.NO_PLACE
-	var along := Vector2(place[2], place[3]) if place.size() >= 4 else Vector2.RIGHT
 	var daylight := clock.daylight(latitude)
 	var haze_light := clock.haze_light(latitude)
 	_day_tint.color = daylight
@@ -488,22 +487,21 @@ func _show_the_day(place: PackedFloat64Array) -> void:
 	# water in the land behind mirrors the sky
 	RenderingServer.global_shader_parameter_set("sky_foot", Vector3(sky_foot.r, sky_foot.g, sky_foot.b))
 	RenderingServer.global_shader_parameter_set("sky_top", Vector3(sky_top.r, sky_top.g, sky_top.b))
-	look.set_shader_parameter("aspect", screen.x / screen.y)
-	look.set_shader_parameter("sun_at", _on_the_sky(clock.sun(latitude), along))
-	look.set_shader_parameter("moon_at", _on_the_sky(clock.moon(latitude), along))
+	var aspect := screen.x / screen.y
+	look.set_shader_parameter("aspect", aspect)
+	look.set_shader_parameter("sun_at", _on_the_sky(clock.hour, aspect))
+	look.set_shader_parameter("moon_at", _on_the_sky(clock.hour + 12.0, aspect))   # a full moon, opposite the sun
 	look.set_shader_parameter("sun_colour", Color(1.0, 0.5, 0.22).lerp(Color(1.0, 0.96, 0.86), smoothstep(0.0, 14.0, height)))
 	look.set_shader_parameter("glow", 1.0 - smoothstep(4.0, 20.0, absf(height)))
 	look.set_shader_parameter("night", clock.night(latitude))
 
 
-# Where something in the sky (east, north, up) shows on the screen for an eye looking to the left of the
-# way the drive runs: screen heights right of the middle and above the horizon. Far off when it is behind the eye.
-func _on_the_sky(toward: Vector3, along: Vector2) -> Vector2:
-	var ahead := toward.x * along.x + toward.y * along.y
-	var out := toward.y * along.x - toward.x * along.y   # to the left of the drive: into the screen
-	if out < 0.05:
-		return Vector2(-99.0, -99.0)
-	return Vector2(ahead, toward.z) / out * backdrop.eye_per_view()
+# Where the sun shows on the screen at an hour of the day (the moon: twelve hours on), in screen heights
+# right of the middle and above the horizon. It comes from the clock and nothing else: a bend in the route
+# does not move it (DayClock.on_screen). Far off the screen while it is down.
+func _on_the_sky(at_hour: float, aspect: float) -> Vector2:
+	var at := DayClock.on_screen(at_hour)
+	return Vector2(at.x * aspect, at.y) if at.y > -DayClock.SKY_UNDER else Vector2(-99.0, -99.0)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

@@ -496,6 +496,11 @@ func _the_day_turns() -> void:
 	var setting := clock.sun(south)
 	_check(absf(rising.z) < 1e-6 and rising.x > 0.99 and absf(setting.z) < 1e-6 and setting.x < -0.99 and clock.moon(south).x > 0.99,
 			"the sun comes up in the east at six and goes down in the west at six, as the moon comes up")
+	var up := DayClock.on_screen(6.0)
+	var down := DayClock.on_screen(18.0)
+	_check(up.x < -0.4 and absf(up.y) < 1e-6 and DayClock.on_screen(12.0).is_equal_approx(Vector2(0.0, DayClock.SKY_UP)) and down.x > 0.4 and absf(down.y) < 1e-6
+			and DayClock.on_screen(0.0).y < -DayClock.SKY_UNDER and DayClock.on_screen(0.0 + 12.0).y > 0.0 and DayClock.on_screen(30.0).is_equal_approx(up),
+			"on the screen the sun comes up at the left at six, stands in the middle at noon and goes down at the right at six, by the clock alone (no bend in a route moves it); the moon keeps the same path twelve hours on")
 	var dusk := clock.daylight(south)
 	_check(dusk.r > dusk.b * 1.5 and dusk.r < 1.0, "the low sun warms the light")
 	clock.hour = 0.0

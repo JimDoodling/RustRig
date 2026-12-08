@@ -4,6 +4,9 @@ extends RefCounted
 ## colour of the sky, and what the daylight makes of the colours of things. The year stands still at an
 ## equinox, so everywhere the sun is up from six to six, and the moon is always full: it rises as the sun sets.
 
+const SKY_ACROSS := 0.84   # of the screen's width lies between where the sun comes up and where it goes down
+const SKY_UP := 0.4        # screen heights above the horizon it stands at noon
+const SKY_UNDER := 0.04    # screen heights under the horizon by which it is no longer drawn
 const START_HOUR := 9.0
 const DAY_MINUTES := 40.0   # real minutes a day and a night take, as the game comes
 const NO_PLACE := -25.0     # the latitude of ground that is nowhere on a map
@@ -32,6 +35,16 @@ func pass_time(seconds: float) -> void:
 ## Work that takes `minutes` of the day is done: the clock goes on by that much, whatever a day lasts.
 func spend(minutes: float) -> void:
 	hour = fposmod(hour + minutes / 60.0, 24.0)
+
+
+## Where the sun shows on the screen at an hour of the day: x in screen widths right of the middle, y in
+## screen heights above the horizon. It comes up at the left at six, stands highest in the middle at noon
+## and goes down at the right at six, whichever way a drive runs: the drive is seen from the side, and a
+## sun or a moon that swung across the sky at every bend of the route would be the route's doing, not the
+## day's. The light itself (sun_height, daylight) keeps the same hours. Under the horizon it is down.
+static func on_screen(at_hour: float) -> Vector2:
+	var turn := (fposmod(at_hour, 24.0) - 6.0) / 12.0 * PI
+	return Vector2(-0.5 * SKY_ACROSS * cos(turn), SKY_UP * sin(turn))
 
 
 ## The way to the sun from a place at this latitude: east, north and up, one long.
