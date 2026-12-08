@@ -231,6 +231,21 @@ func _show_work() -> void:
 		_board.show_words("Work", "Every town has loads waiting. Click the map at a town to start there, and its board comes up.\n%s" % money, _book.last)
 		return
 	var here := _towns.nearest(rig[0], rig[1])
+	var drop := _book.drop
+	if not drop.is_empty() and drop["pack"] == _map.pack and MapData.distance_km(rig[0], rig[1], drop["lon"], drop["lat"]) <= 2.0 * _haulage.deliver_km(_rules.game_m_per_real_km):
+		# where a local load was handed over: there may be a load to take back to town
+		_offers = _haulage.backload(drop, _rules.game_m_per_real_km, _trip.clock.day_minutes)
+		var back_rows := PackedStringArray()
+		for job in _offers:
+			back_rows.append("%s  back to %s, %s km   $%s" % [_haulage.words(job), job["to"]["name"], "%.1f" % job["km"] if job["km"] < 9.95 else _whole(job["km"]), _whole(job["pay"])])
+		var back_card := "A load back saves an empty run: it pays less than a run out, but the rig is going that way anyway." if not _offers.is_empty() else \
+				"Nothing to take back today: the run home is empty. The board is at %s." % drop["town"]["name"]
+		if _picked >= 0 and _picked < _offers.size():
+			back_card = _card(_offers[_picked], rig)
+		var place: String = drop["name"]   # "the homestead 21 km N of Alice Springs": the heading is "At the homestead"
+		var number := RegEx.create_from_string(" [0-9]").search(place)
+		_board.show_offers("At %s" % (place if number == null else place.left(number.get_start())), money, back_rows, _picked, back_card, _book.last)
+		return
 	if here.is_empty() or here["km"] > _haulage.town_km(_rules.game_m_per_real_km):
 		var where := "" if here.is_empty() else "The nearest board is at %s, %s km %s of the rig." % [here["name"], "%.1f" % here["km"] if here["km"] < 9.95 else _whole(here["km"]),
 				MapData.compass(rig[0], rig[1], here["lon"], here["lat"])]
@@ -281,6 +296,8 @@ func _card(job: Dictionary, rig: PackedFloat64Array) -> String:
 		var litres := per_100 * float(summary["length_km"]) / 100.0
 		lines.append("On its record your rig burns %d litres to 100 km: about %d litres there, $%d%s." % [roundi(per_100), roundi(litres), roundi(litres * price),
 				", and as much to come back empty" if job["local"] else ""])
+		if job.get("back", false):
+			lines.append("The rig is going that way anyway: the fuel is spent with or without it.")
 	else:
 		lines.append("Fuel is paid for when you fill up at a town: $%.2f a litre." % price)
 	lines.append("Pays $%s, and $%s more on time: due in %s." % [_whole(job["pay"]), _whole(float(job["pay"]) * float(_haulage.pay["on_time"])), Haulage.hours_words(job["hours"])])

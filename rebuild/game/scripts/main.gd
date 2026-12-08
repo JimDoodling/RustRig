@@ -116,6 +116,7 @@ func drive_route() -> void:
 	driving.count_fuel(haulage.fuel)
 	driving.barge_taken.connect(_pay_fare)
 	if carrying:
+		driving.mini_map.flag(book.job["to"]["lon"], book.job["to"]["lat"], "Bound here")
 		driving.load_line = func() -> String: return haulage.line(book.job, book.hours_left(trip.clock.elapsed)) if book.has_job() else ""
 
 
@@ -236,9 +237,12 @@ func _pay_fare(water_m: float) -> void:
 func _hand_over() -> void:
 	var done := book.deliver(haulage, trip.clock.elapsed)
 	driving.unload()
+	driving.mini_map.flag(0.0, 0.0, "")
 	var told := "Delivered: $%d.  %s" % [int(done["pay"]), ".  ".join(PackedStringArray(done["lines"]).slice(1))]
 	if done.has("standing"):
 		told += ".  %s now knows you as: %s" % [done["town"], done["standing"]]
+	if not book.drop.is_empty() and not haulage.backload(book.drop, rules.game_m_per_real_km, trip.clock.day_minutes).is_empty():
+		told += ".  There is a load here to take back to %s: it is on the map screen" % book.drop["town"]["name"]
 	driving.tell(told, TOLD_FOR)
 	book.save(_book_path())
 

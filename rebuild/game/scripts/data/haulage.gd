@@ -147,6 +147,40 @@ func board(here: Dictionary, others: Array, with_points: float, turn: int, pack:
 	return out
 
 
+## The load there is to take back from a place out of town where a local load was handed over (drop:
+## HaulageBook.drop) to the town it came from: one job, or none. The same drop always has the same answer.
+func backload(drop: Dictionary, game_m_per_real_km: float, day_minutes: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var chance := RandomNumberGenerator.new()
+	chance.seed = ("back|%s|%s|%d" % [drop["pack"], drop["name"], int(drop["turn"])]).hash()
+	if chance.randf() >= float(near["backload_chance"]):
+		return out
+	var weights := PackedFloat32Array()
+	var sum := 0.0
+	for kind: Dictionary in cargo:
+		var fits: bool = not kind.has("back_from")   # wool comes from a homestead, not from a drill site
+		for place: String in kind.get("back_from", []):
+			fits = fits or String(drop["name"]).begins_with(place)
+		weights.append(float(kind.get("back", 0)) if fits else 0.0)
+		sum += weights[weights.size() - 1]
+	var at := chance.randf() * sum
+	var kind: Dictionary = cargo[0]
+	for n in cargo.size():
+		at -= weights[n]
+		if at <= 0.0 and weights[n] > 0.0:
+			kind = cargo[n]
+			break
+	var town: Dictionary = drop["town"]
+	var km := MapData.distance_km(drop["lon"], drop["lat"], town["lon"], town["lat"])
+	var count := chance.randi_range(int(kind["count"][0]), int(kind["count"][1]))
+	out.append({ "cargo": kind["id"], "count": count, "kg": float(kind["piece"]["mass"]) * count, "km": km, "asked_for": false, "local": false, "back": true, "pack": drop["pack"],
+			"pay": roundi(base_pay(kind, count, km) * float(pay["backload"]) / ROUND_TO) * ROUND_TO,
+			"hours": hours_allowed(km, game_m_per_real_km, day_minutes), "standard": standard_for(kind, km, game_m_per_real_km),
+			"from": { "name": drop["name"], "lon": drop["lon"], "lat": drop["lat"], "town": town["name"] },
+			"to": _in_town({ "name": town["name"], "lon": town["lon"], "lat": town["lat"], "km": km }, kind) })
+	return out
+
+
 ## What comes of handing a job's load over: condition 0 to 1 (how whole it arrived), hours_taken by the
 ## game's clock. Gives { pay, base, on_time, to_standard, points, lines }: lines are the reckoning, a plain
 ## line each.

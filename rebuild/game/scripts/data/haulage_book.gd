@@ -11,6 +11,7 @@ var turn := 0        # goes up with every job ended: the boards change
 var heard := 0       # loads given up that are still talked of: each keeps a job off every board until a good delivery
 var delivered := 0
 var last := PackedStringArray()   # what came of the last job, for the map screen: a heading and the reckoning
+var drop := {}           # where the last local load was handed over, while there may be a load to take back from it: { name, lon, lat, pack, turn, town: { name, lon, lat } }
 var fuel_owed := 0.0     # litres burned since the rig was last filled up, still to be paid for
 var fuel_kind := "petrol"
 var litres_burned := 0.0 # all the fuel the rig has burned, and the real km it has driven: its record
@@ -36,6 +37,7 @@ static func load_saved(path: String) -> HaulageBook:
 	book.last = PackedStringArray(data.get("last", []))
 	book._points = data.get("points", {})
 	book.fuel_owed = float(data.get("fuel_owed", 0.0))
+	book.drop = data.get("drop", {})
 	book.fuel_kind = data.get("fuel_kind", "petrol")
 	book.litres_burned = float(data.get("litres_burned", 0.0))
 	book.km_driven = float(data.get("km_driven", 0.0))
@@ -48,7 +50,7 @@ func save(path: String) -> bool:
 		push_error("Could not write %s" % path)
 		return false
 	file.store_string(JSON.stringify({ "format": FORMAT, "money": money, "job": job, "turn": turn, "heard": heard, "delivered": delivered,
-			"last": Array(last), "points": _points,
+			"last": Array(last), "points": _points, "drop": drop,
 			"fuel_owed": fuel_owed, "fuel_kind": fuel_kind, "litres_burned": litres_burned, "km_driven": km_driven }, "\t", false, true))
 	return true
 
@@ -100,6 +102,7 @@ func take(offered: Dictionary, now: float) -> void:
 	job = offered.duplicate(true)
 	job["taken_at"] = now
 	job["condition"] = 1.0
+	drop = {}
 	last = PackedStringArray()
 
 
@@ -127,6 +130,9 @@ func deliver(rules: Haulage, now: float) -> Dictionary:
 	last.append_array(done["lines"])
 	if done.has("standing"):
 		last.append("%s now knows you as: %s" % [town, done["standing"]])
+	drop = {}
+	if job["local"]:   # out of town there may be a load to take back
+		drop = { "name": job["to"]["name"], "lon": job["to"]["lon"], "lat": job["to"]["lat"], "pack": job["pack"], "turn": turn, "town": job["from"].duplicate() }
 	job = {}
 	turn += 1
 	return done
@@ -144,8 +150,9 @@ func give_up(rules: Haulage) -> void:
 
 # The settlement that sent the load and the one it was for both think the more or the less of the driver.
 func _mark_both(rules: Haulage, by: float) -> void:
-	_mark(rules, job["from"]["name"], by)
-	if job["to"]["town"] != job["from"]["name"]:
+	var sent_by: String = job["from"].get("town", job["from"]["name"])   # a load brought back from out of town is the town's own
+	_mark(rules, sent_by, by)
+	if job["to"]["town"] != sent_by:
 		_mark(rules, job["to"]["town"], by)
 
 

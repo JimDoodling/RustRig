@@ -22,6 +22,7 @@ var _catalog: PartsCatalog
 var _job := {}
 var _empty_kg := 0.0
 var _handed_over_at := -1
+var _drop := {}
 
 
 func _initialize() -> void:
@@ -31,6 +32,7 @@ func _initialize() -> void:
 	_the_board()
 	_the_reckoning()
 	_the_book()
+	_a_load_back()
 	_a_load_on_the_buggy()
 	_how_a_load_fares()
 	_what_a_drive_costs()
@@ -156,13 +158,76 @@ func _the_book() -> void:
 	book.take(local, 150.0)
 	book.deliver(_rules, 151.0)
 	_check(book.points_at("australia", "Alice Springs") == before + 1.0, "a local job counts once with its town")
+	var out := _a_job("mail", 1)
+	out["local"] = true
+	out["to"] = { "name": "the homestead 21 km N of Alice Springs", "lon": 133.88, "lat": -23.51, "town": "Alice Springs", "whom": "the homestead 21 km N of Alice Springs" }
+	book.take(out, 152.0)
+	book.deliver(_rules, 153.0)
+	_check(book.drop.get("name", "") == out["to"]["name"] and book.drop["town"]["name"] == "Alice Springs" and book.drop["turn"] == book.turn - 1 and book.drop["pack"] == "australia",
+			"a local load handed over leaves word of where, for a load to take back")
+	var back: Array[Dictionary] = []
+	for turn in 50:
+		book.drop["turn"] = turn
+		back = _rules.backload(book.drop, SCALE, 40.0)
+		if not back.is_empty():
+			break
+	var kept := book.drop.duplicate(true)
+	before = book.points_at("australia", "Alice Springs")
+	book.take(back[0], 154.0)
+	_check(book.drop.is_empty(), "any load taken, and there is no more word of it")
+	book.deliver(_rules, 155.0)
+	_check(book.points_at("australia", "Alice Springs") == before + 1.0 and book.drop.is_empty(), "a load brought back counts once with its town, and leaves nothing to take back in town")
+	book.take(_a_job("mail", 1), 156.0)
+	book.deliver(_rules, 157.0)
+	_check(book.drop.is_empty(), "nor does a load carried from town to town")
 	book.take(_a_job("core", 3), 160.0)
+	book.drop = kept
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(BOOK))
 	_check(book.save(BOOK), "the book is saved")
 	var again := HaulageBook.load_saved(BOOK)
 	_check(again.money == book.money and again.turn == book.turn and again.job["cargo"] == "core" and int(again.job["count"]) == 3 and again.hours_left(165.0) == 5.0
 			and again.points_at("australia", "Hermannsburg") == book.points_at("australia", "Hermannsburg") and again.last == book.last, "and read back as it was, job in hand and all")
+	_check(again.drop.get("name", "") == kept["name"] and int(again.drop["turn"]) == int(kept["turn"]) and again.drop["town"]["name"] == "Alice Springs"
+			and _rules.backload(again.drop, SCALE, 40.0).size() == 1, "the word of a load to take back with it")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(BOOK))
+
+
+func _a_load_back() -> void:
+	print("A load to take back")
+	var town := { "name": "Alice Springs", "lon": 133.88, "lat": -23.7 }
+	var loads := 0
+	var fit := true
+	var paid := true
+	var cargoes := {}
+	for turn in 200:
+		var drop := { "name": "the homestead 21 km N of Alice Springs", "lon": 133.88, "lat": -23.51, "pack": "australia", "turn": turn, "town": town }
+		var back := _rules.backload(drop, SCALE, 40.0)
+		if back.is_empty():
+			continue
+		loads += 1
+		var job := back[0]
+		var kind := _rules.cargo_of(job["cargo"])
+		cargoes[job["cargo"]] = true
+		fit = (fit and float(kind.get("back", 0)) > 0.0 and job["to"]["town"] == "Alice Springs" and job["to"]["whom"].ends_with("at Alice Springs") and job["back"] and not job["local"]
+				and job["from"]["town"] == "Alice Springs" and absf(job["km"] - 21.1) < 0.3 and job["hours"] > 0.0)
+		paid = paid and job["pay"] == roundi(_rules.base_pay(kind, job["count"], job["km"]) * 0.7 / Haulage.ROUND_TO) * Haulage.ROUND_TO
+		var again := _rules.backload(drop, SCALE, 40.0)
+		fit = fit and again.size() == 1 and again[0] == job
+	_check(loads > 120 and loads < 160, "seven times in ten there is a load to take back from where a local one was handed over (%d of 200)" % loads)
+	_check(fit, "it is bound for the town the first load came from, and the same place and day always have the same one")
+	_check(paid, "it pays seven tenths of the usual: the rig is going that way anyway")
+	_check(cargoes.has("empties") and cargoes.has("wool") and not cargoes.has("core"), "a homestead sends back empty drums, mail, wool, a seized pump: not drill core (%s)" % ", ".join(cargoes.keys()))
+	cargoes.clear()
+	for turn in 200:
+		for job in _rules.backload({ "name": "the drill site 3.2 km W of Alice Springs", "lon": 133.85, "lat": -23.7, "pack": "australia", "turn": turn, "town": town }, SCALE, 40.0):
+			cargoes[job["cargo"]] = true
+	_check(cargoes.has("core") and not cargoes.has("wool") and not cargoes.has("pump_back"), "and a drill site sends back core samples, not wool (%s)" % ", ".join(cargoes.keys()))
+	var on_board := true
+	for points: float in [0.0, 2.0, 6.0, 12.0]:
+		for turn in 30:
+			for job in _board_for(points, turn):
+				on_board = on_board and not job["cargo"] in ["empties", "mail_out", "wool", "pump_back"]
+	_check(on_board, "loads that only ever come back are never on a town's board")
 
 
 func _a_load_on_the_buggy() -> void:
@@ -398,6 +463,7 @@ func _process(_delta: float) -> bool:
 		_check(driving.progress.text.contains("Load 100% whole, due in"), "the line at the top tells of the load (%s)" % driving.progress.text)
 		_check(_main.book.has_job(), "setting off is not arriving")
 		_check("\n".join(driving.report_lines()).contains("Load: %d kg" % roundi(_job["kg"])), "a report tells of it too")
+		_check(driving.mini_map._flag.size() == 2 and absf(driving.mini_map._flag[0] - float(_job["to"]["lon"])) < 1e-9, "and the mini map flags where it is bound")
 		driving.load_care.condition = 0.93   # as if it had been knocked about on the way,
 		_check(driving.fuel != null and driving.fuel.kind == "petrol" and driving.fuel.litres > 0.0, "the engine's fuel is counted on the drive")
 		driving.fuel.litres = 0.9      # 600 m had been driven on 0.9 litres,
@@ -422,14 +488,25 @@ func _process(_delta: float) -> bool:
 		_check(driving.load_care == null and Loading.carried(driving.rig)["kg"] == 0.0 and absf(driving.sim.rig_readings()["mass"] - _empty_kg) < 1.0, "the rig is unloaded and the lighter for it")
 		_check(driving.dash._notice.contains("Delivered: $%d" % fair), "the dash tells the reckoning (%s)" % driving.dash._notice)
 		_check(not driving.progress.text.contains("Load"), "and the line at the top no longer tells of a load")
+		_check(driving.mini_map._flag.is_empty(), "nor the mini map of where it was bound")
+		_drop = book.drop.duplicate(true)
+		var back := _rules.backload(_drop, SCALE, _main.trip.clock.day_minutes)
+		_check(_drop.get("name", "") == _job["to"]["name"] and _drop["town"]["name"] == "Alice Springs", "the book has word of where it was handed over")
+		_check(driving.dash._notice.contains("There is a load here to take back to Alice Springs") == (not back.is_empty()), "the dash says so if there is a load to take back (%s)" % ("there is" if not back.is_empty() else "there is none"))
 		_check(not HaulageBook.load_saved(BOOK).has_job() and HaulageBook.load_saved(BOOK).money == fair - 24, "the book is saved with it")
 		_check(book.fuel_owed > 6.0 and book.fuel_owed < 6.5 and absf(book.km_driven - 4.0) < 0.1, "what the engine burned is in the book as the real road's worth: %.1f litres over %.1f km" % [book.fuel_owed, book.km_driven])
 		_main.back_to_map()
 		var board: JobBoard = _main.planner._board
 		_check(board._last.visible and board._last.text.contains("delivered to") and board._last.text.contains("Carriage"), "back at the map the reckoning can be read (%s)" % board._last.text.get_slice("\n", 0))
-		_check(board._card.text.contains("No board out here") and board._card.text.contains("The nearest board is at") and board._card.text.contains("of the rig"),
-				"and out of town there is no board, but word of where the nearest is (%s)" % board._card.text.get_slice("\n", 0))
-		_check(board._card.text.contains("6 litres of fuel to pay for at the next town"), "and of the fuel still to pay for")
+		_check(board._heading.text.begins_with("At the ") and not board._heading.text.contains(" km") and _job["to"]["name"].begins_with(board._heading.text.trim_prefix("At ")),
+				"where the load was handed over the panel is headed with the place (%s)" % board._heading.text)
+		if back.is_empty():
+			_check(board._rows.get_child_count() == 0 and board._card.text.contains("Nothing to take back today") and board._card.text.contains("The board is at Alice Springs"),
+					"there is nothing to take back today, and it says where the board is")
+		else:
+			_check(board._rows.get_child_count() == 1 and board._rows.get_child(0).text.contains("back to Alice Springs") and board._card.text.contains("A load back saves an empty run"),
+					"there is a load to take back (%s)" % board._rows.get_child(0).text)
+		_check(board._under.text.contains("6 litres of fuel to pay for at the next town"), "and word of the fuel still to pay for")
 		var planner: RoutePlanner = _main.planner
 		var owed := roundi(book.fuel_owed * 2.6)
 		planner._clear()
@@ -452,6 +529,27 @@ func _process(_delta: float) -> bool:
 		_main.garage.back_from_a_drive()
 		_check(book.money == before - 45 and _main.rig.stations[0]["flats"] == 0, "but not for what a test drive on the proving ground did")
 		_main.close_garage()
+		print("The game: a load to take back")
+		book.drop = {}
+		planner._clear()
+		planner._add(_drop["lon"], _drop["lat"])
+		_check(board._card.text.contains("No board out here") and board._card.text.contains("The nearest board is at") and board._card.text.contains("of the rig"),
+				"a place out of town where nothing was handed over has no board, but word of where the nearest is (%s)" % board._card.text.get_slice("\n", 0))
+		book.drop = _drop.duplicate(true)
+		for turn in 50:   # a day on which there is a load there
+			book.drop["turn"] = turn
+			if not _rules.backload(book.drop, SCALE, _main.trip.clock.day_minutes).is_empty():
+				break
+		planner.show_trip()
+		_check(board._heading.text.begins_with("At the ") and board._rows.get_child_count() == 1 and board._rows.get_child(0).text.contains("back to Alice Springs") and not board._take.visible,
+				"on a day with a load to take back it is offered (%s)" % (board._rows.get_child(0).text if board._rows.get_child_count() == 1 else board._card.text))
+		planner._pick(0)
+		_check(board._take.visible and board._card.text.contains("at Alice Springs.") and board._card.text.contains("The rig is going that way anyway") and not board._card.text.contains("come back empty"),
+				"picked, its card shows the road back to town (%s)" % board._card.text.get_slice("\n", 0))
+		planner._take_job()
+		var route: Route = _main.trip.route
+		_check(book.has_job() and book.job.get("back", false) and book.drop.is_empty() and route.waypoints() == 2 and absf(route.lons[1] - float(_drop["town"]["lon"])) < 1e-9
+				and board._heading.text == "On the rig", "taken, it is in the book and the trip is the road to town")
 		print("haul_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 		quit(1 if _failed > 0 else 0)
 		return true
