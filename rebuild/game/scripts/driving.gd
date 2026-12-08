@@ -473,8 +473,13 @@ func _show_the_day(place: PackedFloat64Array) -> void:
 	var look: ShaderMaterial = sky.material
 	var screen := sky.get_viewport_rect().size
 	var height := clock.sun_height(latitude)
-	look.set_shader_parameter("horizon", backdrop.haze * haze_light)
-	look.set_shader_parameter("zenith", clock.zenith(latitude))
+	var sky_foot := backdrop.haze * haze_light
+	var sky_top := clock.zenith(latitude)
+	look.set_shader_parameter("horizon", sky_foot)
+	look.set_shader_parameter("zenith", sky_top)
+	# water in the land behind mirrors the sky
+	RenderingServer.global_shader_parameter_set("sky_foot", Vector3(sky_foot.r, sky_foot.g, sky_foot.b))
+	RenderingServer.global_shader_parameter_set("sky_top", Vector3(sky_top.r, sky_top.g, sky_top.b))
 	look.set_shader_parameter("aspect", screen.x / screen.y)
 	look.set_shader_parameter("sun_at", _on_the_sky(clock.sun(latitude), along))
 	look.set_shader_parameter("moon_at", _on_the_sky(clock.moon(latitude), along))

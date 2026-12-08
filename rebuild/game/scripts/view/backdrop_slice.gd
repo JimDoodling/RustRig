@@ -11,6 +11,9 @@ const SLOPE_OVER := 0.25   # the slope away from the eye is measured over this s
 const STONES_WITHIN := 800.0   # metres out: further than this a stone is far too small to see, and none are looked for
 const STONE_TINT_LEAST := 0.25 # a stone can be this much darker than the land it lies on,
 const STONE_TINT_MOST := 3.0   # or this much lighter
+const SHORE_FROM := 0.3        # where the map is this much water (MapData.wet_at) the land begins to come down to it;
+const SHORE := MapData.SHORE   # from this much on it is water: level, and nothing lies or grows on it
+const WATER := -1.0            # what a reading's share of stones says where it is water
 
 var out := 0.0       # game metres to the left of the route
 var spacing := 1.0   # game metres between readings
@@ -30,7 +33,7 @@ var _back := PackedFloat32Array()     # rise per metre going away from the eye
 var _ground := PackedColorArray()     # the land's own colour
 var _heading := PackedVector2Array()  # the way the route runs past each reading (east, north)
 var _lit := PackedColorArray()        # the colour each reading shows
-var _stony := PackedColorArray()      # r: the share of the ground under loose stones; g, b, a: their colour over the land's own
+var _stony := PackedColorArray()      # r: the share of the ground under loose stones, or WATER; g, b, a: their colour over the land's own
 var _floor := PackedColorArray()      # r: the kind of floor the country has there (Flora.FLOORS); g: how strongly
 var _floor_tint := PackedColorArray() # its things' colour over the land's own
 var _flora: Flora                     # says where stones lie; null if nothing does
@@ -106,12 +109,19 @@ func hold(x0: float, x1: float) -> bool:
 		var at := _land.place(x, out)
 		var beyond := _land.place(x, out + step)
 		var height := _land.height(at[0], at[1])
+		var rises := (_land.height(beyond[0], beyond[1]) - height) / step
+		var wet := _land.wet(at[0], at[1])
+		if wet > SHORE_FROM:
+			# water stands level: the land comes down to it at its edge, and from there on it is the water's own height
+			var is_water := smoothstep(SHORE_FROM, SHORE, wet)
+			height = lerpf(height, _land.water_level(at[0], at[1]), is_water)
+			rises *= 1.0 - is_water
 		heights[k] = height - _drop
-		back[k] = (_land.height(beyond[0], beyond[1]) - height) / step
-		ground[k] = _land.colour(at[0], at[1])
+		back[k] = rises
+		ground[k] = _land.bank_colour(at[0], at[1]) if wet > 0.0 and wet < SHORE else _land.colour(at[0], at[1])
 		heading[k] = Vector2(at[2], at[3])
-		var stand := _flora.look(at[0], at[1], grows) if _flora != null else -1
-		stony[k] = _stones_of(stand, ground[k])
+		var stand := _flora.look(at[0], at[1], grows) if _flora != null and wet < SHORE else -1
+		stony[k] = _stones_of(stand, ground[k]) if wet < SHORE else Color(WATER, 1.0, 1.0, 1.0)
 		lies[k] = Color(_flora.floor_kind[stand], _flora.floor_much[stand], 0.0) if stand >= 0 else Color(0.0, 0.0, 0.0)
 		lies_tint[k] = _over(_flora.floor_colour[stand], ground[k]) if stand >= 0 else Color.WHITE
 	_first = from

@@ -52,6 +52,14 @@ haze_light={
 "type": "vec3",
 "value": Vector3(1, 1, 1)
 }
+sky_foot={
+"type": "vec3",
+"value": Vector3(0.86, 0.82, 0.74)
+}
+sky_top={
+"type": "vec3",
+"value": Vector3(0.24, 0.47, 0.78)
+}
 lamp_1={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

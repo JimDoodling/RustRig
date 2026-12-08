@@ -223,12 +223,17 @@ func _cell(band: int, index: int, finding: bool, chosen: PackedInt32Array) -> Pa
 	var here := PackedFloat32Array()
 	here.resize(Flora.LOOK_ROOM)
 	var any := false
+	var wets := PackedFloat32Array()   # how much of the ground at each place is water: nothing stands inside its edge
+	wets.resize(across * down)
+	var any_wet := false
 	for j in down:
 		var out := far - deep * j / (down - 1)
 		for i in across:
 			var at := _land.place(x0 + wide * i / (across - 1), out)
 			var site := j * across + i
 			stands[site] = _flora.look(at[0], at[1], here)
+			wets[site] = _land.wet(at[0], at[1])
+			any_wet = any_wet or wets[site] > 0.0
 			lons[site] = at[0]
 			lats[site] = at[1]
 			for layer in 4:
@@ -346,6 +351,15 @@ func _cell(band: int, index: int, finding: bool, chosen: PackedInt32Array) -> Pa
 					var stand := stands[site]
 					if stand < 0:
 						continue
+					if any_wet:
+						# the water's edge runs between the places looked at: how wet it is just here
+						var across_at := along * (across - 1)
+						var i0 := mini(int(across_at), across - 2)
+						var down_at := back * (down - 1)
+						var j0 := mini(int(down_at), down - 2)
+						var corner := j0 * across + i0
+						if lerpf(lerpf(wets[corner], wets[corner + 1], across_at - i0), lerpf(wets[corner + across], wets[corner + across + 1], across_at - i0), down_at - j0) >= MapData.SHORE:
+							continue
 					var x := x0 + along * wide
 					var thick := patch[((floori(x * patch_per_m) + patch_off) & patch_mask) + ((floori(out * patch_per_m) + patch_off) & patch_mask) * Flora.NOISE]
 					s = (s * 1664525 + 1013904223) & MASK

@@ -12,6 +12,10 @@
 // places dies away, as a real ridge does.
 // `stones` is laid out as `land` is and says what loose stones lie on the ground at each reading:
 //   R: the share of the ground under them where it is stoniest   G, B, A: their colour, as a share of the land's own
+// A reading that is water (the sea, a lake, a river) says so with R = -1. Water lies level and nothing lies
+// on it: near the eye, looked down on, it shows its own colour; far off, looked along, it mirrors the sky,
+// and its ripples break the mirror into streaks. That is what makes it read as level water running away
+// into the land and not as blue ground.
 // They are painted on the land in patches (gibber, gravel, rubble, creek cobbles), each stone at its own
 // place on the ground and standing proud of it, so it is drawn upright however flat the ground is seen;
 // where a stone would be smaller than a pixel the patch shows as the colour the stones and the ground
@@ -60,6 +64,15 @@ const float FLOOR_PATCH = 3.0;     // metres across the ragged edge where one fl
 const int FLOOR_ROWS = 22;         // rows of small things nearer the eye looked through for one standing before a piece of ground
 const float FLOOR_ROW = 0.75;      // their rows are this many of their own widths apart
 
+const float MIRROR_LEAST = 0.3;    // the share of what water shows that is the sky, looked straight down on,
+const float MIRROR_MOST = 0.8;     // and looked along
+const float SKY_MIRRORED = 0.55;   // looked along, it mirrors the sky this far up from its foot to overhead
+const float RIPPLE = 0.25;         // metres across the smallest ripple; each coarser one is four times the size
+const int RIPPLES = 3;
+const float RIPPLE_LONG = 8.0;     // a ripple is this many times as long along the route as it is across
+const float RIPPLE_DEPTH = 0.5;    // how much of a ripple's face is the pale light it catches
+const float WATER_OWN = 0.8;       // water's own colour, for the map's colour of it: a little darker, for its depth
+
 uniform sampler2D stones : filter_nearest, repeat_disable;   // rows of stones, then of floors, then of the floors' colours
 uniform float sun_along = 0.0;   // how much brighter ground gets per unit of fall along the route, while the fall is gentle
 uniform float shade = 0.45;      // how bright ground is with no sun on it, where level ground in the sun is 1
@@ -68,6 +81,8 @@ uniform float below = 0.0;       // metres the nearer strip's true skyline can l
 global uniform float floor_detail; // 0 to 1: how much of the floor is drawn (the tuning panel's "Ground detail")
 global uniform vec3 daylight;     // what the time of day makes of the land's own colour,
 global uniform vec3 haze_light;   // and of the haze it is lost in far off
+global uniform vec3 sky_foot;     // the sky's colour at the horizon now,
+global uniform vec3 sky_top;      // and overhead
 #include "res://shaders/lamps.gdshaderinc"   // and the rig's lamps: lamplit()
 
 varying vec2 at;         // where this pixel is in the strip's own metres (y down)
@@ -84,6 +99,13 @@ vec4 stony(float place, int row) {
 	float whole = floor(place);
 	int i = clamp(int(whole), 0, width - 2);
 	return mix(texelFetch(stones, ivec2(i, row), 0), texelFetch(stones, ivec2(i + 1, row), 0), clamp(place - whole, 0.0, 1.0));
+}
+
+// How much of a strip's ground (`of`: strip or nearer) so far to the side of the eye is dry land, 0 to 1:
+// the driven ground's shapes do not reach onto water, which lies level. Asked only of strips that have a
+// share (`much`) of the shapes.
+float dry_on(vec4 of, float much, float aside_m) {
+	return much > 0.0 && of.w >= 0.0 ? 1.0 - smoothstep(0.05, 0.35, -stony((of.z + aside_m) / of.y, int(of.w)).r) : 1.0;
 }
 
 // What loose stones do to the look of the ground at `ground`: what the land's colour is multiplied by.
@@ -429,7 +451,11 @@ void vertex() {
 void fragment() {
 	float down = (eye.x + at.y) / strip.x;   // how steeply the eye looks down at this pixel,
 	float aside = (at.x - strip.z) / strip.x; // and how far to the side
-	vec2 shaped = lie.z > 0.0 ? shape(at.x - strip.z, strip.x - eye.y) * lie.z : vec2(0.0);
+	// (how dry the two strips are is read once, where the eye's line crosses each: it changes far more slowly
+	// than the place the line is pinned to below)
+	float dry = lie.z * dry_on(strip, lie.z, at.x - strip.z);
+	float there_dry = lie.w * dry_on(nearer, lie.w, aside * nearer.x);
+	vec2 shaped = dry > 0.0 ? shape(at.x - strip.z, strip.x - eye.y) * dry : vec2(0.0);
 	float top = skyline + shaped.x;
 	if (-at.y > top) {
 		discard;   // above this strip's true skyline
@@ -441,7 +467,7 @@ void fragment() {
 		there = reading((nearer.z + aside * nearer.x) / nearer.y, int(nearer.w));
 		there_height = there.r;
 	}
-	vec2 there_shaped = lie.w > 0.0 ? shape(aside * nearer.x, nearer.x - eye.y) * lie.w : vec2(0.0);
+	vec2 there_shaped = there_dry > 0.0 ? shape(aside * nearer.x, nearer.x - eye.y) * there_dry : vec2(0.0);
 	there_height += there_shaped.x;
 	// the ground runs straight from this skyline to the nearer one; `share` is how far along that the eye's line meets it
 	float gap = strip.x - nearer.x;
@@ -462,10 +488,10 @@ void fragment() {
 		for (int again = 0; again < PINNED; again++) {
 			float along_m = aside * (strip.x - share * gap);   // metres along the route from the eye
 			here = reading((strip.z + along_m) / strip.y, int(strip.w));
-			shaped = lie.z > 0.0 ? shape(along_m, strip.x - eye.y) * lie.z : vec2(0.0);
+			shaped = dry > 0.0 ? shape(along_m, strip.x - eye.y) * dry : vec2(0.0);
 			far_top = here.r + shaped.x;
 			there = reading((nearer.z + along_m) / nearer.y, int(nearer.w));
-			there_shaped = lie.w > 0.0 ? shape(along_m, nearer.x - eye.y) * lie.w : vec2(0.0);
+			there_shaped = there_dry > 0.0 ? shape(along_m, nearer.x - eye.y) * there_dry : vec2(0.0);
 			there_height = there.r + there_shaped.x;
 			if (eye.x - down * (strip.x - share * gap) < mix(far_top, there_height, share)) {
 				under = share;
@@ -485,9 +511,15 @@ void fragment() {
 		}
 	}
 	float away = strip.x - share * gap;   // metres from the eye
+	vec4 stone = stony(at.x / strip.y, int(strip.w));
+	if (nearer.w >= 0.0) {
+		float along_m = aside * away;
+		stone = mix(stony((strip.z + along_m) / strip.y, int(strip.w)), stony((nearer.z + along_m) / nearer.y, int(nearer.w)), share);
+	}
+	float water = smoothstep(0.05, 0.35, -stone.r);   // 1 on water; its edge falls between a reading that is water and one that is not
 	vec3 colour = mix(here.gba, there.gba, share);
-	// a hump's face toward the sun is brighter, its far face darker
-	colour *= lit(mix(shaped.y, there_shaped.y, share));
+	// a hump's face toward the sun is brighter, its far face darker (water has no humps)
+	colour *= mix(lit(mix(shaped.y, there_shaped.y, share)), 1.0, water);
 
 	vec2 ground = vec2(eye.z + aside * away, away - eye.y);   // metres along the route and out from it
 	// Metres of ground a pixel covers along the route, and going away from the eye. Worked out from the
@@ -506,13 +538,8 @@ void fragment() {
 		size *= 4.0;
 	}
 	float clear = exp(-max(away - eye.y, 0.0) * haze_per_m);   // the haze takes the grain as it takes the land
-	colour *= 1.0 + GRAIN_DEPTH * grain * clear;
+	colour *= 1.0 + GRAIN_DEPTH * grain * clear * (1.0 - water);
 
-	vec4 stone = stony(at.x / strip.y, int(strip.w));
-	if (nearer.w >= 0.0) {
-		float along_m = aside * away;
-		stone = mix(stony((strip.z + along_m) / strip.y, int(strip.w)), stony((nearer.z + along_m) / nearer.y, int(nearer.w)), share);
-	}
 	if (stone.r > 0.004) {
 		// patches with ragged edges; the stonier the ground, the more of it they take
 		float patch = 0.65 * lumps(ground / STONE_PATCH + 3.1, GRAIN_REPEAT / STONE_PATCH)
@@ -526,7 +553,7 @@ void fragment() {
 	// the floor of whichever kind of country is nearest, the edge between two kinds ragged
 	// (not where the eye's line misses the ground between two strips and the pixel is a strip's own face:
 	// there every pixel is the same place on the ground, and nothing can be laid out on it)
-	if (along < 0.3 && floor_detail > 0.0 && share > 0.002 && share < 0.998 && deep > 0.0) {
+	if (along < 0.3 && floor_detail > 0.0 && share > 0.002 && share < 0.998 && deep > 0.0 && water <= 0.0) {
 		float ragged = lumps(ground / FLOOR_PATCH + 23.9, GRAIN_REPEAT / FLOOR_PATCH);
 		bool nearer_one = nearer.w >= 0.0 && share > 0.25 + 0.5 * ragged;
 		float place = nearer.w >= 0.0 ? ((nearer_one ? nearer.z : strip.z) + aside * away) / (nearer_one ? nearer.y : strip.y) : at.x / strip.y;
@@ -538,5 +565,27 @@ void fragment() {
 			colour *= mix(vec3(1.0), floored(int(floor_here.r + 0.5), floor_here.g * floor_detail * (1.0 - smoothstep(0.18, 0.3, along)), floor_tint, ground, aside, along, deep), clear);
 		}
 	}
-	COLOR = vec4(colour * mix(haze_light, lamplit(daylight, vec3(aside * away, eye.x - down * away, away - eye.y)), clear), 1.0);   // lamplit: the rig's lamps, on the ground where the eye's line meets it
+	vec3 seen = colour * mix(haze_light, lamplit(daylight, vec3(aside * away, eye.x - down * away, away - eye.y)), clear);   // lamplit: the rig's lamps, on the ground where the eye's line meets it
+	if (water > 0.0) {
+		// how steeply the eye's line meets level water: 0 along it, 1 straight down
+		float steep = clamp(down / sqrt(1.0 + down * down + aside * aside), 0.0, 1.0);
+		// ripples, long along the route: each shows where it still stands a few pixels tall
+		float ripple = 0.0;
+		float wave = RIPPLE;
+		for (int n = 0; n < RIPPLES; n++) {
+			if (covers < 2.0 * wave) {
+				ripple += (1.0 - smoothstep(1.0, 2.0, covers / wave)) * (lumps(ground * vec2(1.0 / RIPPLE_LONG, 1.0) / wave + float(n) * 29.7, GRAIN_REPEAT / RIPPLE_LONG / wave) - 0.5);
+			}
+			wave *= 4.0;
+		}
+		// looked down on, water shows more of its own colour; looked along, more of the sky, from higher up
+		// than the pale foot of it, or far water would be a white sheet; the ripples' near faces catch the
+		// pale light and their far faces show the water
+		float mirror = mix(MIRROR_MOST, MIRROR_LEAST, steep);
+		vec3 sky = mix(sky_foot, sky_top, mix(SKY_MIRRORED, 1.0, steep));
+		vec3 wet = mix(seen * WATER_OWN, sky, mirror);
+		wet = mix(wet, ripple > 0.0 ? sky_foot : seen * WATER_OWN, min(abs(ripple) * RIPPLE_DEPTH, 1.0) * clear);
+		seen = mix(seen, mix(sky_foot, wet, clear), water);   // and the haze takes it as it takes the land
+	}
+	COLOR = vec4(seen, 1.0);
 }

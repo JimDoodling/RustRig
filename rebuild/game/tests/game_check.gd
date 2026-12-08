@@ -459,12 +459,12 @@ func _the_surface_varies(driving: Driving, x: float, under: int) -> void:
 	var off := _off_ahead(driving, x)
 	bumps.drag_ended.emit(true)
 	var rougher := _heights_ahead(driving, x)
-	_check(off > 0.002 and _off_ahead(driving, x) < 1e-4 and rougher != before and absf(driving.position_x() - x) < 0.5,
+	_check(off > 0.002 and _off_ahead(driving, x) < RELAID and rougher != before and absf(driving.position_x() - x) < 0.5,
 			"'Bumps vary' let go at 100%% lays the ground again with rougher and smoother stretches (it was up to %.0f mm off the new shape)" % (off * 1000.0))
 	var patch_before: Dictionary = sim.soil_patch(under, soft_x)
 	over.value = 5.0
 	over.drag_ended.emit(true)
-	_check(_off_ahead(driving, x) < 1e-4 and _heights_ahead(driving, x) != rougher and sim.soil_patch(under, soft_x) != patch_before and _land_lies_as_ground(driving, x) < 1e-4,
+	_check(_off_ahead(driving, x) < RELAID and _heights_ahead(driving, x) != rougher and sim.soil_patch(under, soft_x) != patch_before and _land_lies_as_ground(driving, x) < 1e-4,
 			"'Varies over' let go at 5 m lays it again in shorter stretches, moves the soft and hard patches with them, and the land behind follows")
 	var rock := soils.index_of("rock")
 	var name := soils.names[under]
@@ -495,6 +495,10 @@ func _heights_ahead(driving: Driving, x: float) -> PackedFloat64Array:
 
 
 # The furthest the physics' ground over those 100 m is from what its source now says it should be.
+# The physics holds a height every 0.05 m and runs straight between them, so on the roughest ground it is
+# up to 0.12 mm off the source between two of them, by where the rig happens to have come to rest
+# (0.04 to 0.12 mm seen); ground not laid again is millimetres off. RELAID tells the two apart.
+const RELAID := 5e-4
 func _off_ahead(driving: Driving, x: float) -> float:
 	var heights := _heights_ahead(driving, x)
 	var most := 0.0

@@ -12,6 +12,9 @@ const PICTURE := "picture.pictures"   # the picture the player sees, packed (Pac
 const HEIGHTS_MB := 192.0    # the most of each layer held at once: all of Australia, a good part of a bigger map
 const SURFACES_MB := 64.0
 const LAND_MB := 48.0
+const BANK_BACK := 3.0   # surface pixels back from the water at which a bank's colour is read (bank_colour)
+const SHORE := 0.5   # where wet_at passes this is the water's edge
+const WATER_LOWS_KEPT := 60000   # water pixels whose level is remembered before all are forgotten
 
 var pack := ""                            # the folder it is in: "australia"
 var name := ""                            # as the player reads it: "Australia"
@@ -37,6 +40,7 @@ var _picture: Texture2D
 var _info_path := ""
 var _names: MapNames
 var _has_country := false
+var _water_lows := {}      # the height water stands at in the pixels asked about so far, by pixel (_water_low)
 var _country: FloraMap
 
 
@@ -184,6 +188,89 @@ func height_at(lon: float, lat: float) -> float:
 func surface_at(lon: float, lat: float) -> int:
 	var i := clampi(floori((lon - west) / (east - west) * width), 0, width - 1)
 	var j := clampi(floori((north - lat) / (north - south) * height), 0, height - 1)
+	var sheet := _surfaces.sheet
+	var index := j / sheet * _surfaces.columns + i / sheet
+	return _surfaces.pixels(index)[j % sheet * _surfaces.widths[index] + i % sheet]
+
+
+## How much of the ground about a place is water (sea, lake or river), 0 to 1, run smoothly between the
+## surface map's pixels. Where it passes a half is the water's edge: a rounded line, not the pixels' squares.
+func wet_at(lon: float, lat: float) -> float:
+	var px := (lon - west) / (east - west) * width - 0.5
+	var py := (north - lat) / (north - south) * height - 0.5
+	var i := floori(px)
+	var j := floori(py)
+	var tx := px - i
+	var ty := py - j
+	var wet := 0.0
+	if _surface_pixel(i, j) <= 1:
+		wet += (1.0 - tx) * (1.0 - ty)
+	if _surface_pixel(i + 1, j) <= 1:
+		wet += tx * (1.0 - ty)
+	if _surface_pixel(i, j + 1) <= 1:
+		wet += (1.0 - tx) * ty
+	if _surface_pixel(i + 1, j + 1) <= 1:
+		wet += tx * ty
+	return wet
+
+
+## The colour of dry land at a place by the water's edge. The land map's pixels are coarse and run smoothly
+## into one another, so the colour of a bank has the water's blue in it: the colour is taken a little
+## way back from the water instead, where the land is all land.
+func bank_colour(lon: float, lat: float) -> Color:
+	var by_lon := (east - west) / width
+	var by_lat := (north - south) / height
+	var to_east := wet_at(lon + by_lon, lat) - wet_at(lon - by_lon, lat)
+	var to_north := wet_at(lon, lat + by_lat) - wet_at(lon, lat - by_lat)
+	var steep := sqrt(to_east * to_east + to_north * to_north)
+	if steep < 1e-6:
+		return land_colour(lon, lat)
+	return land_colour(lon - to_east / steep * BANK_BACK * by_lon, lat - to_north / steep * BANK_BACK * by_lat)
+
+
+## The real height at which water about a place stands, in metres above the sea, run smoothly between the
+## water's own pixels round it, so a lake is level and a river falls as its bed does. NAN where none of the
+## pixels about the place is water.
+func water_level_at(lon: float, lat: float) -> float:
+	var px := (lon - west) / (east - west) * width - 0.5
+	var py := (north - lat) / (north - south) * height - 0.5
+	var i := floori(px)
+	var j := floori(py)
+	var tx := px - i
+	var ty := py - j
+	var weight := 0.0
+	var level := 0.0
+	for n in 4:
+		var at_i := i + n % 2
+		var at_j := j + n / 2
+		if _surface_pixel(at_i, at_j) <= 1:
+			var share := (tx if n % 2 == 1 else 1.0 - tx) * (ty if n / 2 == 1 else 1.0 - ty) + 1e-4
+			weight += share
+			level += share * _water_low(at_i, at_j)
+	return level / weight if weight > 0.0 else NAN
+
+
+# The height water stands at in a pixel that is water: the lowest of the water pixels about it. The height
+# map's pixel takes in some of the bank where a river runs between hills, and water does not climb its banks.
+func _water_low(i: int, j: int) -> float:
+	var key := j * width + i
+	if _water_lows.has(key):
+		return _water_lows[key]
+	var low := INF
+	for dj in range(-1, 2):
+		for di in range(-1, 2):
+			if _surface_pixel(i + di, j + dj) <= 1:
+				low = minf(low, _metres_at(i + di, j + dj))
+	if _water_lows.size() >= WATER_LOWS_KEPT:
+		_water_lows.clear()
+	_water_lows[key] = low
+	return low
+
+
+# The surface map's value at a pixel, wherever it is (pixels off the map take the edge's).
+func _surface_pixel(i: int, j: int) -> int:
+	i = clampi(i, 0, width - 1)
+	j = clampi(j, 0, height - 1)
 	var sheet := _surfaces.sheet
 	var index := j / sheet * _surfaces.columns + i / sheet
 	return _surfaces.pixels(index)[j % sheet * _surfaces.widths[index] + i % sheet]

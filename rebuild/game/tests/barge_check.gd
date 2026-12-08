@@ -163,6 +163,16 @@ func _the_river_is_shaped(driving: Driving) -> void:
 			"a rig is never set down in the water")
 	var land := ground.beside()
 	_check(absf(ground.height(mid) - ground.height(mid)) < 1e-9 and land.shape(mid) + 0.0 >= -RouteRules.RIVER_ROOM - 1e-6 and land.shape(mid) <= RouteRules.RIVER_ROOM + 1e-6, "the land beside is shown the river's water, as near as its shapes have room for")
+	# out on the river the land behind is water: inside the map's rounded edge, standing level, with nothing growing in it
+	var by := land.place(mid, 10.0)
+	var beyond := land.place(mid, 60.0)
+	var grows := PackedFloat32Array()
+	grows.resize(Flora.LOOK_ROOM)
+	var flora := Flora.shared(land.map())
+	_check(land.wet(by[0], by[1]) >= MapData.SHORE and land.wet(beyond[0], beyond[1]) >= MapData.SHORE, "beside the barge the map has water (%.2f and %.2f of the ground)" % [land.wet(by[0], by[1]), land.wet(beyond[0], beyond[1])])
+	_check(absf(land.water_level(by[0], by[1]) - land.water_level(beyond[0], beyond[1])) < 0.3 and absf(land.water_level(by[0], by[1]) - _river.level) < 1.5,
+			"it stands level there, about where the river is crossed (%.2f m and %.2f m, the crossing %.2f m)" % [land.water_level(by[0], by[1]), land.water_level(beyond[0], beyond[1]), _river.level])
+	_check(flora == null or flora.look(by[0], by[1], grows) < 0, "and nothing grows in it")
 
 
 func _wheels(bodies: PackedFloat64Array) -> Vector2:

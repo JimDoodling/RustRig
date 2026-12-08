@@ -67,9 +67,24 @@ func height(lon: float, lat: float) -> float:
 	return _map.height_at(lon, lat) * _height_scale
 
 
+## How much of the ground about a place is water, 0 to 1: a half is the water's edge (MapData.wet_at).
+func wet(lon: float, lat: float) -> float:
+	return _map.wet_at(lon, lat)
+
+
+## The height water about a place stands at, as the driven ground has heights. NAN where there is none.
+func water_level(lon: float, lat: float) -> float:
+	return _map.water_level_at(lon, lat) * _height_scale
+
+
 ## Colour of the land at a place with no light on it.
 func colour(lon: float, lat: float) -> Color:
 	return _map.land_colour(lon, lat)
+
+
+## Colour of dry land by the water's edge: see MapData.bank_colour.
+func bank_colour(lon: float, lat: float) -> Color:
+	return _map.bank_colour(lon, lat)
 
 
 ## The driven ground's humps, ledges and dips at x: how far they put it above or below the map's smooth
