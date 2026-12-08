@@ -34,9 +34,9 @@ SURFACE_TINT = {  # the surface the rig will meet shows through the cover: its c
 }
 
 CREDITS = [
-    "Heights: Terrain Tiles (Mapzen/Tilezen on AWS), from SRTM (NASA/USGS), Geoscience Australia and others.",
-    "Land cover: (c) ESA WorldCover project 2021, contains modified Copernicus Sentinel data, CC BY 4.0.",
-    "Sand: ASTER Geoscience Map of Australia, silica index, CSIRO and Geoscience Australia, CC BY.",
+    "Heights: Terrain Tiles (Mapzen/Tilezen on AWS). SRTM data courtesy of the U.S. Geological Survey. Australia terrain data (c) Commonwealth of Australia (Geoscience Australia) 2017, CC BY 4.0. Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration.",
+    "Land cover: (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0.",
+    "Sand: ASTER Geoscience Map of Australia, silica index, (c) CSIRO and Geoscience Australia, CC BY 4.0.",
     "Place names and rivers: Natural Earth, public domain.",
     "Ecoregions: Ecoregions 2017 (Dinerstein et al.), (c) Resolve, CC BY 4.0.",
 ]

@@ -78,8 +78,8 @@ SURFACE_TINT = {  # the surface the rig will meet shows through the cover: its c
 }
 
 CREDITS = [
-    "Heights: Terrain Tiles (Mapzen/Tilezen on AWS), from 3DEP, SRTM and GMTED (USGS/NASA), CDEM (Natural Resources Canada), INEGI, ArcticDEM and ETOPO1 (NOAA).",
-    "Land cover: (c) ESA WorldCover project 2021, contains modified Copernicus Sentinel data, CC BY 4.0.",
+    "Heights: Terrain Tiles (Mapzen/Tilezen on AWS). 3DEP, SRTM and GMTED2010 data courtesy of the U.S. Geological Survey. Canada terrain data contains information licensed under the Open Government Licence - Canada. Mexico terrain data source: INEGI, Continental relief, 2016. ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691, and 1542736. Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration.",
+    "Land cover: (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0.",
     "Sand: not measured. A guess from land cover, slope and ecoregion, with the known dune fields put in by hand.",
     "Place names and rivers: Natural Earth, public domain.",
     "Ecoregions: Ecoregions 2017 (Dinerstein et al.), (c) Resolve, CC BY 4.0.",

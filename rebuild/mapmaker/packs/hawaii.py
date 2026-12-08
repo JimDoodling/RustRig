@@ -47,9 +47,9 @@ COAST_KM = 2.0  # the coast value falls to 0 this far inland: on islands 20 to 1
 SAND_TINT = ((226, 208, 170), 0.55)  # sand shows in the picture in this colour, this strongly where the ground is pale
 
 CREDITS = [
-    "Heights: Terrain Tiles (Mapzen/Tilezen on AWS), from 3DEP and SRTM (USGS/NASA) and ETOPO1 (NOAA).",
-    "Map colour: ESA WorldCover 2021 Sentinel-2 annual composite, (c) ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021), CC BY 4.0.",
-    "Land cover: (c) ESA WorldCover project 2021, contains modified Copernicus Sentinel data, CC BY 4.0.",
+    "Heights: Terrain Tiles (Mapzen/Tilezen on AWS). 3DEP and SRTM data courtesy of the U.S. Geological Survey. Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration.",
+    "Map colour: ESA WorldCover 2021 Sentinel-2 annual composite, (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0.",
+    "Land cover: (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0.",
     "Sand: beaches found from the colour of the same Sentinel-2 composite at the water's edge; black and green sand beaches listed by hand from general knowledge.",
     "Place names: Natural Earth, public domain.",
     "Ecoregions: Ecoregions 2017 (Dinerstein et al.), (c) Resolve, CC BY 4.0.",
