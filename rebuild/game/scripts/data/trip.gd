@@ -25,6 +25,7 @@ static func load_saved(path: String) -> Trip:
 	trip.at_km = clampf(data["at_km"], 0.0, trip.route.length_km())
 	trip.clock.hour = fposmod(data.get("hour", DayClock.START_HOUR), 24.0)
 	trip.clock.day_minutes = maxf(data.get("day_minutes", DayClock.DAY_MINUTES), 0.0)
+	trip.clock.elapsed = maxf(data.get("elapsed", 0.0), 0.0)
 	trip.lamps_on = data.get("lamps_on", false)
 	return trip
 
@@ -34,7 +35,7 @@ func save(path: String) -> bool:
 	if file == null:
 		push_error("Could not write %s" % path)
 		return false
-	file.store_string(JSON.stringify({ "format": FORMAT, "route": route.to_rows(), "at_km": at_km, "hour": clock.hour, "day_minutes": clock.day_minutes, "lamps_on": lamps_on }, "\t", false, true))
+	file.store_string(JSON.stringify({ "format": FORMAT, "route": route.to_rows(), "at_km": at_km, "hour": clock.hour, "day_minutes": clock.day_minutes, "elapsed": clock.elapsed, "lamps_on": lamps_on }, "\t", false, true))
 	return true
 
 

@@ -17,6 +17,7 @@ extends SceneTree
 ##   [--nopanel]              with --obstacle: the panel put away again
 ##   [--draws]                with --obstacle: the mouse draws a zigzag across the panel's drawing, as a player's hand would
 ##   [--obstacles=60]         every shipped obstacle in use, one to about every so many metres
+##   [--job=1] [--take] [--known=8] [--money=500]    with --route=lon,lat of a town: that job on its board is picked (counted from 0), and taken; the standing every town holds the driver in
 ##   [--knobs=1,-2,1,2,-1]    with --route: that waypoint (counted from 0) has knobs, km east and north for the leg coming in, then for the leg going out
 ##   [--bend=3,2]             on a drive: the route ahead is changed as the mouse would on the mini map, a waypoint made halfway on and moved so many km east and north
 ##   [--minimap=30,700]       the mini map shows so many km across, in a panel so many pixels square
@@ -56,6 +57,10 @@ func _process(_delta: float) -> bool:
 				kind["every_m"] = float(_args["obstacles"])
 			Obstacles.shared().touch()
 		_main.change_pack(_args.get("pack", _main.packs[0]))
+		_main.book.job = {}   # a probe starts with an empty haulage book, and keeps its own
+		_main.book.last = PackedStringArray()
+		_main.book.money = int(_args.get("money", "0"))
+		_main.book._points = {}
 		if _args.has("water"):   # how wet the times are, drought (-1) to flood (1), for this picture only
 			_main.rules.water = float(_args["water"])
 			_main.planner._water.set_value_no_signal(_main.rules.water)
@@ -78,6 +83,14 @@ func _process(_delta: float) -> bool:
 				_main.planner._view.look_at_place(float(look[0]), float(look[1]), float(look[2]))
 			if _args.has("grid"):   # the lines of latitude and longitude, for this picture only
 				MapLayers.shared().grid = true
+			if _args.has("known"):   # --known=8: every settlement holds the driver in the standing that many points give
+				for town in _main.planner._towns.names:
+					_main.book._points["%s|%s" % [_main.map.pack, town]] = float(_args["known"])
+				_main.planner.show_trip()
+			if _args.has("job"):   # --job=1: that job on the board where the rig is is picked (counted from 0); --take: and taken
+				_main.planner._pick(int(_args["job"]))
+				if _args.has("take"):
+					_main.planner._take_job()
 			if _args.has("drive"):
 				_main.drive_route()
 		elif _args.has("map"):

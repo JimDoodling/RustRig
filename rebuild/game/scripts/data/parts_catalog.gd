@@ -108,6 +108,11 @@ func placeable() -> PackedStringArray:
 	return out
 
 
+## Put a part on the shelf that is another part with its own lines laid over it, as "like" does in the file.
+func add_like(id: String, like: String, over: Dictionary) -> void:
+	_data["parts"][id] = _laid_over(part(like), over)
+
+
 ## What is written for `id` on a shelf.
 func entry(shelf: String, id: String) -> Dictionary:
 	return _find(shelf, id)

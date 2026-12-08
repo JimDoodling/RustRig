@@ -51,9 +51,10 @@ func set_winch(line: String) -> void:
 		queue_redraw()
 
 
-func flash(text: String) -> void:
+## Show a line to the driver for a little while (longer for one there is more to read in).
+func flash(text: String, seconds: float = 2.0) -> void:
 	_notice = text
-	_notice_left = 2.0
+	_notice_left = seconds
 	queue_redraw()
 
 

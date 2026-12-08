@@ -12,9 +12,11 @@ var frame_mass := 0.0              # kg on the springs: tubes and lumps
 var mass := 0.0                    # kg, everything
 var centre := Vector2.ZERO         # centre of mass of everything, standing as drawn
 var loads := PackedFloat64Array()  # N the ground carries under each station
+var freight := 0.0                 # kg of what is weighed that is a load taken on (Loading), not the rig's own
 
 
-func _init(model: RigModel, driveline: RigDriveline) -> void:
+## with_freight false: the rig as it left the garage, without the load it has been given to carry.
+func _init(model: RigModel, driveline: RigDriveline, with_freight := true) -> void:
 	var moment := Vector2.ZERO
 	var kg_per_m := model.tube_kg_per_m()
 	for i in model.tubes.size():
@@ -26,6 +28,10 @@ func _init(model: RigModel, driveline: RigDriveline) -> void:
 		lumps.append({ "at": model.nodes[key], "mass": model.width * kg_per_m, "inertia": 0.0 })
 	for piece in model.fitted():
 		var part_mass: float = piece["def"]["mass"]
+		if piece["def"].get("freight", false):
+			if not with_freight:
+				continue
+			freight += part_mass
 		lumps.append({ "at": piece["at"], "mass": part_mass, "inertia": part_mass * JsonFile.vec(piece["def"]["size"]).length_squared() / 12.0 })
 	for i in model.panels.size():
 		var outline: PackedVector2Array = model.panels[i]["points"]

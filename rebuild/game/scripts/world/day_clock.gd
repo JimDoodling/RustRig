@@ -24,17 +24,21 @@ const LOOKS := [
 
 var hour := START_HOUR          # 0 to 24
 var day_minutes := DAY_MINUTES  # 0: time stands still
+var elapsed := 0.0              # hours that have gone by, however the hands have been set: deadlines are kept by this
 
 
 ## Let `seconds` of real time go by.
 func pass_time(seconds: float) -> void:
 	if day_minutes > 0.0:
-		hour = fposmod(hour + seconds / (day_minutes * 60.0) * 24.0, 24.0)
+		var hours := seconds / (day_minutes * 60.0) * 24.0
+		hour = fposmod(hour + hours, 24.0)
+		elapsed += hours
 
 
 ## Work that takes `minutes` of the day is done: the clock goes on by that much, whatever a day lasts.
 func spend(minutes: float) -> void:
 	hour = fposmod(hour + minutes / 60.0, 24.0)
+	elapsed += minutes / 60.0
 
 
 ## Where the sun shows on the screen at an hour of the day: x in screen widths right of the middle, y in

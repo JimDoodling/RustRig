@@ -22,6 +22,7 @@ const CHANGE_LEAD_M := 300.0      # the route can be changed from this far ahead
 const CHANGE_LEAD_S := 12.0       # and as much further as it goes in this many seconds: the time a change takes to draw
 const CHANGE_KEPT_M := 40.0       # a change is not taken once the rig is this near where it leaves the route as it was; and whatever it has altered, the ground is never laid again nearer the rig than this
 const CHANGE_CLEAR_M := 400.0     # nor with diggings from this far before there on: they would be left on ground that has gone
+const LOAD_TOLD_EVERY := 0.03     # the driver is told of the load each time it is this much less whole
 
 var sim := RigSim.new()
 var soils: SoilTable
@@ -59,6 +60,9 @@ var winching := Winching.new()  # the rig's winch: its rope, and the hand that c
 var barges := BargeRide.new()   # the barges that carry the rig over the drive's rivers
 var barge_view := BargeView.new()
 var _swamped := 0.0             # seconds the rig has been wholly under a river
+var load_care: LoadCare         # how the load on the rig fares; null with none on
+var load_line := Callable()     # gives the line about the load for the top of the screen ("" for none)
+var _load_told_at := 1.0        # how whole the load was when the driver was last told of it
 
 @onready var sky: ColorRect = $Sky/Fill
 @onready var backdrop: Backdrop = $Land/Backdrop
@@ -85,13 +89,20 @@ var _swamped := 0.0             # seconds the rig has been wholly under a river
 
 ## Start driving the rig as built on `on` (a track or a route) from x. Whatever on the rig is not held on
 ## stays behind. Call once, after the scene is in the tree.
-func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: float, built: RigModel, panels: PanelPlaces, dug: DigSites, day: DayClock = null) -> void:
+## freight: a load to put on the rig for this drive: { pieces (the parts: Haulage.pieces), takes_g, loss,
+## spill (LoadCare's numbers for it), condition (how whole it is so far) }.
+func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: float, built: RigModel, panels: PanelPlaces, dug: DigSites, day: DayClock = null, freight := {}) -> void:
 	if day != null:
 		clock = day
 	$World.add_child(_day_tint)
 	soils = soil_table
 	ground = on
 	rig = RigCheck.new(built).held_copy()
+	if not freight.is_empty():
+		Loading.put_on(rig, freight["pieces"])
+		load_care = LoadCare.new()
+		load_care.setup(Loading.carried(rig)["at"], freight["takes_g"], freight["loss"], freight["spill"], freight["condition"])
+		_load_told_at = load_care.condition
 	_spec = RigPhysics.spec(rig)
 	_station_names = rig.station_names()
 	var driveline := RigDriveline.new(rig)
@@ -265,6 +276,23 @@ func change_route(change: Dictionary) -> bool:
 	return true
 
 
+## The load is handed over: it comes off the rig, which stands where it is, the lighter for it.
+func unload() -> void:
+	load_care = null
+	if Loading.take_off(rig):
+		_spec_stale = true
+		_redraw_in = REDRAW_AFTER
+		place_rig_at(position_x())
+
+
+## Say a line to whoever is there to read it, for `seconds` if they are at the dash.
+func tell(line: String, seconds: float = 2.0) -> void:
+	if on_foot.out:
+		_say(line)
+	else:
+		dash.flash(line, seconds)
+
+
 # How far along the ground the rig is, or the person on foot if they have walked on ahead of it.
 func _furthest_on() -> float:
 	return maxf(position_x(), _focus().x)
@@ -403,9 +431,14 @@ func _physics_process(delta: float) -> void:
 		driver.drive(sim, sim.rig_readings()["speed"], delta)
 	blows.hold()   # what a bent frame has broken stays broken
 	Prof.mark("physics: driver and winch")
+	if carried and load_care != null:
+		load_care.forget()
 	if not carried:
 		sim.step(delta)
 		_haul_out_if_swamped(delta)
+		if load_care != null and load_care.feel(sim.rig_bodies(), delta) and load_care.condition <= _load_told_at - LOAD_TOLD_EVERY:
+			_load_told_at = load_care.condition
+			_tell("The load took that hard: %d%% whole" % roundi(load_care.condition * 100.0))
 	Prof.mark("physics: rig and soil")
 	var marked := blows.take()
 	if Input.is_action_just_pressed("go"):
@@ -520,6 +553,9 @@ func _process(delta: float) -> void:
 	if _progress_in <= 0.0:
 		_progress_in = PROGRESS_EVERY
 		progress.text = "%s    %s" % [ground.progress(bodies[0]), clock.words()]
+		var about_load: String = load_line.call() if load_line.is_valid() else ""
+		if about_load != "":
+			progress.text += "    " + about_load
 	Prof.mark("dash, maps, sound and words")
 	if not _arrived and bodies[0] >= ground.end_x:
 		_arrived = true
@@ -646,6 +682,10 @@ func report_lines() -> PackedStringArray:
 				station["load"], station["slip_speed"], ", under water" if station["submerged"] > 0.0 else ""])
 	for fault in RigHarm.words(rig):
 		lines.append("  Broken: %s" % fault)
+	if load_care != null:
+		var load := Loading.carried(rig)
+		lines.append("Load: %.0f kg riding at %.2f, %.2f on the rig    %d%% whole    feels %.1f g now, %.1f g at the worst    %s" % [load["kg"], load["at"].x, load["at"].y,
+				roundi(load_care.condition * 100.0), load_care.felt, load_care.worst, load_line.call() if load_line.is_valid() else ""])
 	var up := PackedStringArray()
 	for panel: Array in [[tuning, "tuning"], [telemetry, "numbers"], [help, "keys"], [mini_map_panel, "mini map"], [top_map_panel, "top map"], [obstacle_box, "obstacles"]]:
 		if panel[0].visible:
@@ -687,6 +727,8 @@ func place_rig_at(x: float) -> void:
 		_spec_stale = false
 		_spec = RigPhysics.spec(rig)
 	sim.place_rig(_spec, x)
+	if load_care != null:
+		load_care.forget()   # being stood somewhere is no knock to the load
 	barges.wait_by(x)   # each river's barge is on the rig's side of it
 	sim.take_hits()
 	driver.reversing = false

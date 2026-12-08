@@ -8,6 +8,7 @@ signal drive_requested
 signal proving_ground_requested
 signal garage_requested
 signal pack_requested(pack: String)   # another continent was chosen
+signal book_changed                   # a job was taken or given up: the haulage book wants saving
 
 const INK := PanelKit.INK
 const DIM := PanelKit.DIM
@@ -43,11 +44,24 @@ var _find_rig: Button
 var _packs := PackedStringArray()
 var _continent := OptionButton.new()
 var _credits := Label.new()
+var _haulage: Haulage          # null: this map screen has no work to offer
+var _book: HaulageBook
+var _rig_kg := Callable()      # what the rig weighs as it would leave the garage
+var _towns: Settlements
+var _board := JobBoard.new()
+var _offers: Array[Dictionary] = []   # the jobs on the board being read
+var _picked := -1                     # which of them is picked
+var _preview: Route                   # the straight road to where the picked job is bound
 
 
 ## scale_path: where the two scale sliders are kept between runs.
 ## packs: the continents there are to choose from (their folder names), if more than the one.
-func setup(map: MapData, rules: RouteRules, soils: SoilTable, trip: Trip, scale_path: String, packs: PackedStringArray = PackedStringArray()) -> void:
+## haulage, book, rig_kg: the rules of the work the settlements offer, the driver's book, and what the rig weighs.
+func setup(map: MapData, rules: RouteRules, soils: SoilTable, trip: Trip, scale_path: String, packs: PackedStringArray = PackedStringArray(),
+		haulage: Haulage = null, book: HaulageBook = null, rig_kg := Callable()) -> void:
+	_haulage = haulage
+	_book = book
+	_rig_kg = rig_kg
 	_soils = soils
 	_scale_path = scale_path
 	_packs = packs
@@ -71,6 +85,7 @@ func change_map(map: MapData, rules: RouteRules, trip: Trip, scale_path: String)
 	for rule in _by_value:
 		_colours.append(WATER if rule["ford"] else Color(String(_soils.looks[rule["top_soil"]]["light"])))
 	survey = RouteSurvey.new(trip.route, map, rules)
+	_towns = Settlements.new(map, _by_value) if _haulage != null else null
 	_view.setup(map)
 	_credits.text = "Map data: " + "  ".join(map.credits) + "  " + map.names().credit
 	_distance.set_value_no_signal(rules.game_m_per_real_km)
@@ -88,6 +103,8 @@ func change_map(map: MapData, rules: RouteRules, trip: Trip, scale_path: String)
 func show_trip() -> void:
 	var route := _trip.route
 	survey.refresh()
+	_picked = -1
+	_show_work()
 	var no_go: Array[bool] = []
 	for rule in _by_value:
 		no_go.append(not rule["drivable"] and not rule["ford"])   # water that cannot be driven is crossed by barge
@@ -136,6 +153,11 @@ func show_trip() -> void:
 
 
 func _add(lon: float, lat: float) -> void:
+	if _carrying():   # a click by where the load is bound ends the route there
+		var to: Dictionary = _book.job["to"]
+		if MapData.distance_km(lon, lat, to["lon"], to["lat"]) <= _haulage.town_km(_rules.game_m_per_real_km):
+			lon = to["lon"]
+			lat = to["lat"]
 	if not _by_value[_map.surface_at(lon, lat)]["drivable"]:
 		_notice.text = "That is the sea."
 		return
@@ -144,14 +166,143 @@ func _add(lon: float, lat: float) -> void:
 
 
 func _take_back() -> void:
+	if _carrying() and _trip.route.waypoints() <= 1:
+		_notice.text = "The load is on the rig here."
+		return
 	_trip.route.remove_last()
 	_trip.keep_on_route()
 	show_trip()
 
 
 func _clear() -> void:
+	var rig := _rig_place()
 	_trip.route.clear()
 	_trip.at_km = 0.0
+	if _carrying() and not rig.is_empty():   # a rig with a load on stays where it stands
+		_trip.route.add(rig[0], rig[1])
+	show_trip()
+
+
+# Where the rig is on the map: [lon, lat], or empty before a trip has been begun anywhere.
+func _rig_place() -> PackedFloat64Array:
+	return _trip.route.place_at(_trip.at_km) if _trip.route.waypoints() > 0 else PackedFloat64Array()
+
+
+# True while the rig has a load on that is bound for a place on this map.
+func _carrying() -> bool:
+	return _haulage != null and _book.has_job() and _book.job["pack"] == _map.pack
+
+
+# Bring the work panel up to date: the job in hand, or the board of the settlement the rig is at.
+func _show_work() -> void:
+	if _haulage == null:
+		return
+	_view.show_instead(null)
+	_view.flag(0.0, 0.0, "")
+	_offers.clear()
+	_preview = null
+	var money := "In the book: $%s" % _whole(_book.money)
+	var rig := _rig_place()
+	if _book.has_job():
+		var job := _book.job
+		if job["pack"] != _map.pack:
+			_board.show_words("Work", "%s is on the rig on another continent, bound for %s.\n%s" % [_haulage.words(job), job["to"]["name"], money], _book.last)
+			return
+		var left := _book.hours_left(_trip.clock.elapsed)
+		var kind := _haulage.cargo_of(job["cargo"])
+		var lines := PackedStringArray()
+		lines.append("%s (%s kg) from %s, for %s." % [_haulage.words(job), _whole(job["kg"]), job["from"]["name"], job["to"]["whom"]])
+		lines.append("Pays $%s.  %s." % [_whole(job["pay"]), "Due in %s" % Haulage.hours_words(left) if left >= 0.0 else "%s late" % Haulage.hours_words(left)])
+		lines.append("The load is %d%% whole; %d%% is asked." % [roundi(float(job["condition"]) * 100.0), roundi(float(job["standard"]) * 100.0)])
+		if not rig.is_empty():
+			var away := MapData.distance_km(rig[0], rig[1], job["to"]["lon"], job["to"]["lat"])
+			lines.append("It is bound %s km %s of the rig: the green ring. Click by the ring to end your route there. The load is handed over when you pull up." % [
+					"%.1f" % away if away < 9.95 else _whole(away), MapData.compass(rig[0], rig[1], job["to"]["lon"], job["to"]["lat"])])
+		_view.flag(job["to"]["lon"], job["to"]["lat"], "%s here" % _haulage.words(job))
+		_board.show_job("On the rig", money, "\n".join(lines), _book.last)
+		return
+	if rig.is_empty():
+		_board.show_words("Work", "Every town has loads waiting. Click the map at a town to start there, and its board comes up.\n%s" % money, _book.last)
+		return
+	var here := _towns.nearest(rig[0], rig[1])
+	if here.is_empty() or here["km"] > _haulage.town_km(_rules.game_m_per_real_km):
+		var where := "" if here.is_empty() else "The nearest board is at %s, %s km %s of the rig." % [here["name"], "%.1f" % here["km"] if here["km"] < 9.95 else _whole(here["km"]),
+				MapData.compass(rig[0], rig[1], here["lon"], here["lat"])]
+		_board.show_words("Work", "No board out here. %s\n%s" % [where, money], _book.last)
+		return
+	var with_points := _book.points_at(_map.pack, here["name"])
+	var rank: Dictionary = _haulage.standings[_haulage.standing(with_points)]
+	var others := _towns.near(here["lon"], here["lat"], int(rank["reach"]), here["name"], float(_haulage.near["towns_from"]) * _haulage.town_km(_rules.game_m_per_real_km))
+	_offers = _haulage.board(here, others, with_points, _book.turn + floori(_trip.clock.elapsed / 24.0), _map.pack, _book.heard, _rules.game_m_per_real_km, _trip.clock.day_minutes,
+			func(lon: float, lat: float) -> bool: return _map.contains(lon, lat) and _by_value[_map.surface_at(lon, lat)]["drivable"])
+	var rows := PackedStringArray()
+	for job in _offers:
+		rows.append("%s%s  to %s%s   $%s" % ["Asked for you:  " if job["asked_for"] else "", _haulage.words(job), job["to"]["name"], "" if job["local"] else ", %s km" % _whole(job["km"]), _whole(job["pay"])])
+	var under := "%s knows you as: %s.    %s" % [here["name"], rank["name"], money]
+	if _book.heard > 0:
+		under += "\nWord of a load given up has got here: a job fewer on the board until you deliver one well."
+	var card := "Pick a job to see the road it asks for." if not _offers.is_empty() else "Nothing on the board today."
+	if _picked >= 0 and _picked < _offers.size():
+		card = _card(_offers[_picked], rig)
+	_board.show_offers("Work at %s" % here["name"], under, rows, _picked, card, _book.last)
+
+
+# The card of a job on the board: its five facts, with the straight road to it drawn on the map and its
+# heights and ground on the strip below.
+func _card(job: Dictionary, rig: PackedFloat64Array) -> String:
+	var kind := _haulage.cargo_of(job["cargo"])
+	_preview = Route.new()
+	_preview.add(rig[0], rig[1])
+	_preview.add(job["to"]["lon"], job["to"]["lat"])
+	var road := RouteSurvey.new(_preview, _map, _rules)
+	_view.show_instead(_preview)
+	_view.flag(job["to"]["lon"], job["to"]["lat"], "To here")
+	_profile.show_survey(road, _rules, _colours, -1.0)
+	var summary := road.summary()
+	var lines := PackedStringArray()
+	lines.append("%s for %s." % [_haulage.words(job), job["to"]["whom"]])
+	var rig_kg: float = _rig_kg.call() if _rig_kg.is_valid() else 0.0
+	lines.append("%s kg%s." % [_whole(job["kg"]), "" if rig_kg <= 0.0 else ", on a rig of %s kg" % _whole(rig_kg)])
+	var shares := PackedStringArray()
+	for value in _by_value.size():
+		var share: float = summary["km_by_surface"][value] / maxf(summary["length_km"], 0.001)
+		if share >= 0.05:
+			shares.append("%s %d%%" % [_by_value[value]["name"], roundi(share * 100.0)])
+	lines.append("Straight there: %s km to drive, climbing %s m. %s." % [_whole(summary["length_km"] * _rules.game_m_per_real_km / 1000.0), _whole(summary["climb_m"]), ", ".join(shares)])
+	lines.append("Pays $%s, and $%s more on time: due in %s." % [_whole(job["pay"]), _whole(float(job["pay"]) * float(_haulage.pay["on_time"])), Haulage.hours_words(job["hours"])])
+	if kind.get("fragile", false):
+		lines.append("Fragile: knocks over %s g harm it. $%s more if it arrives %d%% whole, less if it does not." % [str(kind["takes_g"]), _whole(float(job["pay"]) * float(kind["bonus"])),
+				roundi(float(job["standard"]) * 100.0)])
+	else:
+		lines.append("Must arrive %d%% whole: only hard knocks and a rig that goes over harm it." % roundi(float(job["standard"]) * 100.0))
+	lines.append("Taking it lays the straight road there. Change it as you like.")
+	return "\n".join(lines)
+
+
+func _pick(offer: int) -> void:
+	_picked = -1 if offer == _picked else offer
+	if _picked < 0:
+		show_trip()   # the strip goes back to the trip's own road
+	else:
+		_show_work()
+
+
+# The picked job goes into the book, and the trip is the road to where it is bound.
+func _take_job() -> void:
+	if _picked < 0 or _picked >= _offers.size() or _preview == null:
+		return
+	_book.take(_offers[_picked], _trip.clock.elapsed)
+	_trip.route.take(_preview)
+	_trip.at_km = 0.0
+	book_changed.emit()
+	show_trip()
+
+
+func _give_up_job() -> void:
+	if not _book.has_job():
+		return
+	_book.give_up(_haulage)
+	book_changed.emit()
 	show_trip()
 
 
@@ -247,6 +398,14 @@ func _build() -> void:
 		switches.add_child(_switch(MapNames.GROUPS[group], layers.groups[group], layers.show_group.bind(group)))
 	switches.add_child(_switch("Latitude and longitude", layers.grid, layers.show_grid))
 	column.add_child(PanelKit.text(_credits, "", 11, DIM))
+
+	if _haulage != null:
+		add_child(_board)
+		_board.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, int(EDGE))
+		_board.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		_board.picked.connect(_pick)
+		_board.take_requested.connect(_take_job)
+		_board.give_up_requested.connect(_give_up_job)
 
 	var strip := PanelContainer.new()
 	strip.add_theme_stylebox_override("panel", PANEL)

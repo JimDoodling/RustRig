@@ -1,0 +1,390 @@
+extends SceneTree
+## Test: haulage. The rules (a settlement's board, pay, what comes of a delivery), the driver's book, a load
+## put on the buggy and how it fares, and then the game itself: a job taken off the board at Alice Springs,
+## driven with, and handed over.
+## godot --headless --path rebuild/game -s tests/haul_check.gd      (exit code 0 = all passed)
+
+const SAVE := "user://haul_check_trip.json"
+const BOOK := "user://haul_check_trip_haulage.json"   # where the game keeps the book beside that trip
+const RIG_SAVE := "user://haul_check_rig.json"
+const PANELS := "user://haul_check_panels.json"
+const DUG := "user://haul_check_diggings.json"
+const LAYERS := "user://haul_check_map_layers.json"
+const OBSTACLES := "user://haul_check_obstacles.json"
+const TICK := 1.0 / 120.0
+const SCALE := 150.0   # game metres a real km is driven as, in the rules tried here
+
+var _failed := 0
+var _main: Node
+var _frames := 0
+var _rules: Haulage
+var _catalog: PartsCatalog
+var _job := {}
+var _empty_kg := 0.0
+var _handed_over_at := -1
+
+
+func _initialize() -> void:
+	_catalog = PartsCatalog.load_file("res://data/parts.json")
+	_rules = Haulage.load_file("res://data/haulage.json")
+	_rules.stock(_catalog)
+	_the_board()
+	_the_reckoning()
+	_the_book()
+	_a_load_on_the_buggy()
+	_how_a_load_fares()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(LAYERS))
+	MapLayers.save_path = LAYERS
+	_main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(_main)
+
+
+func _others() -> Array:
+	var others := []
+	for n in 40:
+		others.append({ "name": "Town %d" % n, "lon": 134.0 + 0.3 * n, "lat": -23.0, "km": 30.0 + 31.0 * n })
+	return others
+
+
+func _board_for(points: float, turn: int, fewer: int = 0) -> Array[Dictionary]:
+	var here := { "name": "Alice Springs", "lon": 133.88, "lat": -23.7 }
+	return _rules.board(here, _others().slice(0, int(_rules.standings[_rules.standing(points)]["reach"])), points, turn, "australia", fewer, SCALE, 40.0,
+			func(_lon: float, lat: float) -> bool: return lat > -23.7)   # the land is to the north; south is sea
+
+
+func _the_board() -> void:
+	print("A settlement's board")
+	var first := _board_for(0.0, 0)
+	_check(first.size() == 3, "a driver nobody knows is offered three jobs (%d)" % first.size())
+	var all_local := true
+	var all_north := true
+	var plain := true
+	for job in first:
+		all_local = all_local and job["local"] and job["to"]["town"] == "Alice Springs"
+		all_north = all_north and job["to"]["lat"] > -23.7
+		var game_km: float = job["km"] * SCALE / 1000.0
+		all_local = all_local and game_km >= 2.0 - 1e-6 and game_km <= 6.0 + 1e-6
+		plain = plain and int(_rules.cargo_of(job["cargo"])["from"]) == 0
+	_check(all_local, "all of them local: two to six km of driving out of town")
+	_check(all_north, "and none of them out to sea")
+	_check(plain, "with the cargoes anyone is trusted with")
+	_check(JSON.stringify(first) == JSON.stringify(_board_for(0.0, 0)), "the same board is offered while nothing changes")
+	_check(JSON.stringify(first) != JSON.stringify(_board_for(0.0, 1)), "and another one after a job is done")
+	_check(_board_for(0.0, 0, 1).size() == 2, "word of a load given up takes a job off the board")
+	_check(_rules.standing(-2.0) == 0 and _rules.standing(1.9) == 0 and _rules.standing(2.0) == 1 and _rules.standing(6.0) == 2 and _rules.standing(40.0) == 3,
+			"two good deliveries make a driver known, six trusted, twelve the one they call")
+	var known := _board_for(2.0, 0)
+	var to_towns := 0
+	for job in known:
+		to_towns += int(not job["local"])
+	_check(known.size() == 4 and to_towns == 2, "a known driver is offered four jobs, two of them to other towns (%d, %d)" % [known.size(), to_towns])
+	var asked := 0
+	var furthest := 0.0
+	var trusted := _board_for(6.0, 3)
+	for job in trusted:
+		asked += int(job["asked_for"])
+		furthest = maxf(furthest, job["km"])
+	_check(trusted.size() == 5 and asked == 1 and trusted[4]["asked_for"], "a trusted one five, the last kept for them and not on the board")
+	var kind := _rules.cargo_of(trusted[4]["cargo"])
+	_check(trusted[4]["pay"] > _rules.base_pay(kind, trusted[4]["count"], trusted[4]["km"]), "which pays more than the same load off the board")
+	_check(furthest > known.map(func(job: Dictionary) -> float: return job["km"]).max(), "and their loads go further afield (%d km)" % roundi(furthest))
+	var diesel := _rules.cargo_of("diesel")
+	_check(_rules.base_pay(diesel, 2, 100.0) > _rules.base_pay(diesel, 2, 50.0) and _rules.base_pay(diesel, 4, 100.0) > _rules.base_pay(diesel, 2, 100.0),
+			"further pays more, and so does heavier ($%d, $%d, $%d)" % [_rules.base_pay(diesel, 2, 50.0), _rules.base_pay(diesel, 2, 100.0), _rules.base_pay(diesel, 4, 100.0)])
+	_check(_rules.base_pay(_rules.cargo_of("clinic"), 2, 100.0) > _rules.base_pay(_rules.cargo_of("mail"), 2, 100.0), "and fragile freight more than plain for less weight")
+	_check(_rules.hours_allowed(40.0, SCALE, 40.0) > 2.0 * _rules.hours_allowed(20.0, SCALE, 40.0) * 0.8 and absf(_rules.hours_allowed(20.0, SCALE, 40.0) - 7.8) < 0.01,
+			"the time given is the drive at an easy pace (%.1f h for 3 km of driving)" % _rules.hours_allowed(20.0, SCALE, 40.0))
+	var clinic := _rules.cargo_of("clinic")
+	_check(absf(_rules.standard_for(clinic, 20.0, SCALE) - 0.882) < 0.001 and _rules.standard_for(clinic, 2000.0, SCALE) == 0.5 and _rules.standard_for(diesel, 2000.0, SCALE) == 0.5,
+			"a long road asks a little less of a fragile load, never less than half")
+
+
+func _a_job(cargo: String, count: int) -> Dictionary:
+	var kind := _rules.cargo_of(cargo)
+	return { "cargo": cargo, "count": count, "kg": float(kind["piece"]["mass"]) * count, "km": 60.0, "pay": 400, "asked_for": false, "local": false, "pack": "australia",
+			"hours": 10.0, "standard": float(kind["standard"]), "from": { "name": "Alice Springs", "lon": 133.88, "lat": -23.7 },
+			"to": { "name": "Hermannsburg", "lon": 132.78, "lat": -23.94, "town": "Hermannsburg", "whom": "the clinic at Hermannsburg" } }
+
+
+func _the_reckoning() -> void:
+	print("What a delivery comes to")
+	var job := _a_job("clinic", 2)
+	var good := _rules.settle(job, 0.95, 8.0)
+	_check(good["pay"] == 400 + 100 + 40 and good["on_time"] and good["to_standard"] and good["points"] == 1.0, "whole and on time: the carriage, the bonus for it and the bonus for time ($%d)" % good["pay"])
+	var late := _rules.settle(job, 0.95, 14.0)
+	_check(late["pay"] == 400 + 100 - 48 and not late["on_time"] and late["points"] < 0.0, "four hours late: no time bonus, 3%% an hour off, and the town thinks the less of it ($%d)" % late["pay"])
+	var knocked := _rules.settle(job, 0.45, 8.0)
+	_check(knocked["pay"] == 200 + 40 and not knocked["to_standard"] and knocked["points"] < 0.0, "half as whole as asked: half the carriage ($%d)" % knocked["pay"])
+	var wrecked := _rules.settle(job, 0.0, 400.0)
+	_check(wrecked["pay"] == 100, "a wreck a fortnight late still pays a quarter: failing is not a wall ($%d)" % wrecked["pay"])
+	var plain := _rules.settle(_a_job("diesel", 2), 0.6, 8.0)
+	_check(plain["pay"] == 440 and plain["to_standard"], "plain freight a bit knocked about is still to standard ($%d)" % plain["pay"])
+	_check(Haulage.hours_words(0.5) == "30 minutes" and Haulage.hours_words(1.2) == "1 hour" and Haulage.hours_words(7.6) == "8 hours" and Haulage.hours_words(-50.0) == "2 days", "times are said plainly")
+	_check(_rules.words(_a_job("diesel", 1)) == "A drum of diesel" and _rules.words(_a_job("diesel", 3)) == "3 drums of diesel", "and so are loads")
+
+
+func _the_book() -> void:
+	print("The driver's book")
+	var book := HaulageBook.new()
+	book.take(_a_job("clinic", 2), 100.0)
+	_check(book.has_job() and book.hours_left(104.0) == 6.0 and book.hours_left(112.0) == -2.0, "a job taken is in hand, with its hours running")
+	book.job["condition"] = 0.97
+	var done := book.deliver(_rules, 105.0)
+	_check(not book.has_job() and book.money == 540 and book.delivered == 1 and book.turn == 1, "delivered, it is paid and the job is out of the book")
+	_check(book.points_at("australia", "Alice Springs") == 1.0 and book.points_at("australia", "Hermannsburg") == 1.0 and book.points_at("north_america", "Hermannsburg") == 0.0,
+			"both ends know the driver the better for it, on that continent")
+	_check(not done.has("standing") and book.last.size() >= 3 and book.last[0].contains("Hermannsburg"), "and the reckoning is kept to be read")
+	book.take(_a_job("mail", 1), 110.0)
+	book.job["condition"] = 1.0
+	done = book.deliver(_rules, 111.0)
+	_check(done.get("standing", "") == "Known" and done.get("town", "") == "Hermannsburg", "a second good delivery, and Hermannsburg knows the driver")
+	book.take(_a_job("mail", 1), 120.0)
+	book.give_up(_rules)
+	_check(not book.has_job() and book.money == 540 + 440 and book.heard == 1 and book.points_at("australia", "Hermannsburg") == 0.5 and book.turn == 3,
+			"a load given up pays nothing, costs standing at both ends and is talked of")
+	book.take(_a_job("mail", 1), 130.0)
+	book.job["condition"] = 0.2
+	book.deliver(_rules, 131.0)
+	_check(book.heard == 1, "a poor delivery does not end the talk")
+	book.take(_a_job("mail", 1), 140.0)
+	book.deliver(_rules, 141.0)
+	_check(book.heard == 0, "a good one does")
+	var local := _a_job("mail", 1)
+	local["to"]["town"] = "Alice Springs"
+	var before := book.points_at("australia", "Alice Springs")
+	book.take(local, 150.0)
+	book.deliver(_rules, 151.0)
+	_check(book.points_at("australia", "Alice Springs") == before + 1.0, "a local job counts once with its town")
+	book.take(_a_job("core", 3), 160.0)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(BOOK))
+	_check(book.save(BOOK), "the book is saved")
+	var again := HaulageBook.load_saved(BOOK)
+	_check(again.money == book.money and again.turn == book.turn and again.job["cargo"] == "core" and int(again.job["count"]) == 3 and again.hours_left(165.0) == 5.0
+			and again.points_at("australia", "Hermannsburg") == book.points_at("australia", "Hermannsburg") and again.last == book.last, "and read back as it was, job in hand and all")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(BOOK))
+
+
+func _a_load_on_the_buggy() -> void:
+	print("A load on the buggy")
+	var buggy := RigModel.load_file("res://data/rigs/long_travel_buggy.json", _catalog)
+	var empty := RigWeights.new(buggy, RigDriveline.new(buggy))
+	var loaded := buggy.copy()
+	var job := _a_job("diesel", 3)
+	Loading.put_on(loaded, _rules.pieces(job))
+	var weighed := RigWeights.new(loaded, RigDriveline.new(loaded))
+	_check(loaded.parts.size() == buggy.parts.size() + 3 and absf(weighed.mass - empty.mass - 555.0) < 0.01 and weighed.freight == 555.0, "three drums of diesel are 555 kg more on the rig")
+	var seat := loaded.seat()
+	var boxes: Array[Rect2] = []
+	var rests := true
+	var clear := true
+	for piece in loaded.fitted():
+		if not piece["def"].get("freight", false):
+			continue
+		var box := RigModel.rect_of(piece)
+		clear = clear and box.end.x <= seat.x - Loading.CLEAR_OF_SEAT + 1e-6
+		for other in boxes:
+			clear = clear and not box.grow(-0.001).intersects(other)
+		boxes.append(box)
+		var under := false   # something of the rig, or a piece loaded before it, is right under it
+		for other in loaded.fitted():
+			if other != piece:
+				var its := RigModel.rect_of(other)
+				under = under or (absf(its.end.y - box.position.y) < 0.002 and its.end.x > box.position.x and its.position.x < box.end.x)
+		for i in loaded.tubes.size():
+			var ends := loaded.tube_ends(i)
+			for step in 101:
+				var point := ends[0].lerp(ends[1], step / 100.0)
+				under = under or (absf(point.y + loaded.tube_radius() - box.position.y) < 0.03 and point.x >= box.position.x - 0.05 and point.x <= box.end.x + 0.05)
+		rests = rests and under
+	_check(boxes.size() == 3 and clear, "each behind the seat and none through another")
+	_check(rests, "and each resting on the frame, a part or a drum under it")
+	var carried := Loading.carried(loaded)
+	_check(carried["kg"] == 555.0 and carried["at"].x < seat.x and carried["at"].y > 0.9, "the load's weight is centred behind the seat, up on the deck (%.2f, %.2f)" % [carried["at"].x, carried["at"].y])
+	_check(RigCheck.new(loaded).held_copy().parts.size() == loaded.parts.size(), "everything loaded is held on")
+	var spec := RigPhysics.spec(loaded)
+	var bare := RigPhysics.spec(buggy)
+	var same_springs := true
+	for n in spec["stations"].size():
+		for key: String in ["spring_rate", "tender_rate", "free_length"]:
+			same_springs = same_springs and absf(spec["stations"][n]["coilover"][key] - bare["stations"][n]["coilover"][key]) < 1e-6
+	_check(same_springs and spec["masses"].size() == bare["masses"].size() + 3, "the springs are the ones the rig left the garage with: the load is weight on them")
+	var soils := SoilTable.load_file("res://data/soils.json")
+	soils.load_tuning("res://data/soil_tuning.json")
+	soils.stop_varying()
+	var track := Track.load_file("res://data/tracks/proving_ground.json", soils)
+	var heights := PackedFloat64Array()
+	var pitches := PackedFloat64Array()
+	for rig: RigModel in [buggy, loaded]:
+		var sim := RigSim.new()
+		sim.set_soils(soils.physics_rows())
+		var stream := GroundStream.new(sim, track)
+		stream.load_all_around(track.start_x)
+		sim.place_rig(RigPhysics.spec(rig), track.start_x)
+		sim.set_selector(RigSim.SELECT_NEUTRAL)
+		sim.set_drive(0.0, 1.0, true)
+		sim.step_fixed(120 * 4)
+		heights.append(sim.rig_bodies()[1] - sim.ground_height(sim.rig_bodies()[0]))
+		pitches.append(rad_to_deg(sim.rig_bodies()[2]))
+		if rig == loaded:
+			_check(absf(sim.rig_readings()["mass"] - weighed.mass) < 1.0, "the physics weighs the rig with its load (%.0f kg)" % sim.rig_readings()["mass"])
+	_check(heights[1] < heights[0] - 0.03 and pitches[1] > pitches[0] + 1.0, "and it squats under it, tail down (%.0f mm lower, nose %.1f degrees up)" % [(heights[0] - heights[1]) * 1000.0, pitches[1] - pitches[0]])
+	_check(Loading.take_off(loaded) and loaded.parts.size() == buggy.parts.size() and Loading.carried(loaded)["kg"] == 0.0 and not Loading.take_off(loaded), "unloaded, the rig is as it was")
+	var crates := buggy.copy()
+	Loading.put_on(crates, _rules.pieces(_a_job("mail", 3)))
+	_check(not RigHarm._carries_tools(crates) and RigHarm._spare(crates, "parts") < 0, "a crate of freight is nobody's crate of spares")
+	_check(not ("freight_mail" in _catalog.placeable()) and "crate" in _catalog.placeable(), "and freight is not on the garage's shelf")
+
+
+func _how_a_load_fares() -> void:
+	print("How a load fares")
+	var clinic := _rules.cargo_of("clinic")
+	var diesel := _rules.cargo_of("diesel")
+	var fragile := LoadCare.new()
+	var plain := LoadCare.new()
+	fragile.setup(Vector2(-1.4, 1.2), clinic["takes_g"], clinic["loss"], _rules.care["spill"], 1.0)
+	plain.setup(Vector2(-1.4, 1.2), diesel["takes_g"], diesel["loss"], _rules.care["spill"], 1.0)
+	var bodies := PackedFloat64Array([100.0, 2.0, 0.0])
+	var along := 0.0
+	for n in 720:   # standing, then pulling away gently to 10 m/s, then rolling steadily along
+		along = clampf((n - 120) * 2.5 * TICK, 0.0, 10.0)
+		bodies[0] += along * TICK
+		fragile.feel(bodies, TICK)
+		plain.feel(bodies, TICK)
+	_check(absf(fragile.felt - 1.0) < 0.01 and fragile.condition == 1.0 and fragile.worst < 1.05, "standing, pulling away or rolling steadily, a load feels the 1 g that holds it up (%.2f g at the most)" % fragile.worst)
+	var speed := 0.0
+	for n in 60:   # dropped half a metre and more, and stopped in 4 cm: some 15 g
+		speed = speed - 9.81 * TICK if n < 40 else maxf(0.0, speed + 150.0 * TICK) if speed < 0.0 else 0.0
+		bodies[0] += 10.0 * TICK
+		bodies[1] += speed * TICK
+		fragile.feel(bodies, TICK)
+		plain.feel(bodies, TICK)
+	_check(fragile.worst > 8.0 and fragile.condition < 0.99 and plain.condition < 1.0 and 1.0 - fragile.condition > 1.3 * (1.0 - plain.condition),
+			"a hard landing harms both, the fragile one more (felt %.0f g: %.1f%% and %.1f%% lost)" % [fragile.worst, (1.0 - fragile.condition) * 100.0, (1.0 - plain.condition) * 100.0])
+	var was := fragile.condition
+	var up := bodies[1]
+	for n in 240:   # a slow roll over a hump: under 2 g
+		bodies[0] += 10.0 * TICK
+		bodies[1] = up + 0.1 * (1.0 - cos(n / 240.0 * TAU))
+		fragile.feel(bodies, TICK)
+	_check(fragile.condition == was, "taken slowly, a hump does it no harm")
+	bodies[0] += 5000.0   # carried off by a barge, say
+	fragile.feel(bodies, TICK)
+	for n in 20:
+		fragile.feel(bodies, TICK)
+	bodies[1] += 1.5   # or stood back up by hand
+	fragile.forget()
+	for n in 20:
+		fragile.feel(bodies, TICK)
+	_check(fragile.condition == was, "nor does being set down somewhere else")
+	var told := 0
+	for n in 960:   # over onto its roof in two seconds, and further; back on its wheels; and over again
+		var turned := smoothstep(0.0, 240.0, n) - smoothstep(360.0, 600.0, n) + smoothstep(720.0, 960.0, n)
+		bodies[2] = 2.6 * turned
+		told += int(fragile.feel(bodies, TICK))
+		if n == 300:
+			_check(told == 1 and absf(fragile.condition - (was - 0.3)) < 1e-6, "a rig that goes over spills near a third of the load (%d%% whole)" % roundi(fragile.condition * 100.0))
+	_check(told == 2 and absf(fragile.condition - (was - 0.6)) < 1e-6, "once for each time it goes over")
+
+
+func _process(_delta: float) -> bool:
+	_frames += 1
+	if _frames == 2:
+		_main.save_path = SAVE   # the player's own trip, rig and book are left alone
+		_main.garage.save_path = RIG_SAVE
+		for path: String in [PANELS, DUG, OBSTACLES, SAVE, BOOK]:
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		_main.panels = PanelPlaces.load_saved(PANELS)
+		_main.dug = DigSites.load_saved(DUG)
+		Obstacles.shared().load_file(OBSTACLES)
+		_main.rig.read(JsonFile.read(_main.STARTING_RIG))
+		_main.book = HaulageBook.new()
+		_main.planner._book = _main.book
+		_main.change_pack("australia")
+		_main.trip.route.clear()
+		_main.trip.at_km = 0.0
+		_main.rules.game_m_per_real_km = SCALE
+		print("The game: a job off the board at Alice Springs")
+		var planner: RoutePlanner = _main.planner
+		var board: JobBoard = planner._board
+		planner.show_trip()
+		_check(board._card.text.contains("Click the map at a town") and planner._offers.is_empty(), "before a trip is begun the work panel says where to start")
+		planner._add(131.0, -27.0)
+		_check(board._card.text.contains("No board out here") and board._card.text.contains("The nearest board is at") and board._card.text.contains("of the rig"), "out in the desert it says where the nearest board is (%s)" % board._card.text.get_slice("\n", 0))
+		planner._clear()
+		planner._add(133.88, -23.70)
+		_check(board._heading.text == "Work at Alice Springs" and planner._offers.size() == 3 and board._rows.get_child_count() == 3 and board._under.text.contains("Unknown"),
+				"at Alice Springs its board comes up: three jobs for a driver nobody knows")
+		_check(not board._take.visible and not board._give_up.visible, "with nothing to take until one is picked")
+		planner._pick(1)
+		_job = planner._offers[1].duplicate(true)
+		_check(board._take.visible and board._card.text.contains(_job["to"]["name"]) and board._card.text.contains("km to drive") and board._card.text.contains("Pays $%d" % int(_job["pay"]))
+				and board._card.text.contains("on a rig of 1,5"), "a job picked shows its card: the load, the road, the pay and the time (%s)" % board._card.text.get_slice("\n", 0))
+		_check(planner._view._instead != null and planner._view._instead.waypoints() == 2 and not planner._view._flag.is_empty() and planner._profile._km.size() > 2,
+				"with the straight road to it on the map and its heights on the strip")
+		planner._pick(1)
+		_check(not board._take.visible and planner._view._instead == null, "picked again it is put back")
+		planner._pick(1)
+		planner._take_job()
+		var book: HaulageBook = _main.book
+		var route: Route = _main.trip.route
+		_check(book.has_job() and book.job["cargo"] == _job["cargo"] and route.waypoints() == 2 and absf(route.lons[1] - float(_job["to"]["lon"])) < 1e-9 and not planner._drive.disabled,
+				"taken, it is in the book and the trip is the road to where it is bound")
+		_check(board._heading.text == "On the rig" and board._give_up.visible and board._rows.get_child_count() == 0 and board._card.text.contains("100% whole"), "the panel shows the job in hand")
+		_check(FileAccess.file_exists(BOOK) and HaulageBook.load_saved(BOOK).has_job(), "and the book is saved")
+		planner._take_back()
+		planner._take_back()
+		_check(route.waypoints() == 1 and planner._notice.text.contains("The load is on the rig"), "the rig cannot be taken off the map with a load on")
+		planner._clear()
+		_check(route.waypoints() == 1 and absf(route.lons[0] - 133.88) < 1e-9, "nor cleared off it")
+		var to: Dictionary = _job["to"]
+		var off := Route.off_from(to["lon"], to["lat"], 3.0, 2.0)
+		planner._add(off[0], off[1])
+		_check(route.waypoints() == 2 and absf(route.lons[1] - float(to["lon"])) < 1e-9 and absf(route.lats[1] - float(to["lat"])) < 1e-9, "a click by the green ring ends the route at it")
+		board._give_up.pressed.emit()
+		_check(book.has_job() and board._give_up.text == JobBoard.SURE, "giving a load up is asked for twice")
+		_empty_kg = _main._rig_kg()
+		_main.drive_route()
+		var driving: Driving = _main.driving
+		_check(driving != null and driving.load_care != null and absf(Loading.carried(driving.rig)["kg"] - float(_job["kg"])) < 0.01 and Loading.carried(_main.rig)["kg"] == 0.0,
+				"on the drive the load is on the rig (%d kg), and not on the rig in the garage" % roundi(_job["kg"]))
+		_check(absf(driving.sim.rig_readings()["mass"] - _empty_kg - float(_job["kg"])) < 1.0, "and the physics carries it")
+	elif _frames == 40:
+		var driving: Driving = _main.driving
+		_check(driving.progress.text.contains("Load 100% whole, due in"), "the line at the top tells of the load (%s)" % driving.progress.text)
+		_check(_main.book.has_job(), "setting off is not arriving")
+		_check("\n".join(driving.report_lines()).contains("Load: %d kg" % roundi(_job["kg"])), "a report tells of it too")
+		driving.load_care.condition = 0.93   # as if it had been knocked about on the way
+		driving.place_rig_at(driving.ground.end_x - 60.0)
+	elif _frames > 40 and _handed_over_at < 0:
+		if not _main.book.has_job():
+			_handed_over_at = _frames
+		elif _frames > 400:
+			_check(false, "the load is handed over when the rig pulls up where it is bound")
+			quit(1)
+			return true
+	elif _handed_over_at > 0 and _frames == _handed_over_at + 20:
+		var driving: Driving = _main.driving
+		var book: HaulageBook = _main.book
+		var fair: int = _rules.settle(_job, 0.93, 0.0)["pay"]
+		_check(true, "the load is handed over when the rig pulls up where it is bound")
+		_check(book.money == fair and book.delivered == 1 and book.points_at("australia", "Alice Springs") == (1.0 if 0.93 >= float(_job["standard"]) else -0.5),
+				"paid as the reckoning has it for a load 93%% whole and on time ($%d), and Alice Springs has heard" % book.money)
+		_check(driving.load_care == null and Loading.carried(driving.rig)["kg"] == 0.0 and absf(driving.sim.rig_readings()["mass"] - _empty_kg) < 1.0, "the rig is unloaded and the lighter for it")
+		_check(driving.dash._notice.contains("Delivered: $%d" % fair), "the dash tells the reckoning (%s)" % driving.dash._notice)
+		_check(not driving.progress.text.contains("Load"), "and the line at the top no longer tells of a load")
+		_check(not HaulageBook.load_saved(BOOK).has_job() and HaulageBook.load_saved(BOOK).money == fair, "the book is saved with it")
+		_main.back_to_map()
+		var board: JobBoard = _main.planner._board
+		_check(board._last.visible and board._last.text.contains("delivered to") and board._last.text.contains("Carriage"), "back at the map the reckoning can be read (%s)" % board._last.text.get_slice("\n", 0))
+		_check(board._card.text.contains("No board out here") and board._card.text.contains("The nearest board is at") and board._card.text.contains("of the rig"),
+				"and out of town there is no board, but word of where the nearest is (%s)" % board._card.text.get_slice("\n", 0))
+		print("haul_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
+		quit(1 if _failed > 0 else 0)
+		return true
+	return false
+
+
+func _check(ok: bool, what: String) -> void:
+	if not ok:
+		_failed += 1
+	print("  %s  %s" % ["ok  " if ok else "FAIL", what])

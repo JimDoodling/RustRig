@@ -17,6 +17,10 @@ const RIG_SAVE := "user://rig.json"
 const RIGS_FOLDER := "rigs"
 const PANELS_SAVE := "user://panels.json"
 const DIG_SAVE := "user://diggings.json"
+const HAULAGE := "res://data/haulage.json"
+const BOOK_SAVE := "user://haulage.json"   # the driver's haulage book: money, standing with each settlement, the job in hand
+const HAND_OVER_EVERY := 0.25  # seconds between looks at whether the load has got where it is bound
+const TOLD_FOR := 9.0          # seconds the reckoning of a delivery stays on the dash
 const SAVE_EVERY := 5.0  # seconds, while out on a drive
 
 var soils: SoilTable
@@ -32,6 +36,9 @@ var panels: PanelPlaces    # where the player left the panels on the drive's scr
 var dug: DigSites          # every digging the player has made, by its place
 var driving: Driving       # null while the map is up
 var report: Report         # the report key: a picture and a page of how the game stands, for whoever mends it
+var haulage: Haulage       # the rules of the work the settlements offer
+var book: HaulageBook      # the driver's haulage book
+var _hand_over_in := 0.0
 var _route: RouteGround    # the route being driven; null on the map and on the test track
 var _save_in := SAVE_EVERY
 var _test_driving := false # true on a drive that set off from the garage, and goes back to it
@@ -55,10 +62,16 @@ func _ready() -> void:
 	panels = PanelPlaces.load_saved(PANELS_SAVE)
 	dug = DigSites.load_saved(DIG_SAVE)
 	catalog = PartsCatalog.load_file(PARTS)
+	haulage = Haulage.load_file(HAULAGE)
+	haulage.stock(catalog)
+	book = HaulageBook.load_saved(_book_path())
 	rig = RigModel.load_file(rig_path, catalog)
 	if rig == null:
 		rig = RigModel.load_file(STARTING_RIG, catalog)
-	planner.setup(map, rules, soils, trip, _scale_path(), packs)
+	planner.setup(map, rules, soils, trip, _scale_path(), packs, haulage, book, _rig_kg)
+	planner.book_changed.connect(func() -> void:
+		book.save(_book_path())
+		trip.save(_trip_path()))
 	planner.pack_requested.connect(change_pack)
 	planner.drive_requested.connect(drive_route)
 	planner.proving_ground_requested.connect(drive_track)
@@ -91,8 +104,11 @@ func change_pack(to: String) -> void:
 ## Set off along the trip's route from where the rig has got to.
 func drive_route() -> void:
 	_route = RouteGround.new(planner.survey, map, rules)
-	_drive(_route, _route.x_at(trip.at_km))
+	var carrying: bool = book.has_job() and book.job["pack"] == map.pack
+	_drive(_route, _route.x_at(trip.at_km), haulage.freight(book.job) if carrying else {})
 	driving.show_on_map(map, trip.route)
+	if carrying:
+		driving.load_line = func() -> String: return haulage.line(book.job, book.hours_left(trip.clock.elapsed)) if book.has_job() else ""
 
 
 func drive_track() -> void:
@@ -136,11 +152,11 @@ func back_to_map() -> void:
 		planner.show_trip()
 
 
-func _drive(ground: GroundSource, x: float) -> void:
+func _drive(ground: GroundSource, x: float, freight := {}) -> void:
 	map_layer.visible = false
 	driving = DRIVING.instantiate()
 	add_child(driving)
-	driving.begin(soils, _beside_game(TUNING_FILE), ground, x, rig, panels, dug, trip.clock)
+	driving.begin(soils, _beside_game(TUNING_FILE), ground, x, rig, panels, dug, trip.clock, freight)
 	driving.driver.lamps_on = trip.lamps_on and driving.driver.has_lamps   # the light switch is as it was left
 	driving.map_requested.connect(back_to_map)
 	driving.rig_marked.connect(func() -> void: _rig_marked = true)
@@ -154,6 +170,13 @@ func _process(delta: float) -> void:
 	if _save_in <= 0.0:
 		_save_in = SAVE_EVERY
 		_keep_place()
+	_hand_over_in -= delta
+	if _hand_over_in <= 0.0 and driving.load_care != null and _route != null and book.has_job():
+		_hand_over_in = HAND_OVER_EVERY
+		book.job["condition"] = driving.load_care.condition
+		var place := _route.place_of(driving.position_x())
+		if haulage.can_hand_over(book.job, place["lon"], place["lat"], driving.sim.rig_readings()["speed"], rules.game_m_per_real_km):
+			_hand_over()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -182,6 +205,23 @@ func _quit() -> void:
 	get_tree().quit()
 
 
+# The load has got where it was bound: it comes off the rig, the reckoning goes in the book and is told.
+func _hand_over() -> void:
+	var done := book.deliver(haulage, trip.clock.elapsed)
+	driving.unload()
+	var told := "Delivered: $%d.  %s" % [int(done["pay"]), ".  ".join(PackedStringArray(done["lines"]).slice(1))]
+	if done.has("standing"):
+		told += ".  %s now knows you as: %s" % [done["town"], done["standing"]]
+	driving.tell(told, TOLD_FOR)
+	book.save(_book_path())
+
+
+# What the rig weighs as it would leave the garage, kg.
+func _rig_kg() -> float:
+	var held := RigCheck.new(rig).held_copy()
+	return RigWeights.new(held, RigDriveline.new(held)).mass
+
+
 # Note how far along the route the rig is, and save it. Diggings are saved too, wherever they were dug.
 func _keep_place() -> void:
 	if _rig_marked:
@@ -193,6 +233,9 @@ func _keep_place() -> void:
 	if driving != null and _route != null:
 		trip.at_km = _route.km_at(driving.position_x())
 		trip.save(_trip_path())
+		if driving.load_care != null and book.has_job():
+			book.job["condition"] = driving.load_care.condition
+			book.save(_book_path())
 
 
 # A continent's map, its ground rules and the trip last made on it.
@@ -222,6 +265,11 @@ func _trip_path() -> String:
 	if packs.is_empty() or map == null or map.pack == packs[0]:
 		return save_path
 	return "%s_%s.%s" % [save_path.get_basename(), map.pack, save_path.get_extension()]
+
+
+# Where the haulage book is kept. A test or a probe, which keeps its own trip, keeps its own.
+func _book_path() -> String:
+	return BOOK_SAVE if save_path == SAVE else save_path.get_basename() + "_haulage.json"
 
 
 # Where the continent the map was left on is kept. A test or a probe, which keeps its own trip, keeps its own.

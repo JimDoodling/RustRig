@@ -9,6 +9,8 @@ static func spec(model: RigModel) -> Dictionary:
 	var built := model if model.straight.is_empty() else model.as_built()
 	var driveline := RigDriveline.new(built)
 	var weights := RigWeights.new(built, driveline)
+	# the springs were fitted to the rig as it left the garage, not to a load it has since been given: it squats under one
+	var sprung_for := weights if weights.freight == 0.0 else RigWeights.new(built, driveline, false)
 	var out := { "drag_area": model.drag_area, "frame_width": model.width, "tubes": [], "masses": weights.lumps, "stations": [] }
 	var radius := model.tube_radius()
 	var kg_per_m := model.tube_kg_per_m() * RigWeights.STEEL_SIDES
@@ -16,7 +18,7 @@ static func spec(model: RigModel) -> Dictionary:
 		var ends := model.tube_ends(i)
 		out["tubes"].append({ "a": ends[0], "b": ends[1], "radius": radius, "kg_per_m": kg_per_m })
 	for i in model.stations.size():
-		out["stations"].append(_station(model, built, i, weights))
+		out["stations"].append(_station(model, built, i, sprung_for))
 	out["driveline"] = _driveline(built, driveline)
 	for i in model.stations.size():   # a shaft that has snapped, or that the bent frame has pulled out of line, turns nothing
 		out["driveline"]["axles"][i]["connected"] = out["driveline"]["axles"][i]["connected"] and not model.stations[i]["shaft_out"] and not model.stations[i]["snapped"]

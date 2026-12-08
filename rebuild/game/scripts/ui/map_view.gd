@@ -14,6 +14,7 @@ const INK := Color(0.98, 0.96, 0.9)
 const CASING := Color(0.08, 0.08, 0.1, 0.85)
 const ROUTE := Color(1.0, 0.86, 0.3)
 const BLOCKED := Color(0.95, 0.25, 0.18)
+const FLAG := Color(0.45, 1.0, 0.6)
 const BEYOND := Color(0.086, 0.204, 0.361)  # past the edge of the map: the picture's deep sea
 const TICK_EVERY := 26.0          # screen pixels between the ticks on the side of the route the drive looks out to
 const TICK_LENGTH := 9.0
@@ -48,6 +49,8 @@ var _instead: Route               # drawn in place of the route for the time bei
 var editing: RouteEditing         # the hand that changes the route with the mouse, where the route can be changed; else null
 var _blocked_legs: Array[bool] = []
 var _rig := PackedFloat64Array()  # [lon, lat] of the rig, or empty
+var _flag := PackedFloat64Array() # [lon, lat] of a place flagged (where a load is bound), or empty
+var _flag_words := ""
 var _pressed_at := Vector2()
 var _moving := false
 var _names: MapNames
@@ -88,6 +91,13 @@ func show_route(route: Route, blocked_legs: Array[bool], rig: PackedFloat64Array
 ## null goes back to the route shown.
 func show_instead(route: Route) -> void:
 	_instead = route
+	queue_redraw()
+
+
+## Flag a place on the map with a few words beside it: where the load in hand is bound. No words: no flag.
+func flag(lon: float, lat: float, words: String) -> void:
+	_flag = PackedFloat64Array([lon, lat]) if words != "" else PackedFloat64Array()
+	_flag_words = words
 	queue_redraw()
 
 
@@ -141,6 +151,11 @@ func _draw() -> void:
 		if editing != null:
 			editing.draw()
 	_draw_names()
+	if not _flag.is_empty():
+		var at := _on_screen(_map.pixel_of(_flag[0], _flag[1]))
+		draw_circle(at, 9.0, CASING, false, 6.0, true)
+		draw_circle(at, 9.0, FLAG, false, 3.0, true)
+		_write(at + Vector2(16.0, 30.0), _flag_words, 15, FLAG)
 	if not _rig.is_empty():
 		_draw_rig()
 	_draw_scale()
