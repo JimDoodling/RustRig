@@ -572,6 +572,7 @@ func _cruise(delta: float, carried: bool) -> void:
 func mend_all() -> PackedStringArray:
 	var out := PackedStringArray()
 	var mended := false
+	var dead := not RigHarm.engine_runs(rig)
 	for n in 16:
 		var jobs := RigHarm.jobs(rig)
 		var did := false
@@ -589,6 +590,10 @@ func mend_all() -> PackedStringArray:
 	if mended:
 		_spec_stale = true
 		_redraw_in = REDRAW_AFTER   # the rig is drawn again and saved
+		if dead and RigHarm.engine_runs(rig) and not dry and not on_foot.out:
+			sim.set_ignition(true)   # an engine lashed back down is started again, as getting back in the seat starts it
+			if _has_engine:
+				engine_audio.crank()
 	if out.is_empty():
 		out.append("Nothing on the rig needs mending.")
 	return out

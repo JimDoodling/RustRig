@@ -61,6 +61,7 @@ func _initialize() -> void:
 			_check(a["ok"] and _data.get("format") == float(RigModel.FORMAT) and _data["tubes"].size() > 5, "it gives the rig as it stands as a rig file")
 			# the helper tries a build of its own: the same rig on other tyres, and a tube more
 			_data["name"] = "Helper's try"
+			_data["parts"].append({ "part": "toolbox", "at": [-0.6, 0.6], "flip": false })   # to mend with by the road
 			for station: Dictionary in _data["stations"]:
 				station["tyre"] = "mud_37"
 			var nodes: Array = _data["nodes"].keys()
@@ -90,9 +91,22 @@ func _initialize() -> void:
 			_check(state is Dictionary and state.get("screen") == "drive" and state.get("helper_game") == true and state.get("control") == "remote" and state.get("rig") == "Helper's try",
 					"on the drive the state says which screen, whose game and who has the pedals")
 			_check(_main.driving.remote.live and absf(_main.driving.sim.rig_readings()["speed"]) > 0.3, "and the helper's foot moves the rig: %.1f m/s" % _main.driving.sim.rig_readings()["speed"])
-			_pedals = false],
+			_pedals = false
+			# the engine is torn off its mounts, on both copies of the rig
+			var driving: Driving = _main.driving
+			for piece in driving.rig.fitted():
+				if piece["def"].has("engine"):
+					for rig: RigModel in driving.blows._rigs:
+						rig.parts[piece["of"]]["broken"] = true
+			driving.blows._note_broken()],
+		[{ "do": "place", "km": 2.0 }, func(a: Dictionary) -> void:   # stood still, so that the wheels do not turn the engine
+			_check(a["ok"], "the rig with the dead engine is stood still")],
+		[{ "do": "state" }, func(_a: Dictionary) -> void:   # a good second later
+			_check(not RigHarm.engine_runs(_main.driving.rig) and _main.driving.sim.rig_readings()["engine_speed"] < 1.0, "an engine torn off its mounts stops: %.0f rpm" % (_main.driving.sim.rig_readings()["engine_speed"] * 60.0 / TAU))],
 		[{ "do": "mend" }, func(a: Dictionary) -> void:
-			_check(a["ok"] and a["lines"] is Array and not a["lines"].is_empty(), "mending by command says what was done: %s" % [a.get("lines")])],
+			_check(a["ok"] and a["lines"] is Array and not a["lines"].is_empty() and String(a["lines"][0]).contains("lash the engine"), "mending by command says what was done: %s" % [a.get("lines")])],
+		[{ "do": "state" }, func(_a: Dictionary) -> void:   # a good second later
+			_check(RigHarm.engine_runs(_main.driving.rig) and _main.driving.sim.rig_readings()["engine_speed"] * 60.0 / TAU > 300.0, "and the engine lashed back down is running again: %.0f rpm" % (_main.driving.sim.rig_readings()["engine_speed"] * 60.0 / TAU))],
 		[{ "do": "place", "km": 3.0 }, func(a: Dictionary) -> void:   # off the ground the full throttle above dug up
 			_check(a["ok"], "the rig is set down afresh")],
 		[{ "do": "cruise", "kmh": 20, "for_m": 40 }, func(a: Dictionary) -> void:
