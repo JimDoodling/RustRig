@@ -7,11 +7,16 @@
 // ground, one pixel per reading), without its bumps. The land beside the drive lies the same way, less and
 // less with distance, and not in straight rows: going out from the drive a hump or a ledge wanders along
 // the route and in places dies away, as a real ridge does.
+// Its second row is how far the driven ground has been dug or heaped since it was laid (m, a hole is under
+// 0): the land at the drive's edge goes down into a hole and up over a heap with it, and climbs back to
+// itself up the hole's far side: see moved() and dip().
 
 const float GRAIN_REPEAT = 4096.0;   // metres along the route before the grain comes round again
 const int SLOPE_OVER = 4;            // the driven shapes' slope is taken over this many readings each way
 const float WANDER_SIZE = 16.0;      // metres across one swing of a ridge's wandering; a quarter-size wobble rides on it
 const float FADE_SIZE = 8.0;         // metres across a patch where the shapes die away
+const float HOLE_SIDE = 0.75;        // metres out the far side of a dug hole (or of a heap) runs for each metre it is deep
+const float MOVED_REACH = 1.5;       // metres out from the drive by which the deepest hole's side is back at the land as it lay (Backdrop.MOVED_MOST deep)
 const float DRIFT_BY = 16.0;         // metres out from the drive by which the wandering and the patches are whole,
                                      // so the land right behind the drive still lies as the drive does
 
@@ -56,6 +61,21 @@ vec2 drift(float x, float off) {
 	float patch = smoothstep(0.2, 0.7, lumps(p / FADE_SIZE + 71.1, GRAIN_REPEAT / FADE_SIZE));
 	float whole = smoothstep(0.0, DRIFT_BY, off);
 	return vec2(wander * off * swing * whole, mix(1.0, patch, whole));
+}
+
+
+// How far the driven ground has been dug (under 0) or heaped since it was laid, so far to the side of the eye (m).
+float moved(float aside_m) {
+	float place = (aside_m - lie.x) / lie.y;
+	float whole = floor(place);
+	int i = clamp(int(whole), 0, textureSize(shapes, 0).x - 2);
+	return mix(texelFetch(shapes, ivec2(i, 1), 0).r, texelFetch(shapes, ivec2(i + 1, 1), 0).r, clamp(place - whole, 0.0, 1.0));
+}
+
+// How far the land `off` metres out from the drive lies under (or over) where it lay, where the driven
+// ground has moved `by`: the far side of the hole or heap, a straight slope back to the land as it lay.
+float dip(float by, float off) {
+	return sign(by) * max(abs(by) - max(off, 0.0) / HOLE_SIDE, 0.0);
 }
 
 

@@ -15,6 +15,11 @@ const SHAPES := 8192        # readings of the driven ground's small shapes the p
 const SHAPE_STEP := 0.1     # metres apart
 const SHAPES_SPARE := 32    # readings kept past each end of what is asked for
 const WANDER_MOST := 1.25   # as in the shader: the most its two swings can add up to
+const MOVED_BEHIND := 14.0  # metres behind the rig and
+const MOVED_AHEAD := 10.0   # ahead of it within which its wheels and frame can be moving the ground
+const MOVED_MOST := 2.0     # metres: the land follows a hole or a heap no further than this
+const MOVED_LEAST := 0.004  # metres: less than this is the ground as it was laid
+const MOVED_ROOM_STEP := 0.25  # metres: the strips make room for holes and heaps this much at a time
 
 const STARTS_BELOW := "starts_below_m"  # the name of the player's setting in the look and in a tuning file
 const STARTS_BELOW_MOST := 30.0          # metres
@@ -35,6 +40,13 @@ var _shapes_first := 0                # the first is at x = _shapes_first * SHAP
 var _shapes_count := 0                # how many are held
 var _shapes_wander := 0.0             # metres a shape can wander along the route for each metre out
 var _shapes_picture: ImageTexture
+var _moved := PackedFloat32Array()    # at each shape reading, how far the driven ground now lies from where it was laid (m; a hole is under 0)
+var _moved_room := 0.0                # metres of room the nearest strips have for that
+var _bared := PackedByteArray()       # and the colour of the soil a hole or heap there lays bare (4 bytes; the last is 0 where nothing has moved)
+var _bared_picture: ImageTexture
+var _ground_changes := Callable()     # the driven ground's changes, column by column: see follow_ground
+var _ground_soils := Callable()       # and the soil each lays bare
+var _soil_colours := PackedColorArray()
 var _shapes_reach := 0.0              # metres out to the last strip that has any of the shapes
 var _looked := Vector3.ZERO           # where look_from last looked from (x, y, metres of view); no view = not yet
 var _sunk_within := 60.0              # metres out by which land that starts lower is back at its true height
@@ -72,6 +84,9 @@ func setup(land: LandBeside) -> void:
 	_stone_picture = ImageTexture.create_from_image(_stone_image(outs.size()))
 	var flora := Flora.shared(land.map())   # null: nothing is known to grow or lie anywhere
 	_shapes.resize(SHAPES)
+	_moved.resize(SHAPES)
+	_bared.resize(SHAPES * 4)
+	_bared_picture = ImageTexture.create_from_image(_bared_image())
 	_shapes_wander = look["shapes_wander"]
 	_sunk_within = look["starts_below_within_m"]
 	starts_below_shipped = look[STARTS_BELOW]
@@ -84,6 +99,7 @@ func setup(land: LandBeside) -> void:
 			_shapes_reach = out
 		var slice := BackdropSlice.new(land, _light, out, spacing, screenful, ROW, _picture, _shapes_picture, shapes, flora, _stone_picture)
 		slice.let_shapes_wander(_shapes_wander)
+		(slice.material as ShaderMaterial).set_shader_parameter("bared", _bared_picture)
 		_slices.append(slice)
 	var scatter := Scatter.new()
 	if scatter.setup(land, outs, screen, _eye_per_view, _light, _picture, _shapes_picture):
@@ -145,13 +161,101 @@ func relay() -> void:
 	if _land == null:
 		return
 	_shapes_count = 0
-	var tallest := _land.tallest_shape()
-	var nearer_room := 0.0
-	for slice in _slices:   # nearest first
-		slice.leave_below(nearer_room)
-		nearer_room = slice.make_room(tallest)
+	_make_room()
 	if _looked.z > 0.0:
 		look_from(_looked.x, _looked.y, _looked.z)
+
+
+## The land at the drive's edge follows the driven ground as wheels dig it and heap it: `changes` is asked
+## how far each of `count` columns from `first` on now lies from where it was laid (GroundStream.changes),
+## `soils` which soil each of them lays bare (GroundStream.soils_bared), drawn in `colours` by soil number.
+func follow_ground(changes: Callable, soils: Callable, colours: PackedColorArray) -> void:
+	_ground_changes = changes
+	_ground_soils = soils
+	_soil_colours = colours
+	_shapes_count = 0
+
+
+## Call every frame with where the rig is: the ground about it may have been dug or heaped since the last.
+func ground_moved_near(x: float) -> void:
+	if _shapes_count == 0 or not _ground_changes.is_valid():
+		return
+	var from := maxi(floori((x - MOVED_BEHIND) / SHAPE_STEP), _shapes_first)
+	var to := mini(ceili((x + MOVED_AHEAD) / SHAPE_STEP), _shapes_first + _shapes_count - 1)
+	if to < from:
+		return
+	var found := _moved_between(from, to)
+	var now: PackedFloat32Array = found[0]
+	var bared: PackedByteArray = found[1]
+	var changed := false
+	var at := from - _shapes_first
+	for k in now.size():
+		if absf(now[k] - _moved[at + k]) > 0.002:
+			_moved[at + k] = now[k]
+			for part in 4:
+				_bared[(at + k) * 4 + part] = bared[k * 4 + part]
+			changed = true
+	if not changed:
+		return
+	var most := 0.0
+	for k in _shapes_count:
+		most = maxf(most, absf(_moved[k]))
+	var room := ceilf(most / MOVED_ROOM_STEP) * MOVED_ROOM_STEP
+	if room != _moved_room:
+		_moved_room = room
+		_make_room()
+	if Prof.without != "land pictures":
+		_shapes_picture.update(_shapes_image())
+		_bared_picture.update(_bared_image())
+
+
+# Every strip stands tall enough for the shapes it has a share of, and is drawn far enough down for the
+# strip nearer. The strip at the drive also follows the ground the rig has dug and heaped.
+func _make_room() -> void:
+	var tallest := _land.tallest_shape()
+	var nearer_room := 0.0
+	for n in _slices.size():   # nearest first
+		_slices[n].leave_below(nearer_room)
+		nearer_room = _slices[n].make_room(tallest + (_moved_room if n == 0 else 0.0))
+
+
+# How far the driven ground lies from where it was laid at each shape reading from `from` to `to`: the
+# lowest of the columns about the reading, so the land's edge never stands proud of the rim of a hole.
+# With it the colour of the soil laid bare there, 4 bytes a reading.
+func _moved_between(from: int, to: int) -> Array:
+	var out := PackedFloat32Array()
+	out.resize(to - from + 1)
+	var bared := PackedByteArray()
+	bared.resize(out.size() * 4)
+	if not _ground_changes.is_valid():
+		return [out, bared]
+	var per := maxi(roundi(SHAPE_STEP / RigSim.column_width()), 1)
+	var first := from * per - per
+	var columns: PackedFloat32Array = _ground_changes.call(first, (to - from) * per + 2 * per + 1)
+	var of := PackedInt32Array()   # the column each reading that has moved goes by
+	of.resize(out.size())
+	var any := false
+	for k in out.size():
+		var lowest := k * per
+		for c in range(k * per + 1, k * per + 2 * per + 1):
+			if columns[c] < columns[lowest]:
+				lowest = c
+		if absf(columns[lowest]) < MOVED_LEAST:
+			of[k] = -1
+			continue
+		out[k] = clampf(columns[lowest], -MOVED_MOST, MOVED_MOST)
+		of[k] = lowest
+		any = true
+	if any and _ground_soils.is_valid():
+		var soils: PackedByteArray = _ground_soils.call(first, columns)
+		for k in out.size():
+			if of[k] >= 0 and soils[of[k]] < _soil_colours.size():
+				var colour := _soil_colours[soils[of[k]]]
+				bared[k * 4] = colour.r8
+				bared[k * 4 + 1] = colour.g8
+				bared[k * 4 + 2] = colour.b8
+				bared[k * 4 + 3] = 255
+	return [out, bared]
 
 
 ## How far back the eye stands, in screen heights: what a slope of one in the sky is on the screen.
@@ -228,17 +332,34 @@ func _hold_shapes(x: float, reach: float) -> void:
 		kept_from = to + 1
 		kept_to = to + 1
 	var shapes := PackedFloat32Array()
+	var moved := PackedFloat32Array()
+	var bared := PackedByteArray()
 	for reading in range(from, kept_from):
 		shapes.append(_land.shape(reading * SHAPE_STEP))
+	if kept_from > from:
+		var found := _moved_between(from, kept_from - 1)
+		moved.append_array(found[0])
+		bared.append_array(found[1])
 	if kept_to > kept_from:
 		shapes.append_array(_shapes.slice(kept_from - _shapes_first, kept_to - _shapes_first))
+		moved.append_array(_moved.slice(kept_from - _shapes_first, kept_to - _shapes_first))
+		bared.append_array(_bared.slice((kept_from - _shapes_first) * 4, (kept_to - _shapes_first) * 4))
 	for reading in range(kept_to, to + 1):
 		shapes.append(_land.shape(reading * SHAPE_STEP))
+	if to >= kept_to:
+		var found := _moved_between(kept_to, to)
+		moved.append_array(found[0])
+		bared.append_array(found[1])
 	shapes.resize(SHAPES)
+	moved.resize(SHAPES)
+	bared.resize(SHAPES * 4)
 	_shapes = shapes
+	_moved = moved
+	_bared = bared
 	_shapes_first = from
 	_shapes_count = to - from + 1
 	if Prof.without != "land pictures":
+		_bared_picture.update(_bared_image())
 		_shapes_picture.update(_shapes_image())
 
 
@@ -250,5 +371,12 @@ func _stone_image(rows: int) -> Image:
 	return Image.create_from_data(ROW, rows * 3, false, Image.FORMAT_RGBAF, _stone_numbers.to_byte_array())
 
 
+# Two rows: the driven ground's shapes as it was laid, and under them how far it has been dug or heaped since.
 func _shapes_image() -> Image:
-	return Image.create_from_data(SHAPES, 1, false, Image.FORMAT_RF, _shapes.to_byte_array())
+	var rows := _shapes.to_byte_array()
+	rows.append_array(_moved.to_byte_array())
+	return Image.create_from_data(SHAPES, 2, false, Image.FORMAT_RF, rows)
+
+
+func _bared_image() -> Image:
+	return Image.create_from_data(SHAPES, 1, false, Image.FORMAT_RGBA8, _bared)

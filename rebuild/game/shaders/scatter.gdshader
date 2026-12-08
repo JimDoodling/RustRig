@@ -69,7 +69,11 @@ float ground_at(float from_eye, float away) {
 	if (lie.w > 0.0) {
 		near_height += shape(from_eye, nearer.x - eye.y).x * lie.w;
 	}
-	return mix(far_height, near_height, clamp((strip.x - away) / (strip.x - nearer.x), 0.0, 1.0));
+	float height = mix(far_height, near_height, clamp((strip.x - away) / (strip.x - nearer.x), 0.0, 1.0));
+	if (away - eye.y < MOVED_REACH) {   // on the far side of a hole the rig has dug, or of a heap
+		height += dip(moved(from_eye), away - eye.y);
+	}
+	return height;
 }
 
 // How steeply the eye looks down at a strip's skyline, at the place on it that the eye sees `aside` to the side
@@ -78,6 +82,9 @@ float skyline_down(vec4 its, float shaped, float aside) {
 	float height = reading((its.z + aside * its.x) / its.y, int(its.w)).r;
 	if (shaped > 0.0) {
 		height += shape(aside * its.x, its.x - eye.y).x * shaped;
+	}
+	if (its.x - eye.y < MOVED_REACH) {
+		height += dip(moved(aside * its.x), its.x - eye.y);
 	}
 	return (eye.x - height) / its.x;
 }

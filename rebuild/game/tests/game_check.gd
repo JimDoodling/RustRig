@@ -98,6 +98,7 @@ func _process(_delta: float) -> bool:
 		var driving: Driving = _main.driving
 		_the_land_starts_lower(driving)
 		_plants_stand_on_the_land(driving)
+		_the_land_follows_a_hole(driving, x)
 		# the ground under the rig is retuned from the tuning panel: it is laid again and the rig set down on it
 		var under: int = driving.sim.rig_readings()["stations"][0]["soil"]
 		_main.soils.set_value(under, SoilTable.BUMPS, 2.5)
@@ -761,6 +762,37 @@ func _key(code: Key) -> void:
 		event.keycode = code
 		event.pressed = down
 		Input.parse_input_event(event)
+
+
+# Where the rig digs the driven ground down, the land's edge behind it goes down with it and shows the soil
+# laid bare, and nowhere else. (A hole is made here as wheels make one: in the physics' own ground.)
+func _the_land_follows_a_hole(driving: Driving, x: float) -> void:
+	var backdrop := driving.backdrop
+	var per := RigSim.chunk_columns()
+	var width := RigSim.column_width()
+	var first := ceili((x + 5.0) / width)   # a hole 1 m long and half a metre deep, 5 m ahead of the rig
+	var chunk := floori(float(first + 10) / per)
+	first = clampi(first, chunk * per + 2, (chunk + 1) * per - 23)
+	var laid: Dictionary = driving.stream._laid[chunk]
+	var before := driving.sim.ground_tops(chunk * per, per)
+	var tops := before.duplicate()
+	for column in range(first, first + 20):
+		tops[column - chunk * per] -= 0.5
+	driving.sim.set_ground_chunk(chunk, tops, laid["materials"], laid["thicknesses"])
+	backdrop.ground_moved_near(x)
+	var in_hole := roundi((first + 10) * width / Backdrop.SHAPE_STEP) - backdrop._shapes_first
+	var beside := roundi((first + 50) * width / Backdrop.SHAPE_STEP) - backdrop._shapes_first
+	var was: float = before[first + 10 - chunk * per] - laid["tops"][first + 10 - chunk * per]   # what the rig's own wheels had done there
+	var soil: int = laid["materials"][(first + 10 - chunk * per) * RigSim.max_layers()]
+	var colour := driving.soils.bared_colours()[soil]
+	_check(absf(backdrop._moved[in_hole] - (was - 0.5)) < 0.01 and absf(backdrop._moved[beside]) < 0.05,
+			"where the ground is dug half a metre down, the land's edge behind goes down with it (%.2f m), and not beside the hole (%.2f m)" % [backdrop._moved[in_hole], backdrop._moved[beside]])
+	_check(backdrop._bared[in_hole * 4 + 3] == 255 and backdrop._bared[in_hole * 4] == colour.r8 and backdrop._bared[in_hole * 4 + 2] == colour.b8,
+			"and the hole's far side is the colour of the %s laid bare" % driving.soils.names[soil].to_lower())
+	_check(backdrop._moved_room >= 0.5, "the nearest land is drawn far enough down for it (%.2f m of room)" % backdrop._moved_room)
+	driving.sim.set_ground_chunk(chunk, before, laid["materials"], laid["thicknesses"])
+	backdrop.ground_moved_near(x)
+	_check(absf(backdrop._moved[in_hole] - was) < 0.01, "filled in again, the land comes back up (%.2f m)" % backdrop._moved[in_hole])
 
 
 # The most the small shapes the backdrop holds differ from the driven ground's, over the 20 m around x.

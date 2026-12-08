@@ -66,6 +66,15 @@ func use_looks(pack_looks: Dictionary = {}) -> void:
 		looks[soil] = look
 
 
+## The colour each soil shows where it is laid bare and seen from far enough off that its pattern is lost:
+## midway between its light and its dark, by soil number.
+func bared_colours() -> PackedColorArray:
+	var colours := PackedColorArray()
+	for look in looks:
+		colours.append(Color(String(look["light"])).lerp(Color(String(look["dark"])), 0.5))
+	return colours
+
+
 func index_of(id: String) -> int:
 	var at := ids.find(id)
 	if at < 0:

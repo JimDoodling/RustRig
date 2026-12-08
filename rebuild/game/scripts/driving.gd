@@ -129,6 +129,7 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	var land := ground.beside()
 	if land != null:
 		backdrop.setup(land)
+		backdrop.follow_ground(stream.changes, stream.soils_bared, soils.bared_colours())
 		sky.material.set_shader_parameter("horizon", backdrop.haze)
 		sky.material.set_shader_parameter("horizon_at", 0.5)  # the backdrop's eye looks level
 	driver.has_transfer_case = driveline.has_transfer_case()
@@ -405,6 +406,7 @@ func _process(delta: float) -> void:
 		if _beside_the_seat():
 			lines.append("E: get in")
 		prompt.text = "\n".join(lines)
+	backdrop.ground_moved_near(position_x())
 	backdrop.look_from(camera.centre_x(), camera.centre_y(), camera.view_metres())
 	Prof.mark("land behind: the rest")
 	clock.pass_time(delta)

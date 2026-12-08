@@ -72,8 +72,13 @@ const int RIPPLES = 3;
 const float RIPPLE_LONG = 8.0;     // a ripple is this many times as long along the route as it is across
 const float RIPPLE_DEPTH = 0.5;    // how much of a ripple's face is the pale light it catches
 const float WATER_OWN = 0.8;       // water's own colour, for the map's colour of it: a little darker, for its depth
+const float BARE_FROM = 0.02;      // metres the rig must have dug or heaped the ground for the soil to begin to show,
+const float BARE_WHOLE = 0.1;      // and for nothing but soil to show
+const float HOLE_SHADE = 0.35;     // how much darker bared soil is at the bottom of a hole
+const float HOLE_DARKEST = 1.0;    // metres deep by which it is that dark
 
 uniform sampler2D stones : filter_nearest, repeat_disable;   // rows of stones, then of floors, then of the floors' colours
+uniform sampler2D bared : filter_nearest, repeat_disable;    // at each of the shapes' readings, the colour of the soil the rig has laid bare there (a 0: none)
 uniform float sun_along = 0.0;   // how much brighter ground gets per unit of fall along the route, while the fall is gentle
 uniform float shade = 0.45;      // how bright ground is with no sun on it, where level ground in the sun is 1
 uniform float haze_per_m = 0.0001;
@@ -457,6 +462,14 @@ void fragment() {
 	float there_dry = lie.w * dry_on(nearer, lie.w, aside * nearer.x);
 	vec2 shaped = dry > 0.0 ? shape(at.x - strip.z, strip.x - eye.y) * dry : vec2(0.0);
 	float top = skyline + shaped.x;
+	// Where the rig has dug the driven ground or heaped it, the land at the drive goes down or up with it,
+	// and comes back to itself up the hole's far side (dip()). Only the strip at the drive and the ground
+	// from the next one to it are near enough for that; water stays level whatever the bed under it does.
+	bool by_drive = nearer.x - eye.y < MOVED_REACH;
+	float follows = by_drive ? clamp(nearer.w >= 0.0 ? there_dry : dry, 0.0, 1.0) : 0.0;
+	if (follows > 0.0 && strip.x - eye.y < MOVED_REACH) {
+		top += dip(moved(at.x - strip.z) * follows, strip.x - eye.y);
+	}
 	if (-at.y > top) {
 		discard;   // above this strip's true skyline
 	}
@@ -493,13 +506,31 @@ void fragment() {
 			there = reading((nearer.z + along_m) / nearer.y, int(nearer.w));
 			there_shaped = there_dry > 0.0 ? shape(along_m, nearer.x - eye.y) * there_dry : vec2(0.0);
 			there_height = there.r + there_shaped.x;
-			if (eye.x - down * (strip.x - share * gap) < mix(far_top, there_height, share)) {
+			float sunk = follows > 0.0 ? moved(along_m) * follows : 0.0;
+			if (eye.x - down * (strip.x - share * gap) < mix(far_top, there_height, share) + dip(sunk, strip.x - share * gap - eye.y)) {
 				under = share;
 			} else {
 				clear_of = share;
 			}
 			over = (there_height - far_top) - down * gap;
 			float next = over < -1e-6 ? ((eye.x - far_top) - down * strip.x) / over : -1.0;   // -1: the ground as read here never meets the line
+			if (sunk != 0.0) {
+				// The far side of a hole is a straight slope too, from where it leaves the land as it lay
+				// (`leaves`, as a share) down to the nearer strip. A line that would meet the land nearer
+				// than that meets the hole's side instead.
+				float leaves = (strip.x - eye.y - abs(sunk) * HOLE_SIDE) / gap;
+				if (leaves < 1.0 && (next < 0.0 || next > leaves)) {
+					float side_far = far_top + sign(sunk) * (abs(sunk) - (strip.x - eye.y) / HOLE_SIDE);
+					float side_near = there_height + sign(sunk) * (abs(sunk) - (nearer.x - eye.y) / HOLE_SIDE);
+					float side_over = (side_near - side_far) - down * gap;
+					float on_side = side_over < -1e-6 ? ((eye.x - side_far) - down * strip.x) / side_over : -1.0;
+					if (on_side >= leaves) {
+						next = min(on_side, 1.0);
+						over = side_over;     // (what follows wants the slope the line met)
+						far_top = side_far;
+					}
+				}
+			}
 			if (next < under || next > clear_of) {
 				next = 0.5 * (under + clear_of);
 			}
@@ -522,6 +553,18 @@ void fragment() {
 	colour *= mix(lit(mix(shaped.y, there_shaped.y, share)), 1.0, water);
 
 	vec2 ground = vec2(eye.z + aside * away, away - eye.y);   // metres along the route and out from it
+	// Where the rig has dug the driven ground or heaped it, the land's edge has gone down or up with it
+	// (dip()). That ground is the soil laid bare or thrown there, darker the deeper in a hole it lies,
+	// and not the land's own top with its stones and litter drawn out down a hole's side.
+	float bare = 0.0;
+	if (follows > 0.0 && ground.y < MOVED_REACH) {
+		float sunk = dip(moved(aside * away) * follows, ground.y);
+		if (abs(sunk) > BARE_FROM) {
+			vec4 soil = texelFetch(bared, ivec2(clamp(int(floor((aside * away - lie.x) / lie.y + 0.5)), 0, textureSize(bared, 0).x - 1), 0), 0);
+			bare = soil.a * smoothstep(BARE_FROM, BARE_WHOLE, abs(sunk)) * (1.0 - water);
+			colour = mix(colour, soil.rgb * (1.0 - HOLE_SHADE * smoothstep(0.0, HOLE_DARKEST, -sunk)), bare);
+		}
+	}
 	// Metres of ground a pixel covers along the route, and going away from the eye. Worked out from the
 	// eye's line itself, not from the pixels next door: far strips are a pixel or two tall, and next door
 	// is then another strip.
@@ -545,15 +588,15 @@ void fragment() {
 		float patch = 0.65 * lumps(ground / STONE_PATCH + 3.1, GRAIN_REPEAT / STONE_PATCH)
 				+ 0.35 * lumps(ground * 4.0 / STONE_PATCH + 9.7, GRAIN_REPEAT * 4.0 / STONE_PATCH);
 		float thick = smoothstep(-0.08, 0.12, patch - (0.5 + (0.5 - stone.r) * 0.75));
-		if (thick > 0.0) {
+		if (thick > 0.0 && bare < 1.0) {
 			float squash = clamp(deep / max(along, 1e-6), 1.0, STONE_FLATTEST);
-			colour *= mix(vec3(1.0), strewn(ground, aside, thick, stone.gba, along, squash), clear);
+			colour *= mix(vec3(1.0), strewn(ground, aside, thick, stone.gba, along, squash), clear * (1.0 - bare));
 		}
 	}
 	// the floor of whichever kind of country is nearest, the edge between two kinds ragged
 	// (not where the eye's line misses the ground between two strips and the pixel is a strip's own face:
 	// there every pixel is the same place on the ground, and nothing can be laid out on it)
-	if (along < 0.3 && floor_detail > 0.0 && share > 0.002 && share < 0.998 && deep > 0.0 && water <= 0.0) {
+	if (along < 0.3 && floor_detail > 0.0 && share > 0.002 && share < 0.998 && deep > 0.0 && water <= 0.0 && bare < 1.0) {
 		float ragged = lumps(ground / FLOOR_PATCH + 23.9, GRAIN_REPEAT / FLOOR_PATCH);
 		bool nearer_one = nearer.w >= 0.0 && share > 0.25 + 0.5 * ragged;
 		float place = nearer.w >= 0.0 ? ((nearer_one ? nearer.z : strip.z) + aside * away) / (nearer_one ? nearer.y : strip.y) : at.x / strip.y;
@@ -562,7 +605,7 @@ void fragment() {
 		vec4 floor_here = texelFetch(stones, reading_at + ivec2(0, room.y / 3), 0);
 		if (floor_here.r > 0.5 && floor_here.g > 0.0) {
 			vec3 floor_tint = texelFetch(stones, reading_at + ivec2(0, 2 * (room.y / 3)), 0).rgb;
-			colour *= mix(vec3(1.0), floored(int(floor_here.r + 0.5), floor_here.g * floor_detail * (1.0 - smoothstep(0.18, 0.3, along)), floor_tint, ground, aside, along, deep), clear);
+			colour *= mix(vec3(1.0), floored(int(floor_here.r + 0.5), floor_here.g * floor_detail * (1.0 - smoothstep(0.18, 0.3, along)), floor_tint, ground, aside, along, deep), clear * (1.0 - bare));
 		}
 	}
 	vec3 seen = colour * mix(haze_light, lamplit(daylight, vec3(aside * away, eye.x - down * away, away - eye.y)), clear);   // lamplit: the rig's lamps, on the ground where the eye's line meets it
