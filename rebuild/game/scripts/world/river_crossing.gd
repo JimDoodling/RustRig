@@ -10,7 +10,8 @@ extends RefCounted
 ## Sizes are a small work barge's, by eye from pictures of cable ferries and pontoon barges, not measured.
 
 const RAMP := 2.5        # metres of ramp let down from the deck to the bank
-const DECK := 10.0       # of deck to stand on
+const DECK := 10.0       # of deck to stand on, at the least: see room_for
+const DECK_SPARE := 1.2  # metres of deck more than the rig is long
 const GATE := 0.3        # of raised ramp at the river end,
 const GATE_UP := 1.0     # which stands this high above the deck: nothing rolls off into the river
 const DECK_UP := 0.6     # the deck above the water
@@ -50,9 +51,19 @@ static func fit(from: float, to: float, high_from: float, high_to: float, stands
 	return river if river.far - river.near >= 2.0 * berth() + CLEAR else null
 
 
+## Metres of deck the barges of this drive have: enough for the rig they are to carry.
+static var deck_long := DECK
+
+
+## Have the barges long enough for a rig that is this long from end to end. Call before a drive's ground is
+## made: the landings are part of it.
+static func room_for(rig_long: float) -> void:
+	deck_long = maxf(DECK, ceilf(2.0 * (rig_long + DECK_SPARE)) / 2.0)
+
+
 ## The length of a landing: ramp, deck and gate.
 static func berth() -> float:
-	return RAMP + DECK + GATE
+	return RAMP + deck_long + GATE
 
 
 ## The ground as it is driven: the banks' cuttings, the two landings, and the bed between.
@@ -60,7 +71,7 @@ func height(x: float) -> float:
 	var inside := minf(x - near, far - x)
 	if inside <= 0.0 or inside >= berth():
 		return bank(x)
-	return deck + (GATE_UP if inside >= RAMP + DECK else 0.0)
+	return deck + (GATE_UP if inside >= RAMP + deck_long else 0.0)
 
 
 ## The top of the soil: under a landing, the bank going down into the water.
@@ -96,7 +107,7 @@ func wet(x: float) -> bool:
 
 ## Where the barge's deck begins when it lies at the near bank, or at the far one.
 func deck_from(at_far: bool) -> float:
-	return far - RAMP - DECK if at_far else near + RAMP
+	return far - RAMP - deck_long if at_far else near + RAMP
 
 
 ## How far the barge goes from the one bank to the other.

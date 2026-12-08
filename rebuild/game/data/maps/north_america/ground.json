@@ -26,7 +26,7 @@
 		{
 			"id": "dunes", "name": "Dunes",
 			"layers": [{ "soil": "dry_sand", "thickness": 15.0 }, { "soil": "loam", "thickness": 1.5 }, { "soil": "rock" }],
-			"detail": [{ "kind": "dunes", "height": 9, "least": 4, "spacing": 90, "chance": 0.85, "windward_deg": 12, "slip_deg": 30, "crest": 1.0, "foot": 1.5 }, { "kind": "roll", "height": 0.15, "length": 9 }, { "kind": "roll", "height": 0.03, "length": 2 }]
+			"detail": [{ "kind": "dunes", "height": 9, "least": 4, "lowest": 1.5, "spacing": 90, "chance": 0.85, "windward_deg": 12, "slip_deg": 30, "crest": 1.0, "foot": 1.5 }, { "kind": "roll", "height": 0.15, "length": 9 }, { "kind": "roll", "height": 0.03, "length": 2 }]
 		},
 		{
 			"id": "dirt", "name": "Dirt",

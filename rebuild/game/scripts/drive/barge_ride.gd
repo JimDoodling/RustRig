@@ -147,12 +147,12 @@ func _wait(sim: RigSim, delta: float) -> void:
 	var at := river_by(bodies[0])
 	var deck := deck_from(at)
 	if _at_far[at]:
-		deck += RiverCrossing.DECK   # at the far bank the barge lies the other way about: its ramp is at this end
+		deck += RiverCrossing.deck_long   # at the far bank the barge lies the other way about: its ramp is at this end
 	var aboard := true
 	for wheel in range(6, bodies.size(), 10):
 		# clear of the ramp it came up, which is about to lift; the gate at the other end stops it there
 		var in_from_ramp: float = deck - bodies[wheel] if _at_far[at] else bodies[wheel] - deck
-		aboard = aboard and in_from_ramp >= WHEEL_CLEAR and in_from_ramp <= RiverCrossing.DECK
+		aboard = aboard and in_from_ramp >= WHEEL_CLEAR and in_from_ramp <= RiverCrossing.deck_long
 	if not aboard:
 		_boarded = true
 		_parked = 0.0

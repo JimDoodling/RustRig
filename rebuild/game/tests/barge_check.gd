@@ -91,7 +91,7 @@ func _process(_delta: float) -> bool:
 			if driving.barges.holding():
 				Input.action_release("handbrake")
 				var wheels := _wheels(bodies)
-				_check(wheels.x >= deck + BargeRide.WHEEL_CLEAR and wheels.y <= deck + RiverCrossing.DECK, "the barge leaves with every wheel on its deck")
+				_check(wheels.x >= deck + BargeRide.WHEEL_CLEAR and wheels.y <= deck + RiverCrossing.deck_long, "the barge leaves with every wheel on its deck")
 				_check(not driving.barges._at_far[0] and is_equal_approx(deck, _river.deck_from(false)), "from the near bank")
 				_check(driving.barge_view.visible and driving.barge_view.front.visible, "the barge is drawn")
 				_stood = Vector2(bodies[1] - _river.deck, bodies[2])
@@ -109,7 +109,7 @@ func _process(_delta: float) -> bool:
 				var took := float(Engine.get_physics_frames() - _ticks) / Engine.physics_ticks_per_second
 				var wheels := _wheels(bodies)
 				_check(driving.barges._at_far[0] and is_equal_approx(deck, _river.deck_from(true)), "the barge lies at the far bank")
-				_check(wheels.x >= deck and wheels.y <= deck + RiverCrossing.DECK - BargeRide.WHEEL_CLEAR, "with the rig on its deck")
+				_check(wheels.x >= deck and wheels.y <= deck + RiverCrossing.deck_long - BargeRide.WHEEL_CLEAR, "with the rig on its deck")
 				_check(absf(bodies[1] - _river.deck - _stood.x) < 0.01 and absf(bodies[2] - _stood.y) < 0.005, "standing as it stood (%.3f m higher, %.4f rad more nose-up)" % [bodies[1] - _river.deck - _stood.x, bodies[2] - _stood.y])
 				_check(driving.sim.time() - _clock < 0.05, "the physics stood still for the ride (%.2f s went by)" % (driving.sim.time() - _clock))
 				_check(took < maxf(BargeRide.RIDE_TAKES, _river.ride() / BargeRide.FASTEST) + BargeRide.GATHERS + 2.0 * BargeRide.RAMP_TAKES + 1.0, "%.0f m of river took %.0f s (%.0f km/h at its fastest)" % [_river.ride(), took, _fastest * 3.6])
@@ -160,7 +160,7 @@ func _process(_delta: float) -> bool:
 				var minutes := fposmod(driving.clock.hour - _hour, 24.0) * 60.0
 				var wheels := _wheels(bodies)
 				var landing := _river.deck_from(true)
-				_check(driving.barges._at_far[0] and wheels.x >= landing and wheels.y <= landing + RiverCrossing.DECK, "the barge lands the rig on the far shore, on its deck")
+				_check(driving.barges._at_far[0] and wheels.x >= landing and wheels.y <= landing + RiverCrossing.deck_long, "the barge lands the rig on the far shore, on its deck")
 				_check(took < BargeRide.LONG, "%.1f km of sea took %.0f s to sit through: the open water was passed in one go" % [_river.ride() / 1000.0, took])
 				_check(minutes > 0.8 * (_river.ride() - BargeRide.SEEN_OFF - BargeRide.SEEN_IN) / BargeRide.OPEN_WATER_SPEED / 60.0, "and the clock went on %.0f minutes for it" % minutes)
 				_check(driving.stream.loaded_chunks().has(driving.stream.chunk_at(bodies[0])), "the ground is laid where the rig has come to")
@@ -208,7 +208,15 @@ func _the_river_is_shaped(driving: Driving) -> void:
 	var mid := 0.5 * (_river.near + _river.far)
 	_check(ground.height(mid) < _river.level - 2.0, "midstream is deep (%.1f m)" % (_river.level - ground.height(mid)))
 	_check(absf(ground.height(_river.near + RiverCrossing.RAMP + 1.0) - _river.deck) < 1e-6 and absf(ground.height(_river.far - RiverCrossing.RAMP - 1.0) - _river.deck) < 1e-6, "each landing is level at the height of the deck")
-	_check(ground.height(_river.near + RiverCrossing.RAMP + RiverCrossing.DECK + 0.1) > _river.deck + 0.5, "with a gate at its river end")
+	_check(ground.height(_river.near + RiverCrossing.RAMP + RiverCrossing.deck_long + 0.1) > _river.deck + 0.5, "with a gate at its river end")
+	var rig_long := driving.rig.long()
+	RiverCrossing.room_for(13.3)
+	var longer := RiverCrossing.deck_long
+	var berth_longer := RiverCrossing.berth()
+	RiverCrossing.room_for(rig_long)
+	_check(rig_long > 2.5 and rig_long < RiverCrossing.DECK - RiverCrossing.DECK_SPARE and RiverCrossing.deck_long == RiverCrossing.DECK and longer == 14.5
+			and is_equal_approx(berth_longer, RiverCrossing.RAMP + 14.5 + RiverCrossing.GATE),
+			"the barge is as long as the rig it carries needs: %.0f m of deck for this one, %.1f m long, and %.1f m for one of 13.3 m" % [RiverCrossing.deck_long, rig_long, longer])
 	var deck_soil := driving.soils.index_of("deck")
 	_check(ground.stack(_river.near + 5.0, 0.0)[0][0] == deck_soil and ground.stack(mid, 0.0)[0][0] != deck_soil and ground.stack(_river.from + 1.0, 0.0)[0][0] != deck_soil, "the landings are deck and nothing else is")
 	_check(ground.water.any(func(pool: Dictionary) -> bool: return is_equal_approx(pool["level"], _river.level) and pool["from"] <= _river.near and pool["to"] >= _river.far), "water stands from bank to bank")

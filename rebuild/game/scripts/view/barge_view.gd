@@ -30,7 +30,7 @@ func setup(space: ViewSpace) -> void:
 	_space = space
 	var hull := Polygon2D.new()
 	var m := ViewSpace.PIXELS_PER_METRE
-	var long := RiverCrossing.DECK + OVERHANG
+	var long := RiverCrossing.deck_long + OVERHANG
 	hull.polygon = PackedVector2Array([Vector2(-OVERHANG, 0.0) * m, Vector2(long, 0.0) * m, Vector2(long, 0.3) * m, Vector2(long - RAKE, HULL) * m,
 			Vector2(-OVERHANG + RAKE, HULL) * m, Vector2(-OVERHANG, 0.3) * m])
 	var material := ShaderMaterial.new()
@@ -40,7 +40,7 @@ func setup(space: ViewSpace) -> void:
 	hull.material = material
 	front.add_child(hull)
 	for end in 2:
-		_ramps[end].position = Vector2(RiverCrossing.DECK * m * end, 0.0)
+		_ramps[end].position = Vector2(RiverCrossing.deck_long * m * end, 0.0)
 		_ramps[end].draw.connect(_draw_ramp.bind(end))
 		front.add_child(_ramps[end])
 	front.add_child(_trim)
@@ -69,7 +69,7 @@ func show_barge(shown: bool, x: float = 0.0, deck: float = 0.0, up: Vector2 = Ve
 # Behind the rig: the far side's posts and chain, a little smaller and darker, and the far lip of the deck.
 func _draw() -> void:
 	var m := ViewSpace.PIXELS_PER_METRE
-	draw_rect(Rect2(-OVERHANG * m, -0.05 * m, (RiverCrossing.DECK + 2.0 * OVERHANG) * m, 0.05 * m), STEEL_DARK)
+	draw_rect(Rect2(-OVERHANG * m, -0.05 * m, (RiverCrossing.deck_long + 2.0 * OVERHANG) * m, 0.05 * m), STEEL_DARK)
 	_rails(self, 0.9, -0.04 * m, 0.72)
 	_hoists(self, 0.9, -0.04 * m, 0.72)
 
@@ -77,8 +77,8 @@ func _draw() -> void:
 # Before the rig: a low coaming along the deck's edge, the near posts and chain, the tyres hung over the side.
 func _draw_front() -> void:
 	var m := ViewSpace.PIXELS_PER_METRE
-	_trim.draw_rect(Rect2(-OVERHANG * m, -0.07 * m, (RiverCrossing.DECK + 2.0 * OVERHANG) * m, 0.07 * m), STEEL)
-	_trim.draw_line(Vector2(-OVERHANG * m, -0.07 * m), Vector2((RiverCrossing.DECK + OVERHANG) * m, -0.07 * m), STEEL_PALE, 2.0)
+	_trim.draw_rect(Rect2(-OVERHANG * m, -0.07 * m, (RiverCrossing.deck_long + 2.0 * OVERHANG) * m, 0.07 * m), STEEL)
+	_trim.draw_line(Vector2(-OVERHANG * m, -0.07 * m), Vector2((RiverCrossing.deck_long + OVERHANG) * m, -0.07 * m), STEEL_PALE, 2.0)
 	for n in 4:   # old tyres as fenders, hung on a turn of chain
 		var hung := Vector2((1.3 + n * 2.5 + 0.4 * sin(n * 5.1)) * m, (0.3 + 0.03 * sin(n * 2.3)) * m)
 		_trim.draw_line(hung + Vector2(0.0, -0.3 * m), hung + Vector2(0.0, -0.1 * m), RUST_DARK, 3.0)
@@ -94,7 +94,7 @@ func _draw_front() -> void:
 func _rails(on: Node2D, size: float, lift: float, light: float) -> void:
 	var m := ViewSpace.PIXELS_PER_METRE
 	var tall := POST * size * m
-	var posts := PackedFloat32Array([-0.08 * m, RiverCrossing.DECK * 0.5 * m, (RiverCrossing.DECK + 0.08) * m])
+	var posts := PackedFloat32Array([-0.08 * m, RiverCrossing.deck_long * 0.5 * m, (RiverCrossing.deck_long + 0.08) * m])
 	for n in posts.size() - 1:   # the chain first, so the posts stand before it
 		var points := PackedVector2Array()
 		for k in 17:
@@ -116,8 +116,8 @@ func _hoists(on: Node2D, size: float, lift: float, light: float) -> void:
 	for end in 2:
 		var away := -1.0 if end == 0 else 1.0
 		var angle := deg_to_rad(RAISED_DEG) * (_up.x if end == 0 else _up.y)
-		var hinge := Vector2((RiverCrossing.DECK * end + away * 0.08) * m, lift)
-		var tip := Vector2(RiverCrossing.DECK * end * m, 0.0) + Vector2(away * cos(angle), -sin(angle)) * RiverCrossing.RAMP * 0.92 * m
+		var hinge := Vector2((RiverCrossing.deck_long * end + away * 0.08) * m, lift)
+		var tip := Vector2(RiverCrossing.deck_long * end * m, 0.0) + Vector2(away * cos(angle), -sin(angle)) * RiverCrossing.RAMP * 0.92 * m
 		on.draw_line(hinge + Vector2(0.0, -POST * size * m), tip, _lit(STEEL_DARK, light), 1.5)
 
 

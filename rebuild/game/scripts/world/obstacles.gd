@@ -20,6 +20,9 @@ const TALLS := Vector2(0.1, 4.0)       # metres the top and bottom of the drawin
 const EVERY := Vector2(20.0, 3000.0)   # one to about every so many metres
 const SIZES := Vector2(0.25, 3.0)
 const SOIL_DEEPEST := 2.0
+const OFTEN := Vector2(0.25, 4.0)    # all of them as a whole: times as often,
+const SEVERE := Vector2(0.0, 3.0)    # times as tall and deep,
+const STRETCH := Vector2(0.4, 3.0)   # and times as long
 const CLEAR := 1.0         # metres of whole ground an obstacle keeps at each end of its cell, and from another obstacle
 const TRIES := 4          # places tried in each stretch of "one about every" before it goes without
 const SOIL_EASES := 0.15   # an obstacle's own soil thins out over this share of its length at each end
@@ -30,6 +33,11 @@ var placed: Array[Dictionary] = []
 var offered: Array[int] = []             # the ids of the starters this list has taken in, whether or not it still has them
 var surfaces: Array = SURFACES           # the surfaces there are to keep off: [id, name] each (the game sets its own)
 var packs := PackedStringArray()         # and the continents
+## All of them as a whole, over what each is set to: how many times as often they come, how many times as
+## tall and deep they stand, and how many times as long they lie (under 1 squeezes them up, and steeper).
+var often := 1.0
+var severe := 1.0
+var stretch := 1.0
 var revision := 0                        # goes up whenever anything here changes: whatever has laid obstacles lays them again
 var path := ""                           # the file they are kept in ("" keeps nothing)
 
@@ -55,8 +63,16 @@ func load_file(from: String) -> void:
 	kinds.clear()
 	placed.clear()
 	offered.clear()
+	often = 1.0
+	severe = 1.0
+	stretch = 1.0
 	var data: Variant = JsonFile.read(from) if from != "" and FileAccess.file_exists(from) else null
 	if data is Dictionary:
+		var whole: Variant = data.get("all")
+		if whole is Dictionary:
+			often = clampf(whole.get("often", 1.0), OFTEN.x, OFTEN.y)
+			severe = clampf(whole.get("severe", 1.0), SEVERE.x, SEVERE.y)
+			stretch = clampf(whole.get("stretch", 1.0), STRETCH.x, STRETCH.y)
 		for row: Variant in data.get("kinds", []):
 			if row is Dictionary:
 				kinds.append(_whole(row))
@@ -98,7 +114,8 @@ func save() -> bool:
 		row["shape"] = Array(kind["shape"]).map(func(high: float) -> float: return snappedf(high, 0.001))
 		rows.append(row)
 	file.store_string(JSON.stringify({
-		"about": "Obstacles drawn in the game (F3 on a drive). shape: heights from -1 to 1, shares of `tall`, evenly spaced along `length`. starters: the ones the game came with that this list has taken in.",
+		"about": "Obstacles drawn in the game (F3 on a drive). shape: heights from -1 to 1, shares of `tall`, evenly spaced along `length`. starters: the ones the game came with that this list has taken in. all: every obstacle as a whole, times as often, as tall and deep, and as long as each is set to.",
+		"all": { "often": often, "severe": severe, "stretch": stretch },
 		"kinds": rows, "placed": placed, "starters": offered }, "\t"))
 	return true
 
@@ -178,7 +195,7 @@ func tallest() -> float:
 			for step in SAMPLES * 2 + 1:
 				reach = maxf(reach, absf(high(kind, float(step) / (SAMPLES * 2))))
 			most = maxf(most, reach * biggest)
-	return most
+	return most * severe
 
 
 func _next_id() -> int:
@@ -233,6 +250,7 @@ class Run extends RefCounted:
 	var _revision := -1
 	var _active: Array[Dictionary] = []   # the kinds in use here,
 	var _cells: Array[Dictionary] = []    # and for each the cells looked at so far: its obstacle, or {} if it has none
+	var _every := PackedFloat64Array()    # and the metres of ground to one of each
 	var _put: Array[Dictionary] = []      # those put down by hand that lie on this ground
 
 	func _init(all: Obstacles, seed: int, pack: String, fits: Callable, where: Callable) -> void:
@@ -248,7 +266,7 @@ class Run extends RefCounted:
 		var one := at(x)
 		if one.is_empty() or (not with_small and one["to"] - one["from"] < TerrainDetail.BUMP_LIMIT):
 			return 0.0
-		return one["size"] * Obstacles.high(one["kind"], _share(one, x))
+		return _all.severe * one["size"] * Obstacles.high(one["kind"], _share(one, x))
 
 	## What the obstacle over x is made of, how thick that lies there in all, and how much of that is let into
 	## the ground as it lay (the rest stands above it): [soil id, metres, metres]. Empty where the ground is its own.
@@ -258,7 +276,7 @@ class Run extends RefCounted:
 			return []
 		var share := _share(one, x)
 		var let_in: float = one["kind"]["soil_m"] * smoothstep(0.0, SOIL_EASES, minf(share, 1.0 - share))
-		return [one["kind"]["soil"], let_in + maxf(one["size"] * Obstacles.high(one["kind"], share), 0.0), let_in]
+		return [one["kind"]["soil"], let_in + maxf(_all.severe * one["size"] * Obstacles.high(one["kind"], share), 0.0), let_in]
 
 	## The obstacle over x: { kind, from, to, size, flipped, placed }, or nothing.
 	func at(x: float) -> Dictionary:
@@ -268,7 +286,7 @@ class Run extends RefCounted:
 			if x >= one["from"] and x <= one["to"]:
 				return one
 		for k in _active.size():
-			var one := _in_cell(k, floori(x / _active[k]["every_m"]))
+			var one := _in_cell(k, floori(x / _every[k]))
 			if not one.is_empty() and x >= one["from"] and x <= one["to"]:
 				return one
 		return {}
@@ -282,7 +300,7 @@ class Run extends RefCounted:
 			if one["to"] >= from and one["from"] <= to:
 				found.append(one)
 		for k in _active.size():
-			var every: float = _active[k]["every_m"]
+			var every := _every[k]
 			for cell in range(floori(from / every), floori(to / every) + 1):
 				var one := _in_cell(k, cell)
 				if not one.is_empty() and one["to"] >= from and one["from"] <= to:
@@ -298,11 +316,16 @@ class Run extends RefCounted:
 		_revision = _all.revision
 		_active.clear()
 		_cells.clear()
+		_every.clear()
 		_put.clear()
 		for kind in _all.kinds:
 			if kind["on"] and _pack not in kind["not_in"]:
 				_active.append(kind)
 				_cells.append({})
+				# (more often, but never so often that the biggest of them no longer fits between two)
+				var apart: float = kind["every_m"]
+				_every.append(apart if is_equal_approx(_all.often, 1.0)
+						else maxf(apart / _all.often, minf(apart, kind["length"] * kind["size"][1] * _all.stretch + 2.0 * CLEAR + 1.0)))
 		for one in _all.placed:
 			var kind := _all.kind_of(one["kind"])
 			if kind.is_empty():
@@ -310,7 +333,7 @@ class Run extends RefCounted:
 			var x: float = _where.call(one["place"])
 			if is_nan(x):
 				continue
-			var half: float = 0.5 * kind["length"] * one["size"]
+			var half: float = 0.5 * kind["length"] * one["size"] * _all.stretch
 			if _fits.call(x - half, x + half) != "":
 				_put.append({ "kind": kind, "from": x - half, "to": x + half, "size": one["size"], "flipped": one["flipped"], "placed": true, "of": one })
 
@@ -320,10 +343,10 @@ class Run extends RefCounted:
 			return cells[cell]
 		var kind := _active[k]
 		var made := {}
-		var every: float = kind["every_m"]
+		var every := _every[k]
 		var key := (hash([_seed, kind["id"], cell]) & 0x3ffffff) * 4
 		var size := lerpf(kind["size"][0], kind["size"][1], TerrainDetail._hash(key))
-		var long: float = kind["length"] * size
+		var long: float = kind["length"] * size * _all.stretch
 		if long + 2.0 * CLEAR <= every:
 			# (a few tries at a place for it, so that broken ground with room for one still gets its one)
 			for attempt in TRIES:
@@ -341,7 +364,7 @@ class Run extends RefCounted:
 			if one["from"] < to + CLEAR and one["to"] > from - CLEAR:
 				return false
 		for other in k:
-			var every: float = _active[other]["every_m"]
+			var every := _every[other]
 			for cell in range(floori((from - CLEAR) / every), floori((to + CLEAR) / every) + 1):
 				var one := _in_cell(other, cell)
 				if not one.is_empty() and one["from"] < to + CLEAR and one["to"] > from - CLEAR:

@@ -19,6 +19,9 @@ const REDRAW_AFTER := 0.06    # seconds from a mark to the rig being drawn again
 const MEND_REACH := 1.2       # metres along the ground from a broken thing within which the person can work on it
 var can_minutes := 5.0          # what pouring a jerry can in takes, and the room the tank must have for it (Haulage.fuel)
 var can_least_room := 5.0
+const OBSTACLE_UNDER := 3.0   # metres from the rig's middle within which an obstacle is under the rig,
+const OBSTACLE_AHEAD := 25.0  # and how far ahead the next one is named
+const KEYS_PANEL := "keys"   # the list of keys, in the file of where the panels were left
 const SAY_FOR := 4.0          # seconds a line said to the person on foot stays up
 const SWAMPED_FOR := 1.5       # seconds wholly under a river before the rig is hauled out
 const BARGE_SEEN_FROM := 60.0  # metres from a river's landings within which its barge is drawn
@@ -215,6 +218,7 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	top_map.setup(ground, soils)
 	top_map_panel.setup(panels)
 	_panels = panels
+	help.visible = panels == null or bool(panels.of(KEYS_PANEL).get("shown", true))
 	mini_map_panel.visible = false  # until there is a map to show: see show_on_map
 	driver.reset_requested.connect(func() -> void: place_rig_at(position_x()))
 	_arrived = x >= ground.end_x
@@ -618,7 +622,8 @@ func _process(delta: float) -> void:
 	_progress_in -= delta
 	if _progress_in <= 0.0:
 		_progress_in = PROGRESS_EVERY
-		progress.text = "%s    %s" % [ground.progress(bodies[0]), clock.words()]
+		var obstacle := obstacle_words()
+		progress.text = "%s    %s%s" % [ground.progress(bodies[0]), obstacle + "    " if obstacle != "" else "", clock.words()]
 		var about_load: String = load_line.call() if load_line.is_valid() else ""
 		if about_load != "":
 			progress.text += "    " + about_load
@@ -637,7 +642,7 @@ func _show_barge(x: float, delta: float) -> void:
 	var deck := barges.deck_from(at)
 	barge_view.show_barge(true, deck, ground.rivers[at].deck, barges.ramps(at))
 	if barges.speed != 0.0:
-		roost.add_spray(deck + (RiverCrossing.DECK + 0.3 if barges.speed > 0.0 else -0.3), ground.rivers[at].level, 0.5, barges.speed * 0.5, 0.0, delta)
+		roost.add_spray(deck + (RiverCrossing.deck_long + 0.3 if barges.speed > 0.0 else -0.3), ground.rivers[at].level, 0.5, barges.speed * 0.5, 0.0, delta)
 
 
 # What a wheel is on, for the dash: the soil's name, with a word before it where the patch under the wheel is
@@ -702,9 +707,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			telemetry.visible = not telemetry.visible
 		KEY_H:
 			help.visible = not help.visible
+			if _panels != null:
+				_panels.keep(KEYS_PANEL, { "shown": help.visible })   # put away, the keys stay away: on the next drive too
 		KEY_T:
 			show_tuning(not tuning.visible)
 		KEY_F3:
+			if not obstacle_box.visible:
+				var here := obstacle_here()
+				if not here.is_empty():
+					obstacle_panel.show_lying(here)   # it opens on the obstacle the rig is at
 			obstacle_box.turn(not obstacle_box.visible)
 		KEY_N:
 			if _on_a_map:
@@ -777,6 +788,29 @@ func _exit_tree() -> void:
 
 func _soils_changed() -> void:
 	sim.set_soils(soils.physics_rows())
+
+
+## The obstacle the rig is at, as the ground tells of it (GroundSource.obstacles_between): the one under the
+## rig, else the nearest one coming within OBSTACLE_AHEAD; empty where there is none.
+func obstacle_here() -> Dictionary:
+	var x := position_x()
+	var here := {}
+	var nearest := INF
+	for one in ground.obstacles_between(x - OBSTACLE_UNDER, x + OBSTACLE_AHEAD):
+		var off := maxf(maxf(one["from"] - x, x - one["to"]), 0.0)
+		if off < nearest:
+			nearest = off
+			here = one
+	return here
+
+
+## Its name for the line at the top: "On: Gully", or "Ahead: Gully, 12 m"; nothing where there is none.
+func obstacle_words() -> String:
+	var here := obstacle_here()
+	if here.is_empty():
+		return ""
+	var off: float = here["from"] - position_x()
+	return "On: %s" % here["kind"]["name"] if off <= OBSTACLE_UNDER else "Ahead: %s, %d m" % [here["kind"]["name"], roundi(off)]
 
 
 ## Show or put away the panels a drive is tuned from: the surfaces', the damage settings and the day's.

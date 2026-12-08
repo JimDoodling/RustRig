@@ -132,6 +132,12 @@ func _process(_delta: float) -> bool:
 		_dug_at = driving.ground.place_of(Diggings.middle(hole.x))
 		driving.front.diggings.dig(hole)
 		driving.front.diggings.take(hole)
+		var h := InputEventKey.new()
+		h.physical_keycode = KEY_H
+		h.pressed = true
+		var keys_were_up: bool = driving.help.visible
+		driving._unhandled_key_input(h)
+		_check(keys_were_up and not driving.help.visible, "the list of keys is up on a first drive, and H puts it away")
 		_main.back_to_map()
 		_check(_main.driving == null and _main.map_layer.visible, "M brings the map back")
 		_check(DigSites.load_saved(DUG).sites.size() == 1, "a hole dug by the route is saved with its place on the map")
@@ -143,6 +149,10 @@ func _process(_delta: float) -> bool:
 		_another_continent()
 		_main.drive_track()
 		_check(_main.driving.ground is Track, "the proving ground still opens")
+		var keys_stayed_away: bool = not _main.driving.help.visible
+		_main.driving._unhandled_key_input(h)
+		_check(keys_stayed_away and _main.driving.help.visible and PanelPlaces.load_saved(PANELS).of(Driving.KEYS_PANEL)["shown"],
+				"put away, the keys stay away on the next drive, until H brings them back")
 		var track_chunks: Dictionary = _main.driving.ground_view._chunks
 		_check(not track_chunks.is_empty() and track_chunks.values().all(func(entry: Dictionary) -> bool: return entry["node"].material.get_shader_parameter("land_share") == 0.0),
 				"a track is on no map: its soils are drawn in their own colours")
@@ -678,6 +688,44 @@ func _the_obstacle_panel(driving: Driving) -> void:
 	_check(file is Dictionary and file["kinds"].size() == came_with + 1 and file["placed"].size() == 1 and file["kinds"][came_with]["name"] == "Obstacle 1",
 			"and the obstacles file has it, with the one put down")
 	_check(canvas.undo() and mine["shape"][Obstacles.SAMPLES / 2] < 1.0, "Undo takes the stroke back")
+	panel.show_kind(all.kinds[0])
+	driving._unhandled_key_input(key)
+	driving._unhandled_key_input(key)
+	var here := driving.obstacle_here()
+	_check(not here.is_empty() and is_same(here["kind"], mine) and is_same(panel.kind, mine) and driving.obstacle_box.visible and panel.says.text.contains("Obstacle 1")
+			and driving.obstacle_words().begins_with("Ahead: Obstacle 1, "),
+			"the line at the top names the obstacle the rig is coming to (%s), and F3 opens the panel on it (%s)" % [driving.obstacle_words(), panel.says.text])
+	driving.place_rig_at(mid)
+	_check(driving.obstacle_words() == "On: Obstacle 1", "on it, the line says so (%s)" % driving.obstacle_words())
+	driving.place_rig_at(x)
+	# the three sliders for all obstacles as a whole
+	var run: Obstacles.Run = driving.ground._obstacles
+	var was_long: float = here["to"] - here["from"]
+	var was_high := run.height(mid)
+	var came_every := run.between(x, x + 4000.0).size()
+	panel.sliders["stretch"].value = 2.0
+	panel.sliders["severe"].value = 0.5
+	all.touch()
+	var stretched := run.between(mid - 1.0, mid + 1.0)
+	var kept: Variant = JsonFile.read(OBSTACLES)
+	_check(stretched.size() == 1 and is_equal_approx(stretched[0]["to"] - stretched[0]["from"], 2.0 * was_long) and absf(run.height(mid) - 0.5 * was_high) < 1e-6 and was_high > 0.1
+			and kept["all"]["stretch"] == 2.0 and kept["all"]["severe"] == 0.5,
+			"the sliders for all obstacles together: stretched 2x the one ahead is %.1f m long from %.1f, and at half as severe %.2f m high from %.2f; the file keeps them" % [
+			stretched[0]["to"] - stretched[0]["from"] if stretched.size() == 1 else 0.0, was_long, run.height(mid), was_high])
+	panel.sliders["stretch"].value = 1.0
+	panel.sliders["severe"].value = 1.0
+	var starter: Dictionary = all.kinds[0]
+	starter["on"] = true
+	all.touch()
+	var once := run.between(x, x + 6000.0).size()
+	panel.sliders["often"].value = 3.0
+	all.touch()
+	var thrice := run.between(x, x + 6000.0).size()
+	panel.sliders["often"].value = 1.0
+	starter["on"] = false
+	all.touch()
+	_check(came_every == 1 and once >= 2 and thrice > 2 * once - 2 and all.often == 1.0 and all.severe == 1.0 and all.stretch == 1.0,
+			"and 3x as often, %s comes %d times in 6 km where it came %d times" % [starter["name"], thrice - 1, once - 1])
 	all.remove(mine)
 	all.touch()
 	panel.show_kind(all.kinds[0])

@@ -114,6 +114,7 @@ func change_pack(to: String) -> void:
 
 ## Set off along the trip's route from where the rig has got to.
 func drive_route() -> void:
+	RiverCrossing.room_for(rig.long())   # the barges of this drive are long enough for this rig
 	_route = RouteGround.new(planner.survey, map, rules)
 	var carrying: bool = book.has_job() and book.job["pack"] == map.pack
 	_drive(_route, _route.x_at(trip.at_km), haulage.freight(book.job) if carrying else {})

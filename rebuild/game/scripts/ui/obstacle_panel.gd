@@ -24,6 +24,11 @@ const SLIDERS: Array[Dictionary] = [
 	{ "key": "least", "label": "Smallest", "hint": "times the size drawn", "min": 0.25, "max": 3.0, "step": 0.05, "unit": "x" },
 	{ "key": "most", "label": "Biggest", "hint": "each one is somewhere between", "min": 0.25, "max": 3.0, "step": 0.05, "unit": "x" },
 ]
+const ALL_SLIDERS: Array[Dictionary] = [
+	{ "key": "often", "label": "How often", "hint": "2x: twice as many of every one in use", "min": 0.25, "max": 4.0, "step": 0.05, "unit": "x" },
+	{ "key": "severe", "label": "How severe", "hint": "how tall and deep they all stand", "min": 0.0, "max": 3.0, "step": 0.05, "unit": "x" },
+	{ "key": "stretch", "label": "Stretched or squeezed", "hint": "how long they all lie: under 1x is steeper", "min": 0.4, "max": 3.0, "step": 0.05, "unit": "x" },
+]
 const SOIL_SLIDER := { "key": "soil_m", "label": "Let in this deep", "hint": "a mound is made of it all through", "min": 0.0, "max": 2.0, "step": 0.05, "unit": " m" }
 
 var canvas := ObstacleCanvas.new()
@@ -68,6 +73,17 @@ func setup(all: Obstacles, soils: SoilTable, ground: GroundSource, rig_x: Callab
 	room.custom_minimum_size.y = FloatingPanel.BAR_HEIGHT - 8.0
 	column.add_child(room)
 	column.add_child(PanelKit.text(Label.new(), "Draw a shape of ground and say where it turns up. F3 puts this away.", 13, PanelKit.DIM))
+
+	column.add_child(PanelKit.line("All obstacles together", 16, PanelKit.INK))
+	for spec in ALL_SLIDERS:
+		var key: String = spec["key"]
+		var whole := spec.duplicate()
+		whole["value"] = all.get(key)
+		whole["book"] = 1.0
+		var row := TuningPanel.slider_row(whole, func(to: float) -> void: _all.set(key, to), func() -> void: _keep(true), WIDTH)
+		sliders[key] = row.get_child(1)
+		column.add_child(row)
+	column.add_child(PanelKit.line("One obstacle", 16, PanelKit.INK))
 
 	var pick := PanelKit.row()
 	kinds_box = PanelKit.chooser(PackedStringArray(), -1, func(at: int) -> void: show_kind(_all.kinds[at]))
@@ -205,6 +221,13 @@ func show_kind(of: Dictionary) -> void:
 	_read_out()
 
 
+## Turn the panel to the obstacle the rig is at, one lying in the ground (as GroundSource.obstacles_between
+## tells of it), and say which it is.
+func show_lying(one: Dictionary) -> void:
+	show_kind(one["kind"])
+	says.text = "The rig is at this one: %s, %s the size drawn%s." % [kind["name"], TuningPanel._number(one["size"]) + "x", ", put down by hand" if one["placed"] else ""]
+
+
 ## Start a new obstacle: a low mound to draw over, not yet in use.
 func new_kind() -> void:
 	show_kind(_all.add(_free_name("Obstacle")))
@@ -216,7 +239,7 @@ func put_ahead() -> bool:
 	if kind.is_empty():
 		return false
 	var size: float = 0.5 * (kind["size"][0] + kind["size"][1])
-	var long: float = kind["length"] * size
+	var long: float = kind["length"] * size * _all.stretch
 	var x: float = _rig_x.call()
 	for n in AHEAD_TRIES:
 		var from := x + AHEAD + n * AHEAD_STEP

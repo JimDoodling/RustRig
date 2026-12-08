@@ -148,7 +148,7 @@ func _ground_has_no_breaks() -> void:
 	var stepped := 0
 	for river in ground.rivers:
 		for landing: Vector2 in [Vector2(river.near, 1.0), Vector2(river.far, -1.0)]:
-			var gate := landing.x + landing.y * (RiverCrossing.RAMP + RiverCrossing.DECK)
+			var gate := landing.x + landing.y * (RiverCrossing.RAMP + RiverCrossing.deck_long)
 			var level := true
 			var x := landing.x + landing.y * RiverCrossing.RAMP
 			while absf(x - gate) > 0.3:
@@ -617,10 +617,28 @@ func _dunes_are_dunes() -> void:
 	var cells := far / float(term["spacing"])
 	_check(dunes.size() > 0.7 * cells and dunes.size() < cells, "the ground is a train of dunes: %d in %.0f km, and %d flats between them wider than half the %.0f m from one dune to the next" % [dunes.size(), far / 1000.0, flats, term["spacing"]])
 	_check(flats >= 10, "some dunes have a flat between them")
-	_check(lowest >= term["least"] - 0.05 and lowest < term["least"] + 1.0 and tallest <= term["height"] and tallest > term["height"] - 1.0,
-			"they stand from %.1f to %.1f m tall (the rules say %.0f to %.0f m)" % [lowest, tallest, term["least"], term["height"]])
+	_check(lowest >= term["lowest"] - 0.05 and lowest < term["lowest"] + 1.0 and tallest <= term["height"] and tallest > term["height"] - 1.0,
+			"they stand from %.1f to %.1f m tall (the rules say %.1f to %.0f m)" % [lowest, tallest, term["lowest"], term["height"]])
+	# no two alike, and in fields: a run of big ones here, of small ones there
+	var by_height := dunes.map(func(dune: Dictionary) -> float: return dune["height"])
+	by_height.sort()
+	var runs := PackedFloat64Array()   # the mean height of each eight dunes in a row
+	for k in range(0, dunes.size() - 7, 8):
+		var sum := 0.0
+		for n in 8:
+			sum += dunes[k + n]["height"]
+		runs.append(sum / 8.0)
+	var low_run := INF
+	var high_run := 0.0
+	for mean in runs:
+		low_run = minf(low_run, mean)
+		high_run = maxf(high_run, mean)
+	var quarter: float = by_height[by_height.size() / 4]
+	var three_quarters: float = by_height[3 * by_height.size() / 4]
+	_check(three_quarters > 1.6 * quarter and three_quarters - quarter > 2.0 and high_run > 1.8 * low_run,
+			"their heights are spread: a quarter of them under %.1f m and a quarter over %.1f m; eight in a row stand %.1f m tall on the whole in one place and %.1f m in another" % [quarter, three_quarters, low_run, high_run])
 	_check(nearest > 30.0 and nearest < 0.7 * term["spacing"] and furthest > 1.5 * term["spacing"] and furthest < 4.0 * term["spacing"], "crest follows crest unevenly: %.0f to %.0f m apart" % [nearest, furthest])
-	_check(up.x > term["windward_deg"] - 0.5 and up.y < term["windward_deg"] + 0.05 and mean_up.x > 7.5 and mean_up.y < 10.0,
+	_check(up.x > term["windward_deg"] - 0.5 and up.y < term["windward_deg"] + 0.05 and mean_up.x > 7.5 and mean_up.y < 11.5,
 			"the windward side is a long gentle climb: %.1f to %.1f degrees from foot to crest, %.1f at its steepest" % [mean_up.x, mean_up.y, up.y])
 	_check(down.x > term["slip_deg"] - 0.5 and down.y < term["slip_deg"] + 0.05 and down.x > 2.0 * up.y, "the slip face is steep: %.1f to %.1f degrees" % [down.x, down.y])
 	# with the ripples on, as it is driven
@@ -639,20 +657,24 @@ func _dunes_are_dunes() -> void:
 	var twice := _dunes(func(at: float) -> float: return bare.height(at, 1.0, 1.0, 2.0), 0.0, 3000.0)
 	var tall := 0.0
 	var steep := 0.0
+	var low_twice := INF
+	for dune: Dictionary in twice:
+		low_twice = minf(low_twice, dune["height"])
 	for dune: Dictionary in half + twice:
 		tall = maxf(tall, dune["height"])
 		steep = maxf(steep, dune["down"])
+	_check(twice.size() > 20 and low_twice < 0.5 * tall, "grown as tall as fits, they still stand at all heights: %.1f to %.1f m" % [low_twice, tall])
 	_check(half.size() > 20 and half.all(func(dune: Dictionary) -> bool: return dune["height"] < 0.5 * term["height"] + 0.01 and dune["down"] > term["slip_deg"] - 1.5) and tall > term["height"] and tall < 1.1 * term["height"]
 			and steep < term["slip_deg"] + 0.05 and bare.height(1234.5, 1.0, 1.0, 0.0) == 0.0 and TerrainDetail.tallest([term], 1.0, 2.0) >= tall,
 			"Humps at a half makes the dunes half as tall and at twice as tall as fits between them (%.1f m), with the same slip face (%.1f degrees at most); at nothing the sand lies flat" % [tall, steep])
-	# on a stretch of dune country 400 m long, only the dunes that fit on it whole
-	var fenced := TerrainDetail.new([term], 4711, 1000.0, 1400.0)
+	# on a stretch of dune country 420 m long, only the dunes that fit on it whole
+	var fenced := TerrainDetail.new([term], 4711, 1000.0, 1420.0)
 	var inside := _dunes(func(at: float) -> float: return fenced.height(at), 900.0, 1500.0)
 	var as_before := not inside.is_empty()
 	for dune: Dictionary in inside:
-		as_before = as_before and dune["from"] >= 999.5 and dune["to"] <= 1400.5 and dunes.any(func(other: Dictionary) -> bool: return other["crest"] == dune["crest"] and other["height"] == dune["height"])
-	_check(as_before and fenced.height(1000.0) == 0.0 and fenced.height(1400.0) == 0.0 and bare.height(1400.0) > 1.0,
-			"where dune country ends, a dune that would be cut off is left out: %d stand whole on 400 m of it, as they would anywhere" % inside.size())
+		as_before = as_before and dune["from"] >= 999.5 and dune["to"] <= 1420.5 and dunes.any(func(other: Dictionary) -> bool: return other["crest"] == dune["crest"] and other["height"] == dune["height"])
+	_check(as_before and fenced.height(1000.0) == 0.0 and fenced.height(1420.0) == 0.0 and bare.height(1420.0) > 1.0,
+			"where dune country ends, a dune that would be cut off is left out: %d stand whole on 420 m of it, as they would anywhere" % inside.size())
 	# a map built before there were dunes knows seven surfaces: each still has its rule
 	var old := MapData.new()
 	old.surface_names = PackedStringArray(["sea", "water", "mud", "sand", "dirt", "rock", "ice"])
@@ -686,7 +708,7 @@ func _the_simpson_desert() -> void:
 		steepest_slip = maxf(steepest_slip, dune["down"])
 		steepest_climb = maxf(steepest_climb, dune["up"])
 	# the long ripples (15 cm in 9 m) count as part of the shape here: they add up to a degree and a half
-	_check(ground.place_name(1000.0) == "Dunes" and dunes.size() >= 25 and lowest > term["least"] - 0.2 and tallest < term["height"] + 0.2 and tallest > lowest + 2.0,
+	_check(ground.place_name(1000.0) == "Dunes" and dunes.size() >= 25 and lowest > term["lowest"] - 0.2 and tallest < term["height"] + 0.2 and tallest > lowest + 2.0,
 			"the first 3 km of its sand has %d dunes, %.1f to %.1f m tall" % [dunes.size(), lowest, tallest])
 	_check(gentlest_slip > 28.0 and steepest_slip < _soils.value(_soils.index_of("dry_sand"), "repose_deg") and steepest_climb < 14.0,
 			"each with a slip face (%.1f to %.1f degrees) and a windward side no steeper than %.1f" % [gentlest_slip, steepest_slip, steepest_climb])

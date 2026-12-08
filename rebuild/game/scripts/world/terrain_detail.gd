@@ -12,6 +12,9 @@ const KNOT_SHIFT := 0.25 # how far a roll's knots stand off their even places, a
 
 var _terms: Array[Dictionary] = []
 var _seed := 0
+const DUNE_FIELD := 5.0       # dunes to a field of big ones or of small ones, on the whole
+const DUNE_FIELD_LOW := 0.35  # in the lowest field no dune is taller than this share of the way from the lowest to the tallest
+
 var _from := -INF  # the stretch of ground the shapes lie on: a dune stands only where the whole of it fits,
 var _to := INF     # because a dune cut off at the edge of its sand would end in a wall
 
@@ -118,6 +121,7 @@ static func tallest(terms: Array, bumps: float, humps: float, dunes: float = hum
 # in its cell that the whole of it fits, so crests come at uneven distances. The windward side is an S:
 # level at the foot and at the crest, as steep as windward_deg half way up. The slip face is a straight
 # slope at slip_deg, rounded into the crest over `crest` metres of height and into the flat over `foot`.
+# With `lowest`, the low ones go down to that; under `least` a dune's corners are rounded less, in proportion.
 # No part of a dune is steeper than its slip face. `humps` makes a dune taller or lower and longer or
 # shorter with it, so its two sides keep their angles; no dune grows longer than its cell.
 func _dune(term: Dictionary, x: float, seed: int, humps: float) -> float:
@@ -125,7 +129,13 @@ func _dune(term: Dictionary, x: float, seed: int, humps: float) -> float:
 	var cell := floori(x / spacing)
 	if _hash(cell * 3 + seed) >= term["chance"]:
 		return 0.0
-	var high := minf(lerpf(term["least"], term["height"], _hash(cell * 3 + 1 + seed)) * humps, _dune_fitting(term))
+	# How tall: by chance, and by where it stands, for dunes come in fields of big ones and of small ones
+	# (`fields` cells to a field on the whole). With humps over 1 they all grow together as far as the
+	# tallest still fits its cell: cut off one by one at that height they would all stand the same.
+	var field := float(cell) / DUNE_FIELD + 0.37 * (seed % 97)
+	var among := lerpf(_hash(floori(field) * 7 + 3 + seed), _hash(floori(field) * 7 + 10 + seed), smoothstep(0.0, 1.0, field - floorf(field)))
+	var share := clampf(_hash(cell * 3 + 1 + seed) * (DUNE_FIELD_LOW + (2.0 - 2.0 * DUNE_FIELD_LOW) * among), 0.0, 1.0)
+	var high: float = lerpf(term.get("lowest", term["least"]), term["height"], share) * minf(humps, _dune_fitting(term) / term["height"])
 	if high <= 0.0:
 		return 0.0
 	var run := _dune_run(term, high)

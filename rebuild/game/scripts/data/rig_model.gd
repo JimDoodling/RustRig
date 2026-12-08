@@ -370,6 +370,25 @@ func station_names() -> PackedStringArray:
 	return out
 
 
+## Metres from the rig's rearmost point to its foremost: its frame, what is fitted to it, and its tyres.
+func long() -> float:
+	var rear := INF
+	var nose := -INF
+	for key in nodes:
+		rear = minf(rear, nodes[key].x)
+		nose = maxf(nose, nodes[key].x)
+	for piece in fitted():
+		var space := rect_of(piece)
+		rear = minf(rear, space.position.x)
+		nose = maxf(nose, space.end.x)
+	for station in stations.size():
+		var hub: Vector2 = stations[station]["hub"]
+		var radius: float = tyre_of(station)["radius"]
+		rear = minf(rear, hub.x - radius)
+		nose = maxf(nose, hub.x + radius)
+	return maxf(nose - rear, 0.0)
+
+
 ## The space a fitted part takes up.
 static func rect_of(piece: Dictionary) -> Rect2:
 	var size := JsonFile.vec(piece["def"]["size"])
