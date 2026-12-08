@@ -218,10 +218,12 @@ func can_hand_over(job: Dictionary, lon: float, lat: float, speed: float, game_m
 	return absf(speed) <= float(near["stopped_m_s"]) and MapData.distance_km(lon, lat, job["to"]["lon"], job["to"]["lat"]) <= deliver_km(game_m_per_real_km)
 
 
-## What a drive needs to know to carry a job's load (Driving.begin's freight).
+## What a drive needs to know to carry a job's load (Driving.begin's freight). places: where the driver
+## has put each piece on the rig (Loading.places), if they have.
 func freight(job: Dictionary) -> Dictionary:
 	var kind := cargo_of(job["cargo"])
-	return { "pieces": pieces(job), "takes_g": float(kind["takes_g"]), "loss": float(kind["loss"]), "spill": float(care["spill"]), "condition": float(job.get("condition", 1.0)) }
+	return { "pieces": pieces(job), "takes_g": float(kind["takes_g"]), "loss": float(kind["loss"]), "spill": float(care["spill"]), "condition": float(job.get("condition", 1.0)),
+			"places": job.get("places", []) }
 
 
 ## The words about the job in hand for the top of a drive: how whole the load is and how long is left.

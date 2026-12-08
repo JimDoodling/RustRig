@@ -91,7 +91,9 @@ func _process(_delta: float) -> bool:
 				_main.planner._pick(int(_args["job"]))
 				if _args.has("take"):
 					_main.planner._take_job()
-			if _args.has("drive"):
+			if _args.has("garage"):   # --garage: the garage as it opens from there (with the load on the rig, if a job was taken)
+				_main.open_garage()
+			elif _args.has("drive"):
 				_main.drive_route()
 		elif _args.has("map"):
 			_main.planner.show_trip()

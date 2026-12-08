@@ -108,7 +108,7 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	ground = on
 	rig = RigCheck.new(built).held_copy()
 	if not freight.is_empty():
-		Loading.put_on(rig, freight["pieces"])
+		Loading.put_on(rig, freight["pieces"], freight.get("places", []))
 		load_care = LoadCare.new()
 		load_care.setup(Loading.carried(rig)["at"], freight["takes_g"], freight["loss"], freight["spill"], freight["condition"])
 		_load_told_at = load_care.condition

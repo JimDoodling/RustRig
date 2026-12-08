@@ -1,17 +1,44 @@
 class_name Loading
 ## Puts a load on a rig and takes it off. A piece of freight is a part like any other (it weighs on the
-## frame and is drawn), put where it rides lowest: resting on whatever is highest under it, behind the seat
-## if there is room there, on top of the pieces already loaded if there is not.
+## frame and is drawn). It rides where the driver put it in the garage; a piece they have not placed is put
+## where it rides lowest: resting on whatever is highest under it, behind the seat if there is room there,
+## on top of the pieces already loaded if there is not.
 
 const STEP := 0.05          # m between the spots tried along the rig, and between the columns looked down
 const CLEAR_OF_SEAT := 0.3  # m a piece is kept behind the driver
 
 
-## Put these parts (each a piece of freight: Haulage.pieces) on the rig.
-static func put_on(rig: RigModel, pieces: PackedStringArray) -> void:
-	for id in pieces:
-		var size := JsonFile.vec(rig.catalog.part(id)["size"])
-		rig.add_part(id, _place_for(rig, size), false)
+## Put these parts (each a piece of freight: Haulage.pieces) on the rig. places: where the driver has put
+## each, in the same order ([x, y, turned round], as places() gives them); a piece with none, or with
+## anything else there, is put where the loaders would.
+static func put_on(rig: RigModel, pieces: PackedStringArray, places: Array = []) -> void:
+	for n in pieces.size():
+		var place: Variant = places[n] if n < places.size() else null
+		if place is Array and place.size() == 3:
+			rig.add_part(pieces[n], Vector2(place[0], place[1]), bool(place[2]))
+		else:
+			rig.add_part(pieces[n], _place_for(rig, JsonFile.vec(rig.catalog.part(pieces[n])["size"])), false)
+
+
+## Where each piece of freight rides on a rig, in the order it was put on: [x, y, turned round] each. held:
+## for each of the rig's parts "" if it is held on (RigCheck.parts); a piece that is not held has [] for
+## its place, and goes back where the loaders would put it.
+static func places(rig: RigModel, held := PackedStringArray()) -> Array:
+	var out := []
+	for i in rig.parts.size():
+		var placed := rig.parts[i]
+		if rig.catalog.part(placed["part"]).get("freight", false):
+			out.append([placed["at"].x, placed["at"].y, placed["flip"]] if i >= held.size() or held[i] == "" else [])
+	return out
+
+
+## The pieces of freight on a rig, in the order they were put on.
+static func pieces_on(rig: RigModel) -> PackedStringArray:
+	var out := PackedStringArray()
+	for placed in rig.parts:
+		if rig.catalog.part(placed["part"]).get("freight", false):
+			out.append(placed["part"])
+	return out
 
 
 ## Take every piece of freight off the rig. True if there was any.

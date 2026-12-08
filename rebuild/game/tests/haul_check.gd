@@ -39,6 +39,7 @@ func _initialize() -> void:
 	_the_book()
 	_a_load_back()
 	_a_load_on_the_buggy()
+	_a_load_put_by_hand()
 	_how_a_load_fares()
 	_what_a_drive_costs()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(LAYERS))
@@ -306,6 +307,34 @@ func _a_load_on_the_buggy() -> void:
 	_check(not ("freight_mail" in _catalog.placeable()) and "crate" in _catalog.placeable(), "and freight is not on the garage's shelf")
 
 
+func _a_load_put_by_hand() -> void:
+	print("A load put where the driver wants it")
+	var buggy := RigModel.load_file("res://data/rigs/long_travel_buggy.json", _catalog)
+	var job := _a_job("mail", 2)
+	var pieces := _rules.pieces(job)
+	var by_loaders := buggy.copy()
+	Loading.put_on(by_loaders, pieces)
+	var theirs := Loading.places(by_loaders)
+	_check(theirs.size() == 2 and theirs[0].size() == 3 and theirs[1].size() == 3 and Loading.pieces_on(by_loaders) == pieces, "the loaders' places for two crates can be read off the rig")
+	var by_hand := buggy.copy()
+	Loading.put_on(by_hand, pieces, [[theirs[0][0] + 0.05, theirs[0][1], true], []])
+	var mine := Loading.places(by_hand)
+	_check(absf(mine[0][0] - theirs[0][0] - 0.05) < 1e-6 and mine[0][1] == theirs[0][1] and mine[0][2] == true and mine[1].size() == 3 and mine[1][2] == false,
+			"a piece rides where the driver put it, turned round as they turned it; one they left alone goes where the loaders would put it")
+	var held := RigCheck.new(by_hand).parts
+	_check(Loading.places(by_hand, held)[0].size() == 3, "moved a hand's width it is still held on")
+	by_hand.parts[by_hand.parts.size() - 1]["at"] = Vector2(0.0, 9.0)
+	_check(Loading.places(by_hand, RigCheck.new(by_hand).parts)[1].is_empty(), "a piece left in the air is held by nothing: it has no place of its own")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(RIG_SAVE))
+	by_hand.save_file(RIG_SAVE)
+	var read_back := RigModel.load_file(RIG_SAVE, _catalog)
+	_check(Loading.pieces_on(read_back).is_empty() and read_back.parts.size() == buggy.parts.size(), "a load is no part of the rig: the rig's file is saved without it")
+	_check(Loading.pieces_on(by_hand.copy()) == pieces, "but a copy of the rig for a drive, or for undoing a change, keeps it on")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(RIG_SAVE))
+	job["places"] = [[0.4, 1.1, true], []]
+	_check(_rules.freight(job)["places"] == job["places"] and _rules.freight(_a_job("mail", 2))["places"].is_empty(), "a job remembers where its load was put, for the drive")
+
+
 func _how_a_load_fares() -> void:
 	print("How a load fares")
 	var clinic := _rules.cargo_of("clinic")
@@ -503,8 +532,43 @@ func _process(_delta: float) -> bool:
 		_check(route.waypoints() == 2 and absf(route.lons[1] - float(to["lon"])) < 1e-9 and absf(route.lats[1] - float(to["lat"])) < 1e-9, "a click by the green ring ends the route at it")
 		board._give_up.pressed.emit()
 		_check(book.has_job() and board._give_up.text == JobBoard.SURE, "giving a load up is asked for twice")
+		print("The game: the load put where the driver wants it")
+		_check(board._card.text.contains("open the garage and drag each piece"), "the job in hand says how the load can be placed")
+		_main.open_garage()
+		var garage: Garage = _main.garage
+		var parts_tool := garage.in_hand as PartTool
+		var rig: RigModel = _main.rig
+		var first := rig.parts.size() - 2
+		_check(garage.load == _rules.pieces(book.job) and garage.load.size() == 2 and Loading.pieces_on(rig) == garage.load and parts_tool != null and garage._notice.text.contains("Your load is on the rig (80 kg)"),
+				"in the garage the load is on the rig, with the parts tool in hand to move it (%s)" % garage._notice.text)
+		_check(garage._numbers.text.contains("with its load of 80 kg on"), "and weighed with it (%s)" % garage._numbers.text.get_slice("\n", 0))
+		var was: Vector2 = rig.parts[first]["at"]
+		parts_tool.press(was)
+		_check(parts_tool.selected == first, "a click on a piece of it picks it up")
+		parts_tool.drag(was + Vector2(0.06, 0.0))
+		parts_tool.release(was + Vector2(0.06, 0.0))
+		_check((rig.parts[first]["at"] as Vector2).distance_to(was + Vector2(0.06, 0.0)) < 1e-6 and garage.check.parts[first] == "", "dragged a little, it rides there and is still held")
+		parts_tool.delete()
+		_check(Loading.pieces_on(rig).size() == 2 and garage._notice.text.contains("part of your load"), "it cannot be taken off the rig here")
+		rig.parts[first + 1]["at"] = Vector2(0.0, 9.0)   # the other is left hanging in the air
+		garage.changed()
+		garage.take_rig("no such rig")
+		garage._clear()
+		_check(Loading.pieces_on(rig).size() == 2, "an empty floor still has the load on it")
+		garage.undo()
+		_check(Loading.pieces_on(rig).size() == 2 and (rig.parts[first]["at"] as Vector2).distance_to(was + Vector2(0.06, 0.0)) < 1e-3, "and undoing that brings the rig back with the load where it was put")
+		garage.save()
+		_main.close_garage()
+		_check(Loading.pieces_on(rig).is_empty() and garage.load.is_empty() and Loading.pieces_on(RigModel.load_file(RIG_SAVE, _catalog)).is_empty(), "leaving the garage, the load is no longer on the garage's rig, nor in its file")
+		var places: Array = book.job.get("places", [])
+		_check(places.size() == 2 and places[0].size() == 3 and absf(places[0][0] - was.x - 0.06) < 1e-3 and places[1].is_empty() and HaulageBook.load_saved(BOOK).job["places"].size() == 2,
+				"where the pieces were put is in the book with the job")
+		_check(planner._notice.text.contains("One piece of the load touched nothing that would hold it") and board._card.text.contains("It rides where you put it in the garage."),
+				"and the piece left in the air went back to the loaders (%s)" % planner._notice.text)
 		_empty_kg = _main._rig_kg()
 		_main.drive_route()
+		var rode := Loading.places(_main.driving.rig)
+		_check(rode.size() == 2 and absf(rode[0][0] - was.x - 0.06) < 1e-3 and absf(rode[0][1] - was.y) < 1e-3 and rode[1][1] < 5.0, "on the drive the load rides where it was put, the loose piece where the loaders put it (%s)" % str(rode))
 		var driving: Driving = _main.driving
 		_check(driving != null and driving.load_care != null and absf(Loading.carried(driving.rig)["kg"] - float(_job["kg"])) < 0.01 and Loading.carried(_main.rig)["kg"] == 0.0,
 				"on the drive the load is on the rig (%d kg), and not on the rig in the garage" % roundi(_job["kg"]))

@@ -224,6 +224,8 @@ func _show_work() -> void:
 			var away := MapData.distance_km(rig[0], rig[1], job["to"]["lon"], job["to"]["lat"])
 			lines.append("It is bound %s km %s of the rig: the green ring. Click by the ring to end your route there. The load is handed over when you pull up." % [
 					"%.1f" % away if away < 9.95 else _whole(away), MapData.compass(rig[0], rig[1], job["to"]["lon"], job["to"]["lat"])])
+		lines.append("It rides where you put it: open the garage and drag each piece. Left alone, the loaders put it where it rides lowest behind the seat." if not job.has("places") else
+				"It rides where you put it in the garage.")
 		_view.flag(job["to"]["lon"], job["to"]["lat"], "%s here" % _haulage.words(job))
 		_board.show_job("On the rig", money, "\n".join(lines), _book.last)
 		return
@@ -266,6 +268,11 @@ func _show_work() -> void:
 	if _picked >= 0 and _picked < _offers.size():
 		card = _card(_offers[_picked], rig)
 	_board.show_offers("Work at %s" % here["name"], under, rows, _picked, card, _book.last)
+
+
+## Say a line under the route's numbers.
+func tell(line: String) -> void:
+	_notice.text = line
 
 
 ## The towns of the map in view.

@@ -146,14 +146,40 @@ func drive_track() -> void:
 func open_garage() -> void:
 	map_layer.visible = false
 	garage_layer.visible = true
+	garage.load = PackedStringArray()
+	if book.has_job() and book.job["pack"] == map.pack:   # the load is on the rig in the garage, to be put where the driver wants it
+		garage.load = haulage.pieces(book.job)
+		Loading.put_on(rig, garage.load, book.job.get("places", []))
 	garage.open()
 
 
 func close_garage() -> void:
+	var loose := _stow_load()
 	book.fit_tank(haulage.tank_of(rig), haulage)   # the rig may have another tank now
 	garage_layer.visible = false
 	map_layer.visible = true
 	planner.show_trip()
+	if loose > 0:
+		planner.tell("%s of the load touched nothing that would hold %s: the loaders have put %s where it rides lowest." % ["One piece" if loose == 1 else "%d pieces" % loose,
+				"it" if loose == 1 else "them", "it" if loose == 1 else "them"])
+
+
+# The load comes off the garage's rig, and where the driver put each piece goes in the book with the job.
+# Gives how many pieces were held by nothing (those go back where the loaders would put them).
+func _stow_load() -> int:
+	if garage.load.is_empty():
+		return 0
+	var places := Loading.places(rig, RigCheck.new(rig).parts)
+	var loose := 0
+	for place: Array in places:
+		if place.is_empty():
+			loose += 1
+	Loading.take_off(rig)
+	garage.load = PackedStringArray()
+	if book.has_job():
+		book.job["places"] = places
+		book.save(_book_path())
+	return loose
 
 
 ## Take the rig as it stands in the garage out on the test track.
@@ -234,6 +260,7 @@ func _notification(what: int) -> void:
 
 
 func _quit() -> void:
+	_stow_load()
 	garage.save()
 	_keep_place()
 	trip.save(_trip_path())

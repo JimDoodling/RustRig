@@ -93,6 +93,9 @@ func cancel() -> void:
 func delete() -> void:
 	if selected < 0:
 		return
+	if _is_load(selected):
+		garage.say("That is part of your load: it stays on the rig until it is delivered.")
+		return
 	garage.remember()
 	garage.model.remove_part(selected)
 	selected = -1
@@ -154,15 +157,18 @@ func fill_panel(into: VBoxContainer) -> void:
 		if why != "":
 			into.add_child(PanelKit.text(Label.new(), "Not held on: it %s." % why, 15, PanelKit.AMBER))
 		var about: String = model.catalog.part(model.parts[selected]["part"]).get("about", "")
+		if _is_load(selected):
+			about = "Part of your load. Drag it where you want it to ride: low and between the axles rides easiest."
 		if about != "":
 			into.add_child(PanelKit.text(Label.new(), about, 13, PanelKit.DIM))
 		var art: Dictionary = model.catalog.part(model.parts[selected]["part"]).get("sprite", {})
-		if art.has("file") and Finish.has(PartArt.ART + String(art["file"]).get_basename()):
+		if art.has("file") and Finish.has(PartArt.ART + String(art["file"]).get_basename()) and not _is_load(selected):
 			PaintRows.add(into, garage, "Paint", model.parts[selected]["paint"], "As it came", model.parts[selected]["wear"], _set_paint, _set_wear)
 		var row := PanelKit.row()
 		into.add_child(row)
 		row.add_child(PanelKit.button("Turn it round (F)", turn_round))
-		row.add_child(PanelKit.button("Take it off (Delete)", delete))
+		if not _is_load(selected):
+			row.add_child(PanelKit.button("Take it off (Delete)", delete))
 		into.add_child(HSeparator.new())
 	_fill_engines(into)
 	into.add_child(HSeparator.new())
@@ -317,6 +323,15 @@ func _weight(id: String) -> float:
 
 func draw(marks: GarageMarks) -> void:
 	var model := garage.model
+	if not garage.load.is_empty():   # the pieces of the load are ringed, to be told from the rig's own parts
+		var named := false
+		for piece in model.fitted():
+			if piece["def"].get("freight", false) and piece["of"] != selected:
+				var held: bool = garage.check.parts[piece["of"]] == ""
+				marks.box(RigModel.rect_of(piece), GarageMarks.GOOD if held else GarageMarks.BAD)
+				if not named or not held:
+					marks.label(RigModel.rect_of(piece).position, "your load: drag it" if held else "held by nothing here", GarageMarks.GOOD if held else GarageMarks.BAD, Vector2(0.0, 22.0))
+					named = named or held
 	if selected >= 0 and selected < model.parts.size():
 		var colour := GarageMarks.GOOD if garage.check.parts[selected] == "" else GarageMarks.BAD
 		for piece in model.fitted():
@@ -334,6 +349,11 @@ func draw(marks: GarageMarks) -> void:
 		for outline in boxes:
 			under = under.merge(outline)
 		marks.label(under.position, "touches a tube: it will hold" if touching else "touches no tube here", GarageMarks.GOOD if touching else GarageMarks.WARN, Vector2(0.0, 22.0))
+
+
+# True for a placed part that is a piece of the load the rig has been given to carry.
+func _is_load(index: int) -> bool:
+	return garage.model.catalog.part(garage.model.parts[index]["part"]).get("freight", false)
 
 
 func _put_down() -> void:

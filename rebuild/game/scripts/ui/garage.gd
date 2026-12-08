@@ -15,6 +15,7 @@ const SAVE_AFTER := 1.5     # seconds after the last change
 const MOST_PROBLEMS := 7    # lines of trouble shown at once
 
 var model: RigModel
+var load := PackedStringArray()   # the pieces of a load the rig has been given to carry (Haulage.pieces): they are on the rig while the garage is open, to be put where the driver wants them, and cannot be taken off here
 var charge := Callable()   # called with what the workshop mended (RigHarm.needs): takes the money, gives [dollars, the bill in words]
 var check: RigCheck
 var view := GarageView.new()
@@ -69,6 +70,10 @@ func open() -> void:
 	_put_right(true)
 	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
 	changed(false)
+	if not load.is_empty():   # a load on the rig: the parts tool moves it
+		take_up(2)
+		_notice.text = ("%s  Your load is on the rig (%d kg). Drag each piece where you want it to ride: it must touch the frame, or something held on it." % [_notice.text,
+				roundi(Loading.carried(model)["kg"])]).strip_edges()
 
 
 ## Call when a test drive ends and the rig rolls back in.
@@ -114,6 +119,9 @@ func remember() -> void:
 
 ## Call after changing the rig.
 func changed(save_it := true) -> void:
+	if Loading.pieces_on(model) != load:   # another rig was put on the floor, or the floor cleared: the load goes back on, where the loaders would put it
+		Loading.take_off(model)
+		Loading.put_on(model, load)
 	check = RigCheck.new(model)
 	view.show_rig(model)
 	_show_numbers()
@@ -325,7 +333,7 @@ func _show_numbers() -> void:
 	if held.tubes.is_empty():
 		lines.append("Nothing built yet.")
 	else:
-		lines.append("Weighs %d kg." % roundi(weights.mass))
+		lines.append("Weighs %d kg." % roundi(weights.mass) if weights.freight <= 0.0 else "Weighs %d kg with its load of %d kg on." % [roundi(weights.mass), roundi(weights.freight)])
 		var names := held.station_names()
 		var shares := PackedStringArray()
 		for i in held.stations.size():

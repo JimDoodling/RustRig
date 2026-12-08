@@ -67,7 +67,7 @@ func save_file(path: String) -> bool:
 	if file == null:
 		push_error("Cannot write %s" % path)
 		return false
-	file.store_string(JSON.stringify(to_data(), "\t"))
+	file.store_string(JSON.stringify(to_data(true), "\t"))   # a load it has been given to carry is no part of the rig
 	return true
 
 
@@ -181,7 +181,7 @@ func read(data: Dictionary) -> void:
 
 
 ## The rig as a rig file holds it.
-func to_data() -> Dictionary:
+func to_data(without_load := false) -> Dictionary:
 	var out := {
 		"format": FORMAT, "name": name, "paint": paint.to_html(false), "rust": rust, "width": width, "drag_area": drag_area,
 		"tube_stock": tube_stock, "nodes": {}, "tubes": [], "parts": [], "stations": [],
@@ -193,6 +193,8 @@ func to_data() -> Dictionary:
 	for tube in tubes:
 		out["tubes"].append([tube[0], tube[1]])
 	for placed in parts:
+		if without_load and catalog.part(placed["part"]).get("freight", false):
+			continue
 		var saved_part := { "part": placed["part"], "at": _pair(placed["at"]), "flip": placed["flip"] }
 		if not placed.get("upgrades", []).is_empty():
 			saved_part["upgrades"] = placed["upgrades"].duplicate()
