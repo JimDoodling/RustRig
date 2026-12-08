@@ -15,6 +15,7 @@ const LAND_MB := 48.0
 const BANK_BACK := 3.0   # surface pixels back from the water at which a bank's colour is read (bank_colour)
 const SHORE := 0.5   # where wet_at passes this is the water's edge
 const WATER_LOWS_KEPT := 60000   # water pixels whose level is remembered before all are forgotten
+const WATER := 1     # the surface map's value for fresh water; the sea's is 0
 
 var pack := ""                            # the folder it is in: "australia"
 var name := ""                            # as the player reads it: "Australia"
@@ -42,6 +43,8 @@ var _names: MapNames
 var _has_country := false
 var _water_lows := {}      # the height water stands at in the pixels asked about so far, by pixel (_water_low)
 var _country: FloraMap
+var _rivers: Waters        # the map's rivers as bodies of water, once a drive has asked for them (use_rivers)
+var _rivers_asked := false
 
 
 ## The packs the game has, in the order the map screen offers them: their folder names. A pack that is
@@ -141,6 +144,28 @@ func country() -> FloraMap:
 	return _country
 
 
+## Have the map's rivers be bodies of water (Waters), as wide as they are on a drive at `m_per_km` game
+## metres to a real kilometre: from then on wet_at, water_level_at, surface_on and river_at know them.
+## Call it from the main thread before the readings begin: the rivers are read from their files the first time.
+func use_rivers(m_per_km: float) -> void:
+	if not _rivers_asked:
+		_rivers_asked = true
+		_rivers = Waters.load_beside(self)
+	if _rivers != null:
+		_rivers.drive_at(m_per_km)
+
+
+## The scale the rivers were last asked for at; 0 if the map has none in use.
+func river_scale() -> float:
+	return _rivers.m_per_km() if _rivers != null else 0.0
+
+
+## The river a place lies in or by (Waters.at): x how far it is beyond the water's edge in game metres,
+## y the height the water stands at in real metres. Waters.NONE if there is none near.
+func river_at(lon: float, lat: float) -> Vector2:
+	return _rivers.at(lon, lat) if _rivers != null else Waters.NONE
+
+
 func contains(lon: float, lat: float) -> bool:
 	return lon >= west and lon <= east and lat <= north and lat >= south
 
@@ -158,8 +183,10 @@ func lat_of(pixel_y: float) -> float:
 	return north - pixel_y / height * (north - south)
 
 
-## Real height in metres above sea level, curved smoothly through the map's pixels (Catmull-Rom both ways),
-## so the ground between two pixels has no corners in it.
+## Real height in metres above sea level, curved smoothly through the map's pixels (both ways), so the
+## ground between two pixels has no corners in it. The curve never goes above or below the four pixels a
+## place lies among (_spline): one that may dips below the foot of a steep slope and rises above its brow,
+## and a dip beside a lake is a trench deeper than the lake.
 func height_at(lon: float, lat: float) -> float:
 	var px := (lon - west) / (east - west) * width - 0.5
 	var py := (north - lat) / (north - south) * height - 0.5
@@ -193,9 +220,28 @@ func surface_at(lon: float, lat: float) -> int:
 	return _surfaces.pixels(index)[j % sheet * _surfaces.widths[index] + i % sheet]
 
 
+## The surface at a place as it is driven: the surface map's, or water where one of the map's rivers runs.
+func surface_on(lon: float, lat: float) -> int:
+	var surface := surface_at(lon, lat)
+	if _rivers != null and surface > WATER and _rivers.at(lon, lat).x < 0.0:
+		return WATER
+	return surface
+
+
 ## How much of the ground about a place is water (sea, lake or river), 0 to 1, run smoothly between the
 ## surface map's pixels. Where it passes a half is the water's edge: a rounded line, not the pixels' squares.
+## A river that has a line of its own (use_rivers) is water from bank to bank of its own width.
 func wet_at(lon: float, lat: float) -> float:
+	var wet := _wet_on_map(lon, lat)
+	if _rivers != null and wet < 1.0:
+		var river := _rivers.at(lon, lat)
+		if river.x < Waters.SOFT:
+			wet = maxf(wet, Waters.wet(river.x))
+	return wet
+
+
+# How much of the surface map about a place is water.
+func _wet_on_map(lon: float, lat: float) -> float:
 	var px := (lon - west) / (east - west) * width - 0.5
 	var py := (north - lat) / (north - south) * height - 0.5
 	var i := floori(px)
@@ -220,8 +266,8 @@ func wet_at(lon: float, lat: float) -> float:
 func bank_colour(lon: float, lat: float) -> Color:
 	var by_lon := (east - west) / width
 	var by_lat := (north - south) / height
-	var to_east := wet_at(lon + by_lon, lat) - wet_at(lon - by_lon, lat)
-	var to_north := wet_at(lon, lat + by_lat) - wet_at(lon, lat - by_lat)
+	var to_east := _wet_on_map(lon + by_lon, lat) - _wet_on_map(lon - by_lon, lat)
+	var to_north := _wet_on_map(lon, lat + by_lat) - _wet_on_map(lon, lat - by_lat)
 	var steep := sqrt(to_east * to_east + to_north * to_north)
 	if steep < 1e-6:
 		return land_colour(lon, lat)
@@ -229,8 +275,9 @@ func bank_colour(lon: float, lat: float) -> Color:
 
 
 ## The real height at which water about a place stands, in metres above the sea, run smoothly between the
-## water's own pixels round it, so a lake is level and a river falls as its bed does. NAN where none of the
-## pixels about the place is water.
+## water's own pixels round it, so a lake is level and a river falls as its bed does. A river with a line
+## of its own stands at the water map's level, run into the surface map's water where it meets it (a lake
+## it runs through). NAN where there is no water about the place.
 func water_level_at(lon: float, lat: float) -> float:
 	var px := (lon - west) / (east - west) * width - 0.5
 	var py := (north - lat) / (north - south) * height - 0.5
@@ -247,6 +294,10 @@ func water_level_at(lon: float, lat: float) -> float:
 			var share := (tx if n % 2 == 1 else 1.0 - tx) * (ty if n / 2 == 1 else 1.0 - ty) + 1e-4
 			weight += share
 			level += share * _water_low(at_i, at_j)
+	if _rivers != null:
+		var river := _rivers.at(lon, lat)
+		if river.x < Waters.SOFT:
+			return lerpf(river.y, level / weight, smoothstep(0.0, 1.0, weight)) if weight > 0.0 else river.y
 	return level / weight if weight > 0.0 else NAN
 
 
@@ -347,11 +398,12 @@ static func distance_km(lon0: float, lat0: float, lon1: float, lat1: float) -> f
 
 # Four heights in a row on one sheet, starting at byte `at`, curved through at t.
 func _spline_along(pixels: PackedByteArray, at: int, t: float) -> float:
-	return _spline(
-			(pixels[at] * 65536 + pixels[at + 1] * 256 + pixels[at + 2]) * _step + _offset,
-			(pixels[at + 3] * 65536 + pixels[at + 4] * 256 + pixels[at + 5]) * _step + _offset,
-			(pixels[at + 6] * 65536 + pixels[at + 7] * 256 + pixels[at + 8]) * _step + _offset,
-			(pixels[at + 9] * 65536 + pixels[at + 10] * 256 + pixels[at + 11]) * _step + _offset, t)
+	return _spline(_metres_in(pixels, at), _metres_in(pixels, at + 3), _metres_in(pixels, at + 6), _metres_in(pixels, at + 9), t)
+
+
+# The height a sheet has at byte `at`.
+func _metres_in(pixels: PackedByteArray, at: int) -> float:
+	return (pixels[at] * 65536 + pixels[at + 1] * 256 + pixels[at + 2]) * _step + _offset
 
 
 # The height at a pixel, wherever it is (pixels off the map take the edge's).
@@ -365,5 +417,19 @@ func _metres_at(i: int, j: int) -> float:
 	return (pixels[at] * 65536 + pixels[at + 1] * 256 + pixels[at + 2]) * _step + _offset
 
 
+# Four values in a row, curved through between the middle two (b at t = 0, c at t = 1). It is a Catmull-Rom
+# curve wherever that stays between b and c; where it would not (b or c is a top or a bottom of the four, or
+# the steps either side of one differ too much) its slope there is held back until it does (a monotone cubic:
+# no slope more than twice the gentler of the two steps beside it). Smooth from one pair to the next all the same.
 static func _spline(a: float, b: float, c: float, d: float, t: float) -> float:
-	return b + 0.5 * t * (c - a + t * (2.0 * a - 5.0 * b + 4.0 * c - d + t * (3.0 * (b - c) + d - a)))
+	var rise := c - b
+	var t2 := t * t
+	var t3 := t2 * t
+	return b + (t3 - 2.0 * t2 + t) * _slope(b - a, rise) + (3.0 * t2 - 2.0 * t3) * rise + (t3 - t2) * _slope(rise, d - c)
+
+
+# The slope of that curve at a value, from the steps to it and from it.
+static func _slope(before: float, after: float) -> float:
+	if before * after <= 0.0:
+		return 0.0
+	return signf(after) * minf(0.5 * absf(before + after), 2.0 * minf(absf(before), absf(after)))

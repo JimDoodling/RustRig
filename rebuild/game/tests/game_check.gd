@@ -59,7 +59,7 @@ func _process(_delta: float) -> bool:
 		planner._add(134.19, -19.65)
 		_check(not planner._drive.disabled and planner._numbers.text.contains("km to drive"), "two clicks on land make a route that can be driven")
 		planner._add(147.33, -42.88)
-		_check(planner._drive.disabled, "a leg across the sea cannot be driven")
+		_check(not planner._drive.disabled and planner._notice.text.contains("a barge takes you over"), "a leg across the sea can be driven: a barge takes the rig over (%s)" % planner._notice.text)
 		planner._take_back()
 		_main.trip.at_km = 100.0
 		_main.drive_route()
@@ -266,7 +266,7 @@ func _process(_delta: float) -> bool:
 		_mouse_moves(_on_screen(driving, Vector2(_hook_from.x + 5.0, surface + 1.0)), Vector2(100.0, 0.0), true)
 	if _frames == 1090:
 		var driving: Driving = _main.driving
-		_check(driving.dash._winch.begins_with("Let go to dig the anchor in") and driving.dash._winch.contains("kN") and absf(driving.winching.carried.x - _hook_from.x - 5.0) < 0.2,
+		_check(driving.dash._winch.begins_with("Let go to dig the anchor in") and driving.dash._winch.contains("holds") and absf(driving.winching.carried.x - _hook_from.x - 5.0) < 0.2,
 				"carried five metres ahead, the dash says what the ground there would hold: '%s'" % driving.dash._winch)
 		_mouse_button(MOUSE_BUTTON_LEFT, _on_screen(driving, Vector2(_hook_from.x + 5.0, driving.front.surface(_hook_from.x + 5.0) + 1.0)), false)
 	if _frames == 1096:

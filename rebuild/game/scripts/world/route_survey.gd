@@ -10,14 +10,18 @@ const KM_PER_DEGREE := 111.195
 
 var route: Route
 var _map: MapData
+var _rules: RouteRules
 var _height_step_km := HEIGHT_STEP_KM     # on a map finer than those steps (Hawaii's pixels are 40 m), both are
 var _surface_step_km := SURFACE_STEP_KM   # read once in every pixel, so no gulch or beach is stepped over
 var _legs: Array[Dictionary] = []  # { key, metres, stretches: [[from km in the leg, to, surface value], ...] }
 
 
-func _init(route_to_survey: Route, map: MapData) -> void:
+## `rules`, if given, say at what scale the route will be driven: the map's rivers are as wide as they
+## are at that scale (MapData.use_rivers), and a change of scale surveys the route again.
+func _init(route_to_survey: Route, map: MapData, rules: RouteRules = null) -> void:
 	route = route_to_survey
 	_map = map
+	_rules = rules
 	if map.height > 0:
 		var pixel_km := (map.north - map.south) / map.height * KM_PER_DEGREE
 		_height_step_km = minf(HEIGHT_STEP_KM, pixel_km)
@@ -27,6 +31,8 @@ func _init(route_to_survey: Route, map: MapData) -> void:
 
 ## Bring the survey up to date after the route has changed.
 func refresh() -> void:
+	if _rules != null:
+		_map.use_rivers(_rules.game_m_per_real_km)
 	var same := 0
 	while same < mini(_legs.size(), route.legs()) and _legs[same]["key"] == _key(same):
 		same += 1
@@ -108,7 +114,7 @@ func legs_crossing(surfaces: Array[bool]) -> Array[bool]:
 
 
 func _key(leg: int) -> String:
-	return "%.6f %.6f %.6f %.6f" % [route.lons[leg], route.lats[leg], route.lons[leg + 1], route.lats[leg + 1]]
+	return "%.6f %.6f %.6f %.6f %.2f" % [route.lons[leg], route.lats[leg], route.lons[leg + 1], route.lats[leg + 1], _map.river_scale()]
 
 
 func _survey(leg: int) -> Dictionary:
@@ -147,4 +153,4 @@ func _survey(leg: int) -> Dictionary:
 
 func _surface(leg: int, km: float) -> int:
 	var place := route.place_on_leg(leg, km)
-	return _map.surface_at(place[0], place[1])
+	return _map.surface_on(place[0], place[1])

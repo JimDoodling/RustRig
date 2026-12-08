@@ -307,6 +307,14 @@ func _physics_process(delta: float) -> void:
 	winching.work(not on_foot.out)
 	driver.winching_in = winching.motor > 0
 	var carried := barges.step(sim, delta)   # a barge that has the rig carries it as it stands: the physics waits
+	if barges.leapt != 0.0:
+		# a long crossing: the open water in the middle is passed in one go, and the hours it took go by
+		var minutes := barges.minutes_leapt()
+		barges.leapt = 0.0
+		stream.load_all_around(position_x())
+		camera.snap()
+		clock.spend(minutes)
+		dash.flash("A long crossing: %s on the water" % ("%d hours" % roundi(minutes / 60.0) if minutes >= 90.0 else "%d minutes" % roundi(minutes)))
 	if not on_foot.out and not carried:
 		driver.drive(sim, sim.rig_readings()["speed"], delta)
 	blows.hold()   # what a bent frame has broken stays broken

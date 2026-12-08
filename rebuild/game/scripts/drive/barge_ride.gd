@@ -15,6 +15,10 @@ const RIDE_TAKES := 14.0   # seconds a crossing takes, as long as that is neithe
 const SLOWEST := 6.0       # m/s
 const FASTEST := 25.0      # nor faster than this: a kilometre of lake is not a week
 const GATHERS := 3.0       # seconds to get to that speed, and to lose it
+const LONG := 40.0         # seconds: a crossing longer than this at the barge's fastest (a strait, a wide lake) is not sat through:
+const SEEN_OFF := 150.0    # the barge is watched this far out from the one bank,
+const SEEN_IN := 250.0     # and this far in to the other; the water between is passed in one go (leapt)
+const OPEN_WATER_SPEED := 5.0   # m/s the barge makes over that water, for the hours the crossing takes
 
 enum { WAITING, CASTING_OFF, CROSSING, LANDING }
 
@@ -29,6 +33,8 @@ var _for := 0.0            # seconds in this state
 var _parked := 0.0
 var _by := 0               # the river the last question was nearest
 var _boarded := false      # the rig has been off the deck since the barge last landed: it does not leave again with a rig it has just brought
+var leapt := 0.0           # metres of open water the barge has just passed in one go, signed: the caller lays the ground
+                           # where the rig now is, passes the time it took (minutes_leapt), and sets this back to nothing
 
 
 ## Each barge begins at the bank the rig at x is nearer.
@@ -104,6 +110,11 @@ func step(sim: RigSim, delta: float) -> bool:
 		var whole := river.ride()
 		var cruise := clampf(whole / RIDE_TAKES, SLOWEST, FASTEST)
 		var gather := cruise / GATHERS
+		if whole > LONG * FASTEST and _gone >= SEEN_OFF and whole - _gone > SEEN_IN + 1.0:
+			var over := whole - _gone - SEEN_IN
+			sim.carry_rig(_way * over, 0.0, false)
+			_gone += over
+			leapt = _way * over
 		var wanted := minf(cruise, sqrt(2.0 * gather * maxf(whole - _gone, 0.0)) + 0.2)
 		var pace := move_toward(absf(speed), wanted, gather * delta)
 		var step := minf(pace * delta, whole - _gone)
@@ -121,6 +132,11 @@ func step(sim: RigSim, delta: float) -> bool:
 		_parked = 0.0
 		told.emit("Across.  Drive off when you are ready")
 	return true
+
+
+## The minutes a leap of open water took the barge.
+func minutes_leapt() -> float:
+	return absf(leapt) / OPEN_WATER_SPEED / 60.0
 
 
 func _wait(sim: RigSim, delta: float) -> void:

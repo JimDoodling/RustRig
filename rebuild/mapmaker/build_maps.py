@@ -3,6 +3,7 @@
 
   map.json     the grid, how to read the maps, named places and the data's credits
   names.json   the names the map can show (see names.py)
+  waters.json  how high the water stands along each river (see waters.py)
   picture.jpg  the map the player sees
   heights/     real heights, Terrain-RGB (0.1 m steps)
   surfaces/    what the ground is: one grey value per surface (see surfaces.NAMES)
@@ -33,6 +34,7 @@ import picture
 import places
 import sheets
 import surfaces
+import waters
 from grid import Grid
 
 LAND_SHRINK = 2      # map pixels to one pixel of the land map: about 1 km, plenty for land seen from a distance
@@ -143,6 +145,12 @@ def main():
         out.write("\n")
     with open(os.path.join(args.out, "names.json"), "w", encoding="utf-8") as out:
         json.dump(names.build(grid, pack, args.work, heights.decode(coded)), out, ensure_ascii=False, separators=(",", ":"))
+        out.write("\n")
+
+    with open(os.path.join(args.out, "waters.json"), "w", encoding="utf-8") as out:   # reads the heights, surfaces and names just written
+        runs_dry = waters.dry_reaches(args.work, pack)
+        waters.clean(args.out, runs_dry)
+        json.dump(waters.build(args.out, runs_dry), out, separators=(",", ":"))
         out.write("\n")
 
     dry = surface != surfaces.SEA

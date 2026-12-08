@@ -67,9 +67,11 @@ func map() -> MapData:
 	return _map
 
 
-## Height of the land at a place, as the driven ground has it.
+## Height of the land at a place, as the driven ground has it: the map's, and by a river cut to the river.
 func height(lon: float, lat: float) -> float:
-	return _map.height_at(lon, lat) * _height_scale
+	var high := _map.height_at(lon, lat) * _height_scale
+	var river := _map.river_at(lon, lat)
+	return Waters.shaped(high, river.y * _height_scale, river.x) if river.x < Waters.REACH else high
 
 
 ## How much of the ground about a place is water, 0 to 1: a half is the water's edge (MapData.wet_at).

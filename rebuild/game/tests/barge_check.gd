@@ -1,13 +1,16 @@
 extends SceneTree
 ## Test: a river on a drive and the barge that crosses it. The rig drives down the bank onto the barge and
 ## stops; the barge takes it over by itself and it drives off up the far bank. A rig that ends up in the
-## river is hauled out onto a bank. On the Mississippi at Memphis, on the North America map.
+## river is hauled out onto a bank. On the Mississippi at Memphis, on the North America map. Then the sea:
+## a route over the Strait of Juan de Fuca is crossed by barge too, and the open water of so long a crossing
+## is passed in one go while the clock goes on.
 ## godot --headless --path rebuild/game -s tests/barge_check.gd      (exit code 0 = all passed)
 
 const ROUTE := [-90.25, 35.10, -90.02, 35.16]
+const STRAIT := [-123.43, 48.08, -123.40, 48.46]   # Port Angeles to Victoria: 33 km of sea
 const SAVE := "user://barge_check_trip.json"
 
-enum { BOARDING, STOPPING, RIDING, LANDED, LEAVING, SWAMPING, DONE }
+enum { BOARDING, STOPPING, RIDING, LANDED, LEAVING, SWAMPING, STRAIT_WAITING, STRAIT_RIDING, DONE }
 
 var _failed := 0
 var _main: Node
@@ -21,6 +24,7 @@ var _ticks := 0            # and the engine's count of physics steps
 var _fastest := 0.0
 var _said := PackedStringArray()
 var _creek := {}           # a creek on the route
+var _hour := 0.0           # the time of day when the barge left to cross the strait
 
 
 func _initialize() -> void:
@@ -51,7 +55,8 @@ func _process(_delta: float) -> bool:
 		_the_river_is_shaped(_main.driving)
 		_main.driving.barges.told.connect(func(line: String) -> void: _said.append(line))
 		# first a creek: the rig is set down in one, and stands in its water
-		for pool in ground.pools_between(0.0, ground.end_x):
+		# (the river winds along this route and is crossed three times: the nearest creek is on the ground past its end)
+		for pool in ground.pools_between(0.0, ground.end_x + 3000.0):
 			if not ground.water.has(pool) and _creek.is_empty():
 				_creek = pool
 		_check(not _creek.is_empty(), "the route has a creek on it as well")
@@ -135,11 +140,59 @@ func _process(_delta: float) -> bool:
 		SWAMPING:
 			if not _river.holds(bodies[0]):
 				_check(true, "a rig in the river is hauled out onto a bank (%.0f m from the water)" % minf(absf(bodies[0] - _river.near), absf(bodies[0] - _river.far)))
-				return _done()
+				if not _to_the_strait():
+					return _done()
+				_next(STRAIT_WAITING)
 			if _frames - _since > 60 * 40:
 				_check(false, "a rig in the river is hauled out onto a bank (it is %.1f m under)" % (_river.level - bodies[1]))
 				return _done()
+		STRAIT_WAITING:
+			if driving.barges.holding():
+				_hour = driving.clock.hour
+				_ticks = Engine.get_physics_frames()
+				_next(STRAIT_RIDING)
+			elif _frames - _since > 600:
+				_check(false, "the barge leaves with the rig parked on it")
+				return _done()
+		STRAIT_RIDING:
+			if not driving.barges.holding():
+				var took := float(Engine.get_physics_frames() - _ticks) / Engine.physics_ticks_per_second
+				var minutes := fposmod(driving.clock.hour - _hour, 24.0) * 60.0
+				var wheels := _wheels(bodies)
+				var landing := _river.deck_from(true)
+				_check(driving.barges._at_far[0] and wheels.x >= landing and wheels.y <= landing + RiverCrossing.DECK, "the barge lands the rig on the far shore, on its deck")
+				_check(took < BargeRide.LONG, "%.1f km of sea took %.0f s to sit through: the open water was passed in one go" % [_river.ride() / 1000.0, took])
+				_check(minutes > 0.8 * (_river.ride() - BargeRide.SEEN_OFF - BargeRide.SEEN_IN) / BargeRide.OPEN_WATER_SPEED / 60.0, "and the clock went on %.0f minutes for it" % minutes)
+				_check(driving.stream.loaded_chunks().has(driving.stream.chunk_at(bodies[0])), "the ground is laid where the rig has come to")
+				return _done()
+			elif _frames - _since > 60 * 90:
+				_check(false, "the barge gets across the strait (%.0f m of %.0f gone)" % [driving.barges._gone, _river.ride()])
+				return _done()
 	return false
+
+
+# Back to the map, and a route over the sea: it can be driven, and has a barge. False if it has not.
+func _to_the_strait() -> bool:
+	_main.back_to_map()
+	_main.trip.route.clear()
+	for n in range(0, STRAIT.size(), 2):
+		_main.trip.route.add(STRAIT[n], STRAIT[n + 1])
+	_main.trip.at_km = 0.0
+	var planner: RoutePlanner = _main.planner
+	planner.show_trip()
+	_check(not planner._drive.disabled and planner._notice.text.contains("a barge takes you over"), "a route across the sea can be driven (%s)" % planner._notice.text)
+	_main.drive_route()
+	var ground: GroundSource = _main.driving.ground
+	var on_route := ground.rivers.filter(func(river: RiverCrossing) -> bool: return river.from < ground.end_x).size()
+	_check(on_route == 1, "and has a barge crossing on it (%d)" % on_route)
+	if ground.rivers.is_empty():
+		return false
+	_river = ground.rivers[0]
+	_check(is_zero_approx(_river.level) and _river.ride() > BargeRide.LONG * BargeRide.FASTEST, "the sea stands at the sea's level under its shores (%.2f m), %.1f km from landing to landing" % [_river.level, _river.ride() / 1000.0])
+	Input.action_press("handbrake")
+	_main.driving.place_rig_at(_river.deck_from(false) + 3.6)
+	_main.driving.barges._boarded = true   # as if it had driven on
+	return true
 
 
 func _the_river_is_shaped(driving: Driving) -> void:

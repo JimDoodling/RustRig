@@ -24,7 +24,7 @@ func _init() -> void:
 	_ground_has_no_breaks()
 	_roughness_can_be_tuned()
 	_the_lie_of_the_ground_varies()
-	_the_sea_stops_a_route()
+	_the_sea_is_crossed_by_barge()
 	_the_land_beside_a_route()
 	_a_trip_saves_and_comes_back()
 	_the_day_turns()
@@ -39,6 +39,7 @@ func _init() -> void:
 	_washouts_lie_where_water_runs()
 	_creeks_hold_water()
 	_north_america()
+	_rivers_are_bodies_of_water()
 	_packs_and_their_looks()
 	print("route_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
@@ -103,9 +104,10 @@ func _ground_has_no_breaks() -> void:
 		var tops: PackedFloat64Array = data["tops"]
 		for k in tops.size():
 			columns += 1
-			if k > 0 and absf(tops[k] - tops[k - 1]) > biggest_step:
+			var x := (chunk * tops.size() + k) * RigSim.column_width()
+			if k > 0 and absf(tops[k] - tops[k - 1]) > biggest_step and not _on_a_landing(ground, x):
 				biggest_step = absf(tops[k] - tops[k - 1])
-				where = (chunk * tops.size() + k) * RigSim.column_width()
+				where = x
 			var last := -1
 			for slot in layers:
 				if data["materials"][k * layers + slot] != 255:
@@ -294,14 +296,99 @@ func _chatter(ground: GroundSource, from: float, to: float) -> float:
 	return sum / count
 
 
-func _the_sea_stops_a_route() -> void:
+# The sea cannot be driven, but it does not stop a route: a barge takes the rig over, as over a river.
+func _the_sea_is_crossed_by_barge() -> void:
 	var survey := RouteSurvey.new(_route([ADELAIDE, [147.33, -42.88]]), _map)  # to Hobart, across Bass Strait
 	var no_go: Array[bool] = []
 	for rule in _rules.for_map(_map):
-		no_go.append(not rule["drivable"])
-	_check(survey.legs_crossing(no_go) == [true], "Adelaide to Hobart is stopped by the sea")
-	survey = RouteSurvey.new(_route([ALICE, [134.19, -19.65]]), _map)
-	_check(survey.legs_crossing(no_go) == [false], "Alice Springs to Tennant Creek is not")
+		no_go.append(not rule["drivable"] and not rule["ford"])
+	var by_sea: float = survey.summary()["km_by_surface"][_map.surface_names.find("sea")]
+	_check(survey.legs_crossing(no_go) == [false] and by_sea > 200.0, "Adelaide to Hobart is not stopped by the sea: %.0f km of it are crossed by barge" % by_sea)
+	# Cape Jervis to Kangaroo Island, over Backstairs Passage, between cliffs
+	var ground := _ground([[138.12, -35.58], [137.90, -35.76]])
+	var widest: RiverCrossing = null
+	var level := true
+	for river in ground.rivers:
+		level = level and is_zero_approx(river.level)
+		if widest == null or river.ride() > widest.ride():
+			widest = river
+	_check(widest != null and widest.ride() > 1000.0 and level, "Backstairs Passage has a barge: %.1f km from landing to landing, and the sea stands at the sea's level under its cliffs" % ((widest.ride() if widest != null else 0.0) / 1000.0))
+	if widest != null:
+		var mid := 0.5 * (widest.near + widest.far)
+		_check(ground.height(mid) < -2.0 and ground.water.any(func(pool: Dictionary) -> bool: return is_zero_approx(pool["level"]) and pool["from"] <= widest.near and pool["to"] >= widest.far),
+				"deep water stands from shore to shore (%.1f m of it in the middle)" % -ground.height(mid))
+		_check(widest.high_from > 3.0 or widest.high_to > 3.0, "a shore that stands high above the sea is cut down to its landing (%.1f and %.1f m)" % [widest.high_from, widest.high_to])
+
+
+# Rivers are bodies of water: each has its line, a level of its own that only ever falls on its way down (the
+# water map), a width, and the land beside cut to its banks. Lakes stand level between their shores.
+func _rivers_are_bodies_of_water() -> void:
+	var map := MapData.load_pack("north_america")
+	var rules := RouteRules.load_file("res://data/route_ground.json", _soils, map.beside("ground.json"))
+	var listing: Dictionary = JsonFile.read(map.beside(Waters.FILE))
+	var rises := 0
+	var widths_fit: bool = listing["widths"].size() == listing["levels"].size()
+	for n in listing["levels"].size():
+		var levels: Array = listing["levels"][n]
+		var way := 1.0 if int(listing["down"][n]) == 1 else -1.0
+		widths_fit = widths_fit and listing["widths"][n].size() == levels.size()
+		for k in levels.size() - 1:
+			if (float(levels[k + 1]) - float(levels[k])) * way > 0.01:
+				rises += 1
+	_check(listing["levels"].size() == map.names().rivers.size() and rises == 0 and widths_fit,
+			"the water map has a level and a width at every point of the map's %d river reaches, and no river runs uphill (%d rises)" % [map.names().rivers.size(), rises])
+	_check(map.river_at(-90.1, 35.13).x == INF, "until a drive asks for them, the map's rivers are lines on the map and no more")
+	map.use_rivers(rules.game_m_per_real_km)
+	# the Mississippi at Memphis: the real river stands about 56 m above the sea there
+	var memphis := Waters.NONE
+	for k in 400:
+		var lon := lerpf(-90.25, -90.02, k / 400.0)
+		var river := map.river_at(lon, 35.10 + (lon + 90.25) / 0.23 * 0.06)
+		if river.x < 0.0:
+			memphis = river
+	_check(memphis.y > 45.0 and memphis.y < 70.0, "the Mississippi at Memphis stands %.0f m above the sea (56 m in life)" % memphis.y)
+	var at := Vector2(-90.25, 35.10).lerp(Vector2(-90.02, 35.16), 0.0)
+	for k in 400:
+		var place := Vector2(-90.25, 35.10).lerp(Vector2(-90.02, 35.16), k / 400.0)
+		if map.river_at(place.x, place.y).x < 0.0:
+			at = place
+			break
+	_check(map.surface_names[map.surface_on(at.x, at.y)] == "water" and map.wet_at(at.x, at.y) >= 0.5 and absf(map.water_level_at(at.x, at.y) - memphis.y) < 1.0,
+			"in the river the ground is water to a drive, wet, and at the river's level")
+	# the land beside a river is cut to it
+	_check(Waters.shaped(50.0, 10.0, -1.0) == 10.0 and is_equal_approx(Waters.shaped(50.0, 10.0, 20.0), 10.0 + Waters.BANK_UP + Waters.GRADE * 20.0)
+			and is_equal_approx(Waters.shaped(50.0, 10.0, Waters.REACH), 50.0), "land that stands above a river comes down to its bank at a steady grade, and is the map's own again %.0f m out" % Waters.REACH)
+	_check(Waters.shaped(5.0, 10.0, Waters.SOFT) > 10.0 and is_equal_approx(Waters.shaped(5.0, 10.0, Waters.LEVEE), 5.0) and Waters.shaped(5.0, 10.0, 0.5 * Waters.LEVEE) > 5.0,
+			"land the map has below a river is brought up to its bank: the water does not stand above its banks")
+	_check(absf(Waters.shaped(50.0, 10.0, 0.001) - 10.0) < 0.01 and absf(Waters.shaped(5.0, 10.0, 0.001) - 10.0) < 0.01, "and there is no step in the ground at the water's edge")
+	# Wiwili on the Rio Coco, where the map had no water at all and a route found a soft creek bed
+	var survey := RouteSurvey.new(_route([[-85.8102, 13.70], [-85.8102, 13.62]]), map, rules)
+	var ground := RouteGround.new(survey, map, rules)
+	_check(ground.rivers.size() >= 1 and ground.rivers[0].to < ground.end_x, "a route across the Rio Coco at Wiwili has a river on it, with a barge (%d)" % ground.rivers.size())
+	if ground.rivers.size() >= 1:
+		var river: RiverCrossing = ground.rivers[0]
+		_check(river.to - river.from >= Waters.NARROWEST and river.to - river.from < 4.0 * Waters.WIDEST and absf(river.level / rules.height_scale - 300.0) < 25.0, "%.0f m wide, its water %.0f m above the sea (the water map has 300)" % [river.to - river.from, river.level / rules.height_scale])
+		var land := ground.beside()
+		var mid := land.place(0.5 * (river.near + river.far), 20.0)
+		var bank := land.place(river.from - 150.0, 20.0)   # the river is crossed at a slant: its edge behind is not where the route meets it
+		_check(land.wet(mid[0], mid[1]) >= MapData.SHORE and land.wet(bank[0], bank[1]) < MapData.SHORE and land.height(bank[0], bank[1]) > land.water_level(mid[0], mid[1], 0.5 * (river.near + river.far), 20.0),
+				"the land behind has the river too, with its bank above its water")
+	# a lake stands level: a reservoir in the Andes' foothills that lay across the slopes of two hills
+	var from := Vector2(-71.4863756299019, 7.839784739961)
+	var to := Vector2(-71.3545439839363, 7.7835610477093)
+	var lowest := INF
+	var highest := -INF
+	for k in 9:
+		var place := from.lerp(to, lerpf(7.9, 9.0, k / 8.0) / 15.811)
+		if map.surface_names[map.surface_at(place.x, place.y)] == "water":
+			lowest = minf(lowest, map.height_at(place.x, place.y))
+			highest = maxf(highest, map.height_at(place.x, place.y))
+	_check(highest - lowest < 1.0 and lowest > 250.0, "a lake's water stands level from shore to shore (%.1f to %.1f m)" % [lowest, highest])
+	var shore := INF
+	for k in 9:
+		var place := from.lerp(to, lerpf(7.0, 7.5, k / 8.0) / 15.811)
+		shore = minf(shore, map.height_at(place.x, place.y))
+	_check(shore > lowest - 0.5, "and its shore is not below it: the map's heights are not curved into a trench at the foot of a hill (%.1f m)" % shore)
 
 
 func _the_land_beside_a_route() -> void:
@@ -1070,7 +1157,8 @@ func _the_drive_carries_on_past_the_end() -> void:
 		lowest = minf(lowest, smooth)
 		highest = maxf(highest, smooth)
 		var place := ground.place_of(x)
-		off_map = maxf(off_map, absf(smooth - _map.height_at(place["lon"], place["lat"]) * _rules.height_scale))
+		if _map.river_at(place["lon"], place["lat"]).x == INF:   # by a river the land is cut to its banks
+			off_map = maxf(off_map, absf(smooth - _map.height_at(place["lon"], place["lat"]) * _rules.height_scale))
 		off_line = maxf(off_line, absf(place["lat"] + 34.5))
 		var beside := ground.beside().place(x, 0.0)
 		off_line = maxf(off_line, MapData.distance_km(place["lon"], place["lat"], beside[0], beside[1]))
@@ -1095,6 +1183,14 @@ func _the_drive_carries_on_past_the_end() -> void:
 
 # The ground of a route as the physics is given it, every `every`th chunk: [the biggest rise from one
 # column to the next (m), whether every column has soil down to bedrock, how many columns were looked at].
+# Whether x is on a barge's landing: a steel deck with a gate at its river end, which is a step and is meant to be.
+func _on_a_landing(ground: RouteGround, x: float) -> bool:
+	for river in ground.rivers:
+		if (x >= river.near - 0.5 and x <= river.near + RiverCrossing.berth() + 0.5) or (x <= river.far + 0.5 and x >= river.far - RiverCrossing.berth() - 0.5):
+			return true
+	return false
+
+
 func _laid(ground: RouteGround, every: int) -> Array:
 	var rock := _soils.index_of("rock")
 	var layers := RigSim.max_layers()
@@ -1106,7 +1202,7 @@ func _laid(ground: RouteGround, every: int) -> Array:
 		var tops: PackedFloat64Array = data["tops"]
 		for k in tops.size():
 			columns += 1
-			if k > 0:
+			if k > 0 and not _on_a_landing(ground, (chunk * tops.size() + k) * RigSim.column_width()):
 				biggest_step = maxf(biggest_step, absf(tops[k] - tops[k - 1]))
 			var last := -1
 			for slot in layers:

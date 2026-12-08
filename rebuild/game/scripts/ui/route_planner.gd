@@ -68,7 +68,7 @@ func change_map(map: MapData, rules: RouteRules, trip: Trip, scale_path: String)
 	_colours.clear()
 	for rule in _by_value:
 		_colours.append(WATER if rule["ford"] else Color(String(_soils.looks[rule["top_soil"]]["light"])))
-	survey = RouteSurvey.new(trip.route, map)
+	survey = RouteSurvey.new(trip.route, map, rules)
 	_view.setup(map)
 	_credits.text = "Map data: " + "  ".join(map.credits) + "  " + map.names().credit
 	_distance.set_value_no_signal(rules.game_m_per_real_km)
@@ -87,7 +87,7 @@ func show_trip() -> void:
 	survey.refresh()
 	var no_go: Array[bool] = []
 	for rule in _by_value:
-		no_go.append(not rule["drivable"])
+		no_go.append(not rule["drivable"] and not rule["ford"])   # water that cannot be driven is crossed by barge
 	var blocked := survey.legs_crossing(no_go)
 	var under_way := _trip.at_km > 0.0 and route.legs() > 0
 	_view.show_route(route, blocked, route.place_at(_trip.at_km) if under_way else PackedFloat64Array())
@@ -117,8 +117,14 @@ func show_trip() -> void:
 		var near := _map.nearest_place(rig[0], rig[1])
 		lines.append("You are %s km in, at %s,\n%s." % [_whole(_trip.at_km), MapData.gps(rig[0], rig[1]), _from_place(rig[0], rig[1], near)])
 	_numbers.text = "\n".join(lines)
+	var by_barge := 0.0   # kilometres of water that cannot be driven: the sea
+	for value in _by_value.size():
+		if not _by_value[value]["drivable"] and _by_value[value]["ford"]:
+			by_barge += summary["km_by_surface"][value]
 	if blocked.has(true):
-		_notice.text = "The red part crosses the sea. Take it back, or go round."
+		_notice.text = "The red part cannot be driven. Take it back, or go round."
+	elif by_barge >= 0.05:
+		_notice.text = "The route crosses %s km of sea: a barge takes you over." % (_whole(by_barge) if by_barge >= 1.0 else "%.1f" % by_barge)
 	elif _trip.at_km >= route.length_km():
 		_notice.text = "You have arrived. Click the map to go on from here."
 	else:

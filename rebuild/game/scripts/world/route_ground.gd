@@ -39,6 +39,8 @@ func _init(survey: RouteSurvey, map: MapData, rules: RouteRules) -> void:
 	_map = map
 	_rules = rules
 	_length_km = route.length_km()
+	map.use_rivers(rules.game_m_per_real_km)   # the map's rivers at the width they have at this scale,
+	survey.refresh()                           # and the route's stretches of water as those rivers make them
 	end_x = _length_km * rules.game_m_per_real_km
 	var seed := hash([snappedf(route.lons[0], 0.0001), snappedf(route.lats[0], 0.0001)])
 	place_seed = seed
@@ -349,10 +351,13 @@ func x_at(km: float) -> float:
 	return clampf(km, 0.0, _length_km) * _rules.game_m_per_real_km
 
 
-# The ground without its small shapes: the map's real height along the line, stretched by the height scale.
+# The ground without its small shapes: the map's real height along the line, stretched by the height scale,
+# and by a river cut to the river (Waters.shaped): the water map says where the water stands, not the land.
 func _smooth(x: float) -> float:
 	var place := _place(line_km(x))
-	return _map.height_at(place[0], place[1]) * _rules.height_scale
+	var high := _map.height_at(place[0], place[1]) * _rules.height_scale
+	var river := _map.river_at(place[0], place[1])
+	return Waters.shaped(high, river.y * _rules.height_scale, river.x) if river.x < Waters.REACH else high
 
 
 # Where `km` along the route falls, or past its end along the line that carries straight on.
@@ -376,7 +381,7 @@ func _carry_on(found_along: Array[Dictionary], by_value: Array[Dictionary], shor
 		if not _map.contains(place[0], place[1]):
 			_far_name = "The edge of the map"
 			break
-		var here := _map.surface_at(place[0], place[1])
+		var here := _map.surface_on(place[0], place[1])
 		if here != surface:
 			# the change lies in the last step: close in on it
 			var before := km
@@ -384,7 +389,7 @@ func _carry_on(found_along: Array[Dictionary], by_value: Array[Dictionary], shor
 			while after - before > ONWARD_EDGE_KM:
 				var middle := 0.5 * (before + after)
 				var at := _place(middle)
-				if _map.surface_at(at[0], at[1]) == surface:
+				if _map.surface_on(at[0], at[1]) == surface:
 					before = middle
 				else:
 					after = middle
@@ -418,13 +423,15 @@ func _stretch_at(x: float) -> int:
 
 
 # A stretch of water wide enough, and wholly on the drive, is a river that a barge crosses (RiverCrossing):
-# level water over a deep bed, with a landing on each bank. False if this one is not: it is a ford then.
+# level water over a deep bed, with a landing on each bank. An arm of the sea that the route crosses is
+# crossed the same way. False if this one is not: it is a ford then.
 func _bridge(stretch: Dictionary) -> bool:
 	var from: float = stretch["from"]
 	var to: float = stretch["to"]
-	if not stretch["rule"]["drivable"] or from < RIVER_CLEAR_OF_ENDS or to > far_x() - RIVER_CLEAR_OF_ENDS:
+	if from < RIVER_CLEAR_OF_ENDS or to > far_x() - RIVER_CLEAR_OF_ENDS:
 		return false
-	var river := RiverCrossing.fit(from, to, _smooth(from), _smooth(to))
+	# the sea stands at the sea's level, however high its shores (a cliff's top is not a tide mark)
+	var river := RiverCrossing.fit(from, to, _smooth(from), _smooth(to), INF if stretch["rule"]["drivable"] else 0.0)
 	if river == null:
 		return false
 	stretch["river"] = river
