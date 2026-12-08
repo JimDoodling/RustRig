@@ -71,4 +71,8 @@ $stamp = '{"commit": "' + $commit + '", "built": "' + (Get-Date -Format "yyyy-MM
 $exe = Join-Path $Out "RustRig-New.exe"
 & $godot --headless --path $game --export-release "Windows Desktop" $exe
 if (-not (Test-Path $exe)) { throw "Export failed: $exe was not written" }
+# A helper program (one that tests the game by writing commands to a file) plays its own game, with its own
+# trip, rig, money, settings and reports: this starts it. The player's own game is RustRig-New.exe as ever.
+$bat = "@echo off`r`nrem The helper's own game: see remote_command_README.txt in %APPDATA%\Godot\app_userdata\RustRig`r`nstart `"`" `"%~dp0RustRig-New.exe`" -- --helper`r`n"
+[System.IO.File]::WriteAllText((Join-Path $Out "Play as helper.bat"), $bat, [System.Text.Encoding]::ASCII)
 Write-Host "Built $exe"

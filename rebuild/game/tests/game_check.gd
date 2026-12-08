@@ -39,6 +39,7 @@ var _route_made := Vector2.ZERO   # where on the screen the waypoint made there 
 func _initialize() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(LAYERS))
 	MapLayers.save_path = LAYERS  # before any map asks which names to show
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(RemoteCommands.COMMAND_FILE))   # a command an earlier run left
 	_main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_main)
 
@@ -318,6 +319,8 @@ func _process(_delta: float) -> bool:
 				"U unhooks it and winds it home: '%s'" % driving.dash._notice)
 		# a helper program takes the wheel: it keeps a file fresh with where the pedals stand (RemoteDrive)
 		_helper = { "engage": 7, "throttle": 1.0, "name": "Muse" }
+		# and tries to command the player's own game, which only the helper's own game allows (RemoteCommands)
+		FileAccess.open(RemoteCommands.COMMAND_FILE, FileAccess.WRITE).store_string(JSON.stringify({ "id": 77, "do": "map" }))
 	if not _helper.is_empty():
 		_helper["seq"] = _frames
 		FileAccess.open(RemoteDrive.DRIVE_FILE, FileAccess.WRITE).store_string(JSON.stringify(_helper))
@@ -329,6 +332,9 @@ func _process(_delta: float) -> bool:
 		_helper = {}   # and it goes quiet
 	if _frames == 1470:
 		var driving: Driving = _main.driving
+		var answer: Variant = JSON.parse_string(FileAccess.get_file_as_string(RemoteCommands.RESULT_FILE))
+		_check(not _main.helper_game and answer is Dictionary and answer.get("id") == 77.0 and answer.get("ok") == false and answer.get("screen") == "drive",
+				"a helper's command is refused in the player's own game, in words: '%s'" % (answer.get("said") if answer is Dictionary else answer))
 		_check(driving.remote.control() == "lost" and driving.driver.throttle == 0.0 and driving.driver.brake >= RemoteDrive.STOP_BRAKE and driving.dash._shown["helper"] == "MUSE: NO SIGNAL",
 				"gone quiet for a second, its foot is off and the rig is braked: '%s'" % driving.dash._shown["helper"])
 		_helper = { "engage": 7, "throttle": 0.5, "name": "Muse" }

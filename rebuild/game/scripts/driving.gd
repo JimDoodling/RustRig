@@ -9,6 +9,7 @@ signal route_changed   # the player has changed the route ahead on the mini map:
 signal barge_taken(water_m: float)   # a barge has cast off with the rig, to carry it over so many metres of water
 signal fuel_wanted   # the driver of a dry rig asks for fuel to be brought out (G)
 signal fuel_poured   # a jerry can went into the tank
+signal report_wanted(words: String)   # the game, driving for a helper, wants a report made of where it could not get on
 
 const PROGRESS_EVERY := 0.25  # seconds between updates of the line at the top
 const LAND_TUNING := "land_tuning.json"  # kept beside the soil tuning file
@@ -74,6 +75,7 @@ var _load_told_at := 1.0        # how whole the load was when the driver was las
 var fuel: FuelUse               # what the engine burns; null until the drive is told what fuel costs (count_fuel)
 var fuel_book: HaulageBook      # whose tank and cans the rig runs from; null where fuel is not counted
 var remote := RemoteDrive.new()   # a helper program that may have the pedals
+var also_told := {}               # what the game adds to what a helper is told of the drive (which screen, whose game)
 var _drive_s := 0.0             # seconds this drive has run
 var dry := false                # the tank is empty: the engine gets nothing (run_dry, fuelled)
 var _dry_words := ""            # what the driver of a dry rig is told, and told again when they ask it to go
@@ -488,6 +490,7 @@ func _physics_process(delta: float) -> void:
 		camera.snap()
 		clock.spend(minutes)
 		dash.flash("A long crossing: %s on the water" % ("%d hours" % roundi(minutes / 60.0) if minutes >= 90.0 else "%d minutes" % roundi(minutes)))
+	_cruise(delta, carried)
 	remote.look(delta)
 	_drive_s += delta
 	if not on_foot.out and not carried:
@@ -521,6 +524,74 @@ func _physics_process(delta: float) -> void:
 	Prof.mark("physics: breaks and diggings")
 	stream.update(_focus().x, position_x())
 	Prof.mark("physics: new ground ahead")
+
+
+# The game is driving for a helper (Cruise): it is told how the rig stands, and what it asks for is done.
+func _cruise(delta: float, carried: bool) -> void:
+	var cruise := remote.cruise
+	if not cruise.on:
+		return
+	if on_foot.out:
+		cruise.end("player")
+		return
+	var bodies := sim.rig_bodies()
+	var x := bodies[0]
+	var span := Vector2(INF, -INF)
+	for wheel in range(6, bodies.size(), 10):
+		span = Vector2(minf(span.x, bodies[wheel]), maxf(span.y, bodies[wheel]))
+	var obstacle := obstacle_here()
+	var readings := sim.rig_readings()
+	var slip := 0.0
+	for station: Dictionary in readings["stations"]:
+		if station["load"] > 50.0:
+			slip = maxf(slip, absf(station["slip_speed"]))
+	var now := { "x": x, "speed": readings["speed"], "slip": slip, "span": span, "carried": carried, "dry": dry, "broken": not RigHarm.words(rig).is_empty(),
+			"obstacle_m": maxf(obstacle["from"] - x, 0.0) if not obstacle.is_empty() and obstacle["to"] > x else INF, "where": ground.progress(x) }
+	var river := barges.river_by(x)
+	if river >= 0 and span.x <= span.y:
+		var deck := barges.deck_from(river)
+		now["deck"] = Vector2(deck, deck + RiverCrossing.deck_long)
+	cruise.step(delta, now)
+	for ask: Array in cruise.asks:
+		match ask[0]:
+			"fuel":
+				if dry:
+					fuel_wanted.emit()
+			"mend":
+				for line in mend_all():
+					cruise.news.append(line)
+			"report":
+				report_wanted.emit(ask[1])
+			"carry":
+				place_rig_at(minf(ask[1], ground.far_x() - 5.0) if ground.far_x() < INF else ask[1])
+	cruise.asks.clear()
+
+
+## Mend all that the rig's own spares and tools can mend, the day paying each job's minutes: a helper's driver
+## is not walked round the rig. Gives what was done and what could not be, in words.
+func mend_all() -> PackedStringArray:
+	var out := PackedStringArray()
+	var mended := false
+	for n in 16:
+		var jobs := RigHarm.jobs(rig)
+		var did := false
+		for job in jobs:
+			if blows.mend(job) == "":
+				clock.spend(job["minutes"])
+				out.append("Done: %s (%d minutes)" % [job["words"], roundi(job["minutes"])])
+				did = true
+				break
+		mended = mended or did
+		if not did:
+			for job in jobs:
+				out.append("Cannot %s: %s" % [job["words"], job["cannot"] if job["cannot"] != "" else "it cannot be done"])
+			break
+	if mended:
+		_spec_stale = true
+		_redraw_in = REDRAW_AFTER   # the rig is drawn again and saved
+	if out.is_empty():
+		out.append("Nothing on the rig needs mending.")
+	return out
 
 
 # A rig that has gone wholly under a river (driven off a bank where no barge lay, or over a barge's end) is
@@ -803,7 +874,8 @@ func _state_for_a_helper(readings: Dictionary, bodies: PackedFloat64Array, under
 		var station: Dictionary = stations[n]
 		wheels.append({ "on": under[n] if n < under.size() and station["load"] > 50.0 else "in the air", "sunk_cm": snappedf(station["sinkage"] * 100.0, 0.1), "slipping": absf(station["slip_speed"]) > Dash.SLIP_LAMP })
 	var build: Variant = JsonFile.read(Report.BUILD) if FileAccess.file_exists(Report.BUILD) else null
-	return {
+	var out := also_told.duplicate()
+	out.merge({
 		"t": snappedf(_drive_s, 0.01), "at_m": snappedf(bodies[0], 0.01), "km": snappedf((ground as RouteGround).km_at(bodies[0]), 0.0001) if ground is RouteGround else 0.0,
 		"height_m": snappedf(bodies[1], 0.01), "pitch_deg": snappedf(rad_to_deg(bodies[2]), 0.1),
 		"speed_kmh": snappedf(readings["speed"] * 3.6, 0.1), "rpm": roundi(readings["engine_speed"] * 60.0 / TAU), "gear": readings["gear"],
@@ -813,7 +885,9 @@ func _state_for_a_helper(readings: Dictionary, bodies: PackedFloat64Array, under
 		"wheels": wheels, "top_line": progress.text, "obstacle": obstacle_words(), "broken": Array(RigHarm.words(rig)),
 		"fuel_l": snappedf(fuel_book.in_tank, 0.1) if fuel_book != null else -1.0, "tank_l": fuel_book.tank_holds if fuel_book != null else -1.0, "dry": dry,
 		"on_foot": on_foot.out, "on_barge": barges.holding(), "build": build.get("commit", "") if build is Dictionary else "",
-	}
+		"cruise": remote.cruise.told(), "day": clock.words(),
+	})
+	return out
 
 
 ## The obstacle the rig is at, as the ground tells of it (GroundSource.obstacles_between): the one under the

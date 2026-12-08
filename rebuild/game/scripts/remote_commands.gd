@@ -1,0 +1,510 @@
+class_name RemoteCommands
+extends Node
+## A helper program that tests the game tells it what to do, one thing at a time, through a small file, and
+## reads back how it went (the pedals have a file of their own: see RemoteDrive). Commands are only taken in
+## the helper's own game (the game started with `-- --helper`), which keeps its own trip, rig, money and
+## reports: the player's are never changed by a helper. HELP is the whole of it.
+
+const COMMAND_FILE := "user://remote_command.json"
+const RESULT_FILE := "user://remote_result.json"
+const HELP_FILE := "user://remote_command_README.txt"
+const LOOK_EVERY := 0.25    # seconds between looks at the command file
+const STATE_EVERY := 0.5    # seconds between writings of the state while no drive is on
+const HELP := """RustRig: telling the game what to do from another program
+=======================================================
+
+Commands are taken only in the helper's own game. Start it with the file "Play as helper.bat" beside
+RustRig-New.exe (it runs: RustRig-New.exe -- --helper). That game keeps its own trip, rig, money, panels
+and reports in the folder "helper" here, so nothing of the player's own game is changed. In the player's
+own game only the pedals work (remote_drive_README.txt).
+
+Write   remote_command.json   one JSON object, with "id" (a number, different for every command) and "do".
+Read    remote_result.json    { "id": the same, "ok": true or false, "said": what happened in words, ... }
+The game looks 4 times a second. A command with the same id as the last is not run again. Run one game at a
+time: the player's game and the helper's read the same files.
+remote_state.json has "screen": "map", "garage" or "drive", and on a drive all that remote_drive_README.txt lists.
+
+"do":
+  "state"           Nothing is done: the result tells where the game stands.
+  "route"           Lay a route on the map screen in place of the one there. "points": [[lon, lat], ...] (two
+                    or more, on land). Optional: "pack" (the continent: one of the result's "packs"),
+                    "scale" (game metres to a real km, 20 to 1000), "heights" (0.2 to 2), "water" (-1 drought to 1 flood).
+                    The result has the km on the map and to drive, and "can_drive" ("" or why not).
+  "drive"           Set off along the route from where the rig stands (the map's Drive button).
+  "proving_ground"  Drive the proving ground instead.
+  "map"             End the drive (or leave the garage) and go back to the map. The place is kept.
+  "place"           On a drive: set the rig down at "km" (real km along the route) or "m" (game metres).
+  "rig"             On the map: take another rig. "name": one kept on the helper's shelf (helper/rigs) or, failing
+                    that, on the player's (read only); or "data": a whole rig file's contents, to try a build of your
+                    own. Optional "keep": true puts it on the helper's shelf under its name. The result has its
+                    weight, length, tank and "problems" (what is not held, what it cannot do).
+  "rigs"            The names on the two shelves.
+  "rig_file"        The result's "data" is the helper's rig as it stands, as a whole rig file: change it and send
+                    it back with "rig" to try a build. Places are metres in the rig's own frame, x toward the
+                    nose, y up. A station's "arm_pivot" and "shock_top" are a node's name or [x, y].
+  "parts"           What is on the shelves to build with: the result's "parts", "tyres", "rims", "coilovers" and
+                    "axles" give each one's id, name, what it is for, and its size and weight where it has them.
+  "report"          Save a report (picture, page, rig) in helper/reports. Optional "words": what you saw.
+                    The result has its "folder".
+  "mend"            On a drive: mend all that the rig's own spares and tools can mend (the day pays the minutes).
+                    The result's "lines" say what was done and what could not be.
+  "cruise"          On a drive: the game drives for you, with nothing to keep fresh. "kmh" (30), "careful_kmh"
+                    (8: its speed at obstacles), and how far: "to_km" (real km along the route), "for_m" (game
+                    metres from here), or neither for the end of the route. It boards barges, sends for fuel
+                    when dry, and where it gets nowhere tries what a driver would (mend, low range, lowest
+                    range, back up and take a run, stand the rig up). A place it cannot pass is noted, a
+                    report is saved, and the rig is set down 30 m on ("carry_on": false ends the cruise there
+                    instead; "reports": false saves none). The answer comes at once; watch remote_state.json
+                    "cruise": { "on", "ended" ("arrived", "stopped", "player", "stuck", "broken down"),
+                    "given_up", "last" (what it last did, in words) }. A drive key pressed by the player ends it.
+  "stop"            End a cruise, a script or roaming: the rig pulls up.
+  "script"          "steps": a list of commands (each as above, without "id"), run in order. A step after a
+                    "cruise" waits for the cruise to end. { "do": "wait", "seconds": n } waits. A step that is
+                    refused ends the script, unless it has "go_on": true. remote_state.json "script" tells how
+                    far it has got; every answer goes in helper/play_log.txt.
+  "roam"            Continuous play, until "stop" or the player takes the pedals: the game lays a route from
+                    where the rig stands to a place "km_each" (40) real km off in a direction of its own
+                    choosing, drives it on cruise, and lays the next from there, on and on. Optional "kmh",
+                    "careful_kmh", "scale", "heights", "water", "pack", "hours" (real hours to play for), and
+                    "rigs": names from the shelves, taken in turn, one for each route. A rig that breaks down
+                    for good is taken to the workshop (put right) and starts again somewhere else.
+                    remote_state.json "roam" counts the routes and km done; helper/play_log.txt is the diary.
+  "quit"            Save and close the game.
+
+helper/play_log.txt has every command's answer and all that the game's own driving did, with the time of each.
+"""
+const LOG_FILE := "play_log.txt"
+const ROAM_TRIES := 40      # directions tried for a route to roam before another place to start from is found
+
+var _main: Node
+var _helper_game := false
+var _last_id: Variant = null
+var _look_in := 0.0
+var _state_in := 0.0
+var _steps: Array = []      # the script being run,
+var _step := 0              # the step it has got to,
+var _wait := 0.0            # and the seconds it is still waiting
+var _roam := {}             # roaming: what was asked for, and "routes", "km", "began" (ticks), "rig" (the rig file it began with)
+
+
+func _init(main: Node, helper_game: bool) -> void:
+	_main = main
+	_helper_game = helper_game
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var has := FileAccess.get_file_as_string(HELP_FILE) if FileAccess.file_exists(HELP_FILE) else ""
+	if has != HELP:
+		var file := FileAccess.open(HELP_FILE, FileAccess.WRITE)
+		if file != null:
+			file.store_string(HELP)
+	var waiting: Variant = _read()
+	if waiting is Dictionary:
+		_last_id = waiting.get("id")   # a command left from another day is not run
+
+
+func _process(delta: float) -> void:
+	_look_in -= delta
+	if _look_in <= 0.0:
+		_look_in = LOOK_EVERY
+		var order: Variant = _read()
+		if order is Dictionary and order.has("id") and order["id"] != _last_id:
+			_last_id = order["id"]
+			var result := _run(order)
+			result["id"] = _last_id
+			result.merge(where())
+			_log("%s: %s" % [order.get("do", "?"), result.get("said", "")])
+			var file := FileAccess.open(RESULT_FILE, FileAccess.WRITE)
+			if file != null:
+				file.store_string(JSON.stringify(result))
+	_play_on(delta)
+	_state_in -= delta
+	if _state_in <= 0.0:
+		_state_in = STATE_EVERY
+		if _main.driving != null:
+			_main.driving.also_told["script"] = _script_told()
+			_main.driving.also_told["roam"] = _roam_told()
+		if _main.driving == null and (FileAccess.file_exists(COMMAND_FILE) or FileAccess.file_exists(RemoteDrive.DRIVE_FILE)):
+			var file := FileAccess.open(RemoteDrive.STATE_FILE, FileAccess.WRITE)
+			if file != null:
+				var state := where()
+				state["control"] = "none"
+				file.store_string(JSON.stringify(state))
+
+
+## Where the game stands, for a result and for the state while no drive is on.
+func where() -> Dictionary:
+	var trip: Trip = _main.trip
+	var route_km := trip.route.length_km() if trip.route.legs() > 0 else 0.0
+	return {
+		"screen": "drive" if _main.driving != null else "garage" if _main.garage_layer.visible else "map",
+		"helper_game": _helper_game, "pack": _main.map.pack, "packs": Array(_main.packs),
+		"route_km": snappedf(route_km, 0.01), "at_km": snappedf(trip.at_km, 0.0001), "scale": _main.rules.game_m_per_real_km,
+		"heights": _main.rules.height_scale, "water": _main.rules.water, "rig": _main.rig.name, "money": _main.book.money, "script": _script_told(), "roam": _roam_told(),
+	}
+
+
+func _read() -> Variant:
+	if not FileAccess.file_exists(COMMAND_FILE):
+		return null
+	return JSON.parse_string(FileAccess.get_file_as_string(COMMAND_FILE))
+
+
+func _run(order: Dictionary) -> Dictionary:
+	var what := String(order.get("do", ""))
+	if what == "state":
+		return _done("As it stands.")
+	if not _helper_game:
+		return _failed("This is the player's own game: only the pedals work here. Start the game with \"Play as helper.bat\" to command it.")
+	match what:
+		"route":
+			return _route(order)
+		"drive":
+			if _main.driving != null:
+				return _done("Already on a drive.")
+			if _main.garage_layer.visible:
+				return _failed("In the garage: send map first.")
+			var why_not: String = _main.planner.why_no_drive()
+			if why_not != "":
+				return _failed(why_not)
+			_main.drive_route()
+			return _done("Driving the route from km %s." % snappedf(_main.trip.at_km, 0.01))
+		"proving_ground":
+			if _main.driving != null or _main.garage_layer.visible:
+				return _failed("Send map first.")
+			_main.drive_track()
+			return _done("On the proving ground.")
+		"map":
+			if _main.driving != null:
+				_main.back_to_map()
+			elif _main.garage_layer.visible:
+				_main.close_garage()
+			return _done("On the map.")
+		"place":
+			return _place(order)
+		"rig":
+			return _rig(order)
+		"rigs":
+			var out := _done("The rigs kept.")
+			out["helper_rigs"] = Array(_main.garage.shelf.names())
+			out["player_rigs"] = Array(RigShelf.new(_main.players_rigs_folder()).names())
+			return out
+		"rig_file":
+			var out := _done("The rig as it stands.")
+			out["data"] = _main.rig.to_data(true)
+			return out
+		"parts":
+			var out := _done("What is on the shelves.")
+			var catalog: PartsCatalog = _main.catalog
+			for shelf: String in ["parts", "tyres", "rims", "coilovers", "axles"]:
+				var on_it := {}
+				for id in catalog.ids(shelf):
+					var entry := catalog.entry(shelf, id)
+					var told := { "name": entry.get("name", id), "about": entry.get("about", "") }
+					for key: String in ["size", "mass", "radius", "width"]:
+						if entry.has(key):
+							told[key] = entry[key]
+					on_it[id] = told
+				out[shelf] = on_it
+			return out
+		"report":
+			var folder: String = _main.report.take(String(order.get("words", "")))
+			if folder == "":
+				return _failed("The report could not be written.")
+			var out := _done("Report saved.")
+			out["folder"] = ProjectSettings.globalize_path(folder)
+			return out
+		"mend":
+			if _main.driving == null:
+				return _failed("Not on a drive.")
+			var out := _done("Mended what could be.")
+			out["lines"] = Array(_main.driving.mend_all())
+			return out
+		"cruise":
+			return _cruise(order)
+		"stop":
+			_steps = []
+			_roam = {}
+			if _main.driving != null:
+				_main.driving.remote.cruise.end("stopped")
+			return _done("Stopped.")
+		"script":
+			if not (order.get("steps") is Array) or order["steps"].is_empty():
+				return _failed("\"steps\" is a list of commands.")
+			for step: Variant in order["steps"]:
+				if not (step is Dictionary and step.get("do") is String) or step["do"] in ["script", "quit"]:
+					return _failed("Each step is a command with its \"do\" (not a script or quit).")
+			_steps = order["steps"]
+			_step = 0
+			_wait = 0.0
+			_roam = {}
+			return _done("Script of %d steps begun." % _steps.size())
+		"roam":
+			if _main.garage_layer.visible:
+				return _failed("In the garage: send map first.")
+			if order.has("pack") and String(order["pack"]) not in _main.packs:
+				return _failed("No continent \"%s\". There are: %s." % [order["pack"], ", ".join(_main.packs)])
+			_steps = []
+			_roam = order.duplicate()
+			_roam["routes"] = 0
+			_roam["km"] = 0.0
+			_roam["began"] = Time.get_ticks_msec()
+			_roam["rig"] = _main.rig.to_data(true)
+			if _main.driving != null:
+				_main.driving.remote.cruise.end("stopped")
+			return _done("Roaming: routes of about %d km, one after another, until stop." % roundi(_number(order, "km_each", 40.0)))
+		"quit":
+			_main.call_deferred("_quit")
+			return _done("Closing.")
+	return _failed("No such command: \"%s\". See remote_command_README.txt." % what)
+
+
+func _route(order: Dictionary) -> Dictionary:
+	if _main.driving != null or _main.garage_layer.visible:
+		return _failed("Send map first: a route is laid on the map screen.")
+	if order.has("pack"):
+		var pack := String(order["pack"])
+		if pack not in _main.packs:
+			return _failed("No continent \"%s\". There are: %s." % [pack, ", ".join(_main.packs)])
+		_main.change_pack(pack)
+	var planner: RoutePlanner = _main.planner
+	planner.scale_to(_number(order, "scale", _main.rules.game_m_per_real_km), _number(order, "heights", _main.rules.height_scale), _number(order, "water", _main.rules.water))
+	var points: Variant = order.get("points")
+	if not (points is Array) or points.size() < 2:
+		return _failed("\"points\" must be two or more [lon, lat] pairs.")
+	var why_not := planner.lay_route(points)
+	if why_not != "":
+		return _failed(why_not)
+	_main.trip.save(_main._trip_path())
+	var out := _done("Route laid: %.1f km on the map, %.1f km to drive." % [_main.trip.route.length_km(), _main.trip.route.length_km() * _main.rules.game_m_per_real_km / 1000.0])
+	out["drive_km"] = snappedf(_main.trip.route.length_km() * _main.rules.game_m_per_real_km / 1000.0, 0.01)
+	out["can_drive"] = planner.why_no_drive()
+	return out
+
+
+func _cruise(order: Dictionary) -> Dictionary:
+	var driving: Driving = _main.driving
+	if driving == null:
+		return _failed("Not on a drive: send drive first.")
+	if driving.on_foot.out:
+		return _failed("The driver is out of the seat.")
+	var x := driving.position_x()
+	var to := INF
+	if order.has("for_m"):
+		to = x + _number(order, "for_m", 0.0)
+	elif order.has("to_km") and driving.ground is RouteGround:
+		to = (driving.ground as RouteGround).x_at(_number(order, "to_km", 0.0))
+	elif driving.ground.end_x < INF:
+		to = driving.ground.end_x
+	elif driving.ground.far_x() < INF:
+		to = driving.ground.far_x() - 10.0
+	if to <= x:
+		return _failed("That is behind the rig, or where it stands: it is at %.1f game m." % x)
+	var cruise := driving.remote.cruise
+	cruise.carry_on = not (order.get("carry_on") is bool) or order["carry_on"]
+	cruise.reports = not (order.get("reports") is bool) or order["reports"]
+	cruise.begin(_number(order, "kmh", 30.0), _number(order, "careful_kmh", 8.0), to, x)
+	return _done("The game is driving: %d km/h to %s." % [roundi(cruise.kmh), "%.0f game m" % to if to < INF else "wherever the drive goes"])
+
+
+# A script's next step is run when its time has come, roaming lays its next route, and what the game's own
+# driving has done goes in the diary.
+func _play_on(delta: float) -> void:
+	var driving: Driving = _main.driving
+	var cruising: bool = driving != null and driving.remote.cruise.on
+	if driving != null:
+		for line in driving.remote.cruise.take_news():
+			_log(line)
+	if not _steps.is_empty():
+		_wait -= delta
+		if cruising or _wait > 0.0:
+			return
+		var step: Dictionary = _steps[_step]
+		var result := _done("Waiting %s s." % step.get("seconds", 0)) if step["do"] == "wait" else _run(step)
+		if step["do"] == "wait":
+			_wait = _number(step, "seconds", 0.0)
+		_log("script step %d of %d, %s: %s" % [_step + 1, _steps.size(), step["do"], result["said"]])
+		_step += 1
+		if _step >= _steps.size() or (not result["ok"] and not (step.get("go_on") is bool and step["go_on"])):
+			_log("script ended%s" % ("" if result["ok"] or _step >= _steps.size() else ": that step was refused"))
+			_steps = []
+		return
+	if _roam.is_empty() or cruising:
+		return
+	if _roam.has("hours") and (Time.get_ticks_msec() - int(_roam["began"])) / 3600000.0 >= _number(_roam, "hours", INF):
+		_log("roaming ended: its hours are up, %d routes and %.0f km done" % [_roam["routes"], _roam["km"]])
+		_roam = {}
+		if driving != null:
+			_main.back_to_map()
+		return
+	if driving != null:
+		var cruise := driving.remote.cruise
+		if cruise.ended == "player" or cruise.ended == "stopped":
+			_log("roaming ended: %s" % ("the player has the pedals" if cruise.ended == "player" else "stopped"))
+			_roam = {}
+			return
+		var from_km: float = _roam.get("from_km", 0.0)
+		_main.back_to_map()   # keeps the place the rig got to
+		_roam["km"] += maxf(_main.trip.at_km - from_km, 0.0)
+		_log("roaming: route %d ended (%s) at km %.1f of %.1f; %d places given up on it" % [_roam["routes"], cruise.ended, _main.trip.at_km, _main.trip.route.length_km(), cruise.stuck.size()])
+		if cruise.ended == "stuck" or cruise.ended == "broken down":
+			_main.rig.read(_roam["rig"])   # to the workshop, and out again somewhere else
+			_main.rig.save_file(_main.rig_path)
+			_main.trip.route.clear()
+			_main.trip.at_km = 0.0
+			_log("roaming: the rig is put right and starts again somewhere else")
+	_roam_on()
+
+
+# Lay the next route to roam and set off along it.
+func _roam_on() -> void:
+	var planner: RoutePlanner = _main.planner
+	if _roam.has("pack") and _main.map.pack != String(_roam["pack"]):
+		_main.change_pack(String(_roam["pack"]))
+	planner.scale_to(_number(_roam, "scale", _main.rules.game_m_per_real_km), _number(_roam, "heights", _main.rules.height_scale), _number(_roam, "water", _main.rules.water))
+	if _roam.get("rigs") is Array and not _roam["rigs"].is_empty():
+		var wanted := String(_roam["rigs"][int(_roam["routes"]) % _roam["rigs"].size()])
+		var took := _rig({ "name": wanted })
+		_log("roaming: rig %s: %s" % [wanted, took["said"]])
+		if took["ok"]:
+			_roam["rig"] = _main.rig.to_data(true)
+	var map: MapData = _main.map
+	var trip: Trip = _main.trip
+	var from := trip.route.place_at(minf(trip.at_km, trip.route.length_km())) if trip.route.waypoints() > 0 else PackedFloat64Array()
+	var km := maxf(_number(_roam, "km_each", 40.0), 1.0)
+	for n in ROAM_TRIES:
+		if from.is_empty():   # nowhere to go from: another place to start from
+			from = PackedFloat64Array([randf_range(map.west, map.east), randf_range(map.south, map.north)])
+		var way := randf() * TAU
+		var to := [from[0] + km * sin(way) / (111.2 * maxf(cos(deg_to_rad(from[1])), 0.1)), from[1] + km * cos(way) / 111.2]
+		if planner.lay_route([[from[0], from[1]], to]) == "" and planner.why_no_drive() == "":
+			trip.save(_main._trip_path())
+			_roam["routes"] += 1
+			_roam["from_km"] = 0.0
+			_log("roaming: route %d, %.1f km from %s to %s on %s" % [_roam["routes"], trip.route.length_km(), MapData.gps(from[0], from[1]), MapData.gps(to[0], to[1]), map.name])
+			_main.drive_route()
+			var cruise: Cruise = _main.driving.remote.cruise
+			cruise.carry_on = true
+			cruise.reports = not (_roam.get("reports") is bool) or _roam["reports"]
+			cruise.begin(_number(_roam, "kmh", 30.0), _number(_roam, "careful_kmh", 8.0), _main.driving.ground.end_x, _main.driving.position_x())
+			return
+		if n >= ROAM_TRIES / 2 - 1:
+			from = PackedFloat64Array()
+	_log("roaming: no route found this time: trying again")
+
+
+func _script_told() -> Dictionary:
+	return { "on": not _steps.is_empty(), "step": _step, "of": _steps.size() }
+
+
+func _roam_told() -> Dictionary:
+	return { "on": not _roam.is_empty(), "routes": _roam.get("routes", 0), "km": snappedf(_roam.get("km", 0.0), 0.1) }
+
+
+# A line in the helper's diary, with the time. Only the helper's game keeps one.
+func _log(line: String) -> void:
+	if not _helper_game:
+		return
+	var path: String = _main.HELPER_FOLDER.path_join(LOG_FILE)
+	var file := FileAccess.open(path, FileAccess.READ_WRITE) if FileAccess.file_exists(path) else FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return
+	file.seek_end()
+	file.store_line("%s  %s" % [Time.get_datetime_string_from_system(false, true), line])
+
+
+func _place(order: Dictionary) -> Dictionary:
+	var driving: Driving = _main.driving
+	if driving == null:
+		return _failed("Not on a drive.")
+	if driving.on_foot.out or driving.barges.holding():
+		return _failed("The driver is out of the seat, or a barge has the rig.")
+	var x := NAN
+	if order.has("m"):
+		x = _number(order, "m", NAN)
+	elif order.has("km") and driving.ground is RouteGround:
+		x = (driving.ground as RouteGround).x_at(_number(order, "km", NAN))
+	if is_nan(x):
+		return _failed("Give \"km\" (on a route) or \"m\".")
+	driving.place_rig_at(clampf(x, driving.ground.near_x() + 5.0 if driving.ground.near_x() > -INF else x, driving.ground.far_x() - 5.0 if driving.ground.far_x() < INF else x))
+	return _done("The rig stands at %.1f game m." % driving.position_x())
+
+
+func _rig(order: Dictionary) -> Dictionary:
+	if _main.driving != null or _main.garage_layer.visible:
+		return _failed("Send map first: a rig is taken on the map screen.")
+	var data: Variant = order.get("data")
+	if not (data is Dictionary):
+		var wanted := String(order.get("name", ""))
+		data = _main.garage.shelf.take(wanted)
+		if data == null:
+			data = RigShelf.new(_main.players_rigs_folder()).take(wanted)
+		if data == null:
+			return _failed("No rig \"%s\" on either shelf. Send rigs for their names." % wanted)
+	var wrong := _rig_faults(data)
+	if wrong != "":
+		return _failed(wrong)
+	var rig: RigModel = _main.rig
+	rig.read(data)
+	rig.put_right()   # a rig put by bent comes off the shelf straight
+	rig.save_file(_main.rig_path)
+	if order.get("keep") is bool and order["keep"]:
+		_main.garage.shelf.keep(rig)
+	_main.book.fit_tank(_main.haulage.tank_of(rig), _main.haulage)
+	_main.planner.show_trip()
+	var check := RigCheck.new(rig)
+	var tank: Dictionary = _main.haulage.tank_of(rig)
+	var out := _done("The rig is \"%s\"." % rig.name)
+	out["kg"] = roundi(_main._rig_kg())
+	out["long_m"] = snappedf(rig.long(), 0.01)
+	out["tank_l"] = tank["holds"]
+	out["can_drive"] = check.can_drive()
+	out["problems"] = Array(check.problems())
+	return out
+
+
+# What is wrong with a rig file's contents that would stop the game reading it; "" if nothing. (What the rig
+# then cannot do is another matter: RigCheck tells that.)
+func _rig_faults(data: Dictionary) -> String:
+	if not (data.get("format") is float or data.get("format") is int) or int(data["format"]) != RigModel.FORMAT:
+		return "A rig file has \"format\": %d." % RigModel.FORMAT
+	if not (data.get("nodes") is Dictionary) or not (data.get("tubes") is Array) or data["tubes"].is_empty():
+		return "A rig has \"nodes\" { name: [x, y] } and \"tubes\" [[node, node], ...]: a frame of at least one tube."
+	for key: Variant in data["nodes"]:
+		if not _is_place(data["nodes"][key]):
+			return "Node \"%s\" is not [x, y]." % key
+	for pair: Variant in data["tubes"]:
+		if not (pair is Array and pair.size() == 2 and data["nodes"].has(pair[0]) and data["nodes"].has(pair[1])):
+			return "Each tube is [node, node], both among \"nodes\"."
+	for list: Array in [["parts", ["part"], ["at"]], ["stations", ["axle", "tyre", "coilover"], ["hub"]]]:
+		if data.has(list[0]) and not (data[list[0]] is Array):
+			return "\"%s\" is a list." % list[0]
+		for one: Variant in data.get(list[0], []):
+			if not (one is Dictionary):
+				return "Each of \"%s\" is an object." % list[0]
+			for key: String in list[1]:
+				if not (one.get(key) is String):
+					return "Each of \"%s\" names its \"%s\"." % [list[0], key]
+			for key: String in list[2]:
+				if not _is_place(one.get(key)):
+					return "Each of \"%s\" has \"%s\": [x, y]." % [list[0], key]
+	for station: Dictionary in data.get("stations", []):
+		for key: String in ["arm_pivot", "shock_top"]:
+			if not (station.get(key) is String and data["nodes"].has(station[key])) and not _is_place(station.get(key)):
+				return "A station's \"%s\" is a node's name or [x, y]." % key
+	return ""
+
+
+static func _is_place(value: Variant) -> bool:
+	return value is Array and value.size() == 2 and (value[0] is float or value[0] is int) and (value[1] is float or value[1] is int)
+
+
+static func _number(order: Dictionary, key: String, otherwise: float) -> float:
+	var value: Variant = order.get(key)
+	return float(value) if value is float or value is int else otherwise
+
+
+static func _done(said: String) -> Dictionary:
+	return { "ok": true, "said": said }
+
+
+static func _failed(said: String) -> Dictionary:
+	return { "ok": false, "said": said }

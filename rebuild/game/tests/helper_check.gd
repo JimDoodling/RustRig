@@ -1,0 +1,210 @@
+extends SceneTree
+## Test: the helper's own game (RemoteCommands): a program lays a route, takes a rig, tries a build of its own,
+## sets off, is set down along the route, drives, reports and comes back to the map, all by writing a file and
+## reading the answer, and nothing of the player's own game is written.
+## godot --headless --path rebuild/game -s tests/helper_check.gd -- --helper     (exit code 0 = all passed)
+
+const ROUTE := [[139.369520783424, -25.908332116066], [139.416798338941, -25.8154774451725]]
+const PLAYERS := ["user://trip.json", "user://rig.json", "user://haulage.json", "user://panels.json", "user://diggings.json", "user://pack.json", "user://map_layers.json"]
+const WAIT := 6000   # frames an answer, or what it set going, is waited for
+
+var _failed := 0
+var _main: Node
+var _frames := 0
+var _step := -1
+var _sent_at := 0
+var _steps: Array[Array] = []   # [the command, what its answer must be (a Callable taking the answer)]
+var _was := {}                  # when each of the player's own files was last written, before the game began
+var _pedals := false            # the helper has its foot down
+var _route_km := 0.0
+var _data := {}                 # the rig file the game gave
+var _from_x := 0.0              # where the rig stood when the game began to drive it
+var _saw_chip := false          # the dash said the game was driving
+
+
+func _initialize() -> void:
+	for file: String in PLAYERS:
+		_was[file] = FileAccess.get_modified_time(file) if FileAccess.file_exists(file) else 0
+	_clear(ProjectSettings.globalize_path("user://helper"))
+	for file: String in [RemoteCommands.COMMAND_FILE, RemoteCommands.RESULT_FILE, RemoteDrive.DRIVE_FILE, RemoteDrive.STATE_FILE]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	_main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(_main)
+	_steps = [
+		[{ "do": "state" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and a["screen"] == "map" and a["helper_game"] == true, "the game started with --helper says it is the helper's game, on the map: %s" % a)
+			_check(_main.save_path.begins_with("user://helper/") and _main.rig_path.begins_with("user://helper/") and _main.garage.save_path.begins_with("user://helper/")
+					and _main.garage.shelf.folder.begins_with("user://helper/") and _main.report.folder.begins_with("user://helper/") and _main._beside_game("x").begins_with("user://helper/")
+					and _main._book_path().begins_with("user://helper/") and _main._scale_path().begins_with("user://helper/") and Obstacles.shared().path.begins_with("user://helper/"),
+					"it keeps its trip, rig, shelf, book, scale, obstacles and reports in a folder of its own")],
+		[{ "do": "fly" }, func(a: Dictionary) -> void:
+			_check(not a["ok"] and a["said"].contains("No such command"), "a command it does not know is refused in words: '%s'" % a["said"])],
+		[{ "do": "drive" }, func(a: Dictionary) -> void:
+			_check(not a["ok"] and _main.driving == null, "with no route laid it will not set off: '%s'" % a["said"])],
+		[{ "do": "route", "pack": "australia", "scale": 100, "heights": 1.0, "water": 0.2, "points": ROUTE }, func(a: Dictionary) -> void:
+			_route_km = a.get("route_km", 0.0)
+			_check(a["ok"] and a["pack"] == "australia" and a["scale"] == 100.0 and is_equal_approx(a["water"], 0.2) and _route_km > 9.0 and _route_km < 13.0 and a["can_drive"] == ""
+					and is_equal_approx(a["drive_km"], snappedf(_route_km * 0.1, 0.01)) and _main.trip.route.waypoints() == 2 and _main.trip.at_km == 0.0,
+					"a route is laid on the map at the scale asked for: %s" % a["said"])
+			_check(FileAccess.file_exists("user://helper/trip.json") and FileAccess.file_exists("user://helper/route_scale.json"), "and kept in the helper's own files")],
+		[{ "do": "route", "points": [ROUTE[0], [150.0, -40.0]] }, func(a: Dictionary) -> void:
+			_check(not a["ok"] and a["said"].contains("sea") and is_equal_approx(a["route_km"], _route_km), "a route with a place in the sea is refused and the old one stays: '%s'" % a["said"])],
+		[{ "do": "route", "points": [ROUTE[0], [10.0, 50.0]] }, func(a: Dictionary) -> void:
+			_check(not a["ok"] and a["said"].contains("off the map"), "so is one with a place off the map: '%s'" % a["said"])],
+		[{ "do": "parts" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and a["parts"].size() > 20 and a["tyres"].has("mud_37") and a["tyres"]["mud_37"]["name"] != "" and a["axles"].size() >= 2, "it tells what is on the shelves to build with")],
+		[{ "do": "rig_file" }, func(a: Dictionary) -> void:
+			_data = a.get("data", {})
+			_check(a["ok"] and _data.get("format") == float(RigModel.FORMAT) and _data["tubes"].size() > 5, "it gives the rig as it stands as a rig file")
+			# the helper tries a build of its own: the same rig on other tyres, and a tube more
+			_data["name"] = "Helper's try"
+			for station: Dictionary in _data["stations"]:
+				station["tyre"] = "mud_37"
+			var nodes: Array = _data["nodes"].keys()
+			_data["tubes"].append([nodes[0], nodes[nodes.size() - 1]])
+			_steps[_step + 1][0]["data"] = _data],
+		[{ "do": "rig", "keep": true }, func(a: Dictionary) -> void:
+			_check(a["ok"] and a["rig"] == "Helper's try" and a["kg"] > 500 and a["long_m"] > 2.0 and a["can_drive"] == true and a["problems"] is Array,
+					"a build of the helper's own is taken as the rig: %s kg, %s m long, problems %s" % [a.get("kg"), a.get("long_m"), a.get("problems")])
+			_check(_main.rig.name == "Helper's try" and FileAccess.file_exists("user://helper/rig.json") and RigShelf.new("user://helper/rigs").has("Helper's try"),
+					"and kept as the helper's rig and on its own shelf")],
+		[{ "do": "rig", "data": { "format": RigModel.FORMAT, "name": "Broken", "nodes": { "a": [0, 0] }, "tubes": [["a", "b"]] } }, func(a: Dictionary) -> void:
+			_check(not a["ok"] and _main.rig.name == "Helper's try", "a rig file that cannot be read is refused in words and the rig stays: '%s'" % a["said"])],
+		[{ "do": "rigs" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and "Helper's try" in a["helper_rigs"] and a["player_rigs"] is Array, "the two shelves are listed: %s, %s" % [a.get("helper_rigs"), a.get("player_rigs")])],
+		[{ "do": "rig", "name": "Nobody's" }, func(a: Dictionary) -> void:
+			_check(not a["ok"], "a rig on neither shelf is not found: '%s'" % a["said"])],
+		[{ "do": "place", "km": 1.0 }, func(a: Dictionary) -> void:
+			_check(not a["ok"], "the rig is not set down anywhere while the map is up: '%s'" % a["said"])],
+		[{ "do": "drive" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and a["screen"] == "drive" and _main.driving != null and _main.driving.ground is RouteGround, "it sets off along the route: '%s'" % a["said"])],
+		[{ "do": "place", "km": 2.0 }, func(a: Dictionary) -> void:
+			var at: float = (_main.driving.ground as RouteGround).km_at(_main.driving.position_x())
+			_check(a["ok"] and absf(at - 2.0) < 0.3, "the rig is set down 2 km along the route: at km %.2f, '%s'" % [at, a["said"]])
+			_pedals = true],
+		[{ "do": "state" }, func(a: Dictionary) -> void:   # a good second later
+			var state: Variant = JSON.parse_string(FileAccess.get_file_as_string(RemoteDrive.STATE_FILE))
+			_check(state is Dictionary and state.get("screen") == "drive" and state.get("helper_game") == true and state.get("control") == "remote" and state.get("rig") == "Helper's try",
+					"on the drive the state says which screen, whose game and who has the pedals")
+			_check(_main.driving.remote.live and absf(_main.driving.sim.rig_readings()["speed"]) > 0.3, "and the helper's foot moves the rig: %.1f m/s" % _main.driving.sim.rig_readings()["speed"])
+			_pedals = false],
+		[{ "do": "mend" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and a["lines"] is Array and not a["lines"].is_empty(), "mending by command says what was done: %s" % [a.get("lines")])],
+		[{ "do": "place", "km": 3.0 }, func(a: Dictionary) -> void:   # off the ground the full throttle above dug up
+			_check(a["ok"], "the rig is set down afresh")],
+		[{ "do": "cruise", "kmh": 20, "for_m": 40 }, func(a: Dictionary) -> void:
+			var driving: Driving = _main.driving
+			var state: Variant = JSON.parse_string(FileAccess.get_file_as_string(RemoteDrive.STATE_FILE))
+			_check(a["ok"] and driving.remote.cruise.ended == "arrived" and driving.position_x() - _from_x > 38.0 and driving.position_x() - _from_x < 50.0 and driving.remote.cruise.stuck.is_empty() and absf(driving.sim.rig_readings()["speed"]) < 0.5,
+					"the game drives 40 m by itself and pulls up: %.1f m made, ended '%s', %s" % [driving.position_x() - _from_x, driving.remote.cruise.ended, driving.remote.cruise.last])
+			_check(not driving.remote.live and driving.remote.chip() == "" and state is Dictionary and state.get("cruise") is Dictionary, "and lets the pedals go"),
+			func() -> bool:
+				if _from_x == 0.0:
+					_from_x = _main.driving.position_x()
+					_saw_chip = false
+				_saw_chip = _saw_chip or (_main.driving.dash._shown["helper"] == "AUTO DRIVE" and _main.driving.remote.control() == "auto")
+				return not _main.driving.remote.cruise.on and _frames - _sent_at > 30],
+		[{ "do": "cruise", "kmh": 20 }, func(a: Dictionary) -> void:
+			_check(_saw_chip, "while it drove the dash said AUTO DRIVE")
+			_check(a["ok"] and _main.driving.remote.cruise.on and _main.driving.remote.cruise.until_x == _main.driving.ground.end_x, "with no distance given it drives for the end of the route: '%s'" % a["said"])
+			Input.action_press("go")],
+		[{ "do": "state" }, func(_a: Dictionary) -> void:
+			Input.action_release("go")
+			_check(not _main.driving.remote.cruise.on and _main.driving.remote.cruise.ended == "player" and not _main.driving.remote.live, "the player's foot on the pedal takes the rig back from it: ended '%s'" % _main.driving.remote.cruise.ended)],
+		[{ "do": "script", "steps": [{ "do": "place", "km": 1.0 }, { "do": "cruise", "kmh": 25, "for_m": 30 }, { "do": "fly", "go_on": true }, { "do": "wait", "seconds": 0.5 }, { "do": "map" }] }, func(a: Dictionary) -> void:
+			var diary := FileAccess.get_file_as_string("user://helper/play_log.txt")
+			_check(a["ok"] and _main.driving == null and _main.trip.at_km > 1.2 and _main.trip.at_km < 1.6, "a script of steps is run in order, waiting for its cruise: back on the map at km %.2f" % _main.trip.at_km)
+			_check(diary.contains("script step 5 of 5, map") and diary.contains(": arrived") and diary.contains("No such command"), "and the diary has each step and what the game's driving did"),
+			func() -> bool: return _main.commands._steps.is_empty() and _frames - _sent_at > 30],
+		[{ "do": "roam", "km_each": 3, "scale": 100, "kmh": 30, "reports": false }, func(a: Dictionary) -> void:
+			var driving: Driving = _main.driving
+			var state: Variant = JSON.parse_string(FileAccess.get_file_as_string(RemoteDrive.STATE_FILE))
+			_check(a["ok"] and driving != null and driving.remote.cruise.on and absf(_main.trip.route.length_km() - 3.0) < 0.2 and _main.commands._roam["routes"] >= 1,
+					"roaming, the game lays a route of its own (%.1f km) and drives it" % _main.trip.route.length_km())
+			_check(state is Dictionary and state.get("roam") is Dictionary and state["roam"]["on"] == true and state.get("control") == "auto", "and the state says so"),
+			func() -> bool: return _main.driving != null and _main.driving.position_x() - _main.driving.ground.x_at(0.0) > 25.0],
+		[{ "do": "stop" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and not _main.driving.remote.cruise.on and _main.commands._roam.is_empty() and _main.driving.remote.cruise.ended == "stopped", "stop ends the roaming and pulls the rig up"),
+			func() -> bool: return not _main.driving.remote.cruise.on],
+		[{ "do": "report", "words": "the helper saw nothing wrong" }, func(a: Dictionary) -> void:
+			var page: String = a.get("folder", "").path_join(Report.PAGE)
+			_check(a["ok"] and a["folder"].replace("\\", "/").contains("/helper/reports/") and FileAccess.file_exists(page) and FileAccess.get_file_as_string(page).contains("Says: the helper saw nothing wrong"),
+					"a report with the helper's words goes in the helper's own reports: %s" % a.get("folder"))],
+		[{ "do": "route", "points": ROUTE }, func(a: Dictionary) -> void:
+			_check(not a["ok"] and _main.driving != null, "no route is laid from the drive: '%s'" % a["said"])],
+		[{ "do": "map" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and a["screen"] == "map" and _main.driving == null and a["at_km"] > 0.2, "back on the map, the place on the route is kept: km %s" % a.get("at_km"))],
+		[{ "do": "proving_ground" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and _main.driving != null and not (_main.driving.ground is RouteGround), "the proving ground is driven by command too")],
+		[{ "do": "map" }, func(a: Dictionary) -> void:
+			var state: Variant = JSON.parse_string(FileAccess.get_file_as_string(RemoteDrive.STATE_FILE))
+			_check(a["ok"] and _main.driving == null, "and left")
+			_check(state is Dictionary, "the state file is still a whole one")],
+	]
+
+
+func _process(_delta: float) -> bool:
+	_frames += 1
+	if _frames < 3:
+		return false
+	if _frames == 3 and not _main.helper_game:
+		print("FAIL  run this check with:  -- --helper")
+		quit(1)
+		return true
+	if _pedals:
+		FileAccess.open(RemoteDrive.DRIVE_FILE, FileAccess.WRITE).store_string(JSON.stringify({ "seq": _frames, "engage": 3, "throttle": 1.0, "name": "Check" }))
+	if _step < 0 or _answered():
+		_step += 1
+		if _step >= _steps.size():
+			return _finish()
+		var order: Dictionary = _steps[_step][0]
+		order["id"] = _step + 1
+		FileAccess.open(RemoteCommands.COMMAND_FILE, FileAccess.WRITE).store_string(JSON.stringify(order))
+		_sent_at = _frames
+	elif _frames - _sent_at > WAIT:
+		_check(false, "no answer to %s" % _steps[_step][0].get("do"))
+		return _finish()
+	return false
+
+
+# True once the game has answered the command sent (and the answer has been checked). A "state" asked on a
+# drive is left a good second first, for the pedals to be felt.
+func _answered() -> bool:
+	var order: Dictionary = _steps[_step][0]
+	if order["do"] == "state" and _main.driving != null and _frames - _sent_at < 150:
+		return false
+	if _steps[_step].size() > 2 and not (_steps[_step][2] as Callable).call():
+		return false
+	var answer: Variant = JSON.parse_string(FileAccess.get_file_as_string(RemoteCommands.RESULT_FILE)) if FileAccess.file_exists(RemoteCommands.RESULT_FILE) else null
+	if not (answer is Dictionary) or answer.get("id") != float(_step + 1):
+		return false
+	_check(answer.has("ok") and answer.get("said") is String and answer.has("screen"), "'%s' is answered with ok, words and where the game stands" % order["do"])
+	(_steps[_step][1] as Callable).call(answer)
+	return true
+
+
+func _finish() -> bool:
+	for file: String in PLAYERS:
+		var now := FileAccess.get_modified_time(file) if FileAccess.file_exists(file) else 0
+		_check(now == _was[file], "the player's own %s is as it was" % file.get_file())
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(RemoteDrive.DRIVE_FILE))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(RemoteCommands.COMMAND_FILE))
+	print("helper_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
+	quit(1 if _failed > 0 else 0)
+	return true
+
+
+func _clear(folder: String) -> void:
+	if not DirAccess.dir_exists_absolute(folder):
+		return
+	for file in DirAccess.get_files_at(folder):
+		DirAccess.remove_absolute(folder.path_join(file))
+	for inner in DirAccess.get_directories_at(folder):
+		_clear(folder.path_join(inner))
+		DirAccess.remove_absolute(folder.path_join(inner))
+
+
+func _check(ok: bool, what: String) -> void:
+	if not ok:
+		_failed += 1
+	print("%s  %s" % ["ok  " if ok else "FAIL", what])

@@ -34,6 +34,7 @@ var _numbers := Label.new()
 var _pointer := Label.new()
 var _notice := Label.new()
 var _drive := Button.new()
+var _blocked := false   # part of the route as it stands cannot be driven
 var _distance := HSlider.new()
 var _distance_value := Label.new()
 var _heights := HSlider.new()
@@ -113,7 +114,8 @@ func show_trip() -> void:
 	_view.show_route(route, blocked, route.place_at(_trip.at_km) if under_way else PackedFloat64Array())
 	_profile.show_survey(survey, _rules, _colours, _trip.at_km if under_way else -1.0)
 	_drive.text = "Carry on" if under_way else "Drive"
-	_drive.disabled = route.legs() == 0 or blocked.has(true) or _trip.at_km >= route.length_km()
+	_blocked = blocked.has(true)
+	_drive.disabled = why_no_drive() != ""
 	_find_rig.disabled = not under_way
 	_distance_value.text = "%d m" % roundi(_rules.game_m_per_real_km)
 	_heights_value.text = "x %.2f" % _rules.height_scale
@@ -163,6 +165,52 @@ func _add(lon: float, lat: float) -> void:
 		return
 	_trip.route.add(lon, lat)
 	show_trip()
+
+
+## Why the Drive button would not set off as things stand; "" if it would.
+func why_no_drive() -> String:
+	if _trip.route.legs() == 0:
+		return "There is no route."
+	if _blocked:
+		return "Part of the route cannot be driven (the red part on the map)."
+	if _trip.at_km >= _trip.route.length_km():
+		return "The rig is at the end of the route."
+	return ""
+
+
+## For a helper program: lay a route through these [lon, lat] places in place of the one there, the rig at
+## its start. Gives "" when it is laid, else why not (and the route is as it was).
+func lay_route(points: Array) -> String:
+	if _carrying():
+		return "The rig has a load on, bound for a place on this map: its route is not laid afresh."
+	var places := PackedFloat64Array()
+	for point: Variant in points:
+		if not (point is Array and point.size() == 2 and (point[0] is float or point[0] is int) and (point[1] is float or point[1] is int)):
+			return "Each point is [lon, lat], two numbers."
+		if not _map.contains(point[0], point[1]):
+			return "%s, %s is off the map of %s." % [point[0], point[1], _map.name]
+		if not _by_value[_map.surface_at(point[0], point[1])]["drivable"]:
+			return "%s, %s is in the sea." % [point[0], point[1]]
+		places.append(point[0])
+		places.append(point[1])
+	if places.size() < 4:
+		return "A route has two places or more."
+	_trip.route.clear()
+	_trip.at_km = 0.0
+	for n in range(0, places.size(), 2):
+		_trip.route.add(places[n], places[n + 1])
+	show_trip()
+	return ""
+
+
+## For a helper program: the three scale sliders, set as if by hand (each keeps within its own ends).
+func scale_to(game_m_per_real_km: float, heights: float, water: float) -> void:
+	if is_equal_approx(game_m_per_real_km, _rules.game_m_per_real_km) and is_equal_approx(heights, _rules.height_scale) and is_equal_approx(water, _rules.water):
+		return
+	_distance.set_value_no_signal(game_m_per_real_km)
+	_heights.set_value_no_signal(heights)
+	_water.set_value_no_signal(water)
+	_scale_changed(0.0)
 
 
 func _take_back() -> void:

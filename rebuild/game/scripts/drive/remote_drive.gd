@@ -58,7 +58,8 @@ What happens:
 
 remote_state.json, one JSON object, written on a drive while remote_drive.json exists:
   "control"    "remote" (you are driving), "lost" (you went quiet: braking), "player" (the player took the
-               controls back from the engage value you are sending), "none"
+               controls back from the engage value you are sending), "auto" (the game is driving for you:
+               remote_command_README.txt, "cruise"), "none"
   "seq"        the last seq the game read from you      "t"  seconds since this drive began
   "at_m", "km", "height_m", "pitch_deg"                 where the rig is along the drive, and how it sits
   "speed_kmh" (signed: under 0 backing up), "rpm", "gear", "selector", "reversing", "range", "four_wheel",
@@ -82,6 +83,8 @@ var wants := {}          # the switches it asks for: lights, four_wheel (bool), 
 var reset_asked := false
 var taken_back := false  # the player took the controls from the engagement the helper is still sending
 var seq: Variant = null  # the last one read
+var cruise := Cruise.new()   # the game's own driving for a helper: while it is on, it has the pedals
+var _cruised := false
 var _engage: Variant = null
 var _refused: Variant = null
 var _reset: Variant = null
@@ -89,6 +92,7 @@ var _quiet := INF        # seconds since seq last changed
 var _look_in := 0.0
 var _state_in := 0.0
 var _there := false      # there is a drive file: the state is written for it
+var _looked := false     # the file has been looked for once on this drive
 
 static var _help_left := false
 
@@ -114,8 +118,10 @@ func look(delta: float) -> void:
 			var order: Variant = JSON.parse_string(FileAccess.get_file_as_string(DRIVE_FILE))
 			if order is Dictionary and order.has("seq") and order["seq"] != seq:
 				seq = order["seq"]
-				_quiet = 0.0
-				_take(order)
+				if _looked:   # a file that was lying there when the drive began is an old one: nobody is writing it
+					_quiet = 0.0
+					_take(order)
+		_looked = true
 	if _quiet <= FRESH_FOR and _engage != null and _engage != _refused:
 		live = true
 		lost = false
@@ -128,10 +134,28 @@ func look(delta: float) -> void:
 		wants.clear()
 		if _quiet > GIVEN_UP:
 			_let_go()
+	if cruise.on:   # the game is driving for the helper: its pedals, whatever the file says
+		_cruised = true
+		live = true
+		lost = false
+		go = cruise.go
+		back = cruise.back
+		brake = cruise.brake
+		handbrake = cruise.handbrake
+		wants = cruise.wants
+		reset_asked = reset_asked or cruise.reset_asked
+		cruise.reset_asked = false
+	elif _cruised:
+		_cruised = false
+		wants = {}
+		_let_go()
 
 
 ## The player has touched the controls: they are the player's, until the helper asks anew.
 func release() -> void:
+	cruise.end("player")
+	_cruised = false
+	wants = {}
 	_refused = _engage
 	taken_back = true
 	_let_go()
@@ -139,12 +163,12 @@ func release() -> void:
 
 ## Who has the controls, for the state: "remote", "lost", "player" or "none".
 func control() -> String:
-	return "lost" if live and lost else "remote" if live else "player" if taken_back else "none"
+	return "auto" if cruise.on else "lost" if live and lost else "remote" if live else "player" if taken_back else "none"
 
 
 ## What the dash's chip says: nothing when the helper is not driving.
 func chip() -> String:
-	return "" if not live else name + ": NO SIGNAL" if lost else name + " DRIVING"
+	return "" if not live else "AUTO DRIVE" if cruise.on else name + ": NO SIGNAL" if lost else name + " DRIVING"
 
 
 ## Write the state for the helper, when there is a helper and it is time to: `state` is called for it.

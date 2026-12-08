@@ -23,6 +23,8 @@ const HAND_OVER_EVERY := 0.25  # seconds between looks at whether the load has g
 const TOLD_FOR := 9.0          # seconds the reckoning of a delivery stays on the dash
 const NO_PUMP_FOR := 100.0   # game m a rig must move on from where it found no town before one is looked for again
 const SAVE_EVERY := 5.0  # seconds, while out on a drive
+const HELPER := "--helper"         # started with this after "--", the game is the helper's own: see RemoteCommands
+const HELPER_FOLDER := "user://helper"   # where the helper's game keeps all that is its own
 
 var soils: SoilTable
 var packs := PackedStringArray()   # the continents the game has (MapData.packs)
@@ -39,6 +41,8 @@ var driving: Driving       # null while the map is up
 var report: Report         # the report key: a picture and a page of how the game stands, for whoever mends it
 var haulage: Haulage       # the rules of the work the settlements offer
 var book: HaulageBook      # the driver's haulage book
+var helper_game := false   # a helper program's own game: its trip, rig, money, settings and reports are not the player's
+var commands: RemoteCommands
 var _hand_over_in := 0.0
 var _fuel_low_told := false   # the driver has been told the tank is low, since it was last filled
 var _pump_waits := 0.0        # seconds before a rig pulled up in a town is filled: what was just told is read first
@@ -56,6 +60,8 @@ var _rig_marked := false   # the rig was bent or scraped on the drive since it w
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false  # the trip is saved first: see _notification
+	if HELPER in OS.get_cmdline_user_args():
+		_begin_helpers_game()
 	soils = SoilTable.load_file(SOILS)
 	soils.load_tuning(SHIPPED_TUNING)
 	soils.load_tuning(_beside_game(TUNING_FILE))
@@ -63,8 +69,8 @@ func _ready() -> void:
 	Obstacles.shared().load_file(_beside_game(Obstacles.FILE))   # the player's own obstacles, kept beside the game too
 	Obstacles.shared().packs = packs
 	_load_pack(_pack_left_on())
-	panels = PanelPlaces.load_saved(PANELS_SAVE)
-	dug = DigSites.load_saved(DIG_SAVE)
+	panels = PanelPlaces.load_saved(_kept(PANELS_SAVE))
+	dug = DigSites.load_saved(_kept(DIG_SAVE))
 	catalog = PartsCatalog.load_file(PARTS)
 	haulage = Haulage.load_file(HAULAGE)
 	haulage.stock(catalog)
@@ -93,6 +99,8 @@ func _ready() -> void:
 	garage_layer.visible = false
 	report = Report.new(self, _beside_game(Report.FOLDER))
 	add_child(report)
+	commands = RemoteCommands.new(self, helper_game)
+	add_child(commands)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--perf"):   # a measuring run of the trip as it was left: see PerfRun
 			add_child(PerfRun.new(self, float(arg.get_slice("=", 1)) if arg.contains("=") else 8.0))
@@ -212,10 +220,12 @@ func _drive(ground: GroundSource, x: float, freight := {}) -> void:
 	driving = DRIVING.instantiate()
 	add_child(driving)
 	driving.begin(soils, _beside_game(TUNING_FILE), ground, x, rig, panels, dug, trip.clock, freight)
+	driving.also_told = { "screen": "drive", "helper_game": helper_game, "pack": map.pack if ground is RouteGround else "", "rig": rig.name }
 	driving.driver.lamps_on = trip.lamps_on and driving.driver.has_lamps   # the light switch is as it was left
 	driving.map_requested.connect(back_to_map)
 	driving.rig_marked.connect(func() -> void: _rig_marked = true)
 	driving.route_changed.connect(_keep_place)   # a route changed on the drive is the trip's route from then on
+	driving.report_wanted.connect(func(words: String) -> void: report.take(words))
 
 
 func _process(delta: float) -> void:
@@ -450,11 +460,45 @@ func _pack_left_on() -> String:
 # Rigs saved by name are kept in a folder beside the game, where the player can find them, copy them and
 # hand them on; run from the editor they go with the other saves, not into the project.
 func _rigs_folder() -> String:
+	return HELPER_FOLDER.path_join(RIGS_FOLDER) if helper_game else players_rigs_folder()
+
+
+## The player's own shelf of rigs, whoever's game this is. A helper may read it, and never writes there.
+func players_rigs_folder() -> String:
 	return "user://rigs" if OS.has_feature("editor") else OS.get_executable_path().get_base_dir().path_join(RIGS_FOLDER)
 
 
-# In the editor a file "beside the game" sits in the project folder; in a built game, beside the exe.
+# Where a file the player can find and send is kept: beside the game. The helper's game keeps its own.
 func _beside_game(file: String) -> String:
+	return HELPER_FOLDER.path_join(file) if helper_game else _beside_exe(file)
+
+
+# In the editor a file "beside the game" sits in the project folder; in a built game, beside the exe.
+func _beside_exe(file: String) -> String:
 	if OS.has_feature("editor"):
 		return ProjectSettings.globalize_path("res://").path_join(file)
 	return OS.get_executable_path().get_base_dir().path_join(file)
+
+
+# Where one of the game's own saves is kept. The helper's game keeps its own.
+func _kept(path: String) -> String:
+	return HELPER_FOLDER.path_join(path.get_file()) if helper_game else path
+
+
+# This is the helper's own game: all it keeps goes in a folder of its own, and it plays with the player's
+# settings as they stand today. Those are copied in: the player's own files are read and never written.
+func _begin_helpers_game() -> void:
+	helper_game = true
+	DirAccess.make_dir_recursive_absolute(HELPER_FOLDER)
+	save_path = _kept(SAVE)
+	rig_path = _kept(RIG_SAVE)
+	MapLayers.save_path = _kept(MapLayers.save_path)
+	var settings: Array[String] = [TUNING_FILE, Driving.LAND_TUNING, DamageTuning.FILE, Obstacles.FILE]
+	for file in settings:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(_beside_game(file)))   # one the player has since thrown away
+	for file in DirAccess.get_files_at(_beside_exe("")):
+		var copy := ProjectSettings.globalize_path(_beside_game(file))
+		var scale := file.begins_with(SCALE_FILE.get_basename()) and file.get_extension() == "json"   # the helper's scale, once set, is its own
+		if file in settings or (scale and not FileAccess.file_exists(copy)):
+			DirAccess.copy_absolute(_beside_exe(file), copy)
+	get_window().title = "RustRig: the helper's game"
