@@ -33,7 +33,7 @@ Software
 - Made with the Godot Engine (godotengine.org), MIT licence.
 - Box2D by Erin Catto, MIT licence. godot-cpp, MIT licence.
 - Portions of this software are copyright (c) The FreeType Project (www.freetype.org). All rights reserved.
-- The full licence texts are in Part 3.
+- The full licence texts are given below, under Licences.
 
 ## Part 2: where everything came from
 

@@ -379,6 +379,35 @@ func _the_report_key() -> void:
 	DirAccess.remove_absolute(into)
 
 
+# The Credits and licences screen: all that CREDITS.md says players are shown and the licences that go with the
+# game are on it, with the engine's own list, and it is put away again.
+func _the_credits(planner: RoutePlanner) -> void:
+	var written := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../CREDITS.md"))
+	var shown := CreditsScreen.words()
+	var missing := PackedStringArray()
+	for part: Array in [["## Part 1", "## Part 2", "credits"], ["## Part 3", "## Part 4", "licences"]]:
+		var from := written.find(part[0])
+		var to := written.find(part[1], from)
+		for line in written.substr(from, (to if to > from else written.length()) - from).split("\n").slice(1):
+			if line.strip_edges() != "" and not line.begins_with("#") and not String(shown[part[2]]).contains(line):
+				missing.append(line)
+	_check(written.contains("## Part 1") and missing.is_empty() and shown["credits"].contains("ESA WorldCover") and shown["credits"].contains("Pixabay") and shown["licences"].contains("Box2D"),
+			"the credits the game holds are those CREDITS.md has (run make_credits.py if not): %d lines missing %s" % [missing.size(), missing.slice(0, 2)])
+	var notices := CreditsScreen.engine_notices()
+	_check(notices.contains("FreeType") and notices == FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../ENGINE_NOTICES.txt")),
+			"ENGINE_NOTICES.txt is the engine's own list of what is built into it (run tools/engine_notices.gd if not)")
+	_check(not planner.credits.visible and planner._credits.get_line_count() <= 16, "the map's own credit line still fits under the planner: %d lines" % planner._credits.get_line_count())
+	planner.credits.bring_up()
+	_check(planner.credits.visible and planner.credits._column.get_child_count() == 5 and (planner.credits._column.get_child(0) as Label).text.contains("Map data"),
+			"Credits and licences comes up over the map screen with the credits, the licences and the engine's list")
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	root.push_input(esc)
+	_check(not planner.credits.visible, "and Esc puts it away, without leaving the game")
+
+
 func _another_continent() -> void:
 	var planner: RoutePlanner = _main.planner
 	var left_at: float = _main.trip.at_km
@@ -390,6 +419,7 @@ func _another_continent() -> void:
 	planner._continent.item_selected.emit(1)
 	_check(_main.map.pack == "north_america" and planner._view._map == _main.map and _main.trip.route.waypoints() == 0 and planner._drive.disabled
 			and planner._credits.text.contains("Sand: not measured"), "North America chosen: its map is up, with no route on it yet")
+	_the_credits(planner)
 	planner._add(-85.0, 60.0)
 	_check(_main.trip.route.waypoints() == 0 and planner._notice.text == "That is the sea.", "a click on Hudson Bay is not taken")
 	planner._add(-104.6, 39.7)

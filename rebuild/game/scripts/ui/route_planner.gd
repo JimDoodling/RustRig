@@ -45,6 +45,7 @@ var _find_rig: Button
 var _packs := PackedStringArray()
 var _continent := OptionButton.new()
 var _credits := Label.new()
+var credits := CreditsScreen.new()   # everyone whose work is in the game, and the licences: over the whole screen when asked for
 var _haulage: Haulage          # null: this map screen has no work to offer
 var _book: HaulageBook
 var _rig_kg := Callable()      # what the rig weighs as it would leave the garage
@@ -500,6 +501,10 @@ func _build() -> void:
 		switches.add_child(_switch(MapNames.GROUPS[group], layers.groups[group], layers.show_group.bind(group)))
 	switches.add_child(_switch("Latitude and longitude", layers.grid, layers.show_grid))
 	column.add_child(PanelKit.text(_credits, "", 11, DIM))
+	var more := PanelKit.button("Credits and licences", credits.bring_up)
+	more.add_theme_font_size_override("font_size", 12)
+	more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	column.add_child(more)
 
 	if _haulage != null:
 		add_child(_board)
@@ -520,6 +525,7 @@ func _build() -> void:
 	add_child(strip)
 	_profile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	strip.add_child(_profile)
+	add_child(credits)   # last, so over all the rest
 
 
 # A tick box that tells `changed` whether it is ticked.

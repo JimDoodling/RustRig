@@ -39,6 +39,8 @@ func _initialize() -> void:
 
 func _process(_delta: float) -> bool:
 	_frames += 1
+	if _frames == 6 and _args.has("credits"):   # --credits: the Credits and licences screen over the map screen
+		_main.planner.credits.bring_up()
 	if _frames == 2:
 		_main.save_path = "user://probe_trip.json"  # a probe leaves the player's trip alone
 		_main.garage.save_path = "user://probe_rig.json"   # and their rig
