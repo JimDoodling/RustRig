@@ -79,6 +79,22 @@ static func words(model: RigModel) -> PackedStringArray:
 	return out
 
 
+## What a rig needs of the workshop, counted, for its bill: { frame (1 if it is bent), engine (engines off
+## their mounts), shafts_in_line (shafts pulled out of line), tyre, coilover, shaft, rope, spare (spares used) }.
+static func needs(model: RigModel) -> Dictionary:
+	var out := { "frame": int(not model.straight.is_empty()), "engine": 0, "shafts_in_line": 0, "tyre": 0, "coilover": 0, "shaft": 0, "rope": int(RigWinch.parted(model)), "spare": 0 }
+	for station in model.stations:
+		out["shafts_in_line"] += int(station["shaft_out"])
+		out["tyre"] += int(station["flats"])
+		out["coilover"] += int(station["blown"])
+		out["shaft"] += int(station["snapped"])
+	for placed in model.parts:
+		out["engine"] += int(placed["broken"])
+		if not model.catalog.part(placed["part"]).has("winch"):
+			out["spare"] += int(placed["used"])
+	return out
+
+
 ## What the workshop has to do about what is broken, a plain sentence ("" if nothing is).
 static func mending(model: RigModel) -> String:
 	var jobs := PackedStringArray()

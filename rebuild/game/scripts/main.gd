@@ -77,6 +77,12 @@ func _ready() -> void:
 	planner.proving_ground_requested.connect(drive_track)
 	planner.garage_requested.connect(open_garage)
 	garage.setup(rig, rig_path, STARTING_RIG, _rigs_folder())
+	garage.charge = func(needs: Dictionary) -> Array:
+		var bill := haulage.workshop_bill(needs)
+		if bill[0] > 0:
+			book.pay_out(bill[0])
+			book.save(_book_path())
+		return bill
 	garage.done.connect(close_garage)
 	garage.test_drive_requested.connect(test_drive)
 	garage_layer.visible = false
@@ -107,6 +113,8 @@ func drive_route() -> void:
 	var carrying: bool = book.has_job() and book.job["pack"] == map.pack
 	_drive(_route, _route.x_at(trip.at_km), haulage.freight(book.job) if carrying else {})
 	driving.show_on_map(map, trip.route)
+	driving.count_fuel(haulage.fuel)
+	driving.barge_taken.connect(_pay_fare)
 	if carrying:
 		driving.load_line = func() -> String: return haulage.line(book.job, book.hours_left(trip.clock.elapsed)) if book.has_job() else ""
 
@@ -171,8 +179,11 @@ func _process(delta: float) -> void:
 		_save_in = SAVE_EVERY
 		_keep_place()
 	_hand_over_in -= delta
-	if _hand_over_in <= 0.0 and driving.load_care != null and _route != null and book.has_job():
-		_hand_over_in = HAND_OVER_EVERY
+	if _hand_over_in > 0.0 or _route == null:
+		return
+	_hand_over_in = HAND_OVER_EVERY
+	_count_fuel()
+	if driving.load_care != null and book.has_job():
 		book.job["condition"] = driving.load_care.condition
 		var place := _route.place_of(driving.position_x())
 		if haulage.can_hand_over(book.job, place["lon"], place["lat"], driving.sim.rig_readings()["speed"], rules.game_m_per_real_km):
@@ -205,6 +216,22 @@ func _quit() -> void:
 	get_tree().quit()
 
 
+# What the engine has burned since this was last asked goes in the book, as if the whole real road had been
+# driven the way the short one was.
+func _count_fuel() -> void:
+	if driving == null or driving.fuel == null or _route == null:
+		return
+	var burned := driving.fuel.take()
+	book.burn(burned[0] * 1000.0 / rules.game_m_per_real_km, burned[1] / rules.game_m_per_real_km, driving.fuel.kind)
+
+
+# A barge has cast off with the rig: its fare comes out of the book.
+func _pay_fare(water_m: float) -> void:
+	var fare := haulage.barge_fare(water_m / rules.game_m_per_real_km)
+	book.pay_out(fare)
+	driving.tell("The barge is taking you over.  The fare is $%d" % fare, 4.0)
+
+
 # The load has got where it was bound: it comes off the rig, the reckoning goes in the book and is told.
 func _hand_over() -> void:
 	var done := book.deliver(haulage, trip.clock.elapsed)
@@ -230,12 +257,13 @@ func _keep_place() -> void:
 	if driving != null:
 		driving.keep_diggings()
 		trip.lamps_on = driving.driver.lamps_on
+		_count_fuel()
 	if driving != null and _route != null:
 		trip.at_km = _route.km_at(driving.position_x())
 		trip.save(_trip_path())
 		if driving.load_care != null and book.has_job():
 			book.job["condition"] = driving.load_care.condition
-			book.save(_book_path())
+		book.save(_book_path())
 
 
 # A continent's map, its ground rules and the trip last made on it.

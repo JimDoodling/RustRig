@@ -6,6 +6,7 @@ extends RefCounted
 ## carried as it stands (RigSim.carry_rig), so nothing on it stirs.
 
 signal told(line: String)
+signal cast_off(river: int)   # a barge has taken the rig and is setting off over that river
 
 const STILL := 0.2         # m/s: slower than this the rig is parked
 const PARKED_FOR := 0.8    # seconds parked before the barge casts off
@@ -168,3 +169,4 @@ func _wait(sim: RigSim, delta: float) -> void:
 		_for = 0.0
 		speed = 0.0
 		told.emit("The barge is taking you over")
+		cast_off.emit(at)

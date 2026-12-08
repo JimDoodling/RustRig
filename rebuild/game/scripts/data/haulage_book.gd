@@ -11,6 +11,10 @@ var turn := 0        # goes up with every job ended: the boards change
 var heard := 0       # loads given up that are still talked of: each keeps a job off every board until a good delivery
 var delivered := 0
 var last := PackedStringArray()   # what came of the last job, for the map screen: a heading and the reckoning
+var fuel_owed := 0.0     # litres burned since the rig was last filled up, still to be paid for
+var fuel_kind := "petrol"
+var litres_burned := 0.0 # all the fuel the rig has burned, and the real km it has driven: its record
+var km_driven := 0.0
 var _points := {}    # "pack|settlement": points with it
 
 
@@ -31,6 +35,10 @@ static func load_saved(path: String) -> HaulageBook:
 	book.delivered = int(data.get("delivered", 0))
 	book.last = PackedStringArray(data.get("last", []))
 	book._points = data.get("points", {})
+	book.fuel_owed = float(data.get("fuel_owed", 0.0))
+	book.fuel_kind = data.get("fuel_kind", "petrol")
+	book.litres_burned = float(data.get("litres_burned", 0.0))
+	book.km_driven = float(data.get("km_driven", 0.0))
 	return book
 
 
@@ -40,7 +48,8 @@ func save(path: String) -> bool:
 		push_error("Could not write %s" % path)
 		return false
 	file.store_string(JSON.stringify({ "format": FORMAT, "money": money, "job": job, "turn": turn, "heard": heard, "delivered": delivered,
-			"last": Array(last), "points": _points }, "\t", false, true))
+			"last": Array(last), "points": _points,
+			"fuel_owed": fuel_owed, "fuel_kind": fuel_kind, "litres_burned": litres_burned, "km_driven": km_driven }, "\t", false, true))
 	return true
 
 
@@ -51,6 +60,39 @@ func has_job() -> bool:
 ## The driver's points with a settlement of a continent.
 func points_at(pack: String, settlement: String) -> float:
 	return _points.get("%s|%s" % [pack, settlement], 0.0)
+
+
+## The rig has burned so many litres of a fuel over so many real km: it is owed for until the next fill.
+func burn(litres: float, km: float, kind: String) -> void:
+	fuel_owed += litres
+	fuel_kind = kind
+	litres_burned += litres
+	km_driven += km
+
+
+## What the rig burns for each 100 real km, on its record; 0 until it has driven far enough to have one.
+func litres_per_100_km(rules: Haulage) -> float:
+	return litres_burned / km_driven * 100.0 if km_driven >= float(rules.fuel["record_from_km"]) else 0.0
+
+
+## Fill the rig up at a settlement: what it has burned since the last fill is paid for. Gives the dollars
+## paid (0 if there was too little to bother a pump with), and notes it under what came of the last job.
+func fill_up(rules: Haulage, settlement: String) -> int:
+	if fuel_owed < float(rules.fuel["least_to_fill"]):
+		return 0
+	var dollars := roundi(fuel_owed * float(rules.fuel[fuel_kind]["price"]))
+	for n in range(last.size() - 1, -1, -1):   # the fill before this one is old news
+		if last[n].begins_with("Filled up"):
+			last.remove_at(n)
+	last.append("Filled up at %s: %d litres of %s, $%d" % [settlement, roundi(fuel_owed), fuel_kind, dollars])
+	money -= dollars
+	fuel_owed = 0.0
+	return dollars
+
+
+## Pay something out of the book (a barge's fare, the workshop's bill).
+func pay_out(dollars: int) -> void:
+	money -= dollars
 
 
 ## Take a job off a board. now: the clock's elapsed hours.

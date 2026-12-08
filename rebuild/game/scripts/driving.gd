@@ -6,6 +6,7 @@ extends Node
 signal map_requested
 signal rig_marked   # the rig was bent or scraped: it wants saving
 signal route_changed   # the player has changed the route ahead on the mini map: it wants saving
+signal barge_taken(water_m: float)   # a barge has cast off with the rig, to carry it over so many metres of water
 
 const PROGRESS_EVERY := 0.25  # seconds between updates of the line at the top
 const LAND_TUNING := "land_tuning.json"  # kept beside the soil tuning file
@@ -63,6 +64,7 @@ var _swamped := 0.0             # seconds the rig has been wholly under a river
 var load_care: LoadCare         # how the load on the rig fares; null with none on
 var load_line := Callable()     # gives the line about the load for the top of the screen ("" for none)
 var _load_told_at := 1.0        # how whole the load was when the driver was last told of it
+var fuel: FuelUse               # what the engine burns; null until the drive is told what fuel costs (count_fuel)
 
 @onready var sky: ColorRect = $Sky/Fill
 @onready var backdrop: Backdrop = $Land/Backdrop
@@ -132,6 +134,7 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	barge_view.setup(space)
 	barges.setup(ground.rivers, x)
 	barges.told.connect(func(line: String) -> void: dash.flash(line))
+	barges.cast_off.connect(func(river: int) -> void: barge_taken.emit(ground.rivers[river].ride()))
 	_seat = rig.seat()
 	front = FrontGround.new(sim, ground, soils)
 	_dug = dug
@@ -274,6 +277,15 @@ func change_route(change: Dictionary) -> bool:
 	route_changed.emit()
 	_tell("The way ahead is changed: %d km to its end" % roundi(on.route.length_km() - on.km_at(position_x())))
 	return true
+
+
+## Count the fuel the engine burns from here on (FuelUse). fuels: Haulage.fuel. Nothing is counted for a
+## rig with no engine.
+func count_fuel(fuels: Dictionary) -> void:
+	var engine: Dictionary = RigDriveline.new(rig).engine
+	if not engine.is_empty():
+		fuel = FuelUse.new()
+		fuel.setup(engine["def"]["engine"], fuels)
 
 
 ## The load is handed over: it comes off the rig, which stands where it is, the lighter for it.
@@ -433,6 +445,8 @@ func _physics_process(delta: float) -> void:
 	Prof.mark("physics: driver and winch")
 	if carried and load_care != null:
 		load_care.forget()
+	if fuel != null and not carried:
+		fuel.burn(sim.rig_readings(), delta)
 	if not carried:
 		sim.step(delta)
 		_haul_out_if_swamped(delta)
@@ -682,6 +696,8 @@ func report_lines() -> PackedStringArray:
 				station["load"], station["slip_speed"], ", under water" if station["submerged"] > 0.0 else ""])
 	for fault in RigHarm.words(rig):
 		lines.append("  Broken: %s" % fault)
+	if fuel != null:
+		lines.append("Fuel: burns %s    %.2f litres burned and %.0f game m driven since last counted" % [fuel.kind, fuel.litres, fuel.metres])
 	if load_care != null:
 		var load := Loading.carried(rig)
 		lines.append("Load: %.0f kg riding at %.2f, %.2f on the rig    %d%% whole    feels %.1f g now, %.1f g at the worst    %s" % [load["kg"], load["at"].x, load["at"].y,

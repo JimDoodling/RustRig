@@ -1,7 +1,7 @@
 extends SceneTree
 ## Test: haulage. The rules (a settlement's board, pay, what comes of a delivery), the driver's book, a load
-## put on the buggy and how it fares, and then the game itself: a job taken off the board at Alice Springs,
-## driven with, and handed over.
+## put on the buggy and how it fares, what a drive costs (fuel, a barge, the workshop), and then the game
+## itself: a job taken off the board at Alice Springs, driven with, handed over, and the bills paid.
 ## godot --headless --path rebuild/game -s tests/haul_check.gd      (exit code 0 = all passed)
 
 const SAVE := "user://haul_check_trip.json"
@@ -33,6 +33,7 @@ func _initialize() -> void:
 	_the_book()
 	_a_load_on_the_buggy()
 	_how_a_load_fares()
+	_what_a_drive_costs()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(LAYERS))
 	MapLayers.save_path = LAYERS
 	_main = load("res://scenes/main.tscn").instantiate()
@@ -286,6 +287,50 @@ func _how_a_load_fares() -> void:
 	_check(told == 2 and absf(fragile.condition - (was - 0.6)) < 1e-6, "once for each time it goes over")
 
 
+func _what_a_drive_costs() -> void:
+	print("What a drive costs")
+	var petrol := FuelUse.new()
+	var diesel := FuelUse.new()
+	petrol.setup(_catalog.part("bbv8_74")["engine"], _rules.fuel)
+	diesel.setup(_catalog.part("i6_d_42")["engine"], _rules.fuel)
+	_check(petrol.kind == "petrol" and diesel.kind == "diesel", "an engine burns the fuel it was built for")
+	var idling := { "engine_speed": 750.0 * TAU / 60.0, "engine_torque": 0.0, "speed": 0.0 }
+	var working := { "engine_speed": 3000.0 * TAU / 60.0, "engine_torque": 300.0, "speed": 15.0 }
+	var coasting := { "engine_speed": 3000.0 * TAU / 60.0, "engine_torque": -80.0, "speed": 15.0 }   # throttle shut: its own friction (78 N m) and more holds it back
+	for n in 3600 * 2:
+		petrol.burn(idling, 0.5)
+	var at_idle := petrol.take()
+	_check(at_idle[0] > 0.5 and at_idle[0] < 3.0 and at_idle[1] == 0.0, "idling, the big V8 burns about a litre an hour, going nowhere (%.1f)" % at_idle[0])
+	for n in 3600 * 2:
+		petrol.burn(working, 0.5)
+		diesel.burn(working, 0.5)
+	var at_work := petrol.take()
+	var on_diesel := diesel.take()
+	_check(at_work[0] > 25.0 and at_work[0] < 50.0 and absf(at_work[1] - 54000.0) < 1.0, "putting out 94 kW it burns some 37 litres an hour (%.0f), over 54 km" % at_work[0])
+	_check(on_diesel[0] < 0.8 * at_work[0], "a diesel doing the same work burns less (%.0f)" % on_diesel[0])
+	petrol.burn(coasting, 60.0)
+	_check(petrol.take()[0] == 0.0, "and on a shut throttle it burns nothing")
+	var book := HaulageBook.new()
+	book.money = 100
+	book.burn(0.4, 2.0, "petrol")
+	_check(book.fill_up(_rules, "Alice Springs") == 0 and book.fuel_owed == 0.4 and book.litres_per_100_km(_rules) == 0.0, "under a litre is not worth a stop, and 2 km is no record")
+	book.burn(9.6, 48.0, "petrol")
+	_check(book.litres_per_100_km(_rules) == 20.0, "10 litres over 50 km is 20 to the 100 on the rig's record")
+	_check(book.fill_up(_rules, "Alice Springs") == 26 and book.money == 74 and book.fuel_owed == 0.0 and book.last[book.last.size() - 1] == "Filled up at Alice Springs: 10 litres of petrol, $26",
+			"filled up in a town, what was burned is paid for")
+	book.burn(50.0, 200.0, "diesel")
+	_check(book.fill_up(_rules, "Ti Tree") == 140 and book.money == -66 and book.last.size() == 1 and book.last[0].contains("Ti Tree"), "a driver with too little goes into the red: failing is not a wall")
+	_check(_rules.barge_fare(0.3) == 21 and _rules.barge_fare(40.0) == 100, "a barge's fare goes by the water crossed ($%d a river, $%d for 40 km of sea)" % [_rules.barge_fare(0.3), _rules.barge_fare(40.0)])
+	var buggy := RigModel.load_file("res://data/rigs/long_travel_buggy.json", _catalog)
+	_check(_rules.workshop_bill(RigHarm.needs(buggy))[0] == 0, "a sound rig owes the workshop nothing")
+	buggy.stations[0]["flats"] = 2
+	buggy.stations[1]["blown"] = 1
+	buggy.stations[1]["snapped"] = true
+	buggy.keep_straight()
+	var bill := _rules.workshop_bill(RigHarm.needs(buggy))
+	_check(bill[0] == 180 + 2 * 45 + 190 + 160 and bill[1].contains("tyres $90") and bill[1].contains("straightening the frame $180"), "a bent one with two flats, a blown coilover and a snapped shaft owes $%d (%s)" % [bill[0], bill[1]])
+
+
 func _process(_delta: float) -> bool:
 	_frames += 1
 	if _frames == 2:
@@ -353,7 +398,12 @@ func _process(_delta: float) -> bool:
 		_check(driving.progress.text.contains("Load 100% whole, due in"), "the line at the top tells of the load (%s)" % driving.progress.text)
 		_check(_main.book.has_job(), "setting off is not arriving")
 		_check("\n".join(driving.report_lines()).contains("Load: %d kg" % roundi(_job["kg"])), "a report tells of it too")
-		driving.load_care.condition = 0.93   # as if it had been knocked about on the way
+		driving.load_care.condition = 0.93   # as if it had been knocked about on the way,
+		_check(driving.fuel != null and driving.fuel.kind == "petrol" and driving.fuel.litres > 0.0, "the engine's fuel is counted on the drive")
+		driving.fuel.litres = 0.9      # 600 m had been driven on 0.9 litres,
+		driving.fuel.metres = 600.0
+		driving.barge_taken.emit(300.0)   # and a barge had carried the rig over 300 m of river
+		_check(driving.dash._notice.contains("The fare is $24") and _main.book.money == -24, "a barge's fare comes out of the book (%s)" % driving.dash._notice)
 		driving.place_rig_at(driving.ground.end_x - 60.0)
 	elif _frames > 40 and _handed_over_at < 0:
 		if not _main.book.has_job():
@@ -367,17 +417,41 @@ func _process(_delta: float) -> bool:
 		var book: HaulageBook = _main.book
 		var fair: int = _rules.settle(_job, 0.93, 0.0)["pay"]
 		_check(true, "the load is handed over when the rig pulls up where it is bound")
-		_check(book.money == fair and book.delivered == 1 and book.points_at("australia", "Alice Springs") == (1.0 if 0.93 >= float(_job["standard"]) else -0.5),
+		_check(book.money == fair - 24 and book.delivered == 1 and book.points_at("australia", "Alice Springs") == (1.0 if 0.93 >= float(_job["standard"]) else -0.5),
 				"paid as the reckoning has it for a load 93%% whole and on time ($%d), and Alice Springs has heard" % book.money)
 		_check(driving.load_care == null and Loading.carried(driving.rig)["kg"] == 0.0 and absf(driving.sim.rig_readings()["mass"] - _empty_kg) < 1.0, "the rig is unloaded and the lighter for it")
 		_check(driving.dash._notice.contains("Delivered: $%d" % fair), "the dash tells the reckoning (%s)" % driving.dash._notice)
 		_check(not driving.progress.text.contains("Load"), "and the line at the top no longer tells of a load")
-		_check(not HaulageBook.load_saved(BOOK).has_job() and HaulageBook.load_saved(BOOK).money == fair, "the book is saved with it")
+		_check(not HaulageBook.load_saved(BOOK).has_job() and HaulageBook.load_saved(BOOK).money == fair - 24, "the book is saved with it")
+		_check(book.fuel_owed > 6.0 and book.fuel_owed < 6.5 and absf(book.km_driven - 4.0) < 0.1, "what the engine burned is in the book as the real road's worth: %.1f litres over %.1f km" % [book.fuel_owed, book.km_driven])
 		_main.back_to_map()
 		var board: JobBoard = _main.planner._board
 		_check(board._last.visible and board._last.text.contains("delivered to") and board._last.text.contains("Carriage"), "back at the map the reckoning can be read (%s)" % board._last.text.get_slice("\n", 0))
 		_check(board._card.text.contains("No board out here") and board._card.text.contains("The nearest board is at") and board._card.text.contains("of the rig"),
 				"and out of town there is no board, but word of where the nearest is (%s)" % board._card.text.get_slice("\n", 0))
+		_check(board._card.text.contains("6 litres of fuel to pay for at the next town"), "and of the fuel still to pay for")
+		var planner: RoutePlanner = _main.planner
+		var owed := roundi(book.fuel_owed * 2.6)
+		planner._clear()
+		planner._add(133.88, -23.70)
+		_check(book.money == fair - 24 - owed and book.fuel_owed == 0.0 and board._last.text.contains("Filled up at Alice Springs: 6 litres of petrol, $%d" % owed),
+				"back in Alice Springs the rig is filled up and the fuel paid for (%s)" % board._last.text.get_slice("\n", board._last.text.get_slice_count("\n") - 1))
+		planner._pick(0)
+		_check(board._card.text.contains("Fuel is paid for when you fill up at a town: $2.60 a litre"), "a job's card says what fuel costs")
+		book.burn(0.0, 46.0, "petrol")   # as if the rig had a record: 50 km on 10 litres
+		book.litres_burned = 10.0
+		planner._pick(0)
+		planner._pick(0)
+		_check(board._card.text.contains("On its record your rig burns 20 litres to 100 km: about") and board._card.text.contains("and as much to come back empty"),
+				"and, once the rig has a record, what the road is likely to burn (%s)" % board._card.text.get_slice("\n", 3))
+		var before := book.money
+		_main.rig.stations[0]["flats"] = 1
+		_main.open_garage()
+		_check(book.money == before - 45 and _main.garage._notice.text.contains("The bill: $45 (tyres $45)"), "the workshop charges for what it mends (%s)" % _main.garage._notice.text)
+		_main.rig.stations[0]["flats"] = 1
+		_main.garage.back_from_a_drive()
+		_check(book.money == before - 45 and _main.rig.stations[0]["flats"] == 0, "but not for what a test drive on the proving ground did")
+		_main.close_garage()
 		print("haul_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 		quit(1 if _failed > 0 else 0)
 		return true

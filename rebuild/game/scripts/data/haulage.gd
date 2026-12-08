@@ -16,6 +16,8 @@ var time := {}
 var near := {}
 var points := {}
 var care := {}
+var fuel := {}
+var costs := {}
 var standings: Array = []
 var cargo: Array = []
 var _by_id := {}
@@ -31,6 +33,8 @@ static func load_file(path: String) -> Haulage:
 	rules.near = data["near"]
 	rules.points = data["points"]
 	rules.care = data["care"]
+	rules.fuel = data["fuel"]
+	rules.costs = data["costs"]
 	rules.standings = data["standing"]
 	rules.cargo = data["cargo"]
 	for kind: Dictionary in rules.cargo:
@@ -189,6 +193,24 @@ func freight(job: Dictionary) -> Dictionary:
 ## The words about the job in hand for the top of a drive: how whole the load is and how long is left.
 func line(job: Dictionary, hours_left: float) -> String:
 	return "Load %d%% whole, %s" % [roundi(float(job["condition"]) * 100.0), "due in %s" % hours_words(hours_left) if hours_left >= 0.0 else "%s late" % hours_words(hours_left)]
+
+
+## A barge's fare over so many real km of water, in whole dollars.
+func barge_fare(water_km: float) -> int:
+	return roundi(float(costs["barge"]) + float(costs["barge_per_km"]) * water_km)
+
+
+## What the workshop charges for what a rig came in needing (RigHarm.needs): [dollars, the bill in words].
+func workshop_bill(needs: Dictionary) -> Array:
+	var dollars := 0.0
+	var lines := PackedStringArray()
+	for item: Array in [["frame", "straightening the frame"], ["engine", "the engine back on its mounts"], ["shafts_in_line", "lining the shafts up"], ["tyre", "tyres"],
+			["coilover", "coilovers"], ["shaft", "shafts"], ["rope", "a winch rope"], ["spare", "spares restocked"]]:
+		var count := int(needs.get(item[0], 0))
+		if count > 0:
+			dollars += count * float(costs[item[0]])
+			lines.append("%s $%d" % [item[1], roundi(count * float(costs[item[0]]))])
+	return [roundi(dollars), ", ".join(lines)]
 
 
 ## A length of the game's time in words: "40 minutes", "5 hours", "2 days".

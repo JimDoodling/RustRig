@@ -201,8 +201,14 @@ func _show_work() -> void:
 	_view.flag(0.0, 0.0, "")
 	_offers.clear()
 	_preview = null
-	var money := "In the book: $%s" % _whole(_book.money)
 	var rig := _rig_place()
+	if not rig.is_empty() and _book.fuel_owed >= float(_haulage.fuel["least_to_fill"]):   # in a town the rig is filled up, and what it has burned is paid for
+		var pump := _towns.nearest(rig[0], rig[1])
+		if not pump.is_empty() and pump["km"] <= _haulage.town_km(_rules.game_m_per_real_km) and _book.fill_up(_haulage, pump["name"]) > 0:
+			book_changed.emit()
+	var money := "In the book: %s" % _dollars(_book.money)
+	if _book.fuel_owed >= float(_haulage.fuel["least_to_fill"]):
+		money += ", and %d litres of fuel to pay for at the next town" % roundi(_book.fuel_owed)
 	if _book.has_job():
 		var job := _book.job
 		if job["pack"] != _map.pack:
@@ -269,6 +275,14 @@ func _card(job: Dictionary, rig: PackedFloat64Array) -> String:
 		if share >= 0.05:
 			shares.append("%s %d%%" % [_by_value[value]["name"], roundi(share * 100.0)])
 	lines.append("Straight there: %s km to drive, climbing %s m. %s." % [_whole(summary["length_km"] * _rules.game_m_per_real_km / 1000.0), _whole(summary["climb_m"]), ", ".join(shares)])
+	var price: float = _haulage.fuel[_book.fuel_kind]["price"]
+	var per_100 := _book.litres_per_100_km(_haulage)
+	if per_100 > 0.0:
+		var litres := per_100 * float(summary["length_km"]) / 100.0
+		lines.append("On its record your rig burns %d litres to 100 km: about %d litres there, $%d%s." % [roundi(per_100), roundi(litres), roundi(litres * price),
+				", and as much to come back empty" if job["local"] else ""])
+	else:
+		lines.append("Fuel is paid for when you fill up at a town: $%.2f a litre." % price)
 	lines.append("Pays $%s, and $%s more on time: due in %s." % [_whole(job["pay"]), _whole(float(job["pay"]) * float(_haulage.pay["on_time"])), Haulage.hours_words(job["hours"])])
 	if kind.get("fragile", false):
 		lines.append("Fragile: knocks over %s g harm it. $%s more if it arrives %d%% whole, less if it does not." % [str(kind["takes_g"]), _whole(float(job["pay"]) * float(kind["bonus"])),
@@ -447,6 +461,11 @@ func _slider_row(title: String, slider: HSlider, value: Label, least: float, mos
 	value.custom_minimum_size.x = 60.0
 	row.add_child(PanelKit.text(value, "", 15, AMBER))
 	return row
+
+
+# An amount of money in words: "$1,240", or "-$85" for money owed.
+static func _dollars(amount: float) -> String:
+	return "%s$%s" % ["-" if roundi(amount) < 0 else "", _whole(absf(amount))]
 
 
 static func _whole(number: float) -> String:

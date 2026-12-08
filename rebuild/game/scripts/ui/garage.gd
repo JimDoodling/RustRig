@@ -15,6 +15,7 @@ const SAVE_AFTER := 1.5     # seconds after the last change
 const MOST_PROBLEMS := 7    # lines of trouble shown at once
 
 var model: RigModel
+var charge := Callable()   # called with what the workshop mended (RigHarm.needs): takes the money, gives [dollars, the bill in words]
 var check: RigCheck
 var view := GarageView.new()
 var marks := GarageMarks.new(view)
@@ -65,22 +66,28 @@ func setup(rig: RigModel, rig_file: String, starting_rig: String, rigs_folder: S
 ## Call when the garage comes on screen.
 func open() -> void:
 	_notice.text = ""
-	_put_right()
+	_put_right(true)
 	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
 	changed(false)
 
 
 ## Call when a test drive ends and the rig rolls back in.
 func back_from_a_drive() -> void:
-	_put_right()
+	_put_right(false)
 	changed(false)
 
 
 # A rig that comes in bent or scraped is straightened and touched up before anything else is done to it.
-func _put_right() -> void:
+# billed: the work is charged for (`charge`); what a test drive on the proving ground did is put right free.
+func _put_right(billed: bool) -> void:
 	var mended := RigHarm.mending(model)
+	var needs := RigHarm.needs(model)
 	if model.put_right():
 		_notice.text = ("The workshop has straightened the frame and touched up the scrapes.  " + mended).strip_edges()
+		if billed and charge.is_valid():
+			var bill: Array = charge.call(needs)
+			if bill[0] > 0:
+				_notice.text += "  The bill: $%d (%s)." % [bill[0], bill[1]]
 		_save_in = 0.0
 
 

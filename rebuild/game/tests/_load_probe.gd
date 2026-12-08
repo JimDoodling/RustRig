@@ -1,6 +1,6 @@
 extends SceneTree
 ## Dev probe: what a load on the buggy feels over the proving ground at a set speed: for each section the
-## share of the time over 2, 3, 4, 6 and 8 g, and the hardest knock.
+## share of the time over 2, 3, 4, 6 and 8 g, and the hardest knock; and what the engine burned.
 ## godot --headless --path rebuild/game -s tests/_load_probe.gd -- [--kmh=30] [--cargo=diesel] [--count=2] [--to=560]
 
 
@@ -59,6 +59,8 @@ func _init() -> void:
 		var meter := LoadCare.new()
 		meter.setup(load["at"], takes, 0.0001, 0.0, 1.0)
 		meters.append(meter)
+	var fuel := FuelUse.new()
+	fuel.setup(RigDriveline.new(rig).engine["def"]["engine"], rules.fuel)
 	var section := ""
 	var over := [0, 0, 0, 0, 0]
 	var steps := 0
@@ -90,6 +92,7 @@ func _init() -> void:
 			care.feel(sim.rig_bodies(), 1.0 / 120.0)
 			for meter in meters:
 				meter.feel(sim.rig_bodies(), 1.0 / 120.0)
+			fuel.burn(sim.rig_readings(), 1.0 / 120.0)
 			steps += 1
 			worst = maxf(worst, care.felt)
 			for k in 5:
@@ -98,6 +101,7 @@ func _init() -> void:
 		stream.update(x)
 	print("condition at the end %.3f" % care.condition)
 	var km := (sim.rig_bodies()[0] - from) / 1000.0
+	print("  fuel: %.2f litres of %s in %.2f km of driving: %.0f litres to 100 km, %.1f litres an hour" % [fuel.litres, fuel.kind, fuel.metres / 1000.0, fuel.litres / fuel.metres * 1e5, fuel.litres / sim.time() * 3600.0])
 	for n in meters.size():
 		print("  over %.1f g: %.2f g2-seconds a km" % [over_g[n], (1.0 - meters[n].condition) / 0.0001 / km])
 	quit()
