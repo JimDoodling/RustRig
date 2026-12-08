@@ -68,6 +68,15 @@ func _process(_delta: float) -> bool:
 			_main.drive_track()
 		var driving: Driving = _main.driving
 		if driving != null:
+			if _args.has("dug"):   # --dug=5338,8: the rig has spun its wheels there for so many seconds, digging itself a hole
+				var dug: PackedStringArray = _args["dug"].split(",")
+				driving.place_rig_at(float(dug[0]))
+				driving.sim.step_fixed(240)
+				driving.sim.set_selector(RigSim.SELECT_DRIVE)
+				driving.sim.set_drive(1.0, 0.0, false)
+				driving.sim.step_fixed(120 * int(dug[1]))
+				driving.sim.take_throws()
+				driving.sim.take_breaks()   # what broke while digging is not what the picture is of
 			if _args.has("at"):
 				driving.place_rig_at(float(_args["at"]))
 			if _args.has("view"):

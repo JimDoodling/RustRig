@@ -53,6 +53,7 @@ TyreForces tyre_step(Ground &ground, const TyreSpec &spec, TyreState &state, con
 	const int64_t i0 = int64_t(std::floor((wheel.x - R) / dx));
 	const int64_t i1 = int64_t(std::ceil((wheel.x + R) / dx));
 	std::vector<Removed> removed;
+	double spilled = 0.0, spilled_at = 0.0;
 
 	// 1. Where the tyre presses harder than the soil can carry, the soil gives way until the two balance.
 	//    Soil pushed straight down packs (or squeezes out to the sides of the rut); soil pushed along the
@@ -88,7 +89,13 @@ TyreForces tyre_step(Ground &ground, const TyreSpec &spec, TyreState &state, con
 			// The tyre pushes the soil along the line from its centre: the part of that along the road is
 			// shoved, the part straight down is pressed. Soil above the axle can only be shoved.
 			const double along = ey > 0.0 && d > 1e-6 ? dh * (ex * ex) / (d * d) : dh;
-			if (along > 1e-6) ground.shove(i, along, away);
+			if (along > 1e-6) {
+				// One tyre's width of soil is pushed: the heap ahead of it runs off round the tyre's sides.
+				double off = 0.0;
+				ground.shove(i, along, away, spec.width, &off);
+				spilled += off;
+				spilled_at += off * double(away) * dx;
+			}
 			ground.press(i, dh - along);
 			if (!whole_layer) return;
 		}
@@ -97,6 +104,11 @@ TyreForces tyre_step(Ground &ground, const TyreSpec &spec, TyreState &state, con
 	const int64_t middle = int64_t(std::llround(wheel.x / dx));
 	for (int64_t i = middle; i <= i1; i++) give_way(i);
 	for (int64_t i = middle - 1; i >= i0; i--) give_way(i);
+	if (spilled > 0.0) {
+		out.spilled = spilled * dx;
+		out.spilled_x = spilled_at / spilled;
+		out.spilled_speed = wheel.vx;
+	}
 
 	// 2. Walk the ground under the tyre and collect the pressure on every bit of tread that touches it.
 	Sample samples[kMaxSamples];

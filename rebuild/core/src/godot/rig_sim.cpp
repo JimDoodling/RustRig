@@ -251,6 +251,18 @@ bool RigSim::has_ground_chunk(int chunk) const {
 	return sim_->ground.has_chunk(chunk);
 }
 
+// The height of `count` columns of the ground from `first_column` on, as they now stand (a column is at
+// x = its number times column_width()). NAN where no ground is laid.
+PackedFloat64Array RigSim::ground_tops(int64_t first_column, int count) const {
+	PackedFloat64Array out;
+	out.resize(std::max(count, 0));
+	for (int k = 0; k < count; k++) {
+		const rr::Column *c = sim_->ground.at(first_column + k);
+		out[k] = c && c->count > 0 ? c->top : NAN;
+	}
+	return out;
+}
+
 double RigSim::ground_height(double x) const {
 	double h = 0.0;
 	return sim_->ground.height(x, h) ? h : std::numeric_limits<double>::quiet_NaN();
@@ -566,6 +578,7 @@ Dictionary RigSim::soil_ledger() const {
 	out["shoved"] = l.shoved;
 	out["dug"] = l.dug;
 	out["deposited"] = l.deposited;
+	out["spilled"] = l.spilled;
 	return out;
 }
 
@@ -578,6 +591,7 @@ void RigSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("drop_ground_chunk", "chunk"), &RigSim::drop_ground_chunk);
 	ClassDB::bind_method(D_METHOD("has_ground_chunk", "chunk"), &RigSim::has_ground_chunk);
 	ClassDB::bind_method(D_METHOD("ground_height", "x"), &RigSim::ground_height);
+	ClassDB::bind_method(D_METHOD("ground_tops", "first_column", "count"), &RigSim::ground_tops);
 	ClassDB::bind_method(D_METHOD("add_water", "x0", "x1", "level"), &RigSim::add_water);
 	ClassDB::bind_method(D_METHOD("clear_water"), &RigSim::clear_water);
 	ClassDB::bind_method(D_METHOD("take_changed_chunks"), &RigSim::take_changed_chunks);

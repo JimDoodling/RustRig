@@ -58,6 +58,7 @@ void Sim::place_rig(const RigSpec &spec, double x) {
 	}
 	if (y < -1e8) y = 0.0;
 	rig.build(world_, spec, x, y + 0.02);
+	spills_.clear();
 	sync_ground_collision();
 }
 
@@ -96,6 +97,10 @@ void Sim::fixed_step() {
 			t.material = st.tyre.material;
 			throws_.push_back(t);
 		}
+		for (size_t i = 0; i < rig.stations().size(); i++) {
+			const TyreForces &tyre = rig.stations()[i].tyre;
+			if (tyre.spilled > 0.0) note_spill(i + 1, tyre.spilled, tyre.spilled_x, tyre.spilled_speed);
+		}
 		b2World_Step(world_, float(h), 1);
 		note_hits(h);
 	}
@@ -117,6 +122,7 @@ void Sim::plough_soil() {
 		const Bar bar = { double(a.x), double(a.y), double(e.x), double(e.y), b.radius, va.x, va.y, vb.x, vb.y };
 		const Ploughed done = plough(ground, bar, rig.spec().frame_width, rig.mass(), kStep);
 		if (done.ploughs) ploughing_.push_back(b.shape);
+		if (done.spilled > 0.0) note_spill(0, done.spilled, done.spilled_x, done.spilled_speed);
 		if (done.work <= 0.0) continue;
 		b2Pos at;
 		at.x = done.x;
@@ -185,6 +191,24 @@ void Sim::note_hits(double dt) {
 			if (!merged) hits_.push_back(hit);
 		}
 	}
+}
+
+void Sim::note_spill(size_t pusher, double area, double x, double speed) {
+	const double kClod = 2e-3; // m2 side-on: soil runs off a heap a little every step, and is shown a clod at a time
+	if (spills_.size() <= pusher) spills_.resize(pusher + 1);
+	Spill &s = spills_[pusher];
+	s.area += area;
+	s.x += area * x;
+	s.speed += area * speed;
+	if (s.area < kClod) return;
+	Throw t;
+	t.x = s.x / s.area;
+	ground.height(t.x, t.y);
+	t.speed = s.speed / s.area;
+	t.area = s.area;
+	t.material = ground.top_material(Ground::column_at(t.x));
+	throws_.push_back(t);
+	s = Spill();
 }
 
 std::vector<Hit> Sim::take_hits() {

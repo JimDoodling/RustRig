@@ -191,7 +191,7 @@ double Ground::lower(int64_t column, double dh, std::vector<Removed> *out) {
 	return done;
 }
 
-double Ground::shove(int64_t column, double dh, int64_t onto) {
+double Ground::shove(int64_t column, double dh, int64_t onto, double width, double *spilled) {
 	Column *c = at(column);
 	if (!c || c->count == 0 || dh <= 0.0) return 0.0;
 	const Layer top = c->layers[0];
@@ -207,8 +207,10 @@ double Ground::shove(int64_t column, double dh, int64_t onto) {
 	deposit(onto, top.material, done);
 	// The bank is being pushed along by whatever shoved it, so it does not wait to slump: what stands
 	// steeper than the soil can lie runs on ahead at once.
+	// Shoved soil is loose: however steep it stood where it was, it lies no steeper than one in one.
 	const int64_t dir = onto > column ? 1 : -1;
-	const double step = kColumnWidth * m.repose_tan;
+	const double lie = std::min(m.repose_tan, 1.0);
+	const double step = kColumnWidth * lie;
 	int64_t reach = 1; // columns of the bank, counted from `onto`
 	for (int sweep = 0; sweep < kShoveSweeps; sweep++) {
 		bool ran = false;
@@ -225,6 +227,29 @@ double Ground::shove(int64_t column, double dh, int64_t onto) {
 			ran = true;
 		}
 		if (!ran) break;
+	}
+	if (width <= 0.0) return done;
+	// The heap is a pile with the pusher at its back: ahead it runs down to the ground it lies on, and to
+	// either side it runs off round the pusher's ends. So it stands no taller over its own toe than soil
+	// can lie across half the pusher's width. A tyre is narrow and keeps only a low wave of soil ahead of
+	// it; a frame's cross tube is a blade and heaps more.
+	int64_t toe = 0;
+	while (toe < kShoveReach) {
+		const Column *a = at(onto + dir * toe), *b = at(onto + dir * (toe + 1));
+		if (!a || !b || b->count == 0 || a->top - b->top < 0.9 * kColumnWidth * lie) break;
+		toe++;
+	}
+	const double tallest = at(onto + dir * toe)->top + 0.5 * width * lie;
+	double left = done; // no more runs off than was pushed on: the ground the heap lies on is not carried away
+	for (int64_t k = 0; k < toe && left > 1e-6; k++) {
+		Column *heap = at(onto + dir * k);
+		const double over = std::min(heap->top - tallest, left);
+		if (over <= 1e-6) break;
+		const double off = lower_raw(*heap, over, soils_, nullptr);
+		touch(onto + dir * k);
+		ledger_.spilled += off * kColumnWidth;
+		if (spilled) *spilled += off;
+		left -= off;
 	}
 	return done;
 }

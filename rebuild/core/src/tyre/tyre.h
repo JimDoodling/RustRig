@@ -54,6 +54,9 @@ struct TyreForces {
 	double thrown = 0.0;       // m2 of soil thrown out this step
 	double thrown_x = 0.0;     // where it left the tyre
 	double thrown_speed = 0.0; // m/s, signed (+x)
+	double spilled = 0.0;      // m2 of soil pushed up ahead of the tyre that ran off round its sides this step
+	double spilled_x = 0.0;    // where the heap it ran off stood
+	double spilled_speed = 0.0; // m/s the wheel was going along the road as it pushed (+x)
 	int material = -1;         // soil carrying most of the load, -1 in the air
 	double patch_firm = 1.0;   // how that soil lies under the wheel against its usual self: the multiplier on
 	double patch_grip = 1.0;   // its strengths and on its friction values (see Patch); 1 where it does not vary

@@ -73,6 +73,7 @@ public:
 	// (packed, or squeezed out to the sides of the rut); everything else was only moved.
 	struct Ledger {
 		double pressed = 0.0, shoved = 0.0, dug = 0.0, deposited = 0.0;
+		double spilled = 0.0; // run off round the ends of whatever was pushing it: out of the picture, like pressed soil
 	};
 	const Ledger &ledger() const { return ledger_; }
 
@@ -81,7 +82,10 @@ public:
 	// Push up to dh of a column's top layer onto its neighbour, as a loaded tyre does to the soil at its
 	// flanks. The column ends as far down its own strength curve as if it had been pressed: what gave way
 	// under the load was the same soil, whether it packed down or flowed aside. Returns what was pushed.
-	double shove(int64_t column, double dh, int64_t onto);
+	// `width` is how wide across the road the thing pushing is, m: the heap ahead of it can stand no taller
+	// than soil will lie against its two ends, and what is pushed on top of that runs off round them. That
+	// much is added to `spilled` (m of height off one column). Width 0: nothing runs off.
+	double shove(int64_t column, double dh, int64_t onto, double width = 0.0, double *spilled = nullptr);
 	// Take dh off the top of a column and say what came off. Rock does not come off.
 	double lower(int64_t column, double dh, std::vector<Removed> *out);
 	// Put loose soil on top of a column.

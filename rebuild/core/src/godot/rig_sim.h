@@ -32,6 +32,7 @@ public:
 	void drop_ground_chunk(int chunk);
 	bool has_ground_chunk(int chunk) const;
 	double ground_height(double x) const;
+	godot::PackedFloat64Array ground_tops(int64_t first_column, int count) const;
 	void add_water(double x0, double x1, double level);
 	void clear_water();
 	godot::PackedInt32Array take_changed_chunks();

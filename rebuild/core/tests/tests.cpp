@@ -113,6 +113,34 @@ static Ploughed run_bar_into_bank(Ground &g, uint8_t soil, double speed) {
 	return plough(g, bar, 1.2, 1500.0, kStep);
 }
 
+static void test_a_pushed_heap_runs_off_round_the_pusher() {
+	// Mud pushed onto the same spot again and again, as the nose of a bogged rig does. With nothing said of
+	// how wide the pusher is the heap only grows; a tyre's width keeps a low wave, a frame's width a heap.
+	double tall[3] = { 0.0, 0.0, 0.0 }, off[3] = { 0.0, 0.0, 0.0 }, steepest = 0.0;
+	const double widths[3] = { 0.0, 0.4, 1.4 };
+	double lie = 0.0;
+	for (int w = 0; w < 3; w++) {
+		Ground g;
+		g.set_materials(fixtures::soils());
+		fixtures::fill(g, 0, 0, 4);
+		lie = std::min(g.material(4).repose_tan, 1.0);
+		for (int k = 0; k < 1600; k++) {
+			g.deposit(100, 4, 0.01);
+			g.shove(100, 0.01, 101, widths[w], &off[w]);
+		}
+		for (int i = 101; i < 200; i++) {
+			tall[w] = std::max(tall[w], g.at(i)->top);
+			if (w == 1) steepest = std::max(steepest, g.at(i)->top - g.at(i + 1)->top);
+		}
+		CHECK(std::fabs(g.ledger().spilled - off[w] * kColumnWidth) < 1e-9, "the ledger says %.4f m2 ran off, the pushes said %.4f", g.ledger().spilled, off[w] * kColumnWidth);
+	}
+	NOTE("16 m of mud pushed onto one spot: the heap stands %.2f m with no width given, %.2f m ahead of a 0.4 m tyre, %.2f m ahead of a 1.4 m frame", tall[0], tall[1], tall[2]);
+	CHECK(off[0] == 0.0 && tall[0] > 0.8, "with no width given %.3f m ran off and the heap stands %.2f m", off[0], tall[0]);
+	CHECK(tall[1] < 0.5 * 0.4 * lie + 0.03 && tall[1] > 0.5 * 0.5 * 0.4 * lie, "ahead of a tyre the heap stands %.3f m (soil lies across half its width to %.3f m)", tall[1], 0.5 * 0.4 * lie);
+	CHECK(tall[2] < 0.5 * 1.4 * lie + 0.03 && tall[2] > tall[1] + 0.1, "ahead of the frame the heap stands %.3f m (%.3f m at most)", tall[2], 0.5 * 1.4 * lie);
+	CHECK(steepest < kColumnWidth * lie + 0.01, "the heap falls away at up to %.3f m a column: steeper than the mud can lie", steepest);
+}
+
 static void test_bar_ploughs_soft_soil_only() {
 	// 1.5 t behind a bar at 8 m/s: a mud bank cannot stop that, so it is pushed aside and pushes back
 	Ground mud;
@@ -1058,6 +1086,7 @@ int main(int argc, char **argv) {
 		{ "wheelspin digs in sand, a light foot drives away", test_wheelspin_digs_in_sand },
 		{ "a crawl range turns the wheels slowly and throws less sand", test_a_crawl_range_turns_the_wheels_slowly },
 		{ "driving into a bog: slowed by the mud, not stopped by a wall", test_driving_into_a_bog },
+		{ "a heap pushed ahead runs off round the sides of what pushes it", test_a_pushed_heap_runs_off_round_the_pusher },
 		{ "a dropped frame reports the blow it takes", test_a_dropped_frame_reports_the_blow },
 		{ "a bent frame keeps its wheels and meets the ground", test_a_bent_frame_keeps_its_wheels_and_meets_the_ground },
 		{ "a tyre crushed on its rim goes flat, and the rig sags on it", test_a_tyre_crushed_on_its_rim_goes_flat },

@@ -17,6 +17,9 @@ struct Ploughed {
 	double work = 0.0;         // J the soil it moved took from it
 	double fx = 0.0, fy = 0.0; // N on the bar for this step
 	double x = 0.0, y = 0.0;   // where on the bar
+	double spilled = 0.0;      // m2 of the soil heaped ahead of the bar that ran off round its ends
+	double spilled_x = 0.0;    // where that heap stood
+	double spilled_speed = 0.0; // m/s the bar was going along the road (+x)
 };
 
 // Move the soil that lies in the bar's path over the next dt out of its way, if `mass` (kg, everything

@@ -126,7 +126,7 @@ Ploughed plough(Ground &ground, const Bar &bar, double width, double mass, doubl
 	// Move it. Soil goes the way the bar is going: along the road it is shoved ahead, straight down it is pressed.
 	const double along_share = vy < 0.0 ? vx * vx / (speed * speed) : 1.0;
 	const int64_t dir = vx >= 0.0 ? 1 : -1;
-	double wx = 0.0, wy = 0.0;
+	double wx = 0.0, wy = 0.0, spilled = 0.0, spilled_at = 0.0;
 	for (int64_t i = dir > 0 ? i0 : i1; i >= i0 && i <= i1; i += dir) {
 		const InTheWay w = in_the_way(ground, bar, then, i, width);
 		if (w.cut <= 0.0 || w.rock) continue;
@@ -135,7 +135,12 @@ Ploughed plough(Ground &ground, const Bar &bar, double width, double mass, doubl
 		while (left > 1e-6 && c->count > 0 && !ground.material(c->layers[0].material).rigid) {
 			const double take = c->count > 1 ? std::min(left, double(c->layers[0].thickness)) : left;
 			const double along = along_share * take;
-			if (along > 1e-6) ground.shove(i, along, i + dir);
+			if (along > 1e-6) {
+				double off = 0.0;
+				ground.shove(i, along, i + dir, width, &off);
+				spilled += off;
+				spilled_at += off * double(i + dir) * kColumnWidth;
+			}
 			ground.press(i, take - along);
 			left -= take;
 		}
@@ -143,6 +148,11 @@ Ploughed plough(Ground &ground, const Bar &bar, double width, double mass, doubl
 		out.work += work;
 		wx += work * double(i) * kColumnWidth;
 		wy += work * w.pass_y;
+	}
+	if (spilled > 0.0) {
+		out.spilled = spilled * kColumnWidth;
+		out.spilled_x = spilled_at / spilled;
+		out.spilled_speed = vx;
 	}
 	if (out.work <= 0.0) return out;
 	// The work came out of the bar's motion: a force against the way it is going.

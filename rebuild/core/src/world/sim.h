@@ -12,7 +12,7 @@ namespace rr {
 constexpr double kStep = 1.0 / 120.0;
 constexpr int kSubsteps = 4;
 
-struct Throw { // soil a tyre flung out
+struct Throw { // soil a tyre flung out, or that ran off the heap pushed ahead of a tyre or the frame
 	double x = 0.0, y = 0.0;
 	double speed = 0.0; // m/s, signed (+x)
 	double area = 0.0;  // m2 side-on
@@ -56,6 +56,9 @@ private:
 	void fixed_step();
 	void plough_soil();
 	void note_hits(double dt);
+	// Soil that ran off a pushed heap: gathered by whatever pushed it (0: the frame, 1..: a wheel station) and
+	// shown as a clod thrown the way the pusher was going each time enough has gathered.
+	void note_spill(size_t pusher, double area, double x, double speed);
 	static bool meets_ground(b2ShapeId a, b2ShapeId b, b2Pos point, b2Vec2 normal, void *context);
 	// Rebuild the collision outlines of ground that has changed.
 	void sync_ground_collision();
@@ -72,6 +75,10 @@ private:
 	b2WorldId world_;
 	std::unordered_map<int, Collider> colliders_;
 	std::vector<Throw> throws_;
+	struct Spill {
+		double area = 0.0, x = 0.0, speed = 0.0; // x and speed summed by area
+	};
+	std::vector<Spill> spills_;
 	std::vector<Hit> hits_;
 	std::vector<Push> pushes_;
 	std::vector<b2ShapeId> ploughing_; // the rig's bars that are ploughing soil this step
