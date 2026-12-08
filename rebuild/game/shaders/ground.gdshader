@@ -154,10 +154,15 @@ void fragment() {
 	float speck = hash(floor(p * 90.0));
 
 	if (pattern == 1) {            // blocks: jointed rock with bedding
+		// No joint is a ruled line and the blocks are no neat tiles: the rock is pulled about first, at two
+		// sizes, so each joint wanders; a joint is open for a stretch and tight for the next; and a block's
+		// own shade is only part of its colour, so where its joints are tight it is no flat shape.
 		vec2 q = vec2(p.x * 0.55, p.y + 0.12 * noise(p * 0.7)) / grain;
+		q += 0.5 * vec2(noise(q * 1.3 + 4.1) - 0.5, noise(q * 1.3 + 21.3) - 0.5) + 0.12 * vec2(noise(q * 5.7 + 9.2) - 0.5, noise(q * 5.7 + 33.7) - 0.5);
 		vec3 cell = cells(q);
-		colour = mix(dark, light, 0.25 + 0.75 * cell.z) * (0.9 + 0.2 * patch);
-		colour *= mix(0.55, 1.0, smoothstep(0.0, 0.05, cell.y));
+		colour = mix(dark, light, 0.35 + 0.3 * cell.z + 0.35 * fbm(q * 1.9 + 13.0)) * (0.9 + 0.2 * patch);
+		float joint = (1.0 - smoothstep(0.0, 0.05, cell.y)) * smoothstep(0.32, 0.55, noise(q * 2.1 + 57.0));
+		colour *= 1.0 - 0.45 * joint;
 		colour *= 0.94 + 0.06 * sin((p.y + 0.3 * noise(p * 0.4)) * 34.0);
 	} else if (pattern == 2) {     // grains: loose sand, wind-laid
 		colour = mix(colour, light * 1.06, 0.35 * step(0.6, speck));

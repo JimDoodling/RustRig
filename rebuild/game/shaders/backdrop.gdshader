@@ -72,6 +72,8 @@ const int RIPPLES = 3;
 const float RIPPLE_LONG = 8.0;     // a ripple is this many times as long along the route as it is across
 const float RIPPLE_DEPTH = 0.5;    // how much of a ripple's face is the pale light it catches
 const float WATER_OWN = 0.8;       // water's own colour, for the map's colour of it: a little darker, for its depth
+const float FACE_STEEPEST = 0.15;  // ground of which a pixel covers this share as much going away from the eye as along the route stands up to face the eye: nothing lies on it;
+const float FACE_LYING = 0.4;      // from this share on, stones lie on it as on any ground
 const float BARE_FROM = 0.02;      // metres the rig must have dug or heaped the ground for the soil to begin to show,
 const float BARE_WHOLE = 0.1;      // and for nothing but soil to show
 const float SOIL_FROM = 0.25;      // metres down a hole's side from which the soil's own colour begins to show under the land's (ground.gdshader LAND_WHOLE),
@@ -392,14 +394,21 @@ vec3 floored(int kind, float much, vec3 tint, vec2 ground, float aside, float al
 		look *= 1.0 - 0.25 * much * smoothstep(0.55, 0.7, wet) * (1.0 - water);
 		look *= dotted(ground, aside, 0.3 * much * (1.0 - water), tint, along, squash, 0.12, 2.4, 3, 73.0);
 	} else if (kind == ROCK) {
-		// long slabs parted by a few straight joints, some faces weathered pale and warm
+		// Long slabs parted by cracks, some of the rock weathered pale and warm. No crack is a ruled line and
+		// they make no net of tiles: the ground is pulled about first, at two sizes, so each crack wanders,
+		// and a crack is open for a stretch and tight for the next. The weathering lies in soft patches of
+		// its own, not slab by slab, so no slab shows as a flat shape where its cracks are tight.
 		float size = 2.2;
 		float shows = 1.0 - smoothstep(0.2, 0.5, max(along, 0.35 * deep) / size);
 		if (shows > 0.0) {
-			vec2 plate = plates(ground * vec2(0.4, 1.0), size, 0.07, 0.4 * along, deep);
-			look *= mix(vec3(1.0), tint, 0.8 * much * shows * plate.x);
-			look *= mix(vec3(1.0), vec3(1.42, 1.24, 1.0), 0.85 * much * shows * (1.0 - plate.x) * smoothstep(0.4, 0.8, plate.y));
-			look *= 1.0 - 0.12 * much * shows * smoothstep(0.3, 0.0, plate.y);
+			vec2 pulled = ground + 1.5 * (vec2(lumps(ground / 2.9 + 3.3, GRAIN_REPEAT / 2.9), lumps(ground / 2.9 + 47.9, GRAIN_REPEAT / 2.9)) - 0.5)
+					+ 0.35 * (vec2(lumps(ground / 0.55 + 13.3, GRAIN_REPEAT / 0.55), lumps(ground / 0.55 + 27.9, GRAIN_REPEAT / 0.55)) - 0.5);
+			vec2 plate = plates(pulled * vec2(0.4, 1.0), size, 0.07, 0.4 * along, deep);
+			float open = smoothstep(0.4, 0.6, lumps(ground / 1.7 + 91.7, GRAIN_REPEAT / 1.7));
+			look *= mix(vec3(1.0), tint, 0.8 * much * shows * plate.x * open);
+			float weathered = 0.6 * lumps(ground * vec2(0.5, 1.0) / 2.3 + 17.1, GRAIN_REPEAT * 0.5 / 2.3) + 0.4 * lumps(ground / 0.6 + 61.3, GRAIN_REPEAT / 0.6);
+			look *= mix(vec3(1.0), vec3(1.42, 1.24, 1.0), 0.85 * much * shows * smoothstep(0.5, 0.72, weathered));
+			look *= 1.0 - 0.12 * much * shows * smoothstep(0.42, 0.25, weathered);
 		}
 		look *= dotted(ground, aside, 0.07 * much, mix(vec3(1.0), tint, 0.5), along, squash, 0.07, 0.6, 0, 79.0);
 	} else if (kind == SNOW) {
@@ -575,6 +584,15 @@ void fragment() {
 	float pixel = abs(dFdy(at.y));   // metres of the strip's own plane in one pixel
 	float along = pixel * away / strip.x;
 	float deep = over < -1e-6 ? gap * pixel * abs(over + (at.y + far_top) * gap / strip.x) / (over * over) : 0.0;
+	// That took the ground to lie the same all along the route. Seen to one side, the eye's line runs along
+	// the route as it goes out, and where the ground rises along the route (a ledge's riser, a washout's
+	// bank, the side of a hump) it rises along the line too: the side of the step that faces the eye covers
+	// more of the screen, its other side less. Left out, stones and litter on a riser seen from the side
+	// were drawn as if the ground lay flat, as streaks hanging under the step.
+	if (deep > 0.0) {
+		float falls = -over / gap;   // how fast the eye's line comes down on the ground going out, were the ground the same all along the route
+		deep *= falls / max(abs(falls + aside * mix(shaped.y, there_shaped.y, share)), 0.25 * falls);
+	}
 	float covers = max(along * GRAIN_WIDE, deep * GRAIN_TALL);
 	float size = FINEST_GRAIN;
 	float grain = 0.0;
@@ -592,9 +610,12 @@ void fragment() {
 		float patch = 0.65 * lumps(ground / STONE_PATCH + 3.1, GRAIN_REPEAT / STONE_PATCH)
 				+ 0.35 * lumps(ground * 4.0 / STONE_PATCH + 9.7, GRAIN_REPEAT * 4.0 / STONE_PATCH);
 		float thick = smoothstep(-0.08, 0.12, patch - (0.5 + (0.5 - stone.r) * 0.75));
-		if (thick > 0.0 && bare < 1.0) {
+		// (no stones on ground that stands up to face the eye, a step's riser or a strip's own face: every
+		// pixel up it is the same place on the ground, or nearly, and a stone there is drawn out into a streak)
+		float lying = smoothstep(FACE_STEEPEST, FACE_LYING, deep / max(along, 1e-6));
+		if (thick > 0.0 && bare < 1.0 && lying > 0.0) {
 			float squash = clamp(deep / max(along, 1e-6), 1.0, STONE_FLATTEST);
-			colour *= mix(vec3(1.0), strewn(ground, aside, thick, stone.gba, along, squash), clear * (1.0 - bare));
+			colour *= mix(vec3(1.0), strewn(ground, aside, thick, stone.gba, along, squash), clear * (1.0 - bare) * lying);
 		}
 	}
 	// the floor of whichever kind of country is nearest, the edge between two kinds ragged
