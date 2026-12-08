@@ -13,7 +13,11 @@ const UP_AT := 0.8     # and back under which it is on its wheels again, to go o
 
 var condition := 1.0   # how whole the load is, 1 to 0
 var felt := 1.0        # g on the load now
-var worst := 1.0       # the hardest it has felt on this drive
+var worst := 1.0       # the hardest it has felt on this drive,
+var worst_at := 0.0    # where the rig was then (metres along the ground),
+var worst_pace := 0.0  # how fast the load was going (m/s),
+var worst_pitch := 0.0 # and how the rig was pitched (radians): a report says so, so a knock can be traced
+var hurt_for := 0.0    # seconds of this drive in which the load was being harmed
 var _at := Vector2.ZERO   # where the load's weight is centred, in the rig's frame
 var _takes := INF      # g it takes unharmed
 var _loss := 0.0       # share of it lost each second of a knock 1 g over that; four times that at 2 g over
@@ -65,8 +69,13 @@ func feel(bodies: PackedFloat64Array, delta: float) -> bool:
 	var change: Vector2 = (_speeds[OVER] - _speeds[0]) / (OVER * delta)
 	_speeds.remove_at(0)
 	felt = (change + Vector2(0.0, G)).length() / G
-	worst = maxf(worst, felt)
+	if felt > worst:
+		worst = felt
+		worst_at = bodies[0]
+		worst_pace = _speeds[-1].length()
+		worst_pitch = bodies[2]
 	if felt <= _takes or condition <= 0.0:
 		return spilt
+	hurt_for += delta
 	condition = maxf(0.0, condition - _loss * (felt - _takes) * (felt - _takes) * delta)
 	return true

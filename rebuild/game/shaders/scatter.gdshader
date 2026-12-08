@@ -34,7 +34,13 @@ const float FOOT_PX = 3.0;    // a foot narrower than this on the screen is on o
 const float SINKS_FROM = 0.03; // a thing sunk less than this share of its height is left standing on the ground, shadow and all
 const float BURIED_SHADE = 0.55; // how dark a sunk thing is where it meets the ground,
 const float BURIED_BAND = 0.07;  // fading out this share of its height above that
-const float WET_BAND = 0.02;     // (and above the face of flood water it stands in)
+const float WET_BAND = 0.045;    // (and above the face of flood water it stands in,
+const float WET_SHADE = 0.42;    // where it is wet and darker still)
+const float MIRRORED = 4.0;      // what stands in flood water is mirrored in it this many times the water's depth down the screen from its face,
+const float MIRRORED_LEAST = 0.8;    // and no less than this (metres),
+const float MIRRORED_MOST = 3.5;     // nor more than this, nor than it stands above the water: the water it stands in may not reach far
+const float MIRROR_DARK = 0.42;   // how dark the thing is in the water's mirror, of its own colour,
+const float MIRROR_SOLID = 0.7;  // and how much of the water it hides there, at the foot of the thing
 const float IN_SKY = 3.0;     // a thing whose foot is this many pixels above the land drawn there has begun to fade; at three times this it is gone
 const float FIRMEST = 1.6;    // the most a small picture's thin edges are firmed up: more makes hard-edged blocks of them
 
@@ -58,6 +64,7 @@ varying flat float sheet;
 varying flat vec4 look;      // tint (rgb) and how solid (a)
 varying flat float lost;     // share of its colour gone to the haze
 varying flat vec3 cut;       // where the ground cuts a sunk thing off, down the sheet's layer (over 1: nowhere); a screen pixel in that measure; the shaded band
+varying flat vec3 mirror;    // for what stands in flood water: 1, how far down the layer its mirrored self reaches below the water's face, a screen pixel across the layer
 varying flat float firm;     // how much to firm up thin edges: small far pictures would fade to nothing otherwise
 varying vec3 lamp_place;     // where this pixel of the thing is, as lamplit() wants it
 
@@ -110,6 +117,14 @@ void vertex() {
 	float room = 1.0 + 1.5 * shrunk;
 	vec2 in_cell = vec2(mix(edges.x - room, edges.z + room, corner.x), mix(edges.y - room, edges.w + room, corner.y));
 	in_cell = clamp(in_cell, vec2(0.0), kind.yz);
+	// what stands in flood water is mirrored in it: its square goes on down the screen from the water's face
+	float flood = MODEL_MATRIX[1].y >= 1.0 ? MODEL_MATRIX[1].y - 1.0 : 0.0;   // metres of water over its foot
+	float stands_tall = (stands.z - edges.y) / stands.x * size;
+	float mirrored = flood > 0.0 ? min(clamp(MIRRORED * flood, MIRRORED_LEAST, MIRRORED_MOST), max(stands_tall - flood, 0.0)) : 0.0;
+	if (mirrored > 0.0 && corner.y > 0.5) {
+		in_cell.y = max(in_cell.y, stands.z + (mirrored - flood) * stands.x / size);
+	}
+	mirror = vec3(mirrored > 0.0 ? 1.0 : 0.0, mirrored * stands.x / size / kind.z, shrunk / kind.y);
 	float side = MODEL_MATRIX[1].x > 0.5 ? -1.0 : 1.0;   // -1: turned to face the other way
 	vec2 from_foot = vec2((in_cell.x - stands.y) * side, stands.z - in_cell.y) / stands.x * size;   // metres right and up
 	float across = from_foot.x;
@@ -168,19 +183,34 @@ void vertex() {
 	lamp_place = vec3(from_eye + from_foot.x, ground + from_foot.y, away - eye.y);
 }
 
-void fragment() {
-	vec4 paint;
+// The picture's paint at a place in its sheet.
+vec4 painted(vec3 at) {
 	if (sheet < 0.5) {
-		paint = texture(sheet_t, where);
+		return texture(sheet_t, at);
 	} else if (sheet < 1.5) {
-		paint = texture(sheet_w, where);
+		return texture(sheet_w, at);
 	} else if (sheet < 2.5) {
-		paint = texture(sheet_m, where);
-	} else {
-		paint = texture(sheet_s, where);
+		return texture(sheet_m, at);
 	}
+	return texture(sheet_s, at);
+}
+
+void fragment() {
 	float above_ground = cut.x - where.y;   // down the layer: under 0 is below the ground
-	float shown = smoothstep(-cut.y, cut.y, above_ground);
-	float shade = mix(BURIED_SHADE, 1.0, smoothstep(0.0, cut.z, above_ground));
-	COLOR = vec4(mix(paint.rgb * look.rgb * shade * lamplit(daylight, lamp_place), haze * haze_light, lost), clamp(paint.a * firm, 0.0, 1.0) * look.a * shown);
+	if (mirror.x > 0.5 && above_ground < -cut.y) {
+		// under the face of the flood water it stands in: itself the other way up, dark, broken by the ripples
+		// and soon lost. It is this that sets it in the water: without it a trunk ends at a ruled line and floats.
+		float below = -above_ground;
+		float rows = below / cut.y;   // screen pixels under the water's face
+		vec3 there = vec3(where.x + mirror.z * (0.6 + 0.08 * rows) * sin(rows * 0.9 + TIME * 2.2), cut.x - below, where.z);
+		vec4 paint = painted(there);
+		float left = clamp(1.0 - below / max(mirror.y, 1e-5), 0.0, 1.0);
+		float solid = clamp(paint.a * firm, 0.0, 1.0) * look.a * MIRROR_SOLID * left * (0.72 + 0.28 * sin(rows * 1.7 - TIME * 3.1)) * step(0.0, there.y);
+		COLOR = vec4(mix(paint.rgb * look.rgb * MIRROR_DARK * lamplit(daylight, lamp_place), haze * haze_light, lost), solid);
+	} else {
+		vec4 paint = painted(where);
+		float shown = smoothstep(-cut.y, cut.y, above_ground);
+		float shade = mix(mirror.x > 0.5 ? WET_SHADE : BURIED_SHADE, 1.0, smoothstep(0.0, cut.z, above_ground));
+		COLOR = vec4(mix(paint.rgb * look.rgb * shade * lamplit(daylight, lamp_place), haze * haze_light, lost), clamp(paint.a * firm, 0.0, 1.0) * look.a * shown);
+	}
 }

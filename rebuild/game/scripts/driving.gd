@@ -592,6 +592,7 @@ func _process(delta: float) -> void:
 	water_view.show_about(camera.centre_x())
 	roost.add_throws(sim.take_throws())
 	var under := PackedStringArray()
+	var wading: Array[Vector3] = []
 	for n in readings["stations"].size():
 		var station: Dictionary = readings["stations"][n]
 		under.append(_patch_words(station))
@@ -599,6 +600,10 @@ func _process(delta: float) -> void:
 			var pool := ground.pool_at(bodies[n * 10 + 6])
 			if not pool.is_empty():
 				roost.add_spray(bodies[n * 10 + 6], pool["level"], station["submerged"], readings["speed"], station["slip_speed"], delta)
+				# the wheel pushes the water before it, the more of it the deeper it is in
+				var bed: float = sim.ground_height(bodies[n * 10 + 6])
+				wading.append(Vector3(bodies[n * 10 + 6], readings["speed"] * minf(station["submerged"] * 2.5, 1.0), 1.0 if is_nan(bed) else pool["level"] - bed))
+	water_view.waded(wading, delta)
 	dash.show_readings(readings, driver, under, delta)
 	if not under.is_empty() and readings["stations"][0]["load"] > 50.0:
 		tuning.rig_is_on(readings["stations"][0]["soil"])
@@ -678,6 +683,7 @@ func _show_the_day(place: PackedFloat64Array) -> void:
 	look.set_shader_parameter("sun_colour", Color(1.0, 0.5, 0.22).lerp(Color(1.0, 0.96, 0.86), smoothstep(0.0, 14.0, height)))
 	look.set_shader_parameter("glow", 1.0 - smoothstep(4.0, 20.0, absf(height)))
 	look.set_shader_parameter("night", clock.night(latitude))
+	water_view.lit_by(clock.sun(latitude), DayClock.on_screen(clock.hour).x, clock.night(latitude))
 
 
 # Where the sun shows on the screen at an hour of the day (the moon: twelve hours on), in screen heights
@@ -754,6 +760,8 @@ func report_lines() -> PackedStringArray:
 		var load := Loading.carried(rig)
 		lines.append("Load: %.0f kg riding at %.2f, %.2f on the rig    %d%% whole    feels %.1f g now, %.1f g at the worst    %s" % [load["kg"], load["at"].x, load["at"].y,
 				roundi(load_care.condition * 100.0), load_care.felt, load_care.worst, load_line.call() if load_line.is_valid() else ""])
+		lines.append("  its worst knock: at %.0f game m, the load going %.0f km/h, the rig pitched %+.0f degrees    harmed for %.1f s of this drive" % [load_care.worst_at,
+				load_care.worst_pace * 3.6, rad_to_deg(load_care.worst_pitch), load_care.hurt_for])
 	var up := PackedStringArray()
 	for panel: Array in [[tuning, "tuning"], [telemetry, "numbers"], [help, "keys"], [mini_map_panel, "mini map"], [top_map_panel, "top map"], [obstacle_box, "obstacles"]]:
 		if panel[0].visible:

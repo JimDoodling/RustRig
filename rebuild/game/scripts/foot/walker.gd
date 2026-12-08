@@ -58,8 +58,8 @@ func step(ground: FrontGround, delta: float, wish: float, jog: bool, jump: bool,
 	landed_ago += delta
 	if wish != 0.0:
 		facing = signf(wish)
-	if ground.solid(x, y + 0.01) and on_floor:
-		_climb_out(ground)
+	if ground.solid(x, y + 0.01):
+		_climb_out(ground, not on_floor)
 	if climbing or (climb != 0.0 and _take_hold(ground, climb)):
 		_on_the_ladder(ground, delta, wish, climb)
 		return
@@ -87,11 +87,24 @@ func _rise_ahead(ground: FrontGround) -> float:
 	return 0.0 if is_nan(ahead) else ahead - y
 
 
-# Dirt has come down around the feet: step up onto it.
-func _climb_out(ground: FrontGround) -> void:
+# Dirt has come down around the feet: step up onto it. Feet that are in the earth with nowhere to stand within
+# their own height (`buried`: or that are in it at all while off the ground) are not left there to sink
+# through it: nothing falls through earth. They are stood on the highest ground there is at that place.
+func _climb_out(ground: FrontGround, buried: bool = false) -> void:
 	var up := ground.floor_between(x, y, y + HEIGHT)
-	if not is_nan(up):
-		y = up
+	if is_nan(up) and (buried or ground.solid(x, y + HEIGHT)):
+		up = ground.top(x)
+		buried = true
+	if is_nan(up):
+		return
+	y = up
+	if buried:
+		speed = 0.0
+		rise = 0.0
+		grade = 0.0
+		on_floor = true
+		climbing = false
+		landed_ago = 0.0
 
 
 # Reach for a ladder: one beside the body to go up, one below a ledge's edge to go down. True if one is held.
@@ -160,7 +173,12 @@ func _move_along(ground: FrontGround, by: float) -> void:
 			x = to
 			y = floor_here
 	elif by != 0.0:
-		if ground.solid(lead, y + 0.02) or ground.solid(lead, y + HEIGHT * 0.5) or ground.solid(lead, y + HEIGHT):
+		# in the air, earth anywhere from the feet to the head stops the body: a ledge thinner than the body
+		# is tall is not passed through
+		var up := 0.02
+		while up < HEIGHT and not ground.solid(lead, y + up):
+			up += 0.9 * Diggings.CELL
+		if up < HEIGHT or ground.solid(lead, y + HEIGHT):
 			speed = 0.0
 		else:
 			x = to
@@ -176,7 +194,10 @@ func _move_up(ground: FrontGround, by: float) -> void:
 		return
 	var floor_here := ground.floor_between(x, to, y)
 	if is_nan(floor_here):
-		y = to
+		if ground.solid(x, to):
+			_climb_out(ground, true)   # there is earth where the feet would go and nowhere to land on it: nothing falls through earth
+		else:
+			y = to
 	else:
 		y = floor_here
 		rise = 0.0

@@ -63,6 +63,8 @@ func _process(_delta: float) -> bool:
 		_main.book._points = {}
 		if _args.has("water"):   # how wet the times are, drought (-1) to flood (1), for this picture only
 			_main.rules.water = float(_args["water"])
+		if _args.has("scale"):   # how many game metres a real km is driven as, for this picture only
+			_main.rules.game_m_per_real_km = float(_args["scale"])
 			_main.planner._water.set_value_no_signal(_main.rules.water)
 		if _args.has("lists"):
 			Flora.trial = PackedStringArray(_args["lists"].split(","))

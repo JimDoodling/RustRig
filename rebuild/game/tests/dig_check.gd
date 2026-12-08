@@ -44,9 +44,42 @@ func _init() -> void:
 	_pits()
 	_shafts_and_tunnels()
 	_the_hands()
+	_nothing_falls_through_earth()
 	_kept_by_place()
 	print("dig_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
+
+
+# A person can jump about in diggings, and earth can come down on them: they never end up sinking through
+# the earth (Jim, 2026-12-08: "dug in the ground and fell through the world").
+func _nothing_falls_through_earth() -> void:
+	var front := _front()
+	var top := floori(Made.TOP / C)
+	# a shaft, and beside it a tunnel under a roof two cells thick
+	_dig_out(front.diggings, Vector2i(300, top - 10), Vector2i(304, top))
+	_dig_out(front.diggings, Vector2i(305, top - 4), Vector2i(308, top - 2))
+	var person := Walker.new()
+	person.stand_at(front, Diggings.middle(304))
+	# in the air in the shaft, the roof's edge between the knees and the chest, going at it
+	person.y = (top - 1) * C - 0.35
+	person.on_floor = false
+	person.speed = 1.5
+	for tick in 30:
+		person.step(front, TICK, 1.0, false, false)
+	_check(person.x <= Diggings.middle(304) + 0.001, "a person in the air is stopped by a ledge thinner than they are tall (at %.2f, the ledge from %.2f)" % [person.x, 305 * C])
+	# feet that are in the earth all the same, falling
+	person.x = 70.0
+	person.y = Made.TOP - 3.0
+	person.on_floor = false
+	person.rise = -4.0
+	for tick in 240:
+		person.step(front, TICK, 0.0, false, false)
+	_check(person.on_floor and is_equal_approx(person.y, front.top(70.0)), "feet that are inside the earth are stood on top of it: they do not sink through it (%.2f, the top is %.2f)" % [person.y, front.top(70.0)])
+	# and buried deeper than they are tall while standing
+	person.y = Made.TOP - 2.5
+	person.on_floor = true
+	person.step(front, TICK, 0.0, false, false)
+	_check(person.on_floor and is_equal_approx(person.y, front.top(70.0)), "nor are they left standing buried over the head")
 
 
 func _kept_by_place() -> void:
