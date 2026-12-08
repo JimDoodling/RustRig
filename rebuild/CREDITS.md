@@ -1,0 +1,169 @@
+# RustRig: credits, sources and third-party licences
+
+This file is for the Steam release. Part 1 is what the players see (copy it to a Credits screen and ship it beside
+the exe as CREDITS.txt). Part 2 records where every outside thing in the game came from and under what licence,
+so it can be shown if anyone ever asks. Part 3 is the licence text the engine and libraries require.
+
+Checked 2026-12-08 against rebuild/ at commit 8241075. Add a line to Part 2 every time a picture, sound, font or
+data set from outside comes into the game, with the page it came from and the date.
+
+## Part 1: credits shown to players
+
+RustRig by JimDoodling.
+
+Map data
+- Heights: Terrain Tiles (Mapzen/Tilezen on AWS). 3DEP, SRTM and GMTED2010 data courtesy of the U.S. Geological
+  Survey. Australia terrain data (c) Commonwealth of Australia (Geoscience Australia) 2017, CC BY 4.0. Canada
+  terrain data contains information licensed under the Open Government Licence - Canada. Mexico terrain data
+  source: INEGI, Continental relief, 2016. ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc.,
+  imagery and funded under National Science Foundation awards 1043681, 1559691, and 1542736. Global ETOPO1 terrain
+  data U.S. National Oceanic and Atmospheric Administration.
+- Land cover and map colour: (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021)
+  processed by ESA WorldCover consortium. CC BY 4.0.
+- Sand (Australia): ASTER Geoscience Map of Australia, silica index, (c) CSIRO and Geoscience Australia. CC BY 4.0.
+- Ecoregions: Ecoregions 2017 (Dinerstein et al. 2017), (c) Resolve. CC BY 4.0.
+- Place names: Natural Earth (public domain); GeoNames (geonames.org), CC BY 4.0, by way of the cities.json list.
+- All map data has been changed for the game: cut to each continent, resized, recoloured and combined.
+- CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+
+Sound
+- Engine and door recordings from Pixabay (pixabay.com), used under the Pixabay Content License.
+
+Software
+- Made with the Godot Engine (godotengine.org), MIT licence.
+- Box2D by Erin Catto, MIT licence. godot-cpp, MIT licence.
+- Portions of this software are copyright (c) The FreeType Project (www.freetype.org). All rights reserved.
+- The full licence texts are in Part 3.
+
+## Part 2: where everything came from
+
+### Map data (rebuild/mapmaker; shipped as rebuild/game/data/maps/*)
+
+| Data | Source | Licence | Sale allowed | Credit needed | Status |
+|---|---|---|---|---|---|
+| Heights | Terrain Tiles on AWS (Tilezen), mixed sources | each source's own (see Part 1) | yes | yes, per source | wording fixed 2026-12-08 |
+| Land cover | ESA WorldCover 2021 v200 | CC BY 4.0 | yes | yes, exact line | wording fixed 2026-12-08 |
+| Hawaii map colour | ESA WorldCover 2021 Sentinel-2 composite | CC BY 4.0 | yes | yes | wording fixed 2026-12-08 |
+| Sand (Australia) | ASTER Geoscience Map of Australia, silica index (CSIRO, Geoscience Australia; read from Digital Earth Australia) | CC BY 4.0 | yes | yes | ok |
+| Ecoregions | Resolve Ecoregions 2017 | CC BY 4.0 | yes | yes | ok |
+| Rivers, lakes, places, regions | Natural Earth 10m | public domain | yes | no (given anyway) | ok |
+| Towns | GeoNames via github.com/lutangar/cities.json | CC BY 4.0 | yes | yes | ok |
+| Hand-placed names | written from general knowledge (facts, not copied maps) | ours | yes | no | ok |
+
+The map credits are shown on the route planner (map.json "credits" plus names.json "credit"). They must also be
+on a Credits screen and in CREDITS.txt, because the route planner is not the only place the data shows.
+
+### Sound (rebuild/game/audio)
+
+| File | Made from | Source | Licence | Status |
+|---|---|---|---|---|
+| engine_start, engine_idle, engine_load, engine_high .ogg | three recordings cut by tools/art_pipeline/engine_sounds_cut.py | Pixabay pages 376881 (engine roar), 366478 (muscle car drive-by), 297266 (car door shut), from Jim's Downloads folder | Pixabay Content License | allowed; save the three page links and the download dates here |
+
+Pixabay's licence lets you use content in a sold game for free with no credit, as long as you do not sell or
+give away the file on its own ("Standalone") and it is not used in a way that leans on a brand or a recognisable
+person. Pixabay gives no warranty that an uploader really owned what they uploaded, so keep each page link and
+download date. The sounds here are cut, looped and mixed, which is the kind of creative change the licence asks for.
+
+### Pictures (rebuild/game/art, rebuild/game/icon.ico)
+
+| What | Made by | Licence | Status |
+|---|---|---|---|
+| Plants, rocks, logs, termite mounds, ground, backdrop land | drawn by code (rebuild/artmaker, shaders) | ours | ok |
+| Tyres and rims | drawn by code (make_wheel_art.py) | ours | ok |
+| Stencils | drawn by code; digits drawn with DejaVu Sans Bold (free font licence, allows this) | ours | ok |
+| Finish and bumps layers of parts | made by code from the paintings | ours | ok |
+| Part paintings (engines, tanks, gearboxes, seat, lamps...) and the driver frames | carried over from the old game: Krea (AI) and Jim's own work | Krea's terms | CHECK: Krea gives commercial rights only on a paid plan, so these must have been made on a paid plan, or be remade |
+| Winch and light bar | drawn by code over the lamp painting | ours + the painting's | as above |
+| Game icon | from the old game | unknown | CHECK the source |
+
+No brand names or logos are in the player-facing names or the pictures checked (the gearbox id "th400" is an
+internal name the player never sees).
+
+### Steam AI disclosure
+
+Steam asks about AI-made content that players see or hear. Answer "pre-generated content: yes" and say, in
+words like: "Some part pictures and the driver were first made with an AI image tool and then edited by hand.
+The land, plants, rocks and wheels are drawn by the game's own code from real map data." Code written with AI
+help does not need declaring.
+
+### Research from Muse (muse-bridge/outbox)
+
+Muse's notes are facts and numbers (sizes, places, costs, profiles) used to set the game's own data, and facts
+are not owned by anyone. Nothing from those notes is copied into the game as a picture, sound or text. Its sound
+research warns against BBC Sound Effects and any CC BY-NC sound: never put those in the game.
+
+## Part 3: licence texts
+
+### Godot Engine
+
+Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md).
+Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
+
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Godot also contains third-party libraries (FreeType, the engine's built-in fonts and others). Their full notices
+are in the engine itself: Engine.get_copyright_info() and Engine.get_license_info() return them, so a Credits
+screen can list them without copying them by hand.
+
+### godot-cpp
+
+Copyright (c) 2017-present Godot Engine contributors.
+
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+### Box2D
+
+Copyright (c) 2022 Erin Catto
+
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
