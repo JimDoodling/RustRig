@@ -46,6 +46,7 @@ var _find_rig: Button
 var _packs := PackedStringArray()
 var _continent := OptionButton.new()
 var _credits := Label.new()
+var mods_screen := ModsScreen.new()   # mods and sharing: over the whole screen when asked for
 var credits := CreditsScreen.new()   # everyone whose work is in the game, and the licences: over the whole screen when asked for
 var _haulage: Haulage          # null: this map screen has no work to offer
 var _book: HaulageBook
@@ -604,8 +605,12 @@ func _build() -> void:
 	column.add_child(PanelKit.text(_credits, "", 11, DIM))
 	var more := PanelKit.button("Credits and licences", credits.bring_up)
 	more.add_theme_font_size_override("font_size", 12)
-	more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	column.add_child(more)
+	var sharing := PanelKit.button("Mods and sharing", mods_screen.bring_up)
+	sharing.add_theme_font_size_override("font_size", 12)
+	var foot := PanelKit.row()
+	foot.add_child(more)
+	foot.add_child(sharing)
+	column.add_child(foot)
 
 	if _haulage != null:
 		add_child(_board)
@@ -626,6 +631,7 @@ func _build() -> void:
 	add_child(strip)
 	_profile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	strip.add_child(_profile)
+	add_child(mods_screen)
 	add_child(credits)   # last, so over all the rest
 
 

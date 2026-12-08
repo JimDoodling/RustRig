@@ -88,6 +88,10 @@ func open() -> void:
 	_notice.text = ""
 	if mods_folder != "":
 		look_for_mods()   # what has been put in the mods folder since the garage was last open
+		if maker_file != "" and FileAccess.file_exists(maker_file):   # the name may have been typed on the map's mods screen since
+			var kept_maker: Variant = JsonFile.read(maker_file)
+			if kept_maker is Dictionary and kept_maker.get("maker") is String:
+				_maker.text = kept_maker["maker"]
 	_put_right(true)
 	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
 	changed(false)
@@ -596,7 +600,7 @@ func _build() -> void:
 		column.add_child(sharing)
 		sharing.add_child(PanelKit.line("Made by", 15, PanelKit.INK))
 		var kept_maker: Variant = JsonFile.read(maker_file) if maker_file != "" and FileAccess.file_exists(maker_file) else null
-		_maker.text = String(kept_maker.get("maker", "")) if kept_maker is Dictionary else ""
+		_maker.text = String(kept_maker.get("maker", "")) if kept_maker is Dictionary and kept_maker.get("maker") is String else ""
 		_maker.placeholder_text = "Your name"
 		_maker.max_length = 40
 		_maker.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -1161,6 +1161,50 @@ func _mods(buggy: RigModel) -> void:
 	_check(Mods.take_rig(pack.path_join("rigs").path_join("node_far.json"), _catalog) == null and Mods.take_rig(pack.path_join("rigs").path_join("gone.json"), _catalog) == null, "and a file that does not pass, or has gone, is never read as a rig")
 	_empty(folder)
 
+	# obstacles and settings in mods
+	var list := Obstacles.new()
+	var mound := list.add("Test mound")
+	mound["length"] = 12.0
+	mound["soil"] = "mud"
+	var out := Mods.share_obstacles([mound], "Test mound", "Jim D.", folder, "abc1234")
+	mods = Mods.read(PackedStringArray([folder]), _catalog)
+	var held := mods.obstacles()
+	_check(out["ok"] and out["id"] == "jim_d.obstacle_test_mound" and held.size() == 1 and held[0]["by"] == "Jim D." and not held[0]["kind"].has("id") and held[0]["kind"]["length"] == 12.0
+			and held[0]["kind"]["soil"] == "mud" and Array(held[0]["kind"]["shape"]).map(func(high: float) -> float: return snappedf(high, 0.001)) == Array(mound["shape"]).map(func(high: float) -> float: return snappedf(high, 0.001)),
+			"an obstacle shared as a mod is found there with its drawing and rules, and without the id it had in its maker's list")
+	var again := list.take_in(held[0]["kind"])
+	_check(list.kinds.size() == 2 and again["id"] != mound["id"] and again["name"] == "Test mound 2" and again["on"], "taken in, it is one of the list's own, in use, under a free name")
+	var bad_kinds := [7, { "name": "" }, { "name": "x", "shape": "flat" }, { "name": "x", "shape": [0, 1, 0], "length": "long" }, { "name": "x", "shape": [0, 1, 0], "size": [1] },
+			{ "name": "x", "shape": [0, 1, 0], "on": "yes" }, { "name": "x", "shape": [0, 1, 0], "not_on": [3] }, { "name": "x", "shape": [0, 1.0e30, 0], "tall": 1.0e9, "every_m": -5 }]
+	_write(folder.path_join(out["id"]).path_join("obstacles.json"), JSON.stringify({ "kinds": bad_kinds }))
+	mods = Mods.read(PackedStringArray([folder]), _catalog)
+	held = mods.obstacles()
+	_check(mods.refused.size() == bad_kinds.size() - 1 and held.size() == 1 and held[0]["kind"]["tall"] == Obstacles.TALLS.y and held[0]["kind"]["every_m"] == Obstacles.EVERY.x and held[0]["kind"]["shape"][24] == 1.0,
+			"%d obstacles that are not obstacles are each left out with a reason, and one with values far out of range is brought into range" % mods.refused.size())
+	_empty(folder)
+
+	var cleaned: Variant = SettingsFile.clean("soil_tuning.json", { "soils": { "sand": { "firmness": 99.0, "cohesion_kpa": 2.5, "run_this": "x" }, "mud": {} }, "extra": [1] })
+	_check(cleaned is Dictionary and cleaned["soils"] == { "sand": { "firmness": 5.0, "cohesion_kpa": 2.5 } } and not cleaned.has("extra")
+			and SettingsFile.clean("soil_tuning.json", { "soils": [1] }) == null and SettingsFile.clean("soil_tuning.json", "x") == null,
+			"a soil settings file from someone else keeps only values the tuning panel has, each inside its slider's range")
+	var scale: Variant = SettingsFile.clean("route_scale_north_america.json", { "game_m_per_real_km": 5.0, "height_scale": 1.0, "water": 7 })
+	_check(scale is Dictionary and scale["game_m_per_real_km"] == 50.0 and scale["height_scale"] == 1.0 and scale["water"] == 1.0 and SettingsFile.clean("route_scale.json", { "water": "wet" }) == null
+			and SettingsFile.is_name("route_scale_hawaii.json") and not SettingsFile.is_name("route_scale_../x.json") and not SettingsFile.is_name("obstacles.json") and not SettingsFile.is_name("rig.json")
+			and SettingsFile.clean("land_tuning.json", { "starts_below_m": 500.0 })["starts_below_m"] == Backdrop.STARTS_BELOW_MOST and SettingsFile.clean("damage_tuning.json", { "on": false, "frame": 0.0, "shafts": [] }) == { "about": SettingsFile.clean("damage_tuning.json", {})["about"], "on": false, "frame": DamageTuning.LEAST },
+			"and so with the scale, land and damage settings; only the game's own settings files are settings files")
+	var mine_in := "user://build_check_settings"
+	DirAccess.make_dir_recursive_absolute(mine_in)
+	_write(mine_in.path_join("soil_tuning.json"), JSON.stringify({ "soils": { "sand": { "firmness": 2.0 } } }))
+	var files := { "soil_tuning.json": mine_in.path_join("soil_tuning.json"), "damage_tuning.json": mine_in.path_join("damage_tuning.json") }
+	var shared_settings := Mods.share_settings(files, "Firm sand", "Jim D.", folder, "abc1234")
+	mods = Mods.read(PackedStringArray([folder]), _catalog)
+	var sets := mods.settings()
+	_check(shared_settings["ok"] and shared_settings["id"] == "jim_d.settings_firm_sand" and sets.size() == 1 and sets[0]["files"].keys() == ["soil_tuning.json"] and sets[0]["files"]["soil_tuning.json"]["soils"]["sand"]["firmness"] == 2.0
+			and Mods.holds(mods.found[0]) == "settings (soils)" and not Mods.share_settings({ "damage_tuning.json": mine_in.path_join("damage_tuning.json") }, "None", "Jim D.", folder, "")["ok"],
+			"settings are shared as a mod holding the files the player has, and with none of their own there is nothing to share")
+	_empty(mine_in)
+	_empty(folder)
+
 
 func _put(data: Dictionary, key: String, value: Variant) -> Dictionary:
 	var out := data.duplicate(true)

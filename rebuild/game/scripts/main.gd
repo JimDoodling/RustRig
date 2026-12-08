@@ -16,6 +16,7 @@ const PACK_SAVE := "user://pack.json"   # which continent the map screen was lef
 const RIG_SAVE := "user://rig.json"
 const RIGS_FOLDER := "rigs"
 const MAKER_SAVE := "user://maker.json"   # the name the player shares what they make under
+const SETTINGS_PUT_BY := "settings_before_mods"   # a folder beside the game: the player's own settings, kept while a mod's are in use
 const PANELS_SAVE := "user://panels.json"
 const DIG_SAVE := "user://diggings.json"
 const HAULAGE := "res://data/haulage.json"
@@ -42,6 +43,7 @@ var driving: Driving       # null while the map is up
 var report: Report         # the report key: a picture and a page of how the game stands, for whoever mends it
 var haulage: Haulage       # the rules of the work the settlements offer
 var book: HaulageBook      # the driver's haulage book
+var beside := ""           # a folder to keep in what is kept beside the game ("" = beside the game): a test's own
 var helper_game := false   # a helper program's own game: its trip, rig, money, settings and reports are not the player's
 var commands: RemoteCommands
 var _hand_over_in := 0.0
@@ -91,7 +93,15 @@ func _ready() -> void:
 	planner.drive_requested.connect(drive_route)
 	planner.proving_ground_requested.connect(drive_track)
 	planner.garage_requested.connect(open_garage)
-	garage.setup(rig, rig_path, STARTING_RIG, _rigs_folder(), { "folder": mods_folder(), "maker_file": _kept(MAKER_SAVE), "build": Report.build_name() })
+	Mods.home = { "folder": mods_folder(), "folders": PackedStringArray([mods_folder()]), "maker_file": _kept(MAKER_SAVE), "build": Report.build_name(), "catalog": catalog }
+	garage.setup(rig, rig_path, STARTING_RIG, _rigs_folder(), Mods.home)
+	planner.mods_screen.own_settings = own_settings
+	planner.mods_screen.has_own_put_by = func() -> bool: return DirAccess.dir_exists_absolute(_beside_game(SETTINGS_PUT_BY))
+	planner.mods_screen.settings_requested.connect(func(files: Dictionary, from: String) -> void:
+		planner.mods_screen.say(use_settings(files, from)))
+	planner.mods_screen.own_settings_requested.connect(func() -> void:
+		planner.mods_screen.say(put_own_settings_back())
+		planner.mods_screen.look())
 	garage.charge = func(needs: Dictionary) -> Array:
 		var bill := haulage.workshop_bill(needs)
 		if bill[0] > 0:
@@ -506,6 +516,74 @@ func players_rigs_folder() -> String:
 	return "user://rigs" if OS.has_feature("editor") else OS.get_executable_path().get_base_dir().path_join(RIGS_FOLDER)
 
 
+## The player's own settings files: { file name: where it is kept }, whether or not each is there yet.
+func own_settings() -> Dictionary:
+	var out := {}
+	for file: String in [SettingsFile.SOILS, SettingsFile.LAND, SettingsFile.DAMAGE, SettingsFile.SCALE]:
+		out[file] = _beside_game(file)
+	for pack in packs.slice(1):
+		var file := "%s_%s.%s" % [SCALE_FILE.get_basename(), pack, SCALE_FILE.get_extension()]
+		out[file] = _beside_game(file)
+	return out
+
+
+## Take up settings that came in a mod: { file name: contents } (cleaned by SettingsFile). Only the files
+## the mod holds change. The player's own, as they were before the first mod's were taken up, are put by
+## (SETTINGS_PUT_BY) for `put_own_settings_back`. Returns what to tell the player.
+func use_settings(files: Dictionary, from: String) -> String:
+	if driving != null:
+		return "Settings are changed from the map, not on a drive."
+	var mine := own_settings()
+	var put_by := _beside_game(SETTINGS_PUT_BY)
+	if not DirAccess.dir_exists_absolute(put_by):
+		DirAccess.make_dir_recursive_absolute(put_by)
+		for file: String in mine:
+			if FileAccess.file_exists(mine[file]):
+				DirAccess.copy_absolute(mine[file], put_by.path_join(file))
+	var taken := []
+	for file: String in files:
+		if not (mine.has(file) and files[file] is Dictionary):
+			continue   # a continent this game has not got
+		var out := FileAccess.open(mine[file], FileAccess.WRITE)
+		if out == null:
+			return "Could not write %s." % mine[file]
+		out.store_string(JSON.stringify(files[file], "\t"))
+		out.close()   # written before it is read back below
+		taken.append(file)
+	_read_settings()
+	return "Now using the %s from \"%s\". \"Put my own back\" undoes it." % [SettingsFile.words(taken), from] if not taken.is_empty() else "Those settings are for maps this game has not got."
+
+
+## Put the player's own settings back as they were before a mod's were taken up.
+func put_own_settings_back() -> String:
+	var put_by := _beside_game(SETTINGS_PUT_BY)
+	if driving != null or not DirAccess.dir_exists_absolute(put_by):
+		return "Your own settings are already in use."
+	var mine := own_settings()
+	for file: String in mine:
+		if FileAccess.file_exists(put_by.path_join(file)):
+			DirAccess.copy_absolute(put_by.path_join(file), mine[file])
+			DirAccess.remove_absolute(put_by.path_join(file))
+		elif FileAccess.file_exists(mine[file]):
+			DirAccess.remove_absolute(mine[file])   # there was none before: the game's own values
+	DirAccess.remove_absolute(put_by)
+	_read_settings()
+	return "Your own settings are back."
+
+
+# Read the settings files afresh, on the map: the soils, and this continent's scale and water. (The land
+# and the damage are read at the start of each drive.)
+func _read_settings() -> void:
+	for soil in soils.ids.size():
+		soils.reset(soil)
+	soils.load_tuning(SHIPPED_TUNING)
+	soils.load_tuning(_beside_game(TUNING_FILE))
+	rules = RouteRules.load_file(ROUTE_RULES, soils, map.beside("ground.json"))
+	rules.load_tuning(_scale_path())
+	soils.use_looks(rules.looks)
+	planner.change_map(map, rules, trip, _scale_path())
+
+
 ## Where mods are kept: a folder beside the game, as the saved rigs are. Each mod is a folder in it (Mods).
 func mods_folder() -> String:
 	if helper_game:
@@ -515,6 +593,8 @@ func mods_folder() -> String:
 
 # Where a file the player can find and send is kept: beside the game. The helper's game keeps its own.
 func _beside_game(file: String) -> String:
+	if beside != "":
+		return beside.path_join(file)
 	return HELPER_FOLDER.path_join(file) if helper_game else _beside_exe(file)
 
 
