@@ -166,6 +166,11 @@ func river_at(lon: float, lat: float) -> Vector2:
 	return _rivers.at(lon, lat) if _rivers != null else Waters.NONE
 
 
+## How wide the river that has a place in its water is for its rank (Waters.ranked_at); 0 in no river.
+func river_ranked_at(lon: float, lat: float) -> float:
+	return _rivers.ranked_at(lon, lat) if _rivers != null else 0.0
+
+
 func contains(lon: float, lat: float) -> bool:
 	return lon >= west and lon <= east and lat <= north and lat >= south
 

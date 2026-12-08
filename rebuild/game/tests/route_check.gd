@@ -373,6 +373,28 @@ func _rivers_are_bodies_of_water() -> void:
 		var bank := land.place(river.from - 150.0, 20.0)   # the river is crossed at a slant: its edge behind is not where the route meets it
 		_check(land.wet(mid[0], mid[1]) >= MapData.SHORE and land.wet(bank[0], bank[1]) < MapData.SHORE and land.height(bank[0], bank[1]) > land.water_level(mid[0], mid[1], 0.5 * (river.near + river.far), 20.0),
 				"the land behind has the river too, with its bank above its water")
+	# a barge is for the map's great rivers and for open water; a lesser river is a stream to drive through
+	var stream := RouteGround.new(RouteSurvey.new(_route([[-96.05, 43.025], [-95.97, 42.985]]), map, rules), map, rules)
+	var at_stream := -1.0
+	for x in range(0, int(stream.end_x), 5):
+		if stream.place_name(x) == "Ford":
+			at_stream = x + 10.0
+			break
+	var pool := stream.pool_at(at_stream) if at_stream >= 0.0 else {}
+	_check(at_stream >= 0.0 and not stream.rivers.any(func(river: RiverCrossing) -> bool: return river.from < stream.end_x) and not pool.is_empty()
+			and pool["level"] - stream.height(at_stream + 10.0) < rules.ford_depth_m + 0.1 and pool["level"] - stream.height(at_stream + 10.0) > RouteGround.LEAST_WATER,
+			"a lesser river south of Sioux Falls is a ford with no barge: %.2f m of water over its bed" % ((pool["level"] - stream.height(at_stream + 10.0)) if not pool.is_empty() else 0.0))
+	# and so is the edge of the sea where a route along a beach clips it: 'Ewa beach on O'ahu, at the scale it was reported at
+	var hawaii := MapData.load_pack("hawaii")
+	var beach_rules := RouteRules.load_file("res://data/route_ground.json", _soils, hawaii.beside("ground.json"))
+	beach_rules.game_m_per_real_km = 1000.0
+	beach_rules.height_scale = 0.4
+	var beach := RouteGround.new(RouteSurvey.new(_route([[-158.105936682224, 21.2969684539516], [-158.101873850822, 21.2959484577664], [-158.096930003166, 21.2957653448468], [-158.091299510002, 21.2958569013066],
+			[-158.085897898674, 21.296131570686], [-158.077566599846, 21.2986951515609], [-158.050146555901, 21.301624958275], [-158.020391917229, 21.3068894547145]]), hawaii, beach_rules), hawaii, beach_rules)
+	_check(beach.rivers.is_empty() and beach.place_name(6500.0) == "Shallows" and not beach.pool_at(6500.0).is_empty(),
+			"a route along 'Ewa beach has no barge on it: where the sea laps over the beach it is shallows to drive through (%d barges, %s at 6.5 km)" % [beach.rivers.size(), beach.place_name(6500.0)])
+	var harbour := RouteGround.new(RouteSurvey.new(_route([[-157.97, 21.33], [-157.95, 21.36], [-157.99, 21.39]]), hawaii, beach_rules), hawaii, beach_rules)
+	_check(harbour.rivers.size() >= 1, "but open water is still a barge's: a route over Pearl Harbor has %d" % harbour.rivers.size())
 	# a lake stands level: a reservoir in the Andes' foothills that lay across the slopes of two hills
 	var from := Vector2(-71.4863756299019, 7.839784739961)
 	var to := Vector2(-71.3545439839363, 7.7835610477093)

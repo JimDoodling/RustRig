@@ -8,7 +8,8 @@ extends RefCounted
 ## right on a drive wins over what the downloaded map has.
 ##
 ## A river's width is in game metres, whatever the scale of the drive: a river is a river to a rig at any
-## scale, wide enough to want a barge and no wider than a few minutes' ride. How wide it is for its rank
+## scale. The rivers the map ranks first are wide enough to want a barge and no wider than a few minutes'
+## ride; those it ranks last are streams that a rig drives through. How wide it is for its rank
 ## comes from the land (the water map's `widths`: wider where the land beside it lies open and low,
 ## narrower where it is held in between slopes). Rivers that run only now and then (the water map's `dry`)
 ## are left out: they are dry beds.
@@ -18,7 +19,7 @@ extends RefCounted
 
 const FILE := "waters.json"
 const WIDEST := 120.0     # metres from bank to bank of the rivers the map ranks first,
-const NARROWEST := 60.0   # and of those it ranks last
+const NARROWEST := 30.0   # and of those it ranks last: streams to drive through (RouteGround.FORD_WIDEST), not rivers for a barge
 const RANK_FIRST := 1.5   # MapNames' river levels that go with those two
 const RANK_LAST := 8.0
 const WIDER_MOST := 1.6   # the most the land can widen a river past the width of its rank (the water map's widest)
@@ -99,14 +100,28 @@ func m_per_km() -> float:
 ## is within REACH. Between two rivers the level runs smoothly from the one's to the other's, so the land
 ## cut to them has no step in it where the nearer river changes.
 func at(lon: float, lat: float) -> Vector2:
+	var found := _nearest(lon, lat)
+	return Vector2(found.x, found.y) if found.x < REACH else NONE
+
+
+## How wide the river that has a place in its water is for its rank, in game metres, whatever the land has
+## made of its width there: WIDEST for the rivers the map ranks first. 0 if the place is in no river.
+func ranked_at(lon: float, lat: float) -> float:
+	var found := _nearest(lon, lat)
+	return 2.0 * _half[int(found.z)] if found.x < 0.0 else 0.0
+
+
+# The river nearest a place: x and y as at() gives them (x INF if none is near), z which reach it is.
+func _nearest(lon: float, lat: float) -> Vector3:
 	var px := (lon - _map.west) / (_map.east - _map.west) * _map.width
 	var py := (_map.north - lat) / (_map.north - _map.south) * _map.height
 	var near := _near(floori(px / CELL), floori(py / CELL), lat)
 	if near.is_empty():
-		return NONE
+		return Vector3(INF, 0.0, -1.0)
 	var m_x := _km_per_pixel * cos(deg_to_rad(lat)) * _m_per_km   # game metres to a map pixel, east to west
 	var m_y := _km_per_pixel * _m_per_km
 	var best := INF
+	var nearest := -1
 	var levels := 0.0
 	var shares := 0.0
 	for n in range(0, near.size(), 2):
@@ -124,11 +139,13 @@ func at(lon: float, lat: float) -> Vector2:
 		var wide := _wide[reach]
 		var half := _half[reach] if wide.is_empty() else maxf(_half[reach] * minf(lerpf(wide[k], wide[k + 1], t), WIDER_MOST), 0.5 * NARROWEST)
 		var beyond := sqrt((ax + t * dx) ** 2 + (ay + t * dy) ** 2) - half
-		best = minf(best, beyond)
+		if beyond < best:
+			best = beyond
+			nearest = reach
 		var share := exp(-beyond / MEET)
 		shares += share
 		levels += share * lerpf(_levels[reach][k], _levels[reach][k + 1], t)
-	return Vector2(best, levels / shares) if best < REACH else NONE
+	return Vector3(best, levels / shares, nearest)
 
 
 ## How much of the ground at a place `beyond` a river's edge is water, 0 to 1: a half at the edge itself.

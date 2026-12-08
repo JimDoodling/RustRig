@@ -17,6 +17,11 @@ const CREEK_BELOW_LIP := 0.06   # a creek stands this far under the lower of its
 const CREEK_DEEPEST := 0.6      # and no deeper than this: every creek can be forded
 const BED_ABOVE_WATER := 0.2   # metres above a river's water its bed's soil lies up the bank in full,
 const BED_GIVES_WAY := 0.6     # and the metres more by which the land's own soil has taken over
+const FORD_WIDEST := 150.0        # metres: a pond or a lagoon no wider than this, along the drive or across it, is shallow, and driven through
+const BARGE_RIVERS := 90.0        # a river is one for a barge if it is this wide for its rank on the map (Waters.ranked_at); a lesser one is a stream to drive through
+const SHALLOWS_REACH := 0.75      # wider water is still only its shallows where the drive clips its edge: dry land lies to one side of the drive, within this share of the stretch's own length
+const SHALLOWS_FARTHEST := 300.0  # and no further off than this (m)
+const SHALLOWS_LOOKS := 12        # places looked at going out to that
 const RIVER_CLEAR_OF_ENDS := 20.0  # metres: water nearer the start of the drive or the end of the land is forded, not bridged
 
 var route: Route
@@ -266,7 +271,8 @@ func stack(x: float, _top: float) -> Array:
 
 
 func place_name(x: float) -> String:
-	return _stretches[_stretch_at(x)]["rule"]["name"]
+	var stretch := _stretches[_stretch_at(x)]
+	return stretch.get("name", stretch["rule"]["name"])   # (water driven through has a name of its own)
 
 
 func progress(x: float) -> String:
@@ -430,6 +436,9 @@ func _bridge(stretch: Dictionary) -> bool:
 	var to: float = stretch["to"]
 	if from < RIVER_CLEAR_OF_ENDS or to > far_x() - RIVER_CLEAR_OF_ENDS:
 		return false
+	if _shallow(from, to):
+		stretch["name"] = "Shallows" if not stretch["rule"]["drivable"] else "Ford"
+		return false
 	# the sea stands at the sea's level, however high its shores (a cliff's top is not a tide mark)
 	var river := RiverCrossing.fit(from, to, _smooth(from), _smooth(to), INF if stretch["rule"]["drivable"] else 0.0)
 	if river == null:
@@ -438,6 +447,38 @@ func _bridge(stretch: Dictionary) -> bool:
 	rivers.append(river)
 	water.append({ "from": river.near, "to": river.far, "level": river.level })
 	return true
+
+
+# Whether the water from `from` to `to` is shallow enough to drive through, not open water for a barge.
+# One of the map's rivers is, unless it is one of its great ones: a stream, however long the drive stays
+# in it. Other water (a lake, a lagoon, the sea) is where it is a pond no wider than FORD_WIDEST, along the
+# drive or across it, or where the drive only clips the edge of a wider water (a beach the sea laps over,
+# the corner of a lake): dry land close by on one side all along, and open water on the other.
+func _shallow(from: float, to: float) -> bool:
+	var middle := _place(line_km(0.5 * (from + to)))
+	var ranked := _map.river_ranked_at(middle[0], middle[1])
+	if ranked > 0.0:
+		return ranked < BARGE_RIVERS
+	if to - from <= FORD_WIDEST:
+		return true
+	var reach := minf(SHALLOWS_REACH * (to - from), SHALLOWS_FARTHEST)
+	var ashore: Array[PackedFloat64Array] = []   # for each side, how far out dry land is from a quarter, half and three quarters of the way over
+	for side: float in [-1.0, 1.0]:
+		var found := PackedFloat64Array()
+		for part: float in [0.25, 0.5, 0.75]:
+			var out := INF
+			for look in range(1, SHALLOWS_LOOKS + 1):
+				var place := beside().place(lerpf(from, to, part), side * reach * look / SHALLOWS_LOOKS)
+				if _map.wet_at(place[0], place[1]) < MapData.SHORE:
+					out = reach * look / SHALLOWS_LOOKS
+					break
+			found.append(out)
+		ashore.append(found)
+	var left := maxf(ashore[0][0], maxf(ashore[0][1], ashore[0][2])) < INF
+	var right := maxf(ashore[1][0], maxf(ashore[1][1], ashore[1][2])) < INF
+	if left and right:
+		return ashore[0][1] + ashore[1][1] <= FORD_WIDEST
+	return left or right
 
 
 # Water stands level, just under the lowest the smooth ground goes in the stretch; the bed is dug below
