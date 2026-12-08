@@ -15,6 +15,10 @@ import math
 import os
 
 N = 48
+APART = 6   # each starter comes this many times as far apart as its `every` below says: with thirty in use at once
+            # the first spacing put one every 25 m (Jim, 2026-12-08: "too busy, less often please"). `every_was` is
+            # that first spacing: a player's list from before takes the new one for each starter still at the old
+            # (Obstacles.load_file, STARTERS_AT)
 
 
 def ss(a, b, x):
@@ -62,7 +66,7 @@ def add(name, length, tall, shape, every=400, size=(0.7, 1.3), soil="", soil_m=0
     heights = [round(max(-1.0, min(1.0, shape(n / N))), 3) for n in range(N + 1)]
     heights[0] = heights[-1] = 0.0
     KINDS.append({"id": -(len(KINDS) + 1), "name": name, "on": False, "length": length, "tall": tall, "shape": heights,
-                  "every_m": every, "size": list(size), "flips": flips, "not_on": list(not_on), "not_in": list(not_in),
+                  "every_m": every * APART, "every_was": every, "size": list(size), "flips": flips, "not_on": list(not_on), "not_in": list(not_in),
                   "soil": soil, "soil_m": soil_m})
 
 

@@ -17,7 +17,8 @@ const SAMPLES := 48
 const TRACK := "track"
 const LENGTHS := Vector2(1.0, 60.0)    # metres from end to end, at size 1
 const TALLS := Vector2(0.1, 4.0)       # metres the top and bottom of the drawing stand above and below the ground
-const EVERY := Vector2(20.0, 3000.0)   # one to about every so many metres
+const EVERY := Vector2(20.0, 20000.0)  # one to about every so many metres
+const STARTERS_AT := 2                 # the starters' spacing has been changed once (six times as far apart): a list from before takes the new spacing for each starter it had not changed
 const SIZES := Vector2(0.25, 3.0)
 const SOIL_DEEPEST := 2.0
 const OFTEN := Vector2(0.25, 4.0)    # all of them as a whole: times as often,
@@ -83,8 +84,15 @@ func load_file(from: String) -> void:
 			offered.append(int(id))
 	var shipped: Variant = JsonFile.read(SHIPPED)
 	if shipped is Dictionary:
+		var old: bool = data is Dictionary and int(data.get("starters_at", 1)) < STARTERS_AT
 		for row: Variant in shipped.get("kinds", []):
-			if not (row is Dictionary) or int(row.get("id", 0)) in offered:
+			if not (row is Dictionary):
+				continue
+			if old and row.has("every_was"):   # a starter still at the spacing it came with takes the game's new one
+				var mine := kind_of(int(row.get("id", 0)))
+				if not mine.is_empty() and is_equal_approx(mine["every_m"], float(row["every_was"])):
+					mine["every_m"] = clampf(row.get("every_m", 400.0), EVERY.x, EVERY.y)
+			if int(row.get("id", 0)) in offered:
 				continue
 			offered.append(int(row["id"]))
 			# (a file from before the starters had ids of their own has some of them already, under their names)
@@ -116,7 +124,7 @@ func save() -> bool:
 	file.store_string(JSON.stringify({
 		"about": "Obstacles drawn in the game (F3 on a drive). shape: heights from -1 to 1, shares of `tall`, evenly spaced along `length`. starters: the ones the game came with that this list has taken in. all: every obstacle as a whole, times as often, as tall and deep, and as long as each is set to.",
 		"all": { "often": often, "severe": severe, "stretch": stretch },
-		"kinds": rows, "placed": placed, "starters": offered }, "\t"))
+		"kinds": rows, "placed": placed, "starters": offered, "starters_at": STARTERS_AT }, "\t"))
 	return true
 
 

@@ -1695,6 +1695,25 @@ func _the_players_obstacles() -> void:
 			and read.kinds.back()["name"] == gained["name"] and mound["id"] > 0 and deleted["id"] < 0 and read.kind_of(mound["id"])["name"] == "Test mound",
 			"a starter the player deleted stays deleted (%s), one the game gains later joins their list (%s), and their own are untouched" % [deleted["name"], gained["name"]])
 	all.path = ""
+	# a list from before the starters were set further apart: each still at the spacing it came with takes the new one, once
+	var shipped: Dictionary = JsonFile.read(Obstacles.SHIPPED)
+	var first: Dictionary = shipped["kinds"][0]
+	var second: Dictionary = shipped["kinds"][1]
+	var first_was := first.duplicate()
+	first_was["every_m"] = first["every_was"]
+	var second_mine := second.duplicate()
+	second_mine["every_m"] = 770.0
+	FileAccess.open(path, FileAccess.WRITE).store_string(JSON.stringify({ "kinds": [first_was, second_mine], "placed": [], "starters": [first["id"], second["id"]] }))
+	read = Obstacles.new()
+	read.load_file(path)
+	var took: bool = (float(first["every_m"]) > 3.0 * float(first["every_was"]) and is_equal_approx(read.kind_of(int(first["id"]))["every_m"], float(first["every_m"]))
+			and is_equal_approx(read.kind_of(int(second["id"]))["every_m"], 770.0))
+	read.kind_of(int(first["id"]))["every_m"] = float(first["every_was"])   # the player sets it back to what it was
+	read.save()
+	var read_again := Obstacles.new()
+	read_again.load_file(path)
+	_check(took and is_equal_approx(read_again.kind_of(int(first["id"]))["every_m"], float(first["every_was"])),
+			"a list from before takes the starters' wider spacing (%s: every %d m, was %d) but for one the player had set, and only once" % [first["name"], int(first["every_m"]), int(first["every_was"])])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	# kept out of a continent, and off the proving ground until that is ticked
 	mound["not_in"] = ["australia"]

@@ -20,7 +20,7 @@ const TOOLS: Array[String] = ["Draw", "Smooth", "Flatten"]
 const SLIDERS: Array[Dictionary] = [
 	{ "key": "length", "label": "Long", "hint": "from end to end, at size 1", "min": 1.0, "max": 60.0, "step": 0.5, "unit": " m" },
 	{ "key": "tall", "label": "Tall and deep", "hint": "the top and the bottom of the drawing", "min": 0.1, "max": 4.0, "step": 0.05, "unit": " m" },
-	{ "key": "every_m", "label": "One about every", "hint": "of ground it may lie on", "min": 20.0, "max": 3000.0, "step": 10.0, "unit": " m" },
+	{ "key": "every_m", "label": "One about every", "hint": "of ground it may lie on", "min": 20.0, "max": 20000.0, "step": 10.0, "unit": " m" },
 	{ "key": "least", "label": "Smallest", "hint": "times the size drawn", "min": 0.25, "max": 3.0, "step": 0.05, "unit": "x" },
 	{ "key": "most", "label": "Biggest", "hint": "each one is somewhere between", "min": 0.25, "max": 3.0, "step": 0.05, "unit": "x" },
 ]
@@ -348,6 +348,8 @@ func _slider(spec: Dictionary) -> VBoxContainer:
 	whole["plain"] = true
 	var row := TuningPanel.slider_row(whole, func(to: float) -> void: _slid(key, to), func() -> void: _keep(true), WIDTH)
 	sliders[key] = row.get_child(1)
+	if key == "every_m":
+		(sliders[key] as Range).exp_edit = true   # from tens of metres to kilometres: fine at the near end
 	return row
 
 
