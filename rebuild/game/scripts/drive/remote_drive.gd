@@ -24,6 +24,8 @@ const HELP := """RustRig: driving the rig from another program
 
 Write this file, in this folder, and keep writing it:   remote_drive.json
 Read this one, which the game writes 5 times a second while yours is there:   remote_state.json
+(With the helper's own game open, "Play as helper.bat", the pedals are that game's alone: the player's
+own game, if it is open too, leaves this file be.)
 
 remote_drive.json, one JSON object:
   "seq"        number   REQUIRED. Change it with every write (a counter or a clock). The game takes the
@@ -116,11 +118,17 @@ func look(delta: float) -> void:
 		_there = FileAccess.file_exists(DRIVE_FILE)
 		if _there:
 			var order: Variant = JSON.parse_string(FileAccess.get_file_as_string(DRIVE_FILE))
+			# with the helper's own game open beside the player's, the file is for that game: this one takes
+			# nothing from it and writes no state over that game's
+			var theirs := RemoteCommands.helpers_game_up()
 			if order is Dictionary and order.has("seq") and order["seq"] != seq:
 				seq = order["seq"]
-				if _looked:   # a file that was lying there when the drive began is an old one: nobody is writing it
+				if _looked and not theirs:   # a file that was lying there when the drive began is an old one: nobody is writing it
 					_quiet = 0.0
 					_take(order)
+			if theirs:
+				_there = false
+				cruise.end("stopped")
 		_looked = true
 	if _quiet <= FRESH_FOR and _engage != null and _engage != _refused:
 		live = true

@@ -38,6 +38,8 @@ func _initialize() -> void:
 	_steps = [
 		[{ "do": "state" }, func(a: Dictionary) -> void:
 			_check(a["ok"] and a["screen"] == "map" and a["helper_game"] == true, "the game started with --helper says it is the helper's game, on the map: %s" % a)
+			_check(FileAccess.file_exists(RemoteCommands.ALIVE_FILE) and not RemoteCommands.helpers_game_up(true),
+					"it keeps a file fresh that tells the player's game to leave the commands and the pedals to it, and takes them itself")
 			_check(_main.save_path.begins_with("user://helper/") and _main.rig_path.begins_with("user://helper/") and _main.garage.save_path.begins_with("user://helper/")
 					and _main.garage.shelf.folder.begins_with("user://helper/") and _main.report.folder.begins_with("user://helper/") and _main._beside_game("x").begins_with("user://helper/")
 					and _main._book_path().begins_with("user://helper/") and _main._scale_path().begins_with("user://helper/") and Obstacles.shared().path.begins_with("user://helper/"),

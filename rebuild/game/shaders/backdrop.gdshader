@@ -70,9 +70,17 @@ const float MIRROR_LEAST = 0.3;    // the share of what water shows that is the 
 const float MIRROR_MOST = 0.8;     // and looked along
 const float SKY_MIRRORED = 0.55;   // looked along, it mirrors the sky this far up from its foot to overhead
 const float RIPPLE = 0.25;         // metres across the smallest ripple; each coarser one is four times the size
-const int RIPPLES = 3;
+const int RIPPLES = 5;             // (the coarsest are the long streaks of wind and calm that show far water lying flat)
 const float RIPPLE_LONG = 8.0;     // a ripple is this many times as long along the route as it is across
-const float RIPPLE_DEPTH = 0.5;    // how much of a ripple's face is the pale light it catches
+const float RIPPLE_TALL = 3.0;     // pixels a ripple must stand tall on the screen to be drawn in full: fewer than the land's grain needs, a ripple being a thin bright line
+const float RIPPLE_DEPTH = 1.1;    // how much of a ripple's face is the pale light it catches,
+const float RIPPLE_MOST = 0.55;    // and the most of it, where ripples of every size stand on one another
+const float STREAK = 0.4;          // the long streaks are this faint beside the ripples
+const float RIPPLE_DRIFT = 0.35;   // the smallest ripples run this many of their own widths a second, the coarser ones slower
+const float GLINT_FROM = 0.42;     // small ripples standing this high together begin to flash the sun,
+const float GLINT = 0.5;           // this bright at their crests
+const float OWN_NEAR = 6.0;        // metres out from the drive to which water shows its own colour, the colour of the water the rig wades,
+const float OWN_FAR = 140.0;       // and by which it is the mirror of the sky it is far off
 const float LAMP_SHOWS_WATER = 0.8;   // silty flood water throws a lamp's light back: in a beam it mirrors this much less of the sky and shows itself, or what stands in it would hang in the dark
 const float NIGHT_WATER = 0.62;     // by night still water is this much darker than the sky it mirrors,
 const float NIGHT_SHEEN = 3.2;      // and a ripple's lit face this much paler than that sky: a sheet with a sheen on it, not more night air
@@ -97,6 +105,7 @@ global uniform vec3 daylight;     // what the time of day makes of the land's ow
 global uniform vec3 haze_light;   // and of the haze it is lost in far off
 global uniform vec3 sky_foot;     // the sky's colour at the horizon now,
 global uniform vec3 sky_top;      // and overhead
+global uniform vec3 water_own;    // the colour of the water about the eye, as the water the rig wades shows it (WaterView.own_about)
 #include "res://shaders/lamps.gdshaderinc"   // and the rig's lamps: lamplit()
 
 varying vec2 at;         // where this pixel is in the strip's own metres (y down)
@@ -681,28 +690,39 @@ void fragment() {
 			colour *= mix(vec3(1.0), floored(int(floor_here.r + 0.5), floor_here.g * floor_detail * (1.0 - smoothstep(0.18, 0.3, along)), floor_tint, ground, aside, along, deep), clear * (1.0 - bare));
 		}
 	}
-	vec3 seen = colour * mix(haze_light, lamplit(daylight, vec3(aside * away, eye.x - down * away, away - eye.y)), clear);   // lamplit: the rig's lamps, on the ground where the eye's line meets it
+	vec3 light = mix(haze_light, lamplit(daylight, vec3(aside * away, eye.x - down * away, away - eye.y)), clear);   // lamplit: the rig's lamps, on the ground where the eye's line meets it
+	vec3 seen = colour * light;
 	if (water > 0.0) {
 		// how steeply the eye's line meets level water: 0 along it, 1 straight down
 		float steep = clamp(down / sqrt(1.0 + down * down + aside * aside), 0.0, 1.0);
 		// ripples, long along the route: each shows where it still stands a few pixels tall
 		float ripple = 0.0;
 		float wave = RIPPLE;
+		float fine = 0.0;   // the small ones alone: their crests flash the sun
+		float drift = RIPPLE_DRIFT * TIME;
+		float stands = max(along * GRAIN_WIDE, deep * RIPPLE_TALL);
 		for (int n = 0; n < RIPPLES; n++) {
-			if (covers < 2.0 * wave) {
-				ripple += (1.0 - smoothstep(1.0, 2.0, covers / wave)) * (lumps(ground * vec2(1.0 / RIPPLE_LONG, 1.0) / wave + float(n) * 29.7, GRAIN_REPEAT / RIPPLE_LONG / wave) - 0.5);
+			if (stands < 2.0 * wave) {
+				float one = (1.0 - smoothstep(1.0, 2.0, stands / wave)) * (lumps(ground * vec2(1.0 / RIPPLE_LONG, 1.0) / wave + vec2(0.13 * drift, drift) + float(n) * 29.7, GRAIN_REPEAT / RIPPLE_LONG / wave) - 0.5);
+				ripple += n < 3 ? one : STREAK * one;
+				fine += n < 2 ? one : 0.0;
 			}
 			wave *= 4.0;
+			drift *= 0.5;
 		}
 		// looked down on, water shows more of its own colour; looked along, more of the sky, from higher up
 		// than the pale foot of it, or far water would be a white sheet; the ripples' near faces catch the
 		// pale light and their far faces show the water
 		float lamp = lamp_share(vec3(aside * away, eye.x - down * away, away - eye.y)) * clamp(1.0 - dot(daylight, vec3(0.3, 0.6, 0.1)), 0.0, 1.0);   // by day the sun is the brighter
-		float mirror = mix(MIRROR_MOST, MIRROR_LEAST, steep) * (1.0 - LAMP_SHOWS_WATER * lamp);
+		// by the drive it is the water the rig wades, and shows that water's colour: the two are one water
+		float near = 1.0 - smoothstep(OWN_NEAR, OWN_FAR, away - eye.y);
+		float mirror = mix(MIRROR_MOST, MIRROR_LEAST, max(steep, near)) * (1.0 - LAMP_SHOWS_WATER * lamp);
 		vec3 sky = mix(sky_foot, sky_top, mix(SKY_MIRRORED, 1.0, steep));
 		float dark = 1.0 - smoothstep(0.08, 0.3, dot(sky_foot, vec3(0.3, 0.6, 0.1)));   // 1 in the dead of night
-		vec3 wet = mix(seen * WATER_OWN, sky * mix(1.0, NIGHT_WATER, dark), mirror);
-		wet = mix(wet, ripple > 0.0 ? max(sky_foot * mix(1.0, NIGHT_SHEEN, dark), LAMP_WARM * lamp) : seen * WATER_OWN, min(abs(ripple) * RIPPLE_DEPTH, 1.0) * clear);
+		vec3 own = mix(seen * WATER_OWN, water_own * light, mix(0.6, 1.0, near));
+		vec3 wet = mix(own, sky * mix(1.0, NIGHT_WATER, dark), mirror);
+		wet = mix(wet, ripple > 0.0 ? max(sky_foot * mix(1.0, NIGHT_SHEEN, dark), LAMP_WARM * lamp) : own * 0.85, min(abs(ripple) * RIPPLE_DEPTH, RIPPLE_MOST) * clear);
+		wet += GLINT * smoothstep(GLINT_FROM, GLINT_FROM + 0.15, fine) * daylight * clear * (1.0 - dark);   // crests flash the sun
 		seen = mix(seen, mix(sky_foot, wet, clear), water);   // and the haze takes it as it takes the land
 	}
 	COLOR = vec4(seen, 1.0);

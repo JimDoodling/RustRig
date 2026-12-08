@@ -2,7 +2,9 @@ class_name PartTool
 extends GarageTool
 ## Hangs parts on the frame: pick one from the list and it rides on the mouse; click where it goes, or
 ## drag it there from the list and let go. A part is held if it touches a tube (or a part that is). Click
-## a part that is there to move it, turn it round or take it off.
+## a part that is there to move it, turn it round or take it off. The bolt-on parts are listed under their
+## headings, and a heading once opened stays open. With Shift held, a part put down stays in hand too, to
+## put down another of it.
 
 var selected := -1
 var _carrying := ""          # the part picked from the list and not yet put down
@@ -14,6 +16,8 @@ var _press_at := Vector2.ZERO
 var _moved := false
 var _pointer := Vector2.ZERO
 var _engine := ""           # the engine showing in the list
+var _open := {}             # the headings of bolt-on parts the player has opened: their lists stay open until closed again
+var several := false        # as if Shift were held (for the checks)
 
 
 func title() -> String:
@@ -21,7 +25,7 @@ func title() -> String:
 
 
 func hint() -> String:
-	return "Pick a part below and it rides on your mouse: click where it goes, or drag it there and let go. It is held if it touches a tube. Click a part on the rig to drag it. F turns it round, Delete takes it off."
+	return "Pick a part below and it rides on your mouse: click where it goes, or drag it there and let go. Hold Shift as you click to put down another of the same. It is held if it touches a tube. Click a part on the rig to drag it. F turns it round, Delete takes it off."
 
 
 func press(at: Vector2) -> void:
@@ -30,11 +34,19 @@ func press(at: Vector2) -> void:
 	if _carrying != "":
 		garage.remember()
 		selected = model.add_part(_carrying, at, _flip)
-		_put_down()
+		# with Shift held the same part stays in hand for the next one (not a part a rig has only one of)
+		var another: bool = (several or Input.is_key_pressed(KEY_SHIFT)) and model.catalog.part(_carrying).get("one_per_rig", "") == ""
+		if not another:
+			_put_down()
 		garage.changed()
-		garage.refresh_panel()
-		if garage.check.parts[selected] != "":
+		var loose: bool = garage.check.parts[selected] != ""
+		if another:
+			selected = -1   # the list stays as it is under the hand
+		garage.refresh_panel_in_place()   # the list it came from stays where it is, for the next part
+		if loose:
 			garage.say("It touches no tube yet. Drag it onto the frame.")
+		elif another:
+			garage.say("Click where the next one goes. Let go of Shift to put down the last.")
 		return
 	selected = _part_at(at)
 	if selected >= 0:
@@ -139,8 +151,8 @@ func pick_up(id: String) -> void:
 	_pointer = garage.view.pointer()
 	garage.view.carry(model.pieces(id, Vector2.ZERO, false))
 	garage.view.carry_at(_pointer)
-	garage.refresh_panel.call_deferred()  # not now: the button that was pressed is in that panel
-	garage.say("Click where it goes. F turns it round.")
+	garage.refresh_panel_in_place.call_deferred()  # not now: the button that was pressed is in that panel
+	garage.say("Click where it goes. F turns it round. Hold Shift to put down more than one.")
 
 
 func fill_panel(into: VBoxContainer) -> void:
@@ -171,7 +183,9 @@ func fill_panel(into: VBoxContainer) -> void:
 			row.add_child(PanelKit.button("Take it off (Delete)", delete))
 		into.add_child(HSeparator.new())
 	_fill_engines(into)
-	into.add_child(HSeparator.new())
+	var lists := HSeparator.new()
+	lists.set_meta("stays", true)   # the lists from here down keep their place on the screen while parts are taken from them
+	into.add_child(lists)
 	var groups := {}   # the bolt-on parts, by the heading they are listed under
 	for id in model.catalog.placeable():
 		var def := model.catalog.part(id)
@@ -188,17 +202,32 @@ func fill_panel(into: VBoxContainer) -> void:
 		pick.custom_minimum_size.y = 32.0
 		pick.disabled = id == _carrying
 		into.add_child(pick)
-	# one list a heading: picking a part from it puts it on the mouse
+	# one list a heading: a heading opens and closes its list and the list stays as it was left, so part after
+	# part can be taken from it (a drop-down closed itself at every pick)
 	for group: String in groups:
 		var ids: PackedStringArray = groups[group]
-		var names := PackedStringArray(["%s: pick one to carry" % group])
+		var open: bool = _open.get(group, false)
+		var heading := PanelKit.button("%s %s (%d)" % ["[-]" if open else "[+]", group, ids.size()], open_list.bind(group, not open))
+		heading.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		heading.custom_minimum_size.y = 36.0
+		into.add_child(heading)
+		if not open:
+			continue
 		for id in ids:
-			names.append("%s   %d kg" % [model.catalog.part(id)["name"], roundi(_weight(id))])
-		into.add_child(PanelKit.chooser(names, 0, func(at: int) -> void:
-			if at > 0:
-				pick_up(ids[at - 1])))
+			var pick := PanelKit.button("      %s   %d kg" % [model.catalog.part(id)["name"], roundi(_weight(id))], func() -> void: pass)
+			pick.button_down.connect(pick_up.bind(id))
+			pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			pick.custom_minimum_size.y = 32.0
+			pick.disabled = id == _carrying
+			into.add_child(pick)
 	if not groups.is_empty():
 		into.add_child(PanelKit.text(Label.new(), "These add their weight where you put them. The lamps shine on a drive (K switches them), the winch pulls (drag its hook with the mouse), and spares and tools mend what breaks; the rest do nothing else yet.", 13, PanelKit.DIM))
+
+
+## Open a heading's list of parts, or close it. It stays that way until this is called again.
+func open_list(group: String, open: bool) -> void:
+	_open[group] = open
+	garage.refresh_panel_in_place.call_deferred()  # not now: the heading that was pressed is in that panel
 
 
 # The engines in one list, each with what it makes and weighs. With an engine on the rig the list changes

@@ -132,6 +132,10 @@ func _process(_delta: float) -> bool:
 			_click(garage, Vector2(-0.55, 0.42))
 			garage.in_hand.pick_up("cockpit")
 			_click(garage, Vector2(0.75, 0.42))
+			if _args.has("lists"):   # the bolt-on parts' lists, all opened
+				for group: String in ["Bars, racks and lights", "Fuel and water", "Recovery and tools"]:
+					garage.in_hand.open_list(group, true)
+		if _frames == 16:
 			garage.in_hand.pick_up("fuel_cell_60")
 			garage.in_hand.hover(Vector2(0.2, 1.9))
 		if _frames == 20:
@@ -153,6 +157,20 @@ func _process(_delta: float) -> bool:
 			_shoot("built")
 			print("\n".join(garage.check.problems()))
 			print(garage._numbers.text)
+	if _args.has("lists"):   # the lists scrolled to, then a part taken from one and put down: they stay where they are
+		if _frames == 29:
+			garage.take_up(2)
+			garage.in_hand.cancel()
+		if _frames == 32:
+			garage._tool_scroll.scroll_vertical = int(garage._stays().position.y)
+		if _frames == 34:
+			_shoot("lists")
+			garage.in_hand.pick_up("jerry_can")
+		if _frames == 36:
+			_click(garage, Vector2(0.3, 0.42))
+		if _frames == 40:
+			_shoot("lists_after")
+		return _frames > 41
 	if _frames == 30 and _args.has("drive"):
 		garage._leave(garage.test_drive_requested)
 		_main.driving.help.visible = false

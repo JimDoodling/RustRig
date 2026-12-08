@@ -34,6 +34,9 @@ var _hint := Label.new()
 var _tool_panel := VBoxContainer.new()
 var _frame_rust: HSlider
 var _tool_scroll := ScrollContainer.new()   # the tool's panel scrolls when the side panel would run off the screen
+var _stays_at := NAN       # where the top of the tool's lists was in the scrolled panel's window (refresh_panel_in_place),
+var _stays_for := 0        # and the frames it is still to be put back there
+var _laid_out := false     # the tool's panel has been laid out since it was last filled: its rows' places are true
 var _paint := ColorPickerButton.new()
 var _numbers := Label.new()
 var _problems := Label.new()
@@ -148,6 +151,8 @@ func save() -> void:
 
 
 func refresh_panel() -> void:
+	_laid_out = false
+	_stays_for = 0
 	for child in _tool_panel.get_children():
 		_tool_panel.remove_child(child)
 		child.queue_free()
@@ -156,6 +161,36 @@ func refresh_panel() -> void:
 		_rig_name.text = model.name
 	_paint.color = model.paint
 	PaintRows.show_rust(_frame_rust, model.rust)
+
+
+## Fill the tool's panel again with its lists left where they are on the screen. A tool marks the top of its
+## lists with the meta "stays"; when what stands above that grows or goes (the part just put down is shown
+## there), the panel is scrolled by as much, so the list the player is picking from does not jump away.
+func refresh_panel_in_place() -> void:
+	if _laid_out:   # (filled twice in one frame, the first filling is not laid out yet and says nothing of where its lists are)
+		var top := _stays()
+		_stays_at = top.position.y - _tool_scroll.scroll_vertical if top != null else NAN
+	refresh_panel()
+	_stays_for = 0 if is_nan(_stays_at) else 3   # frames after it is laid out again: see _process
+
+
+func _stays() -> Control:
+	for child in _tool_panel.get_children():
+		if child.has_meta("stays") and not child.is_queued_for_deletion():
+			return child
+	return null
+
+
+func _keep_in_place() -> void:
+	var top := _stays()
+	if top != null and not is_nan(_stays_at):
+		_tool_scroll.scroll_vertical = maxi(roundi(top.position.y - _stays_at), 0)
+
+
+func _panel_laid_out() -> void:
+	_laid_out = true
+	if _stays_for > 0:
+		_keep_in_place()
 
 
 # Give the tool's panel the height it asks for, or what the screen has left for it.
@@ -181,6 +216,9 @@ func reach() -> float:
 
 
 func _process(delta: float) -> void:
+	if _stays_for > 0 and _laid_out:
+		_stays_for -= 1
+		_keep_in_place()
 	if _save_in >= 0.0 and is_visible_in_tree():
 		_save_in -= delta
 		if _save_in < 0.0:
@@ -407,6 +445,7 @@ func _build() -> void:
 	_tool_scroll.add_child(_tool_panel)
 	column.add_child(_tool_scroll)
 	_tool_panel.minimum_size_changed.connect(_fit_tool_panel)
+	_tool_panel.sort_children.connect(_panel_laid_out)
 	get_viewport().size_changed.connect(_fit_tool_panel)
 	column.add_child(PanelKit.text(_notice, "", 16, PanelKit.AMBER))
 

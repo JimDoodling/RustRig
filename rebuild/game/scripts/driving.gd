@@ -17,6 +17,7 @@ const DOOR_SPEED := 0.5       # m/s: the rig must be going slower than this to g
 const DOOR_REACH := 2.0       # metres from the seat within which the person can get in
 const FOOT_VIEW := 7.0        # metres of world top to bottom when the person steps out
 const REDRAW_AFTER := 0.06    # seconds from a mark to the rig being drawn again (blows come in bursts)
+const WATER_OWN_EVERY := 40.0   # metres driven before the colour of the water about the rig is looked up again
 const MEND_REACH := 1.2       # metres along the ground from a broken thing within which the person can work on it
 var can_minutes := 5.0          # what pouring a jerry can in takes, and the room the tank must have for it (Haulage.fuel)
 var can_least_room := 5.0
@@ -43,6 +44,7 @@ var day_panel := SliderPanel.new()      # the land behind and the time of day: u
 var obstacle_panel := ObstaclePanel.new()   # the player's own obstacles: drawn and given their rules here (F3),
 var obstacle_box := FloatingPanel.new()     # in a panel put where the player likes
 var _spec_stale := false
+var _water_own_at := INF   # where the colour of the water about the rig was last looked up
 var _redraw_in := -1.0
 var _said := ""        # a line for the person on foot (the dash is put away then)
 var _said_left := 0.0
@@ -767,6 +769,10 @@ func _show_the_day(place: PackedFloat64Array) -> void:
 	# water in the land behind mirrors the sky
 	RenderingServer.global_shader_parameter_set("sky_foot", Vector3(sky_foot.r, sky_foot.g, sky_foot.b))
 	RenderingServer.global_shader_parameter_set("sky_top", Vector3(sky_top.r, sky_top.g, sky_top.b))
+	if absf(position_x() - _water_own_at) > WATER_OWN_EVERY:   # and shows the colour of the water the rig wades
+		_water_own_at = position_x()
+		var own := water_view.own_about(_water_own_at)
+		RenderingServer.global_shader_parameter_set("water_own", Vector3(own.r, own.g, own.b))
 	var aspect := screen.x / screen.y
 	look.set_shader_parameter("aspect", aspect)
 	look.set_shader_parameter("sun_at", _on_the_sky(clock.hour, aspect))

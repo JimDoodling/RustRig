@@ -20,6 +20,8 @@ In the player's own game ("helper_game": false in the state) a helper may only l
 "drive" (set off along the route the player laid), "cruise", "stop", "map" (end the drive), and the pedals
 (remote_drive_README.txt). There a cruise only drives: it mends nothing, sends for no fuel, saves no report
 and carries the rig past nothing; it ends "stuck" or "out of fuel" instead.
+While the helper's own game is open, the player's game leaves these files and the pedals' file alone: with
+both games open, every command and the pedals go to the helper's game and only that game answers.
 
 Write   remote_command.json   one JSON object, with "id" (a number, different for every command) and "do".
 Read    remote_result.json    { "id": the same, "ok": true or false, "said": what happened in words, ... }
@@ -79,11 +81,15 @@ remote_state.json has "screen": "map", "garage" or "drive", and on a drive all t
 helper/play_log.txt has every command's answer and all that the game's own driving did, with the time of each.
 """
 const LOG_FILE := "play_log.txt"
+const ALIVE_FILE := "user://helper/alive.txt"   # the helper's own game writes this again every ALIVE_EVERY seconds while it runs
+const ALIVE_EVERY := 1.0
+const ALIVE_FOR := 5.0      # seconds since it was last written within which the helper's own game is taken to be open
 const OWN_GAME: Array[String] = ["drive", "map", "cruise", "stop"]   # what a helper may do in the player's own game, besides look
 const ROAM_TRIES := 40      # directions tried for a route to roam before another place to start from is found
 
 var _main: Node
 var _helper_game := false
+var _alive_in := 0.0
 var _last_id: Variant = null
 var _look_in := 0.0
 var _state_in := 0.0
@@ -93,9 +99,28 @@ var _wait := 0.0            # and the seconds it is still waiting
 var _roam := {}             # roaming: what was asked for, and "routes", "km", "began" (ticks), "rig" (the rig file it began with)
 
 
+static var _own := false       # this game is the helper's own
+static var _up := false        # the helper's own game is open beside this one, as last looked,
+static var _up_looked := -1e12  # and when that was (ticks, ms)
+
+
+## True in the player's own game while the helper's own game is open beside it. Both games keep the command
+## file and the pedals' file in the one folder, and they are then the helper's game's: this game runs nothing
+## from them and writes no answer or state over that game's. Looked for once a second.
+static func helpers_game_up(look_now: bool = false) -> bool:
+	if _own:
+		return false
+	var now := float(Time.get_ticks_msec())
+	if look_now or now - _up_looked >= 1000.0:
+		_up_looked = now
+		_up = FileAccess.file_exists(ALIVE_FILE) and Time.get_unix_time_from_system() - float(FileAccess.get_modified_time(ALIVE_FILE)) < ALIVE_FOR
+	return _up
+
+
 func _init(main: Node, helper_game: bool) -> void:
 	_main = main
 	_helper_game = helper_game
+	_own = helper_game
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var has := FileAccess.get_file_as_string(HELP_FILE) if FileAccess.file_exists(HELP_FILE) else ""
 	if has != HELP:
@@ -107,20 +132,33 @@ func _init(main: Node, helper_game: bool) -> void:
 		_last_id = waiting.get("id")   # a command left from another day is not run
 
 
+func _exit_tree() -> void:
+	if _helper_game:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(ALIVE_FILE))
+
+
 func _process(delta: float) -> void:
+	if _helper_game:
+		_alive_in -= delta
+		if _alive_in <= 0.0:
+			_alive_in = ALIVE_EVERY
+			var alive := FileAccess.open(ALIVE_FILE, FileAccess.WRITE)
+			if alive != null:
+				alive.store_string(str(Time.get_unix_time_from_system()))
 	_look_in -= delta
 	if _look_in <= 0.0:
 		_look_in = LOOK_EVERY
 		var order: Variant = _read()
 		if order is Dictionary and order.has("id") and order["id"] != _last_id:
 			_last_id = order["id"]
-			var result := _run(order)
-			result["id"] = _last_id
-			result.merge(where())
-			_log("%s: %s" % [order.get("do", "?"), result.get("said", "")])
-			var file := FileAccess.open(RESULT_FILE, FileAccess.WRITE)
-			if file != null:
-				file.store_string(JSON.stringify(result))
+			if not helpers_game_up():   # (a command that came while the helper's own game was open is that game's, and is not run here later either)
+				var result := _run(order)
+				result["id"] = _last_id
+				result.merge(where())
+				_log("%s: %s" % [order.get("do", "?"), result.get("said", "")])
+				var file := FileAccess.open(RESULT_FILE, FileAccess.WRITE)
+				if file != null:
+					file.store_string(JSON.stringify(result))
 	_play_on(delta)
 	_state_in -= delta
 	if _state_in <= 0.0:
@@ -128,7 +166,7 @@ func _process(delta: float) -> void:
 		if _main.driving != null:
 			_main.driving.also_told["script"] = _script_told()
 			_main.driving.also_told["roam"] = _roam_told()
-		if _main.driving == null and (FileAccess.file_exists(COMMAND_FILE) or FileAccess.file_exists(RemoteDrive.DRIVE_FILE)):
+		if _main.driving == null and not helpers_game_up() and (FileAccess.file_exists(COMMAND_FILE) or FileAccess.file_exists(RemoteDrive.DRIVE_FILE)):
 			var file := FileAccess.open(RemoteDrive.STATE_FILE, FileAccess.WRITE)
 			if file != null:
 				var state := where()

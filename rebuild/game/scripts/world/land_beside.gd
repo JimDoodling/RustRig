@@ -96,22 +96,23 @@ func water_over(lon: float, lat: float) -> float:
 
 
 ## The height water about a place stands at, as the driven ground has heights; the place is x along the
-## route and `out` to its left. NAN where there is none. By a river the drive crosses it is the river's own
-## level, as the barge floats on it: the map's level comes in only well away from the crossing, so the water
-## behind the barge is the water the barge is on.
+## route and `out` to its left. NAN where there is none. By a river or a ford the drive crosses it is that
+## water's own level, as the barge floats on it or the wheels wade it: the map's level comes in only well away
+## from the crossing, so the water behind the rig is the water the rig is in.
 func water_level(lon: float, lat: float, x: float, out: float) -> float:
 	var level := _map.water_level_at(lon, lat) * _height_scale
-	var rivers := _ground.rivers
-	if rivers.is_empty() or out >= CROSSING_OUT_TO:
+	var crossed := _ground.water   # the rivers and the fords of the drive, in order along it
+	if crossed.is_empty() or out >= CROSSING_OUT_TO:
 		return level
-	while _by > 0 and x < rivers[_by].from - CROSSING_ALONG:
+	_by = clampi(_by, 0, crossed.size() - 1)
+	while _by > 0 and x < crossed[_by]["from"] - CROSSING_ALONG:
 		_by -= 1
-	while _by < rivers.size() - 1 and x > rivers[_by].to + CROSSING_ALONG:
+	while _by < crossed.size() - 1 and x > crossed[_by]["to"] + CROSSING_ALONG:
 		_by += 1
-	var river := rivers[_by]
-	var beyond := maxf(maxf(river.from - x, x - river.to), 0.0)
+	var here := crossed[_by]
+	var beyond := maxf(maxf(here["from"] - x, x - here["to"]), 0.0)
 	var its := (1.0 - smoothstep(0.0, CROSSING_ALONG, beyond)) * (1.0 - smoothstep(CROSSING_OUT_FROM, CROSSING_OUT_TO, out))
-	return lerpf(level, river.level, its)
+	return lerpf(level, here["level"], its)
 
 
 ## Colour of the land at a place with no light on it.

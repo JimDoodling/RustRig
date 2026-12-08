@@ -349,6 +349,24 @@ func _process(_delta: float) -> bool:
 		_check(driving.remote.control() == "player" and driving.dash._shown["helper"] == "" and driving.dash._notice == "You have the controls",
 				"a touch of the player's own pedal takes the controls back, for as long as the helper asks with the same number: '%s'" % driving.dash._notice)
 		_helper = {}
+		# With the helper's own game open beside this one (it keeps a file fresh to say so), the command file and
+		# the pedals' file are that game's: this one runs nothing from them, then or later.
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(RemoteCommands.ALIVE_FILE.get_base_dir()))
+		FileAccess.open(RemoteCommands.ALIVE_FILE, FileAccess.WRITE).store_string("check")
+		var up := RemoteCommands.helpers_game_up(true)
+		FileAccess.open(RemoteCommands.COMMAND_FILE, FileAccess.WRITE).store_string(JSON.stringify({ "id": 78, "do": "map" }))
+		FileAccess.open(RemoteDrive.DRIVE_FILE, FileAccess.WRITE).store_string(JSON.stringify({ "seq": _frames + 5000, "engage": 9, "throttle": 1.0, "name": "Muse" }))
+		_main.commands._process(1.0)
+		driving.remote.look(1.0)
+		var answered: Variant = JSON.parse_string(FileAccess.get_file_as_string(RemoteCommands.RESULT_FILE))
+		_check(up and _main.driving != null and answered is Dictionary and answered.get("id") == 77.0 and not driving.remote.live and driving.remote.control() == "player",
+				"with the helper's own game open beside it, the player's game runs no command and takes no pedals from the files they share")
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(RemoteCommands.ALIVE_FILE))
+		up = RemoteCommands.helpers_game_up(true)
+		_main.commands._process(1.0)
+		_check(not up and _main.driving != null, "and a command that came meanwhile is not run once that game has closed")
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(RemoteDrive.DRIVE_FILE))
+		driving.remote.look(1.0)
 		var may: Dictionary = _main.commands._run({ "do": "cruise", "for_m": 20.0 })
 		_check(may["ok"] and driving.remote.cruise.on and driving.remote.cruise.only_drives, "but it may ask the game to drive the player's rig along the route, and that cruise only drives: '%s'" % may["said"])
 		_check(_main.commands._run({ "do": "stop" })["ok"] and not _main.commands._run({ "do": "route", "points": [[133.88, -23.7], [134.19, -19.65]] })["ok"] and not _main.commands._run({ "do": "rig", "name": "x" })["ok"],
@@ -1251,11 +1269,35 @@ func _build_a_rig() -> void:
 	garage._rust_changed(0.4)
 	_check(_main.rig.rust == 0.4, "the frame rusts by its own slider")
 	garage._rust_changed(0.0)
-	var lists := garage._tool_panel.find_children("*", "OptionButton", true, false)
-	if lists.size() == 4:
-		lists[1].item_selected.emit(1)
-	_check(lists.size() == 4 and garage.in_hand._carrying == "jerry_can", "a bolt-on part picked from its list rides on the mouse")
+	# the bolt-on parts are listed under headings that stay open once opened, and Shift puts down several
+	var parts_tool := garage.in_hand as PartTool
+	var can_name: String = _main.catalog.part("jerry_can")["name"]
+	garage.refresh_panel()
+	_check(_button_saying(garage, can_name) == null and _button_saying(garage, "Fuel and water") != null, "the bolt-on parts are under headings, closed to begin with")
+	_button_saying(garage, "Fuel and water").pressed.emit()
+	garage.refresh_panel()
+	var can := _button_saying(garage, can_name)
+	if can != null:
+		can.button_down.emit()
+	_check(can != null and parts_tool._carrying == "jerry_can", "a heading opens its list, and a part picked from it rides on the mouse")
+	var parts_before: int = _main.rig.parts.size()
+	parts_tool.several = true   # Shift held
+	_click(garage, Vector2(0.3, 0.42))
+	_click(garage, Vector2(0.6, 0.42))
+	garage.refresh_panel()
+	_check(_main.rig.parts.size() == parts_before + 2 and parts_tool._carrying == "jerry_can", "with Shift held a part put down stays in hand for the next one")
+	_check(_button_saying(garage, can_name) != null, "and the list it came from is still open")
+	parts_tool.several = false
+	_click(garage, Vector2(0.9, 0.42))
+	_check(_main.rig.parts.size() == parts_before + 3 and parts_tool._carrying == "", "without Shift the next click puts down the last")
+	parts_tool.several = true
+	garage.in_hand.pick_up("bbv8_74")
+	_check(parts_tool._carrying == "", "Shift or no, a rig takes one engine")
+	parts_tool.several = false
+	for n in 3:
+		garage.undo()
 	garage.in_hand.cancel()
+	_check(_main.rig.parts.size() == parts_before, "undo takes them off one by one")
 	garage.in_hand.pick_up("cockpit")
 	_click(garage, Vector2(0.75, 0.42))
 	garage.in_hand.pick_up("fuel_cell_60")
@@ -1365,6 +1407,14 @@ func _cut_panels(garage: Garage) -> void:
 	var saved := RigModel.new(_main.catalog)
 	saved.read(rig.to_data())
 	_check(saved.panels.size() == 1 and saved.panels[0]["stickers"].size() == 1, "the panel and its stencil are kept with the rig")
+
+
+# The button in the garage's tool panel whose words hold these, or null.
+func _button_saying(garage: Garage, words: String) -> Button:
+	for button: Button in garage._tool_panel.find_children("*", "Button", true, false):
+		if button.text.contains(words):
+			return button
+	return null
 
 
 func _click(garage: Garage, at: Vector2) -> void:

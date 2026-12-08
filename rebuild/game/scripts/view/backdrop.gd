@@ -9,6 +9,8 @@ extends Node2D
 
 const LOOK := "res://data/backdrop.json"
 const FINEST := 16.0        # readings to a map pixel on the nearest strips; the land's shape is no finer
+const BANK_EVERY := 2.0     # metres: but a river's bank and the water's edge are cut into it far finer than a map pixel, so by the drive the
+const BANK_EVERY_OUT := 0.04  # readings are no further apart than this, and this much more for each metre out (a bank read every 37 m stood water up the bank like a wall)
 const ROW := 512            # readings a strip can hold: the width of the shared picture
 const GRAIN_REPEAT := 4096.0  # as in the shader
 const SHAPES := 8192        # readings of the driven ground's small shapes the picture has room for,
@@ -97,7 +99,7 @@ func setup(land: LandBeside) -> void:
 	starts_below_shipped = look[STARTS_BELOW]
 	_shapes_picture = ImageTexture.create_from_image(_shapes_image())
 	for out in outs:
-		var spacing := maxf(out * across / float(look["skyline_points"]), land.grain / FINEST)
+		var spacing := maxf(out * across / float(look["skyline_points"]), minf(land.grain / FINEST, maxf(BANK_EVERY, out * BANK_EVERY_OUT)))
 		var screenful := (ChaseCamera.MAX_VIEW + ChaseCamera.PULL_BACK_MOST) + out / _eye_per_view  # metres, top to bottom
 		var shapes := 1.0 - smoothstep(0.0, look["shapes_reach_m"], out)
 		if shapes > 0.0:

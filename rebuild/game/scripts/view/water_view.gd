@@ -40,6 +40,8 @@ const FISH_BODY: Array[Vector2] = [Vector2(0.5, 0.0), Vector2(0.34, -0.11), Vect
 ## How water looks by the country it lies in, by the kind of floor the country has (Flora.FLOORS):
 ## [its colour just under the surface, its colour deep down, how cloudy it is (0 clear to 1 thick with silt)].
 ## Colours chosen by eye from pictures of such water, not measured.
+const OWN_WITHIN := 400.0   # metres along the drive within which a pool's look is the look of the water in the land behind
+const OWN_DEEP := 0.15      # looked down on from the bank, water shows this much of its deep colour in its shallow one
 const LOOKS := {
 	"": ["4daeb8", "14546b", 0.3],        # where nothing is known of the country: clear blue-green
 	"litter": ["4fb3ad", "135a5e", 0.25],  # forest and rainforest: clear blue-green
@@ -306,8 +308,26 @@ func _sound(entry: Dictionary, eye: float) -> void:
 	entry["far"].polygon = shape
 
 
+## The colour water about x shows looked down on: that of the pool nearest, as its sheet is drawn (the land
+## behind draws its water with it, so the river behind the rig is the river the rig is in).
+func own_about(x: float) -> Color:
+	var nearest := {}
+	var off := INF
+	for pool in _ground.pools_between(x - OWN_WITHIN, x + OWN_WITHIN):
+		var from_it := maxf(maxf(pool["from"] - x, x - pool["to"]), 0.0)
+		if from_it < off:
+			off = from_it
+			nearest = pool
+	var look := _look_of(nearest, x)
+	return Color(String(look[0])).lerp(Color(String(look[1])), OWN_DEEP)
+
+
+func _look_of(pool: Dictionary, x: float) -> Array:
+	return LOOKS["flood"] if pool.get("flood", false) else LOOKS.get(_ground.floor_about(x), LOOKS[""])
+
+
 func _sheet(pool: Dictionary, far: bool) -> Polygon2D:
-	var look: Array = LOOKS["flood"] if pool.get("flood", false) else LOOKS.get(_ground.floor_about(0.5 * (pool["from"] + pool["to"])), LOOKS[""])
+	var look := _look_of(pool, 0.5 * (pool["from"] + pool["to"]))
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
 	material.set_shader_parameter("shallow", Color(String(look[0])))
