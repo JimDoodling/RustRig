@@ -23,6 +23,11 @@ var _job := {}
 var _empty_kg := 0.0
 var _handed_over_at := -1
 var _drop := {}
+var _stage := 0          # the last part, a drive that runs dry: which step it is at, and since which frame
+var _stage_from := 0
+var _money_was := 0
+var _can_at := Vector2.ZERO
+var _clock_was := 0.0
 
 
 func _initialize() -> void:
@@ -375,25 +380,70 @@ func _what_a_drive_costs() -> void:
 	_check(on_diesel[0] < 0.8 * at_work[0], "a diesel doing the same work burns less (%.0f)" % on_diesel[0])
 	petrol.burn(coasting, 60.0)
 	_check(petrol.take()[0] == 0.0, "and on a shut throttle it burns nothing")
+	var buggy := RigModel.load_file("res://data/rigs/long_travel_buggy.json", _catalog)
+	var tank := _rules.tank_of(buggy)
+	_check(tank["holds"] == 60.0 and tank["cans"] == 0 and tank["has_tank"], "the buggy's tank is its 60 litre fuel cell")
+	var bare := buggy.copy()
+	for n in range(bare.parts.size() - 1, -1, -1):
+		if bare.parts[n]["part"] == "fuel_cell_60":
+			bare.parts.remove_at(n)
+	bare.parts.append({ "part": "jerry_can", "at": Vector2(-0.8, -0.5), "flip": false, "upgrades": [], "paint": "", "wear": 0.0, "broken": false, "lashed": 0.0, "used": 0 })
+	var no_tank := _rules.tank_of(bare)
+	_check(no_tank["holds"] == 20.0 and not no_tank["has_tank"] and no_tank["cans"] == 1 and no_tank["can_litres"] == 20.0 and Haulage.tanks_on(bare)["can_at"] == Vector2(-0.8, -0.5),
+			"a rig with no tank is not left standing: it runs from one small can, and its jerry cans are counted")
 	var book := HaulageBook.new()
 	book.money = 100
+	_check(not book.dry() and book.fill_up(_rules, "Alice Springs") == 0, "a book that has not met a rig has no tank to run dry or fill")
+	book.fit_tank(tank, _rules)
+	_check(book.in_tank == 60.0 and book.tank_holds == 60.0 and book.room() == 0.0 and not book.dry() and book.range_km(_rules) == 240.0, "the first time, the tank is full: 240 km as rigs usually burn")
 	book.burn(0.4, 2.0, "petrol")
-	_check(book.fill_up(_rules, "Alice Springs") == 0 and book.fuel_owed == 0.4 and book.litres_per_100_km(_rules) == 0.0, "under a litre is not worth a stop, and 2 km is no record")
+	_check(book.fill_up(_rules, "Alice Springs") == 0 and absf(book.in_tank - 59.6) < 1e-9 and book.litres_per_100_km(_rules) == 0.0, "under a litre is not worth a stop, and 2 km is no record")
 	book.burn(9.6, 48.0, "petrol")
-	_check(book.litres_per_100_km(_rules) == 20.0, "10 litres over 50 km is 20 to the 100 on the rig's record")
-	_check(book.fill_up(_rules, "Alice Springs") == 26 and book.money == 74 and book.fuel_owed == 0.0 and book.last[book.last.size() - 1] == "Filled up at Alice Springs: 10 litres of petrol, $26",
-			"filled up in a town, what was burned is paid for")
+	_check(book.litres_per_100_km(_rules) == 20.0 and absf(book.range_km(_rules) - 250.0) < 1e-6, "10 litres over 50 km is 20 to the 100 on the rig's record, and 50 litres is 250 km")
+	_check(book.fill_up(_rules, "Alice Springs") == 26 and book.money == 74 and book.in_tank == 60.0 and book.last[book.last.size() - 1] == "Filled up at Alice Springs: 10 litres of petrol, $26",
+			"filled up in a town, what goes into the tank is paid for")
 	book.burn(50.0, 200.0, "diesel")
 	_check(book.fill_up(_rules, "Ti Tree") == 140 and book.money == -66 and book.last.size() == 1 and book.last[0].contains("Ti Tree"), "a driver with too little goes into the red: failing is not a wall")
-	_check(_rules.barge_fare(0.3) == 21 and _rules.barge_fare(40.0) == 100, "a barge's fare goes by the water crossed ($%d a river, $%d for 40 km of sea)" % [_rules.barge_fare(0.3), _rules.barge_fare(40.0)])
-	var buggy := RigModel.load_file("res://data/rigs/long_travel_buggy.json", _catalog)
+	book.burn(70.0, 300.0, "petrol")
+	_check(book.dry() and book.in_tank == 0.0 and book.range_km(_rules) == 0.0, "a tank burned empty is dry")
+	var brought := _rules.fuel_brought_out(85.0, book.litres_per_100_km(_rules), 60.0, "petrol")
+	_check(brought["litres"] > 26.0 and brought["litres"] < 26.3 and brought["dollars"] == roundi(150.0 + 4.0 * 85.0 + brought["litres"] * 2.6) and absf(brought["hours"] - 2.2) < 1e-6,
+			"fuel brought out 85 km: enough to get to town and some over (%.0f litres), the call-out, the km and the fuel ($%d), in %s" % [brought["litres"], brought["dollars"], Haulage.hours_words(brought["hours"])])
+	_check(_rules.fuel_brought_out(5.0, 0.0, 60.0, "petrol")["litres"] == 20.0 and _rules.fuel_brought_out(5.0, 0.0, 60.0, "petrol")["dollars"] == 222 and _rules.fuel_brought_out(400.0, 30.0, 60.0, "petrol")["litres"] == 60.0,
+			"never less than a can's worth, never more than the tank holds")
+	book.bring_fuel(brought, "Ti Tree")
+	_check(not book.dry() and book.in_tank == brought["litres"] and book.money == -66 - brought["dollars"] and book.last[book.last.size() - 1].begins_with("Fuel brought out from Ti Tree: 26 litres, $"),
+			"brought out, it is in the tank and on the bill")
+	var canned := HaulageBook.new()
+	canned.fit_tank({ "holds": 60.0, "cans": 2, "can_litres": 20.0, "has_tank": true }, _rules)
+	canned.burn(60.0, 240.0, "petrol")
+	_check(canned.dry() and canned.in_cans == 40.0, "a rig with two jerry cans sets out with 40 litres in them")
+	_check(canned.pour_can() == 20.0 and canned.in_tank == 20.0 and canned.in_cans == 20.0 and not canned.dry(), "a can poured in is 20 litres in the tank, and the engine has fuel again")
+	canned.fit_tank({ "holds": 30.0, "cans": 2, "can_litres": 20.0, "has_tank": true }, _rules)
+	_check(canned.pour_can() == 10.0 and canned.in_cans == 10.0 and canned.in_tank == 30.0 and canned.pour_can() == 0.0, "only what the tank has room for is poured: the rest stays in the can")
+	canned.fit_tank({ "holds": 60.0, "cans": 2, "can_litres": 20.0, "has_tank": true }, _rules)
+	_check(canned.in_tank == 30.0 and canned.room() == 60.0 and canned.fill_up(_rules, "Alice Springs") == 156 and canned.in_tank == 60.0 and canned.in_cans == 40.0, "a bigger tank fitted starts as full as the old one was; a town fills tank and cans")
+	canned.fit_tank({ "holds": 20.0, "cans": 0, "can_litres": 20.0, "has_tank": false }, _rules)
+	_check(canned.in_tank == 20.0 and canned.in_cans == 0.0, "and a smaller one holds no more than it can")
+	var old := HaulageBook.new()   # a book from before rigs had tanks, with fuel still owed for
+	old.fuel_owed = 30.0
+	old.fit_tank(tank, _rules)
+	_check(old.in_tank == 60.0 and old.money == -78 and old.fuel_owed == 0.0 and old.last[0].contains("burned before the rig had a tank: $78"), "an older book's unpaid fuel is settled, and its rig starts with a full tank")
+	canned.fit_tank({ "holds": 60.0, "cans": 1, "can_litres": 20.0, "has_tank": true }, _rules)
+	canned.burn(7.5, 30.0, "petrol")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(BOOK))
+	canned.save(BOOK)
+	var read_back := HaulageBook.load_saved(BOOK)
+	_check(read_back.in_tank == 12.5 and read_back.in_cans == 0.0, "what is in the tank is saved with the book")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(BOOK))
+	_check(_rules.barge_fare(0.3) == 36 and _rules.barge_fare(40.0) == 115, "a barge's fare is a river ferry's, and more by the water crossed ($%d a river, $%d for 40 km of sea)" % [_rules.barge_fare(0.3), _rules.barge_fare(40.0)])
 	_check(_rules.workshop_bill(RigHarm.needs(buggy))[0] == 0, "a sound rig owes the workshop nothing")
 	buggy.stations[0]["flats"] = 2
 	buggy.stations[1]["blown"] = 1
 	buggy.stations[1]["snapped"] = true
 	buggy.keep_straight()
 	var bill := _rules.workshop_bill(RigHarm.needs(buggy))
-	_check(bill[0] == 180 + 2 * 45 + 190 + 160 and bill[1].contains("tyres $90") and bill[1].contains("straightening the frame $180"), "a bent one with two flats, a blown coilover and a snapped shaft owes $%d (%s)" % [bill[0], bill[1]])
+	_check(bill[0] == 450 + 2 * 45 + 190 + 160 and bill[1].contains("tyres $90") and bill[1].contains("straightening the frame $450"), "a bent one with two flats, a blown coilover and a snapped shaft owes $%d (%s)" % [bill[0], bill[1]])
 
 
 func _process(_delta: float) -> bool:
@@ -408,6 +458,7 @@ func _process(_delta: float) -> bool:
 		Obstacles.shared().load_file(OBSTACLES)
 		_main.rig.read(JsonFile.read(_main.STARTING_RIG))
 		_main.book = HaulageBook.new()
+		_main.book.fit_tank(_rules.tank_of(_main.rig), _rules)
 		_main.planner._book = _main.book
 		_main.change_pack("australia")
 		_main.trip.route.clear()
@@ -466,10 +517,11 @@ func _process(_delta: float) -> bool:
 		_check(driving.mini_map._flag.size() == 2 and absf(driving.mini_map._flag[0] - float(_job["to"]["lon"])) < 1e-9, "and the mini map flags where it is bound")
 		driving.load_care.condition = 0.93   # as if it had been knocked about on the way,
 		_check(driving.fuel != null and driving.fuel.kind == "petrol" and driving.fuel.litres > 0.0, "the engine's fuel is counted on the drive")
+		_check(driving.fuel_book == _main.book and driving.dash._fuel[1] == 60.0 and driving.dash._fuel[0] == 60 and not driving.dash._fuel[2] and not driving.dry, "and the dash has a gauge for the 60 litre tank, full")
 		driving.fuel.litres = 0.9      # 600 m had been driven on 0.9 litres,
 		driving.fuel.metres = 600.0
 		driving.barge_taken.emit(300.0)   # and a barge had carried the rig over 300 m of river
-		_check(driving.dash._notice.contains("The fare is $24") and _main.book.money == -24, "a barge's fare comes out of the book (%s)" % driving.dash._notice)
+		_check(driving.dash._notice.contains("The fare is $39") and _main.book.money == -39, "a barge's fare comes out of the book (%s)" % driving.dash._notice)
 		driving.place_rig_at(driving.ground.end_x - 60.0)
 	elif _frames > 40 and _handed_over_at < 0:
 		if not _main.book.has_job():
@@ -483,7 +535,7 @@ func _process(_delta: float) -> bool:
 		var book: HaulageBook = _main.book
 		var fair: int = _rules.settle(_job, 0.93, 0.0)["pay"]
 		_check(true, "the load is handed over when the rig pulls up where it is bound")
-		_check(book.money == fair - 24 and book.delivered == 1 and book.points_at("australia", "Alice Springs") == (1.0 if 0.93 >= float(_job["standard"]) else -0.5),
+		_check(book.money == fair - 39 and book.delivered == 1 and book.points_at("australia", "Alice Springs") == (1.0 if 0.93 >= float(_job["standard"]) else -0.5),
 				"paid as the reckoning has it for a load 93%% whole and on time ($%d), and Alice Springs has heard" % book.money)
 		_check(driving.load_care == null and Loading.carried(driving.rig)["kg"] == 0.0 and absf(driving.sim.rig_readings()["mass"] - _empty_kg) < 1.0, "the rig is unloaded and the lighter for it")
 		_check(driving.dash._notice.contains("Delivered: $%d" % fair), "the dash tells the reckoning (%s)" % driving.dash._notice)
@@ -493,8 +545,9 @@ func _process(_delta: float) -> bool:
 		var back := _rules.backload(_drop, SCALE, _main.trip.clock.day_minutes)
 		_check(_drop.get("name", "") == _job["to"]["name"] and _drop["town"]["name"] == "Alice Springs", "the book has word of where it was handed over")
 		_check(driving.dash._notice.contains("There is a load here to take back to Alice Springs") == (not back.is_empty()), "the dash says so if there is a load to take back (%s)" % ("there is" if not back.is_empty() else "there is none"))
-		_check(not HaulageBook.load_saved(BOOK).has_job() and HaulageBook.load_saved(BOOK).money == fair - 24, "the book is saved with it")
-		_check(book.fuel_owed > 6.0 and book.fuel_owed < 6.5 and absf(book.km_driven - 4.0) < 0.1, "what the engine burned is in the book as the real road's worth: %.1f litres over %.1f km" % [book.fuel_owed, book.km_driven])
+		_check(not HaulageBook.load_saved(BOOK).has_job() and HaulageBook.load_saved(BOOK).money == fair - 39, "the book is saved with it")
+		_check(book.in_tank < 54.0 and book.in_tank > 53.5 and absf(book.km_driven - 4.0) < 0.1 and driving.dash._fuel[0] == 54,
+				"what the engine burned is gone from the tank as the real road's worth: %.1f litres over %.1f km, and the gauge says so" % [60.0 - book.in_tank, book.km_driven])
 		_main.back_to_map()
 		var board: JobBoard = _main.planner._board
 		_check(board._last.visible and board._last.text.contains("delivered to") and board._last.text.contains("Carriage"), "back at the map the reckoning can be read (%s)" % board._last.text.get_slice("\n", 0))
@@ -506,12 +559,12 @@ func _process(_delta: float) -> bool:
 		else:
 			_check(board._rows.get_child_count() == 1 and board._rows.get_child(0).text.contains("back to Alice Springs") and board._card.text.contains("A load back saves an empty run"),
 					"there is a load to take back (%s)" % board._rows.get_child(0).text)
-		_check(board._under.text.contains("6 litres of fuel to pay for at the next town"), "and word of the fuel still to pay for")
+		_check(board._under.text.contains("Tank 54 of 60 litres, about 21"), "and word of what is in the tank and how far it goes (%s)" % board._under.text)
 		var planner: RoutePlanner = _main.planner
-		var owed := roundi(book.fuel_owed * 2.6)
+		var owed := roundi((60.0 - book.in_tank) * 2.6)
 		planner._clear()
 		planner._add(133.88, -23.70)
-		_check(book.money == fair - 24 - owed and book.fuel_owed == 0.0 and board._last.text.contains("Filled up at Alice Springs: 6 litres of petrol, $%d" % owed),
+		_check(book.money == fair - 39 - owed and book.in_tank == 60.0 and board._last.text.contains("Filled up at Alice Springs: 6 litres of petrol, $%d" % owed),
 				"back in Alice Springs the rig is filled up and the fuel paid for (%s)" % board._last.text.get_slice("\n", board._last.text.get_slice_count("\n") - 1))
 		planner._pick(0)
 		_check(board._card.text.contains("Fuel is paid for when you fill up at a town: $2.60 a litre"), "a job's card says what fuel costs")
@@ -550,10 +603,77 @@ func _process(_delta: float) -> bool:
 		var route: Route = _main.trip.route
 		_check(book.has_job() and book.job.get("back", false) and book.drop.is_empty() and route.waypoints() == 2 and absf(route.lons[1] - float(_drop["town"]["lon"])) < 1e-9
 				and board._heading.text == "On the rig", "taken, it is in the book and the trip is the road to town")
+		print("The game: running dry")
+		for placed in _main.rig.parts:   # the can goes where the frame will hold it: by the fuel cell
+			if placed["part"] == "fuel_cell_60":
+				_can_at = placed["at"]
+		_main.rig.parts.append({ "part": "jerry_can", "at": _can_at, "flip": false, "upgrades": [], "paint": "", "wear": 0.0, "broken": false, "lashed": 0.0, "used": 0 })
+		_main.drive_route()
+		_check(book.cans == 1 and book.in_cans == 0.0 and book.in_tank == 60.0, "a jerry can fitted since the last town is empty until it is filled at one")
+		book.in_cans = 20.0
+		book.in_tank = 0.5            # as if the tank were all but empty,
+		_main.driving.fuel.litres = 1.0   # and the engine had just burned more than is left
+		_next_stage()
+	elif _stage == 1 and (_main.driving.dry or _late(300)):
+		var driving: Driving = _main.driving
+		var book: HaulageBook = _main.book
+		_check(driving.dry and book.dry() and driving.dash._fuel[0] == 0.0, "the tank burned empty, the engine stops")
+		_check(driving.dash._notice.begins_with("Out of fuel.") and driving.dash._notice.contains("pour a jerry can in") and driving.dash._notice.contains("G: have 20 litres brought out from ") and driving.dash._notice.contains(" km: $"),
+				"and the driver is told the ways out (%s)" % driving.dash._notice)
+		_next_stage()
+	elif _stage == 2 and (_main.driving.step_out() or _late(300)):
+		var driving: Driving = _main.driving
+		var book: HaulageBook = _main.book
+		_check(driving.on_foot.out, "the driver gets out")
+		var bodies := driving.sim.rig_bodies()
+		driving.on_foot.walker.x = (Vector2(bodies[0], bodies[1]) + _can_at.rotated(bodies[2])).x
+		var job := driving.job_in_reach()
+		_check(job.get("what", "") == "can" and job["cannot"] == "" and job["minutes"] == 5.0, "beside the jerry can there is a job to do: %s" % job.get("words", "none"))
+		var clock_was: float = _main.trip.clock.elapsed
+		_check(driving.mend_in_reach() and book.in_tank == 20.0 and book.in_cans == 0.0 and not driving.dry and driving._said.contains("20 litres poured in")
+				and absf(_main.trip.clock.elapsed - clock_was - 5.0 / 60.0) < 1e-6 and driving.dash._fuel[0] == 20, "poured in, there are 20 litres in the tank and five minutes gone (%s)" % driving._said)
+		_check(driving.job_in_reach().is_empty(), "and no can left to pour")
+		driving.on_foot.walker.x = driving.seat_place().x
+		_check(driving.get_in(), "the driver gets back in")
+		book.in_tank = 0.5
+		driving.fuel.litres = 1.0
+		_next_stage()
+	elif _stage == 3 and (_main.driving.dry or _late(300)):
+		var driving: Driving = _main.driving
+		var book: HaulageBook = _main.book
+		_check(driving.dry and not driving.dash._notice.contains("jerry can") and driving.dash._notice.contains("G: have"), "dry again with the can empty, there is only fuel brought out (%s)" % driving.dash._notice)
+		_money_was = book.money
+		_clock_was = _main.trip.clock.elapsed
+		driving.fuel_wanted.emit()
+		_check(not driving.dry and not book.dry() and book.in_tank == 20.0 and book.money < _money_was - 150 - 52 and _main.trip.clock.elapsed > _clock_was + 0.5
+				and book.last[book.last.size() - 1].begins_with("Fuel brought out from ") and driving.dash._notice.begins_with("Fuel brought out from ") and driving.dash._notice.contains(": 20 litres, $"),
+				"asked for, it comes at its price and in its time (%s)" % driving.dash._notice)
+		driving.fuel_wanted.emit()
+		_check(book.in_tank == 20.0, "and is not brought twice")
+		driving.place_rig_at(driving.ground.end_x - 60.0)   # the rig pulls up in Alice Springs
+		_next_stage()
+	elif _stage == 4 and (not _main.book.has_job() or _late(400)):
+		_check(not _main.book.has_job() and _main._pump_waits > 0.0 and _main.book.room() > 3.0, "in town the load brought back is handed over, and the pump waits while the reckoning is read")
+		_main._pump_waits = 0.0
+		_next_stage()
+	elif _stage == 5 and (_main.book.room() < 1.0 or _late(200)):
+		var driving: Driving = _main.driving
+		var book: HaulageBook = _main.book
+		_check(book.in_tank == 60.0 and book.in_cans == 20.0 and driving.dash._notice.begins_with("Filled up at Alice Springs: 60 litres of petrol, $156") and book.last[book.last.size() - 1].begins_with("Filled up at Alice Springs")
+				and driving.dash._fuel[0] == 60, "then the rig is filled up where it stands, tank and can (%s)" % driving.dash._notice)
 		print("haul_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 		quit(1 if _failed > 0 else 0)
 		return true
 	return false
+
+
+func _next_stage() -> void:
+	_stage += 1
+	_stage_from = _frames
+
+
+func _late(frames: int) -> bool:
+	return _frames > _stage_from + frames
 
 
 func _check(ok: bool, what: String) -> void:

@@ -202,13 +202,13 @@ func _show_work() -> void:
 	_offers.clear()
 	_preview = null
 	var rig := _rig_place()
-	if not rig.is_empty() and _book.fuel_owed >= float(_haulage.fuel["least_to_fill"]):   # in a town the rig is filled up, and what it has burned is paid for
+	if not rig.is_empty() and _book.room() >= float(_haulage.fuel["least_to_fill"]):   # in a town the rig is filled up, tank and cans, and what goes in is paid for
 		var pump := _towns.nearest(rig[0], rig[1])
 		if not pump.is_empty() and pump["km"] <= _haulage.town_km(_rules.game_m_per_real_km) and _book.fill_up(_haulage, pump["name"]) > 0:
 			book_changed.emit()
 	var money := "In the book: %s" % _dollars(_book.money)
-	if _book.fuel_owed >= float(_haulage.fuel["least_to_fill"]):
-		money += ", and %d litres of fuel to pay for at the next town" % roundi(_book.fuel_owed)
+	if _book.tank_holds > 0.0:
+		money += ".  %s" % _fuel_words()
 	if _book.has_job():
 		var job := _book.job
 		if job["pack"] != _map.pack:
@@ -268,6 +268,19 @@ func _show_work() -> void:
 	_board.show_offers("Work at %s" % here["name"], under, rows, _picked, card, _book.last)
 
 
+## The towns of the map in view.
+func towns() -> Settlements:
+	return _towns
+
+
+# "Tank dry: on the drive, G has fuel brought out", "Tank 43 of 60 litres, about 210 km, and 20 in cans"
+func _fuel_words() -> String:
+	if _book.dry():
+		return "The tank is dry%s" % (": pour a can in on foot (R), or G on the drive has fuel brought out" if _book.in_cans > 0.0 else ": on the drive, G has fuel brought out")
+	return "Tank %d of %d litres, about %s km%s" % [roundi(_book.in_tank), roundi(_book.tank_holds), _whole(_book.range_km(_haulage)),
+			"" if _book.cans == 0 else ", and %d in cans" % roundi(_book.in_cans)]
+
+
 # The card of a job on the board: its five facts, with the straight road to it drawn on the map and its
 # heights and ground on the strip below.
 func _card(job: Dictionary, rig: PackedFloat64Array) -> String:
@@ -298,9 +311,12 @@ func _card(job: Dictionary, rig: PackedFloat64Array) -> String:
 				", and as much to come back empty" if job["local"] else ""])
 		if job.get("back", false):
 			lines.append("The rig is going that way anyway: the fuel is spent with or without it.")
+		var aboard := _book.in_tank + _book.in_cans
+		if litres * (2.0 if job["local"] else 1.0) > aboard:
+			lines.append("That is more than the %d litres aboard: plan a town to fill up at on the way, or carry more." % roundi(aboard))
 	else:
 		lines.append("Fuel is paid for when you fill up at a town: $%.2f a litre." % price)
-	lines.append("Pays $%s, and $%s more on time: due in %s." % [_whole(job["pay"]), _whole(float(job["pay"]) * float(_haulage.pay["on_time"])), Haulage.hours_words(job["hours"])])
+	lines.append("Pays $%s ($%.2f a km), and $%s more on time: due in %s." % [_whole(job["pay"]), float(job["pay"]) / maxf(float(job["km"]), 0.1), _whole(float(job["pay"]) * float(_haulage.pay["on_time"])), Haulage.hours_words(job["hours"])])
 	if kind.get("fragile", false):
 		lines.append("Fragile: knocks over %s g harm it. $%s more if it arrives %d%% whole, less if it does not." % [str(kind["takes_g"]), _whole(float(job["pay"]) * float(kind["bonus"])),
 				roundi(float(job["standard"]) * 100.0)])

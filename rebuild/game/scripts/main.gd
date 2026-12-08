@@ -21,6 +21,7 @@ const HAULAGE := "res://data/haulage.json"
 const BOOK_SAVE := "user://haulage.json"   # the driver's haulage book: money, standing with each settlement, the job in hand
 const HAND_OVER_EVERY := 0.25  # seconds between looks at whether the load has got where it is bound
 const TOLD_FOR := 9.0          # seconds the reckoning of a delivery stays on the dash
+const NO_PUMP_FOR := 100.0   # game m a rig must move on from where it found no town before one is looked for again
 const SAVE_EVERY := 5.0  # seconds, while out on a drive
 
 var soils: SoilTable
@@ -39,6 +40,9 @@ var report: Report         # the report key: a picture and a page of how the gam
 var haulage: Haulage       # the rules of the work the settlements offer
 var book: HaulageBook      # the driver's haulage book
 var _hand_over_in := 0.0
+var _fuel_low_told := false   # the driver has been told the tank is low, since it was last filled
+var _pump_waits := 0.0        # seconds before a rig pulled up in a town is filled: what was just told is read first
+var _no_pump_at := INF        # where on the drive the rig last pulled up and found no town (game m)
 var _route: RouteGround    # the route being driven; null on the map and on the test track
 var _save_in := SAVE_EVERY
 var _test_driving := false # true on a drive that set off from the garage, and goes back to it
@@ -68,6 +72,7 @@ func _ready() -> void:
 	rig = RigModel.load_file(rig_path, catalog)
 	if rig == null:
 		rig = RigModel.load_file(STARTING_RIG, catalog)
+	book.fit_tank(haulage.tank_of(rig), haulage)
 	planner.setup(map, rules, soils, trip, _scale_path(), packs, haulage, book, _rig_kg)
 	planner.book_changed.connect(func() -> void:
 		book.save(_book_path())
@@ -114,6 +119,19 @@ func drive_route() -> void:
 	_drive(_route, _route.x_at(trip.at_km), haulage.freight(book.job) if carrying else {})
 	driving.show_on_map(map, trip.route)
 	driving.count_fuel(haulage.fuel)
+	if driving.fuel != null:   # the rig runs from its tank, and stops when that is dry
+		book.fit_tank(haulage.tank_of(rig), haulage)
+		driving.fuel_book = book
+		driving.can_minutes = float(haulage.fuel["can_minutes"])
+		driving.can_least_room = float(haulage.fuel["can_least_room"])
+		driving.fuel_wanted.connect(_bring_fuel)
+		driving.fuel_poured.connect(_show_fuel)
+		_fuel_low_told = false
+		_no_pump_at = INF
+		_pump_waits = 0.0
+		_show_fuel()
+		if book.dry():
+			_run_dry()
 	driving.barge_taken.connect(_pay_fare)
 	if carrying:
 		driving.mini_map.flag(book.job["to"]["lon"], book.job["to"]["lat"], "Bound here")
@@ -132,6 +150,7 @@ func open_garage() -> void:
 
 
 func close_garage() -> void:
+	book.fit_tank(haulage.tank_of(rig), haulage)   # the rig may have another tank now
 	garage_layer.visible = false
 	map_layer.visible = true
 	planner.show_trip()
@@ -189,6 +208,10 @@ func _process(delta: float) -> void:
 		var place := _route.place_of(driving.position_x())
 		if haulage.can_hand_over(book.job, place["lon"], place["lat"], driving.sim.rig_readings()["speed"], rules.game_m_per_real_km):
 			_hand_over()
+			_pump_waits = TOLD_FOR   # the reckoning is read first
+	_pump_waits -= HAND_OVER_EVERY
+	if _pump_waits <= 0.0:
+		_fill_up_in_town()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -224,6 +247,85 @@ func _count_fuel() -> void:
 		return
 	var burned := driving.fuel.take()
 	book.burn(burned[0] * 1000.0 / rules.game_m_per_real_km, burned[1] / rules.game_m_per_real_km, driving.fuel.kind)
+	_show_fuel()
+	if book.dry() and not driving.dry:
+		_run_dry()
+	elif _fuel_is_low() and not _fuel_low_told:
+		_fuel_low_told = true
+		driving.tell("Fuel is low: %d litres, about %d km" % [roundi(book.in_tank), roundi(book.range_km(haulage))], 5.0)
+
+
+func _fuel_is_low() -> bool:
+	return book.in_tank <= book.tank_holds * float(haulage.fuel["low_share"])
+
+
+# The dash shows what is in the tank.
+func _show_fuel() -> void:
+	if driving != null and driving.fuel_book != null:
+		driving.show_fuel(book.in_tank, book.tank_holds, _fuel_is_low())
+
+
+# The nearest town to the rig on its drive, as Settlements gives it ({} on a map with none), "km" its distance.
+func _town_by_the_rig() -> Dictionary:
+	var place := _route.place_of(driving.position_x())
+	return planner.towns().nearest(place["lon"], place["lat"])
+
+
+# The fuel that can be brought out to the rig where it stands: Haulage.fuel_brought_out, with "from".
+func _fuel_on_offer() -> Dictionary:
+	var town := _town_by_the_rig()
+	var km: float = town["km"] if not town.is_empty() else float(haulage.fuel["brought_out"]["no_town_km"])
+	var offer := haulage.fuel_brought_out(km, book.litres_per_100_km(haulage), book.tank_holds, book.fuel_kind)
+	offer["from"] = town["name"] if not town.is_empty() else "the nearest roadhouse"
+	offer["km"] = km
+	return offer
+
+
+# The tank is empty: the engine stops, and the driver is told the ways out.
+func _run_dry() -> void:
+	var offer := _fuel_on_offer()
+	var words := "Out of fuel."
+	if book.in_cans > 0.0:
+		words += "  Get out (E) and pour a jerry can in (R beside it)."
+	words += "  G: have %d litres brought out from %s, %d km: $%d, %s" % [roundi(offer["litres"]), offer["from"], roundi(offer["km"]), int(offer["dollars"]), Haulage.hours_words(offer["hours"])]
+	driving.run_dry(words)
+	book.save(_book_path())
+
+
+# The driver of a dry rig has asked for fuel to be brought out: it comes, at its price and in its time.
+func _bring_fuel() -> void:
+	if driving == null or not book.dry():
+		return
+	var offer := _fuel_on_offer()
+	book.bring_fuel(offer, offer["from"])
+	driving.clock.spend(float(offer["hours"]) * 60.0)
+	driving.fuelled()
+	_show_fuel()
+	_fuel_low_told = false
+	driving.tell("Fuel brought out from %s: %d litres, $%d.  %s gone, it is %s" % [offer["from"], roundi(offer["litres"]), int(offer["dollars"]),
+			Haulage.hours_words(offer["hours"]), driving.clock.words()], 8.0)
+	book.save(_book_path())
+
+
+# Pulled up in a town on a drive, the rig is filled up: tank and cans, paid for there.
+func _fill_up_in_town() -> void:
+	if driving == null or driving.fuel_book == null or _route == null or book.room() < float(haulage.fuel["least_to_fill_on_a_drive"]):
+		return
+	if absf(driving.sim.rig_readings()["speed"]) > float(haulage.near["stopped_m_s"]):
+		return
+	if absf(driving.position_x() - _no_pump_at) < NO_PUMP_FOR:
+		return
+	var town := _town_by_the_rig()
+	if town.is_empty() or town["km"] > haulage.town_km(rules.game_m_per_real_km):
+		_no_pump_at = driving.position_x()   # no town here: not looked for again until the rig has moved on
+		return
+	var litres := book.room()
+	var dollars := book.fill_up(haulage, town["name"], float(haulage.fuel["least_to_fill_on_a_drive"]))
+	driving.fuelled()
+	_show_fuel()
+	_fuel_low_told = false
+	driving.tell("Filled up at %s: %d litres of %s, $%d" % [town["name"], roundi(litres), book.fuel_kind, dollars], 5.0)
+	book.save(_book_path())
 
 
 # A barge has cast off with the rig: its fare comes out of the book.

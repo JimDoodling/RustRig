@@ -24,6 +24,7 @@ var _has_transfer_case := true
 var _shown := {}
 var _notice := ""
 var _notice_left := 0.0
+var _fuel := [0, 0.0, false]   # litres in the tank, what it holds, low (set_fuel)
 var _faults := PackedStringArray()
 var _winch := ""
 
@@ -48,6 +49,15 @@ func set_faults(lines: PackedStringArray) -> void:
 func set_winch(line: String) -> void:
 	if line != _winch:
 		_winch = line
+		queue_redraw()
+
+
+## The fuel in the tank: litres, what the tank holds (0: no gauge, as on the proving ground), and whether
+## that is low.
+func set_fuel(litres: float, holds: float, low: bool) -> void:
+	var now := [roundi(litres) if litres >= 9.5 else snappedf(litres, 0.1), holds, low]
+	if now != _fuel:
+		_fuel = now
 		queue_redraw()
 
 
@@ -144,6 +154,8 @@ func _draw_lamps(at: Vector2) -> void:
 	_chip(at + Vector2(164.0, 0.0), "HANDBRAKE", RED if _shown["handbrake"] else DIM)
 	if _shown["lamps"]:   # only a rig that carries lamps has a lamp for them
 		_chip(at + Vector2(-84.0, 0.0), "LAMPS", AMBER if _shown["lamps_on"] else DIM)
+	if _fuel[1] > 0.0:   # the fuel gauge: litres left, amber when low, red when dry
+		_chip(at + Vector2(-142.0, 91.0), "FUEL %s L" % str(_fuel[0]), RED if _fuel[0] <= 0.0 else AMBER if _fuel[2] else INK)
 
 
 func _draw_ground(at: Vector2) -> void:

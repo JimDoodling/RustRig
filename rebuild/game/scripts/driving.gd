@@ -7,6 +7,8 @@ signal map_requested
 signal rig_marked   # the rig was bent or scraped: it wants saving
 signal route_changed   # the player has changed the route ahead on the mini map: it wants saving
 signal barge_taken(water_m: float)   # a barge has cast off with the rig, to carry it over so many metres of water
+signal fuel_wanted   # the driver of a dry rig asks for fuel to be brought out (G)
+signal fuel_poured   # a jerry can went into the tank
 
 const PROGRESS_EVERY := 0.25  # seconds between updates of the line at the top
 const LAND_TUNING := "land_tuning.json"  # kept beside the soil tuning file
@@ -15,6 +17,8 @@ const DOOR_REACH := 2.0       # metres from the seat within which the person can
 const FOOT_VIEW := 7.0        # metres of world top to bottom when the person steps out
 const REDRAW_AFTER := 0.06    # seconds from a mark to the rig being drawn again (blows come in bursts)
 const MEND_REACH := 1.2       # metres along the ground from a broken thing within which the person can work on it
+var can_minutes := 5.0          # what pouring a jerry can in takes, and the room the tank must have for it (Haulage.fuel)
+var can_least_room := 5.0
 const SAY_FOR := 4.0          # seconds a line said to the person on foot stays up
 const SWAMPED_FOR := 1.5       # seconds wholly under a river before the rig is hauled out
 const BARGE_SEEN_FROM := 60.0  # metres from a river's landings within which its barge is drawn
@@ -65,6 +69,9 @@ var load_care: LoadCare         # how the load on the rig fares; null with none 
 var load_line := Callable()     # gives the line about the load for the top of the screen ("" for none)
 var _load_told_at := 1.0        # how whole the load was when the driver was last told of it
 var fuel: FuelUse               # what the engine burns; null until the drive is told what fuel costs (count_fuel)
+var fuel_book: HaulageBook      # whose tank and cans the rig runs from; null where fuel is not counted
+var dry := false                # the tank is empty: the engine gets nothing (run_dry, fuelled)
+var _dry_words := ""            # what the driver of a dry rig is told, and told again when they ask it to go
 
 @onready var sky: ColorRect = $Sky/Fill
 @onready var backdrop: Backdrop = $Land/Backdrop
@@ -288,6 +295,30 @@ func count_fuel(fuels: Dictionary) -> void:
 		fuel.setup(engine["def"]["engine"], fuels)
 
 
+## The tank is empty: the engine stops and will not start. words: what to tell the driver, with the way out.
+func run_dry(words: String) -> void:
+	dry = true
+	_dry_words = words
+	sim.set_ignition(false)
+	tell(words, 8.0)
+
+
+## There is fuel in the tank again: the engine runs, if someone is in the seat to start it.
+func fuelled() -> void:
+	if not dry:
+		return
+	dry = false
+	if not on_foot.out:
+		sim.set_ignition(true)
+		if _has_engine:
+			engine_audio.crank()
+
+
+## The fuel in the tank, for the dash: litres, what it holds, and whether that is low.
+func show_fuel(litres: float, holds: float, low: bool) -> void:
+	dash.set_fuel(litres, holds, low)
+
+
 ## The load is handed over: it comes off the rig, which stands where it is, the lighter for it.
 func unload() -> void:
 	load_care = null
@@ -375,6 +406,11 @@ func job_in_reach() -> Dictionary:
 		if away <= nearest:
 			nearest = away
 			out = job
+	if fuel_book != null and fuel_book.in_cans > 0.0 and out.is_empty():   # a jerry can to pour in, if the tank has room for some of it
+		var cans := Haulage.tanks_on(rig)
+		var at: Vector2 = Vector2(bodies[0], bodies[1]) + (cans["can_at"] as Vector2).rotated(bodies[2])
+		if cans["cans"] > 0 and absf(on_foot.walker.x - at.x) <= MEND_REACH and fuel_book.tank_holds - fuel_book.in_tank >= can_least_room:
+			out = { "what": "can", "station": -1, "at": cans["can_at"], "words": "pour a jerry can into the tank", "minutes": can_minutes, "cannot": "" }
 	return out
 
 
@@ -384,6 +420,13 @@ func mend_in_reach() -> bool:
 	var job := job_in_reach()
 	if job.is_empty():
 		return false
+	if job["what"] == "can":
+		var poured := fuel_book.pour_can()
+		clock.spend(job["minutes"])
+		fuelled()
+		fuel_poured.emit()
+		_say("Done: %d litres poured in, %d in the tank. %d minutes gone" % [roundi(poured), roundi(fuel_book.in_tank), roundi(job["minutes"])])
+		return true
 	var why := blows.mend(job)
 	var words: String = job["words"]
 	if why != "":
@@ -442,6 +485,8 @@ func _physics_process(delta: float) -> void:
 	if not on_foot.out and not carried:
 		driver.drive(sim, sim.rig_readings()["speed"], delta)
 	blows.hold()   # what a bent frame has broken stays broken
+	if dry:
+		sim.set_ignition(false)   # and an empty tank stays empty
 	Prof.mark("physics: driver and winch")
 	if carried and load_care != null:
 		load_care.forget()
@@ -457,6 +502,8 @@ func _physics_process(delta: float) -> void:
 	var marked := blows.take()
 	if Input.is_action_just_pressed("go"):
 		blows.remind()   # a driver who asks a dead engine to go is told again why it will not
+		if dry:
+			dash.flash(_dry_words, 6.0)
 	if not blows.news.is_empty():
 		dash.flash(blows.tell())
 	if marked > 0 and _redraw_in < 0.0:
@@ -660,6 +707,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			top_map_panel.turn(not top_map_panel.visible)
 		KEY_M:
 			map_requested.emit()
+		KEY_G:
+			if dry:
+				fuel_wanted.emit()
 
 
 ## The drive as a report tells it (Report): where the rig is, what it stands on, the day and the view.
@@ -697,6 +747,8 @@ func report_lines() -> PackedStringArray:
 	for fault in RigHarm.words(rig):
 		lines.append("  Broken: %s" % fault)
 	if fuel != null:
+		if fuel_book != null:
+			lines.append("Tank: %.1f of %.0f litres    cans %.0f litres%s" % [fuel_book.in_tank, fuel_book.tank_holds, fuel_book.in_cans, "    DRY" if dry else ""])
 		lines.append("Fuel: burns %s    %.2f litres burned and %.0f game m driven since last counted" % [fuel.kind, fuel.litres, fuel.metres])
 	if load_care != null:
 		var load := Loading.carried(rig)

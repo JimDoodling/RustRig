@@ -218,6 +218,8 @@ Backspace: put the rig back on its wheels
 E: get out and walk (when stopped), get back in
 On foot: A, D walk.  Shift: jog.  W or Space: jump.  W, S: ladders
 On foot beside something broken: R mends it, if the rig carries what the job needs
+On foot beside a jerry can: R pours it into the tank.  Towns fill the tank when you pull up
+G, with the tank dry: have fuel brought out from the nearest town, at a price
 Left mouse: break the ground you point at.  Right mouse: lift loose dirt, let go to throw it
 Mouse wheel: zoom
 T: surface tuning and damage settings

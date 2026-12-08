@@ -234,6 +234,39 @@ func barge_fare(water_km: float) -> int:
 	return roundi(float(costs["barge"]) + float(costs["barge_per_km"]) * water_km)
 
 
+## The fuel a rig is built to carry: { litres: what its tanks hold (0: it has none), cans: jerry cans on it,
+## can_litres: what one holds, can_at: where the first is (rig metres) }.
+static func tanks_on(rig: RigModel) -> Dictionary:
+	var out := { "litres": 0.0, "cans": 0, "can_litres": 20.0, "can_at": Vector2.ZERO }
+	for placed in rig.parts:
+		var def := rig.catalog.part(placed["part"])
+		out["litres"] += float(def.get("fuel_litres", 0.0))
+		if def.has("can_litres"):
+			if out["cans"] == 0:
+				out["can_at"] = placed["at"]
+			out["cans"] += 1
+			out["can_litres"] = float(def["can_litres"])
+	return out
+
+
+## The same as a book wants it (HaulageBook.fit_tank): { holds, cans, can_litres, has_tank }. A rig with no
+## tank is not left standing: it runs from a single small can.
+func tank_of(rig: RigModel) -> Dictionary:
+	var on := tanks_on(rig)
+	return { "holds": on["litres"] if on["litres"] > 0.0 else float(fuel["no_tank_litres"]), "cans": on["cans"], "can_litres": on["can_litres"], "has_tank": on["litres"] > 0.0 }
+
+
+## Fuel brought out to a rig that has run dry `km` from the nearest town, for a rig that burns per_100
+## litres to 100 km (0: no record yet) and holds `holds`: { litres, dollars, hours }.
+func fuel_brought_out(km: float, per_100: float, holds: float, kind: String) -> Dictionary:
+	var how: Dictionary = fuel["brought_out"]
+	if per_100 <= 0.0:
+		per_100 = float(fuel["usual_per_100_km"])
+	var litres := minf(maxf(float(how["least_litres"]), km * per_100 / 100.0 * float(how["spare"])), holds)
+	return { "litres": litres, "dollars": roundi(float(how["call_out"]) + float(how["per_km"]) * km + litres * float(fuel[kind]["price"])),
+			"hours": float(how["ready_hours"]) + km / float(how["km_h"]) }
+
+
 ## What the workshop charges for what a rig came in needing (RigHarm.needs): [dollars, the bill in words].
 func workshop_bill(needs: Dictionary) -> Array:
 	var dollars := 0.0

@@ -332,6 +332,11 @@ func _show_numbers() -> void:
 			shares.append("%s %d%%" % [names[i].to_lower(), roundi(weights.share(i) * 100.0)])
 		if shares.size() > 1:
 			lines.append("On the wheels: %s." % ", ".join(shares))
+		var fuel := Haulage.tanks_on(held)
+		if fuel["litres"] > 0.0:
+			lines.append("Fuel: its tanks hold %d litres%s." % [roundi(fuel["litres"]), "" if fuel["cans"] == 0 else ", and %d more in cans" % roundi(fuel["cans"] * fuel["can_litres"])])
+		else:
+			lines.append("No fuel tank: on a route it runs from one small can. Tanks are under Fuel and water.")
 	_numbers.text = "\n".join(lines)
 	var problems := check.problems()
 	if problems.size() > MOST_PROBLEMS:
