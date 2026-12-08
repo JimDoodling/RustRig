@@ -1,14 +1,16 @@
 class_name LampLight
 extends Node2D
 ## The light of a rig's lamps, when they are switched on. It rides on the rig's frame, so a rig nosing up
-## a bank throws its beams up. Each beam (RigLamps.beams) lights three things:
-##   what is on the drive's own canvas (the driven ground, the rig, a person, flying dirt), with two lights:
+## a bank throws its beams up. The lamps light three things:
+##   what is on the drive's own canvas (the driven ground, the rig, a person, flying dirt): each lamp's beam
+##     leaves its own glass (RigLamps.shown: lamps bolted together shine as one), with two lights:
 ##     a fine picture of the beam for the first 28 m and a coarse one for the 224 m beyond, which take the
 ##     light over from one another smoothly. A light mixes a thing's colour from the night's tint toward
 ##     full lamplight, so two beams on one thing add their lux and never pass full lamplight;
-##   the land beside the route and what stands on it: the beams go to their shaders as shader globals
-##     (shaders/lamps.gdshaderinc), with where the eye is;
-##   the dust in the air before it, and every lamp's own glass glows (shaders/lamp_glow.gdshader).
+##   the land beside the route and what stands on it: the rig's strongest beams (RigLamps.beams: every lamp
+##     of a kind pointing one way as one) go to their shaders as shader globals (shaders/lamps.gdshaderinc),
+##     with where the eye is;
+##   the dust in the air before each lamp, and every lamp's own glass glows (shaders/lamp_glow.gdshader).
 
 const GLOW := preload("res://shaders/lamp_glow.gdshader")
 const TEXELS := 256      # across each picture of a beam's light
@@ -23,7 +25,8 @@ const GLARE := 8.0       # glass heights across the square a lamp's glow is draw
 static var _pictures := {}   # a beam's light as its two pictures, by its candela and spread
 
 var lamps: Array[Dictionary] = []   # every lamp on the rig (RigLamps.of)
-var beams: Array[Dictionary] = []   # the beams they make together
+var beams: Array[Dictionary] = []   # the beams they make together, for the land beside the route
+var shown: Array[Dictionary] = []   # and the beams drawn on the drive, each from its own lamp
 var on := false                     # shining now
 var to_land: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]   # what the land's shaders were last sent: lamp_1 to lamp_3,
 var tight := Vector3.ONE                                                   # and lamp_tight
@@ -43,10 +46,11 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 	_space = space
 	lamps = RigLamps.of(model)
 	beams = RigLamps.beams(lamps)
+	shown = RigLamps.shown(lamps)
 	tight = Vector3.ONE
 	for n in beams.size():
-		var beam := beams[n]
-		tight[n] = RigLamps.tightness(beam["spread_deg"])
+		tight[n] = RigLamps.tightness(beams[n]["spread_deg"])
+	for beam in shown:
 		var shining := Node2D.new()
 		shining.position = ViewSpace.local(beam["at"])
 		shining.rotation = -beam["aim"].angle()
@@ -63,7 +67,7 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 			_lights.append(light)
 		var dust := _glow(DUST, Vector2(BEHIND, 0.5))
 		dust.material.set_shader_parameter("candela", beam["candela"])
-		dust.material.set_shader_parameter("tight", tight[n])
+		dust.material.set_shader_parameter("tight", RigLamps.tightness(beam["spread_deg"]))
 		shining.add_child(dust)
 	for lamp in lamps:
 		var glass := _glow(GLARE * lamp["lens_m"], Vector2(0.5, 0.5))

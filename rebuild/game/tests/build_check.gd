@@ -664,7 +664,15 @@ func _lamps(buggy: RigModel) -> void:
 	var beams := RigLamps.beams(lamps)
 	_check(beams.size() == 3 and beams[0]["candela"] == 200000.0 and absf(beams[0]["at"].y - (lamps[1]["at"].y + lamps[2]["at"].y) * 0.5) < 1e-6
 			and beams[1]["candela"] == 100000.0 and beams[1]["aim"] == Vector2.LEFT and beams[2]["spread_deg"] == 60.0,
-			"they shine as three beams, strongest first: the two spotlights on the nose are one beam of 200,000 candela from between them")
+			"on the land beside the route they shine as three beams, strongest first: the two spotlights on the nose are one beam of 200,000 candela from between them")
+	var shown := RigLamps.shown(lamps)
+	var from_glass := true
+	for beam in shown:
+		from_glass = from_glass and lamps.any(func(lamp: Dictionary) -> bool: return (lamp["at"] as Vector2).distance_to(beam["at"]) < 1e-6 and lamp["candela"] == beam["candela"])
+	var side_by_side: Array[Dictionary] = [lamps[1].duplicate(), lamps[1].duplicate()]
+	side_by_side[1]["at"] += Vector2(0.0, 0.1)
+	_check(shown.size() == 4 and from_glass and RigLamps.shown(side_by_side).size() == 1 and RigLamps.shown(side_by_side)[0]["candela"] == 200000.0,
+			"on the drive itself each lamp's beam leaves its own glass (four beams for the four lamps, none from the air between two); only lamps bolted within %d cm of each other shine as one" % roundi(RigLamps.TOGETHER * 100.0))
 
 	var spot := RigLamps.tightness(10.0)
 	var at_edge := RigLamps.lux(100000.0, spot, 10.0, 10.0 * tan(deg_to_rad(5.0)))
