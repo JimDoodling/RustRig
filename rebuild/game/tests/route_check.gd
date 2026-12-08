@@ -391,8 +391,9 @@ func _rivers_are_bodies_of_water() -> void:
 	beach_rules.height_scale = 0.4
 	var beach := RouteGround.new(RouteSurvey.new(_route([[-158.105936682224, 21.2969684539516], [-158.101873850822, 21.2959484577664], [-158.096930003166, 21.2957653448468], [-158.091299510002, 21.2958569013066],
 			[-158.085897898674, 21.296131570686], [-158.077566599846, 21.2986951515609], [-158.050146555901, 21.301624958275], [-158.020391917229, 21.3068894547145]]), hawaii, beach_rules), hawaii, beach_rules)
-	_check(beach.rivers.is_empty() and beach.place_name(6500.0) == "Shallows" and not beach.pool_at(6500.0).is_empty(),
-			"a route along 'Ewa beach has no barge on it: where the sea laps over the beach it is shallows to drive through (%d barges, %s at 6.5 km)" % [beach.rivers.size(), beach.place_name(6500.0)])
+	var barges := beach.rivers.filter(func(river: RiverCrossing) -> bool: return river.from < beach.end_x).size()   # (not counting the way on from its end)
+	_check(barges == 0 and beach.place_name(6500.0) == "Shallows" and not beach.pool_at(6500.0).is_empty(),
+			"a route along 'Ewa beach has no barge on it: where the sea laps over the beach it is shallows to drive through (%d barges, %s at 6.5 km)" % [barges, beach.place_name(6500.0)])
 	var harbour := RouteGround.new(RouteSurvey.new(_route([[-157.97, 21.33], [-157.95, 21.36], [-157.99, 21.39]]), hawaii, beach_rules), hawaii, beach_rules)
 	_check(harbour.rivers.size() >= 1, "but open water is still a barge's: a route over Pearl Harbor has %d" % harbour.rivers.size())
 	# a lake stands level: a reservoir in the Andes' foothills that lay across the slopes of two hills
@@ -1166,14 +1167,17 @@ func _north_america() -> void:
 	_check(again == denali, "and a place whose sheet was let go reads the same when it is wanted again")
 
 
-# Past the end of a route the ground carries straight on over the real land, as far as the sea or the map's edge.
+# Past the end of a route the ground carries straight on over the real land. At the sea and at the map's edge
+# the way turns and carries on: travel does not run out of land, and the driven ground and the land drawn
+# beside it are always the same land.
 func _the_drive_carries_on_past_the_end() -> void:
 	var began := Time.get_ticks_msec()
 	var ground := _ground([[144.0, -34.5], [145.5, -34.5]])  # east across the Hay plain; the line runs on to the Tasman Sea
 	var took := Time.get_ticks_msec() - began
 	var m_per_km := _rules.game_m_per_real_km
-	var past := ground.far_x() - ground.end_x
-	_check(past > 400.0 * m_per_km and past < 800.0 * m_per_km and took < 3000, "a route east from Hay carries on %d km past its end, to the coast (worked out in %d ms)" % [roundi(past / m_per_km), took])
+	var turns := ground.turns()
+	var past := (turns[0] if turns.size() > 0 else ground.far_x()) - ground.end_x   # straight on, as far as the coast
+	_check(past > 400.0 * m_per_km and past < 800.0 * m_per_km and took < 3000, "a route east from Hay carries straight on %d km past its end, to the coast (worked out in %d ms)" % [roundi(past / m_per_km), took])
 	var lowest := INF
 	var highest := -INF
 	var off_map := 0.0
@@ -1197,15 +1201,76 @@ func _the_drive_carries_on_past_the_end() -> void:
 	_check(step < 0.5, "there is no step in the ground where the route ends (most %.2f m in 25 cm)" % step)
 	var spot := ground.place_of(ground.end_x + 0.37 * past)
 	_check(absf(ground.x_of(spot) - (ground.end_x + 0.37 * past)) < 0.5 and ground.progress(ground.end_x + 0.37 * past).contains("past the end"), "a place past the end is found again, and the drive says how far past it is")
+	# at the coast the way turns from the sea and carries on over the land
+	var on := ground.far_x() - ground.end_x
+	var wet_most := _wettest(ground, turns[0] - 2000.0, turns[0] + 30000.0) if turns.size() > 0 else INF
+	var round_turn := 0.0
+	for k in range(-40, 40):
+		round_turn = maxf(round_turn, absf(ground.height(turns[0] + (k + 1) * 0.25) - ground.height(turns[0] + k * 0.25)))
+	_check(turns.size() > 0 and on >= RouteGround.ONWARD_MOST_M - 0.2 * m_per_km and wet_most <= RouteGround.ONWARD_CROSSING_M + 0.2 * m_per_km and round_turn < 0.5
+			and not ground.progress(turns[0] + 5000.0).contains("stops"),
+			"at the sea the land does not stop: the way turns from it and carries on, %d km in all, with no step at the turn and no water on it wider than is crossed (%d m)" % [roundi(on / m_per_km), roundi(wet_most)])
+	var spot_on := ground.place_of(turns[0] + 12345.0)
+	_check(absf(ground.x_of(spot_on) - (turns[0] + 12345.0)) < 0.5, "a place past a turn is found again")
+	_check(_apart(ground, ground.end_x - 2000.0, ground.end_x + 150000.0, 61.0) < 0.001, "all the way the land drawn beside the drive is the land that is driven, turns and all")
+	# where the way is known no further, and before the start, the last of the land lies on for good, driven and drawn alike
 	var beyond := ground.far_x() + 5000.0
-	_check(ground.progress(beyond).contains("The sea") and absf(ground.height(beyond) - ground.shape(beyond) - (ground.height(beyond + 800.0) - ground.shape(beyond + 800.0))) < 0.001
-			and _surface(ground.place_of(ground.far_x() - 100.0)["lon"], ground.place_of(ground.far_x() - 100.0)["lat"]) != "sea"
-			and _surface(ground.place_of(ground.far_x())["lon"] + 0.01, ground.place_of(ground.far_x())["lat"]) == "sea",
-			"at the sea the land stops: the last of it lies level from there on")
+	var last := ground.beside().place(ground.far_x(), 0.0)
+	var after := ground.beside().place(beyond, 0.0)
+	_check(ground.progress(beyond).contains("The end of the way") and absf(ground.height(beyond) - ground.shape(beyond) - (ground.height(beyond + 800.0) - ground.shape(beyond + 800.0))) < 0.001
+			and MapData.distance_km(last[0], last[1], after[0], after[1]) < 0.001 and _apart(ground, ground.far_x() - 500.0, beyond, 37.0) < 0.001,
+			"past the last of the way the ground lies level, and so does the land drawn beside it: no wall stands across the drive")
+	var back := ground.near_x()
+	var behind := ground.place_of(0.5 * back)
+	_check(back < -10.0 * m_per_km and absf(behind["lat"] + 34.5) < 1e-6 and behind["lon"] < 144.0
+			and absf(ground.height(0.5 * back) - ground.shape(0.5 * back) - _map.height_at(behind["lon"], behind["lat"]) * _rules.height_scale) < 0.5
+			and _apart(ground, back - 3000.0, 100.0, 53.0) < 0.001 and absf(ground.x_of(behind) - 0.5 * back) < 0.5,
+			"before the start the drive carries straight back over the real land (%d km), a place there is found again, and further back than that both lie level" % roundi(-back / m_per_km))
 	began = Time.get_ticks_msec()
 	var long := _ground([[117.0, -26.0], [117.5, -26.0]])  # east from the Murchison: right across the continent
 	took = Time.get_ticks_msec() - began
 	_check(long.far_x() - long.end_x > 2500.0 * m_per_km and took < 5000, "a line right across Australia is worked out too (%d km in %d ms)" % [roundi((long.far_x() - long.end_x) / m_per_km), took])
+	# a route that ends on the shore with the sea ahead, as it was reported on the island of Hawai'i
+	var hawaii := MapData.load_pack("hawaii")
+	var rules := RouteRules.load_file("res://data/route_ground.json", _soils, hawaii.beside("ground.json"))
+	rules.game_m_per_real_km = 1000.0
+	var shore := RouteGround.new(RouteSurvey.new(_route([[-155.90, 19.75], [-156.02, 19.735]]), hawaii, rules), hawaii, rules)
+	var worst := 0.0
+	var climbs := 0.0
+	var x := shore.end_x
+	while x < shore.end_x + 120000.0:
+		var at := shore.beside().place(x, 0.0)
+		worst = maxf(worst, absf(shore.beside().height(at[0], at[1]) - (shore.height(x) - shore.shape(x))))
+		climbs = maxf(climbs, shore.height(x) - shore.height(shore.end_x))
+		x += 43.0
+	_check(shore.turns().size() >= 2 and shore.far_x() - shore.end_x >= RouteGround.ONWARD_MOST_M - 200.0 and worst < 0.001
+			and not shore.progress(shore.turns()[0] + 3000.0).contains("stops") and climbs > 100.0 * rules.height_scale,
+			"a route that ends at the shore of Hawai'i turns along the land and carries on (%d turns in %d km), and nowhere does the land beside stand apart from the drive (%.3f m)" % [
+			shore.turns().size(), roundi((shore.far_x() - shore.end_x) / 1000.0), worst])
+
+
+# How far the smooth ground driven and the land drawn beside it at the drive stand apart at most, from one x to another.
+func _apart(ground: RouteGround, from: float, to: float, every: float) -> float:
+	var most := 0.0
+	var x := from
+	while x < to:
+		var at := ground.beside().place(x, 0.0)
+		most = maxf(most, absf(ground.beside().height(at[0], at[1]) - (ground.height(x) - ground.shape(x))))
+		x += every
+	return most
+
+
+# The longest run of water (sea, lake or river) on the drive from one x to another, in game metres.
+func _wettest(ground: RouteGround, from: float, to: float) -> float:
+	var most := 0.0
+	var run := 0.0
+	var x := from
+	while x < to:
+		var place := ground.place_of(x)
+		run = run + 10.0 if _surface(place["lon"], place["lat"]) in ["sea", "water"] else 0.0
+		most = maxf(most, run)
+		x += 10.0
+	return most
 
 
 # The ground of a route as the physics is given it, every `every`th chunk: [the biggest rise from one

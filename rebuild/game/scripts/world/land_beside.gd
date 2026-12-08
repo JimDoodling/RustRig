@@ -17,36 +17,27 @@ const CROSSING_OUT_TO := 1500.0    # and by which
 
 var grain := 0.0  # game metres across one pixel of the height map: the land has no shape finer than this
 var _ground: RouteGround
-var _route: Route
 var _map: MapData
 var _rules: RouteRules
 var _m_per_km := 150.0
 var _height_scale := 1.0
-var _length_km := 0.0
-var _start := PackedFloat64Array()  # [lon, lat, degrees of lon per km onward, degrees of lat per km onward]
-var _end := PackedFloat64Array()
 var _by := 0   # the river of the drive last asked about (water_level): the next asked about is mostly the same
 
 
 func _init(ground: RouteGround, map: MapData, rules: RouteRules) -> void:
 	_ground = ground
 	_rules = rules
-	var route := ground.route
-	_route = route
 	_map = map
 	_m_per_km = rules.game_m_per_real_km
 	_height_scale = rules.height_scale
-	_length_km = route.length_km()
 	grain = (map.north - map.south) * KM_PER_DEGREE / map.height * _m_per_km
-	var last := route.waypoints() - 1
-	_start = onward(route.lons[0], route.lats[0], route.lons[1], route.lats[1])
-	_end = onward(route.lons[last], route.lats[last], route.lons[last - 1], route.lats[last - 1])
 
 
 ## Where x along the route and `out` to its left falls on the map, and the way the route is heading there:
 ## [longitude, latitude, east, north], the last two a direction one long.
 func place(x: float, out: float) -> PackedFloat64Array:
-	var km := x / _m_per_km
+	# past either end of the land the drive has (RouteGround.line_km) the land beside is that at the end, as the driven ground is
+	var km := clampf(x / _m_per_km, _ground.near_x() / _m_per_km, _ground.far_x() / _m_per_km)
 	var out_km := out / _m_per_km
 	var reach := maxf(BEND_REACH * out_km, 0.05)
 	var here := _on_line(km)
@@ -134,13 +125,9 @@ func drop(out: float) -> float:
 	return km * km / (2.0 * EARTH_RADIUS_KM) * 1000.0 * _height_scale
 
 
-# The route carried straight on before its start and past its end, as the driven ground is.
+# The route, the way on from its end and the line back from its start, as the driven ground has them.
 func _on_line(km: float) -> PackedFloat64Array:
-	if km < 0.0:
-		return PackedFloat64Array([_start[0] - km * _start[2], _start[1] - km * _start[3]])
-	if km > _length_km:
-		return PackedFloat64Array([_end[0] + (km - _length_km) * _end[2], _end[1] + (km - _length_km) * _end[3]])
-	return _route.place_at(km)
+	return _ground.line_place(km)
 
 
 ## A waypoint at an end of the route and how longitude and latitude change per km going away from `inner`:

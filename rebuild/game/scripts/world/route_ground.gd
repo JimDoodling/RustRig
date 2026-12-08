@@ -7,6 +7,11 @@ const LEAST_WATER := 0.1  # metres: a crossing with less water than this anywher
 const ON_ROUTE_KM := 0.03 # a saved place this close to the route's line (real km) is on the route
 const ONWARD_STEP_KM := 0.1  # past the route's end the surface is looked at this often (a map pixel is about 0.5 km)
 const ONWARD_EDGE_KM := 0.005
+const ONWARD_MOST_M := 400000.0   # the way on from the route's end is worked out for this much driving (game m)
+const ONWARD_CROSSING_M := 400.0  # water no wider than this along the way (game m) is crossed; from wider water, and from the map's edge, the way turns
+const ONWARD_TURN_DEG := 15.0     # it turns by the fewest steps of this that find dry land
+const ONWARD_CLEAR_KM := 1.0      # for this far ahead (real km)
+const BACK_MOST_KM := 50.0        # before the start the drive carries straight back this far at most (real km), or to the first water
 const DRAIN_STEP_M := 15.0      # the ground is looked at this often for where water would run across it,
 const DRAIN_REACH := 8          # a low point is the lowest ground for this many steps either way,
 const DRAIN_RISE_M := 0.3       # with ground at least this much higher (game metres) on both sides within that;
@@ -30,9 +35,12 @@ var _rules: RouteRules
 var _stretches: Array[Dictionary] = []  # { from, to, rule, detail }: game metres, in order, no gaps
 var _last := 0                          # the stretch the last question fell in (questions come in runs)
 var _length_km := 0.0                   # the route as it was planned
-var _far_km := 0.0                      # and with the line that carries straight on from its end, as far as that goes
-var _onward := PackedFloat64Array()     # the route's end and the way on from it (LandBeside.onward)
-var _far_name := ""                     # what stops the line: "the sea" or "the edge of the map"
+var _far_km := 0.0                      # and with the way that carries on from its end, as far as that goes
+var _near_km := 0.0                     # how far before its start the line carries straight back (0 or less)
+var _back := PackedFloat64Array()       # the route's start and the way back from it (LandBeside.onward)
+var _legs_from := PackedFloat64Array()  # the way on from the end is straight legs: the km at which each starts,
+var _legs := PackedFloat64Array()       # and for each its start and the way it goes: lon, lat, degrees of lon per km, of lat per km
+var _far_name := ""                     # what stops the way: "The end of the way" (ONWARD_MOST_M on), "The sea", "The edge of the map"
 var _beside: LandBeside
 var _deck := 0                          # the soil a barge's landing is made of
 var _creeks := {}                       # the creeks found so far: for each CREEK_CELL of the drive looked at, its pools
@@ -50,10 +58,9 @@ func _init(survey: RouteSurvey, map: MapData, rules: RouteRules) -> void:
 	var seed := hash([snappedf(route.lons[0], 0.0001), snappedf(route.lats[0], 0.0001)])
 	place_seed = seed
 	var by_value := rules.for_map(map)
-	var last := route.waypoints() - 1
-	_onward = LandBeside.onward(route.lons[last], route.lats[last], route.lons[last - 1], route.lats[last - 1])
 	var found_along := survey.stretches(rules.shortest_stretch_m / rules.game_m_per_real_km)
 	_carry_on(found_along, by_value, rules.shortest_stretch_m / rules.game_m_per_real_km)
+	_carry_back(found_along[0]["surface"], by_value)
 	for found in found_along:
 		_stretches.append({
 			"from": found["from_km"] * rules.game_m_per_real_km, "to": found["to_km"] * rules.game_m_per_real_km,
@@ -336,15 +343,32 @@ func x_of(place: Dictionary) -> float:
 		if away < nearest:
 			nearest = away
 			nearest_km = route.km_at_waypoint(leg) + 0.5 * (low + high)
-	# and the line that carries on from the end: straight, so the nearest point is found in one step
-	var narrowing := cos(deg_to_rad(_onward[1]))
-	var east := _onward[2] * narrowing
-	var north := _onward[3]
-	var along := ((lon - _onward[0]) * narrowing * east + (lat - _onward[1]) * north) / (east * east + north * north)
-	if along > 0.0 and along <= _far_km - _length_km:
-		var away := MapData.distance_km(lon, lat, _onward[0] + along * _onward[2], _onward[1] + along * _onward[3])
+	# and the way that carries on from the end: its legs are straight, so the nearest point of each is found in one step
+	var onward_km := NAN
+	for leg in _legs_from.size():
+		var to_km := _legs_from[leg + 1] if leg + 1 < _legs_from.size() else _far_km
+		var narrowing := cos(deg_to_rad(_legs[4 * leg + 1]))
+		var east := _legs[4 * leg + 2] * narrowing
+		var north := _legs[4 * leg + 3]
+		var along := ((lon - _legs[4 * leg]) * narrowing * east + (lat - _legs[4 * leg + 1]) * north) / (east * east + north * north)
+		if along <= 0.0 and leg == 0:
+			continue
+		along = clampf(along, 0.0, to_km - _legs_from[leg])
+		var away := MapData.distance_km(lon, lat, _legs[4 * leg] + along * _legs[4 * leg + 2], _legs[4 * leg + 1] + along * _legs[4 * leg + 3])
 		if away < nearest and away <= ON_ROUTE_KM:
-			return (_length_km + along) * _rules.game_m_per_real_km
+			nearest = away
+			onward_km = _legs_from[leg] + along
+	if not is_nan(onward_km):
+		return onward_km * _rules.game_m_per_real_km
+	# and the line back from the start
+	if _near_km < 0.0:
+		var narrowing := cos(deg_to_rad(_back[1]))
+		var east := _back[2] * narrowing
+		var north := _back[3]
+		var back := clampf(((lon - _back[0]) * narrowing * east + (lat - _back[1]) * north) / (east * east + north * north), 0.0, -_near_km)
+		var away := MapData.distance_km(lon, lat, _back[0] + back * _back[2], _back[1] + back * _back[3])
+		if away < nearest and away <= ON_ROUTE_KM:
+			return -back * _rules.game_m_per_real_km
 	return x_at(nearest_km) if nearest <= ON_ROUTE_KM else NAN
 
 
@@ -353,9 +377,29 @@ func km_at(x: float) -> float:
 	return clampf(x / _rules.game_m_per_real_km, 0.0, _length_km)
 
 
-## Real kilometres along the route and the line that carries straight on from its end, as far as that goes.
+## Real kilometres along the route, the way that carries on from its end and the line that carries straight
+## back from its start, as far as those go.
 func line_km(x: float) -> float:
-	return clampf(x / _rules.game_m_per_real_km, 0.0, _far_km)
+	return clampf(x / _rules.game_m_per_real_km, _near_km, _far_km)
+
+
+## Where `km` along that falls on the map, [longitude, latitude]. Beyond either end of it the place carries
+## straight on, so the way it is heading can be told at its ends too.
+func line_place(km: float) -> PackedFloat64Array:
+	return _place(km)
+
+
+## Where the way on from the route's end turns, in game metres from the start, in order.
+func turns() -> PackedFloat64Array:
+	var found := PackedFloat64Array()
+	for leg in range(1, _legs_from.size()):
+		found.append(_legs_from[leg] * _rules.game_m_per_real_km)
+	return found
+
+
+## How far before the route's start the ground carries on, in game metres from the start (0 or less).
+func near_x() -> float:
+	return _near_km * _rules.game_m_per_real_km
 
 
 ## How far past the route's end the ground carries on, in game metres from the start.
@@ -376,51 +420,134 @@ func _smooth(x: float) -> float:
 	return Waters.shaped(high, river.y * _rules.height_scale, river.x) if river.x < Waters.REACH else high
 
 
-# Where `km` along the route falls, or past its end along the line that carries straight on.
+# Where `km` along the route falls, or past its end along the way that carries on, or before its start
+# along the line that carries straight back.
 func _place(km: float) -> PackedFloat64Array:
+	if km < 0.0:
+		return PackedFloat64Array([_back[0] - km * _back[2], _back[1] - km * _back[3]])
 	if km <= _length_km:
 		return route.place_at(km)
-	return PackedFloat64Array([_onward[0] + (km - _length_km) * _onward[2], _onward[1] + (km - _length_km) * _onward[3]])
+	var leg := clampi(_legs_from.bsearch(km, false) - 1, 0, _legs_from.size() - 1)
+	var along := km - _legs_from[leg]
+	return PackedFloat64Array([_legs[4 * leg] + along * _legs[4 * leg + 2], _legs[4 * leg + 1] + along * _legs[4 * leg + 3]])
 
 
-# Past the end of the route the drive carries straight on across the map, the way the last leg was going,
-# until it meets the sea or the map's edge. The surfaces along that line are added to those found along
-# the route, in the same form.
+# Past the end of the route the drive carries on across the map, straight on the way the last leg was going.
+# Water no wider than ONWARD_CROSSING_M is crossed as a route crosses it. From wider water and from the
+# map's edge the way turns, by the least that finds dry land ahead, and carries straight on again: travel
+# does not run out of land. The surfaces along the way are added to those found along the route, in the
+# same form. Only where no turn finds land (a rock in the sea), or ONWARD_MOST_M on, does the land stop.
 func _carry_on(found_along: Array[Dictionary], by_value: Array[Dictionary], shortest_km: float) -> void:
+	var last := route.waypoints() - 1
+	var end := LandBeside.onward(route.lons[last], route.lats[last], route.lons[last - 1], route.lats[last - 1])
+	var heading := Vector2(end[2] * cos(deg_to_rad(end[1])), end[3]).normalized()   # east, north
+	_leg(_length_km, end[0], end[1], heading)
 	_far_km = _length_km
+	var crossing_km := ONWARD_CROSSING_M / _rules.game_m_per_real_km
 	var surface: int = found_along.back()["surface"]
 	var from := _length_km
 	var km := _length_km
-	while true:
+	_far_name = "The end of the way"
+	if by_value[surface]["ford"] and not _dry_within(km, crossing_km, by_value):
+		# a route that ends out on the water: there is no way on from there
+		_far_name = "The sea" if not by_value[surface]["drivable"] else "Open water"
+		return
+	while km - _length_km < ONWARD_MOST_M / _rules.game_m_per_real_km:
 		var next := km + ONWARD_STEP_KM
 		var place := _place(next)
-		if not _map.contains(place[0], place[1]):
-			_far_name = "The edge of the map"
-			break
-		var here := _map.surface_on(place[0], place[1])
-		if here != surface:
-			# the change lies in the last step: close in on it
-			var before := km
-			var after := next
-			while after - before > ONWARD_EDGE_KM:
-				var middle := 0.5 * (before + after)
-				var at := _place(middle)
-				if _map.surface_on(at[0], at[1]) == surface:
-					before = middle
-				else:
-					after = middle
-			_add_onward(found_along, from, after, surface, shortest_km)
-			from = after
-			surface = here
-			if not by_value[here]["drivable"]:
-				_far_name = "The sea"
-				km = after
+		var here := _map.surface_on(place[0], place[1]) if _map.contains(place[0], place[1]) else -1
+		if here == surface:
+			km = next
+			continue
+		if not by_value[surface]["ford"] and (here < 0 or (by_value[here]["ford"] and not _dry_within(next, crossing_km, by_value))):
+			# the map's edge, or water too wide to cross: turn from it
+			var at := _place(km)
+			var turned := _turned(at, heading, crossing_km, by_value)
+			if turned == Vector2.ZERO:
+				_far_name = "The edge of the map" if here < 0 else ("The sea" if not by_value[here]["drivable"] else "Open water")
 				break
+			heading = turned
+			_leg(km, at[0], at[1], heading)
+			continue
+		if here < 0:
+			_far_name = "The edge of the map"   # (water that runs off the map)
+			break
+		# the change lies in the last step: close in on it
+		var before := km
+		var after := next
+		while after - before > ONWARD_EDGE_KM:
+			var middle := 0.5 * (before + after)
+			var between := _place(middle)
+			if _map.surface_on(between[0], between[1]) == surface:
+				before = middle
+			else:
+				after = middle
+		_add_onward(found_along, from, after, surface, shortest_km)
+		from = after
+		surface = here
 		km = next
 	_far_km = km
-	if not by_value[surface]["drivable"]:
+	if not by_value[surface]["ford"]:
+		_add_onward(found_along, from, km, surface, shortest_km)
+
+
+# Before the start the drive carries straight back over the real land, the way the first leg came, as far
+# as the first water, the map's edge or BACK_MOST_KM. The first stretch's ground carries back with it.
+func _carry_back(surface: int, by_value: Array[Dictionary]) -> void:
+	_back = LandBeside.onward(route.lons[0], route.lats[0], route.lons[1], route.lats[1])
+	_near_km = 0.0
+	if by_value[surface]["ford"]:
 		return
-	_add_onward(found_along, from, km, surface, shortest_km)
+	while _near_km > -BACK_MOST_KM:
+		var place := _place(_near_km - ONWARD_STEP_KM)
+		if not _map.contains(place[0], place[1]) or by_value[_map.surface_on(place[0], place[1])]["ford"]:
+			return
+		_near_km -= ONWARD_STEP_KM
+
+
+# A leg of the way on: from `km`, at a place, heading (east, north).
+func _leg(km: float, lon: float, lat: float, heading: Vector2) -> void:
+	_legs_from.append(km)
+	_legs.append_array([lon, lat, heading.x / (LandBeside.KM_PER_DEGREE * cos(deg_to_rad(lat))), heading.y / LandBeside.KM_PER_DEGREE])
+
+
+# Whether there is dry land on the way's last leg within `reach` km on from `km`.
+func _dry_within(km: float, reach: float, by_value: Array[Dictionary]) -> bool:
+	for look in range(1, ceili(reach / ONWARD_STEP_KM) + 1):
+		var place := _place(km + look * ONWARD_STEP_KM)
+		if _map.contains(place[0], place[1]) and not by_value[_map.surface_on(place[0], place[1])]["ford"]:
+			return true
+	return false
+
+
+# The heading nearest to `heading` with a way on from a place: dry land all the way for ONWARD_CLEAR_KM, or
+# failing that a way that far with no water wider than can be crossed, which may be straight back. None
+# if there is no such. Of two as near, the one to the right: the water turned from is then on the left,
+# where the eye looks.
+func _turned(at: PackedFloat64Array, heading: Vector2, crossing_km: float, by_value: Array[Dictionary]) -> Vector2:
+	var narrowing := cos(deg_to_rad(at[1]))
+	var steps := floori(180.0 / ONWARD_TURN_DEG)
+	for widest: float in [0.0, crossing_km]:
+		for turn in range(1, steps + 1):
+			for side: float in [-1.0, 1.0]:
+				var tried := heading.rotated(deg_to_rad(side * turn * ONWARD_TURN_DEG))
+				var wet := 0.0   # how far the water being looked over has gone on
+				var look := 1
+				while wet <= widest and (look * ONWARD_STEP_KM <= ONWARD_CLEAR_KM or wet > 0.0):
+					var lon := at[0] + tried.x * look * ONWARD_STEP_KM / (LandBeside.KM_PER_DEGREE * narrowing)
+					var lat := at[1] + tried.y * look * ONWARD_STEP_KM / LandBeside.KM_PER_DEGREE
+					if not _map.contains(lon, lat):
+						wet = INF
+					elif by_value[_map.surface_on(lon, lat)]["ford"]:
+						wet += ONWARD_STEP_KM
+					else:
+						wet = 0.0
+					look += 1
+				if wet <= widest:
+					return tried
+				if turn == steps:
+					break   # (straight back is one heading, not two)
+	return Vector2.ZERO
 
 
 func _add_onward(found_along: Array[Dictionary], from_km: float, to_km: float, surface: int, shortest_km: float) -> void:
