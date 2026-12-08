@@ -18,7 +18,7 @@ uniform vec2 pattern_origin;          // where this chunk's bottom-left corner s
 // country, not a strip of some other stuff laid through it. A soil keeps its pattern, its soft and hard
 // patches and its light and shade, about that colour. Its own colour shows deeper down, under where the
 // ground was laid: in the side of a cutting, and in a hole dug into it.
-uniform sampler2D land_tint : filter_nearest, repeat_disable;   // for each column: the land's colour (r under 0: none here), and in a how high the ground was laid, above land_from
+uniform sampler2D land_tint : filter_nearest, repeat_disable;   // for each column: the land's colour (r under 0: none here), and in a how high the ground was laid, above land_from; second row, r: how much of that colour the ground takes there (0 to 1)
 uniform float land_from = 0.0;        // metres
 uniform float land_share = 0.0;       // 0: this ground is on no map
 const float LAND_WHOLE = 0.25;        // metres below where the ground was laid down to which it is all the land's colour,
@@ -125,7 +125,8 @@ void fragment() {
 		surface = c_top;
 		depth = surface - UV.y;
 	}
-	float ragged = depth + (noise(p * 17.0) - 0.5) * 0.03;
+	// (and the deeper a seam lies, the more it wanders: no layer under the ground ends along a ruled line)
+	float ragged = depth + (noise(p * 17.0) - 0.5) * 0.03 + ((noise(p * 1.9 + 3.3) - 0.5) * 0.5 + (noise(p * 0.45 + 8.1) - 0.5) * 0.9) * smoothstep(0.25, 2.5, depth);
 	int soil = 0;
 	float pressed = 0.0;
 	float firm = 1.0;
@@ -229,7 +230,8 @@ void fragment() {
 		if (here.r >= 0.0 && next.r >= 0.0 && pattern != 5) {
 			vec4 land = mix(here, next, t);
 			float below = land_from + land.a - p.y + (noise(p * 6.0) - 0.5) * 0.16;   // (the seam is ragged)
-			float share = land_share * (1.0 - smoothstep(LAND_WHOLE, LAND_GONE, below));
+			float fades = mix(texelFetch(land_tint, ivec2(k, 1), 0).r, texelFetch(land_tint, ivec2(k + 1, 1), 0).r, t);   // (it fades out toward where it ends)
+			float share = land_share * fades * (1.0 - smoothstep(LAND_WHOLE, LAND_GONE, below));
 			colour *= mix(vec3(1.0), clamp(land.rgb / max(0.5 * (light + dark), vec3(0.02)), 0.25, 4.0), share);
 		}
 	}

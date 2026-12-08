@@ -32,6 +32,9 @@ const RIVER_CLEAR_OF_ENDS := 20.0  # metres: water nearer the start of the drive
 const FLOOD_STEP_M := 1.0         # the ground is looked at this often for where flood water stands over it,
 const FLOOD_LEAST := 0.05         # and a sheet of it no deeper than this anywhere is left out
 const FLOOD_LEVEL_APART := 0.08   # flood water falls as the land does: along the drive it is laid as level pools, a new one where it has risen or fallen this much
+const LAYERS_RUN_M := 8.0         # metres to either side of where two kinds of ground meet over which the layers under them are evened out,
+const LAYER_SLOPE := 0.3          # the steepest a soil's thickness changes toward where two kinds of ground meet (metres of it a metre along), but for what blend_m asks
+const LAYER_SKIN := 0.05          # and a soil evened out onto ground that has none of it is left out where it would be thinner than this
 const FLOOD_DEEPEST := 0.8        # the holes in ground a flood stands over have silted up: it is no deeper than this to drive (what is deeper than RouteRules.FLOOD_WADE_M over the map's own ground is open water)
 const CREEKS_IN_FLOOD := 4.0      # in the worst flood a washout holds a creek with a quarter of the water run to it that it takes as the map has it, and in the worst drought it takes this many times as much
 const CREEK_LOW := 0.4            # the share of its depth a creek has left in the worst drought,
@@ -420,35 +423,74 @@ func _find_creeks(from: float, to: float) -> Array[Dictionary]:
 	return found
 
 
-func stack(x: float, _top: float) -> Array:
+# How thick each of the ground's soils lies at x, in the rules' order (all but the last, which goes down for
+# ever), as the surface there and the one it runs into have them.
+func _layers(x: float) -> PackedFloat32Array:
 	var at := _stretch_at(x)
 	var stretch := _stretches[at]
 	var thickness: PackedFloat32Array = stretch["rule"]["thickness"]
-	# within half the blend distance of a neighbour, the two surfaces' layers run into each other
-	var other := thickness
-	var share := 0.0
-	if x - stretch["from"] < 0.5 * _rules.blend_m:
-		other = _stretches[at - 1]["rule"]["thickness"]
-		share = 0.5 - (x - stretch["from"]) / _rules.blend_m
-	elif stretch["to"] - x < 0.5 * _rules.blend_m:
-		other = _stretches[at + 1]["rule"]["thickness"]
-		share = 0.5 - (stretch["to"] - x) / _rules.blend_m
+	var before: PackedFloat32Array = _stretches[at - 1]["rule"]["thickness"] if at > 0 else thickness
+	var after: PackedFloat32Array = _stretches[at + 1]["rule"]["thickness"] if at < _stretches.size() - 1 else thickness
+	var long: float = stretch["to"] - stretch["from"]
+	var dry_before := 0.0
+	var dry_after := 0.0
 	if stretch.has("river"):
 		# a river's bank above the water is the land's own ground, not the bed the water left: only its foot is bed
 		var river: RiverCrossing = stretch["river"]
 		var dry := clampf((river.bank(x) - river.level - BED_ABOVE_WATER) / BED_GIVES_WAY, 0.0, 1.0)
-		if dry > share and (x < river.near or x > river.far):
-			other = _stretches[at - 1 if x < river.near else at + 1]["rule"]["thickness"]
-			share = dry
+		if x < river.near:
+			dry_before = dry
+		elif x > river.far:
+			dry_after = dry
+	var thick := PackedFloat32Array()
+	thick.resize(thickness.size() - 1)
+	for i in thick.size():
+		var own := thickness[i]
+		thick[i] = (own + (before[i] - own) * maxf(_runs_in(own, before[i], x - stretch["from"], long), dry_before)
+				+ (after[i] - own) * maxf(_runs_in(own, after[i], stretch["to"] - x, long), dry_after))
+	return thick
+
+
+# How much of a neighbouring surface's thickness of a soil the ground has, `from_it` metres from where the two
+# meet: half at the meeting, none far enough in. A soil that lies much thicker on one side than the other runs
+# out over a long way, as a sheet of sand laps onto rock (LAYER_SLOPE), not down a wall; no further than the
+# stretch is long, so that it has its own thickness again by its other end.
+func _runs_in(own: float, other: float, from_it: float, long: float) -> float:
+	var over := minf(maxf(0.5 * _rules.blend_m, 0.5 * absf(other - own) / LAYER_SLOPE), long)
+	return 0.5 * (1.0 - smoothstep(0.0, over, from_it))
+
+
+func stack(x: float, _top: float) -> Array:
+	var thick := _layers(x)
+	var stretch := _stretches[_stretch_at(x)]
+	# Where one kind of ground meets another, the layers under them do not end at a cut or change along a
+	# ruled line: each thins and thickens gradually over LAYERS_RUN_M to either side (Jim, 2026-12-08:
+	# "blend ground transitions visuals under ground, looks too sharp, make it smooth and gradual").
+	var near_a_meeting := minf(x - stretch["from"], stretch["to"] - x) < LAYERS_RUN_M + 0.5 * _rules.blend_m
+	if stretch.has("river"):
+		var river: RiverCrossing = stretch["river"]
+		near_a_meeting = near_a_meeting or x < river.near + LAYERS_RUN_M or x > river.far - LAYERS_RUN_M
+	if near_a_meeting:
+		var here := thick
+		thick = PackedFloat32Array()
+		thick.resize(here.size())
+		for tap: int in [-2, -1, 0, 1, 2]:
+			var there := here if tap == 0 else _layers(clampf(x + tap * 0.5 * LAYERS_RUN_M, _stretches[0]["from"], _stretches[-1]["to"] - 0.01))
+			for i in thick.size():
+				thick[i] += there[i] * (3 - absi(tap)) / 9.0
+		for i in thick.size():
+			if here[i] < 0.005 and thick[i] < LAYER_SKIN:
+				thick[i] = 0.0   # a soil run out onto ground that has none of it is there, or it is not: no skin of it lies on top
+		stretch = _stretches[_stretch_at(x)]
 	var soils := []
-	var last := thickness.size() - 1
+	var last := thick.size()
 	for i in last:
-		var thick := lerpf(thickness[i], other[i], share)
+		var thick_here := thick[i]
 		if i == stretch["bed"]:   # what a washout's water left on its bed lies over the ground's own soils
-			thick += (stretch["detail"].bed(x) * smoothstep(0.0, _rules.blend_m, minf(x - stretch["from"], stretch["to"] - x))
+			thick_here += (stretch["detail"].bed(x) * smoothstep(0.0, _rules.blend_m, minf(x - stretch["from"], stretch["to"] - x))
 					* minf(_rules.soils.value(stretch["rule"]["top_soil"], SoilTable.HUMPS), 1.0))
-		if thick >= 0.005:
-			soils.append([_rules.soil_order[i], thick])
+		if thick_here >= 0.005:
+			soils.append([_rules.soil_order[i], thick_here])
 	soils.append([_rules.soil_order[last], 0.0])
 	var made_of := _obstacles.soil_over(x)   # an obstacle of the player's may be of a soil of its own, laid over the ground's
 	if not made_of.is_empty() and made_of[1] >= 0.005 and _rules.soils.ids.has(made_of[0]):

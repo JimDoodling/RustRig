@@ -114,7 +114,7 @@ func laid_tops(chunk: int) -> PackedFloat64Array:
 
 ## The colour the map has for the land at x (GroundSource.land_colour).
 func land_colour(x: float) -> Color:
-	return _source.land_colour(x)
+	return _source.land_colour(clampf(x, _source.near_x(), _source.far_x() - 0.01))
 
 
 ## How far each of `count` columns of the ground, from column `first` on, now stands above (+) or below (-)

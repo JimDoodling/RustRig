@@ -8,6 +8,7 @@ const PATTERNS := { "packed": 0, "blocks": 1, "grains": 2, "wet": 3, "pebbles": 
 const DEPTH_DRAWN := 40.0     # metres of ground drawn below a chunk's lowest point
 const HEADROOM := 1.5         # metres above its highest point (room for soil to pile up before a rebuild)
 const PATTERN_REPEAT := 512   # chunks before the soil pattern repeats (keeps its numbers small and sharp)
+const LAND_FADES_M := 4.0     # metres over which the land's colour fades out of the ground toward where it ends
 const LAND_EVERY := 16        # columns between the places the map's colour is read at for a chunk
 
 var _sim: RigSim
@@ -90,21 +91,35 @@ func _colour_as_the_land(chunk: int) -> void:
 	if laid.size() < columns or (first.a <= 0.0 and _stream.land_colour((chunk + 1) * _stream.chunk_width()).a <= 0.0 and _stream.land_colour((chunk + 0.5) * _stream.chunk_width()).a <= 0.0):
 		material.set_shader_parameter("land_share", 0.0)
 		return
+	# the map's colour at every LAND_EVERY columns of the chunk, and for LAND_FADES_M to either side of it:
+	# where the land's colour ends (at water's edge, on a bed) it fades out toward there, it is not cut off
+	var every := LAND_EVERY * RigSim.column_width()
+	var beyond := ceili(LAND_FADES_M / every)
+	var count := ceili(float(columns) / LAND_EVERY) + 1
+	var read: Array[Color] = []
+	for n in range(-beyond, count + beyond):
+		read.append(first if n == 0 else _stream.land_colour(chunk * _stream.chunk_width() + n * every))
 	var numbers := PackedFloat32Array()
-	numbers.resize((columns + 1) * 4)
-	var from := first
-	for start in range(0, columns, LAND_EVERY):
-		var to := _stream.land_colour(chunk * _stream.chunk_width() + (start + LAND_EVERY) * RigSim.column_width())
-		for k in range(start, mini(start + LAND_EVERY, columns) + (1 if start + LAND_EVERY >= columns else 0)):
-			var part := float(k - start) / LAND_EVERY
-			var at := k * 4
-			# where either end has no colour to give, neither has the ground between: -1 says so
-			numbers[at] = lerpf(from.r, to.r, part) if from.a > 0.0 and to.a > 0.0 else -1.0
-			numbers[at + 1] = lerpf(from.g, to.g, part)
-			numbers[at + 2] = lerpf(from.b, to.b, part)
-			numbers[at + 3] = laid[mini(k, columns - 1)] - laid[0]
-		from = to
-	var image := Image.create_from_data(columns + 1, 1, false, Image.FORMAT_RGBAF, numbers.to_byte_array())
+	numbers.resize((columns + 1) * 8)
+	for k in columns + 1:
+		var along := float(k) / LAND_EVERY
+		var start := mini(int(along), count - 2)
+		var from := read[start + beyond]
+		var to := read[start + 1 + beyond]
+		var part := along - start
+		var at := k * 4
+		# where either end has no colour to give, neither has the ground between: -1 says so
+		numbers[at] = lerpf(from.r, to.r, part) if from.a > 0.0 and to.a > 0.0 else -1.0
+		numbers[at + 1] = lerpf(from.g, to.g, part)
+		numbers[at + 2] = lerpf(from.b, to.b, part)
+		numbers[at + 3] = laid[mini(k, columns - 1)] - laid[0]
+		# the second row: how much of the land's colour the ground takes there, less the nearer it ends
+		var to_the_end := INF
+		for n in range(start - beyond, start + beyond + 2):
+			if read[n + beyond].a <= 0.0:
+				to_the_end = minf(to_the_end, absf(n - along) * every)
+		numbers[(columns + 1) * 4 + at] = smoothstep(0.0, LAND_FADES_M, to_the_end - every)
+	var image := Image.create_from_data(columns + 1, 2, false, Image.FORMAT_RGBAF, numbers.to_byte_array())
 	material.set_shader_parameter("land_tint", ImageTexture.create_from_image(image))
 	material.set_shader_parameter("land_from", laid[0])
 	material.set_shader_parameter("land_share", 1.0)

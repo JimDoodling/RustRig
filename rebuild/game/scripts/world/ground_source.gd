@@ -29,6 +29,15 @@ func land_colour(_x: float) -> Color:
 	return Color(0.0, 0.0, 0.0, 0.0)
 
 
+## From where to where there is ground at all, in metres along it.
+func near_x() -> float:
+	return -INF
+
+
+func far_x() -> float:
+	return INF
+
+
 ## The pools of water that reach between two x, in order. A source may find more of them as the drive goes
 ## than `water` holds (a route's creeks), so whatever draws or wades in water asks here, by place.
 func pools_between(from: float, to: float) -> Array[Dictionary]:
