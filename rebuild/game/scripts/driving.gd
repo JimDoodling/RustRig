@@ -517,6 +517,45 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			map_requested.emit()
 
 
+## The drive as a report tells it (Report): where the rig is, what it stands on, the day and the view.
+func report_lines() -> PackedStringArray:
+	var lines := PackedStringArray()
+	var bodies := sim.rig_bodies()
+	var readings := sim.rig_readings()
+	var x := position_x()
+	var place := ground.place_of(x)
+	if place.has("lon"):
+		lines.append("Place: %s    longitude %.5f, latitude %.5f" % [MapData.gps(place["lon"], place["lat"], 2), place["lon"], place["lat"]])
+	lines.append("Along: %.1f game m from the start    the rig's body is %.2f m up" % [x, bodies[1]])
+	lines.append("The line at the top: %s" % progress.text)
+	lines.append("Ground here: %s%s" % [ground.place_name(x), "" if ground.floor_about(x) == "" else "    the country's floor: %s" % ground.floor_about(x)])
+	var pools := ground.pools_between(x - 300.0, x + 300.0)
+	for pool in pools:
+		lines.append("Water within 300 m: from %.1f to %.1f game m, standing at %.2f m" % [pool["from"], pool["to"], pool["level"]])
+	for river in ground.rivers:
+		if river.to > x - 2000.0 and river.from < x + 2000.0:
+			lines.append("River with a barge within 2 km: banks at %.1f and %.1f game m, water at %.2f m" % [river.from, river.to, river.level])
+	lines.append("Time of day: %s (hour %.2f, a day lasts %s minutes)    lamps %s" % [clock.words(), clock.hour, clock.day_minutes,
+			"on" if driver.lamps_on else "off" if driver.has_lamps else "none on the rig"])
+	lines.append("View: %.1f m of world top to bottom, centred %.1f m along and %.1f m up    %s" % [camera.view_metres(), camera.centre_x(), camera.centre_y(),
+			"the driver is out on foot" if on_foot.out else "the driver is in the seat"])
+	lines.append("Rig: %.0f kg    speed %.1f km/h    pitch %+.1f degrees    engine %.0f rpm" % [readings["mass"], readings["speed"] * 3.6, rad_to_deg(bodies[2]), readings["engine_speed"] * 60.0 / TAU])
+	var stations: Array = readings["stations"]
+	for n in stations.size():
+		var station: Dictionary = stations[n]
+		lines.append("  %s wheel: on %s, rut %.1f cm, load %.0f N, slip %+.2f m/s%s" % [_station_names[n] if n < _station_names.size() else str(n),
+				soils.names[station["soil"]] if station["soil"] >= 0 and station["soil"] < soils.names.size() else "nothing", station["sinkage"] * 100.0,
+				station["load"], station["slip_speed"], ", under water" if station["submerged"] > 0.0 else ""])
+	for fault in RigHarm.words(rig):
+		lines.append("  Broken: %s" % fault)
+	var up := PackedStringArray()
+	for panel: Array in [[tuning, "tuning"], [telemetry, "numbers"], [help, "keys"], [mini_map_panel, "mini map"], [top_map_panel, "top map"]]:
+		if panel[0].visible:
+			up.append(panel[1])
+	lines.append("Panels up: %s" % (", ".join(up) if not up.is_empty() else "none"))
+	return lines
+
+
 func _exit_tree() -> void:
 	if soils != null and soils.changed.is_connected(_soils_changed):
 		soils.changed.disconnect(_soils_changed)

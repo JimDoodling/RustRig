@@ -58,3 +58,7 @@ rebuild/game/route_scale*.json
 rebuild/game/soil_tuning.json
 rebuild/game/land_tuning.json
 rebuild/game/damage_tuning.json
+
+# reports made with the report key when the game is run from its project folder, and the stamp a build leaves
+rebuild/game/reports/
+rebuild/game/build.json

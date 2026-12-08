@@ -11,6 +11,7 @@ const RIGS := "user://game_check_rigs"
 const PANELS := "user://game_check_panels.json"
 const DUG := "user://game_check_diggings.json"
 const LAYERS := "user://game_check_map_layers.json"
+const REPORTS := "user://game_check_reports"
 ## What the tuning panel says after saving, with the game unpacked somewhere with a long name: two lines of it.
 const SAVED_FAR_AWAY := "Saved to C:/Users/Somebody With A Long Name/Documents/Games/RustRig as it was unpacked/soil_tuning.json"
 
@@ -69,6 +70,8 @@ func _process(_delta: float) -> bool:
 		Input.action_press("go", 0.6)
 	if _frames >= 340 and _frames <= 370:
 		_the_two_maps(_main.driving)
+	if _frames == 372:
+		_the_report_key()
 	if _frames == 374:
 		Input.action_press("lights")
 	if _frames == 384:
@@ -297,6 +300,24 @@ func _process(_delta: float) -> bool:
 
 # The map screen is turned to North America, a route laid and set off on there, and turned back: each
 # continent keeps its own trip.
+# F2 anywhere saves a report: a page that says where the rig is and how the game is set, and the rig as it stands.
+func _the_report_key() -> void:
+	var report: Report = _main.report
+	report.folder = ProjectSettings.globalize_path(REPORTS)
+	var into := report.take("the water is low")
+	var page := FileAccess.get_file_as_string(into.path_join(Report.PAGE)) if into != "" else ""
+	var rig: Variant = JsonFile.read(into.path_join(Report.RIG)) if into != "" else null
+	_check(page.contains("Says: the water is low") and page.contains("Screen: the drive") and page.contains("Map: Australia (australia)")
+			and page.contains("Place: 2") and page.contains("longitude 13") and page.contains("Route: [[") and page.contains("Scale: a real km is driven as")
+			and page.contains("Time of day:") and page.contains("View: ") and page.contains("wheel: on ") and page.contains("soil_tuning.json"),
+			"the report key saves a page that says where the rig is and how the game is set (%d letters)" % page.length())
+	_check(rig is Dictionary and rig == JSON.parse_string(JSON.stringify(_main.driving.rig.to_data(), "", false, true)), "and the rig as it stands beside it")
+	_check(not paused, "a report made without asking leaves the game running")
+	for file in DirAccess.get_files_at(into):
+		DirAccess.remove_absolute(into.path_join(file))
+	DirAccess.remove_absolute(into)
+
+
 func _another_continent() -> void:
 	var planner: RoutePlanner = _main.planner
 	var left_at: float = _main.trip.at_km

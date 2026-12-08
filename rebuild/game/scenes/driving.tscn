@@ -224,5 +224,6 @@ T: surface tuning and damage settings
 N: mini map.  B: top map (the ground ahead)
 Mouse over a map: drag its bar, drag its corner, fade it
 M or Esc: back to the map (or the garage)
+F2: report what looks wrong (saves a picture and the settings)
 F1: numbers.  F11: full screen.  H: hide this"
 label_settings = SubResource("help_text")

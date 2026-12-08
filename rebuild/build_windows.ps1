@@ -61,8 +61,12 @@ try {
     }
 } finally { Pop-Location }
 
-# 4. Import, then export
+# 4. Import, then export. The game is stamped with the state it was built from, for the report key (F2) to tell.
 $game = Join-Path $root "game"
+$commit = "unknown"
+try { $found = (& git -C $root rev-parse --short HEAD); if ($LASTEXITCODE -eq 0 -and $found) { $commit = "$found".Trim() } } catch { }
+$stamp = '{"commit": "' + $commit + '", "built": "' + (Get-Date -Format "yyyy-MM-dd HH:mm") + '"}'
+[System.IO.File]::WriteAllText((Join-Path $game "build.json"), $stamp)
 & $godot --headless --path $game --import
 $exe = Join-Path $Out "RustRig-New.exe"
 & $godot --headless --path $game --export-release "Windows Desktop" $exe

@@ -31,6 +31,7 @@ var rig_path := RIG_SAVE
 var panels: PanelPlaces    # where the player left the panels on the drive's screen
 var dug: DigSites          # every digging the player has made, by its place
 var driving: Driving       # null while the map is up
+var report: Report         # the report key: a picture and a page of how the game stands, for whoever mends it
 var _route: RouteGround    # the route being driven; null on the map and on the test track
 var _save_in := SAVE_EVERY
 var _test_driving := false # true on a drive that set off from the garage, and goes back to it
@@ -64,6 +65,8 @@ func _ready() -> void:
 	garage.done.connect(close_garage)
 	garage.test_drive_requested.connect(test_drive)
 	garage_layer.visible = false
+	report = Report.new(self, _beside_game(Report.FOLDER))
+	add_child(report)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--perf"):   # a measuring run of the trip as it was left: see PerfRun
 			add_child(PerfRun.new(self, float(arg.get_slice("=", 1)) if arg.contains("=") else 8.0))
