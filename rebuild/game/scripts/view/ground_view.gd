@@ -8,6 +8,7 @@ const PATTERNS := { "packed": 0, "blocks": 1, "grains": 2, "wet": 3, "pebbles": 
 const DEPTH_DRAWN := 40.0     # metres of ground drawn below a chunk's lowest point
 const HEADROOM := 1.5         # metres above its highest point (room for soil to pile up before a rebuild)
 const PATTERN_REPEAT := 512   # chunks before the soil pattern repeats (keeps its numbers small and sharp)
+const LAND_EVERY := 16        # columns between the places the map's colour is read at for a chunk
 
 var _sim: RigSim
 var _space: ViewSpace
@@ -68,7 +69,45 @@ func _show_chunk(chunk: int) -> void:
 	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR   # for a lamp's light on it, which is a smooth picture; the shader reads the chunk's own texels one by one whatever this says
 	add_child(node)
 	_chunks[chunk] = { "node": node, "texture": null, "base": 0.0, "low": INF, "high": -INF }
+	_colour_as_the_land(chunk)
 	_refresh(chunk)
+
+
+## The ground has been laid again (retuned from the tuning panel): its top is the land's colour from where it lies now.
+func relay() -> void:
+	for chunk in _chunks:
+		_colour_as_the_land(chunk)
+
+
+# The top of a chunk has the colour the map has for the land there, down from where the ground was laid:
+# the shader is given that colour and that height at every column. (A track is on no map: its soils are
+# their own colours.)
+func _colour_as_the_land(chunk: int) -> void:
+	var material: ShaderMaterial = _chunks[chunk]["node"].material
+	var laid := _stream.laid_tops(chunk)
+	var columns := RigSim.chunk_columns()
+	var first := _stream.land_colour(chunk * _stream.chunk_width())
+	if laid.size() < columns or (first.a <= 0.0 and _stream.land_colour((chunk + 1) * _stream.chunk_width()).a <= 0.0 and _stream.land_colour((chunk + 0.5) * _stream.chunk_width()).a <= 0.0):
+		material.set_shader_parameter("land_share", 0.0)
+		return
+	var numbers := PackedFloat32Array()
+	numbers.resize((columns + 1) * 4)
+	var from := first
+	for start in range(0, columns, LAND_EVERY):
+		var to := _stream.land_colour(chunk * _stream.chunk_width() + (start + LAND_EVERY) * RigSim.column_width())
+		for k in range(start, mini(start + LAND_EVERY, columns) + (1 if start + LAND_EVERY >= columns else 0)):
+			var part := float(k - start) / LAND_EVERY
+			var at := k * 4
+			# where either end has no colour to give, neither has the ground between: -1 says so
+			numbers[at] = lerpf(from.r, to.r, part) if from.a > 0.0 and to.a > 0.0 else -1.0
+			numbers[at + 1] = lerpf(from.g, to.g, part)
+			numbers[at + 2] = lerpf(from.b, to.b, part)
+			numbers[at + 3] = laid[mini(k, columns - 1)] - laid[0]
+		from = to
+	var image := Image.create_from_data(columns + 1, 1, false, Image.FORMAT_RGBAF, numbers.to_byte_array())
+	material.set_shader_parameter("land_tint", ImageTexture.create_from_image(image))
+	material.set_shader_parameter("land_from", laid[0])
+	material.set_shader_parameter("land_share", 1.0)
 
 
 func _hide_chunk(chunk: int) -> void:

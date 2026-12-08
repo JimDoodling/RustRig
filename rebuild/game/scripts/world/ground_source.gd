@@ -23,6 +23,12 @@ func stack(_x: float, _top: float) -> Array:
 	return []
 
 
+## The colour the map has for the land at x, which the top of the driven ground takes (GroundView). Its
+## alpha is 0 where there is none to take: on a track, which is on no map, and on water.
+func land_colour(_x: float) -> Color:
+	return Color(0.0, 0.0, 0.0, 0.0)
+
+
 ## The pools of water that reach between two x, in order. A source may find more of them as the drive goes
 ## than `water` holds (a route's creeks), so whatever draws or wades in water asks here, by place.
 func pools_between(from: float, to: float) -> Array[Dictionary]:

@@ -275,6 +275,16 @@ func place_name(x: float) -> String:
 	return stretch.get("name", stretch["rule"]["name"])   # (water driven through has a name of its own)
 
 
+func land_colour(x: float) -> Color:
+	if _stretches[_stretch_at(x)]["rule"]["ford"]:
+		return Color(0.0, 0.0, 0.0, 0.0)   # a bed under water is its own stones and sand
+	var place := _place(line_km(x))
+	var wet := _map.wet_at(place[0], place[1])
+	if wet >= MapData.SHORE:
+		return Color(0.0, 0.0, 0.0, 0.0)
+	return _map.bank_colour(place[0], place[1]) if wet > 0.0 else _map.land_colour(place[0], place[1])
+
+
 func progress(x: float) -> String:
 	var km := line_km(x)
 	var place := _place(km)

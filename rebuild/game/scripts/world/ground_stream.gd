@@ -94,6 +94,16 @@ func relay() -> void:
 		_wet_chunk(chunk)
 
 
+## A laid chunk's column heights as they were laid, whatever has been dug or heaped since. Empty if it is not laid.
+func laid_tops(chunk: int) -> PackedFloat64Array:
+	return _laid[chunk]["tops"] if _laid.has(chunk) else PackedFloat64Array()
+
+
+## The colour the map has for the land at x (GroundSource.land_colour).
+func land_colour(x: float) -> Color:
+	return _source.land_colour(x)
+
+
 ## How far each of `count` columns of the ground, from column `first` on, now stands above (+) or below (-)
 ## where it was laid: what wheels, the frame and slumping soil have done to it. A column is at x = its
 ## number times RigSim.column_width(). 0 where no ground is laid.

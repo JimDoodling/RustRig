@@ -74,6 +74,8 @@ const float RIPPLE_DEPTH = 0.5;    // how much of a ripple's face is the pale li
 const float WATER_OWN = 0.8;       // water's own colour, for the map's colour of it: a little darker, for its depth
 const float BARE_FROM = 0.02;      // metres the rig must have dug or heaped the ground for the soil to begin to show,
 const float BARE_WHOLE = 0.1;      // and for nothing but soil to show
+const float SOIL_FROM = 0.25;      // metres down a hole's side from which the soil's own colour begins to show under the land's (ground.gdshader LAND_WHOLE),
+const float SOIL_WHOLE = 1.0;      // and by which nothing else does (LAND_GONE)
 const float HOLE_SHADE = 0.35;     // how much darker bared soil is at the bottom of a hole
 const float HOLE_DARKEST = 1.0;    // metres deep by which it is that dark
 
@@ -554,15 +556,17 @@ void fragment() {
 
 	vec2 ground = vec2(eye.z + aside * away, away - eye.y);   // metres along the route and out from it
 	// Where the rig has dug the driven ground or heaped it, the land's edge has gone down or up with it
-	// (dip()). That ground is the soil laid bare or thrown there, darker the deeper in a hole it lies,
-	// and not the land's own top with its stones and litter drawn out down a hole's side.
+	// (dip()). That ground is bare: the land's colour without its stones and litter, which would be drawn
+	// out down a hole's side, then the soil's own colour deeper down, darker the deeper in the hole it lies.
 	float bare = 0.0;
 	if (follows > 0.0 && ground.y < MOVED_REACH) {
 		float sunk = dip(moved(aside * away) * follows, ground.y);
 		if (abs(sunk) > BARE_FROM) {
 			vec4 soil = texelFetch(bared, ivec2(clamp(int(floor((aside * away - lie.x) / lie.y + 0.5)), 0, textureSize(bared, 0).x - 1), 0), 0);
 			bare = soil.a * smoothstep(BARE_FROM, BARE_WHOLE, abs(sunk)) * (1.0 - water);
-			colour = mix(colour, soil.rgb * (1.0 - HOLE_SHADE * smoothstep(0.0, HOLE_DARKEST, -sunk)), bare);
+			// (as the cut face of the driven ground has it: the land's own colour at the top, the soil's deeper down)
+			vec3 side = mix(colour, soil.rgb, smoothstep(SOIL_FROM, SOIL_WHOLE, -sunk));
+			colour = mix(colour, side * (1.0 - HOLE_SHADE * smoothstep(0.0, HOLE_DARKEST, -sunk)), bare);
 		}
 	}
 	// Metres of ground a pixel covers along the route, and going away from the eye. Worked out from the

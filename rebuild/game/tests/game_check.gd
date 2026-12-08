@@ -99,6 +99,7 @@ func _process(_delta: float) -> bool:
 		_the_land_starts_lower(driving)
 		_plants_stand_on_the_land(driving)
 		_the_land_follows_a_hole(driving, x)
+		_the_ground_is_the_lands_colour(driving, x)
 		# the ground under the rig is retuned from the tuning panel: it is laid again and the rig set down on it
 		var under: int = driving.sim.rig_readings()["stations"][0]["soil"]
 		_main.soils.set_value(under, SoilTable.BUMPS, 2.5)
@@ -130,6 +131,9 @@ func _process(_delta: float) -> bool:
 		_another_continent()
 		_main.drive_track()
 		_check(_main.driving.ground is Track, "the proving ground still opens")
+		var track_chunks: Dictionary = _main.driving.ground_view._chunks
+		_check(not track_chunks.is_empty() and track_chunks.values().all(func(entry: Dictionary) -> bool: return entry["node"].material.get_shader_parameter("land_share") == 0.0),
+				"a track is on no map: its soils are drawn in their own colours")
 		_check(_main.driving.backdrop.get_child_count() == 0 and _main.driving.land_starts == null, "and has no land behind it, being nowhere on the map")
 		_check(_main.driving.top_map_panel.visible and not _main.driving.mini_map_panel.visible, "it has the top map, and no mini map")
 	if _frames == 404:   # the panels again on the track, where there is no land behind and no mini map
@@ -762,6 +766,24 @@ func _key(code: Key) -> void:
 		event.keycode = code
 		event.pressed = down
 		Input.parse_input_event(event)
+
+
+# The top of the driven ground is the colour the map has for the land there, down from where it was laid.
+func _the_ground_is_the_lands_colour(driving: Driving, x: float) -> void:
+	var chunk := floori(x / driving.stream.chunk_width())
+	var material: ShaderMaterial = driving.ground_view._chunks[chunk]["node"].material
+	var column := 4 * GroundView.LAND_EVERY
+	var at := chunk * driving.stream.chunk_width() + column * RigSim.column_width()
+	var want := driving.ground.land_colour(at)
+	var behind := driving.ground.beside().place(at, 0.0)
+	var land := driving.ground.beside().colour(behind[0], behind[1])
+	var tint: Texture2D = material.get_shader_parameter("land_tint")
+	var given := tint.get_image().get_pixel(column, 0) if tint != null else Color.BLACK
+	var laid := driving.stream.laid_tops(chunk)
+	_check(material.get_shader_parameter("land_share") == 1.0 and want.a > 0.0 and absf(want.r - land.r) + absf(want.g - land.g) + absf(want.b - land.b) < 0.01
+			and absf(given.r - want.r) + absf(given.g - want.g) + absf(given.b - want.b) < 0.01,
+			"the top of the ground driven on is the colour the map has for the land there, as the land behind is (%s)" % want.to_html(false))
+	_check(absf(material.get_shader_parameter("land_from") + given.a - laid[column]) < 0.001, "down from where the ground was laid, so its own soil shows in a hole dug into it")
 
 
 # Where the rig digs the driven ground down, the land's edge behind it goes down with it and shows the soil

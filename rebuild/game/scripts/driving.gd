@@ -586,6 +586,7 @@ func show_tuning(on: bool) -> void:
 func relay_ground() -> void:
 	stream.relay()
 	water_view.forget()
+	ground_view.relay()
 	backdrop.relay()
 	place_rig_at(position_x())
 

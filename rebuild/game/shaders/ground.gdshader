@@ -14,6 +14,15 @@ uniform vec2 soil_style[MAX_SOILS];   // x: pattern (0 packed, 1 blocks, 2 grain
 uniform float soil_soft_paler[MAX_SOILS];  // 1 where a soil's soft patches are its pale ones (loose dry sand, fresh snow); 0 where they are its damp, dark ones
 uniform float column_width = 0.05;
 uniform vec2 pattern_origin;          // where this chunk's bottom-left corner sits in the pattern (m), kept small
+// The top of the ground is the colour the map has for the land there, as the land behind the drive is: one
+// country, not a strip of some other stuff laid through it. A soil keeps its pattern, its soft and hard
+// patches and its light and shade, about that colour. Its own colour shows deeper down, under where the
+// ground was laid: in the side of a cutting, and in a hole dug into it.
+uniform sampler2D land_tint : filter_nearest, repeat_disable;   // for each column: the land's colour (r under 0: none here), and in a how high the ground was laid, above land_from
+uniform float land_from = 0.0;        // metres
+uniform float land_share = 0.0;       // 0: this ground is on no map
+const float LAND_WHOLE = 0.25;        // metres below where the ground was laid down to which it is all the land's colour,
+const float LAND_GONE = 1.0;          // and from which it is all its soil's own
 
 #include "res://shaders/lamp_skin.gdshaderinc"
 
@@ -187,6 +196,16 @@ void fragment() {
 	damp = soil_soft_paler[soil] > 0.5 ? -damp : damp;
 	colour *= 1.0 - 0.5 * clamp(damp, 0.0, 1.0);
 	colour = mix(colour, light * 1.1, 0.8 * clamp(-damp, 0.0, 1.0));
+
+	if (land_share > 0.0) {
+		vec4 here = texelFetch(land_tint, ivec2(k, 0), 0), next = texelFetch(land_tint, ivec2(k + 1, 0), 0);
+		if (here.r >= 0.0 && next.r >= 0.0 && pattern != 5) {
+			vec4 land = mix(here, next, t);
+			float below = land_from + land.a - p.y + (noise(p * 6.0) - 0.5) * 0.16;   // (the seam is ragged)
+			float share = land_share * (1.0 - smoothstep(LAND_WHOLE, LAND_GONE, below));
+			colour *= mix(vec3(1.0), clamp(land.rgb / max(0.5 * (light + dark), vec3(0.02)), 0.25, 4.0), share);
+		}
+	}
 
 	float edge = max(fwidth(depth), 1e-5);
 	lamp_depth = depth;
