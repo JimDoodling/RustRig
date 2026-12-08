@@ -99,6 +99,9 @@ func read(data: Dictionary) -> void:
 		if nodes.has(pair[0]) and nodes.has(pair[1]):
 			tubes.append(PackedStringArray([pair[0], pair[1]]))
 	for placed: Dictionary in data.get("parts", []):
+		if placed.get("rig") is Dictionary:   # a rig carried on this one: its part is made from the rig's own file
+			placed = placed.duplicate()
+			placed["part"] = CarriedRig.stock(catalog, placed["rig"])
 		if not catalog.has("parts", placed["part"]):
 			push_warning("Rig '%s': no part '%s' in the catalogue any more; left off" % [name, placed["part"]])
 			continue
@@ -198,6 +201,8 @@ func to_data(without_load := false) -> Dictionary:
 		var saved_part := { "part": placed["part"], "at": _pair(placed["at"]), "flip": placed["flip"] }
 		if not placed.get("upgrades", []).is_empty():
 			saved_part["upgrades"] = placed["upgrades"].duplicate()
+		if CarriedRig.is_one(catalog.part(placed["part"])):   # the rig carried goes in the file whole
+			saved_part["rig"] = catalog.part(placed["part"])["carried"]
 		if placed.get("paint", "") != "":
 			saved_part["paint"] = placed["paint"]
 		if placed.get("wear", 0.0) > 0.0:

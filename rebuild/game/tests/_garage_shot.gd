@@ -164,6 +164,25 @@ func _process(_delta: float) -> bool:
 			_shoot("built")
 			print("\n".join(garage.check.problems()))
 			print(garage._numbers.text)
+	if _args.has("rig-on"):   # a saved rig stood on this one and strapped down (=x,y where its middle goes)
+		if _frames == 29:
+			var small := garage.model.copy()
+			small.name = "Probe: little one"
+			small.paint = Color("3f6fb0")
+			garage.shelf.keep(small)
+			garage.take_up(2)
+			garage.in_hand.cancel()
+			garage.in_hand.open_list(PartTool.CARRY, true)
+		if _frames == 32:
+			garage._tool_scroll.scroll_vertical = 100000
+		if _frames == 34:
+			garage.in_hand.carry_rig("Probe: little one")
+			var at: PackedStringArray = _args["rig-on"].split(",")
+			_click(garage, Vector2(float(at[0]), float(at[1])) if at.size() == 2 else Vector2(0.0, 2.6))
+			garage.shelf.drop("Probe: little one")
+		if _frames == 40:
+			_shoot("rig_on")
+		return _frames > 41
 	if _args.has("lists"):   # the lists scrolled to, then a part taken from one and put down: they stay where they are
 		if _frames == 29:
 			garage.take_up(2)

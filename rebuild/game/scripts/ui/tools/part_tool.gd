@@ -19,6 +19,8 @@ var _engine := ""           # the engine showing in the list
 var _open := {}             # the headings of bolt-on parts the player has opened: their lists stay open until closed again
 var several := false        # as if Shift were held (for the checks)
 
+const CARRY := "Carry another rig"   # the heading the saved rigs are listed under, to put one on this rig
+
 
 func title() -> String:
 	return "Parts"
@@ -220,8 +222,36 @@ func fill_panel(into: VBoxContainer) -> void:
 			pick.custom_minimum_size.y = 32.0
 			pick.disabled = id == _carrying
 			into.add_child(pick)
+	# the rigs put by, any of which can ride on this one (CarriedRig)
+	var kept := garage.shelf.names()
+	if not kept.is_empty():
+		var carrying: bool = _open.get(CARRY, false)
+		var heading := PanelKit.button("%s %s (%d)" % ["[-]" if carrying else "[+]", CARRY, kept.size()], open_list.bind(CARRY, not carrying))
+		heading.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		heading.custom_minimum_size.y = 36.0
+		into.add_child(heading)
+		if carrying:
+			for rig_name in kept:
+				var pick := PanelKit.button("      %s" % rig_name, func() -> void: pass)
+				pick.button_down.connect(carry_rig.bind(rig_name))
+				pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				pick.custom_minimum_size.y = 32.0
+				into.add_child(pick)
+			into.add_child(PanelKit.text(Label.new(), "A saved rig rides on this one where you stand it, strapped down over its wheels: its whole weight is carried there. It is the rig as it is saved now; change the saved one and put it on again to carry the new one.", 13, PanelKit.DIM))
 	if not groups.is_empty():
 		into.add_child(PanelKit.text(Label.new(), "These add their weight where you put them. The lamps shine on a drive (K switches them), the winch pulls (drag its hook with the mouse), and spares and tools mend what breaks; the rest do nothing else yet.", 13, PanelKit.DIM))
+
+
+## Take a rig from the shelf onto the mouse, to stand it on this rig and carry it there.
+func carry_rig(rig_name: String) -> void:
+	var data: Variant = garage.shelf.take(rig_name)
+	var id := CarriedRig.stock(garage.model.catalog, data) if data is Dictionary else ""
+	if id == "":
+		garage.say("%s is not a rig that can be carried." % rig_name)
+		return
+	pick_up(id)
+	if _carrying == id:
+		garage.say("%s, %d kg: click where it is to stand, and it is strapped down there. F turns it end for end." % [rig_name, roundi(_weight(id))])
 
 
 ## Open a heading's list of parts, or close it. It stays that way until this is called again.

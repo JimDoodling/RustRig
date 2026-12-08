@@ -113,6 +113,11 @@ func add_like(id: String, like: String, over: Dictionary) -> void:
 	_data["parts"][id] = _laid_over(part(like), over)
 
 
+## Put a part on the shelf that is written nowhere: one made in the game (CarriedRig).
+func add_part(id: String, def: Dictionary) -> void:
+	_data["parts"][id] = def
+
+
 ## What is written for `id` on a shelf.
 func entry(shelf: String, id: String) -> Dictionary:
 	return _find(shelf, id)

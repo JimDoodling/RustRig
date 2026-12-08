@@ -39,6 +39,7 @@ func _init() -> void:
 	_check(shelf.drop(other.name) and not shelf.drop(other.name) and shelf.names() == PackedStringArray([buggy.name]) and shelf.drop(buggy.name), "and one thrown away is gone, the other left")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(shelf.folder))
 	_mods(buggy)
+	_a_rig_carried(buggy)
 
 	# wheels: a tyre on a rim. Every one on the shelf has its pictures, and a rim's metal is weighed
 	var drawn := true
@@ -1089,6 +1090,60 @@ func _handbrake(sim: RigSim, station: int) -> float:
 
 # Mods: a rig shared as a folder comes back as the rig that was built, and whatever is broken or was made to
 # break the game is turned away with a reason.
+# A rig carried on another is a part made from the rig's own file (CarriedRig).
+func _a_rig_carried(buggy: RigModel) -> void:
+	var small := buggy.copy()
+	small.name = "Little one"
+	var id := CarriedRig.stock(_catalog, small.to_data())
+	var def: Dictionary = _catalog.part(id) if id != "" else {}
+	var alone := RigWeights.new(small, RigDriveline.new(small))
+	var room := CarriedRig.outline(small)
+	_check(id.begins_with(CarriedRig.PART) and CarriedRig.is_one(def) and is_equal_approx(def["mass"], alone.mass) and JsonFile.vec(def["size"]).is_equal_approx(room.size)
+			and room.size.x > 2.0 and room.size.y > 1.0 and not _catalog.placeable().has(id) and CarriedRig.stock(_catalog, small.to_data()) == id,
+			"a rig is made a part to be carried: it weighs what the rig weighs (%d kg) and takes the room the rig stands in (%.1f by %.1f m)" % [roundi(alone.mass), room.size.x, room.size.y])
+	var carrier := buggy.copy()
+	var before := RigWeights.new(carrier, RigDriveline.new(carrier))
+	var on := carrier.add_part(id, Vector2(0.5, 3.0), false)
+	var loaded := RigWeights.new(carrier, RigDriveline.new(carrier))
+	var lump: Dictionary = {}
+	for one in loaded.lumps:
+		if is_equal_approx(one["mass"], alone.mass):
+			lump = one
+	_check(is_equal_approx(loaded.mass, before.mass + alone.mass) and not lump.is_empty()
+			and lump["at"].is_equal_approx(Vector2(0.5, 3.0) + alone.centre - room.get_center()) and loaded.centre.y > before.centre.y + 0.5,
+			"stood on a rig, its whole weight is carried there, centred where its own weight is: %d kg, the two together %d" % [roundi(alone.mass), roundi(loaded.mass)])
+	var saved := carrier.to_data()
+	var again := RigModel.new(_catalog)
+	again.read(JSON.parse_string(JSON.stringify(saved)))
+	_check(saved["parts"][on].get("rig") is Dictionary and saved["parts"][on]["rig"]["name"] == "Little one" and again.parts.size() == carrier.parts.size()
+			and CarriedRig.is_one(_catalog.part(again.parts[on]["part"])) and is_equal_approx(RigWeights.new(again, RigDriveline.new(again)).mass, loaded.mass)
+			and RigFile.faults(JSON.parse_string(JSON.stringify(saved)), _catalog).is_empty() and RigFile.left_off(saved, _catalog) == 0,
+			"the carrying rig's file holds the carried rig whole, and it comes back from the file as it went in")
+	var twice := CarriedRig.stock(_catalog, saved)   # a rig that carries one, carried
+	var nested := _put(saved, "parts", saved["parts"].duplicate(true))
+	nested["parts"][on]["rig"] = saved
+	var broken := _put(saved, "parts", saved["parts"].duplicate(true))
+	broken["parts"][on]["rig"] = { "format": 1, "nodes": "none" }
+	_check(twice != "" and is_equal_approx(_catalog.part(twice)["mass"], before.mass) and not RigFile.faults(nested, _catalog).is_empty() and not RigFile.faults(broken, _catalog).is_empty()
+			and CarriedRig.stock(_catalog, broken["parts"][on]["rig"]) == "",
+			"a carried rig carries none itself, and a file whose carried rig is no rig is turned away")
+	var pieces := carrier.pieces(id, Vector2.ZERO, true)
+	var picture := PartArt.of(pieces[0]) if pieces.size() == 1 else null
+	var straps := picture.find_children("*", "Line2D", true, false).size() if picture != null else 0
+	_check(picture != null and picture.scale.x == -1.0 and straps >= small.stations.size(), "it is drawn as the rig it is, turned round when it is, with a strap over each of its wheels (%d)" % straps)
+	if picture != null:
+		picture.free()
+	var held := RigCheck.new(carrier)
+	carrier.parts[on]["at"] = Vector2(0.0, 1.0)
+	var touching := RigCheck.new(carrier)
+	_check(held.parts[on] != "" and touching.parts[on] == "", "it is held where it touches the frame and not hung in the air above it")
+	var sim := _stand(touching.held_copy())
+	for step in 600:
+		sim.step_fixed(1)
+	var stands: PackedFloat64Array = sim.rig_bodies()
+	_check(absf(stands[2]) < 0.6 and stands[1] > 0.0, "and the rig that carries it stands on its wheels under the weight (leaning %.1f degrees)" % rad_to_deg(stands[2]))
+
+
 func _mods(buggy: RigModel) -> void:
 	var folder := "user://build_check_mods"
 	_empty(folder)

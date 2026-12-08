@@ -1321,6 +1321,26 @@ func _build_a_rig() -> void:
 		garage.undo()
 	garage.in_hand.cancel()
 	_check(_main.rig.parts.size() == parts_before, "undo takes them off one by one")
+	# a rig put by can be stood on this one and carried, strapped down (CarriedRig)
+	var little: RigModel = _main.rig.copy()
+	little.name = "Little one"
+	garage.shelf.keep(little)
+	parts_tool.open_list(PartTool.CARRY, true)
+	garage.refresh_panel()
+	var to_carry := _button_saying(garage, "Little one")
+	if to_carry != null:
+		to_carry.button_down.emit()
+	var carried_part: String = parts_tool._carrying
+	_click(garage, Vector2(0.2, 2.55))
+	var stood: Dictionary = _main.rig.parts[-1] if _main.rig.parts.size() == parts_before + 1 else {}
+	_check(to_carry != null and carried_part.begins_with(CarriedRig.PART) and not stood.is_empty() and stood["part"] == carried_part
+			and _main.catalog.part(carried_part)["name"] == "Little one, carried" and _main.rig.to_data()["parts"][-1].get("rig") is Dictionary,
+			"a saved rig picked under 'Carry another rig' is stood on this one, and goes in its file with it")
+	garage.undo()
+	garage.shelf.drop("Little one")
+	parts_tool.open_list(PartTool.CARRY, false)
+	garage.in_hand.cancel()
+	_check(_main.rig.parts.size() == parts_before and garage.shelf.names().is_empty(), "and undo takes it off again")
 	garage.in_hand.pick_up("cockpit")
 	_click(garage, Vector2(0.75, 0.42))
 	garage.in_hand.pick_up("fuel_cell_60")

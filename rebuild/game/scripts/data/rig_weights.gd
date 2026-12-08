@@ -32,7 +32,9 @@ func _init(model: RigModel, driveline: RigDriveline, with_freight := true) -> vo
 			if not with_freight:
 				continue
 			freight += part_mass
-		lumps.append({ "at": piece["at"], "mass": part_mass, "inertia": part_mass * JsonFile.vec(piece["def"]["size"]).length_squared() / 12.0 })
+		# (a carried rig's weight is centred where that rig's own is, not in the middle of the room it takes)
+		var centred: Vector2 = piece["at"] + (RigModel.mirrored(JsonFile.vec(piece["def"]["mass_at"]), piece["flip"]) if piece["def"].has("mass_at") else Vector2.ZERO)
+		lumps.append({ "at": centred, "mass": part_mass, "inertia": part_mass * JsonFile.vec(piece["def"]["size"]).length_squared() / 12.0 })
 	for i in model.panels.size():
 		var outline: PackedVector2Array = model.panels[i]["points"]
 		var across := Rect2(outline[0], Vector2.ZERO)

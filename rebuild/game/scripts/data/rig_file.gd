@@ -19,7 +19,8 @@ const REACH := 80.0          # metres from the rig's own origin that anything in
 
 ## What is wrong with a rig file's contents: empty if the game can read it. A rig that only names parts
 ## this game does not have is not wrong (they are left off: see `left_off`).
-static func faults(data: Variant, catalog: PartsCatalog) -> PackedStringArray:
+## `carried`: the rig is one carried on another (a placed part's "rig"), and may carry none itself.
+static func faults(data: Variant, catalog: PartsCatalog, carried: bool = false) -> PackedStringArray:
 	var out := PackedStringArray()
 	if not (data is Dictionary):
 		return PackedStringArray(["it is not a rig file"])
@@ -53,6 +54,11 @@ static func faults(data: Variant, catalog: PartsCatalog) -> PackedStringArray:
 					and placed.get("flip", false) is bool and placed.get("paint", "") is String and _is_number(placed.get("wear", 0.0))
 					and _rows(placed.get("upgrades", []), 40, func(id: Variant) -> bool: return id is String))):
 		out.append("its parts are not a list of parts and their places, at most %d" % PARTS_MOST)
+	else:
+		for placed: Dictionary in data.get("parts", []):   # a rig carried on this one (CarriedRig) is a rig file in itself
+			if placed.has("rig") and (carried or not faults(placed["rig"], catalog, true).is_empty()):
+				out.append("a rig it carries carries a rig itself" if carried else "a rig it carries is not a rig the game can read")
+				break
 
 	if not _rows(data.get("stations", []), STATIONS_MOST, func(saved: Variant) -> bool: return _is_station(saved, nodes)):
 		out.append("its wheels are not a list of at most %d pairs, each with its axle, tyre, coilover and places" % STATIONS_MOST)
@@ -67,7 +73,7 @@ static func faults(data: Variant, catalog: PartsCatalog) -> PackedStringArray:
 static func left_off(data: Dictionary, catalog: PartsCatalog) -> int:
 	var count := 0
 	for placed: Dictionary in data.get("parts", []):
-		if not catalog.has("parts", placed["part"]):
+		if not catalog.has("parts", placed["part"]) and not placed.has("rig"):   # (a carried rig's part is made when the rig is read)
 			count += 1
 	for saved: Dictionary in data.get("stations", []):
 		if not (catalog.has("axles", saved["axle"]) and catalog.has("tyres", saved["tyre"]) and catalog.has("coilovers", saved["coilover"])):

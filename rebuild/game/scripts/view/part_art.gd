@@ -11,6 +11,8 @@ const PLATE := Color(0.55, 0.57, 0.6)
 ## frame. null if the part has no picture.
 static func of(piece: Dictionary) -> Node2D:
 	var def: Dictionary = piece["def"]
+	if CarriedRig.is_one(def):
+		return CarriedRig.picture(piece)
 	if def.has("sprite"):
 		var picture := sprite(def["sprite"], piece["flip"])
 		picture.position = ViewSpace.local(piece["at"])
