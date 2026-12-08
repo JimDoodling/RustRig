@@ -78,6 +78,40 @@ func _initialize() -> void:
 			_check(not a["ok"] and _main.rig.name == "Helper's try", "a rig file that cannot be read is refused in words and the rig stays: '%s'" % a["said"])],
 		[{ "do": "rigs" }, func(a: Dictionary) -> void:
 			_check(a["ok"] and "Helper's try" in a["helper_rigs"] and a["player_rigs"] is Array, "the two shelves are listed: %s, %s" % [a.get("helper_rigs"), a.get("player_rigs")])],
+		[{ "do": "share", "what": "rig" }, func(a: Dictionary) -> void:
+			_check(not a["ok"] and a["said"].contains("Made by"), "nothing is shared without a maker's name: '%s'" % a["said"])],
+		[{ "do": "share", "what": "rig", "maker": "Helper check" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and a["mod"] == "helper_check.helper_s_try" and FileAccess.file_exists("user://helper/mods/helper_check.helper_s_try/rigs/helper_s_try.json"), "the helper's rig is shared as a mod in its own mods folder: '%s'" % a["said"])
+			var bad := "user://helper/mods/broken.mod"
+			DirAccess.make_dir_recursive_absolute(bad)
+			FileAccess.open(bad.path_join("mod.json"), FileAccess.WRITE).store_string("{ not a mod")],
+		[{ "do": "share", "what": "obstacle", "name": "Washout" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and a["mod"] == "helper_check.obstacle_washout", "and an obstacle of its list: '%s'" % a["said"])
+			var theirs := "user://helper/mods/other.settings_soft/settings"
+			DirAccess.make_dir_recursive_absolute(theirs)
+			FileAccess.open(theirs.get_base_dir().path_join("mod.json"), FileAccess.WRITE).store_string(JSON.stringify({ "format": 1, "id": "other.settings_soft", "name": "Soft going", "author": "Other" }))
+			FileAccess.open(theirs.path_join("soil_tuning.json"), FileAccess.WRITE).store_string(JSON.stringify({ "soils": { "dry_sand": { "firmness": 0.5, "rubber_grip": 99.0 } } }))],
+		[{ "do": "mods" }, func(a: Dictionary) -> void:
+			var ids: Array = a["mods"].map(func(one: Dictionary) -> String: return one["id"])
+			_check(a["ok"] and ids == ["helper_check.helper_s_try", "helper_check.obstacle_washout", "other.settings_soft"] and a["turned_away"].size() == 1 and a["maker"] == "Helper check"
+					and a["mods"][0]["rigs"] == ["Helper's try"] and a["mods"][1]["obstacles"] == ["Washout"] and a["mods"][2]["settings"] == ["soil_tuning.json"] and not a["own_settings_put_by"]
+					and a["own_obstacles"].size() >= 3, "the mods are listed with what each holds, and the broken one as turned away: %s; %s" % [ids, a["turned_away"]])],
+		[{ "do": "rig", "name": "Long-travel buggy", "data": JsonFile.read("res://data/rigs/long_travel_buggy.json") }, func(_a: Dictionary) -> void: pass],
+		[{ "do": "mod_rig", "name": "Helper's try" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and _main.rig.name == "Helper's try" and a["left_off"] == 0 and a["can_drive"] == true, "a rig is taken from a mod: '%s'" % a["said"])],
+		[{ "do": "mod_obstacle", "name": "Washout" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and a["name"] == "Washout 2" and Obstacles.shared().kind_of(int(a["obstacle_id"]))["on"], "an obstacle from a mod joins the helper's own, in use: '%s'" % a["said"])
+			Obstacles.shared().remove(Obstacles.shared().kind_of(int(a["obstacle_id"])))
+			Obstacles.shared().touch()],
+		[{ "do": "mod_settings", "mod": "other.settings_soft" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and a["files"] == ["soil_tuning.json"] and a["soils"]["dry_sand"]["firmness"] == 0.5 and a["soils"]["dry_sand"]["rubber_grip"] == 1.3 and DirAccess.dir_exists_absolute("user://helper/settings_before_mods"),
+					"a mod's settings are taken up, each value held in its slider's range, and the helper's own put by: '%s'" % a["said"])],
+		[{ "do": "own_settings" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and a["soils"]["dry_sand"]["firmness"] != 0.5 and not DirAccess.dir_exists_absolute("user://helper/settings_before_mods"), "and its own are put back: '%s'" % a["said"])
+			for file: String in ["helper_check.helper_s_try/rigs/helper_s_try.json", "helper_check.helper_s_try/rigs", "helper_check.helper_s_try/mod.json", "helper_check.helper_s_try", "helper_check.obstacle_washout/obstacles.json",
+					"helper_check.obstacle_washout/mod.json", "helper_check.obstacle_washout", "other.settings_soft/settings/soil_tuning.json", "other.settings_soft/settings", "other.settings_soft/mod.json", "other.settings_soft",
+					"broken.mod/mod.json", "broken.mod", "../maker.json", ""]:
+				DirAccess.remove_absolute(ProjectSettings.globalize_path("user://helper/mods".path_join(file)))],
 		[{ "do": "rig", "name": "Nobody's" }, func(a: Dictionary) -> void:
 			_check(not a["ok"], "a rig on neither shelf is not found: '%s'" % a["said"])],
 		[{ "do": "place", "km": 1.0 }, func(a: Dictionary) -> void:

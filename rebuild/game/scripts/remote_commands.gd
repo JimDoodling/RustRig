@@ -74,6 +74,24 @@ remote_state.json has "screen": "map", "garage" or "drive", and on a drive all t
                     "rigs": names from the shelves, taken in turn, one for each route. A rig that breaks down
                     for good is taken to the workshop (put right) and starts again somewhere else.
                     remote_state.json "roam" counts the routes and km done; helper/play_log.txt is the diary.
+  "mods"            What is in the mods folder (helper/mods): the result's "mods" (each with its id, name, author,
+                    version, and the names of its "rigs", "obstacles" and "settings" files), "turned_away" (what
+                    the game would not read, and why), "folder" (where mods go), "maker" (the name things are
+                    shared under), "own_obstacles" (the obstacles in the helper's list: name, id, in use) and
+                    "own_settings_put_by" (true while a mod's settings are in use).
+                    A mod is a folder there: mod.json { "format": 1, "id": "maker.name" (lower-case letters, digits
+                    and _), "name", "author", "version" }, with rigs/<any>.json (rig files), obstacles.json
+                    { "kinds": [ ... ] } and settings/<a settings file>.json. Write one by hand to try a broken one.
+  "share"           Make a mod of something of the helper's. "what": "rig" (the rig as it stands), "obstacle"
+                    (with "name": one of own_obstacles) or "settings" (with "name": what to call them).
+                    Optional "maker": the name to share under, kept from then on. The result has the mod's "mod" id.
+  "mod_rig"         On the map: take a rig that came in a mod. "name", and "mod" (its id) if two mods have
+                    rigs of that name. The result is as for "rig", with "left_off" (parts this game has not got).
+  "mod_obstacle"    Take an obstacle from a mod into the helper's own list, in use. "name", optional "mod".
+                    The result has its "name" there and its "obstacle_id".
+  "mod_settings"    On the map: use the settings a mod holds. "mod": its id. The helper's own are put by first.
+                    The result's "files" are the settings files taken, and "soils" what every soil's values are now.
+  "own_settings"    On the map: put the helper's own settings back as they were. The result has "soils" too.
   "quit"            Save and close the game.
 
 helper/play_log.txt has every command's answer and all that the game's own driving did, with the time of each.
@@ -257,10 +275,112 @@ func _run(order: Dictionary) -> Dictionary:
 			if _main.driving != null:
 				_main.driving.remote.cruise.end("stopped")
 			return _done("Roaming: routes of about %d km, one after another, until stop." % roundi(_number(order, "km_each", 40.0)))
+		"mods":
+			return _mods_told(_done("The mods as they are."))
+		"share":
+			return _share(order)
+		"mod_rig":
+			return _mod_rig(order)
+		"mod_obstacle":
+			for one in Mods.look().obstacles():
+				if one["name"] == String(order.get("name", "")) and String(order.get("mod", one["mod"])) == one["mod"]:
+					var kind := Obstacles.shared().take_in(one["kind"])
+					Obstacles.shared().touch()
+					if _main.driving != null:
+						_main.driving.relay_ground()
+					var out := _done("\"%s\" by %s is now one of the helper's own obstacles, in use." % [kind["name"], one["by"]])
+					out["name"] = kind["name"]
+					out["obstacle_id"] = kind["id"]
+					return out
+			return _failed("No obstacle \"%s\" in the mods. Send mods for what is there." % String(order.get("name", "")))
+		"mod_settings":
+			var one := Mods.look().mod(String(order.get("mod", "")))
+			if one.is_empty() or one["settings"].is_empty():
+				return _failed("No mod \"%s\" with settings. Send mods for what is there." % String(order.get("mod", "")))
+			if _main.driving != null or _main.garage_layer.visible:
+				return _failed("Send map first: settings are changed on the map screen.")
+			var out := _done(_main.use_settings(one["settings"], "%s, by %s" % [one["name"], one["author"]]))
+			out["files"] = one["settings"].keys()
+			out["soils"] = _soils_now()
+			return out
+		"own_settings":
+			if _main.driving != null or _main.garage_layer.visible:
+				return _failed("Send map first: settings are changed on the map screen.")
+			var out := _done(_main.put_own_settings_back())
+			out["soils"] = _soils_now()
+			return out
 		"quit":
 			_main.call_deferred("_quit")
 			return _done("Closing.")
 	return _failed("No such command: \"%s\". See remote_command_README.txt." % what)
+
+
+# The mods folder as the game reads it now, added to an answer.
+func _mods_told(out: Dictionary) -> Dictionary:
+	var mods := Mods.look()
+	var rows := []
+	for one in mods.found:
+		rows.append({ "id": one["id"], "name": one["name"], "author": one["author"], "version": one["version"], "holds": Mods.holds(one),
+				"rigs": one["rigs"].map(func(rig: Dictionary) -> String: return rig["name"]),
+				"obstacles": one["obstacles"].map(func(kind: Dictionary) -> String: return kind["name"]), "settings": one["settings"].keys() })
+	out["mods"] = rows
+	out["turned_away"] = mods.refused.map(func(row: Dictionary) -> Dictionary: return { "what": ProjectSettings.globalize_path(row["what"]), "why": row["why"] })
+	out["folder"] = ProjectSettings.globalize_path(Mods.home.get("folder", ""))
+	out["maker"] = Mods.maker()
+	out["own_obstacles"] = Obstacles.shared().kinds.map(func(kind: Dictionary) -> Dictionary: return { "name": kind["name"], "id": kind["id"], "on": kind["on"] })
+	out["own_settings_put_by"] = DirAccess.dir_exists_absolute(_main._beside_game(_main.SETTINGS_PUT_BY))
+	return out
+
+
+func _share(order: Dictionary) -> Dictionary:
+	if order.get("maker") is String:
+		Mods.keep_maker(order["maker"])
+	var folder: String = Mods.home.get("folder", "")
+	var build: String = Mods.home.get("build", "")
+	var made := {}
+	match String(order.get("what", "")):
+		"rig":
+			made = Mods.share_rig(_main.rig, Mods.maker(), folder, null, build)
+		"obstacle":
+			var kinds := Obstacles.shared().kinds.filter(func(kind: Dictionary) -> bool: return kind["name"] == String(order.get("name", "")))
+			if kinds.is_empty():
+				return _failed("No obstacle \"%s\" in the helper's list. Send mods for own_obstacles." % String(order.get("name", "")))
+			made = Mods.share_obstacles([kinds[0]], kinds[0]["name"], Mods.maker(), folder, build)
+		"settings":
+			made = Mods.share_settings(_main.own_settings(), String(order.get("name", "")), Mods.maker(), folder, build)
+		_:
+			return _failed("Give \"what\": \"rig\", \"obstacle\" or \"settings\".")
+	var out := _done(made["said"]) if made["ok"] else _failed(made["said"])
+	if made["ok"]:
+		out["mod"] = made["id"]
+	return out
+
+
+func _mod_rig(order: Dictionary) -> Dictionary:
+	if _main.driving != null or _main.garage_layer.visible:
+		return _failed("Send map first: a rig is taken on the map screen.")
+	for one in Mods.look().rigs():
+		if one["name"] == String(order.get("name", "")) and String(order.get("mod", one["mod"])) == one["mod"]:
+			var data: Variant = Mods.take_rig(one["file"], _main.catalog)
+			if data == null:
+				return _failed("That rig's file is no longer one the game reads.")
+			var out := _rig({ "data": data })
+			out["left_off"] = one["left_off"]
+			return out
+	return _failed("No rig \"%s\" in the mods. Send mods for what is there." % String(order.get("name", "")))
+
+
+# What every soil's tuned values are now, by soil and by the tuning panel's keys.
+func _soils_now() -> Dictionary:
+	var out := {}
+	var soils: SoilTable = _main.soils
+	for soil in soils.ids.size():
+		var values := {}
+		for spec: Dictionary in TuningPanel.SLIDERS:
+			if not (spec.get("rock", true) == false and soils.is_rock(soil)):
+				values[spec["key"]] = snappedf(soils.value(soil, spec["key"]), 0.001)
+		out[soils.ids[soil]] = values
+	return out
 
 
 func _route(order: Dictionary) -> Dictionary:
