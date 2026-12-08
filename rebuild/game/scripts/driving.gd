@@ -539,14 +539,19 @@ func _cruise(delta: float, carried: bool) -> void:
 	var span := Vector2(INF, -INF)
 	for wheel in range(6, bodies.size(), 10):
 		span = Vector2(minf(span.x, bodies[wheel]), maxf(span.y, bodies[wheel]))
-	var obstacle := obstacle_here()
+	# the obstacle ahead, from the front wheels, and under the rig until the last wheel is off it
+	var obstacles: Array[Vector2] = []   # each: metres to it, and how tall or deep it stands
+	var wheels := span if span.x <= span.y else Vector2(x, x)
+	for one in ground.obstacles_between(wheels.x, wheels.y + Cruise.LOOKS_AHEAD):
+		if one["to"] > wheels.x:
+			obstacles.append(Vector2(maxf(one["from"] - wheels.y, 0.0), float(one["kind"]["tall"]) * float(one["size"]) * Obstacles.shared().severe))
 	var readings := sim.rig_readings()
 	var slip := 0.0
 	for station: Dictionary in readings["stations"]:
 		if station["load"] > 50.0:
 			slip = maxf(slip, absf(station["slip_speed"]))
 	var now := { "x": x, "speed": readings["speed"], "slip": slip, "span": span, "carried": carried, "dry": dry, "broken": not RigHarm.words(rig).is_empty(),
-			"obstacle_m": maxf(obstacle["from"] - x, 0.0) if not obstacle.is_empty() and obstacle["to"] > x else INF, "where": ground.progress(x) }
+			"obstacles": obstacles, "where": ground.progress(x) }
 	var river := barges.river_by(x)
 	if river >= 0 and span.x <= span.y:
 		var deck := barges.deck_from(river)

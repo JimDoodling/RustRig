@@ -11,11 +11,16 @@ extends RefCounted
 const STILL_FOR := 5.0            # seconds without a metre made before the next thing is tried
 const MADE := 1.0                 # that metre
 const BACK_UP_FOR := 3.5          # seconds backing up before a run at it
-const RUN_FOR := 5.0              # seconds of that run, at the cruising speed whatever is in the way
+const RUN_FOR := 5.0              # seconds of that run, at RUN_KMH whatever is in the way
 const CLEAN_RUN := 40.0           # metres made without trouble before the tries start again from the first, and high range is taken back
 const CARRY_PAST := 30.0          # metres on from a place given up that the rig is set down
 const SAME_PLACE := 150.0         # metres: places given up nearer each other than this are one trouble
-const OBSTACLE_SLOW_FROM := 12.0  # metres before an obstacle it is down to the careful speed
+const OBSTACLE_SLOW_FROM := 6.0   # metres before an obstacle's start that the front wheels are down to the careful speed
+const SLOWING := 2.5              # m/s2 it slows at for one: the faster it cruises, the sooner it begins
+const LOOKS_AHEAD := 150.0        # metres ahead of the front wheels it is told of an obstacle
+const EASY_TALL := 0.5            # metres: an obstacle taller or deeper than this is taken slower than the careful speed, by as much as it is taller,
+const DEEP_LEAST := 0.35          # down to this share of the careful speed
+const RUN_KMH := 18.0             # the speed of a run at a place it is stuck at (the cruising speed, if that is lower)
 const DECK_SLOW_FROM := 25.0      # metres before a barge's deck it is down to DECK_SPEED
 const DECK_SPEED := 2.2           # m/s
 const DECK_NEAR := 0.3            # metres from the middle of the deck is on it
@@ -96,8 +101,8 @@ func end(why: String) -> void:
 
 
 ## One tick of the physics' clock. `now`: x, speed (m/s), slip (m/s the fastest slipping tyre slips), span (the rear and front wheels' x), carried (a barge
-## has the rig), dry, broken (something on the rig is), obstacle_m (metres to the obstacle ahead: 0 on it, INF
-## with none), where (words for the place), and deck (the from and to of the barge's deck by the rig) if there is one.
+## has the rig), dry, broken (something on the rig is), obstacles (each ahead or under the rig as a Vector2: metres from the front wheels to it, 0 while a wheel is on it,
+## and how tall or deep it stands), where (words for the place), and deck (the from and to of the barge's deck by the rig) if there is one.
 func step(delta: float, now: Dictionary) -> void:
 	if not on:
 		return
@@ -137,8 +142,13 @@ func step(delta: float, now: Dictionary) -> void:
 	var target := kmh / 3.6
 	if _running > 0.0:
 		_running -= delta
-	elif float(now["obstacle_m"]) <= OBSTACLE_SLOW_FROM:
-		target = minf(target, careful_kmh / 3.6)
+		target = minf(target, RUN_KMH / 3.6)   # a run at it, not a ram: the frame is to live through it
+	else:
+		# down to the careful speed by the time the front wheels are there, slowing as a driver who saw it coming
+		for one: Vector2 in now["obstacles"]:
+			var careful := careful_kmh / 3.6 * (clampf(EASY_TALL / one.y, DEEP_LEAST, 1.0) if one.y > EASY_TALL else 1.0)
+			var room := maxf(one.x - OBSTACLE_SLOW_FROM, 0.0)
+			target = minf(target, sqrt(careful * careful + 2.0 * SLOWING * room))
 	if now.has("deck"):
 		var deck: Vector2 = now["deck"]
 		var span: Vector2 = now["span"]
@@ -260,6 +270,9 @@ func _give_up(now: Dictionary) -> void:
 		_ending = "stuck"
 	else:
 		_tries = 0
+		_shift_up = false
+		wants["range"] = "high"   # set down afresh, it sets off as it first did
+		wants.erase("selector")
 		asks.append(["carry", x + CARRY_PAST])
 		_say(words + ": set down %d m further on" % roundi(CARRY_PAST))
 
