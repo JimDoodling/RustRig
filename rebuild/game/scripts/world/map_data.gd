@@ -16,6 +16,10 @@ const BANK_BACK := 3.0   # surface pixels back from the water at which a bank's 
 const SHORE := 0.5   # where wet_at passes this is the water's edge
 const WATER_LOWS_KEPT := 60000   # water pixels whose level is remembered before all are forgotten
 const WATER := 1     # the surface map's value for fresh water; the sea's is 0
+const FLOOD_MB := 32.0     # the most of the flood map held at once
+const FLOOD_EDGE := 0.25   # real metres of flood water over which `wet_at` goes from the water's edge to all water
+const FLOOD_MEET := 0.5    # between pixels that drain to different waters the lower water wins: how sharply, per metre apart
+const LAKES_SHRINK := 0.45 # in the worst drought a lake's edge has drawn back this far: `wet_at` of its water is this much less
 
 var pack := ""                            # the folder it is in: "australia"
 var name := ""                            # as the player reads it: "Australia"
@@ -45,6 +49,12 @@ var _water_lows := {}      # the height water stands at in the pixels asked abou
 var _country: FloraMap
 var _rivers: Waters        # the map's rivers as bodies of water, once a drive has asked for them (use_rivers)
 var _rivers_asked := false
+var _water := 0.0          # how wet the times are: -1 the worst drought, 0 as the map has it, 1 the worst flood (use_water)
+var _flood: MapSheets      # four bytes a pixel on the land map's grid: the water that floods each pixel (two bytes), its rise, and 255 less the strength of flood from which it reaches the pixel; null on a map with no flood map
+var _flood_step := 0.125   # metres to a step of the first,
+var _flood_from := -500.0  # which starts here,
+var _rise_step := 0.05     # and to a step of the second
+var _flood_wade := INF     # real metres of flood water over a place from which it is water to a drive (surface_on)
 
 
 ## The packs the game has, in the order the map screen offers them: their folder names. A pack that is
@@ -101,6 +111,12 @@ static func load_file(info_path: String) -> MapData:
 	map._land_width = land["width"]
 	map._land_height = land["height"]
 	map._land = MapSheets.open(map.folder.path_join(land["folder"]), land["as"], land["sheet"], map._land_width, map._land_height, Image.FORMAT_RGB8, LAND_MB)
+	if info.has("flood"):
+		var flood: Dictionary = info["flood"]
+		map._flood = MapSheets.open(map.folder.path_join(flood["folder"]), flood["as"], flood["sheet"], flood["width"], flood["height"], Image.FORMAT_RGBA8, FLOOD_MB)
+		map._flood_step = flood["base_m_per_step"]
+		map._flood_from = flood["base_from_m"]
+		map._rise_step = flood["rise_m_per_step"]
 	return map
 
 
@@ -155,15 +171,95 @@ func use_rivers(m_per_km: float) -> void:
 		_rivers.drive_at(m_per_km)
 
 
+## How wet the times are, from -1 (the worst drought) through 0 (as the map has it) to 1 (the worst flood).
+## In a flood every water rises and stands over the land that drains to it and lies lower (flood_level_at):
+## wet_at and water_level_at take it in, and flood water deeper than `wade_m` (real metres) is water to a
+## drive (surface_on). In a drought lakes draw back from their edges and rivers run narrow, the least of
+## them dry (Waters.runs). Set it before the readings of a drive begin.
+func use_water(wetness: float, wade_m: float = INF) -> void:
+	_water = clampf(wetness, -1.0, 1.0)
+	_flood_wade = wade_m
+	_water_lows.clear()
+	if _rivers != null:
+		_rivers.use_water(_water)
+
+
+func water() -> float:
+	return _water
+
+
+## Whether the map can tell a flood (it has a flood map).
+func floods() -> bool:
+	return _flood != null and _flood.is_ready()
+
+
+## The real height flood water stands at about a place, in metres above the sea; -INF where there is no
+## flood, the place never floods, or the flood has not reached it yet. The place is under it only if its
+## ground is lower. Each of the flood map's pixels has the water that floods it, how far that rises, and the
+## strength of flood from which it gets there (over the lip of a hollow, or the land between); between
+## pixels under the same water the level runs smoothly, and between two under different waters the lower wins.
+func flood_level_at(lon: float, lat: float) -> float:
+	if _water <= 0.0 or _flood == null:
+		return -INF
+	var px := clampf((lon - west) / (east - west) * _flood.width - 0.5, 0.0, _flood.width - 1.001)
+	var py := clampf((north - lat) / (north - south) * _flood.height - 0.5, 0.0, _flood.height - 1.001)
+	var i := floori(px)
+	var j := floori(py)
+	var tx := px - i
+	var ty := py - j
+	var lowest := INF
+	var levels: Array[float] = [0.0, 0.0, 0.0, 0.0]
+	var sheet := _flood.sheet
+	var apart := i % sheet == sheet - 1 or j % sheet == sheet - 1   # the four pixels are not all on one sheet
+	var index := j / sheet * _flood.columns + i / sheet
+	var pixels := PackedByteArray() if apart else _flood.pixels(index)
+	var at := 0 if apart else (j % sheet * _flood.widths[index] + i % sheet) * 4
+	var row := 0 if apart else _flood.widths[index] * 4
+	var strength := _water * 255.0
+	for n in 4:
+		var rise := 0
+		var base := 0
+		var starts := 0
+		if apart:
+			rise = _flood.byte_at(i + n % 2, j + n / 2, 2)
+			base = _flood.byte_at(i + n % 2, j + n / 2, 0) * 256 + _flood.byte_at(i + n % 2, j + n / 2, 1)
+			starts = 255 - _flood.byte_at(i + n % 2, j + n / 2, 3)
+		else:
+			var here := at + n % 2 * 4 + n / 2 * row
+			rise = pixels[here + 2]
+			base = pixels[here] * 256 + pixels[here + 1]
+			starts = 255 - pixels[here + 3]
+		levels[n] = base * _flood_step + _flood_from + _water * rise * _rise_step if rise > 0 and strength >= starts else INF
+		lowest = minf(lowest, levels[n])
+	if lowest == INF:
+		return -INF
+	var weight := 0.0
+	var sum := 0.0
+	for n in 4:
+		if levels[n] < INF:
+			var share := (tx if n % 2 == 1 else 1.0 - tx) * (ty if n / 2 == 1 else 1.0 - ty) + 1e-6
+			weight += share
+			sum += share * exp(-FLOOD_MEET * (levels[n] - lowest))
+	return lowest - log(sum / weight) / FLOOD_MEET
+
+
+## How deep flood water stands over the map's ground at a place, in real metres; 0 or less where it is dry.
+func flood_depth_at(lon: float, lat: float) -> float:
+	var level := flood_level_at(lon, lat)
+	return level - height_at(lon, lat) if level > -INF else -INF
+
+
 ## The scale the rivers were last asked for at; 0 if the map has none in use.
 func river_scale() -> float:
 	return _rivers.m_per_km() if _rivers != null else 0.0
 
 
 ## The river a place lies in or by (Waters.at): x how far it is beyond the water's edge in game metres,
-## y the height the water stands at in real metres. Waters.NONE if there is none near.
-func river_at(lon: float, lat: float) -> Vector2:
-	return _rivers.at(lon, lat) if _rivers != null else Waters.NONE
+## y the height the water stands at in real metres. Waters.NONE if there is none near. It is the river's
+## bed that is asked about unless `which` says otherwise: the land is cut to a river whether or not the
+## times have dried it up or narrowed it.
+func river_at(lon: float, lat: float, which: int = Waters.BED) -> Vector2:
+	return _rivers.at(lon, lat, which) if _rivers != null else Waters.NONE
 
 
 ## How wide the river that has a place in its water is for its rank (Waters.ranked_at); 0 in no river.
@@ -225,44 +321,56 @@ func surface_at(lon: float, lat: float) -> int:
 	return _surfaces.pixels(index)[j % sheet * _surfaces.widths[index] + i % sheet]
 
 
-## The surface at a place as it is driven: the surface map's, or water where one of the map's rivers runs.
+## The surface at a place as it is driven: the surface map's, or water where one of the map's rivers runs
+## or a flood stands too deep to wade (use_water).
 func surface_on(lon: float, lat: float) -> int:
 	var surface := surface_at(lon, lat)
-	if _rivers != null and surface > WATER and _rivers.at(lon, lat).x < 0.0:
+	if surface <= WATER:
+		return surface
+	if _rivers != null and _rivers.at(lon, lat).x < 0.0:
+		return WATER
+	if _water > 0.0 and _flood != null and flood_depth_at(lon, lat) > _flood_wade:
 		return WATER
 	return surface
 
 
 ## How much of the ground about a place is water (sea, lake or river), 0 to 1, run smoothly between the
 ## surface map's pixels. Where it passes a half is the water's edge: a rounded line, not the pixels' squares.
-## A river that has a line of its own (use_rivers) is water from bank to bank of its own width.
-func wet_at(lon: float, lat: float) -> float:
-	var wet := _wet_on_map(lon, lat)
+## A river that has a line of its own (use_rivers) is water from bank to bank of its own width. In a flood
+## the land the water stands over is water too, and in a drought a lake's edge has drawn back (use_water);
+## `as_mapped` leaves both out: the water as the map has it, whatever the times (what grows where goes by that).
+func wet_at(lon: float, lat: float, as_mapped: bool = false) -> float:
+	var wet := _wet_on_map(lon, lat, 0.0 if as_mapped else minf(_water, 0.0))
 	if _rivers != null and wet < 1.0:
-		var river := _rivers.at(lon, lat)
+		var river := _rivers.at(lon, lat, Waters.MAPPED if as_mapped else Waters.NOW)
 		if river.x < Waters.SOFT:
 			wet = maxf(wet, Waters.wet(river.x))
+	if _water > 0.0 and wet < 1.0 and not as_mapped:
+		var deep := flood_depth_at(lon, lat)
+		if deep > -FLOOD_EDGE:
+			wet = maxf(wet, clampf(SHORE + SHORE * deep / FLOOD_EDGE, 0.0, 1.0))
 	return wet
 
 
-# How much of the surface map about a place is water.
-func _wet_on_map(lon: float, lat: float) -> float:
+# How much of the surface map about a place is water. In a drought (`dry` under 0) a lake's water counts for less.
+func _wet_on_map(lon: float, lat: float, dry: float = 0.0) -> float:
 	var px := (lon - west) / (east - west) * width - 0.5
 	var py := (north - lat) / (north - south) * height - 0.5
 	var i := floori(px)
 	var j := floori(py)
 	var tx := px - i
 	var ty := py - j
-	var wet := 0.0
-	if _surface_pixel(i, j) <= 1:
-		wet += (1.0 - tx) * (1.0 - ty)
-	if _surface_pixel(i + 1, j) <= 1:
-		wet += tx * (1.0 - ty)
-	if _surface_pixel(i, j + 1) <= 1:
-		wet += (1.0 - tx) * ty
-	if _surface_pixel(i + 1, j + 1) <= 1:
-		wet += tx * ty
-	return wet
+	var sea := 0.0
+	var fresh := 0.0
+	for n in 4:
+		var surface := _surface_pixel(i + n % 2, j + n / 2)
+		if surface <= WATER:
+			var share := (tx if n % 2 == 1 else 1.0 - tx) * (ty if n / 2 == 1 else 1.0 - ty)
+			if surface == WATER:
+				fresh += share
+			else:
+				sea += share
+	return sea + maxf(fresh + dry * LAKES_SHRINK, 0.0) if dry < 0.0 and fresh > 0.0 else sea + fresh
 
 
 ## The colour of dry land at a place by the water's edge. The land map's pixels are coarse and run smoothly
@@ -299,11 +407,16 @@ func water_level_at(lon: float, lat: float) -> float:
 			var share := (tx if n % 2 == 1 else 1.0 - tx) * (ty if n / 2 == 1 else 1.0 - ty) + 1e-4
 			weight += share
 			level += share * _water_low(at_i, at_j)
+	var stands := level / weight if weight > 0.0 else NAN
 	if _rivers != null:
 		var river := _rivers.at(lon, lat)
 		if river.x < Waters.SOFT:
-			return lerpf(river.y, level / weight, smoothstep(0.0, 1.0, weight)) if weight > 0.0 else river.y
-	return level / weight if weight > 0.0 else NAN
+			stands = lerpf(river.y, level / weight, smoothstep(0.0, 1.0, weight)) if weight > 0.0 else river.y
+	if _water > 0.0:   # in a flood the water stands at the flood's level wherever that is the higher
+		var flood := flood_level_at(lon, lat)
+		if flood > -INF and (is_nan(stands) or flood > stands):
+			return flood
+	return stands
 
 
 # The height water stands at in a pixel that is water: the lowest of the water pixels about it. The height

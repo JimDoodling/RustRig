@@ -4,6 +4,7 @@
   map.json     the grid, how to read the maps, named places and the data's credits
   names.json   the names the map can show (see names.py)
   waters.json  how high the water stands along each river (see waters.py)
+  flood/       how far each place stands above the water it drains to, and how far that rises in a flood (see floods.py)
   picture.jpg  the map the player sees
   heights/     real heights, Terrain-RGB (0.1 m steps)
   surfaces/    what the ground is: one grey value per surface (see surfaces.NAMES)
@@ -27,6 +28,7 @@ import numpy as np
 from PIL import Image
 
 import country
+import floods
 import heights
 import landcover
 import names
@@ -152,6 +154,8 @@ def main():
         waters.clean(args.out, runs_dry)
         json.dump(waters.build(args.out, runs_dry), out, separators=(",", ":"))
         out.write("\n")
+
+    floods.write(args.out, floods.build(args.out, getattr(pack, "CREEK_KM2", (country.CREEK_FROM_KM2,))[0]))   # reads the heights, surfaces, names and waters just written
 
     dry = surface != surfaces.SEA
     for value, name in enumerate(surfaces.NAMES[1:], 1):

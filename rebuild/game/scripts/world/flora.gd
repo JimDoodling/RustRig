@@ -109,7 +109,7 @@ static func from_files(map: MapData, country_path: String, pictures_path: String
 ## What stands at a place: the stand's number (-1 where nothing grows: water, or off the land), and in
 ## into[0..3] how many of each layer's plants there are to a square metre. `into` needs LOOK_ROOM numbers.
 func look(lon: float, lat: float, into: PackedFloat32Array) -> int:
-	if _map.wet_at(lon, lat) >= MapData.SHORE:   # sea, a lake or a river: inside the rounded edge the land behind is drawn with
+	if _map.wet_at(lon, lat, true) >= MapData.SHORE:   # sea, a lake or a river as the map has them (a flood stands over what grows): inside the rounded edge the land behind is drawn with
 		return -1
 	# borders wander: the region is read a little to one side, by a smooth swing
 	var wave_at := Vector2(lon, lat) * (KM_PER_DEGREE / WANDER_KM)

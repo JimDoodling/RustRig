@@ -9,7 +9,7 @@ extends RefCounted
 ##
 ## A cell comes back as rows of twelve numbers, far ones first, laid out as a MultiMesh of 2D transforms
 ## with custom data takes them (see shaders/scatter.gdshader):
-##   size, turned (0 or 1), 0, metres along the route from the cell's start, picture, sunk (0..1), 0, metres out, tint r g b, sway
+##   size, turned (0 or 1), 0, metres along the route from the cell's start, picture, sunk (0..1; or 1 and the metres of flood water over its foot), 0, metres out, tint r g b, sway
 
 const LOOK := "res://data/flora/scatter.json"
 const ROW := 12
@@ -24,6 +24,8 @@ const ALIKE_NEAR := 2.5   # two pictures of one form (two stumps, two leaning sl
 const LOOK_BACK := 256    # how many of a kind already standing in a stretch a new one is checked against
 const STRETCHES_KEPT := 48
 const MASK := 0xFFFFFFFF
+const WADES_FROM := 0.03  # metres of flood water over a thing's foot from which it is drawn standing in it,
+const DROWNED := 0.9      # and the share of its height under water at which it is left out: wholly under
 
 var outs := PackedFloat64Array()     # metres out from the route to each strip of the backdrop; band n lies between n - 1 and n
 var widths := PackedFloat64Array()   # metres along the route a cell of each band is
@@ -226,14 +228,21 @@ func _cell(band: int, index: int, finding: bool, chosen: PackedInt32Array) -> Pa
 	var wets := PackedFloat32Array()   # how much of the ground at each place is water: nothing stands inside its edge
 	wets.resize(across * down)
 	var any_wet := false
+	var flooding := _land.flooding()
+	var deeps := PackedFloat32Array()   # and how deep a flood stands over it: what grows there stands in the water
+	deeps.resize(across * down if flooding else 0)
+	var any_deep := false
 	for j in down:
 		var out := far - deep * j / (down - 1)
 		for i in across:
 			var at := _land.place(x0 + wide * i / (across - 1), out)
 			var site := j * across + i
 			stands[site] = _flora.look(at[0], at[1], here)
-			wets[site] = _land.wet(at[0], at[1])
+			wets[site] = _land.wet(at[0], at[1], true)   # (as the map has its water: a flood stands over what grows)
 			any_wet = any_wet or wets[site] > 0.0
+			if flooding:
+				deeps[site] = _land.water_over(at[0], at[1])
+				any_deep = any_deep or deeps[site] > 0.0
 			lons[site] = at[0]
 			lats[site] = at[1]
 			for layer in 4:
@@ -411,6 +420,18 @@ func _cell(band: int, index: int, finding: bool, chosen: PackedInt32Array) -> Pa
 					rows[at + 3] = x - x0
 					rows[at + 4] = picture
 					rows[at + 5] = ((s >> 9) & 0x7FFF) / 32768.0   # how far it is sunk in the ground, of as far as things sink (only what lies on the ground does)
+					if any_deep:
+						# flood water stands over its foot: 1 and the metres of it (the shader lets it down to the ground under the water)
+						var across_at := along * (across - 1)
+						var i0 := mini(int(across_at), across - 2)
+						var down_at := back * (down - 1)
+						var j0 := mini(int(down_at), down - 2)
+						var corner := j0 * across + i0
+						var over := lerpf(lerpf(deeps[corner], deeps[corner + 1], across_at - i0), lerpf(deeps[corner + across], deeps[corner + across + 1], across_at - i0), down_at - j0)
+						if over >= DROWNED * kind_tall[kind] * size:
+							continue   # wholly under
+						if over >= WADES_FROM:
+							rows[at + 5] = 1.0 + over
 					rows[at + 6] = 0.0
 					rows[at + 7] = out
 					rows[at + 8] = bright * (1.0 + warm)

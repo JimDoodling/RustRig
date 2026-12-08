@@ -33,14 +33,14 @@ var _last_pixels: Array[PackedByteArray] = []   # and its pixels
 
 
 ## A layer in `folder`, `width` by `height` pixels in all. `kind` is "png" or "jpg"; `format` is how its
-## pixels are wanted (Image.FORMAT_RGB8 or FORMAT_L8). At most `most_mb` megabytes of it are held at once
+## pixels are wanted (Image.FORMAT_RGB8, FORMAT_RGBA8 or FORMAT_L8). At most `most_mb` megabytes of it are held at once
 ## (but always room for the four sheets that can meet at a corner).
 static func open(folder: String, kind: String, sheet_px: int, width_px: int, height_px: int, format: Image.Format, most_mb: float) -> MapSheets:
 	var layer := MapSheets.new()
 	layer._folder = folder
 	layer._jpeg = kind == "jpg"
 	layer._format = format
-	layer.bytes = 1 if format == Image.FORMAT_L8 else 3
+	layer.bytes = 1 if format == Image.FORMAT_L8 else 4 if format == Image.FORMAT_RGBA8 else 3
 	layer.sheet = maxi(sheet_px, 1)
 	layer.width = width_px
 	layer.height = height_px

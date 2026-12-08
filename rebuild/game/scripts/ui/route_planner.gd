@@ -37,6 +37,8 @@ var _distance := HSlider.new()
 var _distance_value := Label.new()
 var _heights := HSlider.new()
 var _heights_value := Label.new()
+var _water := HSlider.new()
+var _water_value := Label.new()
 var _find_rig: Button
 var _packs := PackedStringArray()
 var _continent := OptionButton.new()
@@ -73,6 +75,7 @@ func change_map(map: MapData, rules: RouteRules, trip: Trip, scale_path: String)
 	_credits.text = "Map data: " + "  ".join(map.credits) + "  " + map.names().credit
 	_distance.set_value_no_signal(rules.game_m_per_real_km)
 	_heights.set_value_no_signal(rules.height_scale)
+	_water.set_value_no_signal(rules.water)
 	if _packs.find(map.pack) >= 0:
 		_continent.select(_packs.find(map.pack))
 	if trip.route.waypoints() > 0:
@@ -97,6 +100,7 @@ func show_trip() -> void:
 	_find_rig.disabled = not under_way
 	_distance_value.text = "%d m" % roundi(_rules.game_m_per_real_km)
 	_heights_value.text = "x %.2f" % _rules.height_scale
+	_water_value.text = "As mapped" if absf(_rules.water) < 0.025 else "%s %d%%" % ["Flood" if _rules.water > 0.0 else "Drought", roundi(absf(_rules.water) * 100.0)]
 	if route.legs() == 0:
 		_numbers.text = "Click the map where the trip starts,\nthen where it goes."
 		_notice.text = ""
@@ -174,6 +178,7 @@ func _look_at_rig() -> void:
 func _scale_changed(_value: float) -> void:
 	_rules.game_m_per_real_km = _distance.value
 	_rules.height_scale = _heights.value
+	_rules.water = _water.value
 	_rules.save_tuning(_scale_path)
 	show_trip()
 
@@ -212,6 +217,10 @@ func _build() -> void:
 	column.add_child(HSeparator.new())
 	column.add_child(_slider_row("A real kilometre is driven as", _distance, _distance_value, 50.0, 1000.0, 10.0, _rules.game_m_per_real_km))
 	column.add_child(_slider_row("Heights are stretched", _heights, _heights_value, 0.2, 2.0, 0.05, _rules.height_scale))
+	column.add_child(_slider_row("Drought to flood", _water, _water_value, -1.0, 1.0, 0.05, _rules.water))
+	_water_value.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_water_value.custom_minimum_size.x = 96.0
+	_water.tooltip_text = "How wet the times are. To the left a drought: creeks and lesser rivers dry up, great rivers run narrow, lakes draw back.\nTo the right a flood: every water rises and spreads over the low land beside it, as far as the land lets it.\nIn the middle the water is as the map has it."
 	column.add_child(HSeparator.new())
 
 	var buttons := PanelKit.row()

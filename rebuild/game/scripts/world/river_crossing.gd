@@ -35,14 +35,15 @@ var far := 0.0       # and the far bank's
 ## water stands just under its lower bank, whatever the map has for the ground between (a height map's
 ## pixels are too coarse to know a river's surface, and a river low in a wide bed of its own cuttings
 ## reads as a drain). Water that has a level of its own whatever its banks (the sea) is given as `stands`:
-## it is no higher than that. Null if the two cuttings and landings leave no room for a river: a ford then.
-static func fit(from: float, to: float, high_from: float, high_to: float, stands: float = INF) -> RiverCrossing:
+## it is no higher than that; and a flood stands where it stands, over its banks if it is higher: no lower
+## than `flood`. Null if the two cuttings and landings leave no room for a river: a ford then.
+static func fit(from: float, to: float, high_from: float, high_to: float, stands: float = INF, flood: float = -INF) -> RiverCrossing:
 	var river := RiverCrossing.new()
 	river.from = from
 	river.to = to
 	river.high_from = high_from
 	river.high_to = high_to
-	river.level = minf(minf(high_from, high_to) - BANK_UP, stands)
+	river.level = maxf(minf(minf(high_from, high_to) - BANK_UP, stands), flood)
 	river.deck = river.level + DECK_UP
 	river.near = from + maxf(SHORTEST_RUN, 1.5 * absf(high_from - river.deck) / GRADE)
 	river.far = to - maxf(SHORTEST_RUN, 1.5 * absf(high_to - river.deck) / GRADE)

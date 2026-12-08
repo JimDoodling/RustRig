@@ -28,6 +28,13 @@ const SHALLOWS_REACH := 0.75      # wider water is still only its shallows where
 const SHALLOWS_FARTHEST := 300.0  # and no further off than this (m)
 const SHALLOWS_LOOKS := 12        # places looked at going out to that
 const RIVER_CLEAR_OF_ENDS := 20.0  # metres: water nearer the start of the drive or the end of the land is forded, not bridged
+const FLOOD_STEP_M := 1.0         # the ground is looked at this often for where flood water stands over it,
+const FLOOD_LEAST := 0.05         # and a sheet of it no deeper than this anywhere is left out
+const FLOOD_LEVEL_APART := 0.08   # flood water falls as the land does: along the drive it is laid as level pools, a new one where it has risen or fallen this much
+const FLOOD_DEEPEST := 0.8        # the holes in ground a flood stands over have silted up: it is no deeper than this to drive (what is deeper than RouteRules.FLOOD_WADE_M over the map's own ground is open water)
+const CREEKS_IN_FLOOD := 4.0      # in the worst flood a washout holds a creek with a quarter of the water run to it that it takes as the map has it, and in the worst drought it takes this many times as much
+const CREEK_LOW := 0.4            # the share of its depth a creek has left in the worst drought,
+const FORD_LOW := 0.5             # and a ford
 
 var route: Route
 var _map: MapData
@@ -45,6 +52,10 @@ var _beside: LandBeside
 var _deck := 0                          # the soil a barge's landing is made of
 var _creeks := {}                       # the creeks found so far: for each CREEK_CELL of the drive looked at, its pools
 var _grows := PackedFloat32Array()      # room for Flora.look to work in
+var _wetness := 0.0                     # how wet the times are (RouteRules.water)
+var _flooding := false                  # whether flood water stands anywhere (the times are wet and the map can tell where)
+var _ford_depth := 0.5                  # how far a ford's bed lies below its banks, as the times are
+var _floods := {}                       # the flood water found so far: for each CREEK_CELL of the drive looked at, its pools
 
 
 func _init(survey: RouteSurvey, map: MapData, rules: RouteRules) -> void:
@@ -53,7 +64,11 @@ func _init(survey: RouteSurvey, map: MapData, rules: RouteRules) -> void:
 	_rules = rules
 	_length_km = route.length_km()
 	map.use_rivers(rules.game_m_per_real_km)   # the map's rivers at the width they have at this scale,
+	rules.wet(map)                             # in drought or in flood,
 	survey.refresh()                           # and the route's stretches of water as those rivers make them
+	_wetness = map.water()
+	_flooding = _wetness > 0.0 and map.floods()
+	_ford_depth = rules.ford_depth_m * (1.0 + (1.0 - FORD_LOW) * minf(_wetness, 0.0))
 	end_x = _length_km * rules.game_m_per_real_km
 	var seed := hash([snappedf(route.lons[0], 0.0001), snappedf(route.lats[0], 0.0001)])
 	place_seed = seed
@@ -81,7 +96,12 @@ func _init(survey: RouteSurvey, map: MapData, rules: RouteRules) -> void:
 
 
 func height(x: float) -> float:
-	return _smooth(x) + shape(x)
+	var high := _smooth(x) + shape(x)
+	if _flooding:
+		var stretch := _stretches[_stretch_at(x)]
+		if not (stretch.has("river") and stretch["river"].holds(x)):
+			return maxf(high, _flood_level(x) - FLOOD_DEEPEST)
+	return high
 
 
 ## The small shapes at x: how far the ground stands above or below the map's smooth height there.
@@ -98,7 +118,7 @@ func shape(x: float, with_bumps: bool = true) -> float:
 	var edge := minf(x - stretch["from"], stretch["to"] - x)
 	var y: float = _rules.soils.shaped(stretch["rule"]["top_soil"], stretch["detail"], x, with_bumps, place_seed) * smoothstep(0.0, _rules.blend_m, edge)
 	if stretch["rule"]["ford"]:
-		y -= _rules.ford_depth_m * smoothstep(0.0, _rules.ford_bank_m, edge)
+		y -= _ford_depth * smoothstep(0.0, _rules.ford_bank_m, edge)
 	return y
 
 
@@ -172,6 +192,13 @@ func pools_between(from: float, to: float) -> Array[Dictionary]:
 		for pool: Dictionary in _creeks[cell]:
 			if pool["to"] >= from and pool["from"] <= to:
 				found.append(pool)
+	if _flooding:
+		for cell in range(floori(maxf(from, near_x()) / CREEK_CELL), floori(minf(to, far_x()) / CREEK_CELL) + 1):
+			if not _floods.has(cell):
+				_floods[cell] = _find_floods(cell * CREEK_CELL, (cell + 1) * CREEK_CELL)
+			for pool: Dictionary in _floods[cell]:
+				if pool["to"] >= from and pool["from"] <= to:
+					found.append(pool)
 	if found.size() > 1:
 		found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["from"] < b["from"])
 	return found
@@ -200,6 +227,46 @@ func _creek_runs_needed(x: float) -> float:
 
 func retuned() -> void:
 	_creeks.clear()   # a washout retuned shallower or deeper holds a different pool
+	_floods.clear()
+
+
+# The height flood water stands at over x, as the ground has heights; -INF where there is none.
+func _flood_level(x: float) -> float:
+	var place := _place(line_km(x))
+	return _map.flood_level_at(place[0], place[1]) * _rules.height_scale
+
+
+# The flood water standing over the ground between two x. It falls as the land does, so it is laid as
+# level pools one after another, each standing where the flood does at its middle. A river's own water,
+# between its landings, is the river's.
+func _find_floods(from: float, to: float) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	var steps := ceili((to - from) / FLOOD_STEP_M)
+	var began := NAN        # where the pool being followed began,
+	var began_level := 0.0  # how high the flood stood there,
+	var deepest := 0.0      # and the most water found over its ground yet
+	var before := 0.0       # the water over the place looked at last (under 0: the ground stood that far out of it)
+	var level_before := 0.0
+	for n in steps + 1:
+		var x := minf(from + n * FLOOD_STEP_M, to)
+		var stretch := _stretches[_stretch_at(x)]
+		var level := -INF if stretch.has("river") and stretch["river"].holds(x) else _flood_level(x)
+		var deep := level - maxf(_smooth(x) + shape(x), level - FLOOD_DEEPEST) if level > -INF else -1.0
+		var ends := x
+		if deep <= 0.0 and before > 0.0:   # the water's edge lies between this place and the last
+			ends = x - FLOOD_STEP_M * deep / (deep - before) if deep > -1.0 else x - FLOOD_STEP_M
+		if not is_nan(began) and (deep <= 0.0 or absf(level - began_level) > FLOOD_LEVEL_APART or n == steps):
+			if deepest >= FLOOD_LEAST:
+				found.append({ "from": began, "to": ends, "level": 0.5 * (began_level + (level if deep > 0.0 else level_before)), "flood": true })
+			began = NAN
+		if deep > 0.0 and is_nan(began) and n < steps:
+			began = x if before > 0.0 or n == 0 else x - FLOOD_STEP_M * deep / (deep - maxf(before, -1.0))
+			began_level = level
+			deepest = 0.0
+		deepest = maxf(deepest, deep)
+		before = deep
+		level_before = level
+	return found
 
 
 # The creeks whose washouts have their lowest point between two x.
@@ -215,12 +282,14 @@ func _find_creeks(from: float, to: float) -> Array[Dictionary]:
 		for washout in detail.washouts(maxf(from, stretch["from"]), minf(to, stretch["to"])):
 			if washout["swale"] or washout["runs"] <= 0.0:
 				continue   # water spreads thin over a swale, and none runs to a stray washout
-			if washout["runs"] < _creek_runs_needed(washout["at"]):
+			if washout["runs"] < _creek_runs_needed(washout["at"]) * pow(CREEKS_IN_FLOOD, -_wetness):
 				continue
 			var lowest: float = height(washout["at"])
-			var level := minf(minf(height(washout["lip"]), height(washout["lip_to"])) - CREEK_BELOW_LIP, lowest + CREEK_DEEPEST)
+			var level := minf(minf(height(washout["lip"]), height(washout["lip_to"])) - CREEK_BELOW_LIP, lowest + CREEK_DEEPEST * (1.0 + (1.0 - CREEK_LOW) * minf(_wetness, 0.0)))
 			if level - lowest < LEAST_WATER:
 				continue
+			if _flooding and _flood_level(washout["at"]) > level:
+				continue   # the flood stands over it: its water is the flood's
 			# from bank to bank: out from its lowest point each way to where the ground stands clear of the water
 			var bank := PackedFloat64Array([washout["at"], washout["at"]])
 			for side in 2:
@@ -286,7 +355,7 @@ func land_colour(x: float) -> Color:
 	if _stretches[_stretch_at(x)]["rule"]["ford"]:
 		return Color(0.0, 0.0, 0.0, 0.0)   # a bed under water is its own stones and sand
 	var place := _place(line_km(x))
-	var wet := _map.wet_at(place[0], place[1])
+	var wet := _map.wet_at(place[0], place[1], true)   # (ground a flood stands over is still the land's)
 	if wet >= MapData.SHORE:
 		return Color(0.0, 0.0, 0.0, 0.0)
 	return _map.bank_colour(place[0], place[1]) if wet > 0.0 else _map.land_colour(place[0], place[1])
@@ -573,13 +642,25 @@ func _bridge(stretch: Dictionary) -> bool:
 	var to: float = stretch["to"]
 	if from < RIVER_CLEAR_OF_ENDS or to > far_x() - RIVER_CLEAR_OF_ENDS:
 		return false
-	if _shallow(from, to):
-		stretch["name"] = "Shallows" if not stretch["rule"]["drivable"] else "Ford"
+	var middle := _place(line_km(0.5 * (from + to)))
+	var flood := _flooding and _map.wet_at(middle[0], middle[1], true) < MapData.SHORE   # no water of the map's: a flood's
+	if _shallow(from, to, flood):
+		stretch["name"] = "Shallows" if not stretch["rule"]["drivable"] else "Flood water" if flood else "Ford"
 		return false
-	# the sea stands at the sea's level, however high its shores (a cliff's top is not a tide mark)
-	var river := RiverCrossing.fit(from, to, _smooth(from), _smooth(to), INF if stretch["rule"]["drivable"] else 0.0)
+	# the sea stands at the sea's level, however high its shores (a cliff's top is not a tide mark); a flood
+	# stands where it stands, over its banks
+	var stands := -INF   # the flood, at whichever bank it stands lower (at the one it reaches, if it reaches only one)
+	if _flooding and stretch["rule"]["drivable"]:   # (the sea does not rise)
+		var at_from := _flood_level(from)
+		var at_to := _flood_level(to)
+		stands = minf(at_from, at_to) if minf(at_from, at_to) > -INF else maxf(at_from, at_to)
+	var river := RiverCrossing.fit(from, to, _smooth(from), _smooth(to), INF if stretch["rule"]["drivable"] else 0.0, stands)
 	if river == null:
+		if flood:
+			stretch["name"] = "Flood water"
 		return false
+	if flood:
+		stretch["name"] = "Flood water"
 	stretch["river"] = river
 	rivers.append(river)
 	water.append({ "from": river.near, "to": river.far, "level": river.level })
@@ -590,8 +671,9 @@ func _bridge(stretch: Dictionary) -> bool:
 # One of the map's rivers is, unless it is one of its great ones: a stream, however long the drive stays
 # in it. Other water (a lake, a lagoon, the sea) is where it is a pond no wider than FORD_WIDEST, along the
 # drive or across it, or where the drive only clips the edge of a wider water (a beach the sea laps over,
-# the corner of a lake): dry land close by on one side all along, and open water on the other.
-func _shallow(from: float, to: float) -> bool:
+# the corner of a lake): dry land close by on one side all along, and open water on the other. `flood`:
+# the water is a flood's, not the map's.
+func _shallow(from: float, to: float, flood: bool = false) -> bool:
 	var middle := _place(line_km(0.5 * (from + to)))
 	var ranked := _map.river_ranked_at(middle[0], middle[1])
 	if ranked > 0.0:
@@ -606,7 +688,7 @@ func _shallow(from: float, to: float) -> bool:
 			var out := INF
 			for look in range(1, SHALLOWS_LOOKS + 1):
 				var place := beside().place(lerpf(from, to, part), side * reach * look / SHALLOWS_LOOKS)
-				if _map.wet_at(place[0], place[1]) < MapData.SHORE:
+				if _map.wet_at(place[0], place[1], not flood) < MapData.SHORE:   # (land a flood stands over is still the shore of water the map has)
 					out = reach * look / SHALLOWS_LOOKS
 					break
 			found.append(out)
@@ -628,6 +710,8 @@ func _fill(stretch: Dictionary) -> void:
 	for i in steps + 1:
 		lowest = minf(lowest, _smooth(lerpf(from, to, float(i) / steps)))
 	var level := lowest - 0.05
+	if _flooding and _flood_level(0.5 * (from + to)) > level:
+		return   # the flood stands over it: its water is the flood's (pools_between)
 	for i in steps + 1:
 		if height(lerpf(from, to, float(i) / steps)) < level - LEAST_WATER:
 			water.append({ "from": from, "to": to, "level": level })

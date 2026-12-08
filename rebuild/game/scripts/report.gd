@@ -158,6 +158,7 @@ func _the_place() -> PackedStringArray:
 	var trip: Trip = _main.trip
 	lines.append("Map: %s (%s)" % [map.name, map.pack])
 	lines.append("Scale: a real km is driven as %s m, heights times %s" % [rules.game_m_per_real_km, rules.height_scale])
+	lines.append("Drought to flood: %s (-1 the worst drought, 0 as the map has it, 1 the worst flood)" % rules.water)
 	lines.append("Route: %s    %.2f km on the map" % [JSON.stringify(trip.route.to_rows()), trip.route.length_km()])
 	lines.append("Saved place on the route: km %.3f" % trip.at_km)
 	if driving != null:

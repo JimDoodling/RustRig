@@ -5,9 +5,11 @@ extends RefCounted
 ## pack draws its soils.
 
 const RIVER_ROOM := 6.0   # metres: the land beside shows a river's level water this far from the map's own height there, and no further
+const FLOOD_WADE_M := 0.6 # game metres of flood water over the map's ground from which it is too deep to wade: open water, as a river is
 
 var game_m_per_real_km := 150.0
 var height_scale := 1.4
+var water := 0.0               # how wet the times are: -1 the worst drought, 0 as the map has it, 1 the worst flood (MapData.use_water)
 var blend_m := 6.0             # two surfaces meet over this distance
 var ford_depth_m := 0.5        # how far a water crossing's bed lies below its banks
 var ford_bank_m := 8.0         # run of each bank down to the bed
@@ -92,6 +94,12 @@ func load_tuning(path: String) -> void:
 		return
 	game_m_per_real_km = data.get("game_m_per_real_km", game_m_per_real_km)
 	height_scale = data.get("height_scale", height_scale)
+	water = clampf(data.get("water", water), -1.0, 1.0)
+
+
+## Tell a map how wet the times are, as these rules have it.
+func wet(map: MapData) -> void:
+	map.use_water(water, FLOOD_WADE_M / height_scale)
 
 
 func save_tuning(path: String) -> bool:
@@ -100,8 +108,8 @@ func save_tuning(path: String) -> bool:
 		push_error("Could not write %s" % path)
 		return false
 	file.store_string(JSON.stringify({
-		"about": "The scale of the drive, set on the map screen. Laid over data/route_ground.json.",
-		"game_m_per_real_km": game_m_per_real_km, "height_scale": height_scale }, "\t"))
+		"about": "The scale of the drive and how wet the times are (water: -1 the worst drought, 0 as the map has it, 1 the worst flood), set on the map screen. Laid over data/route_ground.json.",
+		"game_m_per_real_km": game_m_per_real_km, "height_scale": height_scale, "water": water }, "\t"))
 	return true
 
 

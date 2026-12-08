@@ -66,8 +66,21 @@ func height(lon: float, lat: float) -> float:
 
 
 ## How much of the ground about a place is water, 0 to 1: a half is the water's edge (MapData.wet_at).
-func wet(lon: float, lat: float) -> float:
-	return _map.wet_at(lon, lat)
+## `as_mapped`: as the map has its water, whatever the times (what grows where goes by that).
+func wet(lon: float, lat: float, as_mapped: bool = false) -> float:
+	return _map.wet_at(lon, lat, as_mapped)
+
+
+## Whether a flood stands anywhere on the map as the times are.
+func flooding() -> bool:
+	return _map.water() > 0.0 and _map.floods()
+
+
+## How deep flood water stands over the land at a place that the map has as dry land, in metres as the
+## driven ground has heights; 0 where none does. What grows there still stands on the ground under it.
+func water_over(lon: float, lat: float) -> float:
+	var level := _map.flood_level_at(lon, lat)
+	return maxf(level * _height_scale - height(lon, lat), 0.0) if level > -INF else 0.0
 
 
 ## The height water about a place stands at, as the driven ground has heights; the place is x along the

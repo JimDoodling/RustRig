@@ -30,6 +30,7 @@ func _init() -> void:
 		_look_alikes_keep_apart()
 		_another_continent()
 		_a_pack_with_anothers_pictures()
+		_a_flood_stands_over_what_grows()
 	print("flora_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
 
@@ -473,6 +474,68 @@ func _stand_at(lon: float, lat: float) -> String:
 	into.resize(Flora.LOOK_ROOM)
 	var stand := _flora.look(lon, lat, into)
 	return _flora.stand_names[stand] if stand >= 0 else ""
+
+
+# In a flood (RouteRules.water) the trees and the clutter stay where they grew, on the ground under the water:
+# each has how deep the water stands over its foot, and the picture is let down that far and cut off at the
+# water's face. Only what is wholly under is gone.
+func _a_flood_stands_over_what_grows() -> void:
+	var points := [[142.3, -25.4], [143.0, -25.4]]   # across Cooper Creek's channels below Windorah
+	_rules.water = 1.0
+	var flooded := _ground(points)
+	var land := flooded.beside()
+	var field := _field(land)
+	var band := 12
+	var out := 0.5 * (field.outs[band] + field.outs[band - 1])
+	var index := -1
+	var x := 0.0
+	while x < flooded.end_x and index < 0:   # a cell with a metre or so of water over all of it
+		var whole := true
+		for along: float in [0.0, 0.5, 1.0]:
+			var at := land.place(x + along * field.widths[band], out)
+			var over := land.water_over(at[0], at[1])
+			whole = whole and over > 0.5 and over < 1.5 and land.wet(at[0], at[1], true) == 0.0
+		if whole:
+			index = floori(x / field.widths[band])
+			if field.cell(band, index).is_empty():
+				index = -1
+		x += field.widths[band]
+	_check(index >= 0, "in the worst flood a route across Cooper Creek has land under a metre of water beside it")
+	if index < 0:
+		_rules.water = 0.0
+		_rules.wet(_map)
+		return
+	var rows := field.cell(band, index)
+	var standing := 0
+	var deepest := 0.0
+	var tallest_under := 0.0
+	for plant in rows.size() / ScatterField.ROW:
+		var sunk := rows[plant * ScatterField.ROW + 5]
+		if sunk >= 1.0:
+			standing += 1
+			deepest = maxf(deepest, sunk - 1.0)
+			var tall: float = _flora.art.tall[_kind_of(int(rows[plant * ScatterField.ROW + 4]))] * rows[plant * ScatterField.ROW]
+			tallest_under = maxf(tallest_under, (sunk - 1.0) / tall)
+	_rules.water = 0.0
+	var dry_field := _field(_ground(points).beside())
+	var before := dry_field.cell(band, index)
+	var none_sunk := true
+	for plant in before.size() / ScatterField.ROW:
+		none_sunk = none_sunk and before[plant * ScatterField.ROW + 5] < 1.0
+	_check(standing > 0 and standing == rows.size() / ScatterField.ROW and deepest > 0.5 and deepest < 1.5,
+			"what grows there still stands, each thing with the water over its foot (%d things, %.2f m at the deepest)" % [standing, deepest])
+	_check(tallest_under < ScatterField.DROWNED and rows.size() <= before.size() and rows.size() > 0,
+			"only what is wholly under water is gone: %d things of the %d that stand there as the map has it" % [rows.size() / ScatterField.ROW, before.size() / ScatterField.ROW])
+	_check(none_sunk and not before.is_empty(), "and with no flood nothing stands in water")
+
+
+# The kind a picture is of.
+func _kind_of(picture: int) -> int:
+	var art := _flora.art
+	for kind in art.first.size():
+		if picture >= art.first[kind] and picture < art.first[kind] + art.count[kind]:
+			return kind
+	return -1
 
 
 func _ground(points: Array) -> RouteGround:

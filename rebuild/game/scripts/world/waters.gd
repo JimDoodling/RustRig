@@ -12,7 +12,8 @@ extends RefCounted
 ## ride; those it ranks last are streams that a rig drives through. How wide it is for its rank
 ## comes from the land (the water map's `widths`: wider where the land beside it lies open and low,
 ## narrower where it is held in between slopes). Rivers that run only now and then (the water map's `dry`)
-## are left out: they are dry beds.
+## are dry beds, with no water laid in them, until the times are wet (use_water); in a drought every river
+## runs narrower and the least of them run dry.
 ##
 ## Map readings are asked for from many threads at once: what is found is kept under a lock, and nothing
 ## else here changes once it is loaded.
@@ -32,12 +33,21 @@ const EASES_FROM := 250.0 # the cutting running out into the map's own land from
 const MEET := 15.0        # metres: where two rivers are this near to being equally near a place, its level runs from the one's to the other's
 const CELL := 2           # map pixels across a square of the squares the lines are looked up by
 const NONE := Vector2(INF, 0.0)
+const RUNS_FROM := 0.25      # how wet the times must be (MapData.use_water) for a river that runs only now and then to run
+const DRIES_LAST := -0.35    # how dry they must be for the rivers the map ranks last to stop,
+const DRIES_FIRST := -1.6    # and for those it ranks first: never (the worst drought is -1), so only the lesser ones do
+const NARROWS := 0.6         # the share of its width a river has lost in the worst drought
+const NARROWEST_DRY := 6.0   # metres from bank to bank it is never narrower than while it runs
+enum { NOW, MAPPED, BED }    # which rivers a question is about: those that run as the times are, at the width they have now; those the map has running; or every bed there is water in at either time, at its full width (the land is cut to those)
 
 var _map: MapData
 var _lines: Array[PackedVector2Array] = []   # each running reach, in map pixels
 var _levels: Array[PackedFloat32Array] = []  # and its water's height at each point, real metres above the sea
 var _wide: Array[PackedFloat32Array] = []    # how wide the land lets it be at each point, as a share of its rank's width (empty: 1 throughout)
 var _half := PackedFloat32Array()            # half the width of its rank, game metres
+var _dries := PackedFloat32Array()           # how dry the times must be for it to stop running
+var _seldom := PackedByteArray()             # 1 if it runs only now and then
+var _water := 0.0                            # how wet the times are (MapData.use_water)
 var _names: MapNames
 var _reach_of := PackedInt32Array()          # for each of MapNames' reaches, its place in the lists above, or -1
 var _m_per_km := 150.0
@@ -71,14 +81,14 @@ static func load_beside(map: MapData) -> Waters:
 	waters._reach_of.resize(levels.size())
 	waters._reach_of.fill(-1)
 	for n in levels.size():
-		if n < dry.size() and int(dry[n]) == 1:
-			continue
+		waters._seldom.append(1 if n < dry.size() and int(dry[n]) == 1 else 0)
+		waters._dries.append(remap(clampf(names.river_level[n], RANK_FIRST, RANK_LAST), RANK_FIRST, RANK_LAST, DRIES_FIRST, DRIES_LAST))
 		waters._reach_of[n] = waters._lines.size()
 		waters._lines.append(names.rivers[n])
 		waters._levels.append(PackedFloat32Array(levels[n]))
 		waters._wide.append(PackedFloat32Array(widths[n]) if n < widths.size() and widths[n].size() == levels[n].size() else PackedFloat32Array())
 		waters._half.append(0.5 * remap(clampf(names.river_level[n], RANK_FIRST, RANK_LAST), RANK_FIRST, RANK_LAST, WIDEST, NARROWEST))
-	return waters if not waters._lines.is_empty() else null
+	return waters if not waters._lines.is_empty() else null   # (a map whose every river runs only now and then still has them for wet times)
 
 
 ## The scale of the drive the rivers are asked about for: game metres to a real kilometre.
@@ -95,12 +105,24 @@ func m_per_km() -> float:
 	return _m_per_km
 
 
+## How wet the times are: see MapData.use_water.
+func use_water(wetness: float) -> void:
+	_water = wetness
+
+
+## Whether a reach has water in it: as the times are (NOW), as the map has it (MAPPED), or at either (BED).
+func runs(reach: int, which: int = NOW) -> bool:
+	if _seldom[reach] == 1:
+		return which != MAPPED and _water >= RUNS_FROM
+	return which != NOW or _water > _dries[reach]
+
+
 ## The river nearest a place: x is how far the place is beyond the water's edge in game metres (less than
 ## nothing: in the water), y the height the water stands at there in real metres. NONE if no river's edge
 ## is within REACH. Between two rivers the level runs smoothly from the one's to the other's, so the land
 ## cut to them has no step in it where the nearer river changes.
-func at(lon: float, lat: float) -> Vector2:
-	var found := _nearest(lon, lat)
+func at(lon: float, lat: float, which: int = NOW) -> Vector2:
+	var found := _nearest(lon, lat, which)
 	return Vector2(found.x, found.y) if found.x < REACH else NONE
 
 
@@ -112,7 +134,7 @@ func ranked_at(lon: float, lat: float) -> float:
 
 
 # The river nearest a place: x and y as at() gives them (x INF if none is near), z which reach it is.
-func _nearest(lon: float, lat: float) -> Vector3:
+func _nearest(lon: float, lat: float, which: int = NOW) -> Vector3:
 	var px := (lon - _map.west) / (_map.east - _map.west) * _map.width
 	var py := (_map.north - lat) / (_map.north - _map.south) * _map.height
 	var near := _near(floori(px / CELL), floori(py / CELL), lat)
@@ -124,8 +146,11 @@ func _nearest(lon: float, lat: float) -> Vector3:
 	var nearest := -1
 	var levels := 0.0
 	var shares := 0.0
+	var narrow := 1.0 + NARROWS * minf(_water, 0.0) if which == NOW else 1.0
 	for n in range(0, near.size(), 2):
 		var reach := near[n]
+		if not runs(reach, which):
+			continue
 		var k := near[n + 1]
 		var line := _lines[reach]
 		var ax := (line[k].x - px) * m_x
@@ -138,6 +163,8 @@ func _nearest(lon: float, lat: float) -> Vector3:
 		var t := clampf(-(ax * dx + ay * dy) / long, 0.0, 1.0) if long > 0.0 else 0.0
 		var wide := _wide[reach]
 		var half := _half[reach] if wide.is_empty() else maxf(_half[reach] * minf(lerpf(wide[k], wide[k + 1], t), WIDER_MOST), 0.5 * NARROWEST)
+		if narrow < 1.0:
+			half = maxf(half * narrow, 0.5 * NARROWEST_DRY)
 		var beyond := sqrt((ax + t * dx) ** 2 + (ay + t * dy) ** 2) - half
 		if beyond < best:
 			best = beyond
@@ -145,7 +172,7 @@ func _nearest(lon: float, lat: float) -> Vector3:
 		var share := exp(-beyond / MEET)
 		shares += share
 		levels += share * lerpf(_levels[reach][k], _levels[reach][k + 1], t)
-	return Vector3(best, levels / shares, nearest)
+	return Vector3(best, levels / shares, nearest) if nearest >= 0 else Vector3(INF, 0.0, -1.0)
 
 
 ## How much of the ground at a place `beyond` a river's edge is water, 0 to 1: a half at the edge itself.

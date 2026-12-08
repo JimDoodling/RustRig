@@ -16,8 +16,9 @@ var _surface_step_km := SURFACE_STEP_KM   # read once in every pixel, so no gulc
 var _legs: Array[Dictionary] = []  # { key, metres, stretches: [[from km in the leg, to, surface value], ...] }
 
 
-## `rules`, if given, say at what scale the route will be driven: the map's rivers are as wide as they
-## are at that scale (MapData.use_rivers), and a change of scale surveys the route again.
+## `rules`, if given, say at what scale the route will be driven and how wet the times are: the map's
+## rivers are as wide as they are at that scale (MapData.use_rivers), in drought or in flood
+## (MapData.use_water), and a change of either surveys the route again.
 func _init(route_to_survey: Route, map: MapData, rules: RouteRules = null) -> void:
 	route = route_to_survey
 	_map = map
@@ -33,6 +34,7 @@ func _init(route_to_survey: Route, map: MapData, rules: RouteRules = null) -> vo
 func refresh() -> void:
 	if _rules != null:
 		_map.use_rivers(_rules.game_m_per_real_km)
+		_rules.wet(_map)
 	var same := 0
 	while same < mini(_legs.size(), route.legs()) and _legs[same]["key"] == _key(same):
 		same += 1
@@ -114,7 +116,9 @@ func legs_crossing(surfaces: Array[bool]) -> Array[bool]:
 
 
 func _key(leg: int) -> String:
-	return "%.6f %.6f %.6f %.6f %.2f" % [route.lons[leg], route.lats[leg], route.lons[leg + 1], route.lats[leg + 1], _map.river_scale()]
+	# (in a flood, what is water goes by how deep it stands as the heights are stretched)
+	return "%.6f %.6f %.6f %.6f %.2f %.3f %.3f" % [route.lons[leg], route.lats[leg], route.lons[leg + 1], route.lats[leg + 1], _map.river_scale(),
+			_map.water(), _rules.height_scale if _rules != null and _map.water() > 0.0 else 0.0]
 
 
 func _survey(leg: int) -> Dictionary:

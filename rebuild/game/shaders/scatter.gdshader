@@ -10,6 +10,9 @@
 //   first axis      how many times its picture's own size it is, and which picture (a place in `pictures`)
 //   second axis     1 if the picture is turned to face the other way, and how far a rock, log or mound is
 //                   sunk in the ground: a share of sink_most of its height. What is under the ground is not drawn.
+//                   From 1 up that number is something else: 1 and the metres of flood water standing over the
+//                   thing's foot. The ground found for it is then the water, and it is let down to the ground under
+//                   the water and cut off at the water's face: a flood stands over what grows, it does not lift it.
 // and its custom data: a tint (r, g, b) and where it is in its sway (a).
 // The batch's node is moved along x each frame to where the batch starts, in metres from the eye.
 //
@@ -31,6 +34,7 @@ const float FOOT_PX = 3.0;    // a foot narrower than this on the screen is on o
 const float SINKS_FROM = 0.03; // a thing sunk less than this share of its height is left standing on the ground, shadow and all
 const float BURIED_SHADE = 0.55; // how dark a sunk thing is where it meets the ground,
 const float BURIED_BAND = 0.07;  // fading out this share of its height above that
+const float WET_BAND = 0.02;     // (and above the face of flood water it stands in)
 const float IN_SKY = 3.0;     // a thing whose foot is this many pixels above the land drawn there has begun to fade; at three times this it is gone
 const float FIRMEST = 1.6;    // the most a small picture's thin edges are firmed up: more makes hard-edged blocks of them
 
@@ -141,9 +145,14 @@ void vertex() {
 	// eye sees them. No land is drawn there, and a thing standing on it would hang in the sky: it is left out.
 	float in_sky = (min(skyline_down(strip, lie.z, from_eye / away), skyline_down(nearer, lie.w, from_eye / away)) - (eye.x - ground) / away) * per_m * eye.y;
 	// what lies on the ground can be part buried: it is let down, and cut off where the ground now meets it
-	float sunk = foot.z > 0.5 ? MODEL_MATRIX[1].y * sink_most : 0.0;
+	float drowned = MODEL_MATRIX[1].y >= 1.0 ? MODEL_MATRIX[1].y - 1.0 : 0.0;   // metres of flood water over its foot
+	float sunk = foot.z > 0.5 && drowned <= 0.0 ? MODEL_MATRIX[1].y * sink_most : 0.0;
 	cut = vec3(2.0, 0.0001, 1.0);
-	if (sunk >= SINKS_FROM) {
+	if (drowned > 0.0) {
+		float above = stands.z - edges.y;
+		cut = vec3((stands.z - min(drowned / max(tall, 0.001), 1.0) * above) / kind.z, shrunk / kind.z, WET_BAND * above / kind.z);
+		ground -= drowned;
+	} else if (sunk >= SINKS_FROM) {
 		float above = stands.z - edges.y;   // picture pixels from its top to the ground it was painted on
 		cut = vec3((stands.z - sunk * above) / kind.z, shrunk / kind.z, BURIED_BAND * above / kind.z);
 		ground -= sunk * tall;

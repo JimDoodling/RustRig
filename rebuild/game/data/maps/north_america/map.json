@@ -237,6 +237,17 @@
 			"Yucatán moist forests"
 		]
 	},
+	"flood": {
+		"about": "On the land map's grid, built by rebuild/mapmaker/floods.py. Each pixel has the water that floods it (a river, a lake, a creek, a basin's floor). red * 256 + green: how high that water normally stands, in steps above base_from_m; blue: how far it rises in the worst flood, in steps (0: the place never floods); 255 less alpha, over 255: the strength of flood from which the water reaches the place at all. In a flood of strength w (0 to 1) that has reached it, the water about a place stands at base + w * rise, and the place is under it if its ground is lower.",
+		"folder": "flood",
+		"as": "png",
+		"sheet": 1024,
+		"width": 8192,
+		"height": 4551,
+		"base_m_per_step": 0.125,
+		"base_from_m": -500.0,
+		"rise_m_per_step": 0.05
+	},
 	"credits": [
 		"Heights: Terrain Tiles (Mapzen/Tilezen on AWS), from 3DEP, SRTM and GMTED (USGS/NASA), CDEM (Natural Resources Canada), INEGI, ArcticDEM and ETOPO1 (NOAA).",
 		"Land cover: (c) ESA WorldCover project 2021, contains modified Copernicus Sentinel data, CC BY 4.0.",

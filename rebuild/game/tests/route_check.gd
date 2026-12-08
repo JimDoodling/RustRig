@@ -41,6 +41,7 @@ func _init() -> void:
 	_north_america()
 	_rivers_are_bodies_of_water()
 	_packs_and_their_looks()
+	_drought_and_flood()
 	print("route_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
 
@@ -1302,6 +1303,159 @@ func _laid(ground: RouteGround, every: int) -> Array:
 					last = slot
 			sound = sound and last >= 0 and data["materials"][k * layers + last] == rock and data["thicknesses"][k * layers + last] == 0.0
 	return [biggest_step, sound, columns]
+
+
+# From the worst drought to the worst flood (RouteRules.water): in a flood every water rises and stands over
+# the land that lies lower, as far as the land lets it; in a drought the lesser rivers dry up and the great
+# ones run narrow. What grows stays where it grew.
+func _drought_and_flood() -> void:
+	var map := MapData.load_pack("north_america")
+	var rules := RouteRules.load_file("res://data/route_ground.json", _soils, map.beside("ground.json"))
+	_check(map.floods(), "North America has a flood map")
+	map.use_rivers(rules.game_m_per_real_km)
+	# the Mississippi at Memphis: flat bottom land to the west, the city on its bluff to the east
+	var memphis := [Vector2(-90.25, 35.10), Vector2(-90.02, 35.16)]
+	var wiwili := [Vector2(-85.8102, 13.70), Vector2(-85.8102, 13.62)]   # the Rio Coco between hills
+	rules.water = 0.0
+	rules.wet(map)
+	var bottom := Vector2(-90.21, 35.1104)
+	var bluff := Vector2(-90.03, 35.1574)
+	_check(map.flood_level_at(bottom.x, bottom.y) == -INF and map.wet_at(bottom.x, bottom.y) == 0.0 and map.wet_at(bottom.x, bottom.y, true) == 0.0,
+			"as the map has its water, no flood stands anywhere")
+	var wide := _wet_km(map, memphis)
+	var narrow := _wet_km(map, wiwili)
+	rules.water = 1.0
+	rules.wet(map)
+	var wide_flooded := _wet_km(map, memphis)
+	var narrow_flooded := _wet_km(map, wiwili)
+	_check(wide_flooded > wide + 6.0, "in the worst flood the Mississippi at Memphis spreads over the flat land beside it: %.1f km of a line across it under water, from %.1f" % [wide_flooded, wide])
+	_check(narrow_flooded < narrow + 1.5, "the Rio Coco, held between hills, hardly widens: %.1f km from %.1f" % [narrow_flooded, narrow])
+	_check(map.wet_at(bottom.x, bottom.y) >= MapData.SHORE and map.flood_depth_at(bottom.x, bottom.y) > 1.0 and map.wet_at(bluff.x, bluff.y) == 0.0 and map.flood_depth_at(bluff.x, bluff.y) < 0.0,
+			"the bottom land west of the river is under %.1f m of water, the bluff the city stands on is dry" % map.flood_depth_at(bottom.x, bottom.y))
+	_check(map.wet_at(bottom.x, bottom.y, true) == 0.0, "and the map's own water is still what it was, for what grows there")
+	_check(absf(map.water_level_at(bottom.x, bottom.y) - map.flood_level_at(bottom.x, bottom.y)) < 0.001, "flood water stands at the flood's level")
+	# the flood stands level: across the valley it nowhere steps
+	for strength: float in [0.5, 1.0]:
+		rules.water = strength
+		rules.wet(map)
+		var steepest := 0.0
+		var lowest := INF
+		var highest := -INF
+		var last := NAN
+		for k in 401:
+			var place: Vector2 = memphis[0].lerp(memphis[1], k / 400.0)
+			if map.wet_at(place.x, place.y) < MapData.SHORE:
+				last = NAN
+				continue
+			var level := map.water_level_at(place.x, place.y)
+			if not is_nan(last):
+				steepest = maxf(steepest, absf(level - last))
+			last = level
+			lowest = minf(lowest, level)
+			highest = maxf(highest, level)
+		_check(steepest < 0.5 and highest - lowest < 4.0, "in a flood of strength %.1f the water across the valley stands between %.1f and %.1f m above the sea, with no step in it (%.2f m in 55 m at the most)" % [strength, lowest, highest, steepest])
+	# a route across it
+	rules.water = 0.0
+	var route := _route([[-90.25, 35.10], [-90.02, 35.16]])
+	var as_mapped := RouteGround.new(RouteSurvey.new(route, map, rules), map, rules)
+	rules.water = 0.5
+	var flooded := RouteGround.new(RouteSurvey.new(route, map, rules), map, rules)
+	var under := 0.0
+	var deepest := 0.0
+	var apart := 0.0
+	var pools := flooded.pools_between(0.0, flooded.end_x)
+	for n in pools.size():
+		under += pools[n]["to"] - pools[n]["from"]
+		if n > 0 and pools[n]["from"] - pools[n - 1]["to"] < 0.01 and not _in_river(flooded, pools[n]["from"] + 0.1) and not _in_river(flooded, pools[n - 1]["to"] - 0.1):
+			apart = maxf(apart, absf(pools[n]["level"] - pools[n - 1]["level"]))
+	var x := 0.0
+	while x < flooded.end_x:
+		var pool := flooded.pool_at(x)
+		if not pool.is_empty() and not _in_river(flooded, x):
+			deepest = maxf(deepest, pool["level"] - flooded.height(x))
+		x += 0.5
+	var under_mapped := 0.0
+	for pool in as_mapped.pools_between(0.0, as_mapped.end_x):
+		under_mapped += pool["to"] - pool["from"]
+	_check(under > under_mapped + 300.0, "in half a flood a drive across the Mississippi has %.0f m more of its ground under water (%.0f m, from %.0f)" % [under - under_mapped, under, under_mapped])
+	_check(deepest > 0.3 and deepest <= RouteGround.FLOOD_DEEPEST + 0.1, "flood water over the land is waded: %.2f m at the deepest" % deepest)
+	_check(apart <= RouteGround.FLOOD_LEVEL_APART + 0.05, "it is laid as level pools that meet with hardly a step (%.2f m at the most)" % apart)
+	var rose := true
+	var barges := 0
+	for river in flooded.rivers:
+		if river.from < flooded.end_x:
+			barges += 1
+			rose = rose and river.level > as_mapped.rivers[0].level + 0.2
+	_check(barges >= 1 and rose, "the river itself is still a barge's, its water higher than it was (%d barges)" % barges)
+	var again := RouteGround.new(RouteSurvey.new(route, map, rules), map, rules)
+	_check(again.pools_between(0.0, again.end_x) == pools, "the same flood lays the same water every time")
+	# what grows there stays, with the water over it
+	rules.water = 1.0
+	var drowned := RouteGround.new(RouteSurvey.new(route, map, rules), map, rules)
+	var land := drowned.beside()
+	var flora := Flora.shared(map)
+	var grows := PackedFloat32Array()
+	grows.resize(Flora.LOOK_ROOM)
+	_check(flora != null and flora.look(bottom.x, bottom.y, grows) >= 0 and land.flooding() and land.water_over(bottom.x, bottom.y) > 0.1 and land.wet(bottom.x, bottom.y) >= MapData.SHORE and land.wet(bottom.x, bottom.y, true) < MapData.SHORE,
+			"under the flood the bottom land still has what grows on it, with %.2f m of water over its foot as the ground is driven" % land.water_over(bottom.x, bottom.y))
+	# a drought
+	rules.water = -1.0
+	var dry := RouteGround.new(RouteSurvey.new(route, map, rules), map, rules)
+	var widest := 0.0
+	var widest_dry := 0.0
+	for river in as_mapped.rivers:
+		if river.from < as_mapped.end_x:
+			widest = maxf(widest, river.to - river.from)
+	for river in dry.rivers:
+		if river.from < dry.end_x:
+			widest_dry = maxf(widest_dry, river.to - river.from)
+	_check(widest_dry > 0.0 and widest_dry < 0.7 * widest, "in the worst drought the Mississippi runs narrow but runs: %.0f m to cross, from %.0f" % [widest_dry, widest])
+	var mid := as_mapped.rivers[0]
+	_check(absf(dry.height(mid.from - 30.0) - as_mapped.height(mid.from - 30.0)) < 0.01, "and the land beside it is cut to its banks as it was")
+	var stream_route := _route([[-96.05, 43.025], [-95.97, 42.985]])
+	var stream := RouteGround.new(RouteSurvey.new(stream_route, map, rules), map, rules)
+	var fords := 0
+	for at in range(0, int(stream.end_x), 5):
+		if stream.place_name(at) == "Ford":
+			fords += 1
+	_check(fords == 0 and stream.pools_between(0.0, stream.end_x).filter(func(pool: Dictionary) -> bool: return pool["to"] - pool["from"] > 20.0).is_empty(),
+			"the lesser river south of Sioux Falls has dried up: no ford on the route")
+	# and back as it was
+	rules.water = 0.0
+	var back := RouteGround.new(RouteSurvey.new(route, map, rules), map, rules)
+	_check(back.pools_between(0.0, back.end_x) == as_mapped.pools_between(0.0, as_mapped.end_x) and back.rivers.size() == as_mapped.rivers.size() and map.water() == 0.0,
+			"set back to the map's own water, a route is laid as it was before")
+	# the setting is kept with the scale
+	rules.water = 0.35
+	var path := "user://route_check_scale.json"
+	rules.save_tuning(path)
+	var read := RouteRules.load_file("res://data/route_ground.json", _soils, map.beside("ground.json"))
+	read.load_tuning(path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_check(is_equal_approx(read.water, 0.35) and is_equal_approx(read.height_scale, rules.height_scale), "how wet the times are is kept with the map's scale")
+	rules.water = 0.0
+	rules.wet(map)
+	for pack: String in ["australia", "hawaii"]:
+		_check(MapData.load_pack(pack).floods(), "%s has a flood map" % pack.capitalize())
+
+
+# How many km of a line from one place to another is water as the times are.
+func _wet_km(map: MapData, line: Array) -> float:
+	var wet := 0
+	for k in 400:
+		var place: Vector2 = line[0].lerp(line[1], (k + 0.5) / 400.0)
+		if map.wet_at(place.x, place.y) >= MapData.SHORE:
+			wet += 1
+	var north: float = (line[1].y - line[0].y) * LandBeside.KM_PER_DEGREE
+	var east: float = (line[1].x - line[0].x) * LandBeside.KM_PER_DEGREE * cos(deg_to_rad(line[0].y))
+	return sqrt(north * north + east * east) * wet / 400.0
+
+
+func _in_river(ground: RouteGround, x: float) -> bool:
+	for river in ground.rivers:
+		if river.holds(x):
+			return true
+	return false
 
 
 func _route(points: Array) -> Route:

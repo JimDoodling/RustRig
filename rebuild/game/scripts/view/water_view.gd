@@ -21,6 +21,7 @@ const LOOKS := {
 	"grit": ["8f8a5c", "4f4e2e", 0.7],
 	"rock": ["2f7fb8", "0a2f66", 0.15],    # canyon and bare rock: deep clear blue
 	"snow": ["8cc7d6", "2f6f8c", 0.2],     # meltwater: pale and clear
+	"flood": ["9c7c52", "5c4328", 0.95],   # flood water, whatever the country: brown and thick with what it carries
 }
 
 const REACH := 150.0       # metres either side of the eye within which pools have their sheets,
@@ -64,7 +65,7 @@ func forget() -> void:
 
 
 func _sheet(pool: Dictionary) -> Polygon2D:
-	var look: Array = LOOKS.get(_ground.floor_about(0.5 * (pool["from"] + pool["to"])), LOOKS[""])
+	var look: Array = LOOKS["flood"] if pool.get("flood", false) else LOOKS.get(_ground.floor_about(0.5 * (pool["from"] + pool["to"])), LOOKS[""])
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
 	material.set_shader_parameter("shallow", Color(String(look[0])))
