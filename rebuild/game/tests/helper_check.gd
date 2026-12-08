@@ -19,6 +19,9 @@ var _pedals := false            # the helper has its foot down
 var _route_km := 0.0
 var _data := {}                 # the rig file the game gave
 var _from_x := 0.0              # where the rig stood when the game began to drive it
+var _wants_kept := false
+var _marked := false
+var _marked_at := 0
 var _saw_chip := false          # the dash said the game was driving
 
 
@@ -97,12 +100,21 @@ func _initialize() -> void:
 			var state: Variant = JSON.parse_string(FileAccess.get_file_as_string(RemoteDrive.STATE_FILE))
 			_check(a["ok"] and driving.remote.cruise.ended == "arrived" and driving.position_x() - _from_x > 38.0 and driving.position_x() - _from_x < 50.0 and driving.remote.cruise.stuck.is_empty() and absf(driving.sim.rig_readings()["speed"]) < 0.5,
 					"the game drives 40 m by itself and pulls up: %.1f m made, ended '%s', %s" % [driving.position_x() - _from_x, driving.remote.cruise.ended, driving.remote.cruise.last])
-			_check(not driving.remote.live and driving.remote.chip() == "" and state is Dictionary and state.get("cruise") is Dictionary, "and lets the pedals go"),
+			_check(not driving.remote.live and driving.remote.chip() == "" and state is Dictionary and state.get("cruise") is Dictionary, "and lets the pedals go")
+			_check(_wants_kept, "a pedals file written while the game drove (brakes on, then gone quiet) took nothing from what its driving asks for"),
 			func() -> bool:
 				if _from_x == 0.0:
 					_from_x = _main.driving.position_x()
 					_saw_chip = false
+					_marked = false
+				if _main.driving.remote.cruise.on and not _marked:   # once it is driving: a helper's pedals file, brakes on, which then goes quiet
+					_marked = true
+					_marked_at = _frames
+					_main.driving.remote.cruise.wants["four_wheel"] = true
+					FileAccess.open(RemoteDrive.DRIVE_FILE, FileAccess.WRITE).store_string(JSON.stringify({ "seq": _frames + 100000, "engage": 4, "throttle": 0.0, "brake": 1.0, "handbrake": true, "name": "Check" }))
 				_saw_chip = _saw_chip or (_main.driving.dash._shown["helper"] == "AUTO DRIVE" and _main.driving.remote.control() == "auto")
+				if _main.driving.remote.cruise.on and _marked and _frames - _marked_at > 20:
+					_wants_kept = _main.driving.remote.cruise.wants.get("four_wheel") == true
 				return not _main.driving.remote.cruise.on and _frames - _sent_at > 30],
 		[{ "do": "cruise", "kmh": 20 }, func(a: Dictionary) -> void:
 			_check(_saw_chip, "while it drove the dash said AUTO DRIVE")

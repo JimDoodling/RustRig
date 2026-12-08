@@ -142,7 +142,7 @@ func look(delta: float) -> void:
 		back = cruise.back
 		brake = cruise.brake
 		handbrake = cruise.handbrake
-		wants = cruise.wants
+		wants = cruise.wants.duplicate()   # its own copy: the file's orders and a file gone quiet clear `wants`, never what the game's driving asks
 		reset_asked = reset_asked or cruise.reset_asked
 		cruise.reset_asked = false
 	elif _cruised:
