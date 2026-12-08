@@ -54,18 +54,25 @@ vec3 cells(vec2 p) {
 	return vec3(sqrt(nearest), sqrt(second) - sqrt(nearest), id);
 }
 
-// Rounded stones, one to a cell, each of its own size and a little off its cell's middle: xy where p is on the
-// nearest stone (-1 to 1 across it, y up), z how much of the pixel is that stone, w a random number for it.
-vec4 cobbles(vec2 p) {
+// Rounded stones scattered over cells: `share` of the cells have one, each of its own size (most small, a few
+// large), lying flat (wider than tall, each by its own amount) and off its cell's middle. xy: where p is on
+// the nearest stone (-1 to 1 across it, y up), z how much of the pixel is that stone, w a random number for it.
+vec4 cobbles(vec2 p, float share) {
 	vec2 i = floor(p), f = fract(p);
 	vec4 found = vec4(0.0);
 	float soft = max(fwidth(p.y), 1e-4);
 	for (int y = -1; y <= 1; y++) {
 		for (int x = -1; x <= 1; x++) {
 			vec2 g = vec2(float(x), float(y));
+			if (hash(i + g + 71.3) > share) {
+				continue;
+			}
 			float id = hash(i + g + 5.3);
-			float radius = 0.3 + 0.24 * hash(i + g + 31.9);
+			float size = hash(i + g + 31.9);
+			float radius = 0.2 + 0.32 * size * size;
+			float flat_by = 0.58 + 0.36 * hash(i + g + 47.1);
 			vec2 from = f - g - 0.5 - (vec2(hash(i + g), hash(i + g + 19.7)) - 0.5) * (1.0 - 2.0 * radius);
+			from.y /= flat_by;
 			float inside = 1.0 - smoothstep(radius - soft, radius + soft, length(from));
 			if (inside > found.z) {
 				found = vec4(from / radius, inside, id);
@@ -73,6 +80,16 @@ vec4 cobbles(vec2 p) {
 		}
 	}
 	return found;
+}
+
+// A cobble's own colour: most grey-brown, some slate blue, some pale; round, lit from above and a little from
+// the left, and darker round its edge.
+vec3 cobble_colour(vec4 cobble, vec3 light, vec3 dark) {
+	vec3 stone = mix(dark, light * 1.15, fract(cobble.w * 7.3));
+	stone = mix(stone, vec3(0.42, 0.5, 0.56), 0.55 * step(0.72, cobble.w));
+	stone = mix(stone, light * 1.3, 0.5 * step(cobble.w, 0.12));
+	stone *= 0.78 + 0.5 * clamp(0.5 + 0.9 * cobble.y - 0.35 * cobble.x, 0.0, 1.0);
+	return stone * (1.0 - 0.3 * smoothstep(0.55, 1.0, length(cobble.xy)));
 }
 
 void fragment() {
@@ -139,15 +156,19 @@ void fragment() {
 	} else if (pattern == 3) {     // wet: dark and smeared
 		colour = mix(dark, light, smoothstep(0.3, 0.7, fbm(vec2(p.x * 1.2, p.y * 4.0) / grain)));
 		colour *= 0.92 + 0.08 * speck;
-	} else if (pattern == 4) {     // pebbles: water-rounded cobbles lying flat, packed in grit
-		vec4 cobble = cobbles(p / grain * vec2(1.0, 1.6));
-		// each its own stone: most grey-brown, some slate blue, some pale
-		vec3 stone = mix(dark, light * 1.15, fract(cobble.w * 7.3));
-		stone = mix(stone, vec3(0.42, 0.5, 0.56), 0.55 * step(0.72, cobble.w));
-		stone = mix(stone, light * 1.3, 0.5 * step(cobble.w, 0.12));
-		stone *= 0.78 + 0.5 * clamp(0.5 + 0.9 * cobble.y - 0.35 * cobble.x, 0.0, 1.0);   // round: lit from above and a little from the left
-		stone *= 1.0 - 0.3 * smoothstep(0.55, 1.0, length(cobble.xy));                      // and darker round its edge
-		colour = mix(colour * 0.6, stone, cobble.z);
+	} else if (pattern == 4) {     // pebbles: water-rounded cobbles as a stream leaves them, packed in grit
+		// no two alike and none in a row: the bed they lie in is bent this way and that, a few big stones lie
+		// among the many middling ones, and small pebbles fill between
+		vec2 q = p / grain;
+		q.y += 1.1 * noise(vec2(q.x * 0.31, 3.1)) + 0.45 * noise(q * vec2(0.9, 0.5) + 8.2);
+		q.x += 0.5 * noise(q.yx * 0.7 + 4.4);
+		colour *= 0.6;
+		vec4 pebble = cobbles(q * vec2(2.3, 3.3) + 5.7, 0.55);
+		colour = mix(colour, cobble_colour(pebble, light, dark) * 0.9, pebble.z);
+		vec4 cobble = cobbles(q * vec2(1.0, 1.5), 0.62);
+		colour = mix(colour, cobble_colour(cobble, light, dark), cobble.z);
+		vec4 boulder = cobbles(q * vec2(0.37, 0.5) + 11.3, 0.3);
+		colour = mix(colour, cobble_colour(boulder, light, dark), boulder.z);
 	} else {                        // packed: hard dirt with faint bedding and a few stones
 		colour *= 0.95 + 0.05 * sin((p.y + 0.15 * noise(p * 0.8)) * 26.0);
 		colour = mix(colour, light * 1.1, 0.5 * step(0.975, speck));
