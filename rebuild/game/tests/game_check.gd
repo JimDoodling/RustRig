@@ -61,6 +61,7 @@ func _process(_delta: float) -> bool:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(NORTH_SAVE))   # leaving another continent saved the trip on it
 		_main.trip.route.clear()
 		_main.trip.at_km = 0.0
+		_main.book.rig_at = {}   # the rig has not been anywhere yet
 		var planner: RoutePlanner = _main.planner
 		planner.show_trip()
 		_check(planner._drive.disabled, "with no route there is nowhere to drive")
@@ -146,6 +147,7 @@ func _process(_delta: float) -> bool:
 		var kept := Trip.load_saved(SAVE)   # (its route has a third waypoint: where it was changed on the mini map)
 		_check(kept.route.waypoints() == 3 and absf(kept.at_km - x / _main.rules.game_m_per_real_km) < 0.001 and kept.at_km > 100.0,
 				"the trip is saved where the rig got to (%.2f km)" % kept.at_km)
+		_the_rig_stays_put(_main.planner)
 		_check(absf(kept.clock.hour - 13.5) < 0.01, "with the time of day it was there (%s)" % kept.clock.words())
 		_check(_main.planner._drive.text == "Carry on", "the map offers to carry on")
 		_another_continent()
@@ -320,7 +322,7 @@ func _process(_delta: float) -> bool:
 		# a helper program takes the wheel: it keeps a file fresh with where the pedals stand (RemoteDrive)
 		_helper = { "engage": 7, "throttle": 1.0, "name": "Muse" }
 		# and tries to command the player's own game, which only the helper's own game allows (RemoteCommands)
-		FileAccess.open(RemoteCommands.COMMAND_FILE, FileAccess.WRITE).store_string(JSON.stringify({ "id": 77, "do": "map" }))
+		FileAccess.open(RemoteCommands.COMMAND_FILE, FileAccess.WRITE).store_string(JSON.stringify({ "id": 77, "do": "report", "words": "not the player's" }))
 	if not _helper.is_empty():
 		_helper["seq"] = _frames
 		FileAccess.open(RemoteDrive.DRIVE_FILE, FileAccess.WRITE).store_string(JSON.stringify(_helper))
@@ -347,6 +349,10 @@ func _process(_delta: float) -> bool:
 		_check(driving.remote.control() == "player" and driving.dash._shown["helper"] == "" and driving.dash._notice == "You have the controls",
 				"a touch of the player's own pedal takes the controls back, for as long as the helper asks with the same number: '%s'" % driving.dash._notice)
 		_helper = {}
+		var may: Dictionary = _main.commands._run({ "do": "cruise", "for_m": 20.0 })
+		_check(may["ok"] and driving.remote.cruise.on and driving.remote.cruise.only_drives, "but it may ask the game to drive the player's rig along the route, and that cruise only drives: '%s'" % may["said"])
+		_check(_main.commands._run({ "do": "stop" })["ok"] and not _main.commands._run({ "do": "route", "points": [[133.88, -23.7], [134.19, -19.65]] })["ok"] and not _main.commands._run({ "do": "rig", "name": "x" })["ok"],
+				"and stop it; the player's route and rig are not a helper's to change")
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(RemoteDrive.DRIVE_FILE))
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(RemoteDrive.STATE_FILE))
 		_main.back_to_map()
@@ -408,6 +414,47 @@ func _the_credits(planner: RoutePlanner) -> void:
 	_check(not planner.credits.visible, "and Esc puts it away, without leaving the game")
 
 
+# The rig is where it is: a new trip goes on from there, the route is not taken back past it, and a trip laid
+# somewhere else has the rig delivered to its start, at a price and in its time.
+func _the_rig_stays_put(planner: RoutePlanner) -> void:
+	var was: Array = _main.trip.route.to_rows()
+	var at: float = _main.trip.at_km
+	var money: int = _main.book.money
+	var rig: PackedFloat64Array = _main.trip.route.place_at(at)
+	_check(not _main.book.rig_at.is_empty() and MapData.distance_km(rig[0], rig[1], _main.book.rig_at["lon"], _main.book.rig_at["lat"]) < 0.01 and planner._drive.text == "Carry on" and not planner._find_rig.disabled,
+			"back from the drive the book has where the rig stands")
+	planner._take_back()
+	var start: PackedFloat64Array = _main.trip.route.place_at(0.0)
+	_check(_main.trip.at_km == 0.0 and MapData.distance_km(start[0], start[1], rig[0], rig[1]) < 0.01 and _main.trip.route.waypoints() == was.size() - 1 and not planner._rig_is_away(),
+			"taking the route back does not take it past the rig: what is behind the rig is let go and the route starts at it (%d places)" % _main.trip.route.waypoints())
+	planner._clear()
+	start = _main.trip.route.place_at(0.0)
+	_check(_main.trip.route.waypoints() == 1 and MapData.distance_km(start[0], start[1], rig[0], rig[1]) < 0.01 and planner._numbers.text.begins_with("The rig stands here") and planner._drive.disabled,
+			"Clear leaves the rig where it stands, for the next trip to go on from")
+	planner._add(134.6, -19.2)
+	_check(_main.trip.route.legs() == 1 and planner._drive.text == "Drive" and not planner._drive.disabled, "a click lays the trip on from the rig")
+	planner._take_back()
+	planner._take_back()
+	_check(_main.trip.route.waypoints() == 0 and planner._notice.text.begins_with("The rig stays where it is"), "taking the rig's own place back too leaves it where it is: '%s'" % planner._notice.text)
+	planner._add(133.88, -23.70)
+	planner._add(134.19, -19.65)
+	var hours: float = _main.trip.clock.elapsed
+	var km := MapData.distance_km(rig[0], rig[1], 133.88, -23.70)
+	var fee := int(_main.haulage.rig_delivery(km, false)["dollars"])
+	_check(planner._rig_is_away() and planner._drive.text == "Deliver the rig: $%d" % fee and fee > 150 and planner._notice.text.contains("delivered by road") and planner.why_no_drive() != "",
+			"a trip laid from somewhere else offers to have the rig delivered there: %s (%d km; '%s')" % [planner._drive.text, roundi(km), planner._notice.text])
+	planner._drive_pressed()
+	_check(_main.driving == null and _main.book.money == money - fee and _main.trip.clock.elapsed > hours + 2.0 and absf(_main.book.rig_at["lon"] - 133.88) < 1e-6 and planner._drive.text == "Drive" and planner.why_no_drive() == "",
+			"pressed, the rig is brought there by road: $%d out of the book, %.1f hours gone" % [fee, _main.trip.clock.elapsed - hours])
+	_main.trip.route.take(Route.from_rows(was))   # the trip as it was, for what comes after
+	_main.trip.at_km = at
+	_main.trip.clock.elapsed = hours
+	_main.book.money = money
+	_main.book.rig_at = { "pack": _main.map.pack, "lon": rig[0], "lat": rig[1] }
+	planner.show_trip()
+	_check(planner._drive.text == "Carry on", "with the rig back on its trip, it carries on")
+
+
 func _another_continent() -> void:
 	var planner: RoutePlanner = _main.planner
 	var left_at: float = _main.trip.at_km
@@ -425,6 +472,15 @@ func _another_continent() -> void:
 	planner._add(-104.6, 39.7)
 	planner._add(-102.0, 39.5)
 	_check(not planner._drive.disabled and planner._numbers.text.contains("224 km on the map") and planner._numbers.text.contains("Dirt 100%"), "a route east from Denver can be driven: 224 km of dirt")
+	# but the rig is in Australia: it is where it is, and has to be shipped here first
+	var money: int = _main.book.money
+	var hours: float = _main.trip.clock.elapsed
+	_check(_main.book.rig_at.get("pack") == "australia" and planner._drive.text.begins_with("Deliver the rig: $") and planner._notice.text.contains("The rig is in Australia") and planner._notice.text.contains("shipped")
+			and planner.why_no_drive() != "", "the rig is still in Australia: the Drive button offers to ship it (%s; %s)" % [planner._drive.text, planner._notice.text])
+	planner._drive_pressed()
+	_check(_main.driving == null and _main.book.rig_at.get("pack") == "north_america" and absf(_main.book.rig_at["lon"] + 104.6) < 1e-6 and _main.book.money <= money - 1200 and _main.trip.clock.elapsed >= hours + 48.0
+			and planner._drive.text == "Drive" and planner.why_no_drive() == "", "pressed, the rig is shipped to the start of the route: $%d and %d hours, and then it can be driven (%s)" % [money - _main.book.money, roundi(_main.trip.clock.elapsed - hours), planner._notice.text])
+	_main.book.money = money
 	_main.drive_route()
 	var driving: Driving = _main.driving
 	_check(driving != null and driving.ground.place_name(driving.position_x()) == "Dirt" and driving.backdrop.get_child_count() > 20 and driving.mini_map_panel.visible,
@@ -435,15 +491,32 @@ func _another_continent() -> void:
 	var drawn: Vector3 = driving.ground_view._light[sand]
 	_check(tan != orange and String(_main.soils.looks[sand]["light"]) == tan and Color(drawn.x, drawn.y, drawn.z).is_equal_approx(Color(tan)),
 			"and its sand is drawn North America's tan (%s), not Australia's orange (%s)" % [tan, orange])
+	# driven on past the end of the route, the journey is a true one: the route reaches to where the rig stands
+	driving.place_rig_at(driving.ground.end_x + 300.0)
+	var stands: PackedFloat64Array = driving.ground.line_place(driving.ground.line_km(driving.position_x()))
 	_main.back_to_map()
-	_check(Trip.load_saved(NORTH_SAVE).route.waypoints() == 2, "the trip there is saved in a file of its own")
+	var north := Trip.load_saved(NORTH_SAVE)
+	var end := north.route.place_at(north.route.length_km())
+	_check(north.route.waypoints() == 3, "the trip there is saved in a file of its own")
+	_check(absf(north.at_km - north.route.length_km()) < 1e-6 and north.route.length_km() > 223.5 + 290.0 / _main.rules.game_m_per_real_km and MapData.distance_km(end[0], end[1], stands[0], stands[1]) < 0.01
+			and MapData.distance_km(end[0], end[1], _main.book.rig_at["lon"], _main.book.rig_at["lat"]) < 0.01 and planner._notice.text.begins_with("You have arrived"),
+			"driven 300 m past its end, the route now reaches to where the rig stands (%.2f km) and the rig is there on the map (at km %.2f, %.3f km and %.3f km off, '%s')" % [north.route.length_km(), north.at_km,
+					MapData.distance_km(end[0], end[1], stands[0], stands[1]), MapData.distance_km(end[0], end[1], _main.book.rig_at["lon"], _main.book.rig_at["lat"]), planner._notice.text])
 	planner._continent.select(0)
 	planner._continent.item_selected.emit(0)
-	_check(_main.map.pack == "australia" and _main.trip.route.waypoints() == 3 and absf(_main.trip.at_km - left_at) < 1e-6 and planner._drive.text == "Carry on",
-			"back on Australia the trip there is as it was left (%.1f km along)" % _main.trip.at_km)
+	_check(_main.map.pack == "australia" and _main.trip.route.waypoints() == 3 and absf(_main.trip.at_km - left_at) < 1e-6 and planner._drive.text.begins_with("Deliver the rig: $") and planner._notice.text.contains("The rig is in North America"),
+			"back on Australia the trip there is as it was left (%.1f km along), and the rig is in North America: %s" % [_main.trip.at_km, planner._drive.text])
+	planner._look_at_rig()
+	_check(_main.map.pack == "north_america", "Find the rig turns the map to the continent it is on")
+	planner._continent.select(0)
+	planner._continent.item_selected.emit(0)
+	var back: PackedFloat64Array = _main.trip.route.place_at(_main.trip.at_km)   # the rest of this check goes on from where the trip in Australia was left
+	_main.book.rig_at = { "pack": "australia", "lon": back[0], "lat": back[1] }
+	planner.show_trip()
+	_check(planner._drive.text == "Carry on", "with the rig back where that trip was left, it carries on")
 	_check(String(_main.soils.looks[sand]["light"]) == orange and _main.rules.looks.is_empty(), "and sand is Australia's orange again (%s)" % orange)
 	var kept: Variant = JsonFile.read(PACK_SAVE)
-	_check(kept is Dictionary and kept.get("pack", "") == "australia" and Trip.load_saved(NORTH_SAVE).route.waypoints() == 2, "the game remembers which continent the map was left on, and North America keeps its trip")
+	_check(kept is Dictionary and kept.get("pack", "") == "australia" and Trip.load_saved(NORTH_SAVE).route.waypoints() == 3, "the game remembers which continent the map was left on, and North America keeps its trip")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(NORTH_SAVE))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PACK_SAVE))
 

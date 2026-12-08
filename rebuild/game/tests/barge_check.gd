@@ -41,6 +41,7 @@ func _process(_delta: float) -> bool:
 		_main.garage.save_path = "user://barge_check_rig.json"
 		_main.rig.read(JsonFile.read(_main.STARTING_RIG))
 		_main.change_pack("north_america")
+		_main.book.rig_at = {}   # the rig has not been anywhere yet
 		_main.trip.route.clear()
 		for n in range(0, ROUTE.size(), 2):
 			_main.trip.route.add(ROUTE[n], ROUTE[n + 1])
@@ -175,6 +176,7 @@ func _process(_delta: float) -> bool:
 func _to_the_strait() -> bool:
 	_main.back_to_map()
 	_main.trip.route.clear()
+	_main.book.rig_at = {}   # this check sets its rig down where it likes: the rig has not been anywhere
 	for n in range(0, STRAIT.size(), 2):
 		_main.trip.route.add(STRAIT[n], STRAIT[n + 1])
 	_main.trip.at_km = 0.0

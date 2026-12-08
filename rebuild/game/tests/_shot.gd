@@ -60,6 +60,9 @@ func _process(_delta: float) -> bool:
 			Obstacles.shared().touch()
 		_main.change_pack(_args.get("pack", _main.packs[0]))
 		_main.book.job = {}   # a probe starts with an empty haulage book, and keeps its own
+		_main.book.rig_at = {}   # and with a rig that has not been anywhere; --rig_at=lon,lat: it stands there, on the first continent
+		if _args.has("rig_at"):
+			_main.book.rig_at = { "pack": _main.packs[0], "lon": float(_args["rig_at"].split(",")[0]), "lat": float(_args["rig_at"].split(",")[1]) }
 		_main.book.last = PackedStringArray()
 		_main.book.money = int(_args.get("money", "0"))
 		_main.book._points = {}

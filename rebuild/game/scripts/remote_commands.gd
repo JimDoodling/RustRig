@@ -13,10 +13,13 @@ const STATE_EVERY := 0.5    # seconds between writings of the state while no dri
 const HELP := """RustRig: telling the game what to do from another program
 =======================================================
 
-Commands are taken only in the helper's own game. Start it with the file "Play as helper.bat" beside
+All the commands are taken in the helper's own game. Start it with the file "Play as helper.bat" beside
 RustRig-New.exe (it runs: RustRig-New.exe -- --helper). That game keeps its own trip, rig, money, panels
-and reports in the folder "helper" here, so nothing of the player's own game is changed. In the player's
-own game only the pedals work (remote_drive_README.txt).
+and reports in the folder "helper" here, so nothing of the player's own game is changed.
+In the player's own game ("helper_game": false in the state) a helper may only look and drive: "state",
+"drive" (set off along the route the player laid), "cruise", "stop", "map" (end the drive), and the pedals
+(remote_drive_README.txt). There a cruise only drives: it mends nothing, sends for no fuel, saves no report
+and carries the rig past nothing; it ends "stuck" or "out of fuel" instead.
 
 Write   remote_command.json   one JSON object, with "id" (a number, different for every command) and "do".
 Read    remote_result.json    { "id": the same, "ok": true or false, "said": what happened in words, ... }
@@ -74,6 +77,7 @@ remote_state.json has "screen": "map", "garage" or "drive", and on a drive all t
 helper/play_log.txt has every command's answer and all that the game's own driving did, with the time of each.
 """
 const LOG_FILE := "play_log.txt"
+const OWN_GAME: Array[String] = ["drive", "map", "cruise", "stop"]   # what a helper may do in the player's own game, besides look
 const ROAM_TRIES := 40      # directions tried for a route to roam before another place to start from is found
 
 var _main: Node
@@ -152,8 +156,8 @@ func _run(order: Dictionary) -> Dictionary:
 	var what := String(order.get("do", ""))
 	if what == "state":
 		return _done("As it stands.")
-	if not _helper_game:
-		return _failed("This is the player's own game: only the pedals work here. Start the game with \"Play as helper.bat\" to command it.")
+	if not _helper_game and (what not in OWN_GAME or (what == "map" and _main.driving == null)):
+		return _failed("This is the player's own game. Here a helper may look (state), set off along the route the player laid (drive), drive it (cruise, stop, or the pedals) and end the drive (map). For the rest start the game with \"Play as helper.bat\".")
 	match what:
 		"route":
 			return _route(order)
@@ -301,6 +305,7 @@ func _cruise(order: Dictionary) -> Dictionary:
 	var cruise := driving.remote.cruise
 	cruise.carry_on = not (order.get("carry_on") is bool) or order["carry_on"]
 	cruise.reports = not (order.get("reports") is bool) or order["reports"]
+	cruise.only_drives = not _helper_game   # the player's rig, money and reports are the player's
 	cruise.begin(_number(order, "kmh", 30.0), _number(order, "careful_kmh", 8.0), to, x)
 	return _done("The game is driving: %d km/h to %s." % [roundi(cruise.kmh), "%.0f game m" % to if to < INF else "wherever the drive goes"])
 
@@ -382,6 +387,7 @@ func _roam_on() -> void:
 			_log("roaming: route %d, %.1f km from %s to %s on %s" % [_roam["routes"], trip.route.length_km(), MapData.gps(from[0], from[1]), MapData.gps(to[0], to[1]), map.name])
 			_main.drive_route()
 			var cruise: Cruise = _main.driving.remote.cruise
+			cruise.only_drives = false
 			cruise.carry_on = true
 			cruise.reports = not (_roam.get("reports") is bool) or _roam["reports"]
 			cruise.begin(_number(_roam, "kmh", 30.0), _number(_roam, "careful_kmh", 8.0), _main.driving.ground.end_x, _main.driving.position_x())

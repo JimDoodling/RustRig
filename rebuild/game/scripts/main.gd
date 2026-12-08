@@ -79,6 +79,9 @@ func _ready() -> void:
 	if rig == null:
 		rig = RigModel.load_file(STARTING_RIG, catalog)
 	book.fit_tank(haulage.tank_of(rig), haulage)
+	if book.rig_at.is_empty() and trip.route.legs() > 0 and trip.at_km > 0.0:   # a trip under way from before the rig's place was kept
+		var at := trip.route.place_at(trip.at_km)
+		book.rig_at = { "pack": map.pack, "lon": at[0], "lat": at[1] }
 	planner.setup(map, rules, soils, trip, _scale_path(), packs, haulage, book, _rig_kg)
 	planner.book_changed.connect(func() -> void:
 		book.save(_book_path())
@@ -122,6 +125,8 @@ func change_pack(to: String) -> void:
 
 ## Set off along the trip's route from where the rig has got to.
 func drive_route() -> void:
+	var from := trip.route.place_at(trip.at_km)
+	book.rig_at = { "pack": map.pack, "lon": from[0], "lat": from[1] }   # from here on the rig is where it is driven or delivered
 	RiverCrossing.room_for(rig.long())   # the barges of this drive are long enough for this rig
 	_route = RouteGround.new(planner.survey, map, rules)
 	var carrying: bool = book.has_job() and book.job["pack"] == map.pack
@@ -203,6 +208,7 @@ func back_to_map() -> void:
 	if driving == null:
 		return
 	_keep_place()
+	_settle_place()
 	driving.queue_free()
 	driving = null
 	_route = null
@@ -274,6 +280,7 @@ func _quit() -> void:
 	_stow_load()
 	garage.save()
 	_keep_place()
+	_settle_place()
 	trip.save(_trip_path())
 	get_tree().quit()
 
@@ -405,9 +412,39 @@ func _keep_place() -> void:
 	if driving != null and _route != null:
 		trip.at_km = _route.km_at(driving.position_x())
 		trip.save(_trip_path())
+		var place := _route.line_place(_route.line_km(driving.position_x()))   # past the route's end and before its start too
+		book.rig_at = { "pack": map.pack, "lon": place[0], "lat": place[1] }
 		if driving.load_care != null and book.has_job():
 			book.job["condition"] = driving.load_care.condition
 		book.save(_book_path())
+
+
+# A drive that went on past the end of its route, or back before its start, ends with the route reaching to
+# where the rig stands: the journey is a true one, and the next leg goes on from there.
+func _settle_place() -> void:
+	if driving == null or _route == null:
+		return
+	var x := driving.position_x()
+	var km := _route.line_km(x)
+	var metre := 1.0 / rules.game_m_per_real_km
+	if km > trip.route.length_km() + 2.0 * metre:
+		for turn in _route.turns():   # the way on turned where it met the sea: the route turns there too
+			if turn < x - 1.0:
+				var corner := _route.line_place(turn * metre)
+				trip.route.add(corner[0], corner[1])
+		var place := _route.line_place(km)
+		trip.route.add(place[0], place[1])
+		trip.at_km = trip.route.length_km()
+	elif km < -2.0 * metre:
+		var place := _route.line_place(km)
+		var rows := trip.route.to_rows()
+		rows.push_front([place[0], place[1]])
+		trip.route.take(Route.from_rows(rows))
+		trip.at_km = 0.0
+	else:
+		return
+	trip.save(_trip_path())
+	book.save(_book_path())
 
 
 # A continent's map, its ground rules and the trip last made on it.

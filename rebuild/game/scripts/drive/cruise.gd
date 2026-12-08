@@ -32,6 +32,7 @@ var careful_kmh := 8.0
 var until_x := INF                # game metres along the drive where it pulls up
 var carry_on := true              # a place given up is passed, and the cruise goes on
 var reports := true               # and a report is asked for there
+var only_drives := false          # in the player's own game: nothing is mended, bought, reported or carried past by it; it drives, and ends where it cannot
 var ended := ""                   # why the last cruise ended: "arrived", "stopped", "player", "stuck", "broken down"
 var stuck: Array[Dictionary] = [] # the places given up on this drive: { at_m, where }
 var news := PackedStringArray()   # what has happened, in words, not yet taken (take_news)
@@ -83,6 +84,7 @@ func begin(speed_kmh: float, slow_kmh: float, to_x: float, x: float) -> void:
 	_say("Auto drive: %d km/h, %d at obstacles" % [roundi(kmh), roundi(careful_kmh)])
 
 
+## (ended can also be "out of fuel", in the player's own game, where it sends for none.)
 ## Pull up and end, saying why ("stopped" when a helper asks). "player" ends at once: the player has the pedals.
 func end(why: String) -> void:
 	if not on:
@@ -116,6 +118,9 @@ func step(delta: float, now: Dictionary) -> void:
 		brake = 1.0
 		if absf(speed) < 0.2:
 			_over(_ending)
+		return
+	if now["dry"] and only_drives:
+		_ending = "out of fuel"
 		return
 	if now["dry"]:
 		_fuel_asked -= delta
@@ -215,9 +220,10 @@ func _try_next(now: Dictionary) -> void:
 		1:
 			wants["four_wheel"] = true
 			wants["range"] = "low"
-			if now["broken"]:
+			var mends: bool = now["broken"] and not only_drives
+			if mends:
 				asks.append(["mend"])
-			_say("Getting nowhere at %d m (%s): %sall wheels driven, low range" % [roundi(x), now["where"], "mending what can be mended, " if now["broken"] else ""])
+			_say("Getting nowhere at %d m (%s): %sall wheels driven, low range" % [roundi(x), now["where"], "mending what can be mended, " if mends else ""])
 		2:
 			wants["range"] = "crawl"   # low again in a transfer case with no deeper one
 			wants["selector"] = "first"
@@ -241,9 +247,12 @@ func _give_up(now: Dictionary) -> void:
 			near += 1
 	stuck.append({ "at_m": snappedf(x, 0.1), "where": now["where"] })
 	var words := "Auto drive could not get past %d m (%s)%s" % [roundi(x), now["where"], ", with things broken on the rig" if now["broken"] else ""]
-	if reports:
+	if reports and not only_drives:
 		asks.append(["report", words])
-	if now["broken"] and near >= 1:
+	if only_drives:
+		_say(words + ": stuck")
+		_ending = "stuck"
+	elif now["broken"] and near >= 1:
 		_say(words + ": broken down")
 		_ending = "broken down"
 	elif not carry_on or near >= 2:

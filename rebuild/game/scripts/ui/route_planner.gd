@@ -35,6 +35,7 @@ var _pointer := Label.new()
 var _notice := Label.new()
 var _drive := Button.new()
 var _blocked := false   # part of the route as it stands cannot be driven
+const AWAY_KM := 0.5    # real km: a rig further than this from where the trip has it is somewhere else
 var _distance := HSlider.new()
 var _distance_value := Label.new()
 var _heights := HSlider.new()
@@ -95,8 +96,10 @@ func change_map(map: MapData, rules: RouteRules, trip: Trip, scale_path: String)
 	_water.set_value_no_signal(rules.water)
 	if _packs.find(map.pack) >= 0:
 		_continent.select(_packs.find(map.pack))
-	if trip.route.waypoints() > 0:
-		var rig := trip.route.place_at(trip.at_km)
+	var rig := _rig_place()
+	if rig.is_empty() and trip.route.waypoints() > 0:
+		rig = trip.route.place_at(trip.at_km)
+	if not rig.is_empty():
 		_view.look_at_place(rig[0], rig[1], 2.5)
 	show_trip()
 
@@ -111,19 +114,20 @@ func show_trip() -> void:
 	for rule in _by_value:
 		no_go.append(not rule["drivable"] and not rule["ford"])   # water that cannot be driven is crossed by barge
 	var blocked := survey.legs_crossing(no_go)
-	var under_way := _trip.at_km > 0.0 and route.legs() > 0
-	_view.show_route(route, blocked, route.place_at(_trip.at_km) if under_way else PackedFloat64Array())
+	var away := _rig_is_away()
+	var under_way := not away and _trip.at_km > 0.0 and route.legs() > 0
+	_view.show_route(route, blocked, _rig_place() if _rig_known() else route.place_at(_trip.at_km) if under_way else PackedFloat64Array())
 	_profile.show_survey(survey, _rules, _colours, _trip.at_km if under_way else -1.0)
-	_drive.text = "Carry on" if under_way else "Drive"
+	_drive.text = "Deliver the rig: %s" % _dollars(_delivery()["dollars"]) if away else "Carry on" if under_way else "Drive"
 	_blocked = blocked.has(true)
-	_drive.disabled = why_no_drive() != ""
-	_find_rig.disabled = not under_way
+	_drive.disabled = _book.has_job() if away else why_no_drive() != ""
+	_find_rig.disabled = not under_way and not _rig_known()
 	_distance_value.text = "%d m" % roundi(_rules.game_m_per_real_km)
 	_heights_value.text = "x %.2f" % _rules.height_scale
 	_water_value.text = "As mapped" if absf(_rules.water) < 0.025 else "%s %d%%" % ["Flood" if _rules.water > 0.0 else "Drought", roundi(absf(_rules.water) * 100.0)]
 	if route.legs() == 0:
-		_numbers.text = "Click the map where the trip starts,\nthen where it goes."
-		_notice.text = ""
+		_numbers.text = "The rig stands here.\nClick the map where the trip goes." if route.waypoints() == 1 and _rig_known() and not away else "Click the map where the trip starts,\nthen where it goes."
+		_notice.text = _away_words() if away else ""
 		return
 	var summary := survey.summary()
 	var lines := PackedStringArray()
@@ -145,7 +149,9 @@ func show_trip() -> void:
 	for value in _by_value.size():
 		if not _by_value[value]["drivable"] and _by_value[value]["ford"]:
 			by_barge += summary["km_by_surface"][value]
-	if blocked.has(true):
+	if away:
+		_notice.text = _away_words()
+	elif blocked.has(true):
 		_notice.text = "The red part cannot be driven. Take it back, or go round."
 	elif by_barge >= 0.05:
 		_notice.text = "The route crosses %s km of sea: a barge takes you over." % (_whole(by_barge) if by_barge >= 1.0 else "%.1f" % by_barge)
@@ -164,6 +170,11 @@ func _add(lon: float, lat: float) -> void:
 	if not _by_value[_map.surface_at(lon, lat)]["drivable"]:
 		_notice.text = "That is the sea."
 		return
+	var rig := _rig_place()
+	if _trip.route.waypoints() == 0 and _rig_known() and not rig.is_empty() and _haulage != null \
+			and MapData.distance_km(lon, lat, rig[0], rig[1]) <= _haulage.town_km(_rules.game_m_per_real_km):   # a click by the rig starts the trip where it stands
+		lon = rig[0]
+		lat = rig[1]
 	_trip.route.add(lon, lat)
 	show_trip()
 
@@ -174,6 +185,8 @@ func why_no_drive() -> String:
 		return "There is no route."
 	if _blocked:
 		return "Part of the route cannot be driven (the red part on the map)."
+	if _rig_is_away():
+		return "The rig is not at this route: lay the route from where the rig stands, or have the rig delivered to its start."
 	if _trip.at_km >= _trip.route.length_km():
 		return "The rig is at the end of the route."
 	return ""
@@ -200,6 +213,8 @@ func lay_route(points: Array) -> String:
 	_trip.at_km = 0.0
 	for n in range(0, places.size(), 2):
 		_trip.route.add(places[n], places[n + 1])
+	if _book != null:
+		_book.rig_at = { "pack": _map.pack, "lon": places[0], "lat": places[1] }   # a helper's rig is set down where its route starts
 	show_trip()
 	return ""
 
@@ -218,23 +233,105 @@ func _take_back() -> void:
 	if _carrying() and _trip.route.waypoints() <= 1:
 		_notice.text = "The load is on the rig here."
 		return
+	var at_the_rig := _rig_known() and not _rig_is_away() and not _rig_place().is_empty()
+	if at_the_rig:
+		_start_at_the_rig()   # the rig stays where it is: the route is not taken back past it
+	var only_the_rig := at_the_rig and _trip.route.waypoints() == 1
 	_trip.route.remove_last()
 	_trip.keep_on_route()
 	show_trip()
+	if only_the_rig:
+		_notice.text = "The rig stays where it is. Click where another trip starts and the rig can be delivered there, or press Clear to go on from the rig."
 
 
 func _clear() -> void:
 	var rig := _rig_place()
 	_trip.route.clear()
 	_trip.at_km = 0.0
-	if _carrying() and not rig.is_empty():   # a rig with a load on stays where it stands
+	if not rig.is_empty() and (_carrying() or _rig_known()):   # the rig stays where it stands: the next trip goes on from there
 		_trip.route.add(rig[0], rig[1])
 	show_trip()
 
 
-# Where the rig is on the map: [lon, lat], or empty before a trip has been begun anywhere.
+# What the rig has already driven of the route is let go: the route begins where the rig stands.
+func _start_at_the_rig() -> void:
+	var route := _trip.route
+	if _trip.at_km <= 0.0 or route.legs() == 0:
+		return
+	if _trip.at_km >= route.length_km() - 0.001:
+		var end := route.place_at(route.length_km())
+		route.clear()
+		route.add(end[0], end[1])
+	else:
+		var at := route.leg_at(_trip.at_km)
+		var first := int(at[0])
+		if at[1] >= route.leg_length_km(first) - 0.001:
+			first += 1
+		elif at[1] > 0.001:
+			first = route.split(first, at[1])
+		for n in first:
+			route.remove(0)
+	_trip.at_km = 0.0
+
+
+# Where the rig is on this map: [lon, lat]. Empty if it is on another continent, or before it has been anywhere.
 func _rig_place() -> PackedFloat64Array:
+	if _rig_known():
+		return PackedFloat64Array([_book.rig_at["lon"], _book.rig_at["lat"]]) if _book.rig_at["pack"] == _map.pack else PackedFloat64Array()
 	return _trip.route.place_at(_trip.at_km) if _trip.route.waypoints() > 0 else PackedFloat64Array()
+
+
+# True once the rig has been driven or delivered somewhere: from then on it is where it is.
+func _rig_known() -> bool:
+	return _book != null and not _book.rig_at.is_empty()
+
+
+# True if the rig is not where this trip would set off from: it is on another continent, or the route was laid somewhere else.
+func _rig_is_away() -> bool:
+	if not _rig_known() or _trip.route.waypoints() == 0:
+		return false
+	if _book.rig_at["pack"] != _map.pack:
+		return true
+	var here := _trip.route.place_at(_trip.at_km)
+	return MapData.distance_km(here[0], here[1], _book.rig_at["lon"], _book.rig_at["lat"]) > AWAY_KM
+
+
+# What it would take to have the rig carried to the start of the route: { dollars, hours, km, by_sea }.
+func _delivery() -> Dictionary:
+	var start := _trip.route.place_at(0.0)
+	var by_sea: bool = _book.rig_at["pack"] != _map.pack
+	var km := MapData.distance_km(_book.rig_at["lon"], _book.rig_at["lat"], start[0], start[1])
+	var offer := _haulage.rig_delivery(km, by_sea)
+	offer["km"] = km
+	offer["by_sea"] = by_sea
+	return offer
+
+
+func _away_words() -> String:
+	var offer := _delivery()
+	var where := "in %s" % String(_book.rig_at["pack"]).capitalize() if offer["by_sea"] else "%s km from this route's start, at %s" % [_whole(offer["km"]), MapData.gps(_book.rig_at["lon"], _book.rig_at["lat"])]
+	if _book.has_job():
+		return "The rig is %s, with a load on: hand the load over or give the job up before the rig is delivered anywhere." % where
+	return "The rig is %s. It can be %s to the start of this route: %s, %s. Or press Clear to go on from the rig." % [where,
+			"shipped" if offer["by_sea"] else "delivered by road", _dollars(offer["dollars"]), Haulage.hours_words(offer["hours"])]
+
+
+# The Drive button: set off, or with the rig somewhere else, have it brought to the start of the route.
+func _drive_pressed() -> void:
+	if not _rig_is_away():
+		drive_requested.emit()
+		return
+	if _book.has_job():
+		return
+	var offer := _delivery()
+	var start := _trip.route.place_at(0.0)
+	_book.pay_out(int(offer["dollars"]))
+	_trip.clock.spend(float(offer["hours"]) * 60.0)
+	_book.rig_at = { "pack": _map.pack, "lon": start[0], "lat": start[1] }
+	_trip.at_km = 0.0
+	book_changed.emit()
+	show_trip()
+	_notice.text = "The rig has been %s: %s, %s on the way. It is %s." % ["shipped here" if offer["by_sea"] else "delivered", _dollars(offer["dollars"]), Haulage.hours_words(offer["hours"]), _trip.clock.words()]
 
 
 # True while the rig has a load on that is bound for a place on this map.
@@ -425,8 +522,12 @@ func _from_place(lon: float, lat: float, near: Dictionary) -> String:
 
 
 func _look_at_rig() -> void:
-	var rig := _trip.route.place_at(_trip.at_km)
-	_view.look_at_place(rig[0], rig[1], 6.0)
+	if _rig_known() and _book.rig_at["pack"] != _map.pack:
+		pack_requested.emit(_book.rig_at["pack"])   # it is on another continent: that map comes up, at the rig
+		return
+	var rig := _rig_place()
+	if not rig.is_empty():
+		_view.look_at_place(rig[0], rig[1], 6.0)
 
 
 func _scale_changed(_value: float) -> void:
@@ -481,7 +582,7 @@ func _build() -> void:
 	column.add_child(buttons)
 	_drive.custom_minimum_size = Vector2(150.0, 44.0)
 	_drive.add_theme_font_size_override("font_size", 20)
-	_drive.pressed.connect(func() -> void: drive_requested.emit())
+	_drive.pressed.connect(_drive_pressed)
 	buttons.add_child(_drive)
 	buttons.add_child(PanelKit.button("Take back", _take_back))
 	buttons.add_child(PanelKit.button("Clear", _clear))

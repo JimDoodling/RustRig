@@ -21,6 +21,7 @@ var can_litres := 20.0   # and what one holds
 var fuel_kind := "petrol"
 var litres_burned := 0.0 # all the fuel the rig has burned, and the real km it has driven: its record
 var km_driven := 0.0
+var rig_at := {}         # where the rig truly is: { pack, lon, lat }; empty until it has been driven or delivered anywhere
 var _points := {}    # "pack|settlement": points with it
 
 
@@ -48,6 +49,9 @@ static func load_saved(path: String) -> HaulageBook:
 	book.fuel_kind = data.get("fuel_kind", "petrol")
 	book.litres_burned = float(data.get("litres_burned", 0.0))
 	book.km_driven = float(data.get("km_driven", 0.0))
+	var at: Variant = data.get("rig_at")
+	if at is Dictionary and at.get("pack") is String and at.get("lon") is float and at.get("lat") is float:
+		book.rig_at = at
 	return book
 
 
@@ -58,7 +62,7 @@ func save(path: String) -> bool:
 		return false
 	file.store_string(JSON.stringify({ "format": FORMAT, "money": money, "job": job, "turn": turn, "heard": heard, "delivered": delivered,
 			"last": Array(last), "points": _points, "drop": drop,
-			"fuel_owed": fuel_owed, "in_tank": in_tank, "in_cans": in_cans, "fuel_kind": fuel_kind, "litres_burned": litres_burned, "km_driven": km_driven }, "\t", false, true))
+			"fuel_owed": fuel_owed, "in_tank": in_tank, "in_cans": in_cans, "fuel_kind": fuel_kind, "litres_burned": litres_burned, "km_driven": km_driven, "rig_at": rig_at }, "\t", false, true))
 	return true
 
 

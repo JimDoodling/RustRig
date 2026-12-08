@@ -626,8 +626,8 @@ func _process(_delta: float) -> bool:
 		_check(board._under.text.contains("Tank 54 of 60 litres, about 21"), "and word of what is in the tank and how far it goes (%s)" % board._under.text)
 		var planner: RoutePlanner = _main.planner
 		var owed := roundi((60.0 - book.in_tank) * 2.6)
+		book.rig_at = { "pack": _main.map.pack, "lon": 133.88, "lat": -23.70 }   # the rig has been driven back to town: it is where it is driven
 		planner._clear()
-		planner._add(133.88, -23.70)
 		_check(book.money == fair - 39 - owed and book.in_tank == 60.0 and board._last.text.contains("Filled up at Alice Springs: 6 litres of petrol, $%d" % owed),
 				"back in Alice Springs the rig is filled up and the fuel paid for (%s)" % board._last.text.get_slice("\n", board._last.text.get_slice_count("\n") - 1))
 		planner._pick(0)
@@ -648,8 +648,8 @@ func _process(_delta: float) -> bool:
 		_main.close_garage()
 		print("The game: a load to take back")
 		book.drop = {}
+		book.rig_at = { "pack": _main.map.pack, "lon": _drop["lon"], "lat": _drop["lat"] }   # the rig is driven out there again
 		planner._clear()
-		planner._add(_drop["lon"], _drop["lat"])
 		_check(board._card.text.contains("No board out here") and board._card.text.contains("The nearest board is at") and board._card.text.contains("of the rig"),
 				"a place out of town where nothing was handed over has no board, but word of where the nearest is (%s)" % board._card.text.get_slice("\n", 0))
 		book.drop = _drop.duplicate(true)

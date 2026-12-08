@@ -18,6 +18,7 @@ var points := {}
 var care := {}
 var fuel := {}
 var costs := {}
+var delivery := {}
 var standings: Array = []
 var cargo: Array = []
 var _by_id := {}
@@ -35,6 +36,7 @@ static func load_file(path: String) -> Haulage:
 	rules.care = data["care"]
 	rules.fuel = data["fuel"]
 	rules.costs = data["costs"]
+	rules.delivery = data.get("delivery", {})
 	rules.standings = data["standing"]
 	rules.cargo = data["cargo"]
 	for kind: Dictionary in rules.cargo:
@@ -232,6 +234,14 @@ func line(job: Dictionary, hours_left: float) -> String:
 
 
 ## A barge's fare over so many real km of water, in whole dollars.
+## What it costs, and the hours it takes, to have the rig carried `km` to another place without driving it:
+## by road on its own continent, or by sea to another. { dollars, hours }.
+func rig_delivery(km: float, by_sea: bool) -> Dictionary:
+	var dollars := float(delivery["sea"]) + float(delivery["sea_per_km"]) * km if by_sea else float(delivery["call_out"]) + float(delivery["per_km"]) * km
+	var hours := float(delivery["port_hours"]) + km / float(delivery["sea_km_h"]) if by_sea else float(delivery["ready_hours"]) + km / float(delivery["km_h"])
+	return { "dollars": roundi(dollars / ROUND_TO) * ROUND_TO, "hours": hours }
+
+
 func barge_fare(water_km: float) -> int:
 	return roundi(float(costs["barge"]) + float(costs["barge_per_km"]) * water_km)
 
