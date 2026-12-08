@@ -59,6 +59,11 @@ func retuned() -> void:
 
 ## The surface an obstacle of the player's (Obstacles) from `from` to `to` would lie wholly on, by its id;
 ## "" if it cannot lie there (water, the meeting of two surfaces, ground that takes none).
+## The continent this ground lies on, by its pack's name; "" for ground on no map.
+func pack() -> String:
+	return ""
+
+
 func obstacle_fits(_from: float, _to: float) -> String:
 	return ""
 

@@ -10,7 +10,7 @@ const int MAX_LAYERS = 4;
 
 uniform vec3 soil_light[MAX_SOILS];
 uniform vec3 soil_dark[MAX_SOILS];
-uniform vec2 soil_style[MAX_SOILS];   // x: pattern (0 packed, 1 blocks, 2 grains, 3 wet, 4 pebbles)   y: grain size in metres
+uniform vec2 soil_style[MAX_SOILS];   // x: pattern (0 packed, 1 blocks, 2 grains, 3 wet, 4 pebbles, 5 none, 6 ropes, 7 clinker)   y: grain size in metres
 uniform float soil_soft_paler[MAX_SOILS];  // 1 where a soil's soft patches are its pale ones (loose dry sand, fresh snow); 0 where they are its damp, dark ones
 uniform float column_width = 0.05;
 uniform vec2 pattern_origin;          // where this chunk's bottom-left corner sits in the pattern (m), kept small
@@ -183,6 +183,28 @@ void fragment() {
 		colour = mix(colour, cobble_colour(cobble, light, dark), cobble.z);
 		vec4 boulder = cobbles(q * vec2(0.37, 0.5) + 11.3, 0.3);
 		colour = mix(colour, cobble_colour(boulder, light, dark), boulder.z);
+	} else if (pattern == 6) {     // ropes: smooth lava (pahoehoe), cut through: flow lobe lying on flow lobe
+		// each lobe a flattened pillow with a thin dark glassy rind, a paler chilled band inside that and a
+		// grey heart pocked with gas holes
+		// (long and thin, draped over the ones below: the cells are pulled about at three sizes, so no edge is straight)
+		vec2 q = vec2(p.x * 0.26, p.y + 0.25 * noise(vec2(p.x * 0.35, 7.7))) / grain;
+		q += 0.55 * vec2(noise(q * 0.8 + 4.1) - 0.5, noise(q * 0.8 + 21.3) - 0.5) + 0.22 * vec2(noise(q * 2.9 + 9.2) - 0.5, noise(q * 2.9 + 33.7) - 0.5)
+				+ 0.07 * vec2(noise(q * 8.3 + 2.2) - 0.5, noise(q * 8.3 + 41.0) - 0.5);
+		vec3 cell = cells(q);
+		colour = mix(dark, light, 0.26 + 0.16 * cell.z + 0.32 * fbm(q * 2.3 + 13.0));
+		colour = mix(colour, light, 0.22 * smoothstep(0.03, 0.07, cell.y) * (1.0 - smoothstep(0.07, 0.2, cell.y)));
+		colour *= 1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.035, cell.y)) * smoothstep(0.2, 0.5, noise(q * 1.7 + 57.0));
+		colour *= 1.0 - 0.22 * step(0.94, hash(floor(p * 55.0))) * smoothstep(0.08, 0.2, cell.y);
+	} else if (pattern == 7) {     // clinker: rubble lava (a'a): sharp broken pieces of every size, black gaps between
+		vec2 q = p / grain;
+		q += 0.3 * vec2(noise(q * 1.7 + 4.1) - 0.5, noise(q * 1.7 + 21.3) - 0.5);
+		vec3 big = cells(q);
+		vec3 small = cells(q * 2.7 + 9.1);
+		float fine = smoothstep(0.42, 0.5, noise(q * 0.8 + 31.0));   // here big blocks, there small cinders
+		float shade = fract(mix(big.z, small.z, fine) * 7.3);
+		colour = mix(dark, light, 0.12 + 0.88 * shade * shade);
+		colour = mix(colour, vec3(0.36, 0.21, 0.15), 0.6 * step(0.84, mix(big.z, small.z, fine)));   // a rusted piece here and there
+		colour *= 1.0 - 0.75 * (1.0 - smoothstep(0.0, 0.07, mix(big.y, small.y, fine)));
 	} else {                        // packed: hard dirt with faint bedding and a few stones
 		colour *= 0.95 + 0.05 * sin((p.y + 0.15 * noise(p * 0.8)) * 26.0);
 		colour = mix(colour, light * 1.1, 0.5 * step(0.975, speck));
@@ -210,6 +232,13 @@ void fragment() {
 			float share = land_share * (1.0 - smoothstep(LAND_WHOLE, LAND_GONE, below));
 			colour *= mix(vec3(1.0), clamp(land.rgb / max(0.5 * (light + dark), vec3(0.02)), 0.25, 4.0), share);
 		}
+	}
+
+	if (pattern == 6) {
+		// smooth lava's glassy skin shines silver, brightest along the backs of its ropes (finger-thick folds)
+		float ropes = 0.5 + 0.5 * sin(p.x * 140.0 + 5.0 * noise(vec2(p.x * 1.3, 2.7)));
+		ropes = mix(0.6, ropes, clamp(1.0 - fwidth(p.x) * 60.0, 0.0, 1.0));
+		colour = mix(colour, vec3(0.6, 0.62, 0.66), 0.5 * (1.0 - smoothstep(0.0, 0.07, depth)) * ropes * float(layer == 0));
 	}
 
 	float edge = max(fwidth(depth), 1e-5);

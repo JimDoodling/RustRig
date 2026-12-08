@@ -1,12 +1,12 @@
 class_name TerrainDetail
 extends RefCounted
-## The small shapes of the ground that no map shows: bumps, rock ledges, washouts (see Washouts) and dunes. Each
+## The small shapes of the ground that no map shows: bumps, rock ledges, washouts (see Washouts), dunes and mounds. Each
 ## is a term with its own size; the same x always gives the same ground. A shape shorter than BUMP_LIMIT is a bump (ripples,
 ## corrugations, stones); anything longer is a hump (rolls, dunes, ledges, washouts). The two can be made
 ## taller or flatter separately, and the bumps closer or further apart.
 
-enum { ROLL, LEDGES, WASHOUTS, DUNES }
-const KINDS := { "roll": ROLL, "ledges": LEDGES, "washouts": WASHOUTS, "gullies": WASHOUTS, "dunes": DUNES }   # gullies: the washouts' old name
+enum { ROLL, LEDGES, WASHOUTS, DUNES, MOUNDS }
+const KINDS := { "roll": ROLL, "ledges": LEDGES, "washouts": WASHOUTS, "gullies": WASHOUTS, "dunes": DUNES, "mounds": MOUNDS }   # gullies: the washouts' old name
 const BUMP_LIMIT := 5.0  # metres
 const KNOT_SHIFT := 0.25 # how far a roll's knots stand off their even places, as a share of the roll's length
 
@@ -63,6 +63,8 @@ func height(x: float, bumps: float = 1.0, bump_spacing: float = 1.0, humps: floa
 				y -= humps * term["washouts"].depth(x)
 			DUNES:
 				y += _dune(term, x, seed, dunes)
+			MOUNDS:
+				y += humps * _mound(term, x, seed)
 	return y
 
 
@@ -105,6 +107,8 @@ static func tallest(terms: Array, bumps: float, humps: float, dunes: float = hum
 				most += Washouts.deepest(term) * humps
 			"dunes":
 				most += minf(float(term["height"]) * dunes, _dune_fitting(term))
+			"mounds":
+				most += float(term["height"]) * humps
 	return most
 
 
@@ -135,6 +139,28 @@ func _dune(term: Dictionary, x: float, seed: int, humps: float) -> float:
 	return _lower(up, -_lower(-slip, 0.0, term["foot"] * rounding), term["crest"] * rounding)
 
 
+# A rounded hump here and there: one to every `spacing` metres with the given chance, between `least` and
+# `height` tall, the tallest `length` long and a lower one shorter, level where it meets the ground at each
+# end. With `crack`, a cleft that wide and half as deep lies across its top, a little off its middle (the
+# pressure ridge of a lava flow, split along its crest). It stands only where the whole of it fits.
+func _mound(term: Dictionary, x: float, seed: int) -> float:
+	var spacing: float = term["spacing"]
+	var cell := floori(x / spacing)
+	if _hash(cell * 3 + seed) >= term["chance"]:
+		return 0.0
+	var high := lerpf(term["least"], term["height"], _hash(cell * 3 + 1 + seed))
+	var long: float = term["length"] * (0.6 + 0.4 * high / term["height"])
+	var start := cell * spacing + (spacing - long) * _hash(cell * 3 + 2 + seed)
+	if x <= start or x >= start + long or start < _from or start + long > _to:
+		return 0.0
+	var y := high * pow(sin(PI * (x - start) / long), 2.0)
+	if term.has("crack"):
+		var wide: float = term["crack"]
+		var off := absf(x - start - long * (0.4 + 0.2 * _hash(cell * 3 + seed + 500009)))
+		y -= 0.5 * wide * (1.0 - smoothstep(0.25 * wide, 0.5 * wide, off))
+	return y
+
+
 # How much ground a dune `high` tall takes up, from the foot of its windward side to the foot of its slip face.
 static func _dune_run(term: Dictionary, high: float) -> float:
 	var corners: float = (term["crest"] + term["foot"]) * minf(high / term["least"], 1.0)
@@ -154,8 +180,12 @@ static func _lower(a: float, b: float, round: float) -> float:
 	return lerpf(b, a, share) - round * share * (1.0 - share)
 
 
-# A roll's ground in 0..1: at uneven distances as the land lies, or with `even` as a made track's is.
+# A roll's ground in 0..1: at uneven distances as the land lies, with `even` as a made track's is, or with
+# `sharp` as a field of rubble is.
 static func _roll(term: Dictionary, x: float, seed: int) -> float:
+	if term.has("sharp"):   # broken rock: points and notches, straight from one to the next
+		var cell := floori(x)
+		return lerpf(_hash(cell + seed), _hash(cell + 1 + seed), x - cell)
 	return noise(x, seed) if term.has("even") else rolling(x, seed)
 
 

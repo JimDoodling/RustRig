@@ -20,6 +20,8 @@ const LOOKS := {
 	"salt": ["8fb5ad", "4c7f7c", 0.6],     # brine: milky green
 	"grit": ["8f8a5c", "4f4e2e", 0.7],
 	"rock": ["2f7fb8", "0a2f66", 0.15],    # canyon and bare rock: deep clear blue
+	"lava": ["2f7fb8", "0a2f66", 0.15],    # and the same on lava, smooth or rubble
+	"clinker": ["2f7fb8", "0a2f66", 0.15],
 	"snow": ["8cc7d6", "2f6f8c", 0.2],     # meltwater: pale and clear
 	"flood": ["9c7c52", "5c4328", 0.95],   # flood water, whatever the country: brown and thick with what it carries
 }

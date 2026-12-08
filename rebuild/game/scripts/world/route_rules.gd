@@ -7,6 +7,8 @@ extends RefCounted
 const RIVER_ROOM := 6.0   # metres: the land beside shows a river's level water this far from the map's own height there, and no further
 const FLOOD_WADE_M := 0.6 # game metres of flood water over the map's ground from which it is too deep to wade: open water, as a river is
 
+const KM_PER_DEGREE := 111.195
+
 var game_m_per_real_km := 150.0
 var height_scale := 1.4
 var water := 0.0               # how wet the times are: -1 the worst drought, 0 as the map has it, 1 the worst flood (MapData.use_water)
@@ -17,7 +19,7 @@ var shortest_stretch_m := 30.0 # a shorter sliver of a surface is taken into its
 var soils: SoilTable
 var looks := {}                # how this pack draws soils that it draws its own way: see SoilTable.use_looks
 var soil_order := PackedInt32Array()  # soil numbers, top of the ground first
-var surfaces: Array[Dictionary] = []  # { id, name, drivable, ford, thickness (per soil in soil_order), top_soil, detail }
+var surfaces: Array[Dictionary] = []  # { id, name, drivable, ford, thickness (per soil in soil_order), top_soil, detail, and for some: darker }
 
 
 ## The rules in `path`; `own_path`, if there is such a file, is a continent's own ground: each surface it
@@ -82,6 +84,17 @@ static func load_file(path: String, soils: SoilTable, own_path: String = "") -> 
 			"id": row["id"], "name": row["name"], "drivable": row.get("drivable", true), "ford": row.get("ford", false),
 			"thickness": thickness, "top_soil": soils.index_of(layers[0]["soil"]), "detail": row["detail"],
 		})
+		if row.has("darker"):
+			rules.surfaces.back()["darker"] = row["darker"].duplicate()
+	# a surface that is another where the map is darker: { id, below, shortest_m, and rule: that other surface }
+	for surface in rules.surfaces:
+		if surface.has("darker"):
+			for other in rules.surfaces:
+				if other["id"] == surface["darker"]["id"]:
+					surface["darker"]["rule"] = other
+			if not surface["darker"].has("rule"):
+				push_error("%s: surface '%s' is '%s' where the map is darker, and there is no such surface" % [own_path, surface["id"], surface["darker"]["id"]])
+				surface.erase("darker")
 	return rules
 
 
@@ -129,6 +142,46 @@ func tallest_shape() -> float:
 		if surface["ford"] and surface["drivable"]:
 			most = maxf(most, RIVER_ROOM)
 	return most + Obstacles.shared().tallest()   # the player's own obstacles lie over the ground's shapes
+
+
+## Whether a place is the other, `darker` surface of a surface that has one (rule: its `darker`): the map's
+## land colour there is darker than `below` and, if the rule has `share`, the place falls in that share of a
+## patchwork of ragged patches about `patch_km` across (a young lava flow is rubble in places and smooth
+## in others, and no map here says which; `known` gives the share near flows whose kind is on record). The
+## same answer for the same place, whoever asks.
+static func darker_here(map: MapData, lon: float, lat: float, rule: Dictionary) -> bool:
+	if map.land_colour(lon, lat).get_luminance() >= rule["below"]:
+		return false
+	if not rule.has("share"):
+		return true
+	var share: float = rule["share"]
+	for known: Array in rule.get("known", []):   # near a flow whose kind is on record: [lon, lat, within km, the share there]
+		if MapData.distance_km(lon, lat, known[0], known[1]) < known[2]:
+			share = known[3]
+	var east: float = lon * KM_PER_DEGREE * cos(deg_to_rad(0.5 * (map.north + map.south))) / rule["patch_km"]
+	var north: float = lat * KM_PER_DEGREE / rule["patch_km"]
+	return 0.7 * _lumps(east, north) + 0.3 * _lumps(east * 3.7 + 11.3, north * 3.7 + 5.9) < _share_level(share)
+
+
+# Smooth lumps one across, each 0..1.
+static func _lumps(x: float, y: float) -> float:
+	var i := floori(x)
+	var j := floori(y)
+	var tx := x - i
+	var ty := y - j
+	tx = tx * tx * (3.0 - 2.0 * tx)
+	ty = ty * ty * (3.0 - 2.0 * ty)
+	return lerpf(lerpf(_chance(i, j), _chance(i + 1, j), tx), lerpf(_chance(i, j + 1), _chance(i + 1, j + 1), tx), ty)
+
+
+static func _chance(a: int, b: int) -> float:
+	return TerrainDetail._hash((a * 73856093) ^ (b * 19349663))
+
+
+# The level under which that share of a patchwork's ground lies: its lumps crowd about the middle, so the
+# level for a share is nearer 0.5 than the share is.
+static func _share_level(share: float) -> float:
+	return 0.5 + 0.42 * (share - 0.5)
 
 
 ## The rule for each value of a map's surface map, in the map's order.

@@ -9,10 +9,10 @@ extends RefCounted
 
 const COUNTRY := "country.json"   # in the map's folder
 const LAYERS: Array[String] = ["tree", "shrub", "ground", "thing"]
-const GROUNDS: Array[String] = ["plain", "sand", "rock", "creek", "swamp", "salt", "coast", "mangrove", "farm", "ice"]
-enum { PLAIN, SAND, ROCK, CREEK, SWAMP, SALT, COAST, MANGROVE, FARM, ICE }
+const GROUNDS: Array[String] = ["plain", "sand", "rock", "creek", "swamp", "salt", "coast", "mangrove", "farm", "ice", "rubble"]
+enum { PLAIN, SAND, ROCK, CREEK, SWAMP, SALT, COAST, MANGROVE, FARM, ICE, RUBBLE }
 const MEASURED := 9           # shares of the ground the map measures: FloraMap.MEASURED
-const HIGH_APPLIES: Array[int] = [PLAIN, SAND, ROCK, CREEK, SWAMP]   # the kinds of ground that height changes
+const HIGH_APPLIES: Array[int] = [PLAIN, SAND, ROCK, CREEK, SWAMP]   # the kinds of ground that height changes (those a map's `high_not` names only from the step at its high_not_under_m up)
 const LOOK_ROOM := 4 + FloraMap.READINGS   # numbers `look` needs room for
 const NOISE := 256            # the wave table is this many readings each way,
 const LUMP := 4               # and a lump in it is this many readings across
@@ -22,7 +22,7 @@ const KM_PER_DEGREE := 111.195
 ## `runs`, 0 to 1). Wet country: every washout that water runs to; some: where a creek line of some size
 ## crosses; dry: only the biggest. By feel, not measured.
 const CREEKS := { "wet": 0.01, "some": 0.45, "dry": 0.8 }
-const FLOORS: Array[String] = ["", "sand", "clay", "salt", "litter", "grit", "grass", "crop", "mud", "rock", "snow", "moss"]   # as backdrop.gdshader numbers them
+const FLOORS: Array[String] = ["", "sand", "clay", "salt", "litter", "grit", "grass", "crop", "mud", "rock", "snow", "moss", "lava", "clinker"]   # as backdrop.gdshader numbers them
 const HA := 10000.0           # square metres
 
 var art: FloraArt
@@ -68,6 +68,10 @@ var _split_to := PackedInt32Array()           # region * 2 -> the part north (or
 var _list := ""                               # the file all this was read from
 var _tell := {}
 var _ice_snow := 0.5                          # the share of the ground under lasting snow at which it is ice country
+var _rubble := {}                             # how this map's rock is told from its rubble (the `darker` of the rock in its ground.json: RouteRules.darker_here); empty: it has none
+var _sharp_rock := false                      # whether what grows beside bare rock stands as thick as away from it (the map's `sharp_rock`)
+var _high_not := PackedInt32Array()           # the kinds of ground that height does not change on this map,
+var _high_not_under := INF                    # short of a step this high (m)
 var _coast_reach := 12.0                      # km inland the map's nearness to the sea runs out
 var _coast_not_on := PackedStringArray()      # surfaces that keep their own ground by the sea (a beach is sand, not coast)
 var _wander := Vector2.ZERO                   # degrees a border can wander by, east and north
@@ -132,7 +136,13 @@ func look(lon: float, lat: float, into: PackedFloat32Array) -> int:
 	var grounds := _grounds[region]
 	var ground := _ground_at(lon, lat, shares, grounds)
 	var stand := grounds[ground]
-	var trees := shares[FloraMap.TREE]
+	# Beside bare rock the map's shares are part bare, and by them the growth would thin out toward the rock.
+	# On a map that says its rock's edge is sharp (a lava flow stops against whole forest), what is not rock
+	# is as thickly grown as if none of it were bare.
+	var grown := 1.0
+	if _sharp_rock and ground != ROCK and ground != RUBBLE and shares[FloraMap.BARE] > 0.0:
+		grown = 1.0 / maxf(1.0 - shares[FloraMap.BARE], 0.25)
+	var trees := minf(shares[FloraMap.TREE] * grown, 1.0)
 	if ground == PLAIN:
 		if _open_stand[region] >= 0 and trees < _open_under[region]:
 			stand = _open_stand[region]
@@ -142,15 +152,16 @@ func look(lon: float, lat: float, into: PackedFloat32Array) -> int:
 		var high := _high[region]
 		if not high.is_empty():
 			var metres := _map.height_at(lon, lat)
+			var from := _high_not_under if ground in _high_not else -INF   # (a lava flow is bare lava at any height, short of the summits)
 			for n in range(0, high.size(), 3):
-				if metres >= high[n] and trees >= high[n + 2]:
+				if metres >= high[n] and trees >= high[n + 2] and high[n] >= from:
 					stand = int(high[n + 1])
 	if stand < 0:
 		return -1
 	for layer in LAYERS.size():
 		var whole := 0.0
 		for part in MEASURED:
-			whole += _follows[layer * MEASURED + part] * shares[part]
+			whole += _follows[layer * MEASURED + part] * shares[part] * (1.0 if grown == 1.0 or layer == 3 else (0.0 if part == FloraMap.BARE else grown))
 		var at := stand * 4 + layer
 		into[layer] = per_m2[at] * maxf(least[at], minf(whole, 1.0))
 	return stand
@@ -207,6 +218,9 @@ func _ground_at(lon: float, lat: float, shares: PackedFloat32Array, grounds: Pac
 		var paddock := Vector2i(floori(lon / _paddock.x), floori(lat / _paddock.y))
 		if _chance(paddock.x, paddock.y) < shares[FloraMap.CROP]:
 			return FARM
+	# (rock that is its map's other, darker kind of rock is rubble: Hawaii's two lavas, told as its ground.json tells them)
+	if surface == "rock" and grounds[RUBBLE] != grounds[PLAIN] and not _rubble.is_empty() and RouteRules.darker_here(_map, lon, lat, _rubble):
+		return RUBBLE
 	if surface == "rock" and grounds[ROCK] != grounds[PLAIN]:
 		return ROCK
 	if (surface == "sand" or surface == "dunes") and grounds[SAND] != grounds[PLAIN]:
@@ -235,6 +249,17 @@ func _read(map: MapData, country_path: String, pictures_path: String) -> bool:
 		return false
 	_tell = data["telling"]
 	_ice_snow = _tell.get("ice", 0.5)
+	_rubble = {}
+	var own_ground: Variant = JsonFile.read(map.beside("ground.json")) if FileAccess.file_exists(map.beside("ground.json")) else null
+	if own_ground is Dictionary:
+		for surface: Dictionary in own_ground.get("surfaces", []):
+			if surface.get("id", "") == "rock" and surface.has("darker"):
+				_rubble = surface["darker"]
+	_sharp_rock = _tell.get("sharp_rock", 0.0) > 0.0
+	_high_not_under = _tell.get("high_not_under_m", INF)
+	_high_not.clear()
+	for name: String in _tell.get("high_not", []):
+		_high_not.append(GROUNDS.find(name))
 	_coast_not_on = PackedStringArray(_tell.get("coast_not_on", []))
 	var info: Dictionary = JsonFile.read(map.info_path())
 	_coast_reach = info["country"]["coast_km"]

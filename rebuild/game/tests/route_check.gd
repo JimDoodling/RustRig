@@ -43,6 +43,7 @@ func _init() -> void:
 	_packs_and_their_looks()
 	_drought_and_flood()
 	_the_players_obstacles()
+	_hawaiis_two_lavas()
 	print("route_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
 
@@ -1695,6 +1696,103 @@ func _the_players_obstacles() -> void:
 	all.touch()
 	Obstacles.use(Obstacles.new())
 	_check(is_equal_approx(_rules.tallest_shape(), reach_plain) and ground.obstacles_between(0.0, span).is_empty() and ground.height(at) == plain.height(at), "and with them all taken away the ground is as it was")
+
+
+# Hawaii's bare rock is lava, and lava is two grounds of its own: smooth (pahoehoe) and rubble (a'a).
+func _hawaiis_two_lavas() -> void:
+	var map := MapData.load_pack("hawaii")
+	var rules := RouteRules.load_file("res://data/route_ground.json", _soils, map.beside("ground.json"))
+	var smooth := {}
+	var rubble := {}
+	for surface in rules.surfaces:
+		if surface["id"] == "rock":
+			smooth = surface
+		if surface["id"] == "aa":
+			rubble = surface
+	_check(not smooth.is_empty() and not rubble.is_empty() and smooth["name"] == "Smooth lava" and rubble["name"] == "Rubble lava"
+			and _soils.ids[smooth["top_soil"]] == "pahoehoe" and _soils.ids[rubble["top_soil"]] == "aa" and _soils.is_rock(smooth["top_soil"]) and _soils.is_rock(rubble["top_soil"])
+			and _soils.value(rubble["top_soil"], "rubber_grip") < _soils.value(smooth["top_soil"], "rubber_grip") and smooth.has("darker") and is_same(smooth["darker"]["rule"], rubble),
+			"Hawaii's rock is smooth lava, hard ground of its own soil, and where its rule says so rubble lava, of its own soil too, which grips less")
+	# across the saddle between Mauna Kea and Mauna Loa: old pale flows and young black ones
+	var ground := RouteGround.new(RouteSurvey.new(_route([[-155.57, 19.697], [-155.47, 19.687]]), map, rules), map, rules)
+	var flora := Flora.shared(map)
+	var runs: Array[Array] = []   # [from, to, name]
+	var x := 0.0
+	while x < ground.end_x:
+		var name := ground.place_name(x)
+		if runs.is_empty() or runs.back()[2] != name:
+			runs.append([x, x, name])
+		runs.back()[1] = x
+		x += 1.0
+	var smooth_m := 0.0
+	var rubble_m := 0.0
+	var shortest := INF
+	var looked := 0
+	var same_floor := 0
+	var soils_right := 0
+	var young_smooth := 0.0   # metres of smooth lava that is as dark on the map as rubble is
+	var rough := { "Smooth lava": 0.0, "Rubble lava": 0.0 }
+	var tallest_mound := 0.0
+	for n in runs.size():
+		var run := runs[n]
+		if run[2] != "Smooth lava" and run[2] != "Rubble lava":
+			continue
+		var long: float = run[1] - run[0]
+		if n > 0 and n < runs.size() - 1:
+			shortest = minf(shortest, long)
+		if run[2] == "Smooth lava":
+			smooth_m += long
+		else:
+			rubble_m += long
+		var at: float = run[0] + 45.0
+		var bends := 0.0
+		var count := 0
+		while at < run[1] - 45.0:
+			# the land behind has the same lava as the ground driven: its floor is that lava's
+			# (but for a patch too short to be a run of its own on the drive, and a creek line's own country)
+			looked += 1
+			same_floor += int(ground.floor_about(at) == ("lava" if run[2] == "Smooth lava" else "clinker"))
+			var stack := ground.stack(at, ground.height(at))
+			soils_right += int(_soils.ids[stack[0][0]] == ("pahoehoe" if run[2] == "Smooth lava" else "aa") and _soils.ids[stack.back()[0]] == "rock")
+			if run[2] == "Smooth lava" and ground.land_colour(at).get_luminance() < smooth["darker"]["below"]:
+				young_smooth += 20.0
+			# how sharply the ground's top line bends, 10 cm at a time
+			for k in 40:
+				var p := at + k * 0.1
+				bends += absf(ground.shape(p - 0.1) - 2.0 * ground.shape(p) + ground.shape(p + 0.1))
+				count += 1
+			at += 20.0
+		if count > 0:
+			rough[run[2]] = maxf(rough[run[2]], bends / count)
+		if run[2] == "Smooth lava":
+			var p: float = run[0] + 10.0
+			while p < run[1] - 10.0:
+				tallest_mound = maxf(tallest_mound, ground.shape(p, false) - 0.5 * (ground.shape(p - 6.0, false) + ground.shape(p + 6.0, false)))
+				p += 0.5
+	_check(smooth_m > 800.0 and rubble_m > 800.0 and shortest >= smooth["darker"]["shortest_m"] - 2.0,
+			"a drive over the saddle crosses both: %.0f m of smooth lava and %.0f m of rubble, in runs no shorter than %.0f m" % [smooth_m, rubble_m, shortest])
+	_check(looked > 100 and soils_right == looked and same_floor >= 0.95 * looked and flora != null,
+			"each is its own soil over the island's rock (%d of %d places), and the land behind is the same lava as the ground driven (%d of them)" % [soils_right, looked, same_floor])
+	_check(young_smooth >= 100.0, "a young black flow is rubble in places and smooth in others: %.0f m of the smooth lava is as dark on the map as the rubble" % young_smooth)
+	_check(rough["Rubble lava"] > 2.5 * rough["Smooth lava"] and rough["Smooth lava"] > 0.0 and tallest_mound > 0.4 and tallest_mound < 3.5,
+			"rubble's top line is jagged (it bends %.1f times as sharply as smooth lava's, which rolls in billows), and smooth lava has its pressure ridges (the tallest %.1f m)" % [
+			rough["Rubble lava"] / maxf(rough["Smooth lava"], 1e-9), tallest_mound])
+	# the same place is the same lava whoever asks, and from either end of a drive
+	var back := RouteGround.new(RouteSurvey.new(_route([[-155.47, 19.687], [-155.57, 19.697]]), map, rules), map, rules)
+	var agree := 0
+	var asked := 0
+	for n in range(1, 40):
+		var there := n * ground.end_x / 40.0
+		var place := ground.on_map(there)
+		var from_back := back.place_name(back.end_x - there)
+		var name := ground.place_name(there)
+		# (but within a run's shortest length of a change, where each drive rounds its own way)
+		var settled := ground.place_name(there - 45.0) == name and ground.place_name(there + 45.0) == name
+		if settled and (name == "Smooth lava" or name == "Rubble lava"):
+			asked += 1
+			agree += int(from_back == name and RouteRules.darker_here(map, place[0], place[1], smooth["darker"]) == (name == "Rubble lava"))
+	_check(agree >= asked - 1 and asked >= 15, "driven the other way %d of the same %d places are the same lava" % [agree, asked])
+	Flora.shared(_map)   # the plants are Australia's again for anything that follows
 
 
 func _ground(points: Array) -> RouteGround:

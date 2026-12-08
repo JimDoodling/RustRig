@@ -1,6 +1,6 @@
 {
 	"format": 1,
-	"about": "Hawaii's own ground, laid over data/route_ground.json surface by surface (a surface not named here is as it is there). The islands are basalt: the dirt is the red-brown soil that weathers out of it (the red_dirt soil, drawn darker and browner than Australia's), the rock is dark lava, and the sand of the beaches is pale coral and shell over rock. The map's sand here is beach, not desert: it lies thin and nearly flat, a low berm and ripples, not dunes.",
+	"about": "Hawaii's own ground, laid over data/route_ground.json surface by surface (a surface not named here is as it is there). The islands are basalt: the dirt is the red-brown soil that weathers out of it (the red_dirt soil, drawn darker and browner than Australia's), the bare rock is lava flows, laid as their own two grounds (see lava_about), and the sand of the beaches is pale coral and shell over rock. The map's sand here is beach, not desert: it lies thin and nearly flat, a low berm and ripples, not dunes.",
 	"scales_about": "The islands are small (the Big Island is 130 km across, Oahu 70, Kauai 50), so the distance is squeezed far less than a continent's 150 m to the km: at 400 m a drive across the Big Island is some 50 km of ground and round Kauai's road 40. Heights are stretched by 0.4, which with 400 m to the km leaves every slope exactly as steep as it really is (0.4 = 400 / 1000): the saddle road climbs as it does, and a pali is a wall. Both can be changed on the map screen (50 to 1000 m, heights 0.2 to 2), and are kept apart from the other packs' (route_scale_hawaii.json). shortest_stretch_m: a sliver of a surface shorter than this many driven metres is taken into its neighbour; the continents' 30 would be 75 real metres here, two pixels of this map, and a beach crossed square would vanish, so a stretch may be as short as 12 (30 real metres, less than one 40 m pixel).",
 	"game_m_per_real_km": 400,
 	"height_scale": 0.4,
@@ -13,7 +13,25 @@
 		"mud": { "light": "4e3428", "dark": "2e1e18" },
 		"creek_bed": { "light": "6e675f", "dark": "433e3a" }
 	},
+	"lava_about": "The map's rock here is ground too young or too dry to have soil: lava flows. They come in two kinds, and both are their own ground. Smooth lava (pahoehoe) is solid sheets in billows 0.2 to 0.5 m high and a metre or two apart, with slab edges that step up, long swells, and now and then a pressure ridge: a dome a metre or two high with a cleft along its top. Rubble lava (a'a) is a field of loose sharp clinker, level on the whole and jagged all over, spikes 10 to 30 cm tall, in heaps a metre high, with now and then a bank or an old flow front 1 to 3 m high. Sizes are from photographs of both (James's reference set of 2026-12-07), by eye. Which is where comes from the map as far as the map can say: old flows have weathered paler and browner and their rubble has broken down or been buried, so bare ground whose map colour is `below` or brighter is smooth lava under its dust. Darker ground is a young flow, black still, and a young flow is rubble in places and smooth in others, which no map here tells apart: `share` of it is rubble, in ragged patches about `patch_km` across (real km), always the same patches. That is a rule of thumb, not a geological map; `known` corrects it near flows whose kind is on record, as [lon, lat, within km, share of rubble there]: rubble for the 2018 flow at Kapoho, Mauna Loa's of 1984, 1950, 1926 and 2022, Hualalai's Ka'upulehu flow of 1801 and Haleakala's at La Perouse Bay; smooth for Kalapana, Mauna Ulu, Kilauea Iki and the 1881 flow at Hilo (the places are good to a kilometre or two). The sizes of both grounds were checked against published figures: a smooth flow's billows 0.2 to 1 m high and 1 to 5 m apart and its pressure ridges (tumuli) 2 m and more high and some 10 m wide, split along the crest; rubble's blocks 5 to 30 cm with some to a metre, and its banks and flow fronts 1 to 5 m high, standing at 30 to 40 degrees.",
 	"surfaces": [
+		{
+			"id": "rock", "name": "Smooth lava",
+			"layers": [{ "soil": "pahoehoe", "thickness": 8.0 }, { "soil": "rock" }],
+			"detail": [{ "kind": "roll", "height": 0.7, "length": 22 }, { "kind": "ledges", "height": 0.6, "length": 7, "steps": 3, "riser": 0.15 },
+				{ "kind": "mounds", "height": 2.0, "least": 0.5, "length": 13, "spacing": 120, "chance": 0.7, "crack": 0.5 },
+				{ "kind": "roll", "height": 0.22, "length": 1.7 }, { "kind": "roll", "height": 0.035, "length": 0.35 }],
+			"darker": { "id": "aa", "below": 0.33, "patch_km": 0.6, "share": 0.5, "shortest_m": 12,
+				"known": [[-154.838, 19.498, 2.5, 0.9], [-155.470, 19.530, 2.5, 0.9], [-155.893, 19.162, 2.5, 0.9], [-155.866, 19.105, 2.5, 0.9], [-155.450, 19.550, 2.5, 0.9], [-155.985, 19.832, 2.5, 0.9], [-156.418, 20.595, 2.5, 0.9],
+					[-154.968, 19.358, 2.5, 0.1], [-155.211, 19.347, 2.5, 0.1], [-155.248, 19.413, 1.0, 0.1], [-155.075, 19.725, 2.5, 0.1]] }
+		},
+		{
+			"id": "aa", "name": "Rubble lava",
+			"layers": [{ "soil": "aa", "thickness": 1.2 }, { "soil": "rock" }],
+			"detail": [{ "kind": "roll", "height": 1.0, "length": 28 }, { "kind": "roll", "height": 0.4, "length": 6 },
+				{ "kind": "mounds", "height": 3.0, "least": 1.0, "length": 17, "spacing": 170, "chance": 0.6 },
+				{ "kind": "roll", "height": 0.3, "length": 1.3, "sharp": true }, { "kind": "roll", "height": 0.22, "length": 0.47, "sharp": true }, { "kind": "roll", "height": 0.1, "length": 0.19, "sharp": true }]
+		},
 		{
 			"id": "sand", "name": "Beach sand",
 			"layers": [{ "soil": "dry_sand", "thickness": 1.5 }, { "soil": "rock" }],

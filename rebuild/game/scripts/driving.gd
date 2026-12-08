@@ -145,7 +145,7 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 		dash.setup(Dash.NO_ENGINE_DIAL, _station_names, false)
 	driver.notice.connect(dash.flash)
 	dash.set_faults(RigHarm.words(rig))
-	tuning.setup(soils, tuning_path)
+	tuning.setup(soils, tuning_path, on.pack())
 	day_panel.setup("Land and day")
 	if land != null:
 		var land_path := tuning_path.get_base_dir().path_join(LAND_TUNING)

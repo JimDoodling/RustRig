@@ -1,5 +1,5 @@
 {
-	"about": "The ground materials. Strength values are measured Bekker and Mohr-Coulomb terrain values from J.Y. Wong, Theory of Ground Vehicles (table of terrain values); the physics uses them as they are. Three were added for North America and say in their `source` that they are from memory or typical figures: loam (the brown dirt of country that is not red), snow and ice. kc is in kN/m^(n+1), kphi in kN/m^(n+2). For digging on foot: dig_s is the seconds it takes to break one 0.2 m cell of untouched ground loose by hand (a game pace, far quicker than life; rock is soft weathered rock under a pick), and loose_repose_deg is the angle dug dirt of this soil lies at in a heap (typical values for loose earth, sand and broken rock). Untouched ground stands at repose_deg. No soil is the same from place to place, so each varies along a drive in patches about patch_length_m long: strength_varies_pct is how far its firmness and stickiness swing either side of the values here from a soft patch to a hard one (its two grip values swing half as far), and bumps_vary_pct how far the height of the small shapes of ground it lies on swings from a smooth stretch to a rough one. These three are not measurements: they are set by feel, and the tuning panel changes them. The ground is drawn a little darker on a soft patch and paler on a hard one (damp earth against dry), but for a soil whose look says soft_patches are paler: loose dry sand and fresh snow are the pale ones.",
+	"about": "The ground materials. A soil with `only_in` is found only on those continents (packs), and only there does the tuning panel offer it: brown loam, snow and ice are North America's, the two lavas Hawaii's. Strength values are measured Bekker and Mohr-Coulomb terrain values from J.Y. Wong, Theory of Ground Vehicles (table of terrain values); the physics uses them as they are. Three were added for North America and say in their `source` that they are from memory or typical figures: loam (the brown dirt of country that is not red), snow and ice. kc is in kN/m^(n+1), kphi in kN/m^(n+2). For digging on foot: dig_s is the seconds it takes to break one 0.2 m cell of untouched ground loose by hand (a game pace, far quicker than life; rock is soft weathered rock under a pick), and loose_repose_deg is the angle dug dirt of this soil lies at in a heap (typical values for loose earth, sand and broken rock). Untouched ground stands at repose_deg. No soil is the same from place to place, so each varies along a drive in patches about patch_length_m long: strength_varies_pct is how far its firmness and stickiness swing either side of the values here from a soft patch to a hard one (its two grip values swing half as far), and bumps_vary_pct how far the height of the small shapes of ground it lies on swings from a smooth stretch to a rough one. These three are not measurements: they are set by feel, and the tuning panel changes them. The ground is drawn a little darker on a soft patch and paler on a hard one (damp earth against dry), but for a soil whose look says soft_patches are paler: loose dry sand and fresh snow are the pale ones.",
 	"soils": [
 		{
 			"id": "rock",
@@ -73,6 +73,7 @@
 		},
 		{
 			"id": "loam",
+			"only_in": ["north_america"],
 			"name": "Dirt",
 			"source": "Sandy loam, 23% moisture (Michigan; Strong and Buchele), as remembered from Wong's table: not checked against the book",
 			"n": 0.4, "kc_kn": 11.42, "kphi_kn": 808.96,
@@ -88,6 +89,7 @@
 		},
 		{
 			"id": "snow",
+			"only_in": ["north_america"],
 			"name": "Snow",
 			"source": "Snow (U.S.; Harrison), as remembered from Wong's table: not checked against the book. Shear modulus, grip on the packed surface, density and the angles it stands at are typical values for settled snow, not measurements",
 			"n": 1.6, "kc_kn": 4.37, "kphi_kn": 196.72,
@@ -103,6 +105,7 @@
 		},
 		{
 			"id": "ice",
+			"only_in": ["north_america"],
 			"name": "Ice",
 			"source": "Glacier ice: hard, and slippery under rubber (grip about 0.1 is the usual figure for a tyre on ice near freezing; not a measurement)",
 			"rigid": true,
@@ -126,6 +129,34 @@
 			"dig_s": 1000000.0,
 			"loose_repose_deg": 40,
 			"look": { "light": "8a8f92", "dark": "5a5f63", "pattern": "none", "grain_m": 1.0 }
+		},
+		{
+			"id": "pahoehoe", "name": "Smooth lava",
+			"only_in": ["hawaii"],
+			"source": "Pahoehoe, the smooth ropy lava of Hawaii: solid rock in billows and slabs with a glassy skin. Rubber grips its finely rough skin as it grips other dry rock (the same typical figure, not a measurement)",
+			"rigid": true,
+			"rubber_grip": 0.85,
+			"density_kg_m3": 2300,
+			"strength_varies_pct": 10,
+			"bumps_vary_pct": 35,
+			"patch_length_m": 35,
+			"dig_s": 3.0,
+			"loose_repose_deg": 40,
+			"look": { "light": "74767c", "dark": "232427", "pattern": "ropes", "grain_m": 0.55 }
+		},
+		{
+			"id": "aa", "name": "Rubble lava",
+			"only_in": ["hawaii"],
+			"source": "A'a, the rubble lava of Hawaii: loose sharp clinker, ankle to knee high, over a solid core. Driven as hard ground, very rough: nothing is measured of how a tyre sinks into clinker, so it does not. The loose pieces roll under rubber, so it grips less than whole rock (a guess, not a measurement)",
+			"rigid": true,
+			"rubber_grip": 0.7,
+			"density_kg_m3": 1800,
+			"strength_varies_pct": 15,
+			"bumps_vary_pct": 30,
+			"patch_length_m": 25,
+			"dig_s": 1.5,
+			"loose_repose_deg": 42,
+			"look": { "light": "6a5e56", "dark": "242120", "pattern": "clinker", "grain_m": 0.3 }
 		}
 	]
 }

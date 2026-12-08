@@ -44,7 +44,8 @@ var _follow_box := CheckBox.new()
 var _setting_up := false
 
 
-func setup(soils: SoilTable, tuning_path: String) -> void:
+## pack: the continent the drive is on ("" for a track): only the soils found there are offered.
+func setup(soils: SoilTable, tuning_path: String, pack: String = "") -> void:
 	_soils = soils
 	_tuning_path = tuning_path
 	var column := VBoxContainer.new()
@@ -62,7 +63,7 @@ func setup(soils: SoilTable, tuning_path: String) -> void:
 		button.button_group = group
 		button.focus_mode = Control.FOCUS_NONE
 		button.pressed.connect(_pick.bind(soil, true))
-		button.visible = soils.is_tuned(soil)
+		button.visible = soils.is_tuned(soil) and soils.found_in(soil, pack)
 		picker.add_child(button)
 		_soil_buttons.append(button)
 	PanelKit.tick_box(_follow_box, "Show whatever the rear wheels are on", true)

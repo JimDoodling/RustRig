@@ -52,11 +52,11 @@ dry_grass green_tussock wheat sugar_cane tree_fern
 ALLOWED = {"north_america": NORTH_AMERICA}  # pack folder name -> its fixed list of kinds
 
 LAYERS = ("tree", "shrub", "ground", "thing")
-GROUNDS = ("plain", "sand", "rock", "creek", "swamp", "salt", "coast", "mangrove", "farm", "ice")
-FLOORS = ("sand", "clay", "salt", "litter", "grit", "grass", "crop", "mud", "rock", "snow", "moss")
+GROUNDS = ("plain", "sand", "rock", "creek", "swamp", "salt", "coast", "mangrove", "farm", "ice", "rubble")
+FLOORS = ("sand", "clay", "salt", "litter", "grit", "grass", "crop", "mud", "rock", "snow", "moss", "lava", "clinker")
 MEASURED = ("tree", "shrub", "grass", "crop", "swamp", "bare", "moss", "snow", "built")  # what a layer may follow
 LIMIT_SIDES = ("north_of", "south_of", "east_of", "west_of", "or_south_of")
-STAND_PARTS = LAYERS + ("about", "stones", "floor")
+STAND_PARTS = LAYERS + ("about", "stones", "floor", "creeks")
 REGION_PARTS = GROUNDS + ("open", "dense", "high")
 
 
@@ -139,6 +139,9 @@ def check(folder: str) -> tuple[list[str], list[str], str]:
         if name == "coast_not_on":   # the surfaces that keep their own ground by the sea
             if not isinstance(value, list) or not all(isinstance(surface, str) for surface in value):
                 faults.append(f"telling.coast_not_on is {value!r}, not a list of the map's surfaces")
+        elif name == "high_not":   # the kinds of ground that height does not change (short of high_not_under_m)
+            if not isinstance(value, list) or not all(ground in GROUNDS for ground in value):
+                faults.append(f"telling.high_not is {value!r}, not a list of kinds of ground")
         elif name != "about" and (not is_number(value) or value <= 0):
             faults.append(f"telling.{name} is {value!r}, not a positive number")
     for name, value in data.get("patchiness", {}).items():
@@ -154,6 +157,8 @@ def check(folder: str) -> tuple[list[str], list[str], str]:
         for part in stand:
             if part not in STAND_PARTS:
                 faults.append(f"stand {name} has \"{part}\", which is not a part of a stand")
+        if "creeks" in stand and stand["creeks"] not in ("wet", "some", "dry"):   # how readily its washouts hold water (Flora.CREEKS)
+            faults.append(f"stand {name}: its creeks are {stand['creeks']!r}, not wet, some or dry")
         if not isinstance(stand.get("about"), str) or not stand["about"].strip():
             faults.append(f"stand {name} has no about")
         for layer in LAYERS:

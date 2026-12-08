@@ -166,8 +166,8 @@ func _every_country_has_its_floor() -> void:
 		kinds[_flora.floor_kind[stand]] = true
 		if _flora.floor_kind[stand] <= 0 or _flora.floor_much[stand] <= 0.0 or _flora.floor_colour[stand].get_luminance() <= 0.0:
 			bare.append(_flora.stand_names[stand])
-	var not_here := 2   # snow and moss are other continents' floors
-	_check(bare.is_empty() and kinds.size() == Flora.FLOORS.size() - 1 - not_here, "all %d stands have a floor with a strength and a colour, and every kind of floor but snow and moss is used somewhere%s" % [
+	var not_here := 4   # snow, moss and the two lavas are other continents' floors
+	_check(bare.is_empty() and kinds.size() == Flora.FLOORS.size() - 1 - not_here, "all %d stands have a floor with a strength and a colour, and every kind of floor but snow, moss and the two lavas is used somewhere%s" % [
 			_flora.stand_names.size(), "" if bare.is_empty() else " (none: %s)" % ", ".join(bare)])
 	var shader := FileAccess.get_file_as_string("res://shaders/backdrop.gdshader")
 	var out_of_step := PackedStringArray()
@@ -452,7 +452,7 @@ func _a_pack_with_anothers_pictures() -> void:
 		_check(top == flora.stand_of("hawaii_alpine_desert") and forest == flora.stand_of("hawaii_wet_forest") and trees > 0.02,
 				"Mauna Kea's summit is alpine stone desert and the slopes above Hilo rain forest (%d trees to the hectare)" % roundi(trees * Flora.HA))
 		var shore := flora.look(-155.10, 19.30, into)
-		_check(map.surface_names[map.surface_at(-155.10, 19.30)] == "rock" and shore == flora.stand_of("hawaii_dry_lava") and into[0] * Flora.HA < 1.0,
+		_check(map.surface_names[map.surface_at(-155.10, 19.30)] == "rock" and (shore == flora.stand_of("hawaii_dry_lava") or shore == flora.stand_of("hawaii_dry_rubble")) and into[0] * Flora.HA < 1.0,
 				"Kilauea's lava shore is rock by the sea, and stays lava ground with under one tree to the hectare (%s)" % (flora.stand_names[shore] if shore >= 0 else "nothing"))
 		var beach := flora.stand_of("hawaii_beach")
 		_check(beach >= 0 and flora.per_m2[beach * 4] == 0.0 and flora.per_m2[beach * 4 + 1] * Flora.HA <= 30.0 and flora.per_m2[beach * 4 + 2] * Flora.HA <= 500.0

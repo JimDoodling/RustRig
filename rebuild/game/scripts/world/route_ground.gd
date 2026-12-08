@@ -7,6 +7,7 @@ const LEAST_WATER := 0.1  # metres: a crossing with less water than this anywher
 const ON_ROUTE_KM := 0.03 # a saved place this close to the route's line (real km) is on the route
 const ONWARD_STEP_KM := 0.1  # past the route's end the surface is looked at this often (a map pixel is about 0.5 km)
 const ONWARD_EDGE_KM := 0.005
+const DARKER_STEP_KM := 0.04   # a surface that is another where the map is darker: the map is looked at this often (half a pixel of Hawaii's land map)
 const ONWARD_MOST_M := 400000.0   # the way on from the route's end is worked out for this much driving (game m)
 const ONWARD_CROSSING_M := 400.0  # water no wider than this along the way (game m) is crossed; from wider water, and from the map's edge, the way turns
 const ONWARD_TURN_DEG := 15.0     # it turns by the fewest steps of this that find dry land
@@ -78,9 +79,16 @@ func _init(survey: RouteSurvey, map: MapData, rules: RouteRules) -> void:
 	_carry_on(found_along, by_value, rules.shortest_stretch_m / rules.game_m_per_real_km)
 	_carry_back(found_along[0]["surface"], by_value)
 	for found in found_along:
+		var rule := by_value[found["surface"]]
+		if rule.has("darker"):   # one surface on the map, two kinds of ground by how dark the map is there
+			var edges := _darker_runs(found["from_km"], found["to_km"], rule["darker"])
+			for n in range(0, edges.size() - 1, 2):
+				_stretches.append({ "from": edges[n] * rules.game_m_per_real_km, "to": edges[n + 2] * rules.game_m_per_real_km,
+						"rule": rule["darker"]["rule"] if edges[n + 1] > 0.0 else rule })
+			continue
 		_stretches.append({
 			"from": found["from_km"] * rules.game_m_per_real_km, "to": found["to_km"] * rules.game_m_per_real_km,
-			"rule": by_value[found["surface"]],
+			"rule": rule,
 		})
 	# the first surface carries on before the start, and the last past where the line stops
 	_stretches[0]["from"] = -INF
@@ -125,6 +133,10 @@ func shape(x: float, with_bumps: bool = true) -> float:
 
 
 ## The player's obstacles lie whole on one dry surface, clear of where it runs into its neighbours.
+func pack() -> String:
+	return _map.pack
+
+
 func obstacle_fits(from: float, to: float) -> String:
 	if from < near_x() or to > far_x():
 		return ""
@@ -514,6 +526,44 @@ func _smooth(x: float) -> float:
 	var high := _map.height_at(place[0], place[1]) * _rules.height_scale
 	var river := _map.river_at(place[0], place[1])
 	return Waters.shaped(high, river.y * _rules.height_scale, river.x) if river.x < Waters.REACH else high
+
+
+# A stretch of a surface that is another surface where the map's land colour is darker (RouteRules: `darker`),
+# cut into runs of the two: [from km, 1 if darker else 0, from km, ..., the stretch's end]. The land's colour
+# is looked at every DARKER_STEP_KM and a change closed in on; a run shorter than the rule's shortest_m of
+# driving is taken into the one before it (the first into the one after).
+func _darker_runs(from_km: float, to_km: float, rule: Dictionary) -> PackedFloat64Array:
+	var runs := PackedFloat64Array([from_km, 1.0 if _darker(from_km, rule) else 0.0])
+	var steps := maxi(1, ceili((to_km - from_km) / DARKER_STEP_KM))
+	var shortest: float = rule["shortest_m"] / _rules.game_m_per_real_km
+	for i in range(1, steps + 1):
+		var km := lerpf(from_km, to_km, float(i) / steps)
+		var was := runs[runs.size() - 1] > 0.0
+		if _darker(km, rule) == was:
+			continue
+		var before := lerpf(from_km, to_km, float(i - 1) / steps)
+		var after := km
+		while after - before > ONWARD_EDGE_KM:
+			var middle := 0.5 * (before + after)
+			if _darker(middle, rule) == was:
+				before = middle
+			else:
+				after = middle
+		if after - runs[runs.size() - 2] < shortest and runs.size() > 2:
+			runs.resize(runs.size() - 2)   # too short a run: the one before it carries on
+		elif after - runs[runs.size() - 2] < shortest:
+			runs[1] = 0.0 if was else 1.0   # too short a first run: it is of the kind that follows
+		else:
+			runs.append_array([after, 0.0 if was else 1.0])
+	if runs.size() > 2 and to_km - runs[runs.size() - 2] < shortest:
+		runs.resize(runs.size() - 2)
+	runs.append(to_km)
+	return runs
+
+
+func _darker(km: float, rule: Dictionary) -> bool:
+	var place := _place(km)
+	return RouteRules.darker_here(_map, place[0], place[1], rule)
 
 
 # Where `km` along the route falls, or past its end along the way that carries on, or before its start

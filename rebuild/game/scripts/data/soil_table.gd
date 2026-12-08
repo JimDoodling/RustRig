@@ -91,6 +91,12 @@ func is_tuned(soil: int) -> bool:
 	return _book[soil].get("tuned", true)
 
 
+## Whether a soil is found on a continent at all (its `only_in`, if it has one, names the packs it is found
+## in): the lavas are Hawaii's, and Australia has no snow.
+func found_in(soil: int, pack: String) -> bool:
+	return not _book[soil].has("only_in") or pack in _book[soil]["only_in"]
+
+
 func book_value(soil: int, key: String) -> float:
 	return 1.0 if key == FIRMNESS or key in SHAPE else float(_book[soil].get(key, 0.0))
 

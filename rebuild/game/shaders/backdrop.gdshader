@@ -60,6 +60,8 @@ const int MUD = 8;       // wet, with standing water and peg roots
 const int ROCK = 9;      // bare sheets, jointed
 const int SNOW = 10;     // wind-packed snow in long ridges
 const int MOSS = 11;     // a mat of moss and lichen
+const int LAVA = 12;     // smooth lava (pahoehoe): billows with a glassy sheen, ropes, cracks with a sprig in them
+const int CLINKER = 13;  // rubble lava (a'a): sharp blocks and cinders, close packed
 const float FLOOR_PATCH = 3.0;     // metres across the ragged edge where one floor gives way to another
 const int FLOOR_ROWS = 22;         // rows of small things nearer the eye looked through for one standing before a piece of ground
 const float FLOOR_ROW = 0.75;      // their rows are this many of their own widths apart
@@ -181,7 +183,7 @@ vec3 strewn(vec2 ground, float aside, float thick, vec3 tint, float along, float
 // Small things standing on the ground, each with a fixed place, drawn upright as strewn() draws stones:
 // what the land's colour is multiplied by. size: metres across the room each has. tall: how high one
 // stands for its width. lying: 0 to 1, how thick they stand. form: 0 a pebble, 1 a tuft of blades, 2 a
-// leaf lying nearly flat (some pale, some dark), 3 a peg, 4 a stick.
+// leaf lying nearly flat (some pale, some dark), 3 a peg, 4 a stick, 5 a sharp broken block (one in six rusted).
 vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float squash, float size, float tall, int form, float seed) {
 	// blades and pegs are thin: they need about three times the pixels a pebble does before they are more than blocks
 	float needs = (form == 1 || form == 3) ? 0.35 : 1.0;
@@ -239,6 +241,14 @@ vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float
 			inside = 1.0 - smoothstep(1.0 - edge, 1.0 + edge, length(from));
 			light = (0.75 + 0.5 * fair) * mix(0.62, 1.34, smoothstep(-0.7, 0.8, from.y - 0.3 * from.x));
 			shaded = max(shaded, 0.35 * shows * (1.0 - smoothstep(0.6, 1.25, length(vec2(x - 0.25, up * 2.0 + 0.3)))));
+		} else if (form == 5) {
+			// a broken block: four-cornered and leaning its own way, one face in the light and one in the shade
+			vec2 from = vec2(x - 0.5 * (fair - 0.5) * (up - 0.7), up - 0.7);
+			float out_by = abs(from.x) * (0.8 + 0.5 * hash(own + 23.9)) + abs(from.y) * 1.25;
+			inside = 1.0 - smoothstep(1.0 - 1.5 * edge, 1.0 + 1.5 * edge, out_by);
+			light = (0.7 + 0.5 * fair) * (from.x + 0.4 * from.y > 0.3 * (fair - 0.5) ? 0.62 : 1.3);
+			hue = hash(own + 77.7) > 0.84 ? vec3(1.5, 1.0, 0.8) : vec3(1.0);
+			shaded = max(shaded, 0.4 * shows * (1.0 - smoothstep(0.6, 1.25, length(vec2(x - 0.25, up * 2.0 + 0.3)))));
 		} else if (form == 1) {
 			// a fan of blades: tallest in the middle, its top cut into points
 			float blades = 2.0 + 2.5 * hash(own + 23.9);
@@ -436,6 +446,41 @@ vec3 floored(int kind, float much, vec3 tint, vec2 ground, float aside, float al
 		float lichen = smoothstep(0.62, 0.75, lumps(ground / 0.6 + 77.1, GRAIN_REPEAT / 0.6)) * (1.0 - cushions);
 		look *= mix(vec3(1.0), vec3(1.25, 1.24, 1.12), 0.6 * much * lichen);
 		look *= dotted(ground, aside, 0.3 * much, mat * 0.85, along, squash, 0.14, 0.5, 0, 83.0);
+	} else if (kind == LAVA) {
+		// Billows a metre or two across. Each lobe has its own shade; the glassy ones shine silver on their
+		// backs, the weathered ones are dull and a little brown with dust. Dark cracks lie where lobes meet,
+		// open for a stretch and tight for the next. Some lobes are roped: finger-thick folds in bent rows
+		// across the flow (drawn a hand wide, or they would not show). A green sprig stands in a crack here
+		// and there (the tint), and nothing else grows.
+		float size = 1.5;
+		float shows = 1.0 - smoothstep(0.2, 0.5, max(along, 0.35 * deep) / size);
+		if (shows > 0.0) {
+			vec2 pulled = ground + 1.1 * (vec2(lumps(ground / 2.3 + 3.3, GRAIN_REPEAT / 2.3), lumps(ground / 2.3 + 47.9, GRAIN_REPEAT / 2.3)) - 0.5)
+					+ 0.3 * (vec2(lumps(ground / 0.45 + 13.3, GRAIN_REPEAT / 0.45), lumps(ground / 0.45 + 27.9, GRAIN_REPEAT / 0.45)) - 0.5);
+			vec2 lobe = plates(pulled * vec2(0.55, 1.0), size, 0.1, 0.55 * along, deep);
+			float open = smoothstep(0.3, 0.55, lumps(ground / 1.3 + 91.7, GRAIN_REPEAT / 1.3));
+			look *= 1.0 - 0.78 * much * shows * lobe.x * open;
+			float glassy = smoothstep(0.35, 0.65, 0.5 * lobe.y + 0.5 * lumps(ground / 3.1 + 71.3, GRAIN_REPEAT / 3.1));
+			look *= 1.0 + 0.2 * much * shows * (lobe.y - 0.5);
+			look *= mix(vec3(1.0), vec3(1.3, 1.33, 1.4), 0.7 * much * shows * glassy * (1.0 - lobe.x));
+			float dusty = smoothstep(0.6, 0.8, lumps(ground * vec2(0.5, 1.0) / 2.7 + 17.1, GRAIN_REPEAT * 0.5 / 2.7));
+			look *= mix(vec3(1.0), vec3(1.12, 1.0, 0.86), 0.6 * much * shows * dusty * (1.0 - glassy));
+		}
+		float wave = 0.11;
+		vec2 crest = vec2(0.97, 0.24);
+		float roped = 1.0 - smoothstep(0.25, 0.5, (abs(crest.x) * along + abs(crest.y) * deep) / wave);
+		if (roped > 0.0) {
+			float patchy = smoothstep(0.5, 0.7, lumps(ground / 2.1 + 61.7, GRAIN_REPEAT / 2.1));
+			float bend = lumps(ground * vec2(1.6, 1.0) / wave / 5.0 + 13.1, GRAIN_REPEAT * 1.6 / wave / 5.0);
+			look *= 1.0 + 0.22 * much * roped * patchy * sin(6.2832 * (dot(ground, crest) / wave + 4.0 * bend));
+		}
+		look *= dotted(ground, aside, 0.024 * much, tint, along, squash, 0.16, 1.5, 1, 89.0);
+	} else if (kind == CLINKER) {
+		// Nothing smooth anywhere: sharp blocks, and cinders between them, standing close, each its own shade
+		// and some rusted (the tint is their colour), with black gaps between.
+		look *= 1.0 - 0.3 * much * smoothstep(0.3, 0.7, lumps(ground / 0.8 + 33.1, GRAIN_REPEAT / 0.8));
+		look *= dotted(ground, aside, 0.55 * much, tint, along, squash, 0.3, 0.85, 5, 97.0);
+		look *= dotted(ground, aside, 0.8 * much, tint * 1.12, along, squash, 0.11, 0.9, 5, 101.0);
 	}
 	return look;
 }
