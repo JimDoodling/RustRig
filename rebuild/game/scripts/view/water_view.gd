@@ -3,15 +3,27 @@ extends Node2D
 ## Standing water: two sheets for each pool near the eye, from a little over its surface down. One is drawn
 ## behind the rig (the body of the water) and one over the rig and under the ground, so wheels wade into it and
 ## the bed hides what is below. What wades in it pushes the water up before it and trails waves and silt
-## (shaders/water.gdshader); a few fish live in water deep enough for them.
+## (shaders/water.gdshader); a few fish live in water deep enough for them. What a wader lets go of as it slows
+## or leaves is not lost: it rolls on along the water as swell, off the banks and back, and dies away slowly.
 
 const SHADER := preload("res://shaders/water.gdshader")
 const DEPTH_DRAWN := 12.0  # metres down a sheet goes at the most,
 const DEPTH_SPARE := 2.0   # and how far below the deepest of the bed near the eye it goes: ruts and diggings go deeper than the bed was
 const DEPTH_STEP := 2.0    # metres between the places the bed is sounded for that
-const RISE := 0.6          # metres of sheet over the still surface, for what a wader pushes up
+const RISE := 0.9          # metres of sheet over the still surface, for what a wader pushes up
 const WADERS := 6          # as many things wading as the water answers to (the shader's own number)
 const SETTLES := 1.6       # a wader's push dies away this fast when it stops or leaves the water (a share a second)
+const PUSH_UP := 0.06       # the shader's own numbers for what a wader piles up and trails: see pushed() there
+const PUSH_MOST := 0.36
+const WAKE_LONG := 0.64
+const SWELL_CELLS := 512   # the swell is kept for this many places about the eye (the shader's own number),
+const SWELL_CELL := 0.25   # each this many metres along (and this too)
+const SWELL_RUNS := 1.8    # m/s a swell runs along the water: about the square root of g times a third of a metre of water
+const SWELL_LASTS := 2.8   # seconds in which a swell loses about two thirds of its height
+const SWELL_MOST := 0.45   # metres a swell stands above or below the still surface at the most
+const SWELL_STILL := 0.0015   # metres, and m/s a third of it, under which the water is taken to be at rest again
+const SWELL_BEHIND := 14.0  # metres behind a wader and
+const SWELL_AHEAD := 4.5    # ahead of it over which what it lets go of is handed to the swell
 const MOON_SHAFTS := 0.22  # how strong the moon's shafts are, of the sun's
 const WATER_BENDS := 1.33  # light into water is bent toward straight down by this (its refractive index)
 const FISH_LEAST := 0.45   # metres of water over the bed a fish wants
@@ -60,6 +72,16 @@ var _shafts := Vector2(0.3, 1.0)   # the light through the water (the shader's `
 ## until it may turn about), seen (0 to 1: it comes up out of the murk), pool.
 var _fish: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
+## The swell: metres above the still surface and how fast that is changing, for the SWELL_CELLS places about
+## the eye. A place keeps its slot as the eye moves (slot = its number along the ground, modulo the count),
+## so nothing is shifted: the slot of a place left behind is taken by the one that comes into reach.
+var _swell := PackedFloat32Array()
+var _swell_goes := PackedFloat32Array()
+var _swell_wet := PackedByteArray()   # 1 where water stands at that place
+var _swell_mid := 0                   # the place the eye is at
+var _swell_known := false             # the places about the eye have been looked at
+var _swell_alive := false             # there is swell on the water
+var _swell_picture: ImageTexture      # the swell as the shader reads it
 
 
 func setup(space: ViewSpace, ground: GroundSource) -> void:
@@ -68,11 +90,16 @@ func setup(space: ViewSpace, ground: GroundSource) -> void:
 	space.origin_moved.connect(_place)
 	_waders.resize(WADERS)
 	_waders.fill(Vector4.ZERO)
+	_swell.resize(SWELL_CELLS)
+	_swell_goes.resize(SWELL_CELLS)
+	_swell_wet.resize(SWELL_CELLS)
+	_swell_picture = ImageTexture.create_from_image(Image.create_from_data(SWELL_CELLS, 1, false, Image.FORMAT_RF, _swell.to_byte_array()))
 
 
 ## Show the water about x: call every frame with where the eye is.
 func show_about(x: float) -> void:
 	if absf(x - _looked_from) < LOOK_AGAIN:
+		_swell_about(x)
 		return
 	_looked_from = x
 	var wanted := {}
@@ -91,6 +118,7 @@ func show_about(x: float) -> void:
 		if absf(_fish[n]["x"] - x) > FISH_NEAR + 2.0 * LOOK_AGAIN or not wanted.has(_fish[n]["pool"]["from"]):
 			_fish.remove_at(n)
 	_place()
+	_swell_about(x)
 
 
 ## The ground has been laid again: its pools may stand differently.
@@ -102,6 +130,7 @@ func forget() -> void:
 	_fish.clear()
 	queue_redraw()
 	_looked_from = INF
+	_swell_known = false
 
 
 ## What wades in the water this frame: each a Vector3 of where it is (metres along the ground), how fast it
@@ -112,10 +141,17 @@ func waded(by: Array[Vector3], delta: float) -> void:
 	for n in WADERS:
 		var was := _waders[n]
 		if n < by.size():
+			if was.w > 0.0 and absf(by[n].x - was.x) > 1.5:   # another wheel has this place in the count now: the old one's waves are let go whole
+				_let_go(was, Vector4.ZERO)
+				was.w = 0.0
 			_waders[n] = Vector4(by[n].x, lerpf(was.y, by[n].y, minf(4.0 * delta, 1.0)) if was.w > 0.0 else by[n].y, by[n].z, minf(was.w + 3.0 * delta, 1.0))
 		else:
 			_waders[n] = Vector4(was.x, was.y, was.z, maxf(was.w - SETTLES * delta, 0.0))
+		if was.w > 0.0 and _piled(_waders[n]) < _piled(was) - 1e-4:
+			_let_go(was, _waders[n])
 		busy = busy or _waders[n].w > 0.0 or was.w > 0.0
+	if _swell_alive:
+		_swell_on(delta)
 	if not busy:
 		return
 	for key: float in _sheets:
@@ -124,6 +160,114 @@ func waded(by: Array[Vector3], delta: float) -> void:
 			told.append(Vector4(wader.x - key, wader.y, wader.z, wader.w))
 		for which: String in ["sheet", "far"]:
 			(_sheets[key][which].material as ShaderMaterial).set_shader_parameter("waders", told)
+
+
+# How high a wader piles the water before it (the shader's `tall`).
+static func _piled(wader: Vector4) -> float:
+	return minf(PUSH_UP * wader.y * wader.y, PUSH_MOST) * wader.w if absf(wader.y) >= 0.05 else 0.0
+
+
+# What a wader makes of the surface `ahead` metres before it: the shader's pushed(), without its chop.
+static func _pushed(ahead: float, wader: Vector4) -> float:
+	var tall := _piled(wader)
+	if tall <= 0.0:
+		return 0.0
+	var pace := absf(wader.y)
+	var bow := exp(-maxf(ahead - 0.45, 0.0) / (0.3 + 0.14 * pace)) * smoothstep(-0.15, 0.45, ahead)
+	var behind := maxf(-ahead, 0.0)
+	var trail := -0.5 * exp(-behind / (1.6 + 1.3 * pace)) * cos(TAU * behind / clampf(WAKE_LONG * pace * pace, 0.45, 3.2)) * smoothstep(-0.1, 0.5, behind)
+	return tall * (bow + trail)
+
+
+# A wader has slowed, stopped or left the water: the waves it carried a moment ago (`was`) and carries no
+# longer (`now`) are handed to the swell where they stand, still running the way it was going.
+func _let_go(was: Vector4, now: Vector4) -> void:
+	if not _swell_known:
+		return
+	var way := signf(was.y)
+	if signf(now.y) != way:
+		now = Vector4.ZERO
+	var from := floori((was.x - (SWELL_BEHIND if way > 0.0 else SWELL_AHEAD)) / SWELL_CELL)
+	var to := floori((was.x + (SWELL_AHEAD if way > 0.0 else SWELL_BEHIND)) / SWELL_CELL)
+	var left := PackedFloat32Array()
+	left.resize(to - from + 3)
+	for place in range(from - 1, to + 2):
+		var ahead := ((place + 0.5) * SWELL_CELL - was.x) * way
+		left[place - from + 1] = _pushed(ahead, was) - _pushed(ahead, now)
+	var half := SWELL_CELLS >> 1
+	for place in range(maxi(from, _swell_mid - half), mini(to, _swell_mid + half - 1) + 1):
+		var slot := posmod(place, SWELL_CELLS)
+		if _swell_wet[slot] == 0:
+			continue
+		var k := place - from + 1
+		_swell[slot] = clampf(_swell[slot] + left[k], -SWELL_MOST, SWELL_MOST)
+		_swell_goes[slot] -= SWELL_RUNS * way * (left[k + 1] - left[k - 1]) / (2.0 * SWELL_CELL)
+	_swell_alive = true
+
+
+# The swell `delta` seconds on: each place is drawn toward the level of the two beside it, so a hump runs on
+# as a wave; a bank sends it back; and all of it dies away.
+func _swell_on(delta: float) -> void:
+	var dt := minf(delta, 1.0 / 30.0)
+	var pull := SWELL_RUNS * SWELL_RUNS / (SWELL_CELL * SWELL_CELL) * dt
+	var keeps := exp(-dt / SWELL_LASTS)
+	var seam := posmod(_swell_mid + (SWELL_CELLS >> 1), SWELL_CELLS)   # the slot where the far ends of what is kept meet: no wave crosses there
+	var last := SWELL_CELLS - 1
+	for slot in SWELL_CELLS:
+		if _swell_wet[slot] == 0:
+			continue
+		var here := _swell[slot]
+		var before := slot - 1 if slot > 0 else last
+		var after := slot + 1 if slot < last else 0
+		var low := _swell[before] if _swell_wet[before] == 1 and slot != seam else here
+		var high := _swell[after] if _swell_wet[after] == 1 and after != seam else here
+		_swell_goes[slot] = (_swell_goes[slot] + pull * (low + high - 2.0 * here)) * keeps
+	var most := 0.0
+	for slot in SWELL_CELLS:
+		if _swell_wet[slot] == 0:
+			continue
+		var stands := clampf(_swell[slot] + _swell_goes[slot] * dt, -SWELL_MOST, SWELL_MOST)
+		_swell[slot] = stands
+		most = maxf(most, maxf(absf(stands), 0.3 * absf(_swell_goes[slot])))
+	if most < SWELL_STILL:
+		_swell.fill(0.0)
+		_swell_goes.fill(0.0)
+		_swell_alive = false
+	_swell_picture.update(Image.create_from_data(SWELL_CELLS, 1, false, Image.FORMAT_RF, _swell.to_byte_array()))
+
+
+# Keep the swell for the places about the eye at x: those that come into reach start at rest, and are looked
+# at for whether water stands there.
+func _swell_about(x: float) -> void:
+	var mid := floori(x / SWELL_CELL)
+	var half := SWELL_CELLS >> 1
+	if not _swell_known or absi(mid - _swell_mid) >= SWELL_CELLS:
+		_swell_mid = mid
+		for place in range(mid - half, mid + half):
+			_swell_takes(place)
+		_swell_known = true
+		if _swell_alive:
+			_swell_alive = false
+			_swell_picture.update(Image.create_from_data(SWELL_CELLS, 1, false, Image.FORMAT_RF, _swell.to_byte_array()))
+		return
+	for place in range(_swell_mid + half, mid + half):
+		_swell_takes(place)
+	for place in range(mid - half, _swell_mid - half):
+		_swell_takes(place)
+	_swell_mid = mid
+
+
+func _swell_takes(place: int) -> void:
+	var slot := posmod(place, SWELL_CELLS)
+	var x := (place + 0.5) * SWELL_CELL
+	_swell[slot] = 0.0
+	_swell_goes[slot] = 0.0
+	_swell_wet[slot] = 0
+	for key: float in _sheets:
+		var pool: Dictionary = _sheets[key]["pool"]
+		if x >= pool["from"] and x <= pool["to"]:
+			_swell_wet[slot] = 1 if pool["level"] - _ground.height(x) > 0.02 else 0
+			return
 
 
 ## The light there is to come down through the water: the sun's place in the sky (DayClock.sun: east, north,
@@ -173,6 +317,8 @@ func _sheet(pool: Dictionary, far: bool) -> Polygon2D:
 	material.set_shader_parameter("rise", RISE)
 	material.set_shader_parameter("far", 1.0 if far else 0.0)
 	material.set_shader_parameter("shafts", _shafts)
+	material.set_shader_parameter("swell", _swell_picture)
+	material.set_shader_parameter("swell_from", fposmod(pool["from"], SWELL_CELLS * SWELL_CELL))
 	var told := PackedVector4Array()
 	for wader in _waders:
 		told.append(Vector4(wader.x - pool["from"], wader.y, wader.z, wader.w))

@@ -20,6 +20,14 @@ uniform vec4 waders[6];
 // bent as water bends it), and how strong the shafts are (0 none: the sun is down and so is the moon).
 uniform vec2 shafts = vec2(0.3, 1.0);
 
+// The swell: what the waders have let go of, rolling on along the water (WaterView keeps it). A row of
+// heights above the still surface, one to each SWELL_CELL metres of ground, the ground's places wrapped
+// round it; swell_from: where in that round the pool's near end lies, in metres.
+uniform sampler2D swell : filter_nearest;
+uniform float swell_from = 0.0;
+const int SWELL_CELLS = 512;     // as WaterView's
+const float SWELL_CELL = 0.25;
+
 const float PUSH_UP = 0.06;      // metres a wader piles up before it for each (m/s) squared: a little over v squared / 2g
 const float PUSH_MOST = 0.36;    // and the most it piles up
 const float WAKE_LONG = 0.64;    // metres of wave behind it for each (m/s) squared: 2 pi v squared / g
@@ -52,10 +60,20 @@ float noise2(vec2 p) {
 // The wind's ripples: metres above the still surface at x. They are drawn no smaller than the screen can
 // show, so from far off the surface still moves.
 float ripples(float x, float pixel) {
-	float tall = max(0.014, 0.75 * pixel);
+	float tall = max(0.024, 1.2 * pixel) * (0.55 + 0.9 * noise1(x * 0.13 + TIME * 0.16));   // the wind comes over it in gusts
 	float wide = max(1.0, 26.0 * pixel);
 	x /= wide;
 	return tall * (0.7 * sin(x * 2.3 + TIME * 1.1) + 0.5 * sin(x * 6.1 - TIME * 2.3 + 1.3) + 0.3 * sin(x * 10.7 + TIME * 3.1 + 4.0));
+}
+
+// The swell at x: metres above the still surface.
+float swelled(float x) {
+	float place = (x + swell_from) / SWELL_CELL - 0.5;
+	float whole = floor(place);
+	int slot = int(whole) % SWELL_CELLS;
+	slot += slot < 0 ? SWELL_CELLS : 0;
+	float part = place - whole;
+	return mix(texelFetch(swell, ivec2(slot, 0), 0).r, texelFetch(swell, ivec2((slot + 1) % SWELL_CELLS, 0), 0).r, part * part * (3.0 - 2.0 * part));
 }
 
 // What the waders push up and leave behind them: a wave piled before each, a hollow after it and a train of
@@ -110,7 +128,7 @@ void vertex() {
 void fragment() {
 	float pixel = max(fwidth(at.y), 1e-5);
 	vec2 push = pushed(at.x);
-	float surface = ripples(at.x, pixel) + push.y;   // metres above the still surface
+	float surface = ripples(at.x, pixel) + push.y + swelled(at.x);   // metres above the still surface
 	float depth = at.y + surface;                    // metres below the water's face here
 	if (depth < 0.0) {
 		discard;

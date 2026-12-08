@@ -65,6 +65,8 @@ func _process(_delta: float) -> bool:
 			_main.rules.water = float(_args["water"])
 		if _args.has("scale"):   # how many game metres a real km is driven as, for this picture only
 			_main.rules.game_m_per_real_km = float(_args["scale"])
+		if _args.has("heights"):   # how many times the map's heights the driven ground's are, for this picture only
+			_main.rules.height_scale = float(_args["heights"])
 			_main.planner._water.set_value_no_signal(_main.rules.water)
 		if _args.has("lists"):
 			Flora.trial = PackedStringArray(_args["lists"].split(","))
@@ -226,7 +228,11 @@ func _process(_delta: float) -> bool:
 		event.global_position = event.position
 		Input.parse_input_event(event)
 	if _frames > 30 and _args.has("go") and not _args.has("foot"):
-		Input.action_press("go", float(_args["go"]))
+		if _args.has("stop") and _frames > int(float(_args["stop"]) * 60.0):   # --stop=3: pull up after that many seconds
+			Input.action_release("go")
+			Input.action_press("handbrake")
+		else:
+			Input.action_press("go", float(_args["go"]))
 	if _frames > 2 and _args.has("hold"):   # the handbrake, so the rig stands where it was put
 		Input.action_press("handbrake")
 	if _frames > 30 and _args.has("back"):

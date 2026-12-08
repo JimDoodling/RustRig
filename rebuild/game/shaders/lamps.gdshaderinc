@@ -30,8 +30,13 @@ float lamp_lux(vec4 lamp, float tight, vec3 place) {
 	return candela * exp(-tight * (away - ahead * ahead) / (ahead * ahead)) / max(away, LAMP_NEAREST * LAMP_NEAREST);
 }
 
+// How far the beams lift a thing at `place` toward full lamplight: 0 none of the way, 1 all of it.
+float lamp_share(vec3 place) {
+	float lux = lamp_lux(lamp_1, lamp_tight.x, place) + lamp_lux(lamp_2, lamp_tight.y, place) + lamp_lux(lamp_3, lamp_tight.z, place);
+	return 1.0 - exp2(-lux / LAMP_HALF_LUX);
+}
+
 // What the light makes of a thing's own colour at `place`, where the time of day alone makes `day` of it.
 vec3 lamplit(vec3 day, vec3 place) {
-	float lux = lamp_lux(lamp_1, lamp_tight.x, place) + lamp_lux(lamp_2, lamp_tight.y, place) + lamp_lux(lamp_3, lamp_tight.z, place);
-	return mix(day, max(LAMP_WARM, day), 1.0 - exp2(-lux / LAMP_HALF_LUX));   // as RigLamps.full: by day the sun is the brighter
+	return mix(day, max(LAMP_WARM, day), lamp_share(place));   // as RigLamps.full: by day the sun is the brighter
 }

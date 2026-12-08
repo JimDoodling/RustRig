@@ -73,6 +73,9 @@ const float RIPPLE = 0.25;         // metres across the smallest ripple; each co
 const int RIPPLES = 3;
 const float RIPPLE_LONG = 8.0;     // a ripple is this many times as long along the route as it is across
 const float RIPPLE_DEPTH = 0.5;    // how much of a ripple's face is the pale light it catches
+const float LAMP_SHOWS_WATER = 0.8;   // silty flood water throws a lamp's light back: in a beam it mirrors this much less of the sky and shows itself, or what stands in it would hang in the dark
+const float NIGHT_WATER = 0.62;     // by night still water is this much darker than the sky it mirrors,
+const float NIGHT_SHEEN = 3.2;      // and a ripple's lit face this much paler than that sky: a sheet with a sheen on it, not more night air
 const float WATER_OWN = 0.8;       // water's own colour, for the map's colour of it: a little darker, for its depth
 const float FACE_STEEPEST = 0.15;  // ground of which a pixel covers this share as much going away from the eye as along the route stands up to face the eye: nothing lies on it;
 const float FACE_LYING = 0.4;      // from this share on, stones lie on it as on any ground
@@ -694,10 +697,12 @@ void fragment() {
 		// looked down on, water shows more of its own colour; looked along, more of the sky, from higher up
 		// than the pale foot of it, or far water would be a white sheet; the ripples' near faces catch the
 		// pale light and their far faces show the water
-		float mirror = mix(MIRROR_MOST, MIRROR_LEAST, steep);
+		float lamp = lamp_share(vec3(aside * away, eye.x - down * away, away - eye.y)) * clamp(1.0 - dot(daylight, vec3(0.3, 0.6, 0.1)), 0.0, 1.0);   // by day the sun is the brighter
+		float mirror = mix(MIRROR_MOST, MIRROR_LEAST, steep) * (1.0 - LAMP_SHOWS_WATER * lamp);
 		vec3 sky = mix(sky_foot, sky_top, mix(SKY_MIRRORED, 1.0, steep));
-		vec3 wet = mix(seen * WATER_OWN, sky, mirror);
-		wet = mix(wet, ripple > 0.0 ? sky_foot : seen * WATER_OWN, min(abs(ripple) * RIPPLE_DEPTH, 1.0) * clear);
+		float dark = 1.0 - smoothstep(0.08, 0.3, dot(sky_foot, vec3(0.3, 0.6, 0.1)));   // 1 in the dead of night
+		vec3 wet = mix(seen * WATER_OWN, sky * mix(1.0, NIGHT_WATER, dark), mirror);
+		wet = mix(wet, ripple > 0.0 ? max(sky_foot * mix(1.0, NIGHT_SHEEN, dark), LAMP_WARM * lamp) : seen * WATER_OWN, min(abs(ripple) * RIPPLE_DEPTH, 1.0) * clear);
 		seen = mix(seen, mix(sky_foot, wet, clear), water);   // and the haze takes it as it takes the land
 	}
 	COLOR = vec4(seen, 1.0);
