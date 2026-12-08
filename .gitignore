@@ -62,3 +62,6 @@ rebuild/game/damage_tuning.json
 # reports made with the report key when the game is run from its project folder, and the stamp a build leaves
 rebuild/game/reports/
 rebuild/game/build.json
+
+# the rebuild: a player's own obstacles, written beside the game when it is run from the project folder
+rebuild/game/obstacles.json

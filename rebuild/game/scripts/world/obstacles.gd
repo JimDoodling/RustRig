@@ -1,0 +1,327 @@
+class_name Obstacles
+extends RefCounted
+## The player's own obstacles: shapes of ground drawn in the game (ObstaclePanel) and laid along whatever is
+## driven, each by its own rules: how often, how big, on which surfaces and in which continents. They are
+## kept in one file beside the game, the player's to keep and hand on. A kind of obstacle:
+##   { id, name, on, length (m), tall (m), shape (SAMPLES + 1 heights from -1 to 1, shares of `tall`, evenly
+##     spaced from end to end; the first and the last are 0), every_m, size [least, most], flips,
+##     not_on [the surfaces it keeps off, by id; TRACK is the proving ground], not_in [the continents it
+##     keeps out of], soil (what it is made of; "" the ground's own), soil_m (how deep that lies) }
+## One put down by hand: { kind (an id), place (GroundSource.place_of its middle), size, flipped }.
+
+const FILE := "obstacles.json"
+const SHIPPED := "res://data/obstacles.json"   # a few to start from, none in use
+const SAMPLES := 48
+const TRACK := "track"
+const LENGTHS := Vector2(1.0, 60.0)    # metres from end to end, at size 1
+const TALLS := Vector2(0.1, 4.0)       # metres the top and bottom of the drawing stand above and below the ground
+const EVERY := Vector2(20.0, 3000.0)   # one to about every so many metres
+const SIZES := Vector2(0.25, 3.0)
+const SOIL_DEEPEST := 2.0
+const CLEAR := 1.0         # metres of whole ground an obstacle keeps at each end of its cell, and from another obstacle
+const SOIL_EASES := 0.15   # an obstacle's own soil thins out over this share of its length at each end
+const SURFACES: Array = [["dirt", "Red dirt"], ["sand", "Sand"], ["mud", "Mud"], ["rock", "Rock"], ["ice", "Snow and ice"], ["dunes", "Dunes"]]
+
+var kinds: Array[Dictionary] = []
+var placed: Array[Dictionary] = []
+var surfaces: Array = SURFACES           # the surfaces there are to keep off: [id, name] each (the game sets its own)
+var packs := PackedStringArray()         # and the continents
+var revision := 0                        # goes up whenever anything here changes: whatever has laid obstacles lays them again
+var path := ""                           # the file they are kept in ("" keeps nothing)
+
+static var _shared: Obstacles
+
+
+## The one list the game lays its ground from.
+static func shared() -> Obstacles:
+	if _shared == null:
+		_shared = Obstacles.new()
+	return _shared
+
+
+## Lay ground from another list from now on (ground already laid keeps the list it was laid from).
+static func use(list: Obstacles) -> void:
+	_shared = list
+
+
+## Read the player's file, or the shipped one if they have none yet, and keep in `from` from now on.
+func load_file(from: String) -> void:
+	path = from
+	kinds.clear()
+	placed.clear()
+	var data: Variant = JsonFile.read(from if FileAccess.file_exists(from) else SHIPPED)
+	if data is Dictionary:
+		for row: Variant in data.get("kinds", []):
+			if row is Dictionary:
+				kinds.append(_whole(row))
+		for row: Variant in data.get("placed", []):
+			if row is Dictionary and row.get("place") is Dictionary:
+				placed.append({ "kind": int(row.get("kind", 0)), "place": row["place"], "size": clampf(row.get("size", 1.0), SIZES.x, SIZES.y), "flipped": bool(row.get("flipped", false)) })
+	revision += 1
+
+
+## Something has changed: lay the obstacles again, and keep the file.
+func touch() -> void:
+	revision += 1
+	save()
+
+
+func save() -> bool:
+	if path == "":
+		return true
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_error("Could not write %s" % path)
+		return false
+	var rows := []
+	for kind in kinds:
+		var row := kind.duplicate()
+		row["shape"] = Array(kind["shape"]).map(func(high: float) -> float: return snappedf(high, 0.001))
+		rows.append(row)
+	file.store_string(JSON.stringify({
+		"about": "Obstacles drawn in the game (F3 on a drive). shape: heights from -1 to 1, shares of `tall`, evenly spaced along `length`.",
+		"kinds": rows, "placed": placed }, "\t"))
+	return true
+
+
+## A new kind: a low mound to draw over.
+func add(name: String) -> Dictionary:
+	var shape := []
+	for n in SAMPLES + 1:
+		shape.append(0.5 * sin(PI * n / SAMPLES) ** 2)
+	var kind := _whole({ "name": name, "shape": shape, "id": _next_id() })
+	kinds.append(kind)
+	return kind
+
+
+func copy_of(kind: Dictionary, name: String) -> Dictionary:
+	var copy := kind.duplicate(true)
+	copy["id"] = _next_id()
+	copy["name"] = name
+	kinds.append(copy)
+	return copy
+
+
+## Take a kind off the list, and every one of it that was put down by hand.
+func remove(kind: Dictionary) -> void:
+	kinds.erase(kind)
+	placed = placed.filter(func(one: Dictionary) -> bool: return one["kind"] != kind["id"])
+
+
+func kind_of(id: int) -> Dictionary:
+	for kind in kinds:
+		if kind["id"] == id:
+			return kind
+	return {}
+
+
+## Put one of a kind down by hand, its middle at `place` (GroundSource.place_of).
+func put(kind: Dictionary, place: Dictionary, size: float, flipped: bool = false) -> void:
+	placed.append({ "kind": kind["id"], "place": place, "size": size, "flipped": flipped })
+
+
+## How high a kind stands above the ground (below it, under 0) a share of the way along, at size 1: a smooth
+## curve through its drawn heights.
+static func high(kind: Dictionary, share: float) -> float:
+	var shape: PackedFloat32Array = kind["shape"]
+	var along := clampf(share, 0.0, 1.0) * SAMPLES
+	var n := mini(int(along), SAMPLES - 1)
+	var t := along - n
+	var a := shape[maxi(n - 1, 0)]
+	var b := shape[n]
+	var c := shape[n + 1]
+	var d := shape[mini(n + 2, SAMPLES)]
+	return kind["tall"] * (b + 0.5 * t * (c - a + t * (2.0 * a - 5.0 * b + 4.0 * c - d + t * (3.0 * (b - c) + d - a))))
+
+
+## The steepest a kind's ground is at size 1 (a bigger or smaller one keeps its slopes), in degrees.
+static func steepest_deg(kind: Dictionary) -> float:
+	var most := 0.0
+	var steps := SAMPLES * 4
+	var before := 0.0
+	for n in range(1, steps + 1):
+		var here := high(kind, float(n) / steps)
+		most = maxf(most, absf(here - before) / (float(kind["length"]) / steps))
+		before = here
+	return rad_to_deg(atan(most))
+
+
+## The furthest any obstacle in use can put the ground above or below where it lay.
+func tallest() -> float:
+	var most := 0.0
+	for kind in kinds:
+		var biggest: float = kind["size"][1] if kind["on"] else 0.0
+		for one in placed:
+			if one["kind"] == kind["id"]:
+				biggest = maxf(biggest, one["size"])
+		if biggest > 0.0:
+			var reach := 0.0
+			for step in SAMPLES * 2 + 1:
+				reach = maxf(reach, absf(high(kind, float(step) / (SAMPLES * 2))))
+			most = maxf(most, reach * biggest)
+	return most
+
+
+func _next_id() -> int:
+	var most := 0
+	for kind in kinds:
+		most = maxi(most, kind["id"])
+	return most + 1
+
+
+# A kind with nothing missing and nothing out of range, whatever the file had.
+func _whole(row: Dictionary) -> Dictionary:
+	var drawn: Array = row.get("shape", []) if row.get("shape") is Array else []
+	var shape := PackedFloat32Array()
+	shape.resize(SAMPLES + 1)
+	for n in range(1, SAMPLES):
+		if drawn.size() == SAMPLES + 1:
+			shape[n] = clampf(drawn[n], -1.0, 1.0)
+		elif drawn.size() >= 2:   # drawn with another count of heights: read across
+			var along := float(n) / SAMPLES * (drawn.size() - 1)
+			var before := mini(int(along), drawn.size() - 2)
+			shape[n] = clampf(lerpf(drawn[before], drawn[before + 1], along - before), -1.0, 1.0)
+	var sizes: Array = row.get("size", [0.7, 1.3]) if row.get("size") is Array and row["size"].size() == 2 else [0.7, 1.3]
+	var least := clampf(sizes[0], SIZES.x, SIZES.y)
+	return {
+		"id": int(row.get("id", _next_id())), "name": String(row.get("name", "Obstacle")), "on": bool(row.get("on", false)),
+		"length": clampf(row.get("length", 8.0), LENGTHS.x, LENGTHS.y), "tall": clampf(row.get("tall", 1.0), TALLS.x, TALLS.y),
+		"shape": shape, "every_m": clampf(row.get("every_m", 400.0), EVERY.x, EVERY.y),
+		"size": [least, clampf(sizes[1], least, SIZES.y)], "flips": bool(row.get("flips", true)),
+		"not_on": _names(row.get("not_on", [TRACK])), "not_in": _names(row.get("not_in", [])),
+		"soil": String(row.get("soil", "")), "soil_m": clampf(row.get("soil_m", 0.2), 0.0, SOIL_DEEPEST),
+	}
+
+
+static func _names(list: Variant) -> Array:
+	var names := []
+	if list is Array:
+		for name: Variant in list:
+			names.append(String(name))
+	return names
+
+
+## The obstacles along one ground. Each kind in use deals with the ground in cells `every_m` long: a cell has
+## one, of a size and at a place drawn by chance, where the whole of it fits on a surface it may lie on and
+## clear of the others; the same ground always has the same ones. Those put down by hand lie where they
+## were put, on whatever ground reaches there.
+class Run extends RefCounted:
+	var _all: Obstacles
+	var _seed := 0
+	var _pack := ""
+	var _fits: Callable    # (from, to): the id of the surface an obstacle there would lie wholly on, "" if it cannot lie there
+	var _where: Callable   # (place): the x of a place on this ground, NAN if it is not on it
+	var _revision := -1
+	var _active: Array[Dictionary] = []   # the kinds in use here,
+	var _cells: Array[Dictionary] = []    # and for each the cells looked at so far: its obstacle, or {} if it has none
+	var _put: Array[Dictionary] = []      # those put down by hand that lie on this ground
+
+	func _init(all: Obstacles, seed: int, pack: String, fits: Callable, where: Callable) -> void:
+		_all = all
+		_seed = seed
+		_pack = pack
+		_fits = fits
+		_where = where
+
+	## Metres above the ground as it lay (below, under 0) that an obstacle puts x. Without the small ones,
+	## only those long enough to carry on into the land beside are counted (TerrainDetail.BUMP_LIMIT).
+	func height(x: float, with_small: bool = true) -> float:
+		var one := at(x)
+		if one.is_empty() or (not with_small and one["to"] - one["from"] < TerrainDetail.BUMP_LIMIT):
+			return 0.0
+		return one["size"] * Obstacles.high(one["kind"], _share(one, x))
+
+	## What the obstacle over x is made of, how thick that lies there in all, and how much of that is let into
+	## the ground as it lay (the rest stands above it): [soil id, metres, metres]. Empty where the ground is its own.
+	func soil_over(x: float) -> Array:
+		var one := at(x)
+		if one.is_empty() or one["kind"]["soil"] == "":
+			return []
+		var share := _share(one, x)
+		var let_in: float = one["kind"]["soil_m"] * smoothstep(0.0, SOIL_EASES, minf(share, 1.0 - share))
+		return [one["kind"]["soil"], let_in + maxf(one["size"] * Obstacles.high(one["kind"], share), 0.0), let_in]
+
+	## The obstacle over x: { kind, from, to, size, flipped, placed }, or nothing.
+	func at(x: float) -> Dictionary:
+		if _revision != _all.revision:
+			_sync()
+		for one in _put:
+			if x >= one["from"] and x <= one["to"]:
+				return one
+		for k in _active.size():
+			var one := _in_cell(k, floori(x / _active[k]["every_m"]))
+			if not one.is_empty() and x >= one["from"] and x <= one["to"]:
+				return one
+		return {}
+
+	## The obstacles that reach between two x, in order.
+	func between(from: float, to: float) -> Array[Dictionary]:
+		if _revision != _all.revision:
+			_sync()
+		var found: Array[Dictionary] = []
+		for one in _put:
+			if one["to"] >= from and one["from"] <= to:
+				found.append(one)
+		for k in _active.size():
+			var every: float = _active[k]["every_m"]
+			for cell in range(floori(from / every), floori(to / every) + 1):
+				var one := _in_cell(k, cell)
+				if not one.is_empty() and one["to"] >= from and one["from"] <= to:
+					found.append(one)
+		found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["from"] < b["from"])
+		return found
+
+	static func _share(one: Dictionary, x: float) -> float:
+		var share: float = (x - one["from"]) / (one["to"] - one["from"])
+		return 1.0 - share if one["flipped"] else share
+
+	func _sync() -> void:
+		_revision = _all.revision
+		_active.clear()
+		_cells.clear()
+		_put.clear()
+		for kind in _all.kinds:
+			if kind["on"] and _pack not in kind["not_in"]:
+				_active.append(kind)
+				_cells.append({})
+		for one in _all.placed:
+			var kind := _all.kind_of(one["kind"])
+			if kind.is_empty():
+				continue
+			var x: float = _where.call(one["place"])
+			if is_nan(x):
+				continue
+			var half: float = 0.5 * kind["length"] * one["size"]
+			if _fits.call(x - half, x + half) != "":
+				_put.append({ "kind": kind, "from": x - half, "to": x + half, "size": one["size"], "flipped": one["flipped"], "placed": true, "of": one })
+
+	func _in_cell(k: int, cell: int) -> Dictionary:
+		var cells := _cells[k]
+		if cells.has(cell):
+			return cells[cell]
+		var kind := _active[k]
+		var made := {}
+		var every: float = kind["every_m"]
+		var key := (hash([_seed, kind["id"], cell]) & 0x3ffffff) * 4
+		var size := lerpf(kind["size"][0], kind["size"][1], TerrainDetail._hash(key))
+		var long: float = kind["length"] * size
+		if long + 2.0 * CLEAR <= every:
+			var from := cell * every + CLEAR + (every - long - 2.0 * CLEAR) * TerrainDetail._hash(key + 1)
+			var on: String = _fits.call(from, from + long)
+			if on != "" and on not in kind["not_on"] and _clear_of(k, from, from + long):
+				made = { "kind": kind, "from": from, "to": from + long, "size": size, "flipped": kind["flips"] and TerrainDetail._hash(key + 2) < 0.5, "placed": false }
+		cells[cell] = made
+		return made
+
+	# Whether the ground from..to is clear of what was put down by hand and of the kinds before kind k in the list.
+	func _clear_of(k: int, from: float, to: float) -> bool:
+		for one in _put:
+			if one["from"] < to + CLEAR and one["to"] > from - CLEAR:
+				return false
+		for other in k:
+			var every: float = _active[other]["every_m"]
+			for cell in range(floori((from - CLEAR) / every), floori((to + CLEAR) / every) + 1):
+				var one := _in_cell(other, cell)
+				if not one.is_empty() and one["from"] < to + CLEAR and one["to"] > from - CLEAR:
+					return false
+		return true

@@ -12,6 +12,7 @@ const PANELS := "user://game_check_panels.json"
 const DUG := "user://game_check_diggings.json"
 const LAYERS := "user://game_check_map_layers.json"
 const REPORTS := "user://game_check_reports"
+const OBSTACLES := "user://game_check_obstacles.json"
 ## What the tuning panel says after saving, with the game unpacked somewhere with a long name: two lines of it.
 const SAVED_FAR_AWAY := "Saved to C:/Users/Somebody With A Long Name/Documents/Games/RustRig as it was unpacked/soil_tuning.json"
 
@@ -44,6 +45,8 @@ func _process(_delta: float) -> bool:
 		_main.panels = PanelPlaces.load_saved(PANELS)
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(DUG))
 		_main.dug = DigSites.load_saved(DUG)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(OBSTACLES))
+		Obstacles.shared().load_file(OBSTACLES)   # the obstacles the game comes with, kept apart from the player's own
 		_main.rig.read(JsonFile.read(_main.STARTING_RIG))
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))   # a trip an earlier run left is not this run's
 		_main.change_pack("australia")   # whichever continent the player's own game was left on
@@ -115,6 +118,7 @@ func _process(_delta: float) -> bool:
 		_the_surface_varies(driving, x, under)
 		_the_day_goes_by(driving)
 		_the_damage_settings(driving)
+		_the_obstacle_panel(driving)
 		# a hole is dug beside the route, to be found again later
 		var hole := Diggings.cell_at(x + 3.0, driving.front.surface(x + 3.0) - 0.3)
 		_dug_at = driving.ground.place_of(Diggings.middle(hole.x))
@@ -621,6 +625,57 @@ func _the_damage_settings(driving: Driving) -> void:
 	var spared := driving.blows.land(Vector2(0.0, 0.0), Vector2.UP, 5.0e6, 5.0e4)
 	driving.damage.on = true
 	_check(spared == 0 and driving.blows.bends == marks, "and with damage off a blow that would fold the frame leaves it as it was")
+
+
+# The obstacle panel (F3): a shape drawn there and put down ahead of the rig is in the ground the rig drives,
+# and kept in the obstacles file.
+func _the_obstacle_panel(driving: Driving) -> void:
+	var all := Obstacles.shared()
+	var panel := driving.obstacle_panel
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_F3
+	key.pressed = true
+	driving._unhandled_key_input(key)
+	var shown := driving.obstacle_box.visible
+	var came_with := all.kinds.size()
+	_check(shown and came_with >= 3 and panel.kind == all.kinds[0] and is_equal_approx(panel.sliders["length"].value, all.kinds[0]["length"])
+			and not all.kinds.any(func(kind: Dictionary) -> bool: return kind["on"]),
+			"F3 opens the obstacle panel on the first of the %d obstacles the game comes with, none of them in use" % came_with)
+	panel.new_kind()
+	var mine := panel.kind
+	var canvas := panel.canvas
+	# the mouse draws a peak in the middle of the drawing: down at the top of the paper, across a little, and up
+	var top := Vector2(0.5 * canvas.size.x, ObstacleCanvas.INSET)
+	for step in 3:
+		var event: InputEventMouse = InputEventMouseButton.new() if step != 1 else InputEventMouseMotion.new()
+		event.position = top + Vector2(12.0 if step > 0 else 0.0, 0.0)
+		if event is InputEventMouseButton:
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.pressed = step == 0
+		canvas._gui_input(event)
+	var drawn: float = mine["shape"][Obstacles.SAMPLES / 2]
+	panel.sliders["length"].value = 6.0
+	panel.sliders["tall"].value = 0.6
+	_check(all.kinds.size() == came_with + 1 and mine["name"] == "Obstacle 1" and not mine["on"] and drawn == 1.0 and mine["length"] == 6.0 and mine["tall"] == 0.6,
+			"New starts an obstacle of the player's own, the mouse draws its shape and the sliders set how long and how tall it is")
+	var x := driving.position_x()
+	var put := panel.put_ahead()
+	var lies := driving.ground.obstacles_between(x, x + 60.0)
+	var mid: float = 0.5 * (lies[0]["from"] + lies[0]["to"]) if lies.size() == 1 else x
+	var quarter: float = lerpf(lies[0]["from"], lies[0]["to"], 0.25) if lies.size() == 1 else x   # (clear of the drawn peak, too sharp for the ground's columns)
+	var laid := absf(driving.sim.ground_height(quarter) - driving.ground.height(quarter))
+	var file: Variant = JsonFile.read(OBSTACLES)
+	_check(put and lies.size() == 1 and lies[0]["placed"] and lies[0]["from"] > x + 5.0 and laid < 0.002 and driving.ground.height(quarter) - driving.ground.height(lies[0]["from"] - 0.5) > 0.1 and absf(driving.position_x() - x) < 0.5,
+			"put down ahead of the rig, it lies in the ground the rig drives, %.0f m on (%.2f m high there; laid %.4f m off, %d there, the rig %.2f m from where it stood)" % [mid - x, driving.ground.shape(mid), laid, lies.size(), driving.position_x() - x])
+	_check(file is Dictionary and file["kinds"].size() == came_with + 1 and file["placed"].size() == 1 and file["kinds"][came_with]["name"] == "Obstacle 1",
+			"and the obstacles file has it, with the one put down")
+	_check(canvas.undo() and mine["shape"][Obstacles.SAMPLES / 2] < 1.0, "Undo takes the stroke back")
+	all.remove(mine)
+	all.touch()
+	panel.show_kind(all.kinds[0])
+	driving.relay_ground()
+	driving._unhandled_key_input(key)
+	_check(not driving.obstacle_box.visible and driving.ground.obstacles_between(x, x + 60.0).is_empty() and all.placed.is_empty(), "deleted, it is gone from the ground, and F3 puts the panel away")
 
 
 # The clock runs as the rig drives, and the light on the land, the rig and the sky follows it.

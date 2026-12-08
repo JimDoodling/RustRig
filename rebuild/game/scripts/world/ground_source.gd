@@ -57,6 +57,18 @@ func retuned() -> void:
 	pass
 
 
+## The surface an obstacle of the player's (Obstacles) from `from` to `to` would lie wholly on, by its id;
+## "" if it cannot lie there (water, the meeting of two surfaces, ground that takes none).
+func obstacle_fits(_from: float, _to: float) -> String:
+	return ""
+
+
+## The player's obstacles that reach between two x, in order (Obstacles.Run.between).
+func obstacles_between(_from: float, _to: float) -> Array[Dictionary]:
+	var none: Array[Dictionary] = []
+	return none
+
+
 ## Somewhere a rig can be set down at or near x: x itself, but for open river, where it is the nearer bank.
 func set_down_at(x: float) -> float:
 	for river in rivers:

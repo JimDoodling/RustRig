@@ -13,6 +13,10 @@ extends SceneTree
 ##   [--foot=3] [--walk]      the driver gets out and stands this many metres along from the seat; --walk: still walking
 ##   [--work=1.5]             with --foot: the person breaks the ground a step ahead for this many seconds
 ##   [--dig] [--down=3]       with --foot: diggings round the person (a pit, a shaft with a tunnel, a heap); --down: stand them this deep in the shaft
+##   [--obstacle=Washout]     the obstacle panel up on that one of the shipped obstacles, and one of it put down ahead of the rig
+##   [--nopanel]              with --obstacle: the panel put away again
+##   [--draws]                with --obstacle: the mouse draws a zigzag across the panel's drawing, as a player's hand would
+##   [--obstacles=60]         every shipped obstacle in use, one to about every so many metres
 
 var _args := {}
 var _main: Node
@@ -40,6 +44,14 @@ func _process(_delta: float) -> bool:
 		if _args.has("winch") or _args.has("carry"):   # on the front of the buggy's nose
 			built["parts"].append({ "part": "winch", "at": [2.15, 0.3] })
 		_main.rig.read(built)
+		Obstacles.shared().load_file("")   # the shipped obstacles, and nothing a probe does to them is kept
+		Obstacles.shared().path = ""
+		if _args.has("obstacles"):
+			for kind in Obstacles.shared().kinds:
+				kind["on"] = true
+				kind["not_on"] = []
+				kind["every_m"] = float(_args["obstacles"])
+			Obstacles.shared().touch()
 		_main.change_pack(_args.get("pack", _main.packs[0]))
 		if _args.has("water"):   # how wet the times are, drought (-1) to flood (1), for this picture only
 			_main.rules.water = float(_args["water"])
@@ -103,6 +115,12 @@ func _process(_delta: float) -> bool:
 				driving.show_tuning(true)
 			if _args.has("nohelp"):
 				driving.help.visible = false
+			if _args.has("obstacle"):
+				for kind in Obstacles.shared().kinds:
+					if kind["name"] == _args["obstacle"]:
+						driving.obstacle_panel.show_kind(kind)
+				driving.obstacle_panel.put_ahead()
+				driving.obstacle_box.visible = not _args.has("nopanel")
 			if _args.has("shape"):  # retune the lie of every soil, as the tuning panel's last three sliders do
 				var shape: PackedStringArray = _args["shape"].split(",")
 				for soil in _main.soils.ids.size():
@@ -147,6 +165,21 @@ func _process(_delta: float) -> bool:
 		else:
 			var by: PackedStringArray = _args["carry"].split(",")
 			winching.carried = winching.hook_place() + Vector2(float(by[0]), float(by[1]))
+	if _args.has("draws") and _main.driving != null and _frames >= _target and _frames <= _target + 24:
+		# real mouse events, through the window: down at the left of the drawing, across it in a zigzag, up at the right
+		var paper: Rect2 = _main.driving.obstacle_panel.canvas.get_global_rect()
+		var across := float(_frames - _target) / 24.0
+		var at := paper.position + Vector2(paper.size.x * lerpf(0.15, 0.85, across), paper.size.y * (0.3 if (_frames - _target) % 8 < 4 else 0.7))
+		var event: InputEventMouse = InputEventMouseMotion.new()
+		if _frames == _target or _frames == _target + 24:
+			event = InputEventMouseButton.new()
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.pressed = _frames == _target
+		else:
+			event.button_mask = MOUSE_BUTTON_MASK_LEFT
+		event.position = root.get_final_transform().basis_xform(at)
+		event.global_position = event.position
+		Input.parse_input_event(event)
 	if _frames > 30 and _args.has("go") and not _args.has("foot"):
 		Input.action_press("go", float(_args["go"]))
 	if _frames > 2 and _args.has("hold"):   # the handbrake, so the rig stands where it was put

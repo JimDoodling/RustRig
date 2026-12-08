@@ -42,6 +42,7 @@ func _init() -> void:
 	_rivers_are_bodies_of_water()
 	_packs_and_their_looks()
 	_drought_and_flood()
+	_the_players_obstacles()
 	print("route_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
 
@@ -1549,6 +1550,135 @@ func _the_names_on_the_map() -> void:
 			"a place is written as a GPS set shows it (%s)" % MapData.gps(133.88, -23.698))
 	_check(MapData.compass(133.88, -23.7, 133.88, -22.0) == "N" and MapData.compass(133.88, -23.7, 135.0, -24.7) == "SE" and MapData.compass(133.88, -23.7, 130.0, -23.6) == "W",
 			"and the way from one place to another as a point of the compass")
+
+
+# The player's own obstacles (Obstacles): shapes drawn in the game, laid along the ground by their rules.
+func _the_players_obstacles() -> void:
+	var points := [[132.6, -23.95], [134.6, -23.95]]
+	var span := 20000.0
+	Obstacles.use(Obstacles.new())
+	var plain := _ground(points)   # this ground goes by a list with nothing on it, whatever is done below
+	var reach_plain := _rules.tallest_shape()
+	var all := Obstacles.new()
+	all.load_file("")   # the ones the game comes with; nothing done here is kept
+	all.path = ""
+	Obstacles.use(all)
+	var unused := _ground(points)
+	var track := Track.load_file("res://data/tracks/proving_ground.json", _soils)
+	var track_plain := PackedFloat64Array()
+	for n in 1000:
+		track_plain.append(track.height(n * 0.5))
+	_check(all.kinds.size() >= 3 and not all.kinds.any(func(kind: Dictionary) -> bool: return kind["on"]) and unused.obstacles_between(0.0, span).is_empty() and all.tallest() == 0.0 and unused.height(1234.5) == plain.height(1234.5),
+			"the game comes with %d obstacles to start from and none is in use: the ground has none" % all.kinds.size())
+	# two of the player's own: a mound 8 m long and half a metre high as drawn, and a short step of rock
+	var mound := all.add("Test mound")
+	mound["on"] = true
+	mound["every_m"] = 200.0
+	mound["size"] = [0.5, 1.5]
+	var step := all.add("Test step")
+	step["on"] = true
+	step["length"] = 3.0
+	step["every_m"] = 150.0
+	step["size"] = [1.0, 1.0]
+	step["soil"] = "rock"
+	step["soil_m"] = 0.3
+	step["not_on"] = [Obstacles.TRACK, "sand", "dunes"]
+	all.touch()
+	var ground := _ground(points)
+	var again := _ground(points)
+	var found := ground.obstacles_between(0.0, span)
+	var found_again := again.obstacles_between(0.0, span)
+	var same := found.size() == found_again.size()
+	var fit := true
+	var apart := true
+	var sized := true
+	var mounds := 0
+	var steps := 0
+	var rise_off := 0.0     # how far a mound's top is from where its drawing and its size put it
+	var break_most := 0.0   # the most the ground steps at an obstacle's ends
+	var beside_off := 0.0   # how far the land beside is from the driven ground's long shapes
+	var short_carried := 0.0
+	var rock := _soils.index_of("rock")
+	var of_rock := true
+	for n in found.size():
+		var one := found[n]
+		same = same and n < found_again.size() and one["from"] == found_again[n]["from"] and one["size"] == found_again[n]["size"] and one["flipped"] == found_again[n]["flipped"]
+		var on := ground.obstacle_fits(one["from"], one["to"])
+		fit = fit and on != "" and on not in one["kind"]["not_on"]
+		apart = apart and (n == 0 or one["from"] >= found[n - 1]["to"] + Obstacles.CLEAR - 1e-6)
+		sized = sized and one["size"] >= one["kind"]["size"][0] and one["size"] <= one["kind"]["size"][1] and is_equal_approx(one["to"] - one["from"], one["kind"]["length"] * one["size"])
+		var mid: float = 0.5 * (one["from"] + one["to"])
+		for end: float in [one["from"], one["to"]]:
+			break_most = maxf(break_most, absf((ground.shape(end - 0.01) - plain.shape(end - 0.01)) - (ground.shape(end + 0.01) - plain.shape(end + 0.01))))
+		beside_off = maxf(beside_off, absf(ground.beside().shape(mid) - ground.shape(mid, false)))
+		if is_same(one["kind"], mound):
+			mounds += 1
+			rise_off = maxf(rise_off, absf(ground.shape(mid) - plain.shape(mid) - 0.5 * one["size"]))
+			of_rock = of_rock and ground.stack(mid, ground.height(mid)) == plain.stack(mid, plain.height(mid))
+		else:
+			steps += 1
+			short_carried = maxf(short_carried, absf(ground.shape(mid, false) - plain.shape(mid, false)))
+			var soils := ground.stack(mid, ground.height(mid))
+			of_rock = of_rock and soils[0][0] == rock and absf(soils[0][1] - 0.8) < 0.01 and soils.size() <= RigSim.max_layers()
+	var elsewhere := 0.0   # the most the ground differs from the plain ground where no obstacle lies
+	for n in 2000:
+		var x := n * 10.0 + 3.3
+		if ground.obstacles_between(x, x).is_empty():
+			elsewhere = maxf(elsewhere, absf(ground.height(x) - plain.height(x)))
+	_check(same and mounds > 0.5 * span / 200.0 and mounds <= span / 200.0 and steps > 0.4 * span / 150.0 and steps <= span / 150.0,
+			"two obstacles in use turn up about as often as they are set to (%d mounds and %d steps in %.0f km of driving), the same ones every time the route is laid" % [mounds, steps, span / 1000.0])
+	_check(fit and apart and sized, "each lies whole on one dry surface it may lie on, clear of the next, at a size within its two sizes")
+	_check(rise_off < 1e-6 and break_most < 0.02 and elsewhere < 1e-9, "a mound stands as high as it was drawn, times its size; the ground has no step at an obstacle's ends and is as it was everywhere else (%.6f m, %.4f m, %.6f m off)" % [rise_off, break_most, elsewhere])
+	_check(beside_off < 1e-9 and short_carried < 1e-9 and is_equal_approx(_rules.tallest_shape(), reach_plain + all.tallest()) and absf(all.tallest() - 0.75) < 0.01,
+			"the land beside carries the long ones and not the short, and the rules know how far they can put the ground (%.2f m more)" % all.tallest())
+	_check(of_rock, "an obstacle made of rock is rock on top, as deep as it stands and is let in, and one of the ground's own soil leaves the soils as they were")
+	# one put down by hand stays at its place on the map, and what falls by chance keeps clear of it
+	var at := 700.0
+	while plain.obstacle_fits(at - 8.0, at + 8.0) == "" or not ground.obstacles_between(at - 12.0, at + 12.0).is_empty():
+		at += 37.0
+	all.put(mound, plain.place_of(at), 2.0)
+	all.touch()
+	var put := ground.obstacles_between(at, at)
+	var near := ground.obstacles_between(at - 8.0 - 0.9 * Obstacles.CLEAR, at + 8.0 + 0.9 * Obstacles.CLEAR)
+	_check(put.size() == 1 and put[0]["placed"] and absf(put[0]["from"] - (at - 8.0)) < 0.5 and near.size() == 1 and absf(ground.shape(at) - plain.shape(at) - 1.0) < 0.02,
+			"one put down by hand lies where it was put, at the size it was given (%.0f m along: %d there, from %.2f, %d near, %.3f m high)" % [at, put.size(), put[0]["from"] if put.size() > 0 else NAN, near.size(), ground.shape(at) - plain.shape(at)])
+	var path := "user://route_check_obstacles.json"
+	all.path = path
+	all.save()
+	var read := Obstacles.new()
+	read.load_file(path)
+	var kept := read.kinds.size() == all.kinds.size() and read.placed.size() == 1
+	for n in mini(read.kinds.size(), all.kinds.size()):
+		for share: float in [0.13, 0.5, 0.81]:
+			kept = kept and absf(Obstacles.high(read.kinds[n], share) - Obstacles.high(all.kinds[n], share)) < 0.002
+		for key: String in ["id", "name", "on", "length", "tall", "every_m", "size", "flips", "not_on", "not_in", "soil", "soil_m"]:
+			kept = kept and read.kinds[n][key] == all.kinds[n][key]
+	all.path = ""
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_check(kept, "the obstacles file keeps them all as they are, with the one put down by hand")
+	# kept out of a continent, and off the proving ground until that is ticked
+	mound["not_in"] = ["australia"]
+	step["not_in"] = ["australia"]
+	all.touch()
+	var here := ground.obstacles_between(0.0, span)
+	var on_track := track.obstacles_between(0.0, 500.0)
+	var track_same := true
+	for n in 1000:
+		track_same = track_same and track.height(n * 0.5) == track_plain[n]
+	_check(here.size() == 1 and here[0]["placed"] and on_track.is_empty() and track_same, "kept out of Australia, none falls on this route; and none lies on the proving ground while that is not ticked")
+	mound["not_on"] = []
+	all.touch()
+	on_track = track.obstacles_between(0.0, 500.0)
+	var whole := not on_track.is_empty()
+	for one in on_track:
+		whole = (whole and track.section_at(one["from"]) == track.section_at(one["to"]) and (one["to"] < track.start_x - Track.OBSTACLES_CLEAR or one["from"] > track.start_x + Track.OBSTACLES_CLEAR)
+				and track.pools_between(one["from"], one["to"]).is_empty() and absf(track.height(0.5 * (one["from"] + one["to"])) - track_plain[roundi(one["from"] + one["to"])] - 0.5 * one["size"]) < 0.05)
+	_check(whole, "ticked for the proving ground, mounds lie there too (%d), each whole in one section, out of its creek and clear of where the rig sets off" % on_track.size())
+	all.kinds.clear()
+	all.placed.clear()
+	all.touch()
+	Obstacles.use(Obstacles.new())
+	_check(is_equal_approx(_rules.tallest_shape(), reach_plain) and ground.obstacles_between(0.0, span).is_empty() and ground.height(at) == plain.height(at), "and with them all taken away the ground is as it was")
 
 
 func _ground(points: Array) -> RouteGround:

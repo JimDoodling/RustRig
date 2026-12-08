@@ -3,12 +3,14 @@ extends GroundSource
 ## A hand-laid track (data/tracks/*.json). Nothing here changes once loaded; ruts and holes live in the physics.
 
 const ROUGHNESS_FADE := 2.0  # metres
+const OBSTACLES_CLEAR := 8.0 # metres each way from where the rig sets off that the player's obstacles keep clear of
 
 var name := ""
 var _profile: Array[Vector3] = []  # x, height, rounding
 var _waves: Array[Dictionary] = []
 var _sections: Array[Dictionary] = []
 var _soils: SoilTable
+var _obstacles: Obstacles.Run   # the player's own obstacles: those said to show up on the proving ground
 
 
 static func load_file(path: String, soils: SoilTable) -> Track:
@@ -38,6 +40,7 @@ static func load_file(path: String, soils: SoilTable) -> Track:
 		track._sections.append(section)
 	for pool: Dictionary in data.get("water", []):
 		track.water.append(pool)
+	track._obstacles = Obstacles.Run.new(Obstacles.shared(), track.place_seed, "", track.obstacle_fits, func(place: Dictionary) -> float: return track.x_of(place))
 	return track
 
 
@@ -54,7 +57,24 @@ func height(x: float) -> float:
 		# fades out toward the section's ends so neighbouring sections meet at the same height
 		var fade := clampf(minf(x - section["from"], section.get("to", INF) - x) / ROUGHNESS_FADE, 0.0, 1.0)
 		y += fade * _soils.shaped(section["top_soil"], section["detail"], x, true, place_seed)
-	return y
+	return y + _obstacles.height(x) if _obstacles != null else y
+
+
+## On the proving ground the player's obstacles lie whole in one section, out of its water and clear of where
+## the rig sets off.
+func obstacle_fits(from: float, to: float) -> String:
+	if _sections.is_empty() or from < _profile[0].x or to > _profile[_profile.size() - 1].x or (from < start_x + OBSTACLES_CLEAR and to > start_x - OBSTACLES_CLEAR):
+		return ""
+	if section_at(from) != section_at(to):
+		return ""
+	for pool in water:
+		if pool["to"] >= from and pool["from"] <= to:
+			return ""
+	return Obstacles.TRACK
+
+
+func obstacles_between(from: float, to: float) -> Array[Dictionary]:
+	return _obstacles.between(from, to)
 
 
 func section_at(x: float) -> Dictionary:
@@ -88,6 +108,10 @@ func section_start(section_name_wanted: String) -> float:
 
 func stack(x: float, top: float) -> Array:
 	var soils := []
+	var made_of := _obstacles.soil_over(x) if _obstacles != null else []   # an obstacle of the player's may be of a soil of its own
+	if not made_of.is_empty() and made_of[1] >= 0.005 and _soils.ids.has(made_of[0]):
+		soils.append([_soils.ids.find(made_of[0]), made_of[1]])
+		top -= made_of[1]
 	var layer_top := top
 	var layers: Array = section_at(x)["layers"]
 	for i in layers.size():

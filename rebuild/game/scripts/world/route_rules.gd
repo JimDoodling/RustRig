@@ -128,7 +128,7 @@ func tallest_shape() -> float:
 		most = maxf(most, reach + (ford_depth_m if surface["ford"] else 0.0))
 		if surface["ford"] and surface["drivable"]:
 			most = maxf(most, RIVER_ROOM)
-	return most
+	return most + Obstacles.shared().tallest()   # the player's own obstacles lie over the ground's shapes
 
 
 ## The rule for each value of a map's surface map, in the map's order.

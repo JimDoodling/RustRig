@@ -49,6 +49,8 @@ func _ready() -> void:
 	soils.load_tuning(SHIPPED_TUNING)
 	soils.load_tuning(_beside_game(TUNING_FILE))
 	packs = MapData.packs()
+	Obstacles.shared().load_file(_beside_game(Obstacles.FILE))   # the player's own obstacles, kept beside the game too
+	Obstacles.shared().packs = packs
 	_load_pack(_pack_left_on())
 	panels = PanelPlaces.load_saved(PANELS_SAVE)
 	dug = DigSites.load_saved(DIG_SAVE)
@@ -198,6 +200,11 @@ func _load_pack(pack: String) -> void:
 	rules = RouteRules.load_file(ROUTE_RULES, soils, map.beside("ground.json"))
 	rules.load_tuning(_scale_path())
 	soils.use_looks(rules.looks)   # the soils are drawn this pack's way, and no longer the last pack's
+	var dry := []   # the surfaces an obstacle can be kept off: this continent's dry ones
+	for surface in rules.surfaces:
+		if not surface["ford"]:
+			dry.append([surface["id"], surface["name"]])
+	Obstacles.shared().surfaces = dry
 	trip = Trip.load_saved(_trip_path())
 
 

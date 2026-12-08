@@ -25,6 +25,8 @@ var blows: Blows       # what the ground does to the frame
 var damage := DamageTuning.new()   # how easily the rig is hurt, as the player has set it
 var damage_panel := DamagePanel.new()   # shown and hidden with the tuning panel
 var day_panel := SliderPanel.new()      # the land behind and the time of day: under the damage panel, shown with it
+var obstacle_panel := ObstaclePanel.new()   # the player's own obstacles: drawn and given their rules here (F3),
+var obstacle_box := FloatingPanel.new()     # in a panel put where the player likes
 var _spec_stale := false
 var _redraw_in := -1.0
 var _said := ""        # a line for the person on foot (the dash is put away then)
@@ -171,6 +173,18 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	side.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 20)
 	show_tuning(false)
 	tuning.ground_shape_changed.connect(relay_ground)
+	obstacle_panel.setup(Obstacles.shared(), soils, ground, position_x)
+	obstacle_panel.changed.connect(relay_ground)
+	obstacle_panel.go_to.connect(place_rig_at)
+	obstacle_box.id = "obstacles"
+	obstacle_box.title = "Obstacles"
+	obstacle_box.starts_size = Vector2(ObstaclePanel.WIDTH + 58.0, 990.0)
+	obstacle_box.starts_at = Vector2(0.0, 0.5)
+	obstacle_box.smallest = Vector2(ObstaclePanel.WIDTH + 58.0, 260.0)
+	obstacle_box.add_child(obstacle_panel)
+	$Hud.add_child(obstacle_box)
+	obstacle_box.setup(panels)
+	obstacle_box.visible = false   # put away at the start of every drive
 	soils.changed.connect(_soils_changed)
 	top_map.setup(ground, soils)
 	top_map_panel.setup(panels)
@@ -518,6 +532,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			help.visible = not help.visible
 		KEY_T:
 			show_tuning(not tuning.visible)
+		KEY_F3:
+			obstacle_box.turn(not obstacle_box.visible)
 		KEY_N:
 			if _on_a_map:
 				mini_map_panel.turn(not mini_map_panel.visible)
@@ -542,6 +558,9 @@ func report_lines() -> PackedStringArray:
 	var pools := ground.pools_between(x - 300.0, x + 300.0)
 	for pool in pools:
 		lines.append("Water within 300 m: from %.1f to %.1f game m, standing at %.2f m" % [pool["from"], pool["to"], pool["level"]])
+	for one in ground.obstacles_between(x - 300.0, x + 300.0):
+		lines.append("Obstacle of the player's within 300 m: %s, from %.1f to %.1f game m, %.2f times the size drawn%s" % [one["kind"]["name"], one["from"], one["to"],
+				one["size"], ", put down by hand" if one["placed"] else ""])
 	for river in ground.rivers:
 		if river.to > x - 2000.0 and river.from < x + 2000.0:
 			lines.append("River with a barge within 2 km: banks at %.1f and %.1f game m, water at %.2f m" % [river.from, river.to, river.level])
@@ -559,7 +578,7 @@ func report_lines() -> PackedStringArray:
 	for fault in RigHarm.words(rig):
 		lines.append("  Broken: %s" % fault)
 	var up := PackedStringArray()
-	for panel: Array in [[tuning, "tuning"], [telemetry, "numbers"], [help, "keys"], [mini_map_panel, "mini map"], [top_map_panel, "top map"]]:
+	for panel: Array in [[tuning, "tuning"], [telemetry, "numbers"], [help, "keys"], [mini_map_panel, "mini map"], [top_map_panel, "top map"], [obstacle_box, "obstacles"]]:
 		if panel[0].visible:
 			up.append(panel[1])
 	lines.append("Panels up: %s" % (", ".join(up) if not up.is_empty() else "none"))

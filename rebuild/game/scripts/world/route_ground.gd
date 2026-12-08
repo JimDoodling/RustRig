@@ -56,6 +56,7 @@ var _wetness := 0.0                     # how wet the times are (RouteRules.wate
 var _flooding := false                  # whether flood water stands anywhere (the times are wet and the map can tell where)
 var _ford_depth := 0.5                  # how far a ford's bed lies below its banks, as the times are
 var _floods := {}                       # the flood water found so far: for each CREEK_CELL of the drive looked at, its pools
+var _obstacles: Obstacles.Run           # the player's own obstacles, as they fall along this ground
 
 
 func _init(survey: RouteSurvey, map: MapData, rules: RouteRules) -> void:
@@ -90,6 +91,7 @@ func _init(survey: RouteSurvey, map: MapData, rules: RouteRules) -> void:
 		stretch["detail"] = detail
 		stretch["bed"] = rules.soil_order.find(rules.soils.index_of(detail.bed_soil())) if detail.bed_soil() != "" else -1
 	_deck = rules.soils.index_of("deck")
+	_obstacles = Obstacles.Run.new(Obstacles.shared(), seed, map.pack, obstacle_fits, func(place: Dictionary) -> float: return x_of(place))
 	for stretch in _stretches:
 		if stretch["rule"]["ford"] and not _bridge(stretch):
 			_fill(stretch)
@@ -119,7 +121,21 @@ func shape(x: float, with_bumps: bool = true) -> float:
 	var y: float = _rules.soils.shaped(stretch["rule"]["top_soil"], stretch["detail"], x, with_bumps, place_seed) * smoothstep(0.0, _rules.blend_m, edge)
 	if stretch["rule"]["ford"]:
 		y -= _ford_depth * smoothstep(0.0, _rules.ford_bank_m, edge)
-	return y
+	return y + _obstacles.height(x, with_bumps)
+
+
+## The player's obstacles lie whole on one dry surface, clear of where it runs into its neighbours.
+func obstacle_fits(from: float, to: float) -> String:
+	if from < near_x() or to > far_x():
+		return ""
+	var stretch := _stretches[_stretch_at(from)]
+	if stretch["rule"]["ford"] or from < stretch["from"] + _rules.blend_m or to > stretch["to"] - _rules.blend_m:
+		return ""
+	return stretch["rule"]["id"]
+
+
+func obstacles_between(from: float, to: float) -> Array[Dictionary]:
+	return _obstacles.between(from, to)
 
 
 ## Where water would run across the driven ground between two x, as [x, size (0 to 1), x, size ...]: the
@@ -331,6 +347,17 @@ func stack(x: float, _top: float) -> Array:
 		if thick >= 0.005:
 			soils.append([_rules.soil_order[i], thick])
 	soils.append([_rules.soil_order[last], 0.0])
+	var made_of := _obstacles.soil_over(x)   # an obstacle of the player's may be of a soil of its own, laid over the ground's
+	if not made_of.is_empty() and made_of[1] >= 0.005 and _rules.soils.ids.has(made_of[0]):
+		var room: float = made_of[2]   # what of it is let into the ground takes the place of the soils on top
+		while room > 0.0 and soils.size() > 1:
+			var taken := minf(room, soils[0][1])
+			soils[0][1] -= taken
+			room -= taken
+			if soils[0][1] >= 0.005:
+				break
+			soils.remove_at(0)
+		soils.push_front([_rules.soils.ids.find(made_of[0]), made_of[1]])
 	if stretch.has("river") and stretch["river"].deck_over(x) >= 0.005:
 		soils.push_front([_deck, stretch["river"].deck_over(x)])
 	# the physics keeps so many layers to a column: where two surfaces of many soils run together, the
