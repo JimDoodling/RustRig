@@ -13,7 +13,7 @@ extends SceneTree
 ##   [--foot=3] [--walk]      the driver gets out and stands this many metres along from the seat; --walk: still walking
 ##   [--work=1.5]             with --foot: the person breaks the ground a step ahead for this many seconds
 ##   [--dig] [--down=3]       with --foot: diggings round the person (a pit, a shaft with a tunnel, a heap); --down: stand them this deep in the shaft
-##   [--obstacle=Washout]     the obstacle panel up on that one of the shipped obstacles, and one of it put down ahead of the rig
+##   [--obstacle=Washout]     the obstacle panel up on that one of the starter obstacles, and one of it put down ahead of the rig
 ##   [--nopanel]              with --obstacle: the panel put away again
 ##   [--draws]                with --obstacle: the mouse draws a zigzag across the panel's drawing, as a player's hand would
 ##   [--obstacles=60]         every shipped obstacle in use, one to about every so many metres

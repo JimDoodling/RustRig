@@ -8,9 +8,11 @@ extends RefCounted
 ##     not_on [the surfaces it keeps off, by id; TRACK is the proving ground], not_in [the continents it
 ##     keeps out of], soil (what it is made of; "" the ground's own), soil_m (how deep that lies) }
 ## One put down by hand: { kind (an id), place (GroundSource.place_of its middle), size, flipped }.
+## The game comes with some to start from (SHIPPED, ids under 0). A player's list takes in each of those
+## once: the ones the game gains later are added to it, and one the player has deleted stays deleted.
 
 const FILE := "obstacles.json"
-const SHIPPED := "res://data/obstacles.json"   # a few to start from, none in use
+const SHIPPED := "res://data/obstacles.json"   # the ones to start from, none in use (tools/make_obstacles.py)
 const SAMPLES := 48
 const TRACK := "track"
 const LENGTHS := Vector2(1.0, 60.0)    # metres from end to end, at size 1
@@ -19,11 +21,13 @@ const EVERY := Vector2(20.0, 3000.0)   # one to about every so many metres
 const SIZES := Vector2(0.25, 3.0)
 const SOIL_DEEPEST := 2.0
 const CLEAR := 1.0         # metres of whole ground an obstacle keeps at each end of its cell, and from another obstacle
+const TRIES := 4          # places tried in each stretch of "one about every" before it goes without
 const SOIL_EASES := 0.15   # an obstacle's own soil thins out over this share of its length at each end
 const SURFACES: Array = [["dirt", "Red dirt"], ["sand", "Sand"], ["mud", "Mud"], ["rock", "Rock"], ["ice", "Snow and ice"], ["dunes", "Dunes"]]
 
 var kinds: Array[Dictionary] = []
 var placed: Array[Dictionary] = []
+var offered: Array[int] = []             # the ids of the starters this list has taken in, whether or not it still has them
 var surfaces: Array = SURFACES           # the surfaces there are to keep off: [id, name] each (the game sets its own)
 var packs := PackedStringArray()         # and the continents
 var revision := 0                        # goes up whenever anything here changes: whatever has laid obstacles lays them again
@@ -44,12 +48,14 @@ static func use(list: Obstacles) -> void:
 	_shared = list
 
 
-## Read the player's file, or the shipped one if they have none yet, and keep in `from` from now on.
+## Read the player's file, if they have one yet, with the starters it has not taken in before (all of them,
+## the first time), and keep in `from` from now on.
 func load_file(from: String) -> void:
 	path = from
 	kinds.clear()
 	placed.clear()
-	var data: Variant = JsonFile.read(from if FileAccess.file_exists(from) else SHIPPED)
+	offered.clear()
+	var data: Variant = JsonFile.read(from) if from != "" and FileAccess.file_exists(from) else null
 	if data is Dictionary:
 		for row: Variant in data.get("kinds", []):
 			if row is Dictionary:
@@ -57,6 +63,19 @@ func load_file(from: String) -> void:
 		for row: Variant in data.get("placed", []):
 			if row is Dictionary and row.get("place") is Dictionary:
 				placed.append({ "kind": int(row.get("kind", 0)), "place": row["place"], "size": clampf(row.get("size", 1.0), SIZES.x, SIZES.y), "flipped": bool(row.get("flipped", false)) })
+		for id: Variant in data.get("starters", []):
+			offered.append(int(id))
+	var shipped: Variant = JsonFile.read(SHIPPED)
+	if shipped is Dictionary:
+		for row: Variant in shipped.get("kinds", []):
+			if not (row is Dictionary) or int(row.get("id", 0)) in offered:
+				continue
+			offered.append(int(row["id"]))
+			# (a file from before the starters had ids of their own has some of them already, under their names)
+			if not kinds.any(func(kind: Dictionary) -> bool: return kind["name"] == row.get("name", "")):
+				var starter := _whole(row)
+				starter["on"] = false
+				kinds.append(starter)
 	revision += 1
 
 
@@ -79,8 +98,8 @@ func save() -> bool:
 		row["shape"] = Array(kind["shape"]).map(func(high: float) -> float: return snappedf(high, 0.001))
 		rows.append(row)
 	file.store_string(JSON.stringify({
-		"about": "Obstacles drawn in the game (F3 on a drive). shape: heights from -1 to 1, shares of `tall`, evenly spaced along `length`.",
-		"kinds": rows, "placed": placed }, "\t"))
+		"about": "Obstacles drawn in the game (F3 on a drive). shape: heights from -1 to 1, shares of `tall`, evenly spaced along `length`. starters: the ones the game came with that this list has taken in.",
+		"kinds": rows, "placed": placed, "starters": offered }, "\t"))
 	return true
 
 
@@ -306,10 +325,13 @@ class Run extends RefCounted:
 		var size := lerpf(kind["size"][0], kind["size"][1], TerrainDetail._hash(key))
 		var long: float = kind["length"] * size
 		if long + 2.0 * CLEAR <= every:
-			var from := cell * every + CLEAR + (every - long - 2.0 * CLEAR) * TerrainDetail._hash(key + 1)
-			var on: String = _fits.call(from, from + long)
-			if on != "" and on not in kind["not_on"] and _clear_of(k, from, from + long):
-				made = { "kind": kind, "from": from, "to": from + long, "size": size, "flipped": kind["flips"] and TerrainDetail._hash(key + 2) < 0.5, "placed": false }
+			# (a few tries at a place for it, so that broken ground with room for one still gets its one)
+			for attempt in TRIES:
+				var from := cell * every + CLEAR + (every - long - 2.0 * CLEAR) * TerrainDetail._hash(key + 1 + 4 * attempt)
+				var on: String = _fits.call(from, from + long)
+				if on != "" and on not in kind["not_on"] and _clear_of(k, from, from + long):
+					made = { "kind": kind, "from": from, "to": from + long, "size": size, "flipped": kind["flips"] and TerrainDetail._hash(key + 2) < 0.5, "placed": false }
+					break
 		cells[cell] = made
 		return made
 

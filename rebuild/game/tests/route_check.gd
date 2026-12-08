@@ -1656,6 +1656,22 @@ func _the_players_obstacles() -> void:
 	all.path = ""
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	_check(kept, "the obstacles file keeps them all as they are, with the one put down by hand")
+	# the starters: one the player has deleted stays deleted, and one the game gains later is added to their list
+	var deleted: Dictionary = all.kinds[1]
+	var gained: Dictionary = all.kinds[2]
+	var before := all.kinds.size()
+	all.path = path
+	all.remove(deleted)
+	all.remove(gained)
+	all.offered.erase(gained["id"])   # (as if the game had not had this one when the file was written)
+	all.save()
+	read = Obstacles.new()
+	read.load_file(path)
+	_check(read.kinds.size() == before - 1 and read.kind_of(deleted["id"]).is_empty() and read.kinds.back()["id"] == gained["id"] and not read.kinds.back()["on"]
+			and read.kinds.back()["name"] == gained["name"] and mound["id"] > 0 and deleted["id"] < 0 and read.kind_of(mound["id"])["name"] == "Test mound",
+			"a starter the player deleted stays deleted (%s), one the game gains later joins their list (%s), and their own are untouched" % [deleted["name"], gained["name"]])
+	all.path = ""
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	# kept out of a continent, and off the proving ground until that is ticked
 	mound["not_in"] = ["australia"]
 	step["not_in"] = ["australia"]

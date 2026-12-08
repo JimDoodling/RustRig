@@ -1,0 +1,386 @@
+obstacle,material,difficulty,along_m,height_m
+Washout across the track,red_dirt,takes care,0,0
+Washout across the track,red_dirt,takes care,1,0
+Washout across the track,red_dirt,takes care,1.3,-0.15
+Washout across the track,red_dirt,takes care,1.8,-0.55
+Washout across the track,red_dirt,takes care,2.2,-0.6
+Washout across the track,red_dirt,takes care,2.6,-0.35
+Washout across the track,red_dirt,takes care,3,-0.05
+Washout across the track,red_dirt,takes care,3.4,0.05
+Washout across the track,red_dirt,takes care,4,0
+Deep washout gully,red_dirt,needs a winch,0,0
+Deep washout gully,red_dirt,needs a winch,1,0
+Deep washout gully,red_dirt,needs a winch,1.5,-0.6
+Deep washout gully,red_dirt,needs a winch,2,-1.8
+Deep washout gully,red_dirt,needs a winch,2.5,-2
+Deep washout gully,red_dirt,needs a winch,3.2,-1.6
+Deep washout gully,red_dirt,needs a winch,3.8,-0.3
+Deep washout gully,red_dirt,needs a winch,4.5,0
+Deep washout gully,red_dirt,needs a winch,5.5,0
+Creek bank drop,creek_bed,takes care,0,0
+Creek bank drop,creek_bed,takes care,1.5,0
+Creek bank drop,creek_bed,takes care,2,-0.3
+Creek bank drop,creek_bed,takes care,2.5,-0.7
+Creek bank drop,creek_bed,takes care,3,-1
+Creek bank drop,creek_bed,takes care,5,-1
+Creek bank drop,creek_bed,takes care,6,-0.85
+Creek bank drop,creek_bed,takes care,7,-0.4
+Creek bank drop,creek_bed,takes care,8,0
+Creek bank drop,creek_bed,takes care,9,0
+Log step,loam,easy,0,0
+Log step,loam,easy,1.2,0
+Log step,loam,easy,1.5,0.1
+Log step,loam,easy,1.8,0.3
+Log step,loam,easy,2.05,0.35
+Log step,loam,easy,2.3,0.28
+Log step,loam,easy,2.55,0.05
+Log step,loam,easy,2.8,0
+Log step,loam,easy,4,0
+Fallen tree across the track,loam,takes care,0,0
+Fallen tree across the track,loam,takes care,2,0
+Fallen tree across the track,loam,takes care,2.4,0.08
+Fallen tree across the track,loam,takes care,2.7,0.32
+Fallen tree across the track,loam,takes care,2.95,0.45
+Fallen tree across the track,loam,takes care,3.2,0.32
+Fallen tree across the track,loam,takes care,3.5,0.06
+Fallen tree across the track,loam,takes care,3.9,0
+Fallen tree across the track,loam,takes care,5,0
+Rock step,rock,needs lockers,0,0
+Rock step,rock,needs lockers,1.5,0
+Rock step,rock,needs lockers,1.9,0.04
+Rock step,rock,needs lockers,2.05,0.45
+Rock step,rock,needs lockers,4.5,0.45
+Rock step,rock,needs lockers,4.9,0.02
+Rock step,rock,needs lockers,6,0
+Tall rock ledge,rock,needs a winch,0,0
+Tall rock ledge,rock,needs a winch,2,0
+Tall rock ledge,rock,needs a winch,2.4,0.1
+Tall rock ledge,rock,needs a winch,2.55,1.15
+Tall rock ledge,rock,needs a winch,2.7,1.2
+Tall rock ledge,rock,needs a winch,5,1.2
+Tall rock ledge,rock,needs a winch,5.4,0.1
+Tall rock ledge,rock,needs a winch,6.5,0
+Single boulder,rock,takes care,0,0
+Single boulder,rock,takes care,1,0
+Single boulder,rock,takes care,1.3,0.15
+Single boulder,rock,takes care,1.6,0.55
+Single boulder,rock,takes care,1.85,0.8
+Single boulder,rock,takes care,2.1,0.5
+Single boulder,rock,takes care,2.4,0.1
+Single boulder,rock,takes care,2.8,0
+Single boulder,rock,takes care,4,0
+Boulder field,rock,needs lockers,0,0
+Boulder field,rock,needs lockers,2,0.1
+Boulder field,rock,needs lockers,3.5,0.35
+Boulder field,rock,needs lockers,4.5,0.05
+Boulder field,rock,needs lockers,6,0.4
+Boulder field,rock,needs lockers,7.5,0.1
+Boulder field,rock,needs lockers,9,0.5
+Boulder field,rock,needs lockers,10.5,0.15
+Boulder field,rock,needs lockers,12,0.3
+Boulder field,rock,needs lockers,14,0.05
+Boulder field,rock,needs lockers,16,0.4
+Boulder field,rock,needs lockers,18,0.1
+Boulder field,rock,needs lockers,20,0
+Rock garden,rock,needs lockers,0,0
+Rock garden,rock,needs lockers,1.5,0.2
+Rock garden,rock,needs lockers,2.5,0.7
+Rock garden,rock,needs lockers,3.5,0.25
+Rock garden,rock,needs lockers,5,0.6
+Rock garden,rock,needs lockers,6,0.15
+Rock garden,rock,needs lockers,7.5,0.7
+Rock garden,rock,needs lockers,8.5,0.3
+Rock garden,rock,needs lockers,10,0.55
+Rock garden,rock,needs lockers,11.5,0.1
+Rock garden,rock,needs lockers,13,0.45
+Rock garden,rock,needs lockers,15,0
+Dune crest (knife-edge),dry_sand,takes care,0,0
+Dune crest (knife-edge),dry_sand,takes care,4,1.5
+Dune crest (knife-edge),dry_sand,takes care,8,3.2
+Dune crest (knife-edge),dry_sand,takes care,12,5.2
+Dune crest (knife-edge),dry_sand,takes care,15,7
+Dune crest (knife-edge),dry_sand,takes care,17,8.4
+Dune crest (knife-edge),dry_sand,takes care,18,9
+Dune crest (knife-edge),dry_sand,takes care,18.6,9.2
+Dune crest (knife-edge),dry_sand,takes care,19.2,8.2
+Dune crest (knife-edge),dry_sand,takes care,20,6.8
+Dune crest (knife-edge),dry_sand,takes care,21.5,5
+Dune crest (knife-edge),dry_sand,takes care,23,3.2
+Dune crest (knife-edge),dry_sand,takes care,25,1.6
+Dune crest (knife-edge),dry_sand,takes care,27,0.4
+Dune crest (knife-edge),dry_sand,takes care,30,0
+Dune slip face descent,dry_sand,takes care,0,10
+Dune slip face descent,dry_sand,takes care,0.8,9.3
+Dune slip face descent,dry_sand,takes care,2,8.2
+Dune slip face descent,dry_sand,takes care,3.5,6.8
+Dune slip face descent,dry_sand,takes care,5,5.4
+Dune slip face descent,dry_sand,takes care,7,3.9
+Dune slip face descent,dry_sand,takes care,9,2.5
+Dune slip face descent,dry_sand,takes care,11.5,1.3
+Dune slip face descent,dry_sand,takes care,14,0.5
+Dune slip face descent,dry_sand,takes care,17,0
+Dune slip face descent,dry_sand,takes care,20,0
+Soft sand bowl,dry_sand,takes care,0,0
+Soft sand bowl,dry_sand,takes care,3,-0.1
+Soft sand bowl,dry_sand,takes care,6,-0.25
+Soft sand bowl,dry_sand,takes care,10,-0.35
+Soft sand bowl,dry_sand,takes care,14,-0.3
+Soft sand bowl,dry_sand,takes care,18,-0.15
+Soft sand bowl,dry_sand,takes care,22,0
+Soft sand bowl,dry_sand,takes care,24,0
+Sand drift across the road,dry_sand,easy,0,0
+Sand drift across the road,dry_sand,easy,3,0.05
+Sand drift across the road,dry_sand,easy,6,0.25
+Sand drift across the road,dry_sand,easy,7.5,0.4
+Sand drift across the road,dry_sand,easy,9,0.3
+Sand drift across the road,dry_sand,easy,12,0.08
+Sand drift across the road,dry_sand,easy,15,0
+Bog hole,mud,needs a winch,0,0
+Bog hole,mud,needs a winch,1,0
+Bog hole,mud,needs a winch,1.4,-0.2
+Bog hole,mud,needs a winch,2,-0.55
+Bog hole,mud,needs a winch,3,-0.6
+Bog hole,mud,needs a winch,4,-0.5
+Bog hole,mud,needs a winch,4.6,-0.15
+Bog hole,mud,needs a winch,5.2,0
+Bog hole,mud,needs a winch,6.5,0
+Deep ruts (mud),mud,takes care,0,0
+Deep ruts (mud),mud,takes care,0.8,0
+Deep ruts (mud),mud,takes care,1.2,-0.35
+Deep ruts (mud),mud,takes care,1.8,-0.45
+Deep ruts (mud),mud,takes care,10,-0.45
+Deep ruts (mud),mud,takes care,10.6,-0.25
+Deep ruts (mud),mud,takes care,11.2,0
+Deep ruts (mud),mud,takes care,12,0
+Deep mud section,mud,needs a winch,0,0
+Deep mud section,mud,needs a winch,2,-0.1
+Deep mud section,mud,needs a winch,4,-0.3
+Deep mud section,mud,needs a winch,6,-0.2
+Deep mud section,mud,needs a winch,8,-0.45
+Deep mud section,mud,needs a winch,10,-0.25
+Deep mud section,mud,needs a winch,12,-0.4
+Deep mud section,mud,needs a winch,14,-0.15
+Deep mud section,mud,needs a winch,16,-0.05
+Deep mud section,mud,needs a winch,18,0
+Dug mud hole (spinning tyres),mud,takes care,0,0
+Dug mud hole (spinning tyres),mud,takes care,1,0
+Dug mud hole (spinning tyres),mud,takes care,1.3,-0.25
+Dug mud hole (spinning tyres),mud,takes care,1.7,-0.48
+Dug mud hole (spinning tyres),mud,takes care,2.4,-0.5
+Dug mud hole (spinning tyres),mud,takes care,3.2,-0.42
+Dug mud hole (spinning tyres),mud,takes care,4,-0.2
+Dug mud hole (spinning tyres),mud,takes care,4.8,0
+Dug mud hole (spinning tyres),mud,takes care,6,0
+Corrugations,red_dirt,easy,0,0
+Corrugations,red_dirt,easy,0.5,0
+Corrugations,red_dirt,easy,0.75,0.05
+Corrugations,red_dirt,easy,1,0
+Corrugations,red_dirt,easy,1.25,0.05
+Corrugations,red_dirt,easy,1.5,0
+Corrugations,red_dirt,easy,1.75,0.05
+Corrugations,red_dirt,easy,2,0
+Corrugations,red_dirt,easy,2.25,0.05
+Corrugations,red_dirt,easy,2.5,0
+Corrugations,red_dirt,easy,2.75,0.05
+Corrugations,red_dirt,easy,3,0
+Corrugations,red_dirt,easy,3.5,0
+Whoops,red_dirt,takes care,0,0
+Whoops,red_dirt,takes care,1.5,-0.2
+Whoops,red_dirt,takes care,2.5,-0.35
+Whoops,red_dirt,takes care,3.5,-0.2
+Whoops,red_dirt,takes care,5,0
+Whoops,red_dirt,takes care,6.5,-0.2
+Whoops,red_dirt,takes care,7.5,-0.35
+Whoops,red_dirt,takes care,8.5,-0.2
+Whoops,red_dirt,takes care,10,0
+Whoops,red_dirt,takes care,11.5,-0.2
+Whoops,red_dirt,takes care,12.5,-0.35
+Whoops,red_dirt,takes care,13.5,-0.2
+Whoops,red_dirt,takes care,15,0
+Whoops,red_dirt,takes care,16.5,0
+Cattle grid,red_dirt,easy,0,0
+Cattle grid,red_dirt,easy,1.5,0
+Cattle grid,red_dirt,easy,1.8,-0.05
+Cattle grid,red_dirt,easy,2,0.02
+Cattle grid,red_dirt,easy,4.4,0.02
+Cattle grid,red_dirt,easy,4.6,-0.05
+Cattle grid,red_dirt,easy,5,0
+Cattle grid,red_dirt,easy,6.5,0
+Causeway edge (concrete ford slab),creek_bed,easy,0,0
+Causeway edge (concrete ford slab),creek_bed,easy,1.5,0
+Causeway edge (concrete ford slab),creek_bed,easy,2,-0.25
+Causeway edge (concrete ford slab),creek_bed,easy,2.5,-0.5
+Causeway edge (concrete ford slab),creek_bed,easy,3,-0.2
+Causeway edge (concrete ford slab),creek_bed,easy,9,-0.2
+Causeway edge (concrete ford slab),creek_bed,easy,9.5,-0.5
+Causeway edge (concrete ford slab),creek_bed,easy,10,-0.25
+Causeway edge (concrete ford slab),creek_bed,easy,10.5,0
+Causeway edge (concrete ford slab),creek_bed,easy,12,0
+Creek ford,creek_bed,takes care,0,0
+Creek ford,creek_bed,takes care,1.5,0
+Creek ford,creek_bed,takes care,2.2,-0.2
+Creek ford,creek_bed,takes care,3,-0.45
+Creek ford,creek_bed,takes care,4,-0.5
+Creek ford,creek_bed,takes care,11,-0.5
+Creek ford,creek_bed,takes care,12,-0.4
+Creek ford,creek_bed,takes care,13,-0.15
+Creek ford,creek_bed,takes care,14,0
+Creek ford,creek_bed,takes care,16,0
+Termite mound,red_dirt,needs a winch,0,0
+Termite mound,red_dirt,needs a winch,1.5,0
+Termite mound,red_dirt,needs a winch,1.9,0.3
+Termite mound,red_dirt,needs a winch,2.2,1.2
+Termite mound,red_dirt,needs a winch,2.45,2.2
+Termite mound,red_dirt,needs a winch,2.6,3
+Termite mound,red_dirt,needs a winch,2.75,2.2
+Termite mound,red_dirt,needs a winch,3,1.1
+Termite mound,red_dirt,needs a winch,3.3,0.25
+Termite mound,red_dirt,needs a winch,3.7,0
+Termite mound,red_dirt,needs a winch,5,0
+Tree root step,loam,easy,0,0
+Tree root step,loam,easy,1.2,0
+Tree root step,loam,easy,1.45,0.06
+Tree root step,loam,easy,1.65,0.22
+Tree root step,loam,easy,1.8,0.25
+Tree root step,loam,easy,1.95,0.2
+Tree root step,loam,easy,2.15,0.04
+Tree root step,loam,easy,2.5,0
+Tree root step,loam,easy,4,0
+Lava ridge (a'a clinker),rock,needs lockers,0,0
+Lava ridge (a'a clinker),rock,needs lockers,1.5,0
+Lava ridge (a'a clinker),rock,needs lockers,2,0.2
+Lava ridge (a'a clinker),rock,needs lockers,2.6,0.45
+Lava ridge (a'a clinker),rock,needs lockers,3.1,0.6
+Lava ridge (a'a clinker),rock,needs lockers,3.6,0.4
+Lava ridge (a'a clinker),rock,needs lockers,4.2,0.55
+Lava ridge (a'a clinker),rock,needs lockers,4.8,0.2
+Lava ridge (a'a clinker),rock,needs lockers,5.5,0.05
+Lava ridge (a'a clinker),rock,needs lockers,7,0
+Gully crossing,red_dirt,needs lockers,0,0
+Gully crossing,red_dirt,needs lockers,1.5,0
+Gully crossing,red_dirt,needs lockers,2,-0.3
+Gully crossing,red_dirt,needs lockers,2.6,-0.9
+Gully crossing,red_dirt,needs lockers,3.1,-1.2
+Gully crossing,red_dirt,needs lockers,4.5,-1.2
+Gully crossing,red_dirt,needs lockers,5,-0.8
+Gully crossing,red_dirt,needs lockers,5.6,-0.25
+Gully crossing,red_dirt,needs lockers,6.2,0
+Gully crossing,red_dirt,needs lockers,8,0
+Whoa-boy / spoon drain,red_dirt,easy,0,0
+Whoa-boy / spoon drain,red_dirt,easy,1.5,0
+Whoa-boy / spoon drain,red_dirt,easy,1.9,-0.12
+Whoa-boy / spoon drain,red_dirt,easy,2.3,-0.3
+Whoa-boy / spoon drain,red_dirt,easy,2.7,-0.28
+Whoa-boy / spoon drain,red_dirt,easy,3.1,-0.05
+Whoa-boy / spoon drain,red_dirt,easy,3.6,0
+Whoa-boy / spoon drain,red_dirt,easy,5,0
+Snow drift across the road,snow,takes care,0,0
+Snow drift across the road,snow,takes care,1.5,0.15
+Snow drift across the road,snow,takes care,3,0.6
+Snow drift across the road,snow,takes care,4,0.95
+Snow drift across the road,snow,takes care,4.6,1
+Snow drift across the road,snow,takes care,5.4,0.8
+Snow drift across the road,snow,takes care,6.5,0.35
+Snow drift across the road,snow,takes care,8,0.05
+Snow drift across the road,snow,takes care,9.5,0
+Wombat hole (collapsed burrow),loam,easy,0,0
+Wombat hole (collapsed burrow),loam,easy,1.5,0
+Wombat hole (collapsed burrow),loam,easy,1.8,-0.15
+Wombat hole (collapsed burrow),loam,easy,2.1,-0.45
+Wombat hole (collapsed burrow),loam,easy,2.4,-0.5
+Wombat hole (collapsed burrow),loam,easy,2.7,-0.3
+Wombat hole (collapsed burrow),loam,easy,3,-0.05
+Wombat hole (collapsed burrow),loam,easy,3.5,0
+Wombat hole (collapsed burrow),loam,easy,5,0
+Bulldust hole,red_dirt,takes care,0,0
+Bulldust hole,red_dirt,takes care,1,0
+Bulldust hole,red_dirt,takes care,1.6,-0.12
+Bulldust hole,red_dirt,takes care,2.5,-0.3
+Bulldust hole,red_dirt,takes care,3.2,-0.35
+Bulldust hole,red_dirt,takes care,4,-0.28
+Bulldust hole,red_dirt,takes care,4.8,-0.1
+Bulldust hole,red_dirt,takes care,5.5,0
+Bulldust hole,red_dirt,takes care,7,0
+Dry riverbed crossing,dry_sand,takes care,0,0
+Dry riverbed crossing,dry_sand,takes care,2,0
+Dry riverbed crossing,dry_sand,takes care,2.6,-0.4
+Dry riverbed crossing,dry_sand,takes care,3.2,-0.8
+Dry riverbed crossing,dry_sand,takes care,4,-0.9
+Dry riverbed crossing,dry_sand,takes care,10,-0.95
+Dry riverbed crossing,dry_sand,takes care,16,-0.9
+Dry riverbed crossing,dry_sand,takes care,16.8,-0.5
+Dry riverbed crossing,dry_sand,takes care,17.4,-0.1
+Dry riverbed crossing,dry_sand,takes care,18,0
+Dry riverbed crossing,dry_sand,takes care,20,0
+Rutted hill climb,red_dirt,needs lockers,0,0
+Rutted hill climb,red_dirt,needs lockers,4,1
+Rutted hill climb,red_dirt,needs lockers,8,2
+Rutted hill climb,red_dirt,needs lockers,9,1.8
+Rutted hill climb,red_dirt,needs lockers,12,3
+Rutted hill climb,red_dirt,needs lockers,16,4.2
+Rutted hill climb,red_dirt,needs lockers,17,4
+Rutted hill climb,red_dirt,needs lockers,20,5.2
+Rutted hill climb,red_dirt,needs lockers,24,6.4
+Rutted hill climb,red_dirt,needs lockers,28,7.6
+Rutted hill climb,red_dirt,needs lockers,30,8
+Rutted hill climb,red_dirt,needs lockers,32,8
+Beach exit bank,dry_sand,takes care,0,0
+Beach exit bank,dry_sand,takes care,3,0
+Beach exit bank,dry_sand,takes care,3.6,0.1
+Beach exit bank,dry_sand,takes care,4.2,0.4
+Beach exit bank,dry_sand,takes care,4.7,0.6
+Beach exit bank,dry_sand,takes care,5.3,0.55
+Beach exit bank,dry_sand,takes care,6,0.2
+Beach exit bank,dry_sand,takes care,7,0
+Beach exit bank,dry_sand,takes care,9,0
+Spinifex hummock,red_dirt,easy,0,0
+Spinifex hummock,red_dirt,easy,1,0
+Spinifex hummock,red_dirt,easy,1.2,0.15
+Spinifex hummock,red_dirt,easy,1.5,0.4
+Spinifex hummock,red_dirt,easy,1.7,0.45
+Spinifex hummock,red_dirt,easy,1.9,0.35
+Spinifex hummock,red_dirt,easy,2.2,0.08
+Spinifex hummock,red_dirt,easy,2.6,0
+Spinifex hummock,red_dirt,easy,4,0
+Soil crack (black-soil plain),loam,takes care,0,0
+Soil crack (black-soil plain),loam,takes care,2,0
+Soil crack (black-soil plain),loam,takes care,2.15,-0.05
+Soil crack (black-soil plain),loam,takes care,2.25,-0.7
+Soil crack (black-soil plain),loam,takes care,2.35,-0.8
+Soil crack (black-soil plain),loam,takes care,2.45,-0.6
+Soil crack (black-soil plain),loam,takes care,2.55,-0.03
+Soil crack (black-soil plain),loam,takes care,2.8,0
+Soil crack (black-soil plain),loam,takes care,4.5,0
+Pothole,red_dirt,easy,0,0
+Pothole,red_dirt,easy,1.5,0
+Pothole,red_dirt,easy,1.7,-0.08
+Pothole,red_dirt,easy,1.95,-0.2
+Pothole,red_dirt,easy,2.2,-0.18
+Pothole,red_dirt,easy,2.45,-0.05
+Pothole,red_dirt,easy,2.7,0
+Pothole,red_dirt,easy,4,0
+Frozen creek crossing (ice sheet),ice,takes care,0,0
+Frozen creek crossing (ice sheet),ice,takes care,2,0
+Frozen creek crossing (ice sheet),ice,takes care,2.5,-0.2
+Frozen creek crossing (ice sheet),ice,takes care,3,-0.5
+Frozen creek crossing (ice sheet),ice,takes care,8,-0.55
+Frozen creek crossing (ice sheet),ice,takes care,8.5,-0.3
+Frozen creek crossing (ice sheet),ice,takes care,9,0
+Frozen creek crossing (ice sheet),ice,takes care,11,0
+Salt crust break-through,mud,needs a winch,0,0
+Salt crust break-through,mud,needs a winch,3,0
+Salt crust break-through,mud,needs a winch,3.5,-0.05
+Salt crust break-through,mud,needs a winch,4,-0.3
+Salt crust break-through,mud,needs a winch,5,-0.5
+Salt crust break-through,mud,needs a winch,6,-0.45
+Salt crust break-through,mud,needs a winch,7,-0.2
+Salt crust break-through,mud,needs a winch,8,0
+Salt crust break-through,mud,needs a winch,10,0
+Log bridge,creek_bed,takes care,0,0
+Log bridge,creek_bed,takes care,1.5,0
+Log bridge,creek_bed,takes care,2,0.15
+Log bridge,creek_bed,takes care,2.3,0.25
+Log bridge,creek_bed,takes care,9.7,0.25
+Log bridge,creek_bed,takes care,10,0.1
+Log bridge,creek_bed,takes care,10.5,0
+Log bridge,creek_bed,takes care,12,0
