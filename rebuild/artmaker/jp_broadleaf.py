@@ -8,8 +8,8 @@ of a kind is a tree of its own. Sizes are real, in metres: the usual grown heigh
 Japanese forestry and botanical guides give them (buna 25-30 m, mizunara to 35 m, kusunoki and keyaki 20-30 m,
 yamazakura 15-20 m, dakekanba 10-20 m, hannoki 15-20 m, gajumaru and fukugi 10-20 m, irohamomiji 8-15 m).
 
-One painter is this module's own. "jp_tree" is na_broadleaf's broadleaf tree with three things more that
-Japan's trees have: the stool an old coppiced oak's stems rise from; the bands of pale breathing pores
+One painter is this module's own. "jp_tree" is na_broadleaf's broadleaf tree with four things more that
+Japan's trees have (the fourth, "fan", spreads a many-stemmed tree's stems apart so they read from the side): the stool an old coppiced oak's stems rise from; the bands of pale breathing pores
 (lenticels) across a cherry's dark bark; and a banyan's air roots that have reached the ground and thickened
 into pillars, standing round the trunk like more trunks."""
 import numpy as np
@@ -26,9 +26,10 @@ wood._LEAF_SHAPES.setdefault("jp_hand", np.array([
     [0.68, -0.08], [0.82, -0.3], [0.5, -0.2], [0.42, -0.5], [0.28, -0.12]]))
 
 # ---- bark: dark, middle, sunlit; marks are what it is like close up (see wood._bark_marks) ----
-# buna: smooth pale grey, blotched all over with white, grey and grey-green lichen
-BUNA_BARK = {"colours": [(94, 96, 92), (150, 152, 146), (196, 198, 190)],
-             "marks": ("patch", [(214, 216, 208), (190, 194, 184), (150, 158, 136), (170, 174, 164), (104, 106, 100)], 0.9)}
+# buna: smooth mid-grey, like elephant hide, not white; blotched with paler grey and grey-green crustose
+# lichen and the odd darker patch of moss. Only the lichen blotches are pale, and they are a share of it
+BUNA_BARK = {"colours": [(66, 68, 66), (114, 116, 112), (152, 154, 148)],
+             "marks": ("patch", [(166, 168, 160), (146, 154, 138), (156, 160, 150), (94, 98, 92), (138, 146, 130)], 0.45)}
 # mizunara: rough grey-brown, in shaggy flakes that run up the trunk
 MIZUNARA_BARK = {"colours": [(54, 48, 42), (106, 96, 84), (158, 148, 132)], "marks": ("streak", [(30, 26, 22), (150, 140, 122), (66, 58, 50), (120, 112, 98)], 2.0)}
 KONARA_BARK = {"colours": [(56, 52, 46), (108, 100, 90), (156, 148, 134)], "marks": ("streak", [(34, 31, 28), (140, 132, 118), (74, 68, 60)], 1.4)}
@@ -51,12 +52,13 @@ GAJUMARU_ROOT = [(70, 64, 56), (128, 120, 108), (178, 170, 154)]
 FUKUGI_BARK = {"colours": [(62, 60, 54), (114, 110, 100), (164, 158, 144)], "marks": ("fleck", [(44, 42, 38), (140, 136, 124)], 0.8)}
 
 # ---- leaves: dark, middle, sunlit ----
-BUNA = [(16, 40, 18), (58, 112, 40), (156, 196, 84)]
-MIZUNARA = [(14, 34, 18), (46, 86, 38), (120, 154, 70)]
+BUNA = [(16, 40, 18), (56, 106, 40), (138, 178, 78)]
+MIZUNARA = [(12, 30, 16), (40, 76, 34), (108, 140, 64)]
 KONARA = [(24, 46, 24), (74, 110, 52), (156, 176, 96)]
 SHII = [(6, 20, 12), (24, 54, 28), (108, 134, 64)]
 KASHI = [(8, 24, 16), (30, 62, 36), (112, 142, 78)]
-KUSU = [(14, 40, 16), (54, 108, 36), (160, 200, 86)]
+KUSU = [(18, 44, 16), (66, 116, 38), (160, 196, 88)]
+KUSU_NEW = (186, 204, 112)    # the pale fresh flush on a camphor's crown
 KEYAKI = [(20, 44, 22), (64, 108, 46), (148, 182, 84)]
 MOMIJI = [(24, 54, 20), (74, 132, 44), (170, 206, 88)]
 MOMIJI_RED = [(92, 14, 12), (186, 42, 26), (240, 112, 54)]
@@ -83,7 +85,7 @@ def tree(rng: np.random.Generator, spec: dict) -> Plant:
     spec = na._picture(spec)
     plant = Plant()
     height = spec["height"] * rng.uniform(0.96, 1.04)
-    nodes, parents = wood._skeleton(rng, spec, height)
+    nodes, parents = wood._skeleton(_Fanned(rng, spec["trunks"]) if spec.get("fan") and spec.get("trunks", 1) > 1 else rng, spec, height)
     nodes = na._bent(rng, nodes, spec, height)
     radii, carried = wood._thickness(nodes, parents, spec, height)
     leaves = wood._leaves(rng, nodes, parents, radii, carried, spec, height)
@@ -112,6 +114,26 @@ def tree(rng: np.random.Generator, spec: dict) -> Plant:
     if len(leaves["at"]):
         wood._paint_leaves(plant, rng, leaves, spec, shade, shift, height)
     return plant
+
+
+class _Fanned:
+    """The tree's own random numbers, except that the first `trunks` headings the stems are set off along
+    (wood._skeleton draws each as uniform(0, 2 pi)) are spread round instead, so that seen from the side
+    the stems of a many-stemmed tree lean apart into a V rather than lining up behind one another."""
+
+    def __init__(self, rng, trunks):
+        self._rng = rng
+        first = rng.uniform(-0.25, 0.25)
+        # left, right, then toward and away from the eye, each a little off square
+        self._headings = [first + a + rng.normal(0.0, 0.12) for a in (np.pi, 0.0, np.pi / 2, -np.pi / 2, 3 * np.pi / 4, np.pi / 4)][:trunks]
+
+    def uniform(self, low=0.0, high=1.0, size=None):
+        if self._headings and size is None and low == 0.0 and abs(high - 2.0 * np.pi) < 1e-9:
+            return self._headings.pop(0)
+        return self._rng.uniform(low, high, size)
+
+    def __getattr__(self, name):
+        return getattr(self._rng, name)
 
 
 def _stool(plant, rng, spec) -> None:
@@ -186,22 +208,36 @@ def _pillars(plant, rng, nodes, radii, spec, height, lit) -> None:
         top = nodes[n, :2].copy()
         light = float(lit.light(nodes[n][None, :])[0]) if lit is not None else 0.6
         tone = [np.array(colour, np.float64) * (0.55 + 0.45 * light) for colour in colours]
-        strands = rng.integers(1, 4)
-        thick = trunk * rng.uniform(0.12, 0.32)
+        # a few are nearly as thick as the trunk, most are thin: old pillars and young ones
+        thick = trunk * (0.07 + 0.33 * rng.uniform(0.0, 1.0) ** 1.5)
+        strands = int(rng.choice([1, 1, 2, 2, 3]))
+        # where it rooted: rarely straight below the limb, it was blown about as it came down
+        foot = top[0] + rng.normal(0.0, 0.1) * top[1]
+        t = np.linspace(0.0, 1.0, 22)
+        drift = rng.normal(0.0, 1.0, 3) * top[1] * np.array([0.035, 0.02, 0.012])
+        phases = rng.uniform(0.0, 6.28, 3)
+        # the line it hangs along: a slow bend and a couple of kinks where it was caught and grew on
+        spine = foot + (top[0] - foot) * t ** 1.3 + np.sin(np.pi * t) * (drift[0] * np.sin(phases[0] + 2.0 * t) + drift[1] * np.sin(phases[1] + 5.0 * t)
+                                                                           + drift[2] * np.sin(phases[2] + 11.0 * t))
+        y = top[1] * t
+        z0 = nodes[n, 2] - 0.05 - 1e-3 * k * 6
+        twist = rng.uniform(0.25, 0.9)
         for s in range(strands):
-            foot = top[0] + rng.normal(0.0, 0.08) * top[1] + (s - (strands - 1) * 0.5) * thick * 0.9
-            t = np.linspace(0.0, 1.0, 14)
-            # it hangs straight down, then flares where it has rooted
-            path = np.stack([foot + (top[0] - foot) * t ** 1.5 + np.sin(t * rng.uniform(4.0, 8.0)) * thick * 0.25 * np.sin(np.pi * t), -0.03 + (top[1] + 0.03) * t], axis=1)
-            half = (thick * 0.5 / strands ** 0.4) * (1.0 - 0.35 * t) * (1.0 + 0.9 * np.exp(-t / 0.05))
-            na._stem(plant, rng, path, half, tone, nodes[n, 2] - 0.05 - 1e-3 * (k * 4 + s), 0.0)
-            for _ in range(int(top[1] * 3)):  # the grain of it: fine dark lines down the root
-                at = rng.uniform(0.05, 0.95)
-                off = rng.uniform(-0.6, 0.6)
-                where = np.array([np.interp(at, t, path[:, 0]), np.interp(at, t, path[:, 1])])
-                w = np.interp(at, t, half)
-                plant.line(nodes[n, 2] - 0.05 - 1e-3 * (k * 4 + s) + 1e-4, [where + [off * w, 0.0], where + [off * w, -top[1] * rng.uniform(0.05, 0.15)]],
-                           max(0.01, w * 0.08), tone[0] * rng.uniform(0.8, 1.0))
+            # braided: the strands wind round one another and run together in places, each its own width
+            phase = 6.28 * s / strands + rng.uniform(-0.5, 0.5)
+            mine = thick * rng.uniform(0.45, 1.0) / strands ** 0.5
+            wind = np.cos(phase + t * 6.28 * twist) * thick * 0.4 * (strands > 1) * (0.4 + 0.6 * np.sin(np.pi * t))  # they part between the limb and the foot, fused at both
+            path = np.stack([spine + wind, y], axis=1)
+            half = mine * 0.5 * (1.0 - 0.45 * t) * (1.0 + 0.25 * np.sin(t * rng.uniform(9.0, 17.0) + phase)) * (1.0 + 1.4 * np.exp(-t / 0.04))
+            zs = z0 - 1e-3 * s - 2e-4 * np.sin(phase)
+            na._stem(plant, rng, path, half, tone, zs, 0.0)
+            for _ in range(int(top[1] * 2)):  # the grain of it: fine dark lines along the root
+                at = rng.uniform(0.08, 0.9)
+                off = rng.uniform(-0.55, 0.55)
+                run = rng.uniform(0.05, 0.12)
+                ts = np.linspace(at, min(at + run, 1.0), 4)
+                xs, ys, ws = np.interp(ts, t, path[:, 0]), np.interp(ts, t, path[:, 1]), np.interp(ts, t, half)
+                plant.line(zs + 1e-4, np.stack([xs + off * ws, ys], axis=1), max(0.01, ws[0] * 0.08), tone[0] * rng.uniform(0.8, 1.0))
 
 
 def _curtains(plant, rng, nodes, radii, spec, height, lit) -> None:
@@ -218,7 +254,7 @@ def _curtains(plant, rng, nodes, radii, spec, height, lit) -> None:
         light = float(lit.light(nodes[n][None, :])[0]) if lit is not None else 0.6
         for s in range(rng.integers(3, 9)):
             x = top[0] + rng.normal(0.0, 0.12)
-            reach = top[1] + 0.03 if rng.uniform() < 0.12 else top[1] * rng.uniform(0.12, 0.6) ** 1.3
+            reach = top[1] if rng.uniform() < 0.12 else top[1] * rng.uniform(0.12, 0.6) ** 1.3
             t = np.linspace(0.0, 1.0, 5)
             strand = np.stack([x + rng.normal(0.0, 0.02, 5) * t * reach, top[1] - reach * t], axis=1)
             tone = na._tone(colours, light * rng.uniform(0.4, 0.9))
@@ -232,18 +268,21 @@ PAINTERS = {
 
 KINDS = {
     # ---- the cool mountains and the north ----
-    "japanese_beech": ("broadleaf_tree", "T", 4, each(leafy, dict(girth=1.6, pipe=2.7, bark=BUNA_BARK, leaves=BUNA, outline="round", clumps=26, cover=7.0, up=0.2, dense=1.7, gnarl=0.12, wave=0.03,
-                                                                 wood_light=0.4, crown={"clump": 0.1, "shell": 0.78, "flat": 0.45}, dead=0.05, bare_below=0.18),
-        dict(height=27, wide=0.3, bole=0.3),
-        dict(height=29, wide=0.29, bole=0.32, trunks=3, stems_spread=0.03, splay=0.2, girth=1.0),
-        dict(height=24, wide=0.33, bole=0.25, tilt=0.08, skew=0.12),
-        dict(height=18, wide=0.24, bole=0.22, girth=0.8, outline="na_egg"))),
-    "mongolian_oak": ("broadleaf_tree", "W", 4, each(leafy, dict(girth=1.6, bark=MIZUNARA_BARK, leaves=MIZUNARA, outline="round", clumps=24, cover=6.5, up=0.02, dense=1.6, gnarl=0.26, wave=0.05, pipe=2.9,
-                                                                wood_light=0.4, crown={"clump": 0.12, "shell": 0.82, "from": 0.85}, dead=0.1),
-        dict(height=28, wide=0.45, bole=0.22, skew=0.15),
-        dict(height=32, wide=0.4, bole=0.28, girth=1.9),
-        dict(height=24, wide=0.52, bole=0.16, girth=2.0, sag=0.2, clear=3.0, lift=0.1, tilt=-0.05),
-        dict(height=20, wide=0.4, bole=0.2, girth=1.0, trunks=2, stems_spread=0.01, splay=0.15))),
+    "japanese_beech": ("jp_tree", "T", 4, each(leafy, dict(girth=1.4, pipe=2.7, bark=BUNA_BARK, leaves=BUNA, outline="round", clumps=28, cover=7.0, up=0.25, dense=1.7, gnarl=0.1, wave=0.025,
+                                                                 wood_light=0.35, crown={"clump": 0.1, "shell": 0.8, "flat": 0.45}, dead=0.05, bare_below=0.18),
+        dict(height=27, wide=0.36, bole=0.3),
+        # an old coppice beech: three grey stems leaning apart from one foot, each with its own crown
+        dict(height=26, wide=0.44, bole=0.4, trunks=3, fan=True, stems_spread=0.03, splay=0.26, girth=1.0, lean=0.015, wave=0.015, clumps=34),
+        dict(height=24, wide=0.38, bole=0.25, tilt=0.08, skew=0.12),
+        dict(height=18, wide=0.28, bole=0.24, girth=0.75, outline="na_egg"))),
+    # mizunara: taller than wide, an open irregular crown of dark leaf clusters held at the ends of crooked
+    # limbs, with sky showing between them; rough grey-brown bark
+    "mongolian_oak": ("broadleaf_tree", "W", 4, each(leafy, dict(girth=1.5, bark=MIZUNARA_BARK, leaves=MIZUNARA, outline="tall", clumps=17, cover=5.2, up=0.15, dense=1.5, gnarl=0.32, wave=0.06, pipe=2.9,
+                                                                wood_light=0.45, crown={"clump": 0.13, "shell": 0.7, "from": 0.8}, dead=0.12),
+        dict(height=28, wide=0.36, bole=0.24, skew=0.15),
+        dict(height=32, wide=0.32, bole=0.3, girth=1.8),
+        dict(height=24, wide=0.42, bole=0.2, girth=1.8, outline="round", tilt=-0.05),
+        dict(height=20, wide=0.34, bole=0.22, girth=1.0, trunks=2, stems_spread=0.01, splay=0.15))),
     # ---- the farm woods (satoyama) ----
     "konara_oak": ("jp_tree", "W", 4, each(leafy, dict(bark=KONARA_BARK, leaves=KONARA, outline="round", clumps=16, cover=4.2, up=0.2, dense=1.2, gnarl=0.2, wave=0.05, lean=0.06,
                                                       wood_light=0.5, crown={"clump": 0.1, "shell": 0.8, "from": 0.85}, dead=0.15, leaf={"odd": [(0.02, DRY_LEAF, "any")]}),
@@ -259,13 +298,15 @@ KINDS = {
         dict(height=23, wide=0.45, bole=0.22, girth=1.5, leaf={"odd": [(0.5, SHII_FLOWER, "sun"), (0.04, GLOSS, "sun")]}),
         dict(height=16, wide=0.55, bole=0.16, trunks=3, stems_spread=0.015, splay=0.22, skew=0.15, leaves=KASHI),
         dict(height=13, wide=0.42, bole=0.2, girth=0.6, leaves=KASHI))),
-    "camphor_tree": ("broadleaf_tree", "W", 4, each(leafy, dict(girth=2.6, bark=KUSU_BARK, leaves=KUSU, outline="round", clumps=34, cover=7.0, up=0.12, dense=1.9, gnarl=0.2, wave=0.04, pipe=3.0, flare=0.6,
-                                                               wood_light=0.45, crown={"clump": 0.12, "shell": 0.88, "from": 1.0, "flat": 0.6}, dead=0.03,
-                                                               leaf={"long": 0.26, "wide": 0.15, "odd": [(0.04, GLOSS, "sun")]}),
-        dict(height=26, wide=0.55, bole=0.17),
-        dict(height=30, wide=0.5, bole=0.19, girth=3.4),
-        dict(height=22, wide=0.6, bole=0.12, girth=2.2, skew=0.15, trunks=2, stems_spread=0.01, splay=0.25),
-        dict(height=18, wide=0.5, bole=0.16, girth=1.3))),
+    # kusunoki: far wider than tall, a vast low dome of dense billowing clouds of glossy yellow-green leaves,
+    # paler new growth on top, on a short massive trunk that forks low into great spreading limbs
+    "camphor_tree": ("broadleaf_tree", "W", 4, each(leafy, dict(girth=2.6, bark=KUSU_BARK, leaves=KUSU, outline="dome", clumps=40, cover=8.0, up=0.05, dense=2.0, gnarl=0.2, wave=0.04, pipe=3.0, flare=0.6,
+                                                               wood_light=0.45, crown={"clump": 0.17, "shell": 0.9, "from": 1.0, "flat": 0.55}, dead=0.0,
+                                                               leaf={"long": 0.24, "wide": 0.13, "odd": [(0.08, GLOSS, "sun"), (0.09, KUSU_NEW, "sun")]}),
+        dict(height=24, wide=0.72, bole=0.2),
+        dict(height=28, wide=0.66, bole=0.22, girth=3.4),
+        dict(height=20, wide=0.8, bole=0.17, girth=2.4, skew=0.15, trunks=2, stems_spread=0.012, splay=0.3),
+        dict(height=16, wide=0.68, bole=0.2, girth=1.4))),
     "zelkova": ("broadleaf_tree", "W", 4, each(leafy, dict(girth=1.3, bark=KEYAKI_BARK, leaves=KEYAKI, outline="vee", clumps=26, cover=4.5, up=0.6, dense=1.3, gnarl=0.08, wave=0.02,
                                                           wood_light=0.5, crown={"clump": 0.09, "shell": 0.85, "from": 2.6}, bare_below=0.3, dead=0.05, leaf={"long": 0.18, "wide": 0.09}),
         dict(height=25, wide=0.45, bole=0.11),

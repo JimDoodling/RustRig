@@ -59,9 +59,9 @@ RYUKYU_BARK = plated([(50, 42, 38), (100, 88, 80), (146, 132, 120)], [(118, 106,
 HAIMATSU_BARK = {"colours": [(40, 32, 28), (82, 68, 58), (124, 108, 94)]}
 
 # ---- foliage: dark, middle, sunlit ----
-SUGI = [(10, 30, 18), (32, 66, 36), (94, 128, 66)]
+SUGI = [(8, 24, 20), (28, 54, 38), (82, 108, 66)]      # dull, dark, a little blue: sugi never looks glossy
 SUGI_WINTER = [(28, 32, 18), (84, 78, 42), (156, 132, 82)]
-HINOKI = [(10, 30, 18), (34, 70, 38), (100, 138, 74)]
+HINOKI = [(10, 30, 14), (44, 86, 36), (126, 162, 76)]   # brighter and yellower: the glossy scale-leaf fans catch the sun
 RED_PINE = [(24, 44, 24), (70, 104, 52), (150, 176, 96)]
 BLACK_PINE = [(8, 22, 14), (24, 50, 30), (70, 98, 58)]
 TODO = [(8, 24, 20), (26, 56, 42), (78, 112, 80)]
@@ -70,7 +70,8 @@ KARAMATSU = [(50, 74, 36), (112, 152, 72), (192, 216, 132)]
 KARAMATSU_GOLD = [(112, 70, 22), (198, 142, 52), (242, 204, 112)]
 MOMI = [(10, 30, 20), (32, 66, 40), (92, 126, 74)]
 SHIRABISO = [(8, 24, 22), (24, 54, 44), (72, 106, 86)]
-HAIMATSU = [(14, 34, 22), (44, 82, 46), (118, 156, 88)]
+HAIMATSU = [(8, 24, 18), (30, 62, 40), (90, 130, 84)]  # dark blue-green: five-needle pine, white-lined needles
+HAIMATSU_GLAUCOUS = (140, 166, 150)
 RYUKYU = [(30, 52, 26), (84, 122, 58), (168, 196, 110)]
 SILVER_UNDER = (170, 188, 182)
 BROWN_NEEDLE = (150, 96, 60)
@@ -131,19 +132,29 @@ def creeping_pine(rng: np.random.Generator, spec: dict) -> Plant:
         thick = rng.uniform(0.04, 0.08)
         for n in range(7):
             plant.line(line[n + 1, 2] - 0.3, [line[n, :2], line[n + 1, :2]], thick * (1.0 - 0.5 * s[n]), na_conifers._ramp(colours, 0.25 + 0.3 * s[n]))
-        # its brush: tufts gathered round the upturned end, and a few back along it
+        # its brushes: shoot tips gathered round the upturned end and a few back along it. Each is a pine
+        # brush, not a tussock: its needles radiate from one point, splayed up and out in a half round, so
+        # the mat's face is a heap of rounded brushes with dark hollows between them
         along = rng.uniform(0.55, 1.0, tufts) ** 0.6
         centre = line[np.minimum((along * 7).astype(int), 6)] + (line[np.minimum((along * 7).astype(int) + 1, 7)] - line[np.minimum((along * 7).astype(int), 6)]) * ((along * 7) % 1.0)[:, None]
         centre += rng.normal(0.0, 1.0, (tufts, 3)) * np.array([0.22, 0.08, 0.22])
-        centre[:, 1] = np.clip(centre[:, 1], 0.05, top(centre[:, 0]) * 1.02)
-        off = rng.normal(0.0, 1.0, (tufts, per, 3))
-        start = centre[:, None, :] + off * np.array([size, size * 0.5, size])
+        centre[:, 1] = np.clip(centre[:, 1], 0.05, top(centre[:, 0]) * 1.02 - size * 0.6)
+        centre[:, 1] = np.maximum(centre[:, 1], 0.05)
+        heading = rng.uniform(-1.0, 1.0, (tufts, per))                     # round the half circle, from the shoot's axis
+        tilt = rng.normal(0.0, 0.25, (tufts, 1))                           # each brush leans its own way
+        angle = np.pi / 2 + heading * 0.95 + tilt + rng.normal(0.0, 0.12, (tufts, per))
+        root = rng.uniform(0.0, 0.9, (tufts, per)) ** 1.5                        # needles leave the shoot along its last few centimetres
+        start = centre[:, None, :] + np.stack([np.cos(angle) * root * size, np.sin(angle) * root * size * 0.6 - size * 0.15,
+                                               rng.normal(0.0, size * 0.3, (tufts, per))], axis=-1)
         start[..., 1] = np.maximum(start[..., 1], 0.03)
-        angle = rng.normal(np.pi / 2, 0.42, (tufts, per)) + np.clip(off[..., 0], -1.0, 1.0) * 0.25  # brushed upward, splaying
-        long = leaf["long"] * rng.uniform(0.6, 1.15, (tufts, per))
+        long = leaf["long"] * rng.uniform(0.75, 1.1, (tufts, per)) * (1.0 - 0.25 * np.abs(heading))
+        # the dark heart of each brush, so the hollow between brushes reads, and nothing of the soil shows through
+        for k in range(tufts):
+            plant.disc(centre[k, 2] - 0.02, (centre[k, 0], centre[k, 1] + size * 0.2), size * 0.75, np.array(leaf["colours"][0]) * 0.9, sides=9, squash=0.8)
+        dirs = np.stack([np.cos(angle), np.sin(angle)], axis=-1)
         starts.append(start.reshape(-1, 3))
-        runs.append((np.stack([np.cos(angle), np.sin(angle)], axis=-1) * long[..., None]).reshape(-1, 2))
-        withins.append(np.clip(0.5 + 0.42 * (off @ SUN), 0.0, 1.0).reshape(-1))
+        runs.append((dirs * long[..., None]).reshape(-1, 2))
+        withins.append(np.clip(0.45 + 0.55 * (dirs @ SUN[:2]) * 0.6 + 0.25 * np.sin(angle), 0.0, 1.0).reshape(-1))
     strokes = {"at": np.concatenate(starts), "run": np.concatenate(runs), "within": np.concatenate(withins)}
     shade = na_conifers._Gloom(strokes["at"], spec.get("dense", 1.2))
     na_conifers._paint_strokes(plant, rng, strokes, leaf["colours"], leaf["wide"], shade, (0.0, 0.0), contrast=1.2, odd=leaf.get("odd"))
@@ -156,30 +167,41 @@ def _sugi_giant(height, girth, snap, live):
     """An old shrine or Yakushima sugi: a massive buttressed trunk, the top long gone, the crown rebuilt
     from a few great limbs in broken clumps."""
     return {"height": height, "girth": girth, "bole": 0.4, "hold": 0.6, "taper": 0.7, "flare": (0.9, 0.06), "flutes": 7, "tip": 0.35, "bark": SUGI_GIANT_BARK,
-            "snap": snap, "live_top": live, "zones": [(live, 2.0, SILVER_WOOD)], "stubs": [10, 0.15, 4.0, 0.9], "wave": 0.02, "kinks": 0.012,
+            "snap": snap, "live_top": live, "zones": [(live, 2.0, SILVER_WOOD)], "stubs": [8, 0.2, 1.6, 0.9], "wave": 0.02, "kinks": 0.012,
             "crown": {"profile": [(0.0, 0.6), (0.2, 1.0), (0.45, 0.6), (0.6, 0.95), (0.85, 0.7), (1.0, 0.4)], "wide": 0.22, "tier": 1.6, "per": 2.4, "ragged": 0.6, "gaps": 0.3,
                       "rise": (-10.0, 30.0, 20.0, 55.0), "unruly": 12.0, "limb": 0.05, "bend": 1.4, "leader": 0.0, "dead": 0.8},
-            "leaf": {"inner": 0.3, "spread": 0.4, "sag": -0.1, "habit": "any", "size": 0.9, "flat": 0.6, "long": 0.4, "wide": 0.1, "cover": 2.2, "count": 70000, "twigs": True, "most": 80}}
+            "leaf": {"inner": 0.3, "spread": 0.4, "sag": -0.1, "habit": "plume", "size": 1.3, "flat": 0.6, "long": 0.45, "wide": 0.08, "cover": 4.5, "count": 100000, "twigs": True, "most": 80}}
+
+
+def _shrine_sugi(height, girth):
+    """A shrine-avenue sugi: a huge fluted trunk standing straight up through a tall, ragged, narrowing column
+    of clumped sprays, the leader often dead: taller than it is wide, never a ball."""
+    return {"height": height, "girth": girth, "bole": 0.3, "hold": 0.62, "taper": 0.8, "flare": (0.8, 0.05), "flutes": 7, "tip": 0.2, "bark": SUGI_GIANT_BARK,
+            "live_top": 0.96, "zones": [(0.96, 2.0, SILVER_WOOD)], "stubs": [16, 0.12, 2.0, 0.6], "wave": 0.012, "kinks": 0.008,
+            "crown": {"profile": [(0.0, 0.75), (0.15, 1.0), (0.4, 0.7), (0.55, 0.85), (0.8, 0.45), (1.0, 0.12)], "wide": 0.13, "tier": 0.85, "per": 3.4, "ragged": 0.5, "gaps": 0.08,
+                      "rise": (-4.0, 18.0, 25.0, 55.0), "unruly": 10.0, "limb": 0.04, "bend": 1.4, "leader": 0.0, "dead": 0.7},
+            "leaf": {"inner": 0.3, "spread": 0.32, "sag": -0.12, "habit": "plume", "size": 0.95, "flat": 0.6, "long": 0.4, "wide": 0.075, "cover": 3.2, "count": 90000, "twigs": True, "most": 80}}
 
 
 KINDS = {
     # plantation sugi: tall, dead straight, a narrow spire of clumped sprays on its upper half; and old giants
-    "sugi": ("conifer", "T", 5, tree(30, 0.6, SUGI_BARK, SUGI, bole=0.5, hold=0.75, taper=0.85, flare=(0.3, 0.03), stubs=[14, 0.1, 0.8, 0.5], dense=1.4,
-                                     crown={"whorled": False, "profile": [(0.0, 0.7), (0.15, 1.0), (0.6, 0.6), (0.9, 0.2), (1.0, 0.04)], "wide": 0.085, "tier": 0.45, "per": 4.0, "ragged": 0.3, "gaps": 0.03,
-                                            "rise": (-6.0, 16.0, 20.0, 50.0), "unruly": 8.0, "limb": 0.02, "bend": 1.3, "leader": 0.5, "closer": 0.3, "dead": 0.6},
-                                     leaf={"inner": 0.15, "spread": 0.36, "sag": -0.05, "habit": "any", "size": 0.34, "flat": 0.6, "long": 0.22, "wide": 0.06, "cover": 3.0, "count": 70000, "most": 70},
+    "sugi": ("conifer", "T", 5, tree(30, 0.6, SUGI_BARK, SUGI, bole=0.5, hold=0.75, taper=0.85, flare=(0.3, 0.03), stubs=[14, 0.1, 0.8, 0.5], dense=1.5,
+                                     crown={"whorled": False, "profile": [(0.0, 0.7), (0.15, 1.0), (0.55, 0.62), (0.85, 0.22), (1.0, 0.0)], "wide": 0.08, "tier": 0.45, "per": 4.0, "ragged": 0.3, "gaps": 0.03,
+                                            "rise": (0.0, 20.0, 30.0, 60.0), "unruly": 8.0, "limb": 0.02, "bend": 1.3, "leader": 0.9, "closer": 0.3, "dead": 0.6},
+                                     leaf={"inner": 0.15, "spread": 0.3, "sag": -0.1, "habit": "plume", "size": 0.3, "flat": 0.7, "long": 0.2, "wide": 0.04, "cover": 3.2, "count": 80000, "most": 70, "contrast": 1.4},
                                      each=[{"height": 31},
                                            {"height": 26, "bole": 0.42, "leaf": {"colours": SUGI_WINTER, "odd": [(0.3, (38, 64, 36), "any")]}},
                                            {"height": 34, "girth": 0.7, "bole": 0.56, "crown": {"wide": 0.065}},
-                                           _sugi_giant(42, 4.0, 0.93, 0.93),
+                                           _shrine_sugi(42, 3.4),
                                            _sugi_giant(46, 4.8, 0.88, 0.88)])),
     # hinoki: a softer, broader cone of flat fans drooping at their tips
-    "hinoki": ("conifer", "T", 4, tree(24, 0.55, HINOKI_BARK, HINOKI, bole=0.3, hold=0.75, taper=0.85, flare=(0.3, 0.035), stubs=[8, 0.08, 1.0], dense=1.2,
-                                       crown={"whorled": False, "profile": [(0.0, 0.75), (0.2, 1.0), (0.65, 0.7), (0.9, 0.4), (1.0, 0.15)], "wide": 0.14, "tier": 0.55, "per": 3.6, "ragged": 0.35,
-                                              "rise": (-14.0, 4.0, 12.0, 30.0), "unruly": 8.0, "limb": 0.02, "bend": 1.2, "leader": 0.25, "closer": 0.3, "dead": 0.5},
-                                       leaf={"inner": 0.18, "spread": 0.34, "sag": 0.35, "hang": 0.5, "habit": "droop", "fall": 0.7, "flat": 0.35, "size": 0.5, "long": 0.38, "wide": 0.08, "cover": 1.6, "count": 60000},
-                                       each=[{"height": 24}, {"height": 18, "bole": 0.18, "crown": {"wide": 0.16}}, {"height": 29, "girth": 0.75, "bole": 0.38, "crown": {"wide": 0.13}},
-                                             {"height": 26, "girth": 0.9, "bole": 0.34, "lean": 0.02, "crown": {"ragged": 0.5, "gaps": 0.1, "profile": [(0.0, 0.75), (0.25, 1.0), (0.7, 0.75), (0.92, 0.45), (1.0, 0.2)]}}])),
+    "hinoki": ("conifer", "T", 4, tree(24, 0.55, HINOKI_BARK, HINOKI, bole=0.28, hold=0.75, taper=0.85, flare=(0.3, 0.035), stubs=[8, 0.08, 1.0], dense=1.6,
+                                       crown={"whorled": False, "profile": [(0.0, 0.8), (0.2, 1.0), (0.6, 0.86), (0.85, 0.58), (0.96, 0.32), (1.0, 0.18)], "wide": 0.17, "tier": 0.62, "per": 3.2, "ragged": 0.32, "gaps": 0.05,
+                                              "rise": (-8.0, -14.0, 10.0, -2.0), "unruly": 6.0, "limb": 0.02, "bend": 1.0, "leader": 0.2, "closer": 0.35, "dead": 0.5},
+                                       leaf={"inner": 0.12, "spread": 0.5, "sag": 0.32, "hang": 0.25, "habit": "droop", "fall": 0.45, "flat": 0.3, "size": 0.62, "long": 0.3, "wide": 0.042,
+                                             "cover": 2.4, "count": 90000, "most": 80, "contrast": 1.45, "under": 0.6},
+                                       each=[{"height": 24}, {"height": 18, "bole": 0.18, "crown": {"wide": 0.19}}, {"height": 29, "girth": 0.75, "bole": 0.36, "crown": {"wide": 0.16}},
+                                             {"height": 26, "girth": 0.9, "bole": 0.32, "lean": 0.02, "crown": {"ragged": 0.45, "gaps": 0.12, "profile": [(0.0, 0.8), (0.25, 1.0), (0.7, 0.82), (0.9, 0.5), (1.0, 0.24)]}}])),
     # akamatsu: a curved or leaning stem, orange-red above a grey plated foot, and an open flat-topped crown of tufts
     "japanese_red_pine": ("conifer", "T", 4, tree(20, 0.5, RED_PINE_FOOT, RED_PINE, bole=0.55, hold=0.78, taper=0.8, flare=(0.2, 0.03), stubs=[6, 0.2, 1.2],
                                                   zones=[(0.2, 2.0, RED_PINE_UPPER)], limb_colours=RED_PINE_UPPER["colours"], lean=0.03, sweep=0.1, wave=0.03, kinks=0.03,
@@ -240,7 +262,7 @@ KINDS = {
                                                               (0.9, 1.5, {"height": 2.6, "girth": 0.07, "bole": 0.02, "crown": {"wide": 0.13}})]}])),
     # haimatsu: the creeping pine of the alpine zone, a mat of upturned five-needle brushes
     "dwarf_siberian_pine": ("jp_creeping_pine", "W", 4, {"height": 1.0, "wide": 5.0, "deep": 2.5, "branches": 44, "bark": HAIMATSU_BARK,
-                                                        "leaf": {"colours": HAIMATSU, "count": 40000, "tufts": 24, "long": 0.11, "wide": 0.016, "size": 0.07, "odd": [(0.02, BROWN_NEEDLE, "any")]},
+                                                        "leaf": {"colours": HAIMATSU, "count": 80000, "tufts": 15, "long": 0.13, "wide": 0.013, "size": 0.11, "odd": [(0.1, HAIMATSU_GLAUCOUS, "sun"), (0.015, BROWN_NEEDLE, "any")]},
                                                         "each": [{}, {"height": 0.6, "wide": 6.5, "branches": 56}, {"height": 1.6, "wide": 4.0, "branches": 40}, {"height": 0.8, "wide": 3.2, "branches": 30}]}),
     # Ryukyu pine: a tall trunk under a wide flat umbrella
     "ryukyu_pine": ("conifer", "T", 4, tree(20, 0.55, RYUKYU_BARK, RYUKYU, bole=0.72, hold=0.75, taper=0.75, flare=(0.25, 0.03), stubs=[4, 0.3, 1.0], lean=0.02, wave=0.02, sweep=0.04,

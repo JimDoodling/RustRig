@@ -123,6 +123,9 @@ def bamboo(rng: np.random.Generator, spec: dict) -> Plant:
     count = int(rng.integers(s["culms"][0], s["culms"][1] + 1))
     across, deep = s["across"], s.get("deep", 0.8)
     xs = (np.arange(count) + rng.uniform(0.2, 0.8, count)) / count * 2.0 - 1.0 if count > 1 else np.zeros(1)
+    # a running bamboo's culms come up apart from one another along the rhizome and stand near parallel; their
+    # tops nod mostly the one way, to the light or the wind, not splayed out from the middle like a fountain
+    nod_way = rng.choice([-1.0, 1.0])
     places, ways, lengths, widths = [], [], [], []   # the leaves, painted all together at the end
     for n, x0 in enumerate(xs):
         x = x0 * across
@@ -130,8 +133,8 @@ def bamboo(rng: np.random.Generator, spec: dict) -> Plant:
         foot = np.array([x, -0.3 * z])
         tall = s["height"] * rng.uniform(0.78, 1.05) * (1.0 - 0.2 * abs(x0) ** 2)
         thick = s["thick"] * rng.uniform(0.8, 1.1) * (tall / s["height"]) ** 0.7
-        side = np.sign(x0) if abs(x0) > 0.25 else rng.choice([-1.0, 1.0])
-        lean = rng.normal(0.0, 0.025) + 0.04 * x0
+        side = nod_way if rng.uniform() < 0.75 else -nod_way
+        lean = rng.normal(0.0, 0.02) + 0.015 * x0
         arch = s.get("arch", 0.9) * rng.uniform(0.6, 1.3)
         pieces = 48
         t = np.linspace(0.0, 1.0, pieces + 1)
@@ -902,8 +905,13 @@ def _jizo(solid, rng, s, side):
         head = h * 0.13
         build.egg((x, base + body + head * 0.8, 0.0), (head, head * 1.08, head), granite, look_n)
         build.egg((x, base + body * 0.62, h * 0.12), (h * 0.06, h * 0.06, h * 0.04), granite, look_n)       # the hands, together
-        # the bib: a red cloth from the neck over the chest
-        build.egg((x, base + body * 0.78, h * 0.02), (h * 0.2, body * 0.25, h * 0.15), jp_cloth, {"red": rng.uniform(0.0, 0.6)}, cuts=[((0.0, 1.0, 0.0), body * 0.2)])
+        # the bib (yodarekake): an apron of red cloth tied at the neck and hanging down the front over the chest and
+        # the folded hands, narrow at the neck, flaring to a broad hem halfway down the figure, and only in front:
+        # its back is cut away, so from the side it is a sheet standing off the stone, never a ring round the neck
+        hem = base + body * rng.uniform(0.4, 0.5)
+        neck = base + body * 1.02
+        build.egg((x, hem, h * 0.03), (h * 0.225, (neck - hem) * 1.06, h * 0.175), jp_cloth, {"red": rng.uniform(0.0, 0.6)},
+                  cuts=[((0.0, -1.0, 0.0), 0.0), ((0.0, 1.0, 0.0), neck - hem), ((0.0, 0.0, -1.0), h * 0.06)])
         if rng.uniform() < s.get("caps", 0.5):
             build.egg((x, base + body + head * 1.35, 0.0), (head * 1.04, head * 0.7, head * 1.04), jp_cloth, {"red": rng.uniform(0.0, 0.5)}, cuts=[((0.0, -1.0, 0.0), 0.0)])
 
@@ -971,7 +979,7 @@ BAMBOO_LEAF = [(26, 54, 24), (78, 122, 46), (166, 196, 92)]
 SUSUKI = [(30, 54, 30), (78, 112, 58), (150, 172, 104)]
 SUSUKI_WINTER = [(104, 86, 58), (170, 146, 102), (220, 200, 150)]
 RICE = [(28, 78, 28), (68, 140, 46), (150, 204, 80)]
-RICE_GOLD = [(118, 104, 40), (188, 166, 70), (230, 208, 118)]
+RICE_GOLD = [(104, 86, 34), (170, 142, 60), (208, 180, 98)]  # ochre gold, not lemon: ripe rice and its yellowed leaves
 TEA = [(8, 28, 16), (26, 66, 32), (80, 124, 54)]
 TEA_FLUSH = [(44, 80, 28), (104, 146, 50), (172, 204, 96)]
 AZALEA_LEAF = [(14, 38, 18), (46, 86, 38), (116, 152, 70)]
@@ -995,6 +1003,8 @@ RED_PLUME = {"long": 0.24, "axis": 0.35, "racemes": (10, 16), "colour": (150, 74
 RICE_HILL = {"height": 0.78, "blades": 46, "foot": 0.035, "splay": 0.38, "droop": 0.4, "wide": 0.009, "colours": RICE, "dry": (170, 196, 90), "dry_share": 0.05, "flat": 0.04, "ruffle": 0.12, "least": 0.6}
 RICE_EARS = {"count": 12, "height": 0.95, "least": 0.85, "splay": 0.3, "lean": 0.1, "nod": 1.5, "bend": 0.12, "wide": 0.004, "colours": [(150, 140, 70), (210, 190, 110)],
              "head": {"kind": "panicle", "colour": (206, 170, 80), "long": 0.2, "wide": 0.013, "branches": 9, "open": 0.22, "spikelets": 4}}
+RICE_RIPE = {**RICE_EARS, "count": 14, "splay": 0.16, "lean": 0.05, "nod": 2.3, "bend": 0.06, "colours": [(140, 120, 56), (196, 168, 90)],
+             "head": {"kind": "panicle", "colour": (172, 136, 62), "long": 0.2, "wide": 0.015, "branches": 7, "open": 0.1, "spikelets": 5}}
 WATER = [(156, 176, 184), (96, 118, 104), (72, 98, 72)]
 
 AZALEA_BUSH = {"height": 1.6, "wide": 0.68, "leaves": AZALEA_LEAF, "wood": AZALEA_WOOD, "stems": 8, "count": 7500, "leaf_long": 0.035, "shape": "oval", "habit": "any", "outline": "dome",
@@ -1019,13 +1029,13 @@ KINDS = {
         ]}),
     # moso and madake: a grove of tall jointed culms, bare below, feathery leaf sprays above, the tops nodding over
     "bamboo": ("jp_bamboo", "T", 5, {
-        "height": 15.0, "culms": (5, 7), "across": 1.8, "deep": 1.0, "thick": 0.12, "internode": 0.38, "rings": 1, "bare": 0.36, "reach": 0.11, "arch": 0.85, "old": 0.3,
+        "height": 15.0, "culms": (7, 10), "across": 2.6, "deep": 1.0, "thick": 0.12, "internode": 0.38, "rings": 1, "bare": 0.36, "reach": 0.11, "arch": 0.85, "old": 0.3,
         "colours": MOSO, "old_colours": MOSO_OLD, "node": (222, 220, 196), "twig": (106, 116, 62), "leaf": 0.15, "narrow": 0.15, "leaves": BAMBOO_LEAF, "spray": (4, 8), "twigs": 7.0, "top_leaves": 10.0, "dense": 1.3,
         "looks": [
             {},
             {"colours": MADAKE, "rings": 2, "height": 16.0, "thick": 0.1, "old": 0.15, "internode": 0.34, "arch": 0.6},
             {"height": 11.0, "culms": (3, 4), "thick": 0.09, "across": 1.2, "old": 0.0},
-            {"height": 18.0, "culms": (7, 9), "across": 2.2, "thick": 0.14, "arch": 1.1},
+            {"height": 18.0, "culms": (9, 12), "across": 3.0, "thick": 0.14, "arch": 1.1},
             {"height": 13.0, "culms": (4, 6), "old": 0.7, "arch": 0.7},
         ]}),
     # Miscanthus sinensis: the arching fountain of leaves, and above it the plumes, silver in autumn, reddish when fresh, ragged straw in winter
@@ -1046,9 +1056,11 @@ KINDS = {
         "looks": [
             {},
             {"hill": {"height": 0.38, "blades": 22, "foot": 0.02, "splay": 0.5}, "spacing": 0.2},                                # a few weeks after planting
-            {"hill": {"height": 0.95, "blades": 56, "culms": {**RICE_EARS, "nod": 0.5, "colours": [(70, 120, 50), (130, 170, 80)], "head": {**RICE_EARS["head"], "colour": (150, 170, 90)}}}},   # in ear, still green
-            {"hill": {"colours": RICE_GOLD, "dry": (210, 190, 120), "dry_share": 0.2, "height": 0.7, "culms": RICE_EARS}, "water": None},
-            {"hill": {"colours": RICE_GOLD, "dry": (206, 176, 110), "dry_share": 0.3, "height": 0.75, "tilt": 0.25, "culms": {**RICE_EARS, "nod": 1.9}}, "water": None},
+            {"hill": {"height": 0.95, "blades": 56, "culms": {**RICE_EARS, "nod": 0.9, "colours": [(70, 120, 50), (130, 170, 80)], "head": {**RICE_EARS["head"], "colour": (122, 146, 74), "open": 0.12, "branches": 7, "spikelets": 5}}}},   # in ear, still green
+            # ripe: each culm stands up and then hooks over, its heavy ear hanging head down, packed close and narrow; the
+            # field's top a level golden nap of bowed ears, not a froth of open heads
+            {"hill": {"colours": RICE_GOLD, "dry": (196, 172, 104), "dry_share": 0.2, "height": 0.7, "tilt": 0.08, "culms": RICE_RIPE}, "water": None},
+            {"hill": {"colours": RICE_GOLD, "dry": (192, 160, 98), "dry_share": 0.3, "height": 0.75, "tilt": 0.22, "culms": {**RICE_RIPE, "nod": 2.6}}, "water": None},
         ]}),
     # clipped tea: rounded rows a metre high, glossy dark green with a fresh pale top; seen along the rows or end on
     "tea_rows": ("jp_hedge", "W", 5, {
