@@ -14,10 +14,13 @@ const PICK_PIXELS := 12.0   # how near the mouse has to be to something to mean 
 const UNDO_STEPS := 200
 const SAVE_AFTER := 1.5     # seconds after the last change
 const MOST_PROBLEMS := 7    # lines of trouble shown at once
+const REPAIRS := 5          # the place of the workshop's counter in the row of tools
 
 var model: RigModel
 var load := PackedStringArray()   # the pieces of a load the rig has been given to carry (Haulage.pieces): they are on the rig while the garage is open, to be put where the driver wants them, and cannot be taken off here
 var charge := Callable()   # called with what the workshop mended (RigHarm.needs): takes the money, gives [dollars, the bill in words]
+var price := Callable()    # called with the same: gives that bill and takes nothing
+var purse := Callable()    # gives the money the player has, dollars
 var check: RigCheck
 var view := GarageView.new()
 var marks := GarageMarks.new(view)
@@ -33,6 +36,7 @@ var game_build := ""     # which build of the game this is, noted in what is sha
 var _tools: Array[GarageTool] = []
 var _starting_rig := ""
 var _undo: Array[Dictionary] = []
+var _went_out := {}      # the rig as it left for a test drive (RigModel.to_data)
 var _save_in := -1.0
 var _side := PanelContainer.new()
 var _tool_buttons: Array[Button] = []
@@ -71,7 +75,7 @@ func setup(rig: RigModel, rig_file: String, starting_rig: String, rigs_folder: S
 	game_build = sharing.get("build", "")
 	mods = Mods.read(mod_folders, rig.catalog)
 	_starting_rig = starting_rig
-	_tools = [FrameTool.new(self), WheelTool.new(self), PartTool.new(self), ShaftTool.new(self), PanelTool.new(self)]
+	_tools = [FrameTool.new(self), WheelTool.new(self), PartTool.new(self), ShaftTool.new(self), PanelTool.new(self), RepairTool.new(self)]
 	_build()
 	view.pressed.connect(func(at: Vector2) -> void: in_hand.press(at))
 	view.dragged.connect(func(at: Vector2) -> void: in_hand.drag(at))
@@ -92,37 +96,99 @@ func open() -> void:
 			var kept_maker: Variant = JsonFile.read(maker_file)
 			if kept_maker is Dictionary and kept_maker.get("maker") is String:
 				_maker.text = kept_maker["maker"]
-	_put_right(true)
 	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
 	changed(false)
+	if model.is_damaged():   # nothing is mended unasked: the workshop's counter comes up with what there is to do
+		take_up(REPAIRS)
+		_notice.text = "The rig has come in with damage. Choose what the workshop puts right, or have all of it done."
+	elif in_hand == _tools[REPAIRS]:
+		take_up(0)
 	if not load.is_empty():   # a load on the rig: the parts tool moves it
-		take_up(2)
+		if not model.is_damaged():
+			take_up(2)
 		_notice.text = ("%s  Your load is on the rig (%d kg). Drag each piece where you want it to ride: it must touch the frame, or something held on it." % [_notice.text,
 				roundi(Loading.carried(model)["kg"])]).strip_edges()
 
 
-## Call when a test drive ends and the rig rolls back in.
+## Call as the rig leaves for a test drive.
+func out_for_a_drive() -> void:
+	_went_out = model.to_data()
+
+
+## Call when a test drive ends and the rig rolls back in. What the proving ground did to it is put right
+## free: it is again the rig that went out, with whatever damage it went out with.
 func back_from_a_drive() -> void:
-	_put_right(false)
-	changed(false)
-
-
-# A rig that comes in bent or scraped is straightened and touched up before anything else is done to it.
-# billed: the work is charged for (`charge`); what a test drive on the proving ground did is put right free.
-func _put_right(billed: bool) -> void:
 	var mended := RigHarm.mending(model)
-	var needs := RigHarm.needs(model)
-	if model.put_right():
-		_notice.text = ("The workshop has straightened the frame and touched up the scrapes.  " + mended).strip_edges()
-		if billed and charge.is_valid():
-			var bill: Array = charge.call(needs)
-			if bill[0] > 0:
-				_notice.text += "  The bill: $%d (%s)." % [bill[0], bill[1]]
+	if not _went_out.is_empty() and model.is_damaged() and model.to_data() != _went_out:
+		model.read(_went_out)
+		if model.is_damaged():
+			_notice.text = "The workshop has put right what the test drive did, free. What the rig came in with is still to do."
+		else:
+			_notice.text = ("The workshop has straightened the frame and touched up the scrapes.  " + mended).strip_edges()
 		_save_in = 0.0
+	_went_out = {}
+	changed(false)
+	refresh_panel()
+
+
+## True while the frame is bent. A bent rig is not changed in the garage (what is put on or taken off would
+## not be where the straightened frame expects it): only the workshop's counter is open.
+func bent() -> bool:
+	return not model.straight.is_empty()
+
+
+## What the workshop asks for one of its jobs (RigHarm.workshop_jobs), or for all of them (""), dollars; -1
+## where nobody is charging.
+func price_of(what: String) -> int:
+	if not price.is_valid():
+		return -1
+	return price.call(_needs_of(what))[0]
+
+
+## Have the workshop do one of its jobs, or all of them (""), and pay for it. It cannot be undone.
+func repair(what: String) -> void:
+	var needs := _needs_of(what)
+	var said := ""
+	if what == "":
+		var done := PackedStringArray()
+		if bent():
+			done.append("straightened the frame")
+		if not model.scars.is_empty():
+			done.append("touched up the scrapes")
+		said = ("" if done.is_empty() else "The workshop has %s.  " % " and ".join(done)) + RigHarm.mending(model)
+		if not model.put_right():
+			return
+	else:
+		for job in RigHarm.workshop_jobs(model):
+			if job["what"] == what:
+				said = "Done: %s." % job["words"].to_lower()
+		if not RigHarm.workshop(model, what):
+			return
+	_undo.clear()   # (or Ctrl+Z would bring the damage back and keep the money)
+	_undo_button.disabled = true
+	if charge.is_valid():
+		var bill: Array = charge.call(needs)
+		if bill[0] > 0:
+			said += "  The bill: $%d (%s)." % [bill[0], bill[1]]
+	changed(false)
+	_save_in = 0.0
+	if not model.is_damaged() and not load.is_empty():
+		take_up(2)
+	else:
+		refresh_panel()
+	_notice.text = said.strip_edges()
+
+
+# What one of the workshop's jobs is of the whole of what the rig needs (RigHarm.needs); "" is the whole.
+func _needs_of(what: String) -> Dictionary:
+	var needs := RigHarm.needs(model)
+	return needs if what == "" else { what: needs.get(what, 0) }
 
 
 ## Pick up one of the tools, by its place in the row.
 func take_up(index: int) -> void:
+	if bent():
+		index = REPAIRS
 	if in_hand != null:
 		in_hand.cancel()
 	in_hand = _tools[index]
@@ -150,6 +216,8 @@ func changed(save_it := true) -> void:
 	check = RigCheck.new(model)
 	view.show_rig(model)
 	_show_numbers()
+	if in_hand != null and bent() and in_hand != _tools[REPAIRS]:   # (Ctrl+Z can bring a bent rig back onto the floor)
+		take_up(REPAIRS)
 	redraw()
 	if save_it:
 		_save_in = SAVE_AFTER
@@ -318,7 +386,7 @@ func _name_typed(typed: String) -> void:
 func keep_rig() -> void:
 	_rig_name.release_focus()
 	var replaced := shelf.has(model.name)
-	if not shelf.keep(model):
+	if not shelf.keep(model.as_built()):   # what is put by is the rig as built: its damage stays with the one on the floor
 		say("Could not save the rig in %s." % shelf.folder)
 		return
 	_list_kept(model.name)
@@ -462,6 +530,10 @@ func _rust_changed(wear: float) -> void:
 
 func _show_numbers() -> void:
 	_test_drive.disabled = not check.can_drive()
+	var jobs := RigHarm.workshop_jobs(model).size()
+	for i in _tool_buttons.size():
+		_tool_buttons[i].disabled = bent() and i != REPAIRS
+	_tool_buttons[REPAIRS].text = _tools[REPAIRS].title() if jobs == 0 else "%s (%d)" % [_tools[REPAIRS].title(), jobs]
 	var held := check.held_copy()
 	var weights := RigWeights.new(held, RigDriveline.new(held))
 	var lines := PackedStringArray()

@@ -95,6 +95,81 @@ static func needs(model: RigModel) -> Dictionary:
 	return out
 
 
+## The jobs the workshop can do on a rig, one for each kind of harm it has, in the order the workshop would
+## take them: { what (a key of needs(), or "scrapes"), count, words ("Mend 2 flat tyres"), cannot ("", or
+## why this one has to wait for another) }. The driver picks which to have done (workshop()).
+static func workshop_jobs(model: RigModel) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var count := needs(model)
+	var bent: bool = count["frame"] > 0
+	for item: Array in [["frame", "Straighten the frame", ""], ["engine", "Put the engine back on its mounts", "Put %d engines back on their mounts"],
+			["shafts_in_line", "Line the shaft up again", "Line %d shafts up again"], ["tyre", "Mend the flat tyre", "Mend %d flat tyres"],
+			["coilover", "Fit a new coilover", "Fit %d new coilovers"], ["shaft", "Fit a new shaft", "Fit %d new shafts"],
+			["rope", "Fit a new winch rope", ""], ["spare", "Restock the spare used", "Restock the %d spares used"]]:
+		var n: int = count[item[0]]
+		if n > 0:
+			out.append({ "what": item[0], "count": n, "words": item[1] if n == 1 or item[2] == "" else item[2] % n,
+					"cannot": "once the frame is straight" if bent and item[0] == "shafts_in_line" else "" })
+	if not model.scars.is_empty():
+		out.append({ "what": "scrapes", "count": model.scars.size(), "words": "Touch up the scrapes", "cannot": "" })
+	return out
+
+
+## The workshop does one of workshop_jobs() on a rig, all there is of that kind. False if there was none of
+## it to do, or it has to wait.
+static func workshop(model: RigModel, what: String) -> bool:
+	for job in workshop_jobs(model):
+		if job["what"] != what:
+			continue
+		if job["cannot"] != "":
+			return false
+		match what:
+			"frame":
+				var scars := model.scars.duplicate(true)
+				var kept := []   # everything else that is broken stays broken: only the tubes are pulled straight
+				for placed in model.parts:
+					kept.append([placed["broken"], placed["used"]])
+				var wheels := []
+				for station in model.stations:
+					wheels.append([station["shaft_out"], station["flats"], station["blown"], station["snapped"]])
+				model.put_right()
+				model.scars = scars
+				for i in model.parts.size():
+					model.parts[i]["broken"] = kept[i][0]
+					model.parts[i]["used"] = kept[i][1]
+				for i in model.stations.size():
+					model.stations[i]["shaft_out"] = wheels[i][0]
+					model.stations[i]["flats"] = wheels[i][1]
+					model.stations[i]["blown"] = wheels[i][2]
+					model.stations[i]["snapped"] = wheels[i][3]
+			"engine":   # on a frame still bent it is mounted to the frame as it is, like one lashed down by the road
+				var wrung := _wrung_lumps(model.as_built(), _gone(model))
+				for i in model.parts.size():
+					if model.parts[i]["broken"]:
+						model.parts[i]["broken"] = false
+						model.parts[i]["lashed"] = wrung.get(i, 0.0)
+			"shafts_in_line":
+				for station in model.stations:
+					station["shaft_out"] = false
+			"tyre":
+				for station in model.stations:
+					station["flats"] = 0
+			"coilover":
+				for station in model.stations:
+					station["blown"] = 0
+			"shaft":
+				for station in model.stations:
+					station["snapped"] = false
+			"rope", "spare":
+				for placed in model.parts:
+					if model.catalog.part(placed["part"]).has("winch") == (what == "rope"):
+						placed["used"] = 0
+			"scrapes":
+				model.scars.clear()
+		return true
+	return false
+
+
 ## What the workshop has to do about what is broken, a plain sentence ("" if nothing is).
 static func mending(model: RigModel) -> String:
 	var jobs := PackedStringArray()

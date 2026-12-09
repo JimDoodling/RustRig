@@ -640,11 +640,26 @@ func _process(_delta: float) -> bool:
 				"and, once the rig has a record, what the road is likely to burn (%s)" % board._card.text.get_slice("\n", 3))
 		var before := book.money
 		_main.rig.stations[0]["flats"] = 1
+		_main.rig.stations[0]["blown"] = 1
 		_main.open_garage()
-		_check(book.money == before - 45 and _main.garage._notice.text.contains("The bill: $45 (tyres $45)"), "the workshop charges for what it mends (%s)" % _main.garage._notice.text)
+		var garage: Garage = _main.garage
+		var asked := PackedStringArray()
+		for button: Button in garage._tool_panel.find_children("*", "Button", true, false):
+			asked.append(button.text)
+		_check(book.money == before and _main.rig.stations[0]["flats"] == 1 and garage.in_hand is RepairTool and garage._tool_buttons[Garage.REPAIRS].text == "Repairs (2)"
+				and asked == PackedStringArray(["Repair all: $235", "Mend the flat tyre: $45", "Fit a new coilover: $190"]),
+				"a damaged rig comes into the garage unmended, with the workshop's prices up: %s" % ", ".join(asked))
+		garage.repair("tyre")
+		_check(book.money == before - 45 and garage._notice.text.contains("The bill: $45 (tyres $45)") and _main.rig.stations[0]["flats"] == 0 and _main.rig.stations[0]["blown"] == 1,
+				"the workshop mends what it is asked to and charges for that (%s)" % garage._notice.text)
+		garage.out_for_a_drive()
 		_main.rig.stations[0]["flats"] = 1
-		_main.garage.back_from_a_drive()
-		_check(book.money == before - 45 and _main.rig.stations[0]["flats"] == 0, "but not for what a test drive on the proving ground did")
+		garage.back_from_a_drive()
+		_check(book.money == before - 45 and _main.rig.stations[0]["flats"] == 0 and _main.rig.stations[0]["blown"] == 1,
+				"what a test drive on the proving ground did is put right free, and what the rig went out with is still to do (%s)" % garage._notice.text)
+		garage.repair("")
+		_check(book.money == before - 235 and not _main.rig.is_damaged() and garage._notice.text.contains("The bill: $190 (coilovers $190)") and garage._tool_buttons[Garage.REPAIRS].text == "Repairs",
+				"'Repair all' does the rest and charges for the rest (%s)" % garage._notice.text)
 		_main.close_garage()
 		print("The game: a load to take back")
 		book.drop = {}
