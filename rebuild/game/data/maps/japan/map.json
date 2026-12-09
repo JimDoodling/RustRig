@@ -1,0 +1,997 @@
+{
+	"format": 2,
+	"name": "Japan",
+	"about": "The Japan maps. They share one grid in plain longitude and latitude: pixel (i, j) has its centre at west + (i + 0.5) * (east - west) / width, north - (j + 0.5) * (north - south) / height. The land map covers the same ground with fewer, larger pixels. All but the picture are cut into sheets: <folder>/<row>_<column>.sheet is a PNG or a JPEG (`as`), `sheet` pixels square but in the last column and the last row, which hold what is left over; row 0, column 0 is the north-west corner. Built by rebuild/mapmaker/build_maps.py; do not edit by hand.",
+	"west": 126.8,
+	"east": 146.0,
+	"north": 45.8,
+	"south": 26.0,
+	"width": 12288,
+	"height": 12672,
+	"heights": {
+		"folder": "heights",
+		"as": "png",
+		"sheet": 2048,
+		"metres_per_step": 0.1,
+		"offset_m": -10000.0
+	},
+	"surfaces": {
+		"folder": "surfaces",
+		"as": "png",
+		"sheet": 2048,
+		"values": [
+			"sea",
+			"water",
+			"mud",
+			"sand",
+			"dirt",
+			"rock",
+			"ice",
+			"dunes"
+		]
+	},
+	"picture": "picture.jpg",
+	"land": {
+		"folder": "land",
+		"as": "jpg",
+		"sheet": 1024,
+		"width": 6144,
+		"height": 6336
+	},
+	"country": {
+		"about": "On the land map's grid. country: red is the ecoregion (a place in `ecoregions`; 0 is the sea), green the creek lines (0 none, 255 the biggest rivers: worked out from the heights, with the rivers Natural Earth maps laid over them), blue how near the sea is (255 at the shore and on the sea, 0 by coast_km inland). cover: the share of the ground under trees, shrubs and grass; cover2: under crops, swamp or mangrove, and bare; cover3: under snow and ice the year round, moss and lichen, and buildings. 255 is all of it.",
+		"folder": "country",
+		"as": "png",
+		"cover": "cover",
+		"cover2": "cover2",
+		"cover3": "cover3",
+		"covers_as": "jpg",
+		"sheet": 1024,
+		"coast_km": 6.0,
+		"ecoregions": [
+			"none",
+			"Central Korean deciduous forests",
+			"Changbai Mountains mixed forests",
+			"Hokkaido deciduous forests",
+			"Hokkaido montane conifer forests",
+			"Honshu alpine conifer forests",
+			"Manchurian mixed forests",
+			"Mongolian-Manchurian grassland",
+			"Nansei Islands subtropical evergreen forests",
+			"Nihonkai evergreen forests",
+			"Nihonkai montane deciduous forests",
+			"Northeast China Plain deciduous forests",
+			"Ogasawara subtropical moist forests",
+			"Okhotsk-Manchurian taiga",
+			"Southern Korea evergreen forests",
+			"Suiphun-Khanka meadows and forest meadows",
+			"Taiheiyo evergreen forests",
+			"Taiheiyo montane deciduous forests",
+			"Ussuri broadleaf and mixed forests"
+		]
+	},
+	"flood": {
+		"about": "On the land map's grid, built by rebuild/mapmaker/floods.py. Each pixel has the water that floods it (a river, a lake, a creek, a basin's floor). red * 256 + green: how high that water normally stands, in steps above base_from_m; blue: how far it rises in the worst flood, in steps (0: the place never floods); 255 less alpha, over 255: the strength of flood from which the water reaches the place at all. In a flood of strength w (0 to 1) that has reached it, the water about a place stands at base + w * rise, and the place is under it if its ground is lower.",
+		"folder": "flood",
+		"as": "png",
+		"sheet": 1024,
+		"width": 6144,
+		"height": 6336,
+		"base_m_per_step": 0.125,
+		"base_from_m": -500.0,
+		"rise_m_per_step": 0.05
+	},
+	"credits": [
+		"Heights: Terrain Tiles (Mapzen/Tilezen on AWS). SRTM and GMTED2010 data courtesy of the U.S. Geological Survey. Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration.",
+		"Map colour: ESA WorldCover 2021 Sentinel-2 annual composite, (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0.",
+		"Land cover: (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0.",
+		"Sand: bare ground at the shore in the same land cover; dune fields listed by hand from general knowledge.",
+		"Place names and rivers: Natural Earth, public domain. Towns: GeoNames (via the cities.json list), CC BY 4.0.",
+		"Ecoregions: Ecoregions 2017 (Dinerstein et al.), (c) Resolve, CC BY 4.0."
+	],
+	"places": [
+		{
+			"name": "Tokyo",
+			"lon": 139.7495,
+			"lat": 35.687,
+			"people": 35676000,
+			"rank": 0
+		},
+		{
+			"name": "Ōsaka",
+			"lon": 135.4582,
+			"lat": 34.752,
+			"people": 11294000,
+			"rank": 1
+		},
+		{
+			"name": "Seoul",
+			"lon": 126.9978,
+			"lat": 37.5683,
+			"people": 9796000,
+			"rank": 1
+		},
+		{
+			"name": "Yokohama",
+			"lon": 139.602,
+			"lat": 35.4307,
+			"people": 3697894,
+			"rank": 6
+		},
+		{
+			"name": "Busan",
+			"lon": 129.0081,
+			"lat": 35.097,
+			"people": 3480000,
+			"rank": 4
+		},
+		{
+			"name": "Nagoya",
+			"lon": 136.913,
+			"lat": 35.1569,
+			"people": 3230000,
+			"rank": 4
+		},
+		{
+			"name": "Fukuoka",
+			"lon": 130.4081,
+			"lat": 33.597,
+			"people": 2792000,
+			"rank": 4
+		},
+		{
+			"name": "Sapporo",
+			"lon": 141.3381,
+			"lat": 43.0769,
+			"people": 2544000,
+			"rank": 2
+		},
+		{
+			"name": "Daegu",
+			"lon": 128.605,
+			"lat": 35.8687,
+			"people": 2460000,
+			"rank": 6
+		},
+		{
+			"name": "Sendai",
+			"lon": 141.0198,
+			"lat": 38.2891,
+			"people": 2250000,
+			"rank": 4
+		},
+		{
+			"name": "Hiroshima",
+			"lon": 132.441,
+			"lat": 34.3898,
+			"people": 2045000,
+			"rank": 2
+		},
+		{
+			"name": "Kyoto",
+			"lon": 135.7481,
+			"lat": 35.0319,
+			"people": 1805000,
+			"rank": 4
+		},
+		{
+			"name": "Kōbe",
+			"lon": 135.17,
+			"lat": 34.68,
+			"people": 1528478,
+			"rank": 6
+		},
+		{
+			"name": "Daejeon",
+			"lon": 127.4231,
+			"lat": 36.3375,
+			"people": 1468000,
+			"rank": 4
+		},
+		{
+			"name": "Gwangju",
+			"lon": 126.9085,
+			"lat": 35.1729,
+			"people": 1440000,
+			"rank": 4
+		},
+		{
+			"name": "Kawasaki",
+			"lon": 139.705,
+			"lat": 35.53,
+			"people": 1437266,
+			"rank": 8
+		},
+		{
+			"name": "Mudangiang",
+			"lon": 129.5881,
+			"lat": 44.577,
+			"people": 1244000,
+			"rank": 6
+		},
+		{
+			"name": "Changwon",
+			"lon": 128.5836,
+			"lat": 35.2191,
+			"people": 1081499,
+			"rank": 8
+		},
+		{
+			"name": "Suwon",
+			"lon": 127.0089,
+			"lat": 37.2597,
+			"people": 1078000,
+			"rank": 6
+		},
+		{
+			"name": "Ulsan",
+			"lon": 129.315,
+			"lat": 35.5487,
+			"people": 1061000,
+			"rank": 6
+		},
+		{
+			"name": "Kitakyūshū",
+			"lon": 130.82,
+			"lat": 33.8704,
+			"people": 997536,
+			"rank": 7
+		},
+		{
+			"name": "Hamamatsu",
+			"lon": 137.7327,
+			"lat": 34.7181,
+			"people": 977023,
+			"rank": 7
+		},
+		{
+			"name": "Jixi",
+			"lon": 130.9681,
+			"lat": 45.3019,
+			"people": 965000,
+			"rank": 4
+		},
+		{
+			"name": "Songnam",
+			"lon": 127.1358,
+			"lat": 37.4406,
+			"people": 942000,
+			"rank": 7
+		},
+		{
+			"name": "Naha",
+			"lon": 127.673,
+			"lat": 26.2072,
+			"people": 905238,
+			"rank": 4
+		},
+		{
+			"name": "Goyang",
+			"lon": 126.8353,
+			"lat": 37.6547,
+			"people": 903000,
+			"rank": 7
+		},
+		{
+			"name": "Okayama",
+			"lon": 133.9171,
+			"lat": 34.672,
+			"people": 866092,
+			"rank": 8
+		},
+		{
+			"name": "Cheongju",
+			"lon": 127.5012,
+			"lat": 36.6439,
+			"people": 775096,
+			"rank": 8
+		},
+		{
+			"name": "Hamhung",
+			"lon": 127.5435,
+			"lat": 39.912,
+			"people": 773000,
+			"rank": 6
+		},
+		{
+			"name": "Ansan",
+			"lon": 126.8595,
+			"lat": 37.3481,
+			"people": 739493,
+			"rank": 8
+		},
+		{
+			"name": "Kumamoto",
+			"lon": 130.7006,
+			"lat": 32.8009,
+			"people": 718232,
+			"rank": 7
+		},
+		{
+			"name": "Jeonju",
+			"lon": 127.1404,
+			"lat": 35.8314,
+			"people": 711424,
+			"rank": 7
+		},
+		{
+			"name": "Shizuoka",
+			"lon": 138.3854,
+			"lat": 34.9858,
+			"people": 701561,
+			"rank": 7
+		},
+		{
+			"name": "Chongjin",
+			"lon": 129.79,
+			"lat": 41.7846,
+			"people": 672614,
+			"rank": 6
+		},
+		{
+			"name": "Utsunomiya",
+			"lon": 139.87,
+			"lat": 36.55,
+			"people": 667752,
+			"rank": 8
+		},
+		{
+			"name": "Nagano",
+			"lon": 138.17,
+			"lat": 36.65,
+			"people": 594311,
+			"rank": 4
+		},
+		{
+			"name": "Vladivostok",
+			"lon": 131.91,
+			"lat": 43.13,
+			"people": 587022,
+			"rank": 3
+		},
+		{
+			"name": "Hachiōji",
+			"lon": 139.3261,
+			"lat": 35.6577,
+			"people": 579399,
+			"rank": 8
+		},
+		{
+			"name": "Niigata",
+			"lon": 139.04,
+			"lat": 37.92,
+			"people": 569797,
+			"rank": 6
+		},
+		{
+			"name": "Kagoshima",
+			"lon": 130.5611,
+			"lat": 31.586,
+			"people": 555352,
+			"rank": 6
+		},
+		{
+			"name": "Kanazawa",
+			"lon": 136.64,
+			"lat": 36.56,
+			"people": 551249,
+			"rank": 6
+		},
+		{
+			"name": "Ōtsu",
+			"lon": 135.8674,
+			"lat": 35.0064,
+			"people": 536976,
+			"rank": 8
+		},
+		{
+			"name": "Matsuyama",
+			"lon": 132.7658,
+			"lat": 33.8455,
+			"people": 533541,
+			"rank": 6
+		},
+		{
+			"name": "Tsu",
+			"lon": 136.5167,
+			"lat": 34.7171,
+			"people": 500000,
+			"rank": 7
+		},
+		{
+			"name": "Yanji",
+			"lon": 129.5128,
+			"lat": 42.8823,
+			"people": 488740,
+			"rank": 8
+		},
+		{
+			"name": "Qitaihe",
+			"lon": 130.85,
+			"lat": 45.8,
+			"people": 450617,
+			"rank": 6
+		},
+		{
+			"name": "Ōita",
+			"lon": 131.5979,
+			"lat": 33.2432,
+			"people": 448907,
+			"rank": 7
+		},
+		{
+			"name": "Tokushima",
+			"lon": 134.5525,
+			"lat": 34.0674,
+			"people": 443760,
+			"rank": 8
+		},
+		{
+			"name": "Wakayama",
+			"lon": 135.1677,
+			"lat": 34.2231,
+			"people": 440006,
+			"rank": 7
+		},
+		{
+			"name": "Nagasaki",
+			"lon": 129.885,
+			"lat": 32.765,
+			"people": 435455,
+			"rank": 3
+		},
+		{
+			"name": "Pohang",
+			"lon": 129.3715,
+			"lat": 36.0209,
+			"people": 435266,
+			"rank": 6
+		},
+		{
+			"name": "Gifu",
+			"lon": 136.7628,
+			"lat": 35.4231,
+			"people": 412895,
+			"rank": 7
+		},
+		{
+			"name": "Iwaki",
+			"lon": 140.89,
+			"lat": 37.0553,
+			"people": 357309,
+			"rank": 7
+		},
+		{
+			"name": "Asahikawa",
+			"lon": 142.38,
+			"lat": 43.755,
+			"people": 356612,
+			"rank": 6
+		},
+		{
+			"name": "Mito",
+			"lon": 140.48,
+			"lat": 36.3704,
+			"people": 353892,
+			"rank": 7
+		},
+		{
+			"name": "Maebashi",
+			"lon": 139.0727,
+			"lat": 36.3927,
+			"people": 344871,
+			"rank": 8
+		},
+		{
+			"name": "Yeosu",
+			"lon": 127.7458,
+			"lat": 34.7368,
+			"people": 341994,
+			"rank": 7
+		},
+		{
+			"name": "Kōriyama",
+			"lon": 140.38,
+			"lat": 37.41,
+			"people": 340560,
+			"rank": 8
+		},
+		{
+			"name": "Kawagoe",
+			"lon": 139.4911,
+			"lat": 35.9177,
+			"people": 337931,
+			"rank": 8
+		},
+		{
+			"name": "Kōchi",
+			"lon": 133.5375,
+			"lat": 33.5624,
+			"people": 335570,
+			"rank": 4
+		},
+		{
+			"name": "Takamatsu",
+			"lon": 134.0448,
+			"lat": 34.3447,
+			"people": 334223,
+			"rank": 8
+		},
+		{
+			"name": "Toyama",
+			"lon": 137.23,
+			"lat": 36.7,
+			"people": 332812,
+			"rank": 8
+		},
+		{
+			"name": "Wonsan",
+			"lon": 127.4308,
+			"lat": 39.1605,
+			"people": 329207,
+			"rank": 4
+		},
+		{
+			"name": "Miyazaki",
+			"lon": 131.4184,
+			"lat": 31.9182,
+			"people": 324384,
+			"rank": 4
+		},
+		{
+			"name": "Akita",
+			"lon": 140.09,
+			"lat": 39.71,
+			"people": 320069,
+			"rank": 6
+		},
+		{
+			"name": "Hakodate",
+			"lon": 140.74,
+			"lat": 41.795,
+			"people": 302984,
+			"rank": 4
+		},
+		{
+			"name": "Aomori",
+			"lon": 140.71,
+			"lat": 40.825,
+			"people": 298394,
+			"rank": 6
+		},
+		{
+			"name": "Morioka",
+			"lon": 141.13,
+			"lat": 39.72,
+			"people": 295172,
+			"rank": 6
+		},
+		{
+			"name": "Fukushima",
+			"lon": 140.47,
+			"lat": 37.74,
+			"people": 294237,
+			"rank": 6
+		},
+		{
+			"name": "Iksan",
+			"lon": 126.9454,
+			"lat": 35.941,
+			"people": 283501,
+			"rank": 8
+		},
+		{
+			"name": "Yamagata",
+			"lon": 140.32,
+			"lat": 38.2705,
+			"people": 272209,
+			"rank": 7
+		},
+		{
+			"name": "Fukui",
+			"lon": 136.22,
+			"lat": 36.0704,
+			"people": 248707,
+			"rank": 7
+		},
+		{
+			"name": "Shimonoseki",
+			"lon": 130.9454,
+			"lat": 33.9654,
+			"people": 245786,
+			"rank": 8
+		},
+		{
+			"name": "Wonju",
+			"lon": 127.9396,
+			"lat": 37.3551,
+			"people": 243387,
+			"rank": 8
+		},
+		{
+			"name": "Hachinohe",
+			"lon": 141.54,
+			"lat": 40.51,
+			"people": 239046,
+			"rank": 6
+		},
+		{
+			"name": "Sasebo",
+			"lon": 129.7177,
+			"lat": 33.1631,
+			"people": 237444,
+			"rank": 7
+		},
+		{
+			"name": "Hyeson",
+			"lon": 128.1927,
+			"lat": 41.3927,
+			"people": 227461,
+			"rank": 7
+		},
+		{
+			"name": "Chuncheon",
+			"lon": 127.7342,
+			"lat": 37.8747,
+			"people": 226509,
+			"rank": 8
+		},
+		{
+			"name": "Matsumoto",
+			"lon": 137.97,
+			"lat": 36.2404,
+			"people": 224926,
+			"rank": 7
+		},
+		{
+			"name": "Kushiro",
+			"lon": 144.3747,
+			"lat": 42.975,
+			"people": 198566,
+			"rank": 4
+		},
+		{
+			"name": "Kōfu",
+			"lon": 138.5833,
+			"lat": 35.6504,
+			"people": 197540,
+			"rank": 7
+		},
+		{
+			"name": "Kure",
+			"lon": 132.5656,
+			"lat": 34.251,
+			"people": 196991,
+			"rank": 7
+		},
+		{
+			"name": "Nagaoka",
+			"lon": 138.86,
+			"lat": 37.4504,
+			"people": 195318,
+			"rank": 7
+		},
+		{
+			"name": "Dunhua",
+			"lon": 128.22,
+			"lat": 43.3505,
+			"people": 191870,
+			"rank": 7
+		},
+		{
+			"name": "Kimchaek",
+			"lon": 129.2027,
+			"lat": 40.6723,
+			"people": 187270,
+			"rank": 6
+		},
+		{
+			"name": "Gangneung",
+			"lon": 128.8962,
+			"lat": 37.7559,
+			"people": 180611,
+			"rank": 7
+		},
+		{
+			"name": "Hirosaki",
+			"lon": 140.47,
+			"lat": 40.57,
+			"people": 174972,
+			"rank": 6
+		},
+		{
+			"name": "Tomakomai",
+			"lon": 141.55,
+			"lat": 42.6504,
+			"people": 174806,
+			"rank": 7
+		},
+		{
+			"name": "Obihiro",
+			"lon": 143.17,
+			"lat": 42.9304,
+			"people": 173890,
+			"rank": 7
+		},
+		{
+			"name": "Takaoka",
+			"lon": 137.0,
+			"lat": 36.67,
+			"people": 170077,
+			"rank": 8
+		},
+		{
+			"name": "Nakhodka",
+			"lon": 132.8874,
+			"lat": 42.8374,
+			"people": 159551,
+			"rank": 6
+		},
+		{
+			"name": "Ussuriysk",
+			"lon": 132.02,
+			"lat": 43.8,
+			"people": 157068,
+			"rank": 6
+		},
+		{
+			"name": "Matsue",
+			"lon": 133.0666,
+			"lat": 35.467,
+			"people": 156811,
+			"rank": 7
+		},
+		{
+			"name": "Muroran",
+			"lon": 140.98,
+			"lat": 42.35,
+			"people": 155676,
+			"rank": 6
+		},
+		{
+			"name": "Gyeongju",
+			"lon": 129.2117,
+			"lat": 35.8428,
+			"people": 155237,
+			"rank": 8
+		},
+		{
+			"name": "Tottori",
+			"lon": 134.2333,
+			"lat": 35.5004,
+			"people": 154098,
+			"rank": 7
+		},
+		{
+			"name": "Otaru",
+			"lon": 140.9783,
+			"lat": 43.1887,
+			"people": 143792,
+			"rank": 7
+		},
+		{
+			"name": "Andong",
+			"lon": 128.725,
+			"lat": 36.5659,
+			"people": 129319,
+			"rank": 7
+		},
+		{
+			"name": "Jiaohe",
+			"lon": 127.346,
+			"lat": 43.7163,
+			"people": 123018,
+			"rank": 7
+		},
+		{
+			"name": "Kitami",
+			"lon": 143.9,
+			"lat": 43.8504,
+			"people": 113137,
+			"rank": 7
+		},
+		{
+			"name": "Kilchu",
+			"lon": 129.3204,
+			"lat": 40.9604,
+			"people": 101165,
+			"rank": 7
+		},
+		{
+			"name": "Sakata",
+			"lon": 139.8501,
+			"lat": 38.92,
+			"people": 100446,
+			"rank": 4
+		},
+		{
+			"name": "Tsuruoka",
+			"lon": 139.8302,
+			"lat": 38.7004,
+			"people": 99820,
+			"rank": 7
+		},
+		{
+			"name": "Tumen",
+			"lon": 129.8201,
+			"lat": 42.97,
+			"people": 99721,
+			"rank": 6
+		},
+		{
+			"name": "Shangzhi",
+			"lon": 127.97,
+			"lat": 45.2204,
+			"people": 96980,
+			"rank": 7
+		},
+		{
+			"name": "Boli",
+			"lon": 130.5759,
+			"lat": 45.7564,
+			"people": 95260,
+			"rank": 7
+		},
+		{
+			"name": "Maizuru",
+			"lon": 135.3333,
+			"lat": 35.4504,
+			"people": 92465,
+			"rank": 7
+		},
+		{
+			"name": "Wangqing",
+			"lon": 129.7343,
+			"lat": 43.3248,
+			"people": 88732,
+			"rank": 7
+		},
+		{
+			"name": "Mishan",
+			"lon": 131.88,
+			"lat": 45.5504,
+			"people": 87257,
+			"rank": 7
+		},
+		{
+			"name": "Helong",
+			"lon": 129.0044,
+			"lat": 42.5348,
+			"people": 85756,
+			"rank": 7
+		},
+		{
+			"name": "Sokcho",
+			"lon": 128.5912,
+			"lat": 38.2087,
+			"people": 85430,
+			"rank": 7
+		},
+		{
+			"name": "Linjiang",
+			"lon": 126.936,
+			"lat": 41.8363,
+			"people": 84315,
+			"rank": 7
+		},
+		{
+			"name": "Kanoya",
+			"lon": 130.85,
+			"lat": 31.3833,
+			"people": 82335,
+			"rank": 8
+		},
+		{
+			"name": "Musan",
+			"lon": 129.2304,
+			"lat": 42.2304,
+			"people": 80146,
+			"rank": 7
+		},
+		{
+			"name": "Shulan",
+			"lon": 126.9487,
+			"lat": 44.4091,
+			"people": 78764,
+			"rank": 7
+		},
+		{
+			"name": "Linkou",
+			"lon": 130.2519,
+			"lat": 45.2819,
+			"people": 77754,
+			"rank": 8
+		},
+		{
+			"name": "Munchon",
+			"lon": 127.2517,
+			"lat": 39.3813,
+			"people": 73619,
+			"rank": 8
+		},
+		{
+			"name": "Rason",
+			"lon": 130.4027,
+			"lat": 42.3377,
+			"people": 60864,
+			"rank": 7
+		},
+		{
+			"name": "Arsenyev",
+			"lon": 133.2823,
+			"lat": 44.1623,
+			"people": 58700,
+			"rank": 8
+		},
+		{
+			"name": "Ningan",
+			"lon": 129.4659,
+			"lat": 44.3313,
+			"people": 54636,
+			"rank": 7
+		},
+		{
+			"name": "Spassk Dalniy",
+			"lon": 132.8198,
+			"lat": 44.6002,
+			"people": 45900,
+			"rank": 7
+		},
+		{
+			"name": "Hulin",
+			"lon": 132.9922,
+			"lat": 45.769,
+			"people": 42559,
+			"rank": 7
+		},
+		{
+			"name": "Partizansk",
+			"lon": 133.1349,
+			"lat": 43.1349,
+			"people": 42489,
+			"rank": 8
+		},
+		{
+			"name": "Lesozavodsk",
+			"lon": 133.4298,
+			"lat": 45.4748,
+			"people": 41778,
+			"rank": 6
+		},
+		{
+			"name": "Anbyon",
+			"lon": 127.5186,
+			"lat": 39.0282,
+			"people": 38142,
+			"rank": 8
+		},
+		{
+			"name": "Kavalerovo",
+			"lon": 135.0498,
+			"lat": 44.2702,
+			"people": 18657,
+			"rank": 7
+		},
+		{
+			"name": "Eumseong",
+			"lon": 127.6897,
+			"lat": 36.9353,
+			"people": 10077,
+			"rank": 8
+		},
+		{
+			"name": "Dalnegorsk",
+			"lon": 135.5172,
+			"lat": 44.5372,
+			"people": 8123,
+			"rank": 4
+		},
+		{
+			"name": "Kimhyonggwon",
+			"lon": 128.1553,
+			"lat": 40.8175,
+			"people": 3839,
+			"rank": 8
+		}
+	]
+}

@@ -3,6 +3,9 @@
 Australia's are plants.KINDS. North America's are its own modules' kinds, with the Australian-painted
 kinds that serve there as they are (stone is stone, and a fallen log is a fallen log)."""
 import forms
+import jp_broadleaf
+import jp_conifers
+import jp_ground
 import mounds
 import na_broadleaf
 import na_conifers
@@ -23,9 +26,29 @@ SERVE_IN_NORTH_AMERICA = (
 )
 NORTH_AMERICA = (na_conifers, na_broadleaf, na_dryland, na_ground, na_things)
 
+# Japan's own kinds are in the jp_ modules; these painted for the other packs serve there as they are: its stone,
+# logs, lava, reeds, bracken and fields, the tree fern, pandanus, cycad and mangrove of its subtropical south, the
+# heath and lichen of its high mountains, and a few trees close enough to Japan's own to stand in for them
+# (paper_birch for the Japanese white birch, western_hemlock for tsuga, river_willow, cattail)
+SERVE_IN_JAPAN_FROM_AUSTRALIA = (
+    "granite_boulder", "granite_mossy", "granite_tor", "sandstone_rock", "sandstone_ledge", "limestone_karren", "limestone_pavement",
+    "basalt_rock", "basalt_heap", "log_wet", "log_river", "dead_tree", "reeds", "bracken", "pasture", "green_tussock", "wheat",
+    "sugar_cane", "tree_fern", "pandanus", "cycad", "mangrove",
+)
+SERVE_IN_JAPAN_FROM_NORTH_AMERICA = (
+    "western_hemlock", "conifer_snag", "paper_birch", "river_willow", "cattail", "sword_fern", "rhododendron", "blueberry_heath",
+    "cottongrass_tussock", "tundra_heath", "hay_meadow", "corn", "lava_aa", "talus", "moraine_rubble", "snow_patch", "log_conifer",
+    "driftwood", "glacial_erratic",
+)
+JAPAN = (jp_conifers, jp_broadleaf, jp_ground)
+_NORTH_AMERICA_KINDS = {kind: spec for module in NORTH_AMERICA for kind, spec in module.KINDS.items()}
+
 KINDS = {
     "australia": plants.KINDS,
-    "north_america": {**{kind: plants.KINDS[kind] for kind in SERVE_IN_NORTH_AMERICA}, **{kind: spec for module in NORTH_AMERICA for kind, spec in module.KINDS.items()}},
+    "north_america": {**{kind: plants.KINDS[kind] for kind in SERVE_IN_NORTH_AMERICA}, **_NORTH_AMERICA_KINDS},
+    "japan": {**{kind: plants.KINDS[kind] for kind in SERVE_IN_JAPAN_FROM_AUSTRALIA},
+              **{kind: _NORTH_AMERICA_KINDS[kind] for kind in SERVE_IN_JAPAN_FROM_NORTH_AMERICA},
+              **{kind: spec for module in JAPAN for kind, spec in module.KINDS.items()}},
 }
 
 # name -> how it grows a plant from (rng, spec), how far its top leans in a steady breeze as a share of its
@@ -40,5 +63,5 @@ PAINTERS = {
     "rocks": {"grow": stone.rocks, "sway": 0.0, "lies": True},
     "mound": {"grow": mounds.mound, "sway": 0.0, "lies": True},
     "log": {"grow": timber.logs, "sway": 0.0, "lies": True},
-    **{name: painter for module in NORTH_AMERICA for name, painter in module.PAINTERS.items()},
+    **{name: painter for module in NORTH_AMERICA + JAPAN for name, painter in module.PAINTERS.items()},
 }

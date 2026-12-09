@@ -1,0 +1,185 @@
+{
+	"format": 1,
+	"about": "Japan's own ground, laid over data/route_ground.json surface by surface (a surface not named here is as it is there). Japan's ordinary dirt is loam: dark brown forest earth and, over much of the country, the near-black volcanic ash soil (kuroboku) of its uplands, so it is drawn darker than North America's. It lies under the water, the mud, the sand and the dunes too. Its sand is the grey-tan of volcanic beach sand, darker than quartz dunes.",
+	"scales_about": "Japan is long and narrow (3,000 km from Okinawa to Hokkaido, but Honshu is only 50 to 230 km across) and its map is three to five times finer than the continents', so the distance is squeezed less: 200 game m to the real km. Its mountains are steep and its valleys deep: 0.2 would drive every slope as steep as it really is (0.2 = 200 / 1000), and 0.15 leaves them three quarters as steep, so a straight line over a ridge is a hard climb but not a wall. Both can be changed on the map screen, and are kept apart from the other packs' (route_scale_japan.json).",
+	"game_m_per_real_km": 200,
+	"height_scale": 0.15,
+	"looks_about": "How this pack draws soils that look different here (see SoilTable.use_looks): each names only what differs from the soil's look in data/soils.json. Loam is the dark brown to black of Japanese forest and volcanic ash soils; sand is grey-tan volcanic beach sand. Colours chosen by eye from general knowledge, not measured.",
+	"looks": {
+		"dry_sand": {
+			"light": "b8ab92",
+			"dark": "8f8270"
+		},
+		"loam": {
+			"light": "5e4a3a",
+			"dark": "35291f"
+		}
+	},
+	"surfaces": [
+		{
+			"id": "water",
+			"name": "Water",
+			"ford": true,
+			"layers": [
+				{
+					"soil": "creek_bed",
+					"thickness": 0.6
+				},
+				{
+					"soil": "loam",
+					"thickness": 1.5
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "roll",
+					"height": 0.03,
+					"length": 0.8
+				}
+			]
+		},
+		{
+			"id": "mud",
+			"name": "Mud",
+			"layers": [
+				{
+					"soil": "mud",
+					"thickness": 0.6
+				},
+				{
+					"soil": "loam",
+					"thickness": 1.5
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "roll",
+					"height": 0.1,
+					"length": 12
+				},
+				{
+					"kind": "roll",
+					"height": 0.02,
+					"length": 1.2
+				}
+			]
+		},
+		{
+			"id": "sand",
+			"name": "Sand",
+			"layers": [
+				{
+					"soil": "dry_sand",
+					"thickness": 2.0
+				},
+				{
+					"soil": "loam",
+					"thickness": 1.5
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "roll",
+					"height": 1.4,
+					"length": 45
+				},
+				{
+					"kind": "roll",
+					"height": 0.3,
+					"length": 9
+				},
+				{
+					"kind": "roll",
+					"height": 0.04,
+					"length": 2
+				}
+			]
+		},
+		{
+			"id": "dunes",
+			"name": "Dunes",
+			"layers": [
+				{
+					"soil": "dry_sand",
+					"thickness": 15.0
+				},
+				{
+					"soil": "loam",
+					"thickness": 1.5
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "dunes",
+					"height": 9,
+					"least": 4,
+					"lowest": 1.5,
+					"spacing": 90,
+					"chance": 0.85,
+					"windward_deg": 12,
+					"slip_deg": 30,
+					"crest": 1.0,
+					"foot": 1.5
+				},
+				{
+					"kind": "roll",
+					"height": 0.15,
+					"length": 9
+				},
+				{
+					"kind": "roll",
+					"height": 0.03,
+					"length": 2
+				}
+			]
+		},
+		{
+			"id": "dirt",
+			"name": "Dirt",
+			"layers": [
+				{
+					"soil": "loam",
+					"thickness": 1.5
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "roll",
+					"height": 0.25,
+					"length": 18
+				},
+				{
+					"kind": "roll",
+					"height": 0.05,
+					"length": 1.6
+				},
+				{
+					"kind": "washouts",
+					"depth": 0.5,
+					"width": 5,
+					"every": 300,
+					"steepest_deg": 30,
+					"bed": {
+						"soil": "creek_bed",
+						"thickness": 0.25
+					}
+				}
+			]
+		}
+	]
+}

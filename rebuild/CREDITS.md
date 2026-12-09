@@ -43,7 +43,7 @@ Software
 |---|---|---|---|---|---|
 | Heights | Terrain Tiles on AWS (Tilezen), mixed sources | each source's own (see Part 1) | yes | yes, per source | wording fixed 2026-12-08 |
 | Land cover | ESA WorldCover 2021 v200 | CC BY 4.0 | yes | yes, exact line | wording fixed 2026-12-08 |
-| Hawaii map colour | ESA WorldCover 2021 Sentinel-2 composite | CC BY 4.0 | yes | yes | wording fixed 2026-12-08 |
+| Hawaii and Japan map colour | ESA WorldCover 2021 Sentinel-2 composite | CC BY 4.0 | yes | yes | wording fixed 2026-12-08 |
 | Sand (Australia) | ASTER Geoscience Map of Australia, silica index (CSIRO, Geoscience Australia; read from Digital Earth Australia) | CC BY 4.0 | yes | yes | ok |
 | Ecoregions | Resolve Ecoregions 2017 | CC BY 4.0 | yes | yes | ok |
 | Rivers, lakes, places, regions | Natural Earth 10m | public domain | yes | no (given anyway) | ok |
