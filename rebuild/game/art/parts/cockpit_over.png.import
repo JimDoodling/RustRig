@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bbcqwpye64lyd"
-path="res://.godot/imported/cockpit_wheel.png-3babd0e53ad3b7dd9fd14bc30fa645fe.ctex"
+uid="uid://ijyqav0qgdup"
+path="res://.godot/imported/cockpit_over.png-242242a0923728107104141e7ea7eba8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/parts/cockpit_wheel.png"
-dest_files=["res://.godot/imported/cockpit_wheel.png-3babd0e53ad3b7dd9fd14bc30fa645fe.ctex"]
+source_file="res://art/parts/cockpit_over.png"
+dest_files=["res://.godot/imported/cockpit_over.png-242242a0923728107104141e7ea7eba8.ctex"]
 
 [params]
 

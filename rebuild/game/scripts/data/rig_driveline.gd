@@ -13,6 +13,8 @@ var shafts: Array[Dictionary] = []
 var spare := PackedInt32Array()  # stations with a shaft drawn that has no output left to join
 
 
+const BEND_REACH := 0.25   # m a shaft's bend may lie beyond the span from its output to its axle's hub and pinion
+
 func _init(model: RigModel) -> void:
 	for piece in model.fitted():
 		var def: Dictionary = piece["def"]
@@ -45,8 +47,14 @@ func _init(model: RigModel) -> void:
 		var nearest := first_behind - 1 if ahead else first_behind
 		var before: int = -1 if k == nearest else driven[k + 1 if ahead else k - 1]
 		var path := PackedVector2Array([outputs[0 if ahead else outputs.size() - 1] if before < 0 else model.pinion(before)])
-		path.append_array(model.stations[station]["shaft"])
-		path.append(model.pinion(station))
+		var pinion := model.pinion(station)
+		for bend: Vector2 in model.stations[station]["shaft"]:
+			# a bend out past either end would have the shaft leave its output the wrong way and double back
+			# (bends left where a case or axle used to be): the shaft runs on without it
+			var hub: float = model.stations[station]["hub"].x
+			if bend.x >= minf(path[0].x, minf(pinion.x, hub)) - BEND_REACH and bend.x <= maxf(path[0].x, maxf(pinion.x, hub)) + BEND_REACH:
+				path.append(bend)
+		path.append(pinion)
 		shafts.append({ "station": station, "path": path, "part_time": ahead and first_behind < driven.size(), "through": before >= 0, "before": before })
 
 

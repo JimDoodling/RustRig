@@ -120,6 +120,12 @@ func read(data: Dictionary) -> void:
 		if not catalog.has("parts", placed["part"]):
 			push_warning("Rig '%s': no part '%s' in the catalogue any more; left off" % [name, placed["part"]])
 			continue
+		if catalog.part(placed["part"]).has("transfer"):
+			# a transfer case bolts to the back of the gearbox, never loose in the frame: one written into the
+			# parts (by hand, or by a helper) is taken as the rig's choice of case, fitted where the gearbox has it
+			if transfer_case == "":
+				transfer_case = placed["part"]
+			continue
 		parts.append({ "part": placed["part"], "at": JsonFile.vec(placed["at"]), "flip": placed.get("flip", false), "upgrades": placed.get("upgrades", []).duplicate(),
 				"paint": placed.get("paint", ""), "wear": clampf(placed.get("wear", 0.0), 0.0, 1.0), "broken": false, "lashed": 0.0, "used": 0 })
 	for saved: Dictionary in data.get("stations", []):

@@ -163,6 +163,7 @@ func _init() -> void:
 
 	_the_shelf(buggy)
 	_damage(buggy)
+	_power_out_of_the_gearbox()
 	print("build_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
 
@@ -1606,6 +1607,28 @@ func _empty(folder: String) -> void:
 	for file in DirAccess.get_files_at(folder):
 		DirAccess.remove_absolute(folder.path_join(file))
 	DirAccess.remove_absolute(folder)
+
+
+# Jim's report through Muse (2026-12-09 2:15 PM): on Muse's mid-engine buggy the power came out the wrong end
+# of the engine. Its file had a transfer case loose in the frame ahead of the engine, and the shafts bent round
+# to it. A loose case is the rig's choice of case, bolted behind the gearbox; a bend past either end is let go.
+func _power_out_of_the_gearbox() -> void:
+	print("the power comes out of the gearbox")
+	var data: Dictionary = JsonFile.read("res://tests/muse4_buggy.json")   # Muse's buggy as it was that day
+	var rig := RigModel.new(_catalog)
+	rig.read(data)
+	var loose := false
+	for placed in rig.parts:
+		loose = loose or placed["part"] == "tcase_crawl"
+	var line := RigDriveline.new(rig)
+	_check(not loose and rig.transfer_case == "tcase_crawl" and line.transfer.get("id") == "tcase_crawl" and line.transfer["at"].x < line.gearbox["at"].x,
+			"a transfer case written loose in the frame is the rig's case, bolted behind the gearbox")
+	var rear := 0 if rig.stations[0]["hub"].x < 0.0 else 1
+	var path: PackedVector2Array = line.shaft_to(rear)["path"]
+	var forward := false
+	for point in path:
+		forward = forward or point.x > line.gearbox["at"].x
+	_check(path.size() >= 2 and not forward, "the rear shaft runs back from the case to its axle, not forward round a bend left ahead of the engine (%s)" % path)
 
 
 func _check(ok: bool, what: String) -> void:

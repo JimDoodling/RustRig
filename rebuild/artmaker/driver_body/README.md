@@ -15,5 +15,5 @@ Made from "Man" by Quaternius (CC0), https://poly.pizza/m/HMnuH5geEG (glb downlo
 Animations: `/tmp/bvenv/bin/python clips.py -- MODEL.glb ../../game/data/driver_clips.json` takes the model's own
 idle, walk, run and jump (CC0, same download) as side-view joint angles; scripts/foot/walker_pose.gd plays them
 on the jointed body. paint.py also trims the seat of the trousers on the torso to a hand's width behind the hip.
-The steering wheel alone (art/parts/cockpit_wheel.png, cut from cockpit.png) is drawn again over the seated
+The steering wheel alone (art/parts/cockpit_over.png, cut from cockpit.png, with the seat's near side bar) is drawn again over the seated
 driver so the hands are seen to grip it.
