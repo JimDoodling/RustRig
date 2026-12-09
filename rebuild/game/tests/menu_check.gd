@@ -39,7 +39,10 @@ func _process(_delta: float) -> bool:
 	if _frames == 6:
 		_panels_fold()
 		_menu_pages()
+	if _frames == 8:
+		_work_squeezed()
 	if _frames == 10:
+		_nothing_runs_off()
 		_lobby()
 	if _frames == 14:
 		var menu: GameMenu = _main.menu
@@ -134,6 +137,36 @@ func _panels_fold() -> void:
 	_check(box.folded and box.size.x <= FloatingPanel.FOLDED_WIDE + 0.5 and box.size.y <= FloatingPanel.BAR_HEIGHT + 0.5, "folded, a panel is only its bar, no wider than %d" % FloatingPanel.FOLDED_WIDE)
 	box.fold_to(false)
 	_check(absf(box.size.x - wide) < 1.0 and absf(box.size.y - high) < 1.0, "opened again it is as big as it was (%.0f x %.0f)" % [box.size.x, box.size.y])
+
+
+var _work: FloatingPanel
+
+
+# Jim's report of 2026-12-09: "the fields run off the panel" (the Work panel, made narrow, with long job lines).
+func _work_squeezed() -> void:
+	for one in get_nodes_in_group(FloatingPanel.GROUP):
+		if one is FloatingPanel and one.id == "map_work":
+			_work = one
+	if _work == null:
+		return
+	_work.visible = true
+	_work.fold_to(false)
+	_main.planner._board.show_offers("Birdsville", "In the book: -$4.  Tank 60 of 60 litres, about 239 km on what is in it, and a long way still to say", PackedStringArray([
+		"Fragile: 2 crates of station glassware to the stock yards 50 km E of Birdsville  $215",
+		"Stock feed, 1.2 t, to the bore at the old homestead 51 km W of Birdsville  $180"]), 0, "A card", PackedStringArray())
+	_work.resize_to(Vector2(120.0, 300.0))
+
+
+func _nothing_runs_off() -> void:
+	if _work == null:
+		_check(false, "the map's Work panel is found")
+		return
+	var edge := _work.get_global_rect()
+	var worst := 0.0
+	for control in _work.find_children("*", "Control", true, false):
+		if control is Control and (control as Control).is_visible_in_tree() and not control is ScrollBar:
+			worst = maxf(worst, (control as Control).get_global_rect().end.x - edge.end.x)
+	_check(worst <= 0.5, "the Work panel made as narrow as it goes still holds every line and job inside it (%.0f px over, %.0f wide)" % [worst, _work.size.x])
 
 
 func _menu_pages() -> void:

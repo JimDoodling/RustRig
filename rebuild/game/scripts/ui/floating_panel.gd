@@ -129,6 +129,7 @@ func _ready() -> void:
 		_held.connect("kept_changed", _keep)
 	if starts_size.y <= 0.0:
 		_held.minimum_size_changed.connect(_fit_to_held)
+	_held.minimum_size_changed.connect(_lay_out)   # grows wider if what it holds needs it
 	_show_handles(bar_always)
 	_lay_out()
 
@@ -405,6 +406,8 @@ func _fit_to_held() -> void:
 func _lay_out() -> void:
 	var screen := get_viewport_rect().size
 	var least := Vector2(minf(smallest.x, FOLDED_WIDE) if folded else smallest.x, BAR_HEIGHT if folded else smallest.y)
+	if not folded and _held != null:   # never narrower than what it holds: nothing runs off its side
+		least.x = maxf(least.x, _held.get_combined_minimum_size().x + (28.0 if bar_always else 0.0))
 	size = size.clamp(least, (screen - Vector2(EDGE, EDGE) * 2.0 - Vector2(0.0, top_room)).max(least))
 	var room := _room()
 	position = Vector2(EDGE + at.x * room.x, EDGE + top_room + at.y * room.y)

@@ -9,6 +9,7 @@ signal take_requested       # the job picked is taken
 signal give_up_requested    # the job in hand is given up
 
 const WIDTH := 480.0
+const SMALLEST := 300.0   # how narrow the board can be made: its lines wrap or end in ... below WIDTH
 const SURE := "Sure? Click again to leave the load"
 
 var _heading := Label.new()
@@ -23,7 +24,7 @@ var _line := HSeparator.new()
 
 func _init() -> void:
 	add_theme_stylebox_override("panel", PanelKit.BOX)
-	custom_minimum_size.x = WIDTH
+	custom_minimum_size.x = SMALLEST
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	add_child(column)
@@ -42,7 +43,7 @@ func _init() -> void:
 	column.add_child(_line)
 	column.add_child(PanelKit.text(_last, "", 14, PanelKit.AMBER))
 	for label: Label in [_heading, _under, _card, _last]:
-		label.custom_minimum_size.x = WIDTH - 30.0
+		label.custom_minimum_size.x = SMALLEST - 30.0   # words wrap to the panel's width, however narrow it is made
 
 
 ## A settlement's board: a line for each job on it, which of them is picked (-1: none) and its card.
@@ -52,6 +53,9 @@ func show_offers(heading: String, under: String, offers: PackedStringArray, chos
 	for n in offers.size():
 		var row := Button.new()
 		row.text = offers[n]
+		row.tooltip_text = offers[n]
+		row.clip_text = true   # a long line ends in ... inside the panel; the whole line shows when the mouse is on it
+		row.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		row.toggle_mode = true
 		row.button_pressed = n == chosen
