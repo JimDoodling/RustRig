@@ -28,16 +28,27 @@ from paint import Plant
 from wood import SUN
 
 
-def stringy(colours, light, grain=1.0, share=1.0):
-    """Fibrous bark that peels in long vertical strips: dark seams between paler ribbons (sugi, hinoki)."""
+def stringy(colours, light, grain=1.0, share=1.0, longest=None, soft=0.0):
+    """Fibrous bark that peels in long vertical strips: dark seams between paler ribbons (sugi, hinoki).
+    longest caps a strip's length in metres: a strip runs straight from where it starts, so on a trunk that
+    narrows fast (a giant's flared foot) a long one runs out past the trunk's edge as a loose line. soft
+    (0..1) brings the seams and ribbons toward the bark's own middle colour: a giant is drawn several times
+    bigger than it is painted, and hard hairlines then read as streaks in the picture, not as bark."""
     dark, mid, bright = colours
-    return bark(colours, ("line", [tuple(c * 0.6 for c in dark), dark], 8.0 * share / grain ** 2, (0.9 * grain, 3.2 * grain), (0.014 * grain, 0.034 * grain)),
-                ("line", [light, bright, mid], 7.0 * share / grain ** 2, (0.8 * grain, 3.0 * grain), (0.018 * grain, 0.04 * grain)))
+    def toward_mid(colour):
+        return tuple(c + (m - c) * soft for c, m in zip(colour, mid))
+    seam = [toward_mid(tuple(c * 0.6 for c in dark)), toward_mid(dark)]
+    ribbon = [toward_mid(light), toward_mid(bright), mid]
+    def run(least, most):
+        return (min(least, longest * 0.4), min(most, longest)) if longest else (least, most)
+    return bark(colours, ("line", seam, 8.0 * share / grain ** 2, run(0.9 * grain, 3.2 * grain), (0.014 * grain, 0.034 * grain)),
+                ("line", ribbon, 7.0 * share / grain ** 2, run(0.8 * grain, 3.0 * grain), (0.018 * grain, 0.04 * grain)))
 
 
 # ---- bark: colours dark, middle, sunlit; marks (kind, colours, how many to a square metre, long, wide) ----
 SUGI_BARK = stringy([(70, 34, 24), (134, 74, 50), (184, 124, 92)], (196, 150, 120))
-SUGI_GIANT_BARK = stringy([(64, 34, 26), (122, 74, 54), (170, 122, 94)], (180, 146, 120), grain=3.2)
+SUGI_GIANT_BARK = stringy([(64, 34, 26), (122, 74, 54), (170, 122, 94)], (180, 146, 120), grain=4.5, share=1.6, longest=1.8, soft=0.45)  # Jim's F2 of 2026-12-08 6:57 PM:
+# drawn close, the giants' hairline strips read as "random vertical lines", some running out past the flared foot
 HINOKI_BARK = stringy([(82, 42, 30), (146, 86, 60), (196, 140, 108)], (206, 162, 134), grain=0.9)
 RED_PINE_UPPER = bark([(128, 60, 38), (184, 104, 68), (226, 156, 112)],
                       ("patch", [(204, 124, 82), (162, 84, 56), (226, 166, 126), (120, 96, 84)], 6.0, (0.08, 0.2), (0.03, 0.06)),
