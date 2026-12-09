@@ -193,6 +193,8 @@ rr::RigSpec rig_spec(const Dictionary &d) {
 		k.rubber = num(t, "rubber", k.rubber);
 		k.tension = num(t, "tension", k.tension);
 		k.give = num(t, "give", k.give);
+		k.recoil = num(t, "recoil", k.recoil);
+		k.recoil_give = num(t, "recoil_give", k.recoil_give);
 		k.loose_limit = num(t, "loose_limit", k.loose_limit);
 		k.strength = num(t, "strength", k.strength);
 		k.loss = num(t, "loss", k.loss);
@@ -232,7 +234,8 @@ PackedFloat64Array bodies_of(const rr::Rig &rig) {
 
 Array stations_of(const rr::Rig &rig) {
 	Array stations;
-	for (const rr::Rig::Station &st : rig.stations()) {
+	for (size_t i = 0; i < rig.stations().size(); i++) {
+		const rr::Rig::Station &st = rig.stations()[i];
 		Dictionary s;
 		s["load"] = st.tyre.load;
 		s["thrust"] = st.tyre.fx;
@@ -250,6 +253,16 @@ Array stations_of(const rr::Rig &rig) {
 		s["rim_load"] = st.tyre.rim_load;
 		s["flats"] = st.flats;
 		s["blown"] = st.blown;
+		if (rig.on_track(i)) { // a road wheel under the track: the ground it is over is the track's
+			const rr::Rig::Track &t = rig.track();
+			s["tracked"] = true;
+			s["soil"] = t.load > 0.0 ? t.material : -1;
+			s["sinkage"] = t.sinkage;
+			s["slip_speed"] = t.slip;
+			s["contact_length"] = t.contact;
+			s["thrust"] = t.thrust;
+			s["drive_torque"] = t.drive;
+		}
 		stations.push_back(s);
 	}
 	return stations;
@@ -617,6 +630,9 @@ Dictionary RigSim::rig_readings() const {
 		k["soil"] = t.material;
 		k["off"] = t.off;
 		k["loose_for"] = t.loose_for;
+		Array on;
+		for (int i : rig.spec().track.stations) on.push_back(i);
+		k["stations"] = on;
 		out["track"] = k;
 	}
 	if (rig.spec().has_winch) {

@@ -145,6 +145,9 @@ func fill_panel(into: VBoxContainer) -> void:
 		var travel := SpringFit.travel(model, selected)
 		into.add_child(PanelKit.text(Label.new(), "From where they are drawn the wheels can move %d cm up and %d cm down." % [roundi(travel["up"] * 100.0), roundi(travel["down"] * 100.0)], 15, PanelKit.INK))
 
+	var track := RigTrack.of(model)
+	if not track.is_empty() and track["stations"].has(selected):
+		into.add_child(PanelKit.text(Label.new(), "These are road wheels under the crawler track: they roll on its links, and the sprocket drives the track. Road wheels (the last tyres in the list) suit it best.", 14, PanelKit.INK))
 	_choice(into, "Tyres", "tyres", "tyre")
 	into.add_child(PanelKit.text(Label.new(), model.tyre_of(selected).get("about", ""), 13, PanelKit.DIM))
 	_choice(into, "Rims", "rims", "rim")
@@ -191,6 +194,8 @@ func fill_panel(into: VBoxContainer) -> void:
 	_show_handbrake()
 	into.add_child(PanelKit.text(Label.new(), "How hard Space clamps these wheels. Far left is off. Once they lock, more does nothing.", 13, PanelKit.DIM))
 	into.add_child(PanelKit.button("Take these wheels off (Delete)", delete))
+	if not track.is_empty() and track["stations"].has(selected):
+		TrackRows.add(into, garage)
 
 
 func draw(marks: GarageMarks) -> void:

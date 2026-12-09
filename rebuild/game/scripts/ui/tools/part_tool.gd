@@ -180,6 +180,8 @@ func fill_panel(into: VBoxContainer) -> void:
 		var art: Dictionary = model.catalog.part(model.parts[selected]["part"]).get("sprite", {})
 		if art.has("file") and Finish.has(PartArt.ART + String(art["file"]).get_basename()) and not _is_load(selected):
 			PaintRows.add(into, garage, "Paint", model.parts[selected]["paint"], "As it came", model.parts[selected]["wear"], _set_paint, _set_wear)
+		if model.catalog.part(model.parts[selected]["part"]).has("track"):
+			TrackRows.add(into, garage)
 		var row := PanelKit.row()
 		into.add_child(row)
 		row.add_child(PanelKit.button("Turn it round (F)", turn_round))

@@ -77,13 +77,17 @@ static func words(model: RigModel) -> PackedStringArray:
 			out.append("%s coilover blown: nothing damps that corner" % names[i] if station["blown"] == 1 else "Both %s coilovers blown: nothing damps that end" % lower)
 	if RigWinch.parted(model):
 		out.append("Winch rope parted: no winch until the workshop")
+	if model.track_off == "thrown":
+		out.append("Track thrown off its wheels: the track drives nothing")
+	elif model.track_off == "snapped":
+		out.append("Track broken, a pin sheared: the track drives nothing")
 	return out
 
 
 ## What a rig needs of the workshop, counted, for its bill: { frame (1 if it is bent), engine (engines off
 ## their mounts), shafts_in_line (shafts pulled out of line), tyre, coilover, shaft, rope, spare (spares used) }.
 static func needs(model: RigModel) -> Dictionary:
-	var out := { "frame": int(not model.straight.is_empty()), "engine": 0, "shafts_in_line": 0, "tyre": 0, "coilover": 0, "shaft": 0, "rope": int(RigWinch.parted(model)), "spare": 0 }
+	var out := { "frame": int(not model.straight.is_empty()), "engine": 0, "shafts_in_line": 0, "tyre": 0, "coilover": 0, "shaft": 0, "rope": int(RigWinch.parted(model)), "spare": 0, "track": int(model.track_off != "") }
 	for station in model.stations:
 		out["shafts_in_line"] += int(station["shaft_out"])
 		out["tyre"] += int(station["flats"])
@@ -127,6 +131,8 @@ static func workshop_jobs(model: RigModel) -> Array[Dictionary]:
 				out.append({ "what": "rope", "at": i, "count": 1, "words": "Fit a new winch rope" })
 			else:
 				out.append({ "what": "spare", "at": i, "count": used, "words": "Restock the %s" % String(def["name"]).to_lower() })
+	if model.track_off != "":
+		out.append({ "what": "track", "at": -1, "count": 1, "words": "Put the thrown track back on" if model.track_off == "thrown" else "Join the broken track and put it back on" })
 	if not model.scars.is_empty():
 		out.append({ "what": "scrapes", "at": -1, "count": model.scars.size(), "words": "Touch up the scrapes" })
 	return out
@@ -148,8 +154,10 @@ static func workshop(model: RigModel, what: String, at := -1) -> bool:
 			var wheels := []
 			for station in model.stations:
 				wheels.append([station["shaft_out"], station["flats"], station["blown"], station["snapped"]])
+			var track_off := model.track_off
 			model.put_right()
 			model.scars = scars
+			model.track_off = track_off
 			for i in model.parts.size():
 				model.parts[i]["broken"] = kept[i][0]
 				model.parts[i]["used"] = kept[i][1]
@@ -177,6 +185,8 @@ static func workshop(model: RigModel, what: String, at := -1) -> bool:
 			model.stations[at]["snapped"] = false
 		"rope", "spare":
 			model.parts[at]["used"] = 0
+		"track":
+			model.track_off = ""
 		"scrapes":
 			model.scars.clear()
 	return true
@@ -206,6 +216,8 @@ static func mending(model: RigModel) -> String:
 		jobs.append("the snapped shaft is replaced" if snapped == 1 else "the snapped shafts are replaced")
 	if RigWinch.parted(model):
 		jobs.append("the winch has a new rope")
+	if model.track_off != "":
+		jobs.append("the track is back on its wheels")
 	for placed in model.parts:
 		if placed["used"] > 0 and not model.catalog.part(placed["part"]).has("winch"):
 			jobs.append("the spares are restocked")
@@ -239,6 +251,15 @@ static func jobs(model: RigModel) -> Array[Dictionary]:
 		if station["shaft_out"]:
 			out.append({ "what": "line", "station": i, "at": station["hub"], "words": "put the %s shaft back in line" % lower, "minutes": 0.0,
 					"cannot": "the frame must be straightened first: a workshop job" })
+	if model.track_off != "":
+		var track := RigTrack.of(model)
+		var at: Vector2 = (track["sprocket"] + track["idler"]) / 2.0 if not track.is_empty() else Vector2.ZERO
+		if model.track_off == "thrown":   # levered back over the teeth with a bar and the adjuster let off: slow work without the tools
+			var minutes: Array = breaking.get("track_minutes", [90, 180])
+			out.append({ "what": "track", "station": -1, "at": at, "words": "put the track back on its wheels", "minutes": float(minutes[0] if tools else minutes[1]), "cannot": "" })
+		else:   # a new pin and a link out of the crate of spares, then put back on
+			out.append({ "what": "track", "station": -1, "at": at, "words": "join the broken track with a spare link and put it back on",
+					"minutes": float(breaking.get("track_join_minutes", 120)), "cannot": _spares_lack(model, tools) })
 	for i in model.parts.size():
 		if model.parts[i]["broken"]:
 			out.append({ "what": "engine", "station": -1, "at": model.parts[i]["at"], "words": "lash the engine back down",
@@ -270,6 +291,15 @@ static func mend(model: RigModel, built: RigModel, job: Dictionary) -> bool:
 					return false
 				model.stations[station]["snapped"] = false
 			model.parts[spare]["used"] += 1
+		"track":
+			if model.track_off == "":
+				return false
+			if model.track_off == "snapped":
+				var spare := _spare(model, "parts")
+				if spare < 0 or not _carries_tools(model):
+					return false
+				model.parts[spare]["used"] += 1
+			model.track_off = ""
 		"engine":
 			if not _carries_tools(model):
 				return false

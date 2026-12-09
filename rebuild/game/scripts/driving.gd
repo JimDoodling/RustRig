@@ -203,6 +203,7 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	driver.has_transfer_case = driveline.has_transfer_case()
 	driver.has_crawl_range = driveline.crawl() > 0.0
 	driver.driven = driveline.driven()
+	driver.tracked = not RigTrack.of(rig).is_empty()
 	if _has_engine:
 		var engine: Dictionary = driveline.engine["def"]["engine"]
 		dash.setup(engine["redline_rpm"], _station_names, driver.has_transfer_case)
@@ -734,6 +735,7 @@ func _process(delta: float) -> void:
 	var focus := _focus()
 	space.follow(focus.x, focus.y)
 	rig_view.show_bodies(bodies)
+	rig_view.show_track(sim.track_loop())
 	rig_view.pose_driver(jolts.lean, jolts.nod, jolts.bob)
 	if towed != null:
 		trailer_view.show_bodies(sim.trailer_bodies())

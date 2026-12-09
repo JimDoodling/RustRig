@@ -48,6 +48,8 @@ func show_rig(model: RigModel) -> void:
 	var lowest := INF
 	for i in model.stations.size():
 		lowest = minf(lowest, model.stations[i]["hub"].y - model.tyre_of(i)["radius"])
+	for point in RigTrack.loop(model):   # a crawler stands on its track
+		lowest = minf(lowest, point.y)
 	if lowest == INF:
 		for key in model.nodes:
 			lowest = minf(lowest, model.nodes[key].y - model.tube_radius())

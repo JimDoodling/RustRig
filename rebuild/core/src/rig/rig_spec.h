@@ -111,6 +111,8 @@ struct TrackSpec {
 	double rubber = 0.0;           // 0: steel shoes on the ground; 1: rubber pads (they grip rock and roads)
 	double tension = 20e3;         // N, each track, as the adjuster sets it with the rig standing as drawn
 	double give = 400e3;           // N/m the belt and the idler's recoil spring together: tension gained per metre the loop is stretched
+	double recoil = 90e3;          // N where the idler's recoil spring starts to give (0 = never)
+	double recoil_give = 60e3;     // N/m past that: the recoil spring alone
 	double loose_limit = 0.07;     // m of slack the teeth and guide horns can keep the belt on with
 	double strength = 300e3;       // N a pin bears before it shears and the track comes apart; 0 = never
 	double loss = 0.035;           // rolling losses in the pins and wheels, a share of the load on the track

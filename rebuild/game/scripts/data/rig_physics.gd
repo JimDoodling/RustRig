@@ -25,6 +25,9 @@ static func spec(model: RigModel) -> Dictionary:
 	var winch := RigWinch.of(model)
 	if not winch.is_empty():
 		out["winch"] = RigWinch.spec(winch)
+	var track := RigTrack.spec(model)
+	if not track.is_empty():
+		out["track"] = track
 	return out
 
 

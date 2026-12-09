@@ -27,6 +27,7 @@ const double kShortestSpan = 0.02;    // m
 const double kComesOffIn = 0.3;       // s running that loose and it climbs off the teeth
 const int kDiscPoints = 28;           // corners round each wheel when the loop is laid round it
 const int kMaxSamples = 900;
+const double kLossDoublesAt = 8.0;    // m/s: the pins and wheels lose twice as much at this belt speed as creeping, three times at twice it
 
 b2Vec2 v2(double x, double y) { return { float(x), float(y) }; }
 
@@ -191,6 +192,9 @@ void Rig::track_forces(Ground &ground, double dt, double drive_torque, double br
 	// ---- tension: what the adjuster set, and what the loop has stretched or shrunk by since ----
 	const double stretched = tr.length - tr.fitted;
 	tr.tension = t.tension + t.give * stretched;
+	// past the recoil spring's preload the idler is pushed back against that soft spring instead of the belt stretching
+	const double recoil = std::max(t.recoil, 1.5 * t.tension);
+	if (t.recoil > 0.0 && tr.tension > recoil) tr.tension = recoil + (tr.tension - recoil) * (t.recoil_give / t.give);
 	tr.slack = 0.0;
 	if (tr.tension < 0.0) {
 		tr.slack = -tr.tension / t.give;
@@ -203,8 +207,32 @@ void Rig::track_forces(Ground &ground, double dt, double drive_torque, double br
 		tr.off = true;
 		return;
 	}
-	if (tr.slack > t.loose_limit && std::fabs(tr.speed) > 0.5) tr.loose_for += dt;
-	else tr.loose_for = std::max(0.0, tr.loose_for - dt);
+	// The tight belt wrapped round each wheel pulls it in toward the loop: a road wheel hanging below the run is held up.
+	// Round a closed loop these sum to nothing, so whatever lands on the frame's own wheels balances the road wheels.
+	if (tr.tension > 0.0 && tr.loop.size() >= 3) {
+		const size_t m = tr.loop.size();
+		std::vector<Vec2> wrap(discs.size());
+		auto dir = [&](size_t e) {
+			const Vec2 &a = tr.loop[e % m], &b = tr.loop[(e + 1) % m];
+			const double l = std::max(1e-9, std::hypot(b.x - a.x, b.y - a.y));
+			return Vec2{ (b.x - a.x) / l, (b.y - a.y) / l };
+		};
+		const double T = tr.tension * std::max(1, t.count);
+		for (size_t i = 0; i < m; i++) {
+			const Vec2 din = dir(i + m - 1), dout = dir(i);
+			wrap[owner[i]].x += T * (dout.x - din.x);
+			wrap[owner[i]].y += T * (dout.y - din.y);
+		}
+		for (size_t k = 0; k < discs.size(); k++) {
+			if (discs[k].station >= 0)
+				b2Body_ApplyForceToCenter(stations_[discs[k].station].wheel, v2(wrap[k].x, wrap[k].y), true);
+			else
+				b2Body_ApplyForce(chassis_, v2(wrap[k].x, wrap[k].y), { discs[k].c.x, discs[k].c.y }, true);
+		}
+	}
+	// every jolt that lets it run too slack works it further off the teeth; held tight it settles back slowly
+	if (tr.slack > t.loose_limit && std::fabs(tr.speed) > 0.5) tr.loose_for += dt * tr.slack / t.loose_limit;
+	else tr.loose_for = std::max(0.0, tr.loose_for - 0.2 * dt);
 	if (tr.loose_for > kComesOffIn && strength_[3] > 0.0) { // too slack for the teeth and horns to hold: it climbs off
 		breaks_.push_back({ -2, BreakKind::TrackThrown, tr.slack });
 		tr.off = true;
@@ -471,9 +499,10 @@ void Rig::track_forces(Ground &ground, double dt, double drive_torque, double br
 	const b2Pos axle = b2Body_GetWorldPoint(chassis_, v2(t.sprocket.x, t.sprocket.y));
 	b2Body_ApplyForce(chassis_, v2(grip.x, grip.y), axle, true);
 	// losses in the pins and wheels, worse the harder it is loaded and the tighter it is
-	const double losing = (t.loss * load + t.loss_per_tension * tr.tension * t.count) * belt_force_loss;
-	b2Body_ApplyTorque(tr.sprocket, float((belt_force - losing) * rs), true);
-	b2Body_ApplyTorque(chassis_, float(losing * rs), true);
+	const double losing = (t.loss * load + t.loss_per_tension * tr.tension * t.count) * (1.0 + std::fabs(tr.speed) / kLossDoublesAt) * belt_force_loss;
+	// (a positive torque on the sprocket holds it back when the belt runs forward: the losses hold it back too)
+	b2Body_ApplyTorque(tr.sprocket, float((belt_force + losing) * rs), true);
+	b2Body_ApplyTorque(chassis_, float(-losing * rs), true);
 
 	tr.load = load;
 	tr.thrust = -belt_force;
