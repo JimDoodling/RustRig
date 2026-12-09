@@ -58,7 +58,7 @@ What happens:
   - It works on a drive only (a route or the proving ground), with the driver in the seat and the rig not
     on a barge. Starting a drive from the map is still a key press or a click for now.
 
-remote_state.json, one JSON object, written on a drive while remote_drive.json exists:
+remote_state.json, one JSON object, written on a drive while remote_drive.json exists, or once a command has been sent (remote_command_README.txt):
   "control"    "remote" (you are driving), "lost" (you went quiet: braking), "player" (the player took the
                controls back from the engage value you are sending), "auto" (the game is driving for you:
                remote_command_README.txt, "cruise"), "none"
@@ -182,9 +182,13 @@ func chip() -> String:
 ## Write the state for the helper, when there is a helper and it is time to: `state` is called for it.
 func tell(delta: float, state: Callable) -> void:
 	_state_in -= delta
-	if not _there or _state_in > 0.0:
+	if _state_in > 0.0:
 		return
 	_state_in = STATE_EVERY
+	# a helper is there if it writes the pedals' file, or has sent this game a command since it was started
+	# (a cruise needs no pedals' file) and this is still the game its commands are for
+	if not _there and (not RemoteCommands.heard or RemoteCommands.helpers_game_up()):
+		return
 	var file := FileAccess.open(STATE_FILE, FileAccess.WRITE)
 	if file == null:
 		return   # the helper is reading it just now: the next one will do
