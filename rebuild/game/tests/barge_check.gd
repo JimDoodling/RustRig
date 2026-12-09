@@ -70,6 +70,7 @@ func _process(_delta: float) -> bool:
 			under = maxf(under, station["submerged"])
 		_check(under > 0.1 and under < 0.9, "set down in the creek, the rig stands in its water (a wheel %d%% under)" % roundi(under * 100.0))
 		_check(wading.water_view._sheets.has(_creek["from"]) and wading.front.water_over(0.5 * (_creek["from"] + _creek["to"]), _creek["level"] - 0.2) > 0.19, "the creek is drawn, and a person on foot would be in it too")
+		_the_creek_spreads(wading)
 		wading.place_rig_at(_river.near - 8.0)
 		_since = _frames
 	if _frames <= 40:
@@ -267,3 +268,57 @@ func _check(ok: bool, what: String) -> void:
 	if not ok:
 		_failed += 1
 	print("  %s  %s" % ["ok  " if ok else "FAIL", what])
+
+
+# Water finds its own level: ground cut away below a pool's water, beside it, is under that water too; the
+# land behind has a creek's water at the creek's level, and of its colour.
+func _the_creek_spreads(wading: Driving) -> void:
+	# the rule by itself (GroundSource.fit_pool), on a made-up bed: water 0.5 deep from 10 to 14 m, banks 1 m high
+	var cut := func(x: float) -> float: return 0.0 if x > 10.0 and x < 14.0 else 0.2 if x >= 14.0 and x < 17.0 else 1.0
+	var pool := { "from": 10.0, "to": 14.0, "level": 0.5 }
+	_check(GroundSource.fit_pool(pool, cut) and pool["to"] > 16.9 and pool["to"] < 17.5 and is_equal_approx(pool["from"], 10.0) and is_equal_approx(pool["level"], 0.5),
+			"a trench cut 3 m on from a pool's bank, below its water, is under that water (it reaches to %.1f m)" % pool["to"])
+	_check(not GroundSource.fit_pool(pool, cut), "and then the pool is at rest")
+	var let_out := func(x: float) -> float: return 0.0 if x > 10.0 and x < 14.0 else 0.3 if x >= 14.0 else 1.0
+	pool = { "from": 10.0, "to": 14.0, "level": 0.5, "creek": true }
+	_check(GroundSource.fit_pool(pool, let_out) and absf(pool["level"] - 0.28) < 0.011 and pool["to"] < 15.0,
+			"a creek whose bank is cut away for good runs out down to what still holds it (%.2f m)" % pool["level"])
+	pool = { "from": 10.0, "to": 14.0, "level": 0.5 }
+	_check(not GroundSource.fit_pool(pool, let_out) and is_equal_approx(pool["level"], 0.5) and is_equal_approx(pool["to"], 14.0), "other water does not empty")
+	# on the drive: the ground past the creek's far bank is cut down under its water
+	var from: float = _creek["from"]
+	var to: float = _creek["to"]
+	var level: float = _creek["level"]
+	var wide := RigSim.column_width()
+	var per := RigSim.chunk_columns()
+	for chunk in range(floori((to - 0.5) / (per * wide)), floori((to + 3.0) / (per * wide)) + 1):
+		var laid: Dictionary = wading.stream._laid[chunk]
+		var tops: PackedFloat64Array = laid["tops"].duplicate()
+		for k in per:
+			var x := (chunk * per + k) * wide
+			if x > to - 0.5 and x < to + 3.0:
+				tops[k] = minf(tops[k], level - 0.3)
+		wading.sim.set_ground_chunk(chunk, tops, laid["materials"], laid["thicknesses"])
+	_check(wading.stream.tend_water(to, 10.0, wading._ground_now) and _creek["to"] > to + 2.5 and _creek["to"] < to + 4.0 and is_equal_approx(_creek["from"], from),
+			"ground cut down beside the creek, under its water: the creek spreads over it (%.1f m further)" % (_creek["to"] - to))
+	wading.water_view.pools_changed()
+	var sheet: Polygon2D = wading.water_view._sheets[_creek["from"]]["sheet"] if wading.water_view._sheets.has(_creek["from"]) else null
+	_check(sheet != null and absf(sheet.polygon[1].x - (_creek["to"] - from) * ViewSpace.PIXELS_PER_METRE) < 1.0 and wading.front.water_over(to + 2.0, level - 0.2) > 0.19,
+			"it is drawn that wide, and a person on foot there would be in it")
+	# the land behind: water of the map's by the creek stands at the creek's level, unless it is plainly other water
+	var beside := (wading.ground as RouteGround).beside()
+	var middle := 0.5 * (from + to)
+	var wet := beside.place(_river.near + 10.0, 5.0)   # a place the map has water at: the river's
+	var mapped: float = beside.map().water_level_at(wet[0], wet[1]) * _main.rules.height_scale
+	_creek["level"] = mapped + 1.0
+	_check(absf(beside.water_level(wet[0], wet[1], middle, 5.0) - (mapped + 1.0)) < 0.01, "water the map has behind a creek, a metre off its level, is drawn at the creek's level")
+	_creek["level"] = mapped + 10.0
+	_check(absf(beside.water_level(wet[0], wet[1], middle, 5.0) - mapped) < 0.01, "and water ten metres off it is other water: it keeps its own")
+	_creek["level"] = level
+	# and its colour is the pool's own, wherever the rig is beside it
+	var off := from - 30.0
+	var alone := true
+	for other in wading.ground.pools_between(off - WaterView.OWN_WITHIN, off + WaterView.OWN_WITHIN):
+		alone = alone and (is_same(other, _creek) or maxf(other["from"] - off, off - other["to"]) > 31.0)
+	_check(not alone or wading.water_view.own_about(off).is_equal_approx(wading.water_view.own_about(middle)), "the water behind takes the colour of the creek itself, not of the ground the rig stands on")
+

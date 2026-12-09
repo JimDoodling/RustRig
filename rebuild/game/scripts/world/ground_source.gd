@@ -6,6 +6,10 @@ extends RefCounted
 
 var start_x := 0.0
 var end_x := INF  # where the drive finishes, if it does
+const SPREAD_STEP := 0.2     # metres between the places a spreading pool looks for its bank,
+const SPREAD_REACH := 30.0   # how far past its edge it looks,
+const SPREAD_UNDER := 0.02   # and how far under its water the ground must stand for the water to lie over it
+
 var water: Array[Dictionary] = []  # { from, to, level }: the pools known from the start, in order along the ground
 var rivers: Array[RiverCrossing] = []  # the rivers a barge crosses, in order along the drive
 ## Which stretch of country this is. Each soil's soft and hard patches, and its smooth and rough stretches,
@@ -46,6 +50,68 @@ func pools_between(from: float, to: float) -> Array[Dictionary]:
 		if pool["to"] >= from and pool["from"] <= to:
 			found.append(pool)
 	return found
+
+
+## Water finds its own level. Where the ground at a pool's edge now stands under its water (wheels have dug
+## it, the player has, an obstacle of the player's lies there), the pool spreads over it, as far as ground
+## that stands clear. `now` gives the height of the ground at x as it is now (NAN where none is laid). A
+## creek ({ creek: true }) that finds no bank within SPREAD_REACH has been let out: it falls to the top of
+## the highest ground in its way, and its bank is there. Other water that finds none stays as it was (a
+## river does not empty). True if any pool with water between `from` and `to` changed: whoever keeps pools
+## by where they begin (the physics, the sheets drawn) must look again.
+func tend_pools(from: float, to: float, now: Callable) -> bool:
+	var changed := false
+	var pools := pools_between(from - SPREAD_REACH - 1.0, to + SPREAD_REACH + 1.0)
+	for n in pools.size():
+		var pool := pools[n]
+		if pool["to"] < from or pool["from"] > to or pool.get("flood", false):
+			continue   # (a flood's pools are laid end to end down the land: each ends where the next begins)
+		var least: float = pools[n - 1]["to"] + SPREAD_STEP if n > 0 else -INF
+		var most: float = pools[n + 1]["from"] - SPREAD_STEP if n < pools.size() - 1 else INF
+		if fit_pool(pool, now, least, most):
+			changed = true
+	return changed
+
+
+## Fit one pool to the ground as `now` has it (see tend_pools); it reaches no further than `least` and `most`.
+## True if it changed.
+static func fit_pool(pool: Dictionary, now: Callable, least: float = -INF, most: float = INF) -> bool:
+	var changed := false
+	for side in 2:
+		var way := -1.0 if side == 0 else 1.0
+		var edge: float = pool["from"] if side == 0 else pool["to"]
+		var limit := least if side == 0 else most
+		var level: float = pool["level"]
+		var high: float = now.call(edge + way * SPREAD_STEP)
+		if is_nan(high) or high >= level - SPREAD_UNDER or (edge + way * SPREAD_STEP - limit) * way >= 0.0:
+			continue   # its bank stands
+		var at := edge + way * SPREAD_STEP
+		var top := high     # the highest ground met on the way out,
+		var top_at := at    # and where
+		var bank := NAN
+		while absf(at - edge) < SPREAD_REACH:
+			at += way * SPREAD_STEP
+			if (at - limit) * way >= 0.0:
+				bank = limit   # other water: the two meet there
+				break
+			high = now.call(at)
+			if is_nan(high):
+				bank = at - way * SPREAD_STEP   # no ground laid to look at yet: so far for now
+				break
+			if high >= level - SPREAD_UNDER:
+				bank = at
+				break
+			if high > top:
+				top = high
+				top_at = at
+		if is_nan(bank):
+			if not pool.get("creek", false):
+				continue
+			pool["level"] = top - SPREAD_UNDER   # nothing holds it that way: it runs out down to what does
+			bank = top_at
+		pool["from" if side == 0 else "to"] = bank + way * 0.1
+		changed = true
+	return changed
 
 
 ## The pool of water over x: { from, to, level }, or nothing where the ground is dry.

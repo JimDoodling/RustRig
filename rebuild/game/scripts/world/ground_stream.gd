@@ -18,7 +18,7 @@ var _loaded: Dictionary[int, bool] = {}
 var _laid: Dictionary[int, Dictionary] = {}   # each laid chunk's columns as they were laid: { tops, materials, thicknesses }
 var _width: float
 var _making := {}   # the chunk being worked out a piece at a time: see GroundSource.begin_chunk
-var _wet := {}      # the pools the physics has been given, by where each begins
+var _wet: Array[Dictionary] = []   # the pools the physics has been given (each the source's own, which may spread)
 
 
 func _init(sim: RigSim, source: GroundSource) -> void:
@@ -172,8 +172,8 @@ func soils_bared(first: int, moved: PackedFloat32Array) -> PackedByteArray:
 # The water the source has found on a chunk's ground since the drive began (a route's creeks).
 func _wet_chunk(chunk: int) -> void:
 	for pool in _source.pools_between(chunk * _width, (chunk + 1) * _width):
-		if not _wet.has(pool["from"]):
-			_wet[pool["from"]] = true
+		if not _given(pool):
+			_wet.append(pool)
 			_sim.add_water(pool["from"], pool["to"], pool["level"])
 
 
@@ -182,8 +182,27 @@ func _flood() -> void:
 	_sim.clear_water()
 	_wet.clear()
 	for pool in _source.water:
-		_wet[pool["from"]] = true
+		_wet.append(pool)
 		_sim.add_water(pool["from"], pool["to"], pool["level"])
+
+
+## Let the water within `reach` of x lie over ground that has been cut below it since it was laid (see
+## GroundSource.tend_pools); `now` gives the height of the ground at x as it is now. True if any pool changed:
+## the physics has it already, what draws it must look again.
+func tend_water(x: float, reach: float, now: Callable) -> bool:
+	if not _source.tend_pools(x - reach, x + reach, now):
+		return false
+	_sim.clear_water()
+	for pool in _wet:
+		_sim.add_water(pool["from"], pool["to"], pool["level"])
+	return true
+
+
+func _given(pool: Dictionary) -> bool:
+	for had in _wet:
+		if is_same(had, pool):
+			return true
+	return false
 
 
 ## Everything within reach, at once. For the first frame and for tests.

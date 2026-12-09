@@ -16,13 +16,14 @@ const CROSSING_ALONG := 300.0      # metres along the route past a river's banks
 const CROSSING_OUT_FROM := 300.0   # and metres out from the route from which,
 const CROSSING_OUT_TO := 1500.0    # and by which
 
+const CREEK_SAME_WATER := 3.0      # metres: water of the map's that stands within this of a creek the drive crosses is that creek's water
+
 var grain := 0.0  # game metres across one pixel of the height map: the land has no shape finer than this
 var _ground: RouteGround
 var _map: MapData
 var _rules: RouteRules
 var _m_per_km := 150.0
 var _height_scale := 1.0
-var _by := 0   # the river of the drive last asked about (water_level): the next asked about is mostly the same
 
 
 func _init(ground: RouteGround, map: MapData, rules: RouteRules) -> void:
@@ -38,11 +39,6 @@ func _init(ground: RouteGround, map: MapData, rules: RouteRules) -> void:
 ## land than it was: the way the route is heading there is taken from that far along it either way.
 func bends_before(out: float) -> float:
 	return maxf(BEND_REACH * out, BEND_LEAST_KM * _m_per_km)
-
-
-## The route has been changed and the ground worked out again (RouteGround.reroute): its rivers are other rivers.
-func rerouted() -> void:
-	_by = 0
 
 
 ## Where x along the route and `out` to its left falls on the map, and the way the route is heading there:
@@ -96,23 +92,28 @@ func water_over(lon: float, lat: float) -> float:
 
 
 ## The height water about a place stands at, as the driven ground has heights; the place is x along the
-## route and `out` to its left. NAN where there is none. By a river or a ford the drive crosses it is that
-## water's own level, as the barge floats on it or the wheels wade it: the map's level comes in only well away
-## from the crossing, so the water behind the rig is the water the rig is in.
+## route and `out` to its left. NAN where there is none. By a river, a ford or a creek the drive crosses it
+## is that water's own level, as the barge floats on it or the wheels wade it: the map's level comes in only
+## well away from the crossing, so the water behind the rig is the water the rig is in. A creek is a small
+## thing the drive has of its own: water of the map's that stands far above or below it is other water, and
+## keeps its level.
 func water_level(lon: float, lat: float, x: float, out: float) -> float:
 	var level := _map.water_level_at(lon, lat) * _height_scale
-	var crossed := _ground.water   # the rivers and the fords of the drive, in order along it
-	if crossed.is_empty() or out >= CROSSING_OUT_TO:
+	if out >= CROSSING_OUT_TO:
 		return level
-	_by = clampi(_by, 0, crossed.size() - 1)
-	while _by > 0 and x < crossed[_by]["from"] - CROSSING_ALONG:
-		_by -= 1
-	while _by < crossed.size() - 1 and x > crossed[_by]["to"] + CROSSING_ALONG:
-		_by += 1
-	var here := crossed[_by]
-	var beyond := maxf(maxf(here["from"] - x, x - here["to"]), 0.0)
+	var here := {}
+	var beyond := CROSSING_ALONG
+	for pool in _ground.pools_between(x - CROSSING_ALONG, x + CROSSING_ALONG):
+		var off := maxf(maxf(pool["from"] - x, x - pool["to"]), 0.0)
+		if off < beyond and not pool.get("flood", false):   # (a flood's level is the map's already)
+			beyond = off
+			here = pool
+	if here.is_empty():
+		return level
 	var its := (1.0 - smoothstep(0.0, CROSSING_ALONG, beyond)) * (1.0 - smoothstep(CROSSING_OUT_FROM, CROSSING_OUT_TO, out))
-	return lerpf(level, here["level"], its)
+	if here.get("creek", false):
+		its *= 1.0 - smoothstep(CREEK_SAME_WATER, 2.0 * CREEK_SAME_WATER, absf(level - here["level"]))
+	return lerpf(level, here["level"], its) if its > 0.0 else level
 
 
 ## Colour of the land at a place with no light on it.

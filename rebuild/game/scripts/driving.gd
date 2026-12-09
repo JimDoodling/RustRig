@@ -23,6 +23,8 @@ const NO_SEAT_BODY := { "size": 1.0, "hips": [0.0, 0.0], "back_deg": 10, "hands"
 const FLUNG := 2.5            # m/s a thrown driver is flung up out of the seat (the belt gives, and the body goes on out of the side)
 const JOLTS_FROM := 1.0       # seconds into a drive before a jolt can throw the driver out (the rig settles onto its wheels)
 const REDRAW_AFTER := 0.06    # seconds from a mark to the rig being drawn again (blows come in bursts)
+const WATER_TENDED_EVERY := 0.25   # seconds between looks at whether the water near the rig has new ground to lie over (GroundStream.tend_water),
+const WATER_TENDED_WITHIN := 60.0  # and metres either side of the rig, or of the driver on foot, that are looked at
 const WATER_OWN_EVERY := 40.0   # metres driven before the colour of the water about the rig is looked up again
 const MEND_REACH := 1.2       # metres along the ground from a broken thing within which the person can work on it
 var can_minutes := 5.0          # what pouring a jerry can in takes, and the room the tank must have for it (Haulage.fuel)
@@ -53,6 +55,7 @@ var day_panel := SliderPanel.new()      # the land behind and the time of day: u
 var obstacle_panel := ObstaclePanel.new()   # the player's own obstacles: drawn and given their rules here (F3),
 var obstacle_box := FloatingPanel.new()     # in a panel put where the player likes
 var _spec_stale := false
+var _water_tended := 0.0   # seconds since the pools about the rig were last fitted to the ground as it is now
 var _water_own_at := INF   # where the colour of the water about the rig was last looked up
 var _redraw_in := -1.0
 var _said := ""        # a line for the person on foot (the dash is put away then)
@@ -572,7 +575,23 @@ func _physics_process(delta: float) -> void:
 	front.diggings.settle()
 	Prof.mark("physics: breaks and diggings")
 	stream.update(_focus().x, position_x())
+	_water_tended += delta
+	if _water_tended >= WATER_TENDED_EVERY:   # water lies over ground dug below it, beside where it stood
+		_water_tended = 0.0
+		var spread := stream.tend_water(position_x(), WATER_TENDED_WITHIN, _ground_now)
+		if absf(_focus().x - position_x()) > WATER_TENDED_WITHIN:   # the driver digs somewhere else
+			spread = stream.tend_water(_focus().x, WATER_TENDED_WITHIN, _ground_now) or spread
+		if spread:
+			water_view.pools_changed()
+			_water_own_at = INF
 	Prof.mark("physics: new ground ahead")
+
+
+# The height of the ground at x as it is now: where wheels have rutted it, and where the driver has dug in
+# front of it. NAN where none is laid.
+func _ground_now(x: float) -> float:
+	var high := sim.ground_height(x)
+	return high if is_nan(high) else minf(high, front.top(x))
 
 
 # The game is driving for a helper (Cruise): it is told how the rig stands, and what it asks for is done.

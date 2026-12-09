@@ -88,8 +88,6 @@ func reroute() -> void:
 	_floods.clear()
 	rivers.clear()
 	water.clear()
-	if _beside != null:
-		_beside.rerouted()
 	_lay_out()
 
 
@@ -412,14 +410,20 @@ func _find_creeks(from: float, to: float) -> Array[Dictionary]:
 				continue
 			if _flooding and _flood_level(washout["at"]) > level:
 				continue   # the flood stands over it: its water is the flood's
-			# from bank to bank: out from its lowest point each way to where the ground stands clear of the water
-			var bank := PackedFloat64Array([washout["at"], washout["at"]])
-			for side in 2:
-				var way := -0.2 if side == 0 else 0.2
-				var limit: float = washout["from"] if side == 0 else washout["to"]
-				while absf(bank[side] - limit) > 0.2 and height(bank[side] + way) < level:
-					bank[side] += way
-			found.append({ "from": bank[0] - 0.1, "to": bank[1] + 0.1, "level": level })
+			# from bank to bank: out from its lowest point each way to where the ground stands clear of the water,
+			# wherever that is (an obstacle of the player's may have cut the washout's own bank away); water that
+			# nothing holds on one side stands only as high as what does hold it (GroundSource.fit_pool)
+			var pool := {}
+			var after: float = found[-1]["to"] + SPREAD_STEP if not found.is_empty() else -INF
+			for again in 3:
+				pool = { "from": washout["at"], "to": washout["at"], "level": level, "creek": true }
+				fit_pool(pool, height, after)
+				if is_equal_approx(pool["level"], level):
+					break
+				level = pool["level"]   # it ran out to a lower bank: fitted again at the height it is left standing
+			if pool["level"] - lowest < LEAST_WATER or pool["to"] - pool["from"] < 2.0 * SPREAD_STEP:
+				continue
+			found.append(pool)
 	return found
 
 

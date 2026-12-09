@@ -41,7 +41,8 @@ const FISH_BODY: Array[Vector2] = [Vector2(0.5, 0.0), Vector2(0.34, -0.11), Vect
 ## [its colour just under the surface, its colour deep down, how cloudy it is (0 clear to 1 thick with silt)].
 ## Colours chosen by eye from pictures of such water, not measured.
 const OWN_WITHIN := 400.0   # metres along the drive within which a pool's look is the look of the water in the land behind
-const OWN_DEEP := 0.15      # looked down on from the bank, water shows this much of its deep colour in its shallow one
+const OWN_DEEP := 0.05      # looked down on from the bank, water shows this much of its deep colour in its shallow one,
+const OWN_LIT := 0.12       # and this much of the light in it: set by eye so the water behind a pool is that pool's colour
 const LOOKS := {
 	"": ["4daeb8", "14546b", 0.3],        # where nothing is known of the country: clear blue-green
 	"litter": ["4fb3ad", "135a5e", 0.25],  # forest and rainforest: clear blue-green
@@ -108,7 +109,7 @@ func show_about(x: float) -> void:
 	for pool in _ground.pools_between(x - REACH, x + REACH):
 		wanted[pool["from"]] = true
 		if not _sheets.has(pool["from"]):
-			_sheets[pool["from"]] = { "pool": pool, "sheet": _sheet(pool, false), "far": _sheet(pool, true), "deep": 0.0 }
+			_sheets[pool["from"]] = { "pool": pool, "sheet": _sheet(pool, false), "far": _sheet(pool, true), "deep": 0.0, "to": pool["to"], "level": pool["level"] }
 		_sound(_sheets[pool["from"]], x)
 		_stock(pool, x)
 	for key: float in _sheets.keys():
@@ -121,6 +122,35 @@ func show_about(x: float) -> void:
 			_fish.remove_at(n)
 	_place()
 	_swell_about(x)
+
+
+## Pools about the eye have spread or fallen (GroundSource.tend_pools): their sheets are fitted to them again.
+## The swell on the water is left as it is.
+func pools_changed() -> void:
+	for key: float in _sheets.keys():
+		var entry: Dictionary = _sheets[key]
+		var pool: Dictionary = entry["pool"]
+		if is_equal_approx(key, pool["from"]) and is_equal_approx(entry["to"], pool["to"]) and is_equal_approx(entry["level"], pool["level"]):
+			continue
+		_sheets.erase(key)
+		_sheets[pool["from"]] = entry
+		entry["to"] = pool["to"]
+		entry["level"] = pool["level"]
+		entry["deep"] = 0.0   # (so _sound cuts its sheets again)
+		for which: String in ["sheet", "far"]:
+			(entry[which].material as ShaderMaterial).set_shader_parameter("swell_from", fposmod(pool["from"], SWELL_CELLS * SWELL_CELL))
+		_sound(entry, _looked_from)
+	_place()
+	var half := SWELL_CELLS >> 1
+	for place in range(_swell_mid - half, _swell_mid + half):   # where water stands now, for the swell
+		var slot := posmod(place, SWELL_CELLS)
+		if _swell_wet[slot] == 0:
+			var x := (place + 0.5) * SWELL_CELL
+			for key: float in _sheets:
+				var pool: Dictionary = _sheets[key]["pool"]
+				if x >= pool["from"] and x <= pool["to"] and pool["level"] - _ground.height(x) > 0.02:
+					_swell_wet[slot] = 1
+	_told_waders()
 
 
 ## The ground has been laid again: its pools may stand differently.
@@ -154,8 +184,11 @@ func waded(by: Array[Vector3], delta: float) -> void:
 		busy = busy or _waders[n].w > 0.0 or was.w > 0.0
 	if _swell_alive:
 		_swell_on(delta)
-	if not busy:
-		return
+	if busy:
+		_told_waders()
+
+
+func _told_waders() -> void:
 	for key: float in _sheets:
 		var told := PackedVector4Array()
 		for wader in _waders:
@@ -318,8 +351,11 @@ func own_about(x: float) -> Color:
 		if from_it < off:
 			off = from_it
 			nearest = pool
-	var look := _look_of(nearest, x)
-	return Color(String(look[0])).lerp(Color(String(look[1])), OWN_DEEP)
+	var look := _look_of(nearest, 0.5 * (nearest["from"] + nearest["to"]) if not nearest.is_empty() else x)   # as its own sheet has it (_sheet)
+	var shallow := Color(String(look[0]))
+	var lit := Color(1.0, 0.98, 0.9).lerp(shallow, 0.35)   # the light caught under its surface, as its sheet shows it (water.gdshader)
+	var own := shallow.lerp(Color(String(look[1])), OWN_DEEP)
+	return Color(own.r + OWN_LIT * lit.r, own.g + OWN_LIT * lit.g, own.b + OWN_LIT * lit.b)
 
 
 func _look_of(pool: Dictionary, x: float) -> Array:
