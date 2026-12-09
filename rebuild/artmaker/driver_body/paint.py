@@ -11,7 +11,7 @@ k = final_pxm / info['px_per_m']
 OUTLINE = np.array([0x2e, 0x20, 0x15], float)
 EDGE_PX = max(2, round(0.02 * final_pxm))     # the walker's outline is about 2.6 cm
 LINE_PX = max(1, round(0.012 * final_pxm))
-PALETTE = ['5c4330','543d2b','8f7f5a','463224','c98863','bd7d58','3a2a1e','2a1c14','8a6a42','c04a2c','8f9aa3','6a4a2c']
+PALETTE = ['5c4330','543d2b','8f7f5a','463224','c98863','bd7d58','3a2a1e','2a1c14','8a6a42','c04a2c','8f9aa3','6a4a2c','7a5634','9aa0a4']
 LIMBS = {'upper_arm', 'forearm', 'thigh', 'shin'}
 rng = np.random.default_rng(7)
 def grain(h, w):
@@ -66,6 +66,8 @@ for name, p in info['parts'].items():
     # light as bands of paint: how bright each pixel is against its own cloth, stepped
     lum = lambda c: c[..., 0] * 0.3 + c[..., 1] * 0.59 + c[..., 2] * 0.11
     pal = np.array([[int(h[i:i+2], 16) for i in (0, 2, 4)] for h in PALETTE], float) / 255
+    if name == 'pick':
+        pal = np.array([[0x7a, 0x56, 0x34], [0x9a, 0xa0, 0xa4]], float) / 255
     key = np.argmin(((fl[..., None, :3] - pal[None, None]) ** 2).sum(-1), axis=-1)
     base = pal[key]
     light = np.clip(lum(rgb) / np.maximum(lum(base), 0.03), 0, 2.0)
@@ -84,6 +86,7 @@ for name, p in info['parts'].items():
         diff = key != np.roll(np.roll(key, dy, 0), dx, 1)
         edge |= diff & (fl[..., 3] > 0.5) & (np.roll(np.roll(fl[..., 3], dy, 0), dx, 1) > 0.5)
     edge = dilate(edge.astype(float), LINE_PX // 2) if LINE_PX > 1 else edge.astype(float)
+    if name == 'pick': edge[:] = 0
     col = col * (1 - edge[..., None] * 0.85) + OUTLINE / 255 * edge[..., None] * 0.85
     # the thick outline around the piece
     solid = (alpha > 0.5).astype(float)

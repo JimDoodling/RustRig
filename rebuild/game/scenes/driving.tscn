@@ -92,7 +92,7 @@ script = ExtResource("21_shoring")
 [node name="OnFoot" type="Node2D" parent="World"]
 script = ExtResource("18_on_foot")
 
-[node name="Person" type="Sprite2D" parent="World/OnFoot"]
+[node name="Person" type="Node2D" parent="World/OnFoot"]
 script = ExtResource("19_walker")
 
 [node name="Camera" type="Camera2D" parent="World"]

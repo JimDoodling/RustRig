@@ -1,5 +1,5 @@
 {
- "about": "The driver as a body with joints: one painted picture for each piece (art/driver_body), made from Quaternius \"Man\" (CC0) dressed and painted to match the walker, drawn facing right. Each piece is laid along a bone of Ragdoll: \"from\" and \"to\" are the pixels of the bone's two ends in its picture (from the shoulder to the hips for the torso, from the shoulder to the middle of the head for the head, the elbow to the middle of the hand for the forearm, the knee to the sole for the shin).",
+ "about": "The driver as a body with joints: one painted picture for each piece (art/driver_body), made from Quaternius \"Man\" (CC0) dressed and painted to match the walker, drawn facing right. Each piece is laid along a bone of Ragdoll: \"from\" and \"to\" are the pixels of the bone's two ends in its picture (from the shoulder to the hips for the torso, from the shoulder to the middle of the head for the head, the elbow to the middle of the hand for the forearm, the knee to the sole for the shin). \"pick\" is the tool in their hands, from the end of the handle to its head (0.8 m), made in Blender too.",
  "px_per_m": 213.33,
  "source": "Quaternius \"Man\" (CC0), poly.pizza/m/HMnuH5geEG",
  "parts": {
@@ -61,6 +61,16 @@
    "to": [
     57.1,
     143.8
+   ]
+  },
+  "pick": {
+   "from": [
+    22.7,
+    71.0
+   ],
+   "to": [
+    193.4,
+    71.0
    ]
   }
  },
