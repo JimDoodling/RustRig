@@ -62,18 +62,21 @@ SAND_DARK, SAND_PALE = 60.0, 130.0  # shown brightness (0..255) below which sand
 RELIEF = 0.55           # how strongly the heights shade the map: 0 none, 1 as a matt surface in that light would be
 
 
-def load(grid: Grid, work: str, folder: str) -> str:
+def load(grid: Grid, work: str, folder: str, per_degree: int = fine_tiles.PER_DEGREE) -> str:
     """The file that holds (rows, columns, 5) of whole numbers: the mean red, green, blue and near infrared of
     the composite's readings in each map pixel, and how many readings there were (0: none, and the colours are
-    0 too). Worked out once and kept in the work folder; read some rows of it with `rows_of`."""
+    0 too). Worked out once and kept in the work folder; read some rows of it with `rows_of`. With
+    `per_degree` less than the composite's own, its smaller copies are fetched over the network (see fine_tiles.fetch)."""
     kept = os.path.join(work, "satellite", f"{grid.west}_{grid.east}_{grid.north}_{grid.south}_{grid.width}.npy")
+    if per_degree != fine_tiles.PER_DEGREE and not os.path.exists(kept):
+        fine_tiles.fetch(grid, os.path.join(work, folder), per_degree)
     if not os.path.exists(kept):
         os.makedirs(os.path.dirname(kept), exist_ok=True)
-        tiles = fine_tiles.Tiles(os.path.join(work, folder), 1, 4)
-        first_row, first_column, rows, columns = fine_tiles.box(grid)
+        tiles = fine_tiles.Tiles(os.path.join(work, folder), 1, 4, per_degree)
+        first_row, first_column, rows, columns = fine_tiles.box(grid, per_degree)
         # the map row and column each 10 m row and column falls in (by its centre)
-        map_row = np.rint(grid.rows_of(90.0 - (first_row + np.arange(rows) + 0.5) / fine_tiles.PER_DEGREE)).astype(np.int64)
-        map_column = np.rint(grid.columns_of((first_column + np.arange(columns) + 0.5) / fine_tiles.PER_DEGREE - 180.0)).astype(np.int64)
+        map_row = np.rint(grid.rows_of(90.0 - (first_row + np.arange(rows) + 0.5) / per_degree)).astype(np.int64)
+        map_column = np.rint(grid.columns_of((first_column + np.arange(columns) + 0.5) / per_degree - 180.0)).astype(np.int64)
         inside = (map_column >= 0) & (map_column < grid.width)
         out = np.lib.format.open_memmap(kept + ".part", "w+", np.uint16, grid.shape + (5,))
         for start in range(0, grid.height, BAND):
@@ -109,7 +112,7 @@ def _shown(reflectance: np.ndarray) -> np.ndarray:
     return np.clip(grey + (shown - grey) * COLOURFUL, 0.0, 255.0)
 
 
-def ground(kept: str, cover: Cover, surface: np.ndarray, sand_tint: tuple) -> tuple[np.ndarray, np.ndarray]:
+def ground(kept: str, cover: Cover, surface: np.ndarray, sand_tint: tuple, reef_reach: float | None = None) -> tuple[np.ndarray, np.ndarray]:
     """The colour drawn for every map pixel with no light or shade added (rows, columns, 3; 0..255), and how
     much of it the sea keeps; `kept` is the file `load` gives (rows, columns; 0..255: nothing but over reef and sand shallows)."""
     high, wide = surface.shape
@@ -149,6 +152,11 @@ def ground(kept: str, cover: Cover, surface: np.ndarray, sand_tint: tuple) -> tu
         shown[sand] = shown[sand] * (1.0 - strength) + np.array(sand_tint[0], np.float32) * strength
         shallow = np.clip((light[..., GREEN] - light[..., RED] - REEF_FROM) / (REEF_FULL - REEF_FROM), 0.0, 1.0) * (seen & ~dry)
         shallow = ndimage.gaussian_filter(shallow, 1.5) * (seen & ~dry)
+        if reef_reach is not None:  # a pack may keep the composite's sea colour only this many pixels from land, fading out to
+            # there: off long open coasts (Japan's) the composite's own coastal water ends in square steps, and its silt
+            # plumes read as reef
+            far = ndimage.distance_transform_edt(~dry)
+            shallow *= np.clip(1.0 - far / reef_reach, 0.0, 1.0)
         colour[rows] = np.rint(shown[inner])
         reef[rows] = np.rint(shallow[inner] * 255.0)
     return colour, reef

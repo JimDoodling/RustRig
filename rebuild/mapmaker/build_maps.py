@@ -50,7 +50,7 @@ def pictures(out: str, work: str, pack, grid: Grid, metres, cover, surface, regi
     """Writes the picture, and returns the land map."""
     if hasattr(pack, "SATELLITE_TILES"):  # the real colour of the ground, where the pack has pictures of it
         import satellite
-        colour, reef = satellite.ground(satellite.load(grid, work, pack.SATELLITE_TILES), cover, surface, pack.SAND_TINT)
+        colour, reef = satellite.ground(satellite.load(grid, work, pack.SATELLITE_TILES, getattr(pack, "SATELLITE_READ", satellite.fine_tiles.PER_DEGREE)), cover, surface, pack.SAND_TINT, getattr(pack, "REEF_REACH", None))
         # the sea's depth colour comes from the coarse height tiles the other packs use: they are whole, where
         # the fine ones may have blank sheets of sea (Hawaii's have one, off the south-west corner)
         sea_floor = heights.load(grid, work, False) if hasattr(pack, "HEIGHT_ZOOM") else metres
