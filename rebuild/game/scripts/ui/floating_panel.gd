@@ -57,6 +57,8 @@ var _scroll: ScrollContainer
 var _moving := false
 var _resizing := Vector2.ZERO   # which way the size is being dragged: (1, 1) the corner, (1, 0) the right edge, (0, 1) the bottom
 var _open_height := 0.0         # the height to come back to when unfolded
+var _open_width := 0.0          # and the width
+const FOLDED_WIDE := 260.0      # a folded panel is no wider than this: just its bar
 var _sized_by_player := false
 var _hovered := false
 
@@ -226,6 +228,7 @@ func setup(places: PanelPlaces) -> void:
 		if bool(kept.get("folded", false)):
 			_open_height = float(kept.get("open_height", size.y))
 			fold_to(true, false)
+			_open_width = float(kept.get("open_width", size.x))
 		if _held.has_method("_take"):
 			_held.call("_take", kept.get("holds", {}))
 	_lay_out()
@@ -249,9 +252,12 @@ func fold_to(on: bool, keep_it := true) -> void:
 	folded = on
 	if on:
 		_open_height = size.y
+		_open_width = size.x
 		size.y = BAR_HEIGHT
+		size.x = minf(size.x, FOLDED_WIDE)
 	else:
 		size.y = maxf(_open_height, smallest.y)
+		size.x = maxf(_open_width, smallest.x) if _open_width > 0.0 else size.x
 	(_scroll if _scroll != null else _held).visible = not on
 	_body.visible = bar_always
 	_grip.visible = not on and _bar.visible
@@ -398,7 +404,7 @@ func _fit_to_held() -> void:
 # Fit the panel on the screen where `at` says, whatever size the screen is now.
 func _lay_out() -> void:
 	var screen := get_viewport_rect().size
-	var least := Vector2(smallest.x, BAR_HEIGHT if folded else smallest.y)
+	var least := Vector2(minf(smallest.x, FOLDED_WIDE) if folded else smallest.x, BAR_HEIGHT if folded else smallest.y)
 	size = size.clamp(least, (screen - Vector2(EDGE, EDGE) * 2.0 - Vector2(0.0, top_room)).max(least))
 	var room := _room()
 	position = Vector2(EDGE + at.x * room.x, EDGE + top_room + at.y * room.y)
@@ -419,6 +425,7 @@ func _keep() -> void:
 	var kept := { "at": [at.x, at.y], "size": [size.x, size.y], "solid": solid, "shown": visible, "folded": folded, "locked": locked }
 	if folded:
 		kept["open_height"] = _open_height
+		kept["open_width"] = _open_width
 	if _held.has_method("_kept"):
 		kept["holds"] = _held.call("_kept")
 	_places.keep(id, kept)

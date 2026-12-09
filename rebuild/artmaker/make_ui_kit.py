@@ -152,9 +152,9 @@ def framed(w, h, top, foot, seed, radius, border=EDGE_DARK, grain=0.04, brushed=
 
 
 def panel():
-    px, mask = framed(128, 128, BODY_TOP, BODY_FOOT, 11, 6, studs=True)
+    px, mask = framed(128, 128, BODY_TOP, BODY_FOOT, 11, 6, wear=False, studs=True)
     save(px, mask, "panel")
-    px, mask = framed(128, 128, BODY_TOP, BODY_FOOT, 12, 6, studs=False)
+    px, mask = framed(128, 128, BODY_TOP, BODY_FOOT, 12, 6, wear=False, studs=False)
     save(px, mask, "panel_plain")   # small panels and pop-up lists: no rivets
 
 
@@ -243,8 +243,8 @@ def slider():
 def ticks():
     s = 20
     for name, on in (("tick_off", False), ("tick_on", True)):
-        px, mask = framed(s, s, (0x16, 0x11, 0x10), (0x1A, 0x14, 0x12), 81, 3, border=(0x6A, 0x54, 0x44), grain=0.02,
-                          brushed=0.0, wear=False, light=BEVEL_SHADE, shade=(0x3A, 0x2E, 0x26), border_width=1)
+        px, mask = framed(s, s, (0x16, 0x11, 0x10), (0x1A, 0x14, 0x12), 81, 3, border=(0xC8, 0xA0, 0x70), grain=0.02,
+                          brushed=0.0, wear=False, light=BEVEL_SHADE, shade=(0x3A, 0x2E, 0x26), border_width=2)
         if on:
             inner = np.zeros((s, s), np.float32)
             inner[3:s - 3, 3:s - 3] = rounded_mask(s - 6, s - 6, 2)

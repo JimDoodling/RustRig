@@ -600,6 +600,7 @@ func _build() -> void:
 	switches.add_child(_switch("Latitude and longitude", layers.grid, layers.show_grid))
 	layer_rows.add_child(PanelKit.text(_credits, "", 11, DIM))
 	_credits.add_theme_font_size_override("font_size", 12)
+	_credits.custom_minimum_size.x = PANEL_WIDTH - 40.0   # wraps to the panel's width even while it is folded
 	var foot := PanelKit.row()
 	foot.add_child(PanelKit.button("Credits and licences", credits.bring_up, "Flat"))
 	foot.add_child(PanelKit.button("Mods and sharing", mods_screen.bring_up, "Flat"))

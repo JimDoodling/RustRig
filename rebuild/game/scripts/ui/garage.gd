@@ -760,7 +760,7 @@ func _build() -> void:
 	# The tools: down the left, as tall as the screen
 	_tools_box.id = "garage_tools"
 	_tools_box.title = "Tools"
-	_tools_box.starts_size = Vector2(PANEL_WIDTH + 40.0, 2000.0)
+	_tools_box.starts_size = Vector2(520.0, 2000.0)   # wide enough for the tool tabs on one row
 	_tools_box.starts_at = Vector2(0.0, 0.0)
 	_tools_box.smallest = Vector2(380.0, 260.0)
 	_tools_box.scrolls = false
@@ -831,7 +831,7 @@ func _build() -> void:
 	_shelf_box.id = "garage_shelf"
 	_shelf_box.title = "Saved rigs and sharing"
 	_shelf_box.starts_size = Vector2(400.0, 0.0)
-	_shelf_box.starts_at = Vector2(1.0, 0.62)
+	_shelf_box.starts_at = Vector2(1.0, 1.0)   # under the rig box, at the bottom right
 	_shelf_box.smallest = Vector2(300.0, 100.0)
 	var shelf_rows := VBoxContainer.new()
 	shelf_rows.add_theme_constant_override("separation", 8)

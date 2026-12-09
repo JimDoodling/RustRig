@@ -242,7 +242,8 @@ func _clean() -> void:
 	for key: String in ["master", "engine", "effects"]:
 		values[key] = clampf(float(values[key]), 0.0, 1.0)
 	values["msaa"] = int(values["msaa"]) if int(values["msaa"]) in MSAA else 2
-	values["fps_cap"] = maxi(int(values["fps_cap"]), 0)
+	values["fps_cap"] = _nearest(maxi(int(values["fps_cap"]), 0), FPS_CAPS)   # one the menu offers
+	values["render_scale"] = _nearest(values["render_scale"], RENDER_SCALES)
 	values["port"] = clampi(int(values["port"]), 1024, 65535)
 	if values["plants"] not in ["all", "near", "none"]:
 		values["plants"] = "all"
@@ -252,6 +253,14 @@ func _clean() -> void:
 		values["vsync"] = "on"
 	if values["preset"] != "custom" and values["preset"] not in PRESET_NAMES:
 		values["preset"] = _matching_preset()
+
+
+static func _nearest(value: float, offered: Array) -> Variant:
+	var best: Variant = offered[0]
+	for one: Variant in offered:
+		if absf(float(one) - value) < absf(float(best) - value):
+			best = one
+	return best
 
 
 static func _headless() -> bool:

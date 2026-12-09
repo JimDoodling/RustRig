@@ -18,7 +18,7 @@ static func make(widget_spec: Dictionary, widgets: CustomWidgets, elements: Call
 	made.id = widget_spec["id"]
 	made.title = widget_spec["title"]
 	made.starts_size = Vector2(300.0, 0.0)
-	made.starts_at = Vector2(0.5, 0.3)
+	made.starts_at = Vector2(0.72, 0.0)   # top right, under the screen's bar, clear of the big panels at the sides
 	made.smallest = Vector2(200.0, 80.0)
 	made._list.add_theme_constant_override("separation", 8)
 	made.add_child(made._list)
@@ -54,3 +54,15 @@ func fill() -> void:
 		_list.add_child(PanelKit.hint("Empty. The three dots in the bar, then Change what it holds."))
 	_title.text = String(spec["title"]).to_upper()
 	title = spec["title"]
+	_grow_to_fit.call_deferred()
+
+
+# What it holds changed: it grows to show all of it, even if the player had sized it smaller before.
+func _grow_to_fit() -> void:
+	if not is_inside_tree() or folded:
+		return
+	var needs := _fitting_height()
+	if size.y < needs:
+		size.y = needs
+		_open_height = size.y
+		_lay_out()

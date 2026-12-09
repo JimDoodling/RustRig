@@ -15,6 +15,7 @@ const MOST_PLAYERS := 8
 const CALL_EVERY := 1.0     # seconds between calls on the network while hosting
 const FORGET_AFTER := 4.0   # seconds after its last call that a game heard on the network is dropped from the list
 const GAME := "RustRig"
+const TALKS := 1            # how the lobby talks: a game that talks another way is turned away when it joins
 
 var player_name := "Driver"
 var port := 24670
@@ -34,7 +35,7 @@ func _ready() -> void:
 	multiplayer.peer_connected.connect(func(_id: int) -> void: pass)
 	multiplayer.peer_disconnected.connect(_gone)
 	multiplayer.connected_to_server.connect(func() -> void:
-		_tell_name.rpc_id(1, player_name)
+		_tell_name.rpc_id(1, player_name, TALKS)
 		_say_here("Joined"))
 	multiplayer.connection_failed.connect(func() -> void:
 		_say_here("Could not reach that game")
@@ -166,14 +167,26 @@ func _say_here(line: String) -> void:
 
 
 @rpc("any_peer", "reliable")
-func _tell_name(who: String) -> void:
+func _tell_name(who: String, talks := 0) -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
+	if talks != TALKS:   # another version of the game: told why, then let go
+		_turned_away.rpc_id(id, "That game is a different version of RustRig. Both of you need the same build to play together.")
+		_say_here("A different version of RustRig tried to join and was turned away.")
+		get_tree().create_timer(0.5).timeout.connect(func() -> void:
+			if multiplayer.multiplayer_peer != null:
+				multiplayer.multiplayer_peer.disconnect_peer(id))
+		return
 	players[id] = who.strip_edges().left(30) if who.strip_edges() != "" else "Driver %d" % id
 	_heard.rpc("", "%s joined" % players[id])
 	_everyone.rpc(players)
 	changed.emit()
+
+
+@rpc("authority", "reliable")
+func _turned_away(why: String) -> void:
+	_say_here(why)
 
 
 @rpc("authority", "reliable")

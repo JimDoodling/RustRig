@@ -58,6 +58,8 @@ func _ready() -> void:
 ## Open on a page. From a screen (Esc), the drive waits until the menu is put away.
 func open(on_page := "title", from_screen := true) -> void:
 	_from_screen = from_screen
+	# opened as the game starts, nothing behind it shows through: the screen's panels wait under a solid shade
+	_shade.color = Color(0.09, 0.06, 0.04, 0.78 if from_screen else 0.92)
 	visible = true
 	if from_screen and main != null and main.get("driving") != null and not get_tree().paused:
 		get_tree().paused = true
@@ -110,7 +112,7 @@ func _place_card() -> void:
 	_card.custom_minimum_size = Vector2(wide, 0.0)
 	_card.reset_size()
 	_card.size.y = minf(_card.size.y, screen.y - 60.0)
-	_card.position = Vector2((screen.x - _card.size.x) * (0.14 if page == "title" else 0.5), (screen.y - _card.size.y) * 0.5)
+	_card.position = Vector2((screen.x - _card.size.x) * 0.5, (screen.y - _card.size.y) * 0.5)
 
 
 # --- The title page -------------------------------------------------------------------------------------
@@ -172,7 +174,7 @@ func _settings_page() -> void:
 	_column.add_child(_header("Settings"))
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 4)
-	for name: String in ["Graphics", "Detail", "Sound", "Interface", "Controls"]:
+	for name: String in ["Graphics", "Detail", "Sound", "Interface", "Keys"]:
 		var tab := PanelKit.button(name, func() -> void:
 			_tab = name
 			show_page("settings"), "Tab")
@@ -182,7 +184,7 @@ func _settings_page() -> void:
 	_column.add_child(tabs)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size.y = minf(600.0, get_viewport().get_visible_rect().size.y - 300.0)
+	scroll.custom_minimum_size.y = minf(460.0, get_viewport().get_visible_rect().size.y - 300.0)
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 12)
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -197,17 +199,25 @@ func _settings_page() -> void:
 			_sound(rows)
 		"Interface":
 			_interface(rows)
-		"Controls":
+		"Keys":
 			_controls(rows)
 	var foot := PanelKit.row()
 	foot.add_child(PanelKit.button("Back", show_page.bind("title")))
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(gap)
-	foot.add_child(PanelKit.danger("All settings back to how the game comes", func() -> void:
+	foot.add_child(PanelKit.danger("Reset to defaults", func() -> void:
 		settings.reset()
 		show_page("settings")))
 	_column.add_child(foot)
+
+
+## A Back button its own size, at the left under the page.
+func _back() -> Button:
+	var back := PanelKit.button("Back", show_page.bind("title"))
+	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	back.custom_minimum_size.x = 140.0
+	return back
 
 
 func _header(words: String) -> Control:
@@ -223,7 +233,7 @@ func _header(words: String) -> Control:
 func _setting(rows: VBoxContainer, label: String, control: Control, help := "") -> void:
 	var row := PanelKit.row()
 	var name := PanelKit.line(label, 17, UiTheme.INK)
-	name.custom_minimum_size.x = 280.0
+	name.custom_minimum_size.x = 220.0
 	row.add_child(name)
 	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(control)
@@ -232,7 +242,7 @@ func _setting(rows: VBoxContainer, label: String, control: Control, help := "") 
 		var hint := PanelKit.hint(help)
 		hint.custom_minimum_size.x = 600.0
 		var indent := MarginContainer.new()
-		indent.add_theme_constant_override("margin_left", 288)
+		indent.add_theme_constant_override("margin_left", 228)
 		indent.add_child(hint)
 		rows.add_child(indent)
 
@@ -271,6 +281,13 @@ func _tick(key: String, words: String) -> CheckBox:
 	return box
 
 
+const PRESET_SAYS := {
+	"low": "Low: for an old computer or built-in graphics. Drawn at 60% and stretched, 30 frames a second, no fine ground detail, no plants and no land behind the road.",
+	"medium": "Medium: for a modest graphics card. Drawn at 80%, 60 frames a second, half the ground detail, only the nearer plants.",
+	"high": "High: the game as it is meant to look, sharp, with edges smoothed twice.",
+	"ultra": "Ultra: High with edges smoothed four times, for a strong graphics card.",
+}
+
 var _preset_buttons := {}
 var _preset_says: Label
 
@@ -280,24 +297,31 @@ func _refresh_preset_row() -> void:
 		if is_instance_valid(_preset_buttons[preset]):
 			_preset_buttons[preset].set_pressed_no_signal(settings.get_value("preset") == preset)
 	if is_instance_valid(_preset_says):
-		_preset_says.text = "Custom: set by hand below" if settings.get_value("preset") == "custom" else ""
+		var chosen: String = settings.get_value("preset")
+		_preset_says.text = ("Custom: set by hand below." if chosen == "custom" else String(PRESET_SAYS.get(chosen, ""))) \
+				+ "  (* is suggested for this computer.)"
 
 
 func _graphics(rows: VBoxContainer) -> void:
 	var presets := PanelKit.row()
 	_preset_buttons.clear()
+	var suggested := GameSettings.suggested_preset()
 	for preset: String in GameSettings.PRESET_NAMES:
-		var made := PanelKit.button(preset.capitalize(), func() -> void:
+		var made := PanelKit.button(preset.capitalize() + ("  *" if preset == suggested else ""), func() -> void:
 			settings.use_preset(preset)
 			show_page("settings"), "Tab")
 		made.toggle_mode = true
 		made.set_pressed_no_signal(settings.get_value("preset") == preset)
 		_preset_buttons[preset] = made
 		presets.add_child(made)
-	_preset_says = PanelKit.line("", 15, UiTheme.DIM)
-	presets.add_child(_preset_says)
+	_setting(rows, "Preset", presets)
+	_preset_says = PanelKit.hint("")
+	_preset_says.custom_minimum_size.x = 600.0
+	var indent := MarginContainer.new()
+	indent.add_theme_constant_override("margin_left", 228)
+	indent.add_child(_preset_says)
+	rows.add_child(indent)
 	_refresh_preset_row()
-	_setting(rows, "Preset", presets, "Low suits an old computer or built-in graphics: drawn at 60% and stretched, 30 frames a second, no fine ground detail, plants or land behind. Suggested for this computer: %s." % GameSettings.suggested_preset().capitalize())
 	_setting(rows, "Window", _choice("window", ["Full screen (borderless)", "In a window", "Full screen (exclusive)"], ["fullscreen", "windowed", "exclusive"]),
 			"Exclusive full screen can be a little quicker on some computers. F11 swaps full screen and a window.")
 	_setting(rows, "Wait for the screen (vsync)", _choice("vsync", ["On", "Off", "Adaptive"], ["on", "off", "adaptive"]),
@@ -305,11 +329,11 @@ func _graphics(rows: VBoxContainer) -> void:
 	var caps := ["No cap"]
 	for cap: int in GameSettings.FPS_CAPS.slice(1):
 		caps.append("%d a second" % cap)
-	_setting(rows, "Most frames", _choice("fps_cap", caps, GameSettings.FPS_CAPS), "A cap keeps a laptop cool and quiet.")
+	_setting(rows, "Frame rate cap", _choice("fps_cap", caps, GameSettings.FPS_CAPS), "A cap keeps a laptop cool and quiet.")
 	var scales := []
 	for share: float in GameSettings.RENDER_SCALES:
 		scales.append("%d%%%s" % [roundi(share * 100.0), "  (sharpest)" if share >= 1.0 else ""])
-	_setting(rows, "Drawn at", _choice("render_scale", scales, GameSettings.RENDER_SCALES),
+	_setting(rows, "Render scale", _choice("render_scale", scales, GameSettings.RENDER_SCALES),
 			"A share of the screen's pixels, stretched to fill it. Lower is much quicker on an old graphics card, and softer.")
 	_setting(rows, "Smooth edges", _choice("msaa", ["Off", "2 times", "4 times", "8 times"], GameSettings.MSAA), "Smooths the edges of tubes and parts. Off is quickest.")
 
@@ -326,14 +350,14 @@ func _detail(rows: VBoxContainer) -> void:
 
 func _sound(rows: VBoxContainer) -> void:
 	var percent := func(to: float) -> String: return "off" if to <= 0.0 else "%d%%" % roundi(to * 100.0)
-	_setting(rows, "Everything", _slide("master", 0.0, 1.0, 0.05, percent))
-	_setting(rows, "The engine", _slide("engine", 0.0, 1.0, 0.05, percent))
+	_setting(rows, "Master volume", _slide("master", 0.0, 1.0, 0.05, percent))
+	_setting(rows, "Engine", _slide("engine", 0.0, 1.0, 0.05, percent))
 	_setting(rows, "Other sounds", _slide("effects", 0.0, 1.0, 0.05, percent), "Splashes, the winch, knocks and the like, as they come into the game.")
 	_setting(rows, "In the background", _tick("mute_in_background", "Quiet while the game is not the window in front"))
 
 
 func _interface(rows: VBoxContainer) -> void:
-	_setting(rows, "Panels and words", _slide("ui_size", 0.75, 1.5, 0.05, func(to: float) -> String: return "%d%%" % roundi(to * 100.0)),
+	_setting(rows, "Interface size", _slide("ui_size", 0.75, 1.5, 0.05, func(to: float) -> String: return "%d%%" % roundi(to * 100.0)),
 			"Bigger for a big screen or across a room, smaller for more room on a laptop.")
 	_setting(rows, "Lines of help", _tick("hints", "Shown under tools and panels"))
 	_setting(rows, "When the game opens", _tick("title_at_start", "Show this menu first"))
@@ -385,7 +409,7 @@ func _saves_page() -> void:
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 6)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.y = 380.0
+	scroll.custom_minimum_size.y = 260.0
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
@@ -415,21 +439,26 @@ func _saves_page() -> void:
 				show_page("saves"))
 		line.add_child(drop)
 		list.add_child(line)
-	_column.add_child(PanelKit.button("Back", show_page.bind("title")))
+	_column.add_child(_back())
 
 
 # --- Multiplayer ----------------------------------------------------------------------------------------
 
 func _multiplayer_page() -> void:
 	_column.add_child(_header("Multiplayer"))
-	var note := PanelContainer.new()
-	note.theme_type_variation = "Paper"
-	var note_words := PanelKit.text(Label.new(), "Step 1 of playing together: host a game on your network or join one, see who is in it and talk. Driving together, each of you seeing the others' rigs and the ground they dig, is the next step and is not built yet.", 15, UiTheme.PAPER_INK)
+	var note := HBoxContainer.new()
+	note.add_theme_constant_override("separation", 10)
+	var stripe := ColorRect.new()
+	stripe.color = UiTheme.OCHRE
+	stripe.custom_minimum_size.x = 4.0
+	note.add_child(stripe)
+	var note_words := PanelKit.text(Label.new(), "Lobby and chat only for now: driving together comes next.", 15, UiTheme.INK)
+	note_words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	note.add_child(note_words)
 	_column.add_child(note)
 	var name_row := PanelKit.row()
 	var named := LineEdit.new()
-	named.placeholder_text = "Your name"
+	named.placeholder_text = "e.g. Dusty"
 	named.text = String(settings.get_value("player_name"))
 	named.max_length = 30
 	named.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -458,7 +487,7 @@ func _multiplayer_page() -> void:
 	_column.add_child(_lobby_box)
 	_ready_lobby().look_for_games(true)
 	_fill_lobby()
-	_column.add_child(PanelKit.button("Back", show_page.bind("title")))
+	_column.add_child(_back())
 
 
 func _setting_row(row: HBoxContainer, label: String, control: Control) -> void:

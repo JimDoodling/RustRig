@@ -117,8 +117,14 @@ func _fill() -> void:
 		var words := PanelKit.line(by_id[elements[n]]["name"] if by_id.has(elements[n]) else "%s (not on this screen)" % elements[n], 16, UiTheme.INK)
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(words)
-		row.add_child(UiIcon.button("up", "Up", _move.bind(n, -1), 30.0))
-		row.add_child(UiIcon.button("down", "Down", _move.bind(n, 1), 30.0))
+		var up := UiIcon.button("up", "Up", _move.bind(n, -1), 30.0)
+		up.disabled = n == 0   # the first cannot go up, the last cannot go down: shown faint
+		up.modulate.a = 0.3 if up.disabled else 1.0
+		row.add_child(up)
+		var down := UiIcon.button("down", "Down", _move.bind(n, 1), 30.0)
+		down.disabled = n == elements.size() - 1
+		down.modulate.a = 0.3 if down.disabled else 1.0
+		row.add_child(down)
 		row.add_child(UiIcon.button("close", "Take it out", _take_out.bind(n), 30.0))
 		_held.add_child(row)
 
