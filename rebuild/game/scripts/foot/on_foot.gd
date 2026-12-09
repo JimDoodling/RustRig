@@ -53,10 +53,11 @@ func step_out(x: float) -> void:
 	view.show_walker(walker, _space, 0.0, hands)
 
 
-## The person goes limp in a pose (Ragdoll.sitting or Ragdoll.standing) set at `origin`, turned by `angle`
-## and facing `faces`, each part keeping the speed `speed_of` gives for where it is (see Ragdoll.go_limp).
-func go_limp(pose: Array[Vector2], origin: Vector2, angle: float, faces: float, speed_of: Callable, delta: float) -> void:
-	body.go_limp(pose, origin, angle, faces, speed_of, delta)
+## The person goes limp in a pose (Ragdoll.standing or SeatedBody.pose, for a person `size` times 1.75 m) set at
+## `origin`, turned by `angle` and facing `faces`, each part keeping the speed `speed_of` gives for where it is
+## (see Ragdoll.go_limp).
+func go_limp(pose: Array[Vector2], origin: Vector2, angle: float, faces: float, speed_of: Callable, delta: float, size := 1.0) -> void:
+	body.go_limp(pose, origin, angle, faces, speed_of, delta, size)
 	out = true
 	limp = true
 	visible = true

@@ -23,11 +23,16 @@ const SINK_MOST := 0.05    # metres it sinks at most,
 const LIFT_MOST := 0.04    # and lifts off the seat at most (the belt holds it down)
 const BOUNCE_HZ := 3.0     # how quickly a body bounces on a seat cushion
 const BOUNCE_DAMPING := 0.35
+const NOD_HZ := 2.6        # how quickly the head nods on the neck, faster than the body sways
+const NOD_DAMPING := 0.3
+const NOD_MOST := 0.45     # radians the neck lets the head nod forward or back
 
 var g := 1.0             # what the seat and belt push on the driver now, in g
 var belt := 0.0          # what of that the belt takes, in g: the body held back from going on ahead, or up out of the seat
 var lean := 0.0          # radians the driver's body leans in the seat, forward positive
 var _lean_speed := 0.0
+var nod := 0.0           # radians the head nods forward (positive) or back on the neck
+var _nod_speed := 0.0
 var bob := 0.0           # metres the body sits up off (positive) or down into (negative) the seat
 var _bob_speed := 0.0
 var _turning := 0.0      # how fast the rig was turning (pitching) at the last tick, radians a second
@@ -72,6 +77,10 @@ func feel(bodies: PackedFloat64Array, seat: Vector2, faces: float, delta: float)
 	_turning = turning
 	_lean_speed += (w * w * (want - lean) - 2.0 * SWAY_DAMPING * w * _lean_speed) * delta + pitch_kick
 	lean = clampf(lean + _lean_speed * delta, -LEAN_MOST, LEAN_MOST)
+	# the head on the neck: pushed the same ways as the body, but lighter and quicker to swing
+	var h := TAU * NOD_HZ
+	_nod_speed += (h * h * (want - nod) - 2.0 * NOD_DAMPING * h * _nod_speed) * delta + pitch_kick
+	nod = clampf(nod + _nod_speed * delta, -NOD_MOST, NOD_MOST)
 	var b := TAU * BOUNCE_HZ
 	var sink := clampf(-over * SINK_PER_G, -SINK_MOST, LIFT_MOST)
 	_bob_speed += (b * b * (sink - bob) - 2.0 * BOUNCE_DAMPING * b * _bob_speed) * delta

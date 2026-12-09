@@ -8,6 +8,7 @@ const TICK := 1.0 / 120.0
 const PANELS := "user://ragdoll_check_panels.json"
 const TUNING := "user://ragdoll_check_tuning.json"
 const DUG := "user://ragdoll_check_diggings.json"
+const SITTING := { "size": 1.0, "hips": [0.0, 0.0], "back_deg": 20, "hands": [0.45, 0.2], "feet": [0.75, -0.35] }   # a full-sized person in a roomy seat
 
 var _failed := 0
 var _driving: Driving
@@ -40,6 +41,7 @@ class Made extends GroundSource:
 
 
 func _initialize() -> void:
+	_a_seated_body()
 	_a_limp_body()
 	_the_seat()
 	_the_belt_setting()
@@ -65,6 +67,23 @@ func _ground() -> FrontGround:
 	return FrontGround.new(RigSim.new(), Made.new(), SoilTable.load_file("res://data/soils.json"))
 
 
+func _a_seated_body() -> void:
+	var catalog := PartsCatalog.load_file("res://data/parts.json")
+	var body: Dictionary = catalog.part("driver")["body"]
+	var wheel := JsonFile.vec(body["hands"])
+	var pedal := JsonFile.vec(body["feet"])
+	for sway: Vector3 in [Vector3.ZERO, Vector3(0.3, 0.4, -0.04), Vector3(-0.3, -0.4, 0.04)]:
+		var p := SeatedBody.pose(body, sway.x, sway.y, sway.z)
+		var words := "sitting still" if sway == Vector3.ZERO else ("leaning %.0f degrees, head %.0f, %.0f mm %s" % [rad_to_deg(sway.x), rad_to_deg(sway.y), absf(sway.z) * 1000.0, "down" if sway.z < 0.0 else "up"])
+		_check(p[Ragdoll.HAND].distance_to(wheel) < 1e-3 and p[Ragdoll.FOOT].distance_to(pedal) < 1e-3, "%s, the driver's hands are on the wheel and feet on the pedals" % words)
+		_check(_bones_of(p, body["size"], 1e-3) and _joints_of(p, 1.0), "  with every bone its length and every joint bent the way it bends")
+		_check(p[Ragdoll.HIP].distance_to(JsonFile.vec(body["hips"]) + Vector2(0.0, sway.z)) < 1e-6, "  and the hips on the seat")
+	var still := SeatedBody.pose(body, 0.0, 0.0, 0.0)
+	var forward := SeatedBody.pose(body, 0.3, 0.0, 0.0)
+	_check(forward[Ragdoll.SHOULDER].x > still[Ragdoll.SHOULDER].x + 0.05 and forward[Ragdoll.ELBOW].distance_to(still[Ragdoll.ELBOW]) > 0.02,
+			"leaning forward, the shoulders come forward and the elbows bend to keep the hands on the wheel")
+
+
 func _a_limp_body() -> void:
 	var ground := _ground()
 	var body := Ragdoll.new()
@@ -78,14 +97,14 @@ func _a_limp_body() -> void:
 	_check(_bones_hold(body, 0.02), "and it is still in one piece, every bone within 2 cm of its length")
 	_check(_joints_bend_right(body), "with knees bent only backward and elbows only forward")
 
-	body.go_limp(Ragdoll.sitting(), Vector2(5.0, 1.0), 0.0, 1.0, func(_at: Vector2) -> Vector2: return Vector2(15.0, 0.0), TICK)
+	body.go_limp(SeatedBody.pose(SITTING, 0.0, 0.0, 0.0), Vector2(5.0, 1.0), 0.0, 1.0, func(_at: Vector2) -> Vector2: return Vector2(15.0, 0.0), TICK)
 	seconds = _settle(body, ground, 10.0)
 	var gone := body.hips().x - 5.0
 	_check(gone > 4.0 and gone < 40.0 and body.at_rest(), "thrown at 54 km/h it tumbles and slides %.0f m before it stops (%.1f s)" % [gone, seconds])
 	_check(_above_ground(body, ground) and _bones_hold(body, 0.03) and _joints_bend_right(body), "and comes to rest whole, on the ground, bending only the ways a body bends")
 	_check(body.hardest > 4.0, "it hit the ground at %.1f m/s" % body.hardest)
 
-	body.go_limp(Ragdoll.sitting(), Vector2(5.0, 1.0), 0.0, -1.0, func(_at: Vector2) -> Vector2: return Vector2(-15.0, 0.0), TICK)
+	body.go_limp(SeatedBody.pose(SITTING, 0.0, 0.0, 0.0), Vector2(5.0, 1.0), 0.0, -1.0, func(_at: Vector2) -> Vector2: return Vector2(-15.0, 0.0), TICK)
 	_settle(body, ground, 10.0)
 	var back := 5.0 - body.hips().x
 	_check(back > 4.0 and back < 40.0 and _joints_bend_right(body), "facing and thrown the other way, it goes the other way (%.0f m: a tumble never goes the same way twice)" % back)
@@ -197,8 +216,11 @@ func _physics_process(_delta: float) -> bool:
 		_check(_leaned.y - _leaned.x > deg_to_rad(10.0) and _sat.y - _sat.x > 0.03,
 				"over the bumps the driver leaned from %.0f to %.0f degrees in the seat, and sat from %.0f mm down to %.0f mm up" % [rad_to_deg(_leaned.x), rad_to_deg(_leaned.y), -_sat.x * 1000.0, _sat.y * 1000.0])
 		var view := driving.rig_view
-		_check(view._driver_top != null and view._driver.rotation == 0.0 and view._driver_top.region_rect.size.y < view._driver.texture.get_height(),
-				"the body leans from the waist, the legs stay on the pedals")
+		var body := driving.rig.seat_body()
+		var points := view.driver_points(driving.jolts.lean, driving.jolts.nod, driving.jolts.bob)
+		_check(view._driver is RagdollView and points[Ragdoll.HAND].distance_to(driving._seat + JsonFile.vec(body["hands"])) < 1e-3
+				and points[Ragdoll.FOOT].distance_to(driving._seat + JsonFile.vec(body["feet"])) < 1e-3,
+				"the driver in the seat is drawn as a body with joints, hands on the wheel and feet on the pedals as it moves")
 		_thrown_tick = _ticks
 		Input.action_release("go")
 		_speed_when_thrown = driving.on_foot.body.speed(TICK).length()
@@ -239,9 +261,23 @@ func _settle(body: Ragdoll, ground: FrontGround, most: float) -> float:
 	return most
 
 
+func _bones_of(points: Array[Vector2], size: float, within: float) -> bool:
+	for bone: Array in Ragdoll.BONES:
+		if absf(points[bone[0]].distance_to(points[bone[1]]) - bone[2] * size) > within:
+			return false
+	return true
+
+
+func _joints_of(points: Array[Vector2], facing: float) -> bool:
+	var body := Ragdoll.new()
+	body.at = points
+	body.facing = facing
+	return _joints_bend_right(body)
+
+
 func _bones_hold(body: Ragdoll, within: float) -> bool:
 	for bone: Array in Ragdoll.BONES:
-		if absf(body.at[bone[0]].distance_to(body.at[bone[1]]) - bone[2]) > within:
+		if absf(body.at[bone[0]].distance_to(body.at[bone[1]]) - bone[2] * body.size) > within:
 			return false
 	return true
 
