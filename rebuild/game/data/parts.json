@@ -895,14 +895,14 @@
 			"mass": 10, "size": [0.18, 0.18]
 		},
 		"rear_bar": {
-			"name": "Rear bar with a tow hitch", "group": "Towing and trailers",
+			"name": "Rear bar with a tow hitch", "group": "Tow hitches",
 			"about": "A 50 mm tow ball on a bar: tows a trailer of up to 2.5 tonnes. Side on, the coupling turns on the ball 20 degrees up or down before it binds, so over a sharp crest or through a dip the trailer levers on the rig. Pulled or jerked past 60 kN the ball tears off.",
 			"hitch": { "ball": [15, 44], "tow_kg": 2500, "swing_deg": 20, "breaks_kn": 60 },
 			"mass": 32, "size": [0.6, 0.3],
 			"sprite": { "file": "rear_bar.png", "px_per_m": 213, "pivot": [64, 32] }
 		},
 		"hitch_swivel": {
-			"name": "Off-road swivel hitch", "group": "Towing and trailers",
+			"name": "Off-road swivel hitch", "group": "Tow hitches",
 			"about": "A pin through a round housing that turns on its shank: tows 3.5 tonnes and lets the trailer pitch 70 degrees either way before it binds, for washouts and crests a tow ball cannot take. Tears off past 90 kN.",
 			"hitch": { "ball": [12, 36], "tow_kg": 3500, "swing_deg": 70, "breaks_kn": 90 },
 			"paints": false,
@@ -910,7 +910,7 @@
 			"sprite": { "file": "hitch_swivel.png", "px_per_m": 213, "pivot": [66, 32] }
 		},
 		"pintle_hook": {
-			"name": "Pintle hook", "group": "Towing and trailers",
+			"name": "Pintle hook", "group": "Tow hitches",
 			"about": "A heavy hook and latch through a trailer's ring: tows 8 tonnes, pitches 45 degrees either way in its loose ring, and holds to 160 kN. Heavy, and it rattles, but it does not let go.",
 			"hitch": { "ball": [28, 43], "tow_kg": 8000, "swing_deg": 45, "breaks_kn": 160 },
 			"paints": false,
@@ -918,7 +918,7 @@
 			"sprite": { "file": "pintle_hook.png", "px_per_m": 213, "pivot": [53, 38] }
 		},
 		"trailer_coupling": {
-			"name": "Trailer coupling", "group": "Towing and trailers",
+			"name": "Trailer coupling", "group": "Trailer parts",
 			"about": "For a rig built to be towed: the head on the end of its drawbar, pointing forward. The trailer hangs on the towing rig's hitch by it. A towed rig with none is hung by the front-most end of its frame.",
 			"coupling": [97, 38],
 			"paints": false,
@@ -926,7 +926,7 @@
 			"sprite": { "file": "trailer_coupling.png", "px_per_m": 256, "pivot": [56, 25] }
 		},
 		"jockey_wheel": {
-			"name": "Jockey wheel", "group": "Towing and trailers",
+			"name": "Jockey wheel", "group": "Trailer parts",
 			"about": "For a rig built to be towed: let off the hitch (C on a drive) it stands on this with its nose at the height of the ball, ready to be backed under and hitched again. Without one its nose drops to the ground.",
 			"jockey": true,
 			"paints": false,
@@ -934,7 +934,7 @@
 			"sprite": { "file": "jockey_wheel.png", "px_per_m": 256, "pivot": [33, 89] }
 		},
 		"trailer_brakes": {
-			"name": "Electric trailer brakes", "group": "Towing and trailers",
+			"name": "Electric trailer brakes", "group": "Trailer parts",
 			"about": "For a rig built to be towed: its wheels brake with the towing rig's pedal, so it does not push the rig on when it stops or goes downhill. If it tears off the hitch, the breakaway battery puts its brakes on.",
 			"trailer_brakes": true,
 			"paints": false,

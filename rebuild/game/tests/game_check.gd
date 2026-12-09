@@ -1402,6 +1402,12 @@ func _towing(garage: Garage) -> void:
 		if rig.nodes[key].x < rear.x:
 			rear = rig.nodes[key]
 	garage.remember()
+	rig.add_part("rear_bar", rear + Vector2(-3.0, 1.0), false)   # put down in mid air
+	garage.changed()
+	tool.tow_rig(box["data"], box["name"])
+	_check(rig.trailer.is_empty() and garage._notice.text.begins_with("The hitch is not on the frame"), "a hitch put down in mid air is no hitch, and the garage says why (%s)" % garage._notice.text)
+	garage.undo()
+	garage.remember()
 	rig.add_part("rear_bar", rear + Vector2(-0.05, 0.0), false)
 	garage.changed()
 	tool.tow_rig(box["data"], box["name"])

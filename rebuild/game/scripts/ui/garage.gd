@@ -121,10 +121,10 @@ func build_trailer(new := false) -> void:
 	_trailer_bar.visible = true
 	tower.trailer = _trailer_data()
 	changed()
-	(_tools[2] as PartTool)._open["Towing and trailers"] = true   # the coupling, jockey wheel and brakes to hand
+	(_tools[2] as PartTool)._open["Trailer parts"] = true   # the coupling, jockey wheel and brakes to hand
 	take_up(0 if not bent() else REPAIRS)
 	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
-	say("The trailer is on the floor. Build it like a rig: it needs no engine. A coupling (Towing and trailers) is where it hangs on the ball. \"Back to the rig\" when it is done.")
+	say("The trailer is on the floor. Build it like a rig: it needs no engine. Its coupling, jockey wheel and brakes are under Trailer parts; the coupling is where it hangs on the ball. \"Back to the rig\" when it is done.")
 
 
 ## Bring the player's rig back onto the floor, towing the trailer as it was built.
@@ -147,7 +147,7 @@ func back_to_rig() -> void:
 	if tower.trailer.is_empty():
 		say("That trailer is not one the rig can tow: it is left in the yard.")
 	elif RigHitch.of(tower).is_empty():
-		say("The trailer is built. Put a tow hitch on the rig to pull it (Towing and trailers).")
+		say("The trailer is built. Put a tow hitch on the back of the rig's frame to pull it (Tow hitches).")
 	else:
 		say("The rig tows %s." % String(tower.trailer.get("name", "the trailer")))
 
@@ -696,7 +696,7 @@ func _trailer_problems(problems: PackedStringArray) -> PackedStringArray:
 		if not line.begins_with("No engine"):
 			out.append(line)
 	if not model.tubes.is_empty() and not RigHitch.has_coupling(check.held_copy()):
-		out.append("No coupling: it hangs by the front of its frame. The trailer coupling is under Towing and trailers.")
+		out.append("No coupling: it hangs by the front of its frame. The trailer coupling is under Trailer parts.")
 	return out
 
 
