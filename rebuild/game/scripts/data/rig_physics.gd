@@ -63,7 +63,8 @@ static func _station(model: RigModel, built: RigModel, index: int, weights: RigW
 	var coilover := SpringFit.coilover(built, index, weights)
 	# driven onto its stop harder than this, a coilover loses its oil: so much more than first brings it metal to metal
 	coilover["blow_force"] = breaking.get("coilover_past_its_stop", 0.0) * (_spring_force(coilover, coilover["min_length"]) + coilover["bump_stop_rate"] * coilover["bump_stop_length"])
-	return {
+	var pod := TrackPods.of(model, index)
+	var out := {
 		"flats": station["flats"],
 		"blown": station["blown"],
 		"hub": station["hub"],
@@ -91,6 +92,10 @@ static func _station(model: RigModel, built: RigModel, index: int, weights: RigW
 		},
 		"coilover": coilover,
 	}
+	if not pod.is_empty():   # pods on the hub: its "tyre" is the sprocket, and the pod (frame and band) is its own body
+		out["pod"] = TrackPods.spec(pod)
+		out["tyre"]["mass"] = pod["sprocket_kg"]
+	return out
 
 
 static func _driveline(model: RigModel, driveline: RigDriveline) -> Dictionary:

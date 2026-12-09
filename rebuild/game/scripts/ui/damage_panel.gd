@@ -20,7 +20,7 @@ func setup(tuning: DamageTuning, path: String) -> void:
 	_path = path
 	add_theme_stylebox_override("panel", PanelKit.BOX)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 6)
+	column.add_theme_constant_override("separation", 4)
 	add_child(column)
 	column.add_child(PanelKit.line("Damage", 20, PanelKit.INK))
 	PanelKit.tick_box(on_box, "The rig can be damaged", tuning.on)

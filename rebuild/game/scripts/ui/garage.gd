@@ -498,7 +498,7 @@ func _start_crawler() -> void:
 	changed()
 	refresh_panel()
 	view.look_at_rig(model, _clear_left(), _clear_right(), ScreenBar.HEIGHT)
-	say("A crawler on steel tracks. Click a road wheel (Wheels) or the sprocket (Parts) to change its track.")
+	say("A crawler on steel tracks. Its track, wheels and track parts are in the Wheels & tracks tab.")
 
 
 # The rig on the floor takes the name typed for it.

@@ -18,6 +18,8 @@ const PIN := Color(0.55, 0.54, 0.5)
 
 var _loop := PackedVector2Array()  # the outside of the belt, canvas pixels
 var _travel := 0.0                 # pixels the belt has run round
+var _step := 0.0                   # pixels it ran round since the last picture (the links are smeared along it)
+var _alpha := 1.0                  # how solid the links being drawn are (a smeared link is drawn several times faint)
 var _pitch := 15.0
 var _thick := 6.0
 var _grouser := 3.0
@@ -46,7 +48,9 @@ func setup(link: Dictionary, links := "") -> void:
 ## has run round (forward driving positive).
 func show_loop(loop: PackedVector2Array, travel: float) -> void:
 	_loop = loop
-	_travel = travel * ViewSpace.PIXELS_PER_METRE
+	var now := travel * ViewSpace.PIXELS_PER_METRE
+	_step = now - _travel
+	_travel = now
 	visible = loop.size() >= 3
 	queue_redraw()
 
@@ -80,7 +84,21 @@ func _draw() -> void:
 		return
 	var count := maxi(1, int(total / _pitch))
 	var pitch := total / count   # a whole number of links round the loop, as a real track has
-	var start := fposmod(-_travel, pitch)
+	# Fast, the links would jump most of a pitch from one picture to the next, and the eye would see them
+	# crawl backward or stand still on the ground while the rig drives on (a wagon wheel in a film). So past a
+	# third of a pitch a picture they are smeared, drawn a few times faint over the way they came.
+	var smear := signf(_step) * minf(absf(_step), pitch)
+	var copies := 1 if absf(_step) < pitch * 0.3 else 4
+	for c in copies:
+		_alpha = 1.0 / (c + 1)   # each copy over the last, so all of them end up about as solid
+		_lay(middle, lengths, count, pitch, turn, _travel - smear * c / copies)
+	_alpha = 1.0
+
+
+# The links laid round the middle of the belt, run round by travel (pixels).
+func _lay(middle: PackedVector2Array, lengths: PackedFloat64Array, count: int, pitch: float, turn: float, travel: float) -> void:
+	var n := middle.size()
+	var start := fposmod(-travel, pitch)
 	var edge := 0
 	for i in count:
 		var s := start + i * pitch
@@ -97,13 +115,18 @@ func _draw() -> void:
 		_link(at, along, out, pitch)
 
 
+# A colour as solid as the links being drawn.
+func _c(colour: Color) -> Color:
+	return Color(colour, colour.a * _alpha)
+
+
 # One link, centred on at, its pins half a pitch either way along the loop, out pointing away from the loop.
 func _link(at: Vector2, along: Vector2, out: Vector2, pitch: float) -> void:
 	if _picture != null:
 		var scale := ViewSpace.PIXELS_PER_METRE / TrackWheelArt.PAINTED_PX_PER_M
 		var stretch := pitch / _pitch   # the links laid round a whole loop are a shade longer or shorter than a pitch
 		draw_set_transform_matrix(Transform2D(along * scale * stretch, out * scale, at))
-		draw_texture(_picture, -_picture_middle)
+		draw_texture(_picture, -_picture_middle, Color(1, 1, 1, _alpha))
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 		return
 	var half := pitch * 0.5
@@ -112,33 +135,33 @@ func _link(at: Vector2, along: Vector2, out: Vector2, pitch: float) -> void:
 	if _rubber:
 		var lug := PackedVector2Array([at + along * -half * 0.45 + out * outer, at + along * half * 0.45 + out * outer,
 				at + along * half * 0.3 + out * (outer + _grouser), at + along * -half * 0.3 + out * (outer + _grouser)])
-		draw_colored_polygon(lug, RUBBER_LIT)
+		draw_colored_polygon(lug, _c(RUBBER_LIT))
 		var nub := PackedVector2Array([at + along * -half * 0.3 + out * inner, at + along * half * 0.3 + out * inner,
 				at + along * half * 0.18 + out * (inner - _guide), at + along * -half * 0.18 + out * (inner - _guide)])
-		draw_colored_polygon(nub, RUBBER_LIT)
+		draw_colored_polygon(nub, _c(RUBBER_LIT))
 		return
 	# the centre guide horn, standing up into the loop from the middle of the shoe
 	var horn := PackedVector2Array([at + along * -half * 0.42 + out * inner, at + along * half * 0.42 + out * inner,
 			at + along * half * 0.22 + out * (inner - _guide), at + along * -half * 0.22 + out * (inner - _guide)])
-	draw_colored_polygon(horn, STEEL)
-	draw_line(at + along * -half * 0.22 + out * (inner - _guide), at + along * half * 0.22 + out * (inner - _guide), STEEL_LIT, maxf(1.0, _thick * 0.12), true)
+	draw_colored_polygon(horn, _c(STEEL))
+	draw_line(at + along * -half * 0.22 + out * (inner - _guide), at + along * half * 0.22 + out * (inner - _guide), _c(STEEL_LIT), maxf(1.0, _thick * 0.12), true)
 	# the shoe, a little short of the pins so the joints show
 	var shoe := PackedVector2Array([at + along * -half * 0.9 + out * inner, at + along * half * 0.9 + out * inner,
 			at + along * half * 0.9 + out * outer, at + along * -half * 0.9 + out * outer])
-	draw_colored_polygon(shoe, STEEL)
+	draw_colored_polygon(shoe, _c(STEEL))
 	# the flat wheel path on the inside, where the road wheels of a pair run either side of the horn
-	draw_line(at + along * -half * 0.9 + out * (inner + _thick * 0.1), at + along * half * 0.9 + out * (inner + _thick * 0.1), PATH, maxf(1.0, _thick * 0.2), true)
+	draw_line(at + along * -half * 0.9 + out * (inner + _thick * 0.1), at + along * half * 0.9 + out * (inner + _thick * 0.1), _c(PATH), maxf(1.0, _thick * 0.2), true)
 	if _padded:   # a rubber pad bolted under the shoe
 		var pad := PackedVector2Array([at + along * -half * 0.85 + out * outer, at + along * half * 0.85 + out * outer,
 				at + along * half * 0.8 + out * (outer + maxf(2.0, _grouser)), at + along * -half * 0.8 + out * (outer + maxf(2.0, _grouser))])
-		draw_colored_polygon(pad, RUBBER)
+		draw_colored_polygon(pad, _c(RUBBER))
 	else:
-		draw_line(at + along * -half * 0.9 + out * outer, at + along * half * 0.9 + out * outer, STEEL_LIT, maxf(1.0, _thick * 0.15), true)
+		draw_line(at + along * -half * 0.9 + out * outer, at + along * half * 0.9 + out * outer, _c(STEEL_LIT), maxf(1.0, _thick * 0.15), true)
 		if _grouser > 0.5:
 			var bar := PackedVector2Array([at + along * -pitch * 0.12 + out * outer, at + along * pitch * 0.12 + out * outer,
 					at + along * pitch * 0.07 + out * (outer + _grouser), at + along * -pitch * 0.07 + out * (outer + _grouser)])
-			draw_colored_polygon(bar, STEEL_LIT)
+			draw_colored_polygon(bar, _c(STEEL_LIT))
 	# the end connector over the pins at its joint with the next link
 	var joint := at + along * half
-	draw_circle(joint, maxf(1.5, _thick * 0.34), STEEL_DARK, true, -1.0, true)
-	draw_circle(joint, maxf(1.0, _thick * 0.16), PIN, true, -1.0, true)
+	draw_circle(joint, maxf(1.5, _thick * 0.34), _c(STEEL_DARK), true, -1.0, true)
+	draw_circle(joint, maxf(1.0, _thick * 0.16), _c(PIN), true, -1.0, true)

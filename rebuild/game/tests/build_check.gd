@@ -372,6 +372,7 @@ func _the_shelf(buggy: RigModel) -> void:
 	_bolt_ons_and_gearing(buggy)
 	_crawl_hub_gears_and_six_wheels(buggy)
 	_crawler_tracks()
+	_track_pods(buggy)
 	_lamps(buggy)
 	_breakdowns(buggy)
 	_winch(buggy)
@@ -1057,6 +1058,48 @@ func _crawler_tracks() -> void:
 	_check(arm["hub"].distance_to(track["idler"]) < 0.01 and absf(back["hub"].distance_to(back["pivot"]) - arm["hub"].distance_to(arm["pivot"])) < 1e-6 \
 			and (back["hub"].x - arm["hub"].x) * toward > 0.08 and arm["pivot"].y > track["idler"].y,
 			"the idler hangs on an arm from a pivot above it, and swings back toward the sprocket (%.2f m for 0.1 m of recoil)" % absf(back["hub"].x - arm["hub"].x))
+	# the idler's arm put where the player wants it, kept in the rig file; the idler swings square to it
+	var placed := rig.copy()
+	placed.track_arm_pivot = Vector2(-0.4, 0.3)
+	placed.track_adjuster = Vector2(-0.9, 0.2)
+	var reread := RigModel.new(_catalog)
+	reread.read(placed.to_data())
+	var moved_arm := RigTrack.idler_arm(RigTrack.of(reread))
+	var way := RigTrack.idler_way(RigTrack.of(reread))
+	_check(reread.track_arm_pivot.is_equal_approx(Vector2(-0.4, 0.3)) and moved_arm["pivot"].is_equal_approx(track["idler"] + Vector2(-0.4, 0.3)) \
+			and moved_arm["bracket"].is_equal_approx(track["idler"] + Vector2(-0.9, 0.2)) and absf(way.dot(Vector2(-0.4, 0.3).normalized())) < 1e-6 \
+			and RigPhysics.spec(reread)["track"]["idler_way"].is_equal_approx(way),
+			"the idler's arm pivot and adjuster mount are put where they are dragged, kept with the rig, and the idler swings square to the arm")
+	var on_tyres := rig.copy()
+	for station in on_tyres.stations:
+		station["tyre"] = "military_37"
+	var tyred_words := RigTrack.why_off(on_tyres, true, 0.09)
+	_check(tyred_words.contains("9 cm slack") and tyred_words.contains("ordinary tyres") and RigTrack.why_off(rig, false, 320000.0).contains("320 kN"),
+			"a track that comes off is told why: %s" % tyred_words)
+	# the top run hangs on its own weight: set slack it rides on return rollers set low under it, set tight it clears them
+	var low := RigModel.load_file("res://data/rigs/crawler.json", _catalog)
+	for k in low.parts.size():
+		if low.parts[k]["part"] == "track_roller":
+			low.parts[k]["at"] = Vector2(low.parts[k]["at"].x, -0.2)
+	var gaps := PackedFloat64Array()
+	for kn in [30.0, 9.0]:
+		low.track_tension_kn = kn
+		var gap := INF
+		var low_track := RigTrack.of(low)
+		for roller: Vector2 in low_track["rollers"]:
+			for p in RigTrack.loop(low):
+				if absf(p.x - roller.x) < 0.1 and p.y > roller.y:
+					gap = minf(gap, p.y - roller.y - float(low_track["roller_radius"]) - float(low_track["link"]["thickness"]))
+		gaps.append(gap)
+	_check(gaps[0] > 0.03 and absf(gaps[1]) < 0.02, "the top run clears low rollers by %.3f m pulled tight and rides on them (%.3f m) let off" % [gaps[0], gaps[1]])
+	var tuning := DamageTuning.new()
+	var tuning_file := "user://_track_tuning_check.json"
+	var old_file := FileAccess.open(tuning_file, FileAccess.WRITE)   # a settings file from before there were tracks
+	old_file.store_string("{\"frame\": 2.0}")
+	old_file.close()
+	tuning.load_file(tuning_file)
+	_check(tuning.strength["tracks"] == 1.0 and tuning.strength["frame"] == 2.0 and DamageTuning.PARTS.any(func(p: Dictionary) -> bool: return p["key"] == "tracks"),
+			"the damage settings have Tracks, as built when a settings file from before had none")
 	var links := RigTrack.links_mass(rig)
 	_check(links > 800.0 and links < 2000.0 and RigTrack.link_count(rig) > 60, "%d links a side weigh %.0f kg in all" % [RigTrack.link_count(rig), links])
 	_check(rig.axle_of(0)["name"] == _catalog.axle("road_arm")["name"] and rig.pinion(0) == track["sprocket"], "road wheels ride on road arms, and the shaft goes to the sprocket")
@@ -1070,10 +1113,22 @@ func _crawler_tracks() -> void:
 	_check(readings.has("track") and not readings["track"]["off"] and absf(carried - readings["mass"] * 9.81) < 0.05 * readings["mass"] * 9.81,
 			"standing, the track carries the crawler: %.0f N of %.0f N" % [carried, readings["mass"] * 9.81])
 	_check(sim.track_loop().size() > 40, "the belt's loop is there to draw")
-	var went := _drive(sim)
+	# flat out on firm dirt the steel shoes bite: the belt runs at the rig's speed, give or take, while it bears on
+	# the ground (off it, over a whoop, it spins up)
+	var from: float = sim.rig_bodies()[0]
+	sim.set_drive(1.0, 0.0, false)
+	var belt_run := 0.0
+	var rig_run := 0.0
+	for k in 120 * 6:
+		sim.step_fixed(1)
+		var now := sim.rig_readings()
+		if now["track"]["load"] > 0.7 * now["mass"] * 9.81:
+			belt_run += now["track"]["speed"] / 120.0
+			rig_run += now["speed"] / 120.0
+	var went: float = sim.rig_bodies()[0] - from
 	readings = sim.rig_readings()
-	_check(went > 15.0 and not readings["track"]["off"] and absf(readings["track"]["speed"] - readings["speed"]) < 0.3 * absf(readings["speed"]) + 0.3,
-			"it drives on its track: %.0f m in 6 s, the belt running %.1f m/s at %.1f m/s" % [went, readings["track"]["speed"], readings["speed"]])
+	_check(went > 15.0 and not readings["track"]["off"] and absf(belt_run - rig_run) < 0.08 * rig_run,
+			"it drives on its track: %.0f m in 6 s; on the ground the belt ran %.1f m to the rig's %.1f m" % [went, belt_run, rig_run])
 	# the choices and a thrown track are kept in the rig file
 	rig.track_links = "rubber_450"
 	rig.track_tension_kn = 32.0
@@ -1103,6 +1158,51 @@ func _crawler_tracks() -> void:
 			half.remove_part(i)
 	_check(RigTrack.of(half).is_empty() and not RigPhysics.spec(half).has("track") and RigWeights.new(half, RigDriveline.new(half)).mass < RigWeights.new(rig, RigDriveline.new(rig)).mass - 500.0,
 			"with no idler there is no track: no belt and none of its weight")
+
+
+# Track pods on the buggy's hubs in place of its tyres.
+func _track_pods(buggy: RigModel) -> void:
+	var ids := TrackPods.ids(_catalog)
+	_check(ids.size() == 3 and not ids.has("about"), "three sizes of track pods on the shelf: %s" % ", ".join(ids))
+	var rig := buggy.copy()
+	var bottoms := PackedFloat64Array()
+	for i in rig.stations.size():
+		bottoms.append(rig.stations[i]["hub"].y - rig.tyre_of(i)["radius"])
+		TrackPods.fit(rig, i, "pod_truck")
+	var pod := TrackPods.of(rig, 0)
+	var kept := true
+	for i in rig.stations.size():
+		kept = kept and absf(rig.stations[i]["hub"].y - rig.tyre_of(i)["radius"] - bottoms[i]) < 1e-6
+	_check(kept and rig.tyre_of(0).get("pod", false) and is_equal_approx(rig.tyre_of(0)["radius"], TrackPods.hub_height(pod)),
+			"pods put on keep the bottom where the tyres stood, the hub %.2f m up" % TrackPods.hub_height(pod))
+	var spec := RigPhysics.spec(rig)
+	_check(spec["stations"][0].has("pod") and spec["stations"][0]["pod"]["wheels"].size() == pod["wheels"].size() and not spec.has("track"),
+			"the physics is given the pods on the hubs, not a crawler track")
+	var again := RigModel.new(_catalog)
+	again.read(rig.to_data())
+	_check(again.stations[1]["pod"] == "pod_truck" and again.stations[1]["tyre"] == buggy.stations[1]["tyre"], "the pods are kept in the rig file, and the tyres to go back to")
+	var sim := _stand(rig)
+	var carried := 0.0
+	for k in 120:
+		sim.step_fixed(1)
+		for station: Dictionary in sim.rig_readings()["stations"]:
+			carried += station["load"] / 120.0
+	var readings := sim.rig_readings()
+	_check(absf(carried - readings["mass"] * 9.81) < 0.06 * readings["mass"] * 9.81 and absf(readings["stations"][0]["pod"]["pitch"]) < 0.1,
+			"standing, the pods carry the rig (%.0f N of %.0f N) and lie level" % [carried, readings["mass"] * 9.81])
+	var went := _drive(sim)
+	readings = sim.rig_readings()
+	var tipped := 0.0
+	for station: Dictionary in readings["stations"]:
+		tipped = maxf(tipped, absf(station["pod"]["pitch"]))
+	_check(went > 15.0 and tipped < deg_to_rad(_catalog.entry(TrackPods.SHELF, "pod_truck")["swing_deg"]) + 0.05,
+			"it drives on its pods: %.0f m in 6 s, the pods tipped at most %.0f degrees" % [went, rad_to_deg(tipped)])
+	for i in rig.stations.size():
+		TrackPods.fit(rig, i, "")
+	var back := true
+	for i in rig.stations.size():
+		back = back and rig.stations[i]["hub"].is_equal_approx(buggy.stations[i]["hub"])
+	_check(back and not RigPhysics.spec(rig)["stations"][0].has("pod"), "taken off, the tyres go back as they were")
 
 
 func _fits_and_drives(rig: RigModel, what: String) -> void:

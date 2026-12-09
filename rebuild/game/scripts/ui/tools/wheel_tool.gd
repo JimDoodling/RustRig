@@ -2,7 +2,8 @@ class_name WheelTool
 extends GarageTool
 ## Hangs wheels on the rig, three clicks a pair: where the wheels go, where their swinging arm is hinged
 ## (on a tube), where the top of their coilover is bolted (on a tube). Click wheels that are there to
-## change them.
+## change them. The crawler track is here too: its sprocket, idler and rollers are put on, picked and dragged
+## (by a PartTool kept for the track's parts alone), and its tension, links and idler arm are set.
 
 const HANDLES: Array[String] = ["shock_top", "arm_pivot", "hub"]
 const HANDBRAKE_MOST := 12000.0   # N m on the pair of wheels; the buggy's wheels lock on dry ground at about 8000
@@ -22,19 +23,36 @@ var _tyre := ""             # what new wheels are hung on: the kinds last chosen
 var _coilover := ""
 var _rim := ""
 var _handbrake_value: Label
+var track_parts: PartTool   # the track's sprocket, idler and rollers
+var _on_parts := false      # the press that is being dragged went to the track's parts
+
+
+func _init(owner: Garage) -> void:
+	super(owner)
+	track_parts = PartTool.new(owner)
+	track_parts.tracks = true
 
 
 func title() -> String:
-	return "Wheels"
+	return "Wheels & tracks"
 
 
 func hint() -> String:
-	return "Three clicks: the wheels, their arm's hinge on a tube, their coilover's top on a tube. Click wheels to change them, drag their three points to move them. Right-click lets go."
+	return "Three clicks hang wheels: where they go, their arm's hinge on a tube, their coilover's top on a tube. Click wheels to change them or drag their points. The crawler track is below. Right-click lets go."
 
 
 func press(at: Vector2) -> void:
 	_pointer = at
 	var model := garage.model
+	_on_parts = false
+	# a track part in hand, the idler's arm points, or a track part clicked (when not hanging wheels): the track's
+	if _placing == 0 and (track_parts._carrying != "" or track_parts._arm_handle_at(at) != "" or (wheels_at(model, at) < 0 and not _on_handle(at) and track_parts._part_at(at) >= 0)):
+		_on_parts = true
+		selected = -1
+		track_parts.press(at)
+		return
+	if track_parts.selected >= 0:   # anything else clicked lets go of the track part
+		track_parts.selected = -1
 	if _placing == 1:
 		var on := _on_tube(at)
 		if on == Vector2.INF:
@@ -76,6 +94,9 @@ func press(at: Vector2) -> void:
 
 func drag(at: Vector2) -> void:
 	_pointer = at
+	if _on_parts:
+		track_parts.drag(at)
+		return
 	if _grabbed == "":
 		return
 	if not _moved:
@@ -89,6 +110,10 @@ func drag(at: Vector2) -> void:
 
 
 func release(_at: Vector2) -> void:
+	if _on_parts:
+		track_parts.release(_at)
+		_on_parts = false
+		return
 	if _grabbed != "" and _grabbed != "hub" and _moved:  # a mount let go near a tube is welded to it
 		var on := _on_tube(garage.model.stations[selected][_grabbed])
 		if on != Vector2.INF:
@@ -103,21 +128,35 @@ func release(_at: Vector2) -> void:
 
 func hover(at: Vector2) -> void:
 	_pointer = at
+	track_parts.hover(at)
 	garage.redraw()
 
 
+func mouse_up(at: Vector2, over_rig: bool) -> void:
+	track_parts.mouse_up(at, over_rig)
+
+
+func key(keycode: Key) -> bool:
+	return track_parts.key(keycode) if track_parts.busy() else false
+
+
 func busy() -> bool:
-	return _placing > 0 or selected >= 0
+	return _placing > 0 or selected >= 0 or track_parts.busy()
 
 
 func cancel() -> void:
 	_placing = 0
 	selected = -1
+	track_parts._put_down()
+	track_parts.selected = -1
 	garage.refresh_panel()
 	garage.redraw()
 
 
 func delete() -> void:
+	if track_parts.selected >= 0:
+		track_parts.delete()
+		return
 	if selected < 0:
 		return
 	garage.remember()
@@ -131,7 +170,8 @@ func fill_panel(into: VBoxContainer) -> void:
 	var model := garage.model
 	if selected >= model.stations.size():
 		selected = -1
-	if selected < 0:
+	if selected < 0:   # nothing picked, or a track part: the crawler track's section
+		track_parts.fill_panel(into)
 		return
 	var station := model.stations[selected]
 	var why := garage.check.stations[selected]
@@ -147,12 +187,17 @@ func fill_panel(into: VBoxContainer) -> void:
 
 	var track := RigTrack.of(model)
 	if not track.is_empty() and track["stations"].has(selected):
-		into.add_child(PanelKit.text(Label.new(), "These are road wheels under the crawler track: they roll on its links, and the sprocket drives the track. Road wheels (the last tyres in the list) suit it best.", 14, PanelKit.INK))
-	_choice(into, "Tyres", "tyres", "tyre")
-	into.add_child(PanelKit.text(Label.new(), model.tyre_of(selected).get("about", ""), 13, PanelKit.DIM))
-	_choice(into, "Rims", "rims", "rim")
-	into.add_child(PanelKit.text(Label.new(), "%s Each wheel weighs %d kg with its tyre." % [model.rim_of(selected).get("about", ""), roundi(model.wheel_mass(selected))], 13, PanelKit.DIM))
-	PaintRows.add(into, garage, "Rim paint", station["rim_paint"], "Stock colour", station["rim_wear"], _set_rim_paint, _set_rim_wear)
+		into.add_child(PanelKit.text(Label.new(), "These are road wheels under the crawler track: they roll on its links, and the sprocket drives the track. Road wheels (the last tyres in the list) suit it best. Click off the wheels for the track's own settings.", 14, PanelKit.INK))
+	_pod_choice(into)
+	var pod := TrackPods.of(model, selected)
+	if pod.is_empty():
+		_choice(into, "Tyres", "tyres", "tyre")
+		into.add_child(PanelKit.text(Label.new(), model.tyre_of(selected).get("about", ""), 13, PanelKit.DIM))
+		_choice(into, "Rims", "rims", "rim")
+		into.add_child(PanelKit.text(Label.new(), "%s Each wheel weighs %d kg with its tyre." % [model.rim_of(selected).get("about", ""), roundi(model.wheel_mass(selected))], 13, PanelKit.DIM))
+		PaintRows.add(into, garage, "Rim paint", station["rim_paint"], "Stock colour", station["rim_wear"], _set_rim_paint, _set_rim_wear)
+	else:
+		into.add_child(PanelKit.text(Label.new(), "%s Each pod weighs %d kg with its sprocket; the hub stands %d cm off the ground on it. Its tyres and rims go back on when the pods come off." % [pod.get("about", ""), roundi(TrackPods.side_mass(pod)), roundi(TrackPods.hub_height(pod) * 100.0)], 13, PanelKit.DIM))
 	_choice(into, "Coilovers", "coilovers", "coilover")
 	into.add_child(PanelKit.text(Label.new(), model.coilover_of(selected).get("about", ""), 13, PanelKit.DIM))
 
@@ -194,12 +239,11 @@ func fill_panel(into: VBoxContainer) -> void:
 	_show_handbrake()
 	into.add_child(PanelKit.text(Label.new(), "How hard Space clamps these wheels. Far left is off. Once they lock, more does nothing.", 13, PanelKit.DIM))
 	into.add_child(PanelKit.button("Take these wheels off (Delete)", delete))
-	if not track.is_empty() and track["stations"].has(selected):
-		TrackRows.add(into, garage)
 
 
 func draw(marks: GarageMarks) -> void:
 	var model := garage.model
+	track_parts.draw(marks)
 	for i in model.stations.size():
 		if i != selected:
 			marks.ring(model.stations[i]["hub"], 6.0, Color(GarageMarks.INK, 0.55), 1.5)
@@ -239,6 +283,16 @@ static func wheels_at(model: RigModel, at: Vector2) -> int:
 	return -1
 
 
+# Is a point on one of the picked wheels' three points?
+func _on_handle(at: Vector2) -> bool:
+	if selected < 0 or selected >= garage.model.stations.size():
+		return false
+	for handle in HANDLES:
+		if garage.model.stations[selected][handle].distance_to(at) <= garage.reach():
+			return true
+	return false
+
+
 func _grab(handle: String, at: Vector2) -> void:
 	_grabbed = handle
 	_grab_offset = garage.model.stations[selected][handle] - at
@@ -269,6 +323,30 @@ func _choice(into: VBoxContainer, label: String, shelf: String, key: String) -> 
 		garage.model.stations[selected][key] = ids[at]
 		garage.changed()
 		garage.refresh_panel.call_deferred()))
+
+
+# A row that puts track pods on the selected wheels' hubs in place of their tyres, or takes them off.
+func _pod_choice(into: VBoxContainer) -> void:
+	var model := garage.model
+	var ids := PackedStringArray([""])
+	var names := PackedStringArray(["None: tyres and rims"])
+	for id in TrackPods.ids(model.catalog):
+		ids.append(id)
+		names.append(model.catalog.entry(TrackPods.SHELF, id)["name"])
+	var row := PanelKit.row()
+	into.add_child(row)
+	var name := PanelKit.line("Track pods", 15, PanelKit.INK)
+	name.custom_minimum_size.x = 84.0
+	row.add_child(name)
+	row.add_child(PanelKit.chooser(names, ids.find(model.stations[selected].get("pod", "")), func(at: int) -> void: fit_pods(ids[at])))
+
+
+## Put track pods on the selected wheels' hubs (or take them off with ""), the bottom of what they stand on where it was.
+func fit_pods(id: String) -> void:
+	garage.remember()
+	TrackPods.fit(garage.model, selected, id)
+	garage.changed()
+	garage.refresh_panel.call_deferred()
 
 
 func catalog_gears() -> PackedStringArray:

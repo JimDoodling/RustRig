@@ -1234,15 +1234,23 @@ func _build_a_rig() -> void:
 	var choosers := garage._tool_panel.find_children("*", "OptionButton", true, false)
 	var tyres: PackedStringArray = _main.catalog.ids("tyres")
 	var rims: PackedStringArray = _main.catalog.ids("rims")
-	choosers[0].select(2)
-	choosers[0].item_selected.emit(2)
-	choosers[1].select(3)
-	choosers[1].item_selected.emit(3)
-	_check(choosers.size() == 4 and _main.rig.stations[1]["tyre"] == tyres[2] and _main.rig.stations[0]["tyre"] == tyres[0], "the wheels in hand take the tyres picked from the list")
+	# the first list is the track pods (none: tyres and rims), then the tyres, the rims and so on
+	choosers[1].select(2)
+	choosers[1].item_selected.emit(2)
+	choosers[2].select(3)
+	choosers[2].item_selected.emit(3)
+	_check(choosers.size() == 5 and _main.rig.stations[1]["tyre"] == tyres[2] and _main.rig.stations[0]["tyre"] == tyres[0], "the wheels in hand take the tyres picked from the list")
 	_check(_main.rig.stations[1]["rim"] == rims[3] and _main.rig.stations[0]["rim"] == rims[0], "and the rims picked from theirs")
 	garage.undo()
 	garage.undo()
 	_check(_main.rig.stations[1]["tyre"] == tyres[0] and _main.rig.stations[1]["rim"] == rims[0], "and undo puts the old ones back")
+	var lists := choosers.size()
+	garage.in_hand.fit_pods(TrackPods.ids(_main.catalog)[1])   # as the Track pods list does
+	garage.refresh_panel()
+	var podded := garage._tool_panel.find_children("*", "OptionButton", true, false).filter(func(n: Node) -> bool: return not n.is_queued_for_deletion()).size()
+	_check(_main.rig.stations[garage.in_hand.selected]["pod"] == TrackPods.ids(_main.catalog)[1] and podded < lists, "track pods picked go on in place of the tyres, and the tyre and rim lists go")
+	garage.undo()
+	_check(_main.rig.stations[garage.in_hand.selected]["pod"] == "", "and undo puts the tyres back")
 	garage.in_hand.fit_gears("g538")
 	var geared: float = _main.rig.stations[garage.in_hand.selected]["final_drive"]
 	garage.undo()
@@ -1298,6 +1306,16 @@ func _build_a_rig() -> void:
 	var can_name: String = _main.catalog.part("jerry_can")["name"]
 	garage.refresh_panel()
 	_check(_button_saying(garage, can_name) == null and _button_saying(garage, "Fuel and water") != null, "the bolt-on parts are under headings, closed to begin with")
+	# the crawler track's parts are in the Wheels & tracks tab, with its settings, and not among the Parts
+	var sprocket_name: String = _main.catalog.part("track_sprocket")["name"]
+	_check(_button_saying(garage, "Crawler tracks") == null and _button_saying(garage, sprocket_name) == null, "the Parts tab no longer lists the crawler track's parts")
+	garage.take_up(1)
+	(garage.in_hand as WheelTool).selected = -1
+	garage.refresh_panel()
+	_check(garage.in_hand is WheelTool and _button_saying(garage, sprocket_name) != null and (garage.in_hand as WheelTool).track_parts.tracks,
+			"the Wheels & tracks tab lists the track's sprocket, idler and rollers to put on")
+	garage.take_up(2)
+	garage.refresh_panel()
 	_button_saying(garage, "Fuel and water").pressed.emit()
 	garage.refresh_panel()
 	var can := _button_saying(garage, can_name)
