@@ -75,6 +75,18 @@ struct WinchSpec { // an electric winch bolted to the frame, and its rope
 	double strength = 90e3;   // N that parts it
 };
 
+// How a trailer hangs on the rig that tows it: a pin through the rig's hitch and the trailer's coupling. Side on,
+// the coupling turns about it only so far before the drawbar fouls the rig (over a crest, or in a dip), and the
+// hitch tears away past what it is made to bear.
+struct HitchSpec {
+	Vec2 at;                 // the ball or pin on the towing rig, in the rig's frame
+	Vec2 coupling;           // the coupling on the trailer's drawbar, in the trailer's frame
+	double swing = 0.44;     // rad the trailer can pitch against the rig either way before the drawbar binds
+	double strength = 70e3;  // N on the hitch that tears it off; 0 = it never lets go
+	bool brakes = true;      // the trailer's brakes work with the rig's pedal (electric brakes and a controller)
+	bool jockey = true;      // a jockey wheel to hold its nose up when it is let off the hitch
+};
+
 struct RigSpec {
 	std::vector<TubeSpec> tubes;
 	std::vector<MountedMass> masses;

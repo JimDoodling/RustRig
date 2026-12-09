@@ -7,6 +7,13 @@ paintings beside them: dark lines, rusty steel lit from above.
   light_bar.png  a bar of lamps across the rig: the one lamp at the near end (the spotlight painting,
                  shorter) on the end of its bar.
 
+  hitch_swivel.png    an off-road swivel hitch: a receiver bolted to the rig, its shank out to the back and a
+                      round housing that turns on it, the pin through its jaws.
+  pintle_hook.png     a heavy pintle hook on its plate, jaw open upward, its latch down over the ring.
+  trailer_coupling.png  a trailer's drawbar end and the coupling head on it, pointing forward.
+  jockey_wheel.png    the leg and small wheel that hold a trailer's nose up off the hitch, crank on top.
+  trailer_brakes.png  the trailer's electric brake box: its breakaway battery and the cable to the rig.
+
   python3 make_side_parts.py --game ../game [--look sheet.png]
 """
 import argparse
@@ -167,12 +174,89 @@ def light_bar(game: str) -> Image.Image:
     return picture
 
 
+def hitch_swivel() -> Image.Image:
+    """0.62 m long and 0.3 m tall at 213 px a metre: the receiver at the right, the swivel at the left."""
+    side = Side(0.62, 0.3, 213.0, seed=21)
+    side.box(0.36, 0.04, 0.6, 0.16, STEEL, rust=0.55)                                   # the receiver, bolted on
+    for bolt in (0.42, 0.54):
+        side.disc(bolt, 0.1, 0.012, BRIGHT, dome=0.5, rust=0.3, line=0.9)
+    side.box(0.12, 0.07, 0.4, 0.14, DARK_STEEL, rust=0.45)                              # its shank
+    side.disc(0.33, 0.105, 0.012, BRIGHT, dome=0.5, rust=0.25, line=0.9)                 # the shank's pin
+    side.disc(0.12, 0.105, 0.075, STEEL, dome=0.35, rust=0.5)                            # the swivel housing
+    side.disc(0.12, 0.105, 0.045, DARK_STEEL, dome=0.25, rust=0.4)
+    side.box(0.02, 0.135, 0.13, 0.205, STEEL, round_by=0.01, rust=0.5)                  # its jaws, open to the back
+    side.box(0.02, 0.165, 0.09, 0.18, (26, 19, 17), line=0.0, rust=0.0, light=np.ones_like(side.x))
+    side.rod([(0.055, 0.12), (0.055, 0.225)], 0.018, BRIGHT, rust=0.15, line=0.9)       # the pin
+    side.rod([(0.055, 0.225), (0.08, 0.25)], 0.008, HOOK, rust=0.1, line=0.8)          # its clip
+    return side.done()
+
+
+def pintle_hook() -> Image.Image:
+    """0.5 m long and 0.36 m tall at 213 px a metre: the plate at the right, the jaw at the left."""
+    side = Side(0.5, 0.36, 213.0, seed=23)
+    side.box(0.4, 0.03, 0.48, 0.3, STEEL, rust=0.6)                                     # the plate it bolts on by
+    for bolt in (0.07, 0.26):
+        side.disc(0.44, bolt, 0.013, BRIGHT, dome=0.5, rust=0.3, line=0.9)
+    side.box(0.25, 0.1, 0.41, 0.22, DARK_STEEL, round_by=0.02, rust=0.5)               # the body
+    # the hook: a thick bar round from the body, down and up into a point at the back
+    bend = [(0.25 + 0.0, 0.2)] + [(0.13 + 0.09 * math.cos(math.radians(a)), 0.2 + 0.09 * math.sin(math.radians(a))) for a in range(0, 190, 10)]
+    side.rod(bend, 0.05, STEEL, rust=0.55, line=1.2)
+    side.rod([(0.04, 0.2), (0.04, 0.13)], 0.045, STEEL, rust=0.55, line=1.2)
+    side.rod([(0.25, 0.1), (0.06, 0.1)], 0.028, HOOK, rust=0.2, line=1.0)              # the latch over the jaw
+    side.disc(0.25, 0.1, 0.018, BRIGHT, dome=0.5, rust=0.3, line=0.9)
+    return side.done()
+
+
+def trailer_coupling() -> Image.Image:
+    """0.44 m long and 0.2 m tall at 256 px a metre: the drawbar from the left, the head pointing right."""
+    side = Side(0.44, 0.2, 256.0, seed=25)
+    side.box(0.0, 0.08, 0.3, 0.14, STEEL, rust=0.55)                                    # the drawbar's end
+    side.disc(0.14, 0.11, 0.01, BRIGHT, dome=0.5, rust=0.3, line=0.9)
+    side.disc(0.22, 0.11, 0.01, BRIGHT, dome=0.5, rust=0.3, line=0.9)
+    picture, draw = side.mask()                                                        # the head: a hood over the ball
+    draw.rounded_rectangle(side.px(0.24, 0.07, 0.42, 0.15), radius=0.03 * side.scale, fill=255)
+    draw.ellipse(side.px(0.33, 0.05, 0.43, 0.15), fill=255)
+    side.lay(picture, DARK_STEEL, light=1.18 - 0.4 * (side.y - 0.05) / 0.1, rust=0.35)
+    side.box(0.35, 0.148, 0.415, 0.165, (26, 19, 17), line=0.0, rust=0.0, light=np.ones_like(side.x))   # the socket, open below
+    side.rod([(0.3, 0.07), (0.25, 0.03)], 0.016, HOOK, rust=0.1, line=0.9)             # the latch lever
+    side.disc(0.3, 0.07, 0.012, BRIGHT, dome=0.5, rust=0.3, line=0.9)
+    return side.done()
+
+
+def jockey_wheel() -> Image.Image:
+    """0.26 m long and 0.7 m tall at 256 px a metre: the crank at the top, the wheel at the foot."""
+    side = Side(0.26, 0.7, 256.0, seed=27)
+    side.rod([(0.13, 0.05), (0.21, 0.05), (0.21, 0.02)], 0.014, STEEL, rust=0.3, line=0.9)   # the crank
+    side.disc(0.21, 0.02, 0.014, HOOK, dome=0.4, rust=0.1, line=0.8)
+    side.box(0.1, 0.05, 0.16, 0.5, STEEL, rust=0.45)                                    # the outer tube
+    side.box(0.085, 0.24, 0.175, 0.31, DARK_STEEL, rust=0.5)                           # its clamp
+    side.disc(0.2, 0.275, 0.016, BRIGHT, dome=0.5, rust=0.2, line=0.9)
+    side.box(0.112, 0.5, 0.148, 0.58, BRIGHT, rust=0.25)                               # the leg out of it
+    side.shape([(0.1, 0.57), (0.16, 0.57), (0.16, 0.62), (0.1, 0.62)], DARK_STEEL, rust=0.4)   # the fork
+    side.disc(0.13, 0.63, 0.065, (36, 32, 31), dome=0.2, rust=0.0)                     # the wheel
+    side.disc(0.13, 0.63, 0.035, STEEL, dome=0.4, rust=0.3)
+    side.disc(0.13, 0.63, 0.01, BRIGHT, dome=0.6, rust=0.2, line=0.8)
+    return side.done()
+
+
+def trailer_brakes() -> Image.Image:
+    """0.24 m long and 0.16 m tall at 256 px a metre: the box, and its cable off to the front."""
+    side = Side(0.24, 0.16, 256.0, seed=29)
+    side.rod([(0.15, 0.07), (0.2, 0.05), (0.23, 0.06)], 0.009, ROPE, rust=0.1, line=0.8)   # the breakaway cable
+    side.disc(0.228, 0.06, 0.01, HOOK, dome=0.5, rust=0.1, line=0.8)
+    side.box(0.02, 0.04, 0.17, 0.14, (40, 44, 48), round_by=0.008, rust=0.15)          # the box
+    side.box(0.04, 0.06, 0.1, 0.08, (180, 40, 30), line=0.6, rust=0.0)                 # its lamp
+    side.box(0.02, 0.135, 0.17, 0.15, STEEL, rust=0.5)                                  # the bracket under it
+    return side.done()
+
+
 if __name__ == "__main__":
     args = argparse.ArgumentParser()
     args.add_argument("--game", default="../game")
     args.add_argument("--look", default="")
     chosen = args.parse_args()
-    made = {"winch.png": winch(), "light_bar.png": light_bar(chosen.game)}
+    made = {"winch.png": winch(), "light_bar.png": light_bar(chosen.game), "hitch_swivel.png": hitch_swivel(), "pintle_hook.png": pintle_hook(),
+            "trailer_coupling.png": trailer_coupling(), "jockey_wheel.png": jockey_wheel(), "trailer_brakes.png": trailer_brakes()}
     for name, picture in made.items():
         picture.save(os.path.join(chosen.game, "art/parts", name))
         print(name, picture.size)

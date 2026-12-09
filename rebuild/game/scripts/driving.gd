@@ -39,10 +39,15 @@ const CHANGE_LEAD_S := 12.0       # and as much further as it goes in this many 
 const CHANGE_KEPT_M := 40.0       # a change is not taken once the rig is this near where it leaves the route as it was; and whatever it has altered, the ground is never laid again nearer the rig than this
 const CHANGE_CLEAR_M := 400.0     # nor with diggings from this far before there on: they would be left on ground that has gone
 const LOAD_TOLD_EVERY := 0.03     # the driver is told of the load each time it is this much less whole
+const HITCH_REACH := 0.35         # m from the ball within which a trailer's coupling can be hitched again
+const TRAILER_LEFT_FAR := 150.0   # m: a trailer left further behind than this is taken back to the yard (the ground under it is gone)
 
 var sim := RigSim.new()
 var soils: SoilTable
 var rig: RigModel  # what was held on the rig that came out of the garage
+var towed: RigModel   # the rig towed behind it on its hitch (RigHitch); null with none
+var trailer_view := RigView.new()
+var _lag := 0.0   # m the view sits back of the rig, toward its trailer
 var blows: Blows       # what the ground does to the frame
 var damage := DamageTuning.new()   # how easily the rig is hurt, as the player has set it
 var damage_panel := DamagePanel.new()   # shown and hidden with the tuning panel
@@ -142,12 +147,21 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	x = ground.set_down_at(x)   # a trip left off in what is now a river begins on its bank
 	stream.load_all_around(x)
 	sim.place_rig(_spec, x)
+	var hitch := RigHitch.of(rig)
+	towed = RigHitch.towed(rig) if not hitch.is_empty() else null
+	if towed != null:
+		sim.set_trailer(RigHitch.trailer_spec(towed), RigHitch.hitch_spec(hitch, towed))
 	blows = Blows.new(sim, [rig, built])  # what marks the rig on the drive marks the player's own rig too
 
 	space.follow(x, ground.height(x))
 	ground_view.setup(sim, space, stream, soils)
 	water_view.setup(space, ground)
 	rig_view.setup(rig, space)
+	if towed != null:   # behind the rig, as its far side is
+		$World.add_child(trailer_view)
+		$World.move_child(trailer_view, rig_view.get_index())
+		trailer_view.setup(towed, space)
+		trailer_view.seat_driver(false)
 	# the lamps: drawn over the rig and under the ground, so the lit dust before them is not seen through the earth
 	$World.add_child(lamps)
 	$World.move_child(lamps, rig_view.get_index() + 1)
@@ -571,6 +585,7 @@ func _physics_process(delta: float) -> void:
 	_spec_stale = _spec_stale or marked > 0
 	front.diggings.settle()
 	Prof.mark("physics: breaks and diggings")
+	_leave_trailer_if_far()
 	stream.update(_focus().x, position_x())
 	Prof.mark("physics: new ground ahead")
 
@@ -701,10 +716,16 @@ func _process(delta: float) -> void:
 	space.follow(focus.x, focus.y)
 	rig_view.show_bodies(bodies)
 	rig_view.pose_driver(jolts.lean, jolts.nod, jolts.bob)
+	if towed != null:
+		trailer_view.show_bodies(sim.trailer_bodies())
 	var rope := winching.show_line(readings)
 	Prof.mark("rig drawn")
 	dash.set_winch(rope)
-	camera.track(focus.x, focus.y, on_foot.walker.speed if on_foot.out else readings["speed"], delta)
+	var lag := 0.0   # towing, the view sits back between the rig and its trailer
+	if towed != null and not on_foot.out and sim.hitched():
+		lag = 0.4 * (bodies[0] - sim.trailer_bodies()[0])
+	_lag = lerpf(_lag, lag, 1.0 - exp(-2.0 * delta))
+	camera.track(focus.x - _lag, focus.y, on_foot.walker.speed if on_foot.out else readings["speed"], delta)
 	if on_foot.out:
 		_said_left -= delta
 		var lines := PackedStringArray()
@@ -765,6 +786,9 @@ func _process(delta: float) -> void:
 		var about_load: String = load_line.call() if load_line.is_valid() else ""
 		if about_load != "":
 			progress.text += "    " + about_load
+		var about_trailer := trailer_words()
+		if about_trailer != "":
+			progress.text += "    " + about_trailer
 	Prof.mark("dash, maps, sound and words")
 	if not _arrived and bodies[0] >= ground.end_x:
 		_arrived = true
@@ -869,6 +893,55 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_G:
 			if dry:
 				fuel_wanted.emit()
+		KEY_C:
+			hitch_or_unhitch()
+
+
+## C: let the trailer off the hitch where it stands (the rig must be stopped), or hitch it again if the ball
+## has been backed up to its coupling. True if it was done; the driver is told either way.
+func hitch_or_unhitch() -> bool:
+	if towed == null or not sim.has_trailer():
+		return false
+	if sim.hitched():
+		if absf(sim.rig_readings()["speed"]) > DOOR_SPEED:
+			_tell("Stop to let the trailer off the hitch")
+			return false
+		sim.unhitch()
+		_tell("The trailer is off the hitch, on its %s. Back the ball up to its coupling and press C to hitch it again" % ("jockey wheel" if RigHitch.carries(towed, "jockey") else "nose"))
+		return true
+	if sim.rehitch(HITCH_REACH):
+		_tell("Hitched")
+		return true
+	var gap := sim.coupling_gap()
+	_tell("The ball is %s from the trailer's coupling: back up to it" % ("%.1f m" % gap if gap < 20.0 else "%d m" % roundi(gap)))
+	return false
+
+
+## The trailer, for the line at the top: "Towing Box trailer, 66 kg on the ball", or where it was left.
+func trailer_words() -> String:
+	if towed == null:
+		return ""
+	if not sim.has_trailer():
+		return "%s left in the yard" % towed.name
+	var read := sim.trailer_readings()
+	if read["hitched"]:
+		var strained: float = read["strain"] / read["strength"] if read["strength"] > 0.0 else 0.0
+		return "Towing %s, %d kg on the ball%s" % [towed.name, roundi(read["down"] / 9.81), ", the hitch at %d%% of what it bears" % roundi(strained * 100.0) if strained > 0.5 else ""]
+	if read["gap"] < 5.0:   # backing up to it: how far the ball has to go
+		return "%s %s: the ball is %.1f m from its coupling%s" % [towed.name, "torn off" if read["torn"] else "off the hitch", read["gap"], ", C to hitch it" if read["gap"] <= HITCH_REACH else ""]
+	var away: float = absf(sim.trailer_bodies()[0] - position_x())
+	return "%s %s, %d m %s" % [towed.name, "torn off" if read["torn"] else "off the hitch", roundi(away), "back" if sim.trailer_bodies()[0] < position_x() else "ahead"]
+
+
+# A trailer let off the hitch and left far behind is gone from the drive: the ground under it is no longer
+# laid. It waits in the yard, and comes on the next drive.
+func _leave_trailer_if_far() -> void:
+	if towed == null or not sim.has_trailer() or sim.hitched():
+		return
+	if absf(sim.trailer_bodies()[0] - position_x()) > TRAILER_LEFT_FAR:
+		sim.drop_trailer()
+		trailer_view.visible = false
+		_tell("The trailer left behind has been taken back to the yard: it comes with you next time")
 
 
 ## The drive as a report tells it (Report): where the rig is, what it stands on, the day and the view.
@@ -896,6 +969,8 @@ func report_lines() -> PackedStringArray:
 			"on" if driver.lamps_on else "off" if driver.has_lamps else "none on the rig"])
 	lines.append("View: %.1f m of world top to bottom, centred %.1f m along and %.1f m up    %s" % [camera.view_metres(), camera.centre_x(), camera.centre_y(),
 			"the driver is out on foot" if on_foot.out else "the driver is in the seat"])
+	if towed != null:
+		lines.append("Trailer: %s    %s" % [trailer_words(), str(sim.trailer_readings()) if sim.has_trailer() else "not on this drive"])
 	lines.append("Rig: %.0f kg    speed %.1f km/h    pitch %+.1f degrees    engine %.0f rpm" % [readings["mass"], readings["speed"] * 3.6, rad_to_deg(bodies[2]), readings["engine_speed"] * 60.0 / TAU])
 	var stations: Array = readings["stations"]
 	for n in stations.size():

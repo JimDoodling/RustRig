@@ -1379,10 +1379,41 @@ func _build_a_rig() -> void:
 	_check(RigDriveline.new(_main.rig).shafts.size() == 1, "undo takes the last change back")
 	_click(garage, Vector2(1.9, -0.1))
 	_check(not garage._test_drive.disabled and garage._problems.text.contains("fuel cell"), "the garage says what is not held")
+	_towing(garage)
 	_repairs(garage)
 	_cut_panels(garage)
 	garage._leave(garage.test_drive_requested)
 	_check(_main.driving != null and _main.driving.ground is Track and not _main.garage_layer.visible, "Test drive goes out on the proving ground")
+
+
+# A trailer is picked from the parts tool's list: not without a hitch on the rig; with one it is shown on the
+# hitch behind the rig and counted in its numbers, undo takes it off, and it can be left in the yard.
+func _towing(garage: Garage) -> void:
+	var rig: RigModel = _main.rig
+	garage.take_up(2)
+	var tool: PartTool = garage.in_hand
+	tool.open_list(PartTool.TOW, true)
+	var box: Dictionary = RigHitch.ready_made()[0]
+	tool.tow_rig(box["data"], box["name"])
+	_check(rig.trailer.is_empty() and garage._notice.text.begins_with("Put a tow hitch on"), "with no hitch on the rig a trailer is not taken (%s)" % garage._notice.text)
+	var rear := Vector2(INF, 0.0)
+	for key in rig.nodes:
+		if rig.nodes[key].x < rear.x:
+			rear = rig.nodes[key]
+	garage.remember()
+	rig.add_part("rear_bar", rear + Vector2(-0.05, 0.0), false)
+	garage.changed()
+	tool.tow_rig(box["data"], box["name"])
+	_check(rig.trailer.get("name") == "Box trailer" and garage.view._trailer_view.visible and garage._numbers.text.contains("Tows Box trailer") and RigHitch.towed(RigCheck.new(rig).held_copy()) != null,
+			"with a tow ball on, the box trailer hangs on it behind the rig and is counted (%s)" % garage._numbers.text.get_slice("\n", garage._numbers.text.get_slice_count("\n") - 1))
+	garage.undo()
+	_check(rig.trailer.is_empty() and not garage.view._trailer_view.visible, "undo takes the trailer off again")
+	tool.tow_rig(box["data"], box["name"])
+	tool.tow_rig({}, "")
+	var left := rig.trailer.is_empty()
+	for k in 3:   # back past the trailer, on and off, to before the tow ball
+		garage.undo()
+	_check(left and rig.trailer.is_empty() and RigHitch.of(rig).is_empty(), "left in the yard, and the tow ball taken off with undo")
 
 
 # The workshop's counter: a rig that comes in bent is not mended unasked, and its frame can stay bent as long

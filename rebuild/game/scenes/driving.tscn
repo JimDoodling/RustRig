@@ -211,6 +211,7 @@ Space: handbrake
 L: low range (when stopped)
 F: four wheel drive on and off
 K: lamps on and off (if the rig has any)
+C: let the trailer off the hitch (when stopped), or hitch it again with the ball backed up to it
 Winch (if the rig has one): stop, drag its hook with the mouse to the ground and let go
 I: winch in.  O: pay out.  U, or take the hook again: unhook
 A river: drive onto the barge and stop.  It takes you over by itself

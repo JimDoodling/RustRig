@@ -21,6 +21,7 @@ var pixels_per_metre := 150.0
 var _clear_left := 0.0  # pixels at the left that a panel covers
 var _world := Node2D.new()
 var _rig_view := RigView.new()
+var _trailer_view := RigView.new()   # the rig towed, on its hitch behind
 var _space := ViewSpace.new()
 var _carried := Node2D.new()  # the pictures of a part being carried on the mouse
 var _floor := 0.0       # height, in the rig's frame, of the ground it stands on
@@ -33,6 +34,7 @@ var _font: Font = ThemeDB.fallback_font
 func _init() -> void:
 	clip_contents = true
 	add_child(_world)
+	_world.add_child(_trailer_view)
 	_world.add_child(_rig_view)
 	_carried.z_index = 100  # over the panels too: a part picked from a list is seen all the way to the rig
 	_carried.modulate = Color(1.0, 1.0, 1.0, 0.85)
@@ -50,6 +52,13 @@ func show_rig(model: RigModel) -> void:
 		for key in model.nodes:
 			lowest = minf(lowest, model.nodes[key].y - model.tube_radius())
 	_floor = 0.0 if lowest == INF else lowest
+	var hitch := RigHitch.of(model)
+	var towed := RigHitch.towed(model) if not hitch.is_empty() else null
+	_trailer_view.visible = towed != null
+	if towed != null:
+		_trailer_view.setup(towed, _space)
+		_trailer_view.seat_driver(false)
+		_trailer_view.show_bodies(RigHitch.pose(hitch, towed, _floor))
 	queue_redraw()
 
 
@@ -66,6 +75,10 @@ func look_at_rig(model: RigModel, clear_left: float) -> void:
 		var radius: Vector2 = Vector2.ONE * model.tyre_of(i)["radius"]
 		box = Rect2(hub - radius, radius * 2.0) if first else box.expand(hub - radius).expand(hub + radius)
 		first = false
+	var towed := RigHitch.towed(model)
+	if towed != null and not RigHitch.of(model).is_empty():   # and the trailer behind it
+		var back: Vector2 = RigHitch.of(model)["at"]
+		box = box.expand(back - Vector2(RigHitch.coupling(towed).x - CarriedRig.outline(towed).position.x, 0.0))
 	var room := _size() - Vector2(clear_left, 0.0)
 	pixels_per_metre = clampf(minf(room.x / (box.size.x + 2.0), room.y / (box.size.y + 2.0)), FURTHEST, 220.0)
 	var centre := box.get_center()

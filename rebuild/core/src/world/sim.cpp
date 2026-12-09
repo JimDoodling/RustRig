@@ -46,6 +46,9 @@ Sim::~Sim() {
 }
 
 void Sim::place_rig(const RigSpec &spec, double x) {
+	if (hitched()) b2DestroyJoint(hitch_, false);
+	hitch_ = b2_nullJointId;
+	trailer.destroy();
 	// as low as it goes with every tyre and every tube still on top of the ground
 	double y = -1e9, h = 0.0;
 	for (const StationSpec &s : spec.stations) {
@@ -58,13 +61,163 @@ void Sim::place_rig(const RigSpec &spec, double x) {
 	}
 	if (y < -1e8) y = 0.0;
 	rig.build(world_, spec, x, y + 0.02);
+	place_trailer();
 	spills_.clear();
 	sync_ground_collision();
 }
 
 void Sim::carry_rig(double dx, double dy, bool stop) {
 	rig.carry(dx, dy, stop);
+	if (hitched()) trailer.carry(dx, dy, stop); // a trailer let off the hitch stays where it was left
 	sync_ground_collision();
+}
+
+void Sim::set_trailer(const RigSpec &spec, const HitchSpec &hitch) {
+	trailer_spec_ = spec;
+	hitch_spec_ = hitch;
+	has_trailer_spec_ = true;
+	if (hitched()) b2DestroyJoint(hitch_, false);
+	hitch_ = b2_nullJointId;
+	trailer.destroy();
+	place_trailer();
+	sync_ground_collision();
+}
+
+void Sim::drop_trailer() {
+	if (hitched()) b2DestroyJoint(hitch_, false);
+	hitch_ = b2_nullJointId;
+	trailer.destroy();
+	has_trailer_spec_ = false;
+	hitch_force_ = Vec2();
+}
+
+bool Sim::hitched() const {
+	return B2_IS_NON_NULL(hitch_) && b2Joint_IsValid(hitch_);
+}
+
+// The trailer's coupling is put on the ball, and the trailer swung down about it until its wheels stand on
+// the ground (or as far as the hitch lets it swing).
+void Sim::place_trailer() {
+	if (!rig.exists() || !has_trailer_spec_) return;
+	const HitchSpec &h = hitch_spec_;
+	const b2Pos ball = b2Body_GetWorldPoint(rig.chassis(), { float(h.at.x), float(h.at.y) });
+	const Vec2 at = { double(ball.x), double(ball.y) };
+	const double rig_angle = b2Rot_GetAngle(b2Body_GetRotation(rig.chassis()));
+	const bool by_wheels = !trailer_spec_.stations.empty();
+	// how far into the ground the lowest of the trailer stands at an angle (+: into it)
+	const auto into = [&](double angle) {
+		const double c = std::cos(angle), sn = std::sin(angle);
+		double worst = -1e9, g = 0.0;
+		const auto point = [&](Vec2 local, double r) {
+			const double dx = local.x - h.coupling.x, dy = local.y - h.coupling.y;
+			const double wx = at.x + c * dx - sn * dy, wy = at.y + sn * dx + c * dy;
+			if (ground.height(wx, g)) worst = std::max(worst, g + r - wy);
+		};
+		if (by_wheels) {
+			for (const StationSpec &st : trailer_spec_.stations) point(st.hub, st.tyre.radius);
+		} else {
+			for (const TubeSpec &t : trailer_spec_.tubes) {
+				point(t.a, t.radius);
+				point(t.b, t.radius);
+			}
+		}
+		return worst;
+	};
+	const double clear = -0.02, reach = h.swing > 0.0 ? h.swing : 1.2;
+	double lo = rig_angle - reach, hi = rig_angle + reach, angle;
+	if (into(lo) >= clear) {
+		angle = lo;
+	} else if (into(hi) <= clear) {
+		angle = hi;
+	} else {
+		for (int k = 0; k < 40; k++) {
+			const double mid = 0.5 * (lo + hi);
+			(into(mid) < clear ? lo : hi) = mid;
+		}
+		angle = lo;
+	}
+	trailer.build(world_, trailer_spec_, at.x - h.coupling.x, at.y - h.coupling.y);
+	trailer.turn(angle, at);
+	torn_ = false;
+	jockey_height_ = -1.0;
+	hitch_force_ = Vec2();
+	hitch_strain_ = 0.0;
+	join_hitch();
+}
+
+void Sim::join_hitch() {
+	const HitchSpec &h = hitch_spec_;
+	b2RevoluteJointDef j = b2DefaultRevoluteJointDef();
+	j.base.bodyIdA = rig.chassis();
+	j.base.bodyIdB = trailer.chassis();
+	j.base.localFrameA.p = { float(h.at.x), float(h.at.y) };
+	j.base.localFrameB.p = { float(h.coupling.x), float(h.coupling.y) };
+	j.enableLimit = h.swing > 0.0;
+	j.lowerAngle = float(-h.swing);
+	j.upperAngle = float(h.swing);
+	hitch_ = b2CreateRevoluteJoint(world_, &j);
+}
+
+void Sim::unhitch() {
+	if (!hitched()) return;
+	b2DestroyJoint(hitch_, true);
+	hitch_ = b2_nullJointId;
+	torn_ = false;
+	hitch_force_ = Vec2();
+	jockey_height_ = -1.0;
+	if (!hitch_spec_.jockey) return;
+	const b2Pos c = b2Body_GetWorldPoint(trailer.chassis(), { float(hitch_spec_.coupling.x), float(hitch_spec_.coupling.y) });
+	double g = 0.0;
+	if (ground.height(double(c.x), g)) jockey_height_ = std::max(0.1, double(c.y) - g);
+}
+
+double Sim::coupling_gap() const {
+	if (!rig.exists() || !trailer.exists()) return 1e9;
+	const b2Pos a = b2Body_GetWorldPoint(rig.chassis(), { float(hitch_spec_.at.x), float(hitch_spec_.at.y) });
+	const b2Pos b = b2Body_GetWorldPoint(trailer.chassis(), { float(hitch_spec_.coupling.x), float(hitch_spec_.coupling.y) });
+	return std::hypot(double(a.x) - double(b.x), double(a.y) - double(b.y));
+}
+
+bool Sim::rehitch(double reach) {
+	if (!trailer.exists() || !rig.exists() || hitched() || coupling_gap() > reach) return false;
+	hitch_strain_ = 0.0;
+	join_hitch();
+	torn_ = false;
+	jockey_height_ = -1.0;
+	return true;
+}
+
+double Sim::hitch_swing() const {
+	if (!trailer.exists() || !rig.exists()) return 0.0;
+	const double d = b2Rot_GetAngle(b2Body_GetRotation(trailer.chassis())) - b2Rot_GetAngle(b2Body_GetRotation(rig.chassis()));
+	return std::remainder(d, 2.0 * M_PI);
+}
+
+std::vector<Break> Sim::take_hitch_breaks() {
+	std::vector<Break> out;
+	out.swap(hitch_breaks_);
+	return out;
+}
+
+void Sim::work_trailer(double dt) {
+	if (!trailer.exists()) return;
+	if (hitched()) {
+		trailer.controls.brake = hitch_spec_.brakes ? rig.controls.brake : 0.0;
+		trailer.controls.handbrake = false;
+	} else {
+		trailer.controls.brake = 0.0;
+		trailer.controls.handbrake = !torn_ || hitch_spec_.brakes; // torn off, only a braked trailer's breakaway brake holds it
+	}
+	trailer.apply_forces(ground, dt);
+	if (hitched() || jockey_height_ < 0.0) return;
+	// the jockey wheel: a stiff leg under the coupling that only pushes up
+	const b2Vec2 local = { float(hitch_spec_.coupling.x), float(hitch_spec_.coupling.y) };
+	const b2Pos c = b2Body_GetWorldPoint(trailer.chassis(), local);
+	double g = 0.0;
+	if (!ground.height(double(c.x), g)) return;
+	const b2Vec2 v = b2Body_GetWorldPointVelocity(trailer.chassis(), c);
+	const double up = 60e3 * (g + jockey_height_ - double(c.y)) - 4000.0 * double(v.y);
+	if (up > 0.0) b2Body_ApplyForce(trailer.chassis(), { 0.0f, float(up) }, c, true);
 }
 
 void Sim::step(double dt) {
@@ -84,10 +237,22 @@ void Sim::step_fixed(int n) {
 void Sim::fixed_step() {
 	plough_soil();
 	const double h = kStep / kSubsteps;
+	Vec2 pull;
 	for (int s = 0; s < kSubsteps; s++) {
 		rig.apply_forces(ground, h);
+		work_trailer(h);
 		for (const Push &p : pushes_) b2Body_ApplyForce(p.body, { float(p.fx), float(p.fy) }, b2Body_GetWorldPoint(p.body, p.at), true);
 		for (const Rig::Station &st : rig.stations()) {
+			if (st.tyre.thrown <= 0.0) continue;
+			Throw t;
+			t.x = st.tyre.thrown_x;
+			ground.height(t.x, t.y);
+			t.speed = st.tyre.thrown_speed;
+			t.area = st.tyre.thrown;
+			t.material = st.tyre.material;
+			throws_.push_back(t);
+		}
+		for (const Rig::Station &st : trailer.stations()) {
 			if (st.tyre.thrown <= 0.0) continue;
 			Throw t;
 			t.x = st.tyre.thrown_x;
@@ -101,8 +266,33 @@ void Sim::fixed_step() {
 			const TyreForces &tyre = rig.stations()[i].tyre;
 			if (tyre.spilled > 0.0) note_spill(i + 1, tyre.spilled, tyre.spilled_x, tyre.spilled_speed);
 		}
+		for (size_t i = 0; i < trailer.stations().size(); i++) {
+			const TyreForces &tyre = trailer.stations()[i].tyre;
+			if (tyre.spilled > 0.0) note_spill(rig.stations().size() + i + 1, tyre.spilled, tyre.spilled_x, tyre.spilled_speed);
+		}
 		b2World_Step(world_, float(h), 1);
 		note_hits(h);
+		if (hitched()) { // the force the hitch put on the trailer; the rig feels it the other way
+			const b2Vec2 f = b2Joint_GetConstraintForce(hitch_);
+			pull.x -= double(f.x) / kSubsteps;
+			pull.y -= double(f.y) / kSubsteps;
+		}
+	}
+	if (hitched()) {
+		const b2Vec2 local = b2Body_GetLocalVector(rig.chassis(), { float(pull.x), float(pull.y) });
+		hitch_force_ = { double(local.x), double(local.y) };
+		// a hitch bears a knock of a moment (the trailer pitched hard against it over a crest) better than a pull
+		// that lasts: what tears it is the pull it has felt over the last tenth of a second or so
+		const double felt = std::hypot(pull.x, pull.y);
+		hitch_strain_ += (felt - hitch_strain_) * std::min(1.0, kStep / kHitchFeels);
+		if (hitch_spec_.strength > 0.0 && hitch_strain_ > hitch_spec_.strength) { // torn off: the trailer runs on by itself
+			hitch_breaks_.push_back({ -1, BreakKind::Hitch, hitch_strain_ });
+			b2DestroyJoint(hitch_, true);
+			hitch_ = b2_nullJointId;
+			torn_ = true;
+			jockey_height_ = -1.0;
+			hitch_force_ = Vec2();
+		}
 	}
 	ground.slump(kStep);
 	steps_++;
@@ -115,12 +305,12 @@ void Sim::plough_soil() {
 	pushes_.clear();
 	ploughing_.clear();
 	if (!rig.exists()) return;
-	for (const Rig::Bar &b : rig.bars()) {
+	for (const Rig *who : { &rig, &trailer }) for (const Rig::Bar &b : who->bars()) {
 		const b2Vec2 la = { float(b.a.x), float(b.a.y) }, lb = { float(b.b.x), float(b.b.y) };
 		const b2Pos a = b2Body_GetWorldPoint(b.body, la), e = b2Body_GetWorldPoint(b.body, lb);
 		const b2Vec2 va = b2Body_GetWorldPointVelocity(b.body, a), vb = b2Body_GetWorldPointVelocity(b.body, e);
 		const Bar bar = { double(a.x), double(a.y), double(e.x), double(e.y), b.radius, va.x, va.y, vb.x, vb.y };
-		const Ploughed done = plough(ground, bar, rig.spec().frame_width, rig.mass(), kStep);
+		const Ploughed done = plough(ground, bar, who->spec().frame_width, who->mass(), kStep);
 		if (done.ploughs) ploughing_.push_back(b.shape);
 		if (done.spilled > 0.0) note_spill(0, done.spilled, done.spilled_x, done.spilled_speed);
 		if (done.work <= 0.0) continue;
@@ -225,11 +415,16 @@ std::vector<Throw> Sim::take_throws() {
 
 void Sim::sync_ground_collision() {
 	if (!rig.exists()) return;
-	const b2Pos at = b2Body_GetPosition(rig.chassis());
-	const int centre = Ground::chunk_of(Ground::column_at(double(at.x)));
-
+	// the chunks about the rig, and about its trailer wherever that has been left
+	std::vector<int> wanted;
+	for (const Rig *who : { &rig, &trailer }) {
+		if (!who->exists()) continue;
+		const int centre = Ground::chunk_of(Ground::column_at(double(b2Body_GetPosition(who->chassis()).x)));
+		for (int c = centre - kColliderReach; c <= centre + kColliderReach; c++)
+			if (std::find(wanted.begin(), wanted.end(), c) == wanted.end()) wanted.push_back(c);
+	}
 	for (auto it = colliders_.begin(); it != colliders_.end();) {
-		if (std::abs(it->first - centre) > kColliderReach || !ground.has_chunk(it->first)) {
+		if (std::find(wanted.begin(), wanted.end(), it->first) == wanted.end() || !ground.has_chunk(it->first)) {
 			b2DestroyBody(it->second.body);
 			it = colliders_.erase(it);
 		} else {
@@ -237,7 +432,7 @@ void Sim::sync_ground_collision() {
 		}
 	}
 
-	for (int c = centre - kColliderReach; c <= centre + kColliderReach; c++) {
+	for (int c : wanted) {
 		if (!ground.has_chunk(c)) continue;
 		const uint32_t version = ground.chunk_version(c);
 		auto found = colliders_.find(c);
