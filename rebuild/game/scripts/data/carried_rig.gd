@@ -50,6 +50,7 @@ static func is_one(def: Dictionary) -> bool:
 ## A rig's file with any rig it carries itself left off: a carried rig carries nothing.
 static func alone(data: Dictionary) -> Dictionary:
 	var out := data.duplicate(true)
+	out.erase("trailer")   # nor tows one
 	var kept := []
 	for placed: Variant in out.get("parts", []):
 		if placed is Dictionary and not placed.has("rig") and not String(placed.get("part", "")).begins_with(PART):

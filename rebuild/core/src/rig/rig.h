@@ -10,7 +10,7 @@ namespace rr {
 
 // Something that broke on the drive. A flat tyre is soft and wastes more of what flexes it; a blown coilover
 // keeps its spring and loses its damping; a snapped shaft turns its axle no more.
-enum class BreakKind { Tyre = 0, Coilover = 1, Shaft = 2, Rope = 3, Anchor = 4 }; // the last two: the winch rope parted, or what it was made fast to let go (station -1)
+enum class BreakKind { Tyre = 0, Coilover = 1, Shaft = 2, Rope = 3, Anchor = 4, Hitch = 5 }; // then: the winch rope parted, or what it was made fast to let go, or the trailer tore off its hitch (station -1)
 struct Break {
 	int station = 0;
 	BreakKind kind = BreakKind::Tyre;
@@ -72,6 +72,8 @@ public:
 	// Carry the whole rig somewhere else as it stands, every part keeping its place among the others: a
 	// barge taking it over a river. With `stop`, nothing of it is left moving. The rope is let go.
 	void carry(double dx, double dy, bool stop);
+	// Turn the whole rig as it stands by `angle` (rad, anticlockwise) about a point in the world.
+	void turn(double angle, Vec2 about);
 	// Give the frame a new shape while it is moving: bent tubes, and the mounts that went with them. Each
 	// station's arm pivot and coilover top are given in the order the stations were built. Nothing's weight moves.
 	void reshape(const std::vector<TubeSpec> &tubes, const std::vector<Vec2> &arm_pivots, const std::vector<Vec2> &shock_tops);

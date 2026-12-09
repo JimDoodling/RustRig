@@ -165,6 +165,57 @@ rr::RigSpec rig_spec(const Dictionary &d) {
 	return out;
 }
 
+// Where everything of a rig is: see RigSim::rig_bodies.
+PackedFloat64Array bodies_of(const rr::Rig &rig) {
+	PackedFloat64Array out;
+	if (!rig.exists()) return out;
+	auto put = [&out](b2BodyId body) {
+		const b2Pos p = b2Body_GetPosition(body);
+		out.push_back(double(p.x));
+		out.push_back(double(p.y));
+		out.push_back(b2Rot_GetAngle(b2Body_GetRotation(body)));
+	};
+	put(rig.chassis());
+	for (size_t i = 0; i < rig.stations().size(); i++) {
+		const rr::Rig::Station &st = rig.stations()[i];
+		const rr::StationSpec &ss = rig.spec().stations[i];
+		put(st.arm);
+		put(st.wheel);
+		const b2Pos bottom = b2Body_GetWorldPoint(st.arm, { float(st.shock_on_arm.x), float(st.shock_on_arm.y) });
+		const b2Pos top = b2Body_GetWorldPoint(rig.chassis(), { float(ss.shock_top.x), float(ss.shock_top.y) });
+		out.push_back(double(bottom.x));
+		out.push_back(double(bottom.y));
+		out.push_back(double(top.x));
+		out.push_back(double(top.y));
+	}
+	return out;
+}
+
+Array stations_of(const rr::Rig &rig) {
+	Array stations;
+	for (const rr::Rig::Station &st : rig.stations()) {
+		Dictionary s;
+		s["load"] = st.tyre.load;
+		s["thrust"] = st.tyre.fx;
+		s["slip_speed"] = st.tyre.slip_speed;
+		s["sinkage"] = st.tyre.sinkage;
+		s["contact_length"] = st.tyre.contact_length;
+		s["soil"] = st.tyre.material;
+		s["patch_firm"] = st.tyre.patch_firm;
+		s["patch_grip"] = st.tyre.patch_grip;
+		s["drive_torque"] = st.drive_torque;
+		s["wheel_speed"] = st.wheel_speed;
+		s["shock_length"] = st.shock_length;
+		s["shock_force"] = st.shock_force;
+		s["submerged"] = st.submerged;
+		s["rim_load"] = st.tyre.rim_load;
+		s["flats"] = st.flats;
+		s["blown"] = st.blown;
+		stations.push_back(s);
+	}
+	return stations;
+}
+
 } // namespace
 
 RigSim::RigSim() :
@@ -387,6 +438,11 @@ PackedFloat64Array RigSim::take_breaks() {
 		out.push_back(double(int(b.kind)));
 		out.push_back(b.load);
 	}
+	for (const rr::Break &b : sim_->take_hitch_breaks()) {
+		out.push_back(-1.0);
+		out.push_back(double(int(b.kind)));
+		out.push_back(b.load);
+	}
 	return out;
 }
 
@@ -420,29 +476,7 @@ void RigSim::set_winch(int motor) {
 // Where everything is: frame x, y, angle, then for each wheel station
 //   arm x, y, angle,  wheel x, y, angle,  coilover bottom eye x, y,  coilover top eye x, y
 PackedFloat64Array RigSim::rig_bodies() const {
-	PackedFloat64Array out;
-	const rr::Rig &rig = sim_->rig;
-	if (!rig.exists()) return out;
-	auto put = [&out](b2BodyId body) {
-		const b2Pos p = b2Body_GetPosition(body);
-		out.push_back(double(p.x));
-		out.push_back(double(p.y));
-		out.push_back(b2Rot_GetAngle(b2Body_GetRotation(body)));
-	};
-	put(rig.chassis());
-	for (size_t i = 0; i < rig.stations().size(); i++) {
-		const rr::Rig::Station &st = rig.stations()[i];
-		const rr::StationSpec &ss = rig.spec().stations[i];
-		put(st.arm);
-		put(st.wheel);
-		const b2Pos bottom = b2Body_GetWorldPoint(st.arm, { float(st.shock_on_arm.x), float(st.shock_on_arm.y) });
-		const b2Pos top = b2Body_GetWorldPoint(rig.chassis(), { float(ss.shock_top.x), float(ss.shock_top.y) });
-		out.push_back(double(bottom.x));
-		out.push_back(double(bottom.y));
-		out.push_back(double(top.x));
-		out.push_back(double(top.y));
-	}
-	return out;
+	return bodies_of(sim_->rig);
 }
 
 // The frame bent: its tubes as they now lie (ax, ay, bx, by each, rig frame), and for each station where
@@ -504,27 +538,7 @@ Dictionary RigSim::rig_readings() const {
 	out["gear"] = d.gear;
 	out["gear_ratio"] = d.ratio;
 	out["transfer_ratio"] = d.transfer_ratio;
-	Array stations;
-	for (const rr::Rig::Station &st : rig.stations()) {
-		Dictionary s;
-		s["load"] = st.tyre.load;
-		s["thrust"] = st.tyre.fx;
-		s["slip_speed"] = st.tyre.slip_speed;
-		s["sinkage"] = st.tyre.sinkage;
-		s["contact_length"] = st.tyre.contact_length;
-		s["soil"] = st.tyre.material;
-		s["patch_firm"] = st.tyre.patch_firm;
-		s["patch_grip"] = st.tyre.patch_grip;
-		s["drive_torque"] = st.drive_torque;
-		s["wheel_speed"] = st.wheel_speed;
-		s["shock_length"] = st.shock_length;
-		s["shock_force"] = st.shock_force;
-		s["submerged"] = st.submerged;
-		s["rim_load"] = st.tyre.rim_load;
-		s["flats"] = st.flats;
-		s["blown"] = st.blown;
-		stations.push_back(s);
-	}
+	const Array stations = stations_of(rig);
 	out["stations"] = stations;
 	if (rig.spec().has_winch) {
 		const rr::Rig::Line &line = rig.line();
@@ -541,6 +555,81 @@ Dictionary RigSim::rig_readings() const {
 		w["rope"] = rig.spec().winch.rope;
 		out["winch"] = w;
 	}
+	return out;
+}
+
+// A trailer behind the rig: its own rig description (no engine; one driveline axle entry per station, not
+// connected), and how it hangs on the rig: { at: the ball on the rig, coupling: on the trailer (Vector2, each in
+// its own frame), swing: rad it may pitch against the rig either way, strength: N that tears the hitch off
+// (0: never), brakes: its brakes work with the rig's pedal, jockey: it has a jockey wheel }. It is set down on
+// the hitch now, and again each time the rig is placed.
+void RigSim::set_trailer(const Dictionary &spec, const Dictionary &hitch) {
+	const rr::RigSpec r = rig_spec(spec);
+	if (r.tubes.empty() || r.driveline.axles.size() != r.stations.size()) {
+		UtilityFunctions::push_error("RigSim.set_trailer: the trailer needs at least one tube and one driveline axle entry per station");
+		return;
+	}
+	rr::HitchSpec h;
+	h.at = vec(hitch, "at");
+	h.coupling = vec(hitch, "coupling");
+	h.swing = num(hitch, "swing", h.swing);
+	h.strength = num(hitch, "strength", h.strength);
+	h.brakes = bool(hitch.get("brakes", h.brakes));
+	h.jockey = bool(hitch.get("jockey", h.jockey));
+	sim_->set_trailer(r, h);
+}
+
+void RigSim::drop_trailer() {
+	sim_->drop_trailer();
+}
+
+bool RigSim::has_trailer() const {
+	return sim_->has_trailer();
+}
+
+bool RigSim::hitched() const {
+	return sim_->hitched();
+}
+
+// Let the trailer off the hitch where it stands: its handbrake on, its jockey wheel (if any) down.
+void RigSim::unhitch() {
+	sim_->unhitch();
+}
+
+// Put the trailer back on the hitch if its coupling is within reach (m) of the ball.
+bool RigSim::rehitch(double reach) {
+	return sim_->rehitch(reach);
+}
+
+double RigSim::coupling_gap() const {
+	return sim_->coupling_gap();
+}
+
+// Where everything of the trailer is, as rig_bodies gives it for the rig. Empty with no trailer.
+PackedFloat64Array RigSim::trailer_bodies() const {
+	return bodies_of(sim_->trailer);
+}
+
+// The trailer's wheels as rig_readings gives the rig's, and its hitch: hitched, torn (it tore off), pull and
+// down (N the hitch pulls the rig back with, and presses it down with, in the rig's frame), swing (rad it is
+// pitched against the rig, nose up +), swing_limit, gap (m from ball to coupling), strain (N it has felt
+// lately: it tears off past strength), strength, mass, speed.
+Dictionary RigSim::trailer_readings() const {
+	Dictionary out;
+	const rr::Rig &t = sim_->trailer;
+	if (!t.exists()) return out;
+	out["mass"] = t.mass();
+	out["speed"] = t.forward_speed();
+	out["stations"] = stations_of(t);
+	out["hitched"] = sim_->hitched();
+	out["torn"] = sim_->torn_off();
+	out["pull"] = -sim_->hitch_force().x;
+	out["down"] = -sim_->hitch_force().y;
+	out["swing"] = sim_->hitch_swing();
+	out["swing_limit"] = sim_->hitch_spec().swing;
+	out["gap"] = sim_->coupling_gap();
+	out["strain"] = sim_->hitch_strain();
+	out["strength"] = sim_->hitch_spec().strength;
 	return out;
 }
 
@@ -619,6 +708,16 @@ void RigSim::_bind_methods() {
 	BIND_ENUM_CONSTANT(BREAK_SHAFT);
 	BIND_ENUM_CONSTANT(BREAK_ROPE);
 	BIND_ENUM_CONSTANT(BREAK_ANCHOR);
+	BIND_ENUM_CONSTANT(BREAK_HITCH);
+	ClassDB::bind_method(D_METHOD("set_trailer", "spec", "hitch"), &RigSim::set_trailer);
+	ClassDB::bind_method(D_METHOD("drop_trailer"), &RigSim::drop_trailer);
+	ClassDB::bind_method(D_METHOD("has_trailer"), &RigSim::has_trailer);
+	ClassDB::bind_method(D_METHOD("hitched"), &RigSim::hitched);
+	ClassDB::bind_method(D_METHOD("unhitch"), &RigSim::unhitch);
+	ClassDB::bind_method(D_METHOD("rehitch", "reach"), &RigSim::rehitch);
+	ClassDB::bind_method(D_METHOD("coupling_gap"), &RigSim::coupling_gap);
+	ClassDB::bind_method(D_METHOD("trailer_bodies"), &RigSim::trailer_bodies);
+	ClassDB::bind_method(D_METHOD("trailer_readings"), &RigSim::trailer_readings);
 	ClassDB::bind_method(D_METHOD("winch_hook", "x", "y", "holds"), &RigSim::winch_hook);
 	ClassDB::bind_method(D_METHOD("winch_unhook"), &RigSim::winch_unhook);
 	ClassDB::bind_method(D_METHOD("set_winch", "motor"), &RigSim::set_winch);

@@ -1,0 +1,45 @@
+{
+	"format": 1,
+	"name": "Off-road camper",
+	"about": "A 3 m off-road camper on long-travel springs and mud tyres, with electric brakes, a jockey wheel, water and a spare. About 750 kg. Positions are metres in the trailer's own frame: x toward its coupling, y up, the floor at y = 0.",
+	"paint": "d8cfb8",
+	"width": 1.6,
+	"drag_area": 1.7,
+	"tube_stock": "dom_175_120",
+	"nodes": {
+		"floor_rear": [-3.0, 0.0],
+		"floor_mid": [-1.5, 0.0],
+		"floor_front": [0.0, 0.0],
+		"rail_rear": [-3.0, 0.75],
+		"rail_mid": [-1.5, 0.75],
+		"rail_front": [0.0, 0.75],
+		"roof_rear": [-3.0, 1.45],
+		"roof_front": [-0.3, 1.45],
+		"tip": [1.5, 0.1]
+	},
+	"tubes": [
+		["floor_rear", "floor_mid"], ["floor_mid", "floor_front"],
+		["rail_rear", "rail_mid"], ["rail_mid", "rail_front"],
+		["floor_rear", "rail_rear"], ["rail_rear", "roof_rear"], ["roof_rear", "roof_front"], ["roof_front", "rail_front"],
+		["rail_front", "floor_front"], ["floor_mid", "rail_mid"],
+		["floor_front", "tip"], ["rail_front", "tip"]
+	],
+	"parts": [
+		{ "part": "trailer_coupling", "at": [1.4, 0.14] },
+		{ "part": "jockey_wheel", "at": [0.9, -0.08] },
+		{ "part": "trailer_brakes", "at": [0.45, 0.32] },
+		{ "part": "water_tank_100", "at": [-0.55, 0.32] },
+		{ "part": "spare_wheel", "at": [-3.0, 0.4], "flip": true },
+		{ "part": "jerry_can", "at": [0.2, 0.55] }
+	],
+	"stations": [
+		{
+			"name": "Trailer axle", "axle": "solid_rear", "handbrake_nm": 4000,
+			"hub": [-1.7, -0.1], "arm_pivot": [-0.8, 0.0], "shock_top": [-1.75, 0.75], "shock_on_arm": 0.78,
+			"tyre": "mud_37", "coilover": "coilover_16", "ride_hz": 1.2
+		}
+	],
+	"panels": [
+		{ "stock": "alloy_3", "points": [[-3.0, 0.0], [0.0, 0.0], [0.0, 0.75], [-0.3, 1.45], [-3.0, 1.45]], "paint": "d8cfb8", "wear": 0.15, "behind": false, "stickers": [] }
+	]
+}

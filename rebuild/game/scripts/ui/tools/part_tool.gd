@@ -20,6 +20,7 @@ var _open := {}             # the headings of bolt-on parts the player has opene
 var several := false        # as if Shift were held (for the checks)
 
 const CARRY := "Carry another rig"   # the heading the saved rigs are listed under, to put one on this rig
+const TOW := "Tow a trailer"         # the heading the trailers and saved rigs are listed under, to tow one
 
 
 func title() -> String:
@@ -248,8 +249,67 @@ func fill_panel(into: VBoxContainer) -> void:
 				pick.custom_minimum_size.y = 32.0
 				into.add_child(pick)
 			into.add_child(PanelKit.text(Label.new(), "A saved rig rides on this one where you stand it, strapped down over its wheels: its whole weight is carried there. It is the rig as it is saved now; change the saved one and put it on again to carry the new one.", 13, PanelKit.DIM))
+	_fill_towing(into, kept)
 	if not groups.is_empty():
 		into.add_child(PanelKit.text(Label.new(), "These add their weight where you put them. The lamps shine on a drive (K switches them), the winch pulls (drag its hook with the mouse), and spares and tools mend what breaks; the rest do nothing else yet.", 13, PanelKit.DIM))
+
+
+# The trailer towed, if any, and the list to choose one from: the ready-made trailers and the rigs put by.
+func _fill_towing(into: VBoxContainer, kept: PackedStringArray) -> void:
+	var model := garage.model
+	var hitch := RigHitch.of(model)
+	var towed := RigHitch.towed(model)
+	if towed != null:
+		var kg := RigHitch.weight(towed)
+		into.add_child(PanelKit.text(Label.new(), "Towing: %s, %d kg" % [towed.name, roundi(kg)], 15, PanelKit.INK))
+		if hitch.is_empty():
+			into.add_child(PanelKit.text(Label.new(), "It has no hitch to hang on: it stays in the yard until there is one on the rig.", 13, PanelKit.AMBER))
+		elif kg > hitch["tow_kg"]:
+			into.add_child(PanelKit.text(Label.new(), "That is more than the %s is made to tow (%d kg): it may tear off." % [String(hitch["name"]).to_lower(), roundi(hitch["tow_kg"])], 13, PanelKit.AMBER))
+		into.add_child(PanelKit.button("Leave the trailer in the yard", tow_rig.bind({}, "")))
+	var ready := RigHitch.ready_made()
+	var open: bool = _open.get(TOW, false)
+	var heading := PanelKit.button("%s %s (%d)" % ["[-]" if open else "[+]", TOW, ready.size() + kept.size()], open_list.bind(TOW, not open))
+	heading.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	heading.custom_minimum_size.y = 36.0
+	into.add_child(heading)
+	if not open:
+		return
+	for one in ready:
+		var pick := PanelKit.button("      %s   %d kg" % [one["name"], roundi(_towed_kg(one["data"]))], tow_rig.bind(one["data"], one["name"]))
+		pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		pick.custom_minimum_size.y = 32.0
+		into.add_child(pick)
+	for rig_name in kept:
+		var pick := PanelKit.button("      %s (saved rig)" % rig_name, func() -> void: tow_rig(garage.shelf.take(rig_name), rig_name))
+		pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		pick.custom_minimum_size.y = 32.0
+		into.add_child(pick)
+	into.add_child(PanelKit.text(Label.new(), "It hangs on the rig's hitch (a tow ball, swivel hitch or pintle hook from Towing and trailers) and rolls behind it on a drive. Any saved rig can be towed: build a trailer as a rig with no engine, give it a coupling, a jockey wheel and brakes, save it, and pick it here. C on a drive lets it off the hitch, or hitches it again when the ball is backed up to it.", 13, PanelKit.DIM))
+
+
+func _towed_kg(data: Dictionary) -> float:
+	var rig := RigModel.new(garage.model.catalog)
+	rig.read(data)
+	return RigHitch.weight(rig)
+
+
+## Tow a rig (a rig file's contents) behind this one, or none ({}).
+func tow_rig(data: Variant, rig_name: String) -> void:
+	var model := garage.model
+	var plain := RigHitch.readable(data, model.catalog) if data is Dictionary and not data.is_empty() else {}
+	if data is Dictionary and not data.is_empty() and plain.is_empty():
+		garage.say("%s is not a rig that can be towed." % rig_name)
+		return
+	if not plain.is_empty() and RigHitch.of(model).is_empty():
+		garage.say("Put a tow hitch on the rig first: the tow ball, swivel hitch or pintle hook, under Towing and trailers.")
+		return
+	garage.remember()
+	model.trailer = plain
+	garage.changed()
+	garage.view.look_at_rig(model, Garage.EDGE + Garage.PANEL_WIDTH + Garage.EDGE)
+	garage.refresh_panel_in_place.call_deferred()
+	garage.say("Towing %s on the %s." % [rig_name, String(RigHitch.of(model)["name"]).to_lower()] if not plain.is_empty() else "The trailer is left in the yard.")
 
 
 ## Take a rig from the shelf onto the mouse, to stand it on this rig and carry it there.

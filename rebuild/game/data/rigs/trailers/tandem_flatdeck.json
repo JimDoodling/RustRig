@@ -1,0 +1,46 @@
+{
+	"format": 1,
+	"name": "Tandem flat-deck",
+	"about": "A 4.6 m flat-deck on two axles with electric brakes and a jockey wheel, for heavy loads: 1.1 tonnes empty, with two drums and a crate on. Hang it on a swivel hitch or a pintle hook. Positions are metres in the trailer's own frame: x toward its coupling, y up, the deck at y = 0.",
+	"paint": "3a4552",
+	"width": 2.0,
+	"drag_area": 1.4,
+	"tube_stock": "dom_175_120",
+	"nodes": {
+		"deck_rear": [-4.6, 0.0],
+		"deck_r2": [-3.4, 0.0],
+		"deck_mid": [-2.3, 0.0],
+		"deck_f2": [-1.2, 0.0],
+		"deck_front": [0.0, 0.0],
+		"rail_rear": [-4.6, 0.7],
+		"rail_mid": [-2.3, 0.7],
+		"rail_front": [0.0, 0.7],
+		"tip": [1.7, 0.08]
+	},
+	"tubes": [
+		["deck_rear", "deck_r2"], ["deck_r2", "deck_mid"], ["deck_mid", "deck_f2"], ["deck_f2", "deck_front"],
+		["rail_rear", "rail_mid"], ["rail_mid", "rail_front"],
+		["deck_rear", "rail_rear"], ["deck_mid", "rail_mid"], ["deck_front", "rail_front"],
+		["deck_front", "tip"], ["rail_front", "tip"]
+	],
+	"parts": [
+		{ "part": "trailer_coupling", "at": [1.6, 0.12] },
+		{ "part": "jockey_wheel", "at": [1.0, -0.06] },
+		{ "part": "trailer_brakes", "at": [0.5, 0.1] },
+		{ "part": "drum_200", "at": [-1.9, 0.44] },
+		{ "part": "drum_200", "at": [-1.4, 0.44] },
+		{ "part": "crate", "at": [-0.6, 0.18] }
+	],
+	"stations": [
+		{
+			"name": "Rear trailer axle", "axle": "solid_rear", "handbrake_nm": 4000,
+			"hub": [-3.05, -0.15], "arm_pivot": [-3.85, 0.0], "shock_top": [-3.2, 0.7], "shock_on_arm": 0.78,
+			"tyre": "at_33", "coilover": "coilover_16", "ride_hz": 1.4
+		},
+		{
+			"name": "Front trailer axle", "axle": "solid_rear", "handbrake_nm": 4000,
+			"hub": [-1.95, -0.15], "arm_pivot": [-1.15, 0.0], "shock_top": [-1.8, 0.7], "shock_on_arm": 0.78,
+			"tyre": "at_33", "coilover": "coilover_16", "ride_hz": 1.4
+		}
+	]
+}

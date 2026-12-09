@@ -1043,6 +1043,151 @@ static void test_a_carried_rig_stands_as_it_stood() {
 	CHECK(std::hypot(after.x, after.y) == 0.0 && std::fabs(s.rig.forward_speed()) == 0.0, "set down still moving at %.3f m/s", std::hypot(after.x, after.y));
 }
 
+
+static double trailer_x(const Sim &s) { return double(b2Body_GetPosition(s.trailer.chassis()).x); }
+static double trailer_load(const Sim &s) {
+	double n = 0.0;
+	for (const Rig::Station &st : s.trailer.stations()) n += st.tyre.load;
+	return n;
+}
+
+// Set behind the rig on its hitch, a trailer stands on its own wheels with some of its weight on the ball; the
+// rig's tyres carry that much more, the trailer's that much less.
+static void test_a_trailer_stands_on_its_hitch() {
+	Sim s;
+	make_world(s, 0);
+	s.place_rig(fixtures::buggy(), 5.0);
+	s.set_trailer(fixtures::box_trailer(), fixtures::ball_hitch());
+	CHECK(s.has_trailer() && s.hitched(), "no trailer on the hitch");
+	CHECK(s.coupling_gap() < 0.01, "set down %.3f m off the ball", s.coupling_gap());
+	s.rig.controls.handbrake = true;
+	s.step_fixed(120 * 4);
+	const double rig_w = s.rig.mass() * 9.81, trailer_w = s.trailer.mass() * 9.81;
+	const double down = -s.hitch_force().y;
+	NOTE("rig tyres %.0f N (weighs %.0f), trailer tyres %.0f N (weighs %.0f), ball takes %.0f N down, %.0f N along; swing %.2f deg, gap %.4f m",
+			total_load(s), rig_w, trailer_load(s), trailer_w, down, s.hitch_force().x, s.hitch_swing() * 180 / M_PI, s.coupling_gap());
+	CHECK(down > 0.03 * trailer_w && down < 0.3 * trailer_w, "the ball takes %.0f N of a %.0f N trailer", down, trailer_w);
+	CHECK(std::fabs(total_load(s) + trailer_load(s) - rig_w - trailer_w) / (rig_w + trailer_w) < 0.01, "tyres carry %.0f N of %.0f N", total_load(s) + trailer_load(s), rig_w + trailer_w);
+	CHECK(std::fabs(total_load(s) - rig_w - down) / rig_w < 0.02, "the rig's tyres carry %.0f N, not its own %.0f N and the ball's %.0f N", total_load(s), rig_w, down);
+	CHECK(s.coupling_gap() < 0.01, "the coupling has come %.3f m off the ball", s.coupling_gap());
+	const b2Vec2 v = b2Body_GetLinearVelocity(s.trailer.chassis());
+	CHECK(std::hypot(v.x, v.y) < 0.01, "the trailer is still moving at %.3f m/s", std::hypot(v.x, v.y));
+}
+
+// Towed away, the hitch pulls the trailer along; braking, a trailer with brakes helps stop the pair, and one
+// without pushes the rig on and it stops longer.
+static double stop_from_speed(bool trailer_brakes, double *pushed) {
+	Sim s;
+	make_world(s, 0);
+	s.place_rig(fixtures::buggy(), 5.0);
+	rr::HitchSpec h = fixtures::ball_hitch();
+	h.brakes = trailer_brakes;
+	s.set_trailer(fixtures::box_trailer(), h);
+	s.rig.controls.drive.selector = Selector::Drive;
+	s.rig.controls.drive.throttle = 1.0;
+	double pulled = 0.0;
+	while (s.rig.forward_speed() < 14.0 && s.time() < 30.0) {
+		s.step_fixed(12);
+		pulled = std::min(pulled, s.hitch_force().x);
+	}
+	CHECK(pulled < -500.0, "the hitch pulled at most %.0f N getting going", -pulled);
+	CHECK(std::fabs(chassis_x(s) - trailer_x(s) - 3.45) < 0.1, "the trailer is %.2f m behind the rig", chassis_x(s) - trailer_x(s));
+	s.rig.controls.drive.throttle = 0.0;
+	s.rig.controls.brake = 1.0;
+	const double x0 = chassis_x(s);
+	double push = 0.0;
+	int steps = 0;
+	for (; steps < 120 * 20 && std::fabs(s.rig.forward_speed()) > 0.05; steps++) {
+		s.step_fixed(1);
+		push += s.hitch_force().x;
+	}
+	*pushed = push / std::max(1, steps);
+	return chassis_x(s) - x0;
+}
+
+static void test_towing_and_trailer_brakes() {
+	double pushed_braked = 0.0, pushed_unbraked = 0.0;
+	const double braked = stop_from_speed(true, &pushed_braked);
+	const double unbraked = stop_from_speed(false, &pushed_unbraked);
+	NOTE("from 50 km/h: stops in %.1f m with trailer brakes (pushed %.0f N on the mean), %.1f m without (pushed %.0f N)", braked, pushed_braked, unbraked, pushed_unbraked);
+	CHECK(unbraked > braked + 1.0, "an unbraked trailer stops in %.1f m, a braked one %.1f m", unbraked, braked);
+	CHECK(pushed_unbraked > 2000.0 && pushed_unbraked > pushed_braked + 2000.0, "an unbraked trailer pushes with %.0f N, a braked one %.0f N", pushed_unbraked, pushed_braked);
+}
+
+// Pulled harder than the hitch is made for, it tears off; a trailer with brakes is stopped by its breakaway
+// brake, one without rolls on.
+static void test_a_hitch_tears_off() {
+	for (int braked = 0; braked < 2; braked++) {
+		Sim s;
+		make_world(s, 0);
+		s.place_rig(fixtures::buggy(), 5.0);
+		rr::HitchSpec h = fixtures::ball_hitch();
+		h.strength = 2500.0;
+		h.brakes = braked == 1;
+		s.set_trailer(fixtures::box_trailer(), h);
+		s.rig.controls.drive.selector = Selector::Drive;
+		s.rig.controls.drive.throttle = 1.0;
+		s.step_fixed(120 * 3);
+		const std::vector<rr::Break> broke = s.take_hitch_breaks();
+		CHECK(broke.size() == 1 && broke[0].kind == BreakKind::Hitch && broke[0].load > 2500.0, "%zu breaks", broke.size());
+		CHECK(!s.hitched() && s.torn_off(), "still on the hitch");
+		s.rig.controls.drive.throttle = 0.0;
+		s.step_fixed(120 * 6);
+		const b2Vec2 v = b2Body_GetLinearVelocity(s.trailer.chassis());
+		NOTE("%s trailer torn off: %.1f m behind the rig, moving %.2f m/s 6 s later", braked ? "braked" : "unbraked", chassis_x(s) - trailer_x(s), std::hypot(v.x, v.y));
+		if (braked) CHECK(std::hypot(v.x, v.y) < 0.05, "the breakaway brake has not stopped it: %.2f m/s", std::hypot(v.x, v.y));
+	}
+}
+
+// Let off the hitch, the trailer stands on its handbrake with its jockey wheel holding its nose up; it goes
+// back on only with the ball under its coupling.
+static void test_unhitched_and_hitched_again() {
+	Sim s;
+	make_world(s, 0);
+	s.place_rig(fixtures::buggy(), 5.0);
+	s.set_trailer(fixtures::box_trailer(), fixtures::ball_hitch());
+	s.rig.controls.handbrake = true;
+	s.step_fixed(120 * 2);
+	const b2Pos c0 = b2Body_GetWorldPoint(s.trailer.chassis(), { 1.4f, 0.25f });
+	s.unhitch();
+	CHECK(!s.hitched() && !s.torn_off(), "still on");
+	CHECK(s.rehitch(0.05), "it would not go back on where it stood");
+	s.unhitch();
+	s.rig.controls.handbrake = false;
+	s.rig.controls.drive.selector = Selector::Drive;
+	s.rig.controls.drive.throttle = 0.3;
+	s.step_fixed(120 * 2);
+	s.rig.controls.drive.throttle = 0.0;
+	s.rig.controls.brake = 1.0;
+	s.step_fixed(120 * 2);
+	const b2Pos c1 = b2Body_GetWorldPoint(s.trailer.chassis(), { 1.4f, 0.25f });
+	NOTE("the rig drove %.2f m off; the coupling moved %.3f m along and %.3f m down; gap %.2f m", chassis_x(s) - 5.0, c1.x - c0.x, c0.y - c1.y, s.coupling_gap());
+	CHECK(std::fabs(c1.x - c0.x) < 0.02, "the trailer rolled %.3f m", c1.x - c0.x);
+	CHECK(std::fabs(c1.y - c0.y) < 0.03, "its nose sank %.3f m", c0.y - c1.y);
+	CHECK(s.coupling_gap() > 1.0 && !s.rehitch(0.3), "went back on from %.2f m away", s.coupling_gap());
+}
+
+// Over a ledge's edge the trailer pitches against the rig no further than the hitch lets it.
+static void test_the_hitch_binds_past_its_swing() {
+	Sim s;
+	make_ledge(s, -0.9);
+	s.place_rig(fixtures::buggy(), 22.0);
+	rr::HitchSpec h = fixtures::ball_hitch();
+	h.swing = 0.2;
+	h.strength = 0.0;
+	s.set_trailer(fixtures::box_trailer(), h);
+	s.rig.controls.drive.selector = Selector::Drive;
+	s.rig.controls.drive.throttle = 0.25;
+	double most = 0.0;
+	while (trailer_x(s) < 36.0 && s.time() < 40.0) {
+		s.step_fixed(1);
+		most = std::max(most, std::fabs(s.hitch_swing()));
+	}
+	NOTE("down a 0.9 m ledge: the trailer pitched %.1f deg against the rig at most (limit %.1f)", most * 180 / M_PI, h.swing * 180 / M_PI);
+	CHECK(trailer_x(s) >= 36.0, "the pair got stuck at %.1f", trailer_x(s));
+	CHECK(most > 0.15 && most < h.swing + 0.03, "pitched %.3f rad against a %.3f limit", most, h.swing);
+}
+
 static void test_same_inputs_same_result() {
 	double xs[2], ys[2];
 	for (int run = 0; run < 2; run++) {
@@ -1094,6 +1239,11 @@ int main(int argc, char **argv) {
 		{ "a shaft twisted too hard snaps, and the other axle still drives", test_a_shaft_twisted_too_hard_snaps },
 		{ "a winch pulls a rig up what it cannot climb, an anchor lets go, a jerked rope parts", test_a_winch_pulls_a_rig_up_what_it_cannot_climb },
 		{ "a rig carried somewhere else stands there as it stood", test_a_carried_rig_stands_as_it_stood },
+		{ "a trailer stands on its own wheels with some of its weight on the ball", test_a_trailer_stands_on_its_hitch },
+		{ "towing: the hitch pulls, a braked trailer helps stop, an unbraked one pushes", test_towing_and_trailer_brakes },
+		{ "a hitch pulled too hard tears off; the breakaway brake stops a braked trailer", test_a_hitch_tears_off },
+		{ "let off the hitch a trailer stands on its jockey wheel, and goes back on only at the ball", test_unhitched_and_hitched_again },
+		{ "over a ledge the trailer pitches no further than the hitch lets it", test_the_hitch_binds_past_its_swing },
 		{ "same inputs, same result", test_same_inputs_same_result },
 	};
 	const char *filter = nullptr;

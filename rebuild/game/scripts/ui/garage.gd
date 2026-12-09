@@ -558,6 +558,10 @@ func _show_numbers() -> void:
 			lines.append("Fuel: its tanks hold %d litres%s." % [roundi(fuel["litres"]), "" if fuel["cans"] == 0 else ", and %d more in cans" % roundi(fuel["cans"] * fuel["can_litres"])])
 		else:
 			lines.append("No fuel tank: on a route it runs from one small can. Tanks are under Fuel and water.")
+	var towed := RigHitch.towed(model)
+	if towed != null:
+		var hitch := RigHitch.of(model)
+		lines.append("Tows %s, %d kg%s." % [towed.name, roundi(RigHitch.weight(towed)), "" if not hitch.is_empty() else ", once it has a hitch to hang on"])
 	_numbers.text = "\n".join(lines)
 	var problems := check.problems()
 	if problems.size() > MOST_PROBLEMS:

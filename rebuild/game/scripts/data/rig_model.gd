@@ -42,6 +42,8 @@ var stations: Array[Dictionary] = []
 var straight := {}
 ## Scrapes and dents: { at (rig metres), along (radians: the way the scratches run), size (metres across) }.
 var scars: Array[Dictionary] = []
+## The rig towed behind this one: its rig file's contents, kept whole (see RigHitch); {} for none.
+var trailer := {}
 var _next_node := 1
 
 
@@ -83,6 +85,7 @@ func read(data: Dictionary) -> void:
 	paint = Color(String(data.get("paint", "c23b22")))
 	rust = clampf(data.get("rust", 0.0), 0.0, 1.0)
 	transfer_case = data.get("transfer_case", "")
+	trailer = RigHitch.readable(data.get("trailer"), catalog)
 	if transfer_case != "" and not (catalog.has("parts", transfer_case) and catalog.part(transfer_case).has("transfer")):
 		push_warning("Rig '%s': no transfer case '%s' on the shelf; the gearbox's own is fitted" % [name, transfer_case])
 		transfer_case = ""
@@ -194,6 +197,8 @@ func to_data(without_load := false) -> Dictionary:
 	}
 	if transfer_case != "":
 		out["transfer_case"] = transfer_case
+	if not trailer.is_empty():
+		out["trailer"] = trailer.duplicate(true)
 	for key in nodes:
 		out["nodes"][key] = _pair(nodes[key])
 	for tube in tubes:

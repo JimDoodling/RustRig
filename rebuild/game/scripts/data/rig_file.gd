@@ -60,6 +60,9 @@ static func faults(data: Variant, catalog: PartsCatalog, carried: bool = false) 
 				out.append("a rig it carries carries a rig itself" if carried else "a rig it carries is not a rig the game can read")
 				break
 
+	if data.has("trailer") and (carried or not faults(data["trailer"], catalog, true).is_empty()):   # a rig it tows (RigHitch) is a rig file in itself
+		out.append("a rig it carries tows a trailer" if carried else "the trailer it tows is not a rig the game can read")
+
 	if not _rows(data.get("stations", []), STATIONS_MOST, func(saved: Variant) -> bool: return _is_station(saved, nodes)):
 		out.append("its wheels are not a list of at most %d pairs, each with its axle, tyre, coilover and places" % STATIONS_MOST)
 
