@@ -28,6 +28,8 @@ func _init() -> void:
 	var peak_all := 0.0
 	var peak_at := 0.0
 	var leaned := 0.0
+	var bobs := Vector2.ZERO
+	var leans: Array[float] = []
 	for k in int(float(args.get("seconds", "12")) * 120.0):
 		sim.step_fixed(1)
 		stream.update(sim.rig_bodies()[0])
@@ -40,9 +42,14 @@ func _init() -> void:
 				peak_all = jolts.belt
 				peak_at = sim.rig_bodies()[0]
 		leaned = maxf(leaned, absf(jolts.lean))
+		bobs = Vector2(minf(bobs.x, jolts.bob), maxf(bobs.y, jolts.bob))
+		leans.append(jolts.lean)
 		if (k + 1) % int(every * 120.0) == 0:
 			var b := sim.rig_bodies()
 			print("%5.1f s  x %6.1f  %5.1f km/h  angle %4.0f deg  hardest on the belt %5.1f g  lean %3.0f deg" % [(k + 1) / 120.0, b[0], sim.rig_readings()["speed"] * 3.6, rad_to_deg(b[2]), peak, rad_to_deg(jolts.lean)])
 			peak = 0.0
-	print("hardest on the belt %.1f g at x %.1f; most lean %.0f deg" % [peak_all, peak_at, rad_to_deg(leaned)])
+	var moved := 0.0
+	for k in range(1, leans.size()):
+		moved += absf(leans[k] - leans[k - 1])
+	print("hardest on the belt %.1f g at x %.1f; most lean %.0f deg; lean moved %.0f deg a second on average; sat %.0f mm down to %.0f mm up" % [peak_all, peak_at, rad_to_deg(leaned), rad_to_deg(moved) / (leans.size() / 120.0), -bobs.x * 1000.0, bobs.y * 1000.0])
 	quit()

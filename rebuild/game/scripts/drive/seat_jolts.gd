@@ -3,7 +3,9 @@ extends RefCounted
 ## What the driver feels in the seat: how many g the seat pushes on them (1 sitting still, more in a
 ## bump, a landing or a crash), how much of that the belt must take (the seat's back and bottom can only push
 ## the body along with the rig; when the rig is slowed hard, or flung down from under them, only the belt holds
-## them in), and how far their body sways on the belt with the rig's pushes and pulls.
+## them in), and how their body moves in the seat: it sways forward and back on the belt with the rig's pushes
+## and pulls, lags behind when the rig pitches, nods into a bump, and sinks into the seat cushion on a bump and
+## lifts off it as the rig drops away.
 ## Also keeps the rig's last few poses, so a driver who is thrown out leaves at the speed they had just
 ## before the blow that threw them.
 
@@ -14,11 +16,21 @@ const LEAN_PER_G := 0.22 # radians the body sways for each g of push along the r
 const LEAN_MOST := 0.35  # radians the belt lets it sway at most
 const SWAY_HZ := 1.6     # how quickly a body on a belt sways back and forth
 const SWAY_DAMPING := 0.45
+const NOD_PER_G := 0.10  # radians the body nods forward for each g a bump pushes up more than sitting still
+const PITCH_LAG := 0.7   # share of the rig's own pitching the body is slow to follow (it has its own weight to turn)
+const SINK_PER_G := 0.025  # metres the body sinks into the cushion for each g of push up more than sitting still
+const SINK_MOST := 0.05    # metres it sinks at most,
+const LIFT_MOST := 0.04    # and lifts off the seat at most (the belt holds it down)
+const BOUNCE_HZ := 3.0     # how quickly a body bounces on a seat cushion
+const BOUNCE_DAMPING := 0.35
 
 var g := 1.0             # what the seat and belt push on the driver now, in g
 var belt := 0.0          # what of that the belt takes, in g: the body held back from going on ahead, or up out of the seat
 var lean := 0.0          # radians the driver's body leans in the seat, forward positive
 var _lean_speed := 0.0
+var bob := 0.0           # metres the body sits up off (positive) or down into (negative) the seat
+var _bob_speed := 0.0
+var _turning := 0.0      # how fast the rig was turning (pitching) at the last tick, radians a second
 var _seats: Array[Vector2] = []             # where the seat was over the last ticks (newest last)
 var _poses: Array[PackedFloat64Array] = []  # the rig's frame [x, y, angle] over the same ticks
 var _delta := 1.0 / 120.0
@@ -49,11 +61,21 @@ func feel(bodies: PackedFloat64Array, seat: Vector2, faces: float, delta: float)
 	var felt := push.rotated(-bodies[2])   # in the rig's frame
 	belt = Vector2(minf(felt.x * faces, 0.0), minf(felt.y, 0.0)).length() / Walker.GRAVITY
 	# the body sways on the belt: forward when the rig slows, back when it speeds up
-	var along := push.rotated(-bodies[2]).x * faces
-	var want := clampf(-along / Walker.GRAVITY * LEAN_PER_G, -LEAN_MOST, LEAN_MOST)
+	var along := felt.x * faces
+	var over := felt.y / Walker.GRAVITY - 1.0   # g of push up more than sitting still (negative: the rig drops away)
+	var want := clampf((-along / Walker.GRAVITY * LEAN_PER_G) + over * NOD_PER_G, -LEAN_MOST, LEAN_MOST)
 	var w := TAU * SWAY_HZ
-	_lean_speed += (w * w * (want - lean) - 2.0 * SWAY_DAMPING * w * _lean_speed) * delta
+	# the rig pitching faster or slower leaves the body behind for a moment: nose up, the body stays as it was and so
+	# leans forward in the seat
+	var turning := angle_difference(_poses[n - 2][2], bodies[2]) / delta
+	var pitch_kick := (turning - _turning) * faces * PITCH_LAG
+	_turning = turning
+	_lean_speed += (w * w * (want - lean) - 2.0 * SWAY_DAMPING * w * _lean_speed) * delta + pitch_kick
 	lean = clampf(lean + _lean_speed * delta, -LEAN_MOST, LEAN_MOST)
+	var b := TAU * BOUNCE_HZ
+	var sink := clampf(-over * SINK_PER_G, -SINK_MOST, LIFT_MOST)
+	_bob_speed += (b * b * (sink - bob) - 2.0 * BOUNCE_DAMPING * b * _bob_speed) * delta
+	bob = clampf(bob + _bob_speed * delta, -SINK_MOST, LIFT_MOST)
 
 
 ## The rig was moved or carried, not driven: what it did meanwhile is no jolt.
@@ -62,6 +84,7 @@ func forget() -> void:
 	_poses.clear()
 	g = 1.0
 	belt = 0.0
+	_turning = 0.0
 
 
 ## The speed, in m/s, that a point riding on the rig at `world` had just before the last jolt began.

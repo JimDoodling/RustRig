@@ -16,6 +16,8 @@ var _begin: Callable
 var _thrown_tick := -1
 var _up_tick := -1
 var _in_tick := -1
+var _leaned := Vector2.ZERO   # how far the driver leaned back and forward in the seat while driving, radians
+var _sat := Vector2.ZERO      # and sat down into the seat and up off it, metres
 var _speed_when_thrown := 0.0
 var _person: OnFoot              # a person on foot by themselves, to fall off a wall
 
@@ -188,7 +190,15 @@ func _physics_process(_delta: float) -> bool:
 			_check(not driving.on_foot.out and driving.damage.thrown and driving.damage.belt_g == DamageTuning.BELT_AS_BUILT, "the drive begins with the driver in the seat, a belt holding them to %.0f g" % driving.damage.belt_g)
 			driving.damage.set_belt(6.0)   # a weak belt, so the first hard knock throws them
 			Input.action_press("go")
+	if _ticks > 60 and _thrown_tick < 0 and not driving.on_foot.out:
+		_leaned = Vector2(minf(_leaned.x, driving.jolts.lean), maxf(_leaned.y, driving.jolts.lean))
+		_sat = Vector2(minf(_sat.x, driving.jolts.bob), maxf(_sat.y, driving.jolts.bob))
 	if _ticks > 60 and _thrown_tick < 0 and driving.on_foot.limp:
+		_check(_leaned.y - _leaned.x > deg_to_rad(10.0) and _sat.y - _sat.x > 0.03,
+				"over the bumps the driver leaned from %.0f to %.0f degrees in the seat, and sat from %.0f mm down to %.0f mm up" % [rad_to_deg(_leaned.x), rad_to_deg(_leaned.y), -_sat.x * 1000.0, _sat.y * 1000.0])
+		var view := driving.rig_view
+		_check(view._driver_top != null and view._driver.rotation == 0.0 and view._driver_top.region_rect.size.y < view._driver.texture.get_height(),
+				"the body leans from the waist, the legs stay on the pedals")
 		_thrown_tick = _ticks
 		Input.action_release("go")
 		_speed_when_thrown = driving.on_foot.body.speed(TICK).length()
