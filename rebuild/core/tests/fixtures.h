@@ -108,4 +108,45 @@ inline rr::RigSpec buggy() {
 	return r;
 }
 
+// A box trailer on one axle: a 2.4 m deck, a drawbar out to its coupling, 500 kg of load just ahead of the axle.
+inline rr::RigSpec box_trailer() {
+	rr::RigSpec r;
+	r.tubes.push_back({ { -2.4, 0.0 }, { 0.0, 0.0 }, 0.025, 8.0 });
+	r.tubes.push_back({ { -2.4, 0.5 }, { 0.0, 0.5 }, 0.025, 4.0 });
+	r.tubes.push_back({ { -2.4, 0.0 }, { -2.4, 0.5 }, 0.025, 4.0 });
+	r.tubes.push_back({ { 0.0, 0.0 }, { 0.0, 0.5 }, 0.025, 4.0 });
+	r.tubes.push_back({ { 0.0, 0.0 }, { 1.4, 0.25 }, 0.03, 10.0 }); // the drawbar
+	r.masses.push_back({ { -1.1, 0.4 }, 500.0, 120.0 });
+	rr::StationSpec st;
+	st.hub = { -1.4, -0.25 };
+	st.arm_pivot = { -0.6, -0.05 };
+	st.shock_top = { -1.3, 0.5 };
+	st.shock_on_arm = 0.8;
+	st.arm_mass = 20.0;
+	st.hub_mass = 60.0;
+	st.brake_torque = 3000.0;
+	st.handbrake_torque = 3000.0;
+	st.tyre.radius = 0.4;
+	st.coilover.free_length = 0.95;
+	st.coilover.max_length = 0.9;
+	st.coilover.min_length = 0.55;
+	st.coilover.spring_rate = 40e3;
+	st.coilover.damping_bump = 1500;
+	st.coilover.damping_rebound = 2500;
+	r.stations.push_back(st);
+	r.driveline.has_engine = false;
+	r.driveline.has_gearbox = false;
+	r.driveline.axles.resize(1);
+	r.driveline.axles[0].connected = false;
+	r.drag_area = 1.2;
+	return r;
+}
+
+inline rr::HitchSpec ball_hitch() {
+	rr::HitchSpec h;
+	h.at = { -2.05, 0.25 };
+	h.coupling = { 1.4, 0.25 };
+	return h;
+}
+
 } // namespace fixtures

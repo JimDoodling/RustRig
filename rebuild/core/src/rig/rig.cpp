@@ -215,6 +215,23 @@ void Rig::carry(double dx, double dy, bool stop) {
 	line_ = Line();
 }
 
+void Rig::turn(double angle, Vec2 about) {
+	if (!exists()) return;
+	const double c = std::cos(angle), sn = std::sin(angle);
+	const auto spin = [&](b2BodyId body) {
+		b2Pos p = b2Body_GetPosition(body);
+		const double dx = double(p.x) - about.x, dy = double(p.y) - about.y;
+		p.x = about.x + c * dx - sn * dy;
+		p.y = about.y + sn * dx + c * dy;
+		b2Body_SetTransform(body, p, b2MakeRot(float(b2Rot_GetAngle(b2Body_GetRotation(body)) + angle)));
+	};
+	spin(chassis_);
+	for (Station &s : stations_) {
+		spin(s.arm);
+		spin(s.wheel);
+	}
+}
+
 double Rig::forward_speed() const {
 	if (!exists()) return 0.0;
 	const b2Vec2 v = b2Body_GetLinearVelocity(chassis_);

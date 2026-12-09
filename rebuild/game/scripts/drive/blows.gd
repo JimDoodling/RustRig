@@ -78,6 +78,9 @@ func _broke(station: int, kind: int) -> void:
 	if kind == RigSim.BREAK_ANCHOR:   # nothing on the rig is the worse for it
 		news.append("The winch anchor pulled out of the ground")
 		return
+	if kind == RigSim.BREAK_HITCH:   # the trailer has gone; the hitch is as good as ever
+		news.append("The trailer tore off the hitch")
+		return
 	breaks += 1
 	if kind == RigSim.BREAK_ROPE:
 		for rig in _rigs:

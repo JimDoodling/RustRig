@@ -11,6 +11,7 @@ namespace rr {
 
 constexpr double kStep = 1.0 / 120.0;
 constexpr int kSubsteps = 4;
+constexpr double kHitchFeels = 0.1; // s: see Sim::hitch_strain
 
 struct Throw { // soil a tyre flung out, or that ran off the heap pushed ahead of a tyre or the frame
 	double x = 0.0, y = 0.0;
@@ -37,6 +38,29 @@ public:
 
 	Ground ground;
 	Rig rig;
+	Rig trailer; // towed behind the rig, when one is set (set_trailer)
+
+	// A trailer for the rig: set down behind it on its hitch now, if there is a rig, and again each time the
+	// rig is placed. The rig's pedal works its brakes; let off the hitch it stands on its own handbrake.
+	void set_trailer(const RigSpec &spec, const HitchSpec &hitch);
+	void drop_trailer(); // no trailer any more
+	bool has_trailer() const { return trailer.exists(); }
+	bool hitched() const;
+	// Let the trailer off the hitch where it stands: its handbrake goes on, and its jockey wheel (if it has
+	// one) holds its nose at the height of the ball.
+	void unhitch();
+	// Put the trailer back on the hitch, if its coupling is within `reach` m of the ball. False if it is not.
+	bool rehitch(double reach);
+	double coupling_gap() const; // m from the ball to the trailer's coupling, now
+	// The hitch's pull on the rig in the last step, in the rig's own frame (N; x toward its nose, y up): a
+	// trailer being towed pulls back (x < 0), and one heavy at the nose pushes down (y < 0).
+	Vec2 hitch_force() const { return hitch_force_; }
+	double hitch_swing() const;  // rad the trailer is pitched against the rig (its nose up against the rig: +)
+	const HitchSpec &hitch_spec() const { return hitch_spec_; }
+	bool torn_off() const { return torn_; }
+	// The pull the hitch has felt lately (N, smoothed over kHitchFeels): it tears off when this passes its strength.
+	double hitch_strain() const { return hitch_strain_; }
+	std::vector<Break> take_hitch_breaks();
 
 	// Stand a rig on the ground with its origin over x, wheels just clear of the surface.
 	void place_rig(const RigSpec &spec, double x);
@@ -54,6 +78,9 @@ public:
 
 private:
 	void fixed_step();
+	void place_trailer();   // behind the rig, on its hitch, as low as the ground lets it stand
+	void join_hitch();
+	void work_trailer(double dt); // its brakes, the jockey wheel, and whether the hitch holds
 	void plough_soil();
 	void note_hits(double dt);
 	// Soil that ran off a pushed heap: gathered by whatever pushed it (0: the frame, 1..: a wheel station) and
@@ -84,6 +111,15 @@ private:
 	std::vector<b2ShapeId> ploughing_; // the rig's bars that are ploughing soil this step
 	double carry_ = 0.0;
 	int64_t steps_ = 0;
+	RigSpec trailer_spec_;
+	HitchSpec hitch_spec_;
+	bool has_trailer_spec_ = false;
+	b2JointId hitch_ = b2_nullJointId;
+	bool torn_ = false;            // the trailer tore off the hitch (rather than being let off it by hand)
+	double jockey_height_ = -1.0;  // m the jockey wheel holds the coupling above the ground; < 0 = it is not down
+	Vec2 hitch_force_;
+	double hitch_strain_ = 0.0;
+	std::vector<Break> hitch_breaks_;
 };
 
 } // namespace rr
