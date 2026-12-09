@@ -1205,6 +1205,189 @@ static void test_same_inputs_same_result() {
 	CHECK(xs[0] == xs[1] && ys[0] == ys[1], "runs differ: %.9f vs %.9f, %.9f vs %.9f", xs[0], xs[1], ys[0], ys[1]);
 }
 
+// ---------------------------------------------------------------- crawler tracks
+static void track_note(const Sim &s, const char *what) {
+	const Rig::Track &t = s.rig.track();
+	NOTE("%s: x %.2f y %.3f pitch %.1f deg, %.2f m/s, belt %.2f m/s, load %.0f N, on the ground %.2f m, tension %.0f N, pull %.0f N, slack %.3f m, sunk %.3f m, slip %.2f m/s, %s",
+			what, chassis_x(s), chassis_y(s), chassis_angle(s) * 180 / M_PI, s.rig.forward_speed(), t.speed, t.load, t.contact, t.tension, t.pull, t.slack, t.sinkage, t.slip, t.off ? "OFF" : "on");
+}
+
+static void test_a_crawler_stands_on_its_track() {
+	Sim s;
+	make_world(s, 0);
+	s.place_rig(fixtures::crawler(), 5.0);
+	s.rig.controls.handbrake = true;
+	s.step_fixed(120 * 3);
+	double carried = 0.0; // over a second: the rig rests on it, but the share each wheel takes rocks to and fro a little
+	for (int k = 0; k < 120; k++) {
+		s.step_fixed(1);
+		carried += s.rig.track().load / 120.0;
+	}
+	track_note(s, "on rock, at rest");
+	const double weight = s.rig.mass() * 9.81;
+	const b2Vec2 v = b2Body_GetLinearVelocity(s.rig.chassis());
+	CHECK(std::hypot(v.x, v.y) < 0.02, "still moving at %.3f m/s", std::hypot(v.x, v.y));
+	CHECK(std::fabs(carried - weight) / weight < 0.03, "the track carries %.0f N of %.0f N", carried, weight);
+	CHECK(std::fabs(chassis_x(s) - 5.0) < 0.03, "crept to %.3f", chassis_x(s));
+	CHECK(!s.rig.track().off && s.rig.track().slack == 0.0, "the track is slack or off at rest");
+	for (size_t i = 0; i < s.rig.stations().size(); i++) NOTE("  road wheel %zu carries %.0f N, coilover %.3f m", i, s.rig.stations()[i].tyre.load, s.rig.stations()[i].shock_length);
+	// the belt is as long as it was fitted and runs round every wheel
+	CHECK(s.rig.track().loop.size() > 20, "the loop has %zu corners", s.rig.track().loop.size());
+}
+
+static void test_a_crawler_drives_and_brakes() {
+	Sim s;
+	make_world(s, 2, 0.0, -2, 120);
+	s.place_rig(fixtures::crawler(), 5.0);
+	s.step_fixed(120);
+	s.rig.controls.drive.selector = Selector::Drive;
+	s.rig.controls.drive.throttle = 1.0;
+	s.step_fixed(120 * 10);
+	track_note(s, "hardpack, 10 s flat out");
+	const double went = chassis_x(s) - 5.0;
+	CHECK(went > 60.0, "went only %.1f m in 10 s", went);
+	CHECK(std::fabs(s.rig.track().speed - s.rig.forward_speed()) < 0.25 * std::fabs(s.rig.forward_speed()) + 0.2, "belt %.2f m/s against %.2f m/s over the ground", s.rig.track().speed, s.rig.forward_speed());
+	CHECK(!s.rig.track().off, "the track came off on flat ground");
+	s.rig.controls.drive.throttle = 0.0;
+	s.rig.controls.brake = 1.0;
+	const double x0 = chassis_x(s), v0 = s.rig.forward_speed();
+	s.step_fixed(120 * 8);
+	track_note(s, "braked");
+	NOTE("stopped from %.1f km/h in %.1f m", v0 * 3.6, chassis_x(s) - x0);
+	CHECK(std::fabs(s.rig.forward_speed()) < 0.05, "still going %.2f m/s", s.rig.forward_speed());
+	// in reverse it backs up
+	s.rig.controls.brake = 0.0;
+	s.rig.controls.drive.selector = Selector::Reverse;
+	s.rig.controls.drive.throttle = 0.6;
+	const double x1 = chassis_x(s);
+	s.step_fixed(120 * 4);
+	track_note(s, "reverse");
+	CHECK(chassis_x(s) < x1 - 3.0, "backed only %.2f m", x1 - chassis_x(s));
+}
+
+static void test_a_crawler_holds_on_a_slope() {
+	Sim s;
+	make_world(s, 2, std::tan(20.0 * M_PI / 180.0));
+	s.place_rig(fixtures::crawler(), 5.0);
+	s.rig.controls.brake = 1.0;
+	s.step_fixed(120 * 3);
+	const double x0 = chassis_x(s);
+	s.step_fixed(120 * 5);
+	track_note(s, "20 deg clay, braked");
+	CHECK(std::fabs(chassis_x(s) - x0) < 0.02, "slid %.3f m", chassis_x(s) - x0);
+}
+
+// soft ground: the track spreads the rig's weight; the same rig on its bare road wheels sinks and bogs
+static void test_a_crawler_floats_over_soft_ground() {
+	double sunk[2], went[2];
+	for (int tracked = 0; tracked < 2; tracked++) {
+		Sim s;
+		make_world(s, 4, 0.0, -2, 40);
+		RigSpec rig = fixtures::crawler();
+		rig.track.off = !tracked;
+		if (!tracked) rig.driveline.axles.assign(5, AxleDriveSpec()); // its shafts to every wheel
+		s.place_rig(rig, 5.0);
+		s.step_fixed(120 * 2);
+		s.rig.controls.drive.selector = Selector::First;
+		s.rig.controls.drive.low_range = true;
+		s.rig.controls.drive.four_wheel_drive = true;
+		s.step_fixed(60);
+		s.rig.controls.drive.throttle = 1.0;
+		s.step_fixed(120 * 8);
+		went[tracked] = chassis_x(s) - 5.0;
+		sunk[tracked] = 0.0;
+		if (tracked) {
+			sunk[1] = s.rig.track().sinkage;
+			track_note(s, "crawler in the bog soil");
+		} else {
+			for (const auto &st : s.rig.stations()) sunk[0] = std::max(sunk[0], st.tyre.sinkage);
+		}
+		NOTE("%s on sandy loam: went %.1f m in 8 s, sunk %.3f m", tracked ? "on its track" : "on bare road wheels, all driven", went[tracked], sunk[tracked]);
+	}
+	CHECK(sunk[1] < 0.5 * sunk[0], "the track sank %.3f m, the bare wheels %.3f m", sunk[1], sunk[0]);
+	CHECK(went[1] > 15.0 && went[1] > 2.0 * went[0], "on its track it went %.1f m, on bare wheels %.1f m", went[1], went[0]);
+}
+
+static void test_a_crawler_climbs_a_ledge() {
+	Sim s;
+	s.ground.set_materials(fixtures::soils());
+	for (int c = -4; c <= 20; c++) {
+		std::vector<Column> cols(kChunkColumns);
+		for (int k = 0; k < kChunkColumns; k++) {
+			const double x = (double(c) * kChunkColumns + k) * kColumnWidth;
+			cols[k].top = x >= 10.0 ? 0.45 : 0.0;
+			cols[k].count = 1;
+			cols[k].layers[0] = { 0, 0.0f, 0.0f };
+		}
+		s.ground.set_chunk(c, cols);
+	}
+	s.place_rig(fixtures::crawler(), 5.0);
+	s.step_fixed(120);
+	s.rig.controls.drive.selector = Selector::First;
+	s.rig.controls.drive.low_range = true;
+	s.step_fixed(60);
+	s.rig.controls.drive.throttle = 0.7;
+	s.step_fixed(120 * 10);
+	track_note(s, "after a 45 cm ledge of rock");
+	CHECK(chassis_x(s) > 15.0 && chassis_y(s) > 0.6, "stuck at %.2f, %.2f", chassis_x(s), chassis_y(s));
+}
+
+static void test_a_slack_track_comes_off_and_a_tight_one_breaks() {
+	{ // backed off at the adjuster until it hangs slack: driven, it climbs off its teeth
+		Sim s;
+		make_world(s, 2, 0.0, -2, 60);
+		RigSpec rig = fixtures::crawler();
+		rig.track.tension = -rig.track.give * 0.12;
+		s.place_rig(rig, 5.0);
+		s.step_fixed(120);
+		CHECK(s.rig.track().slack > rig.track.loose_limit, "only %.3f m slack", s.rig.track().slack);
+		s.rig.controls.drive.selector = Selector::Drive;
+		s.rig.controls.drive.throttle = 0.8;
+		s.step_fixed(120 * 4);
+		track_note(s, "slack track driven");
+		const auto breaks = s.rig.take_breaks();
+		CHECK(s.rig.track().off, "a slack track stayed on");
+		CHECK(!breaks.empty() && breaks.front().kind == BreakKind::TrackThrown, "no thrown track reported");
+		const double x = chassis_x(s);
+		s.step_fixed(120 * 3);
+		NOTE("track off: rolled on %.2f m in 3 s, belt %.1f m/s", chassis_x(s) - x, s.rig.track().speed);
+		s.rig.set_track_off(false);
+		CHECK(!s.rig.track().off, "it would not go back on");
+	}
+	{ // weak pins: flat out in low against a wall of rock, a pin shears
+		Sim s;
+		s.ground.set_materials(fixtures::soils());
+		for (int c = -4; c <= 20; c++) {
+			std::vector<Column> cols(kChunkColumns);
+			for (int k = 0; k < kChunkColumns; k++) {
+				const double x = (double(c) * kChunkColumns + k) * kColumnWidth;
+				cols[k].top = x >= 8.6 ? 2.0 : 0.0;
+				cols[k].count = 1;
+				cols[k].layers[0] = { 2, 0.0f, 0.0f };
+			}
+			s.ground.set_chunk(c, cols);
+		}
+		RigSpec rig = fixtures::crawler();
+		rig.track.strength = 40e3;
+		s.place_rig(rig, 5.0);
+		s.step_fixed(120);
+		s.rig.controls.drive.selector = Selector::First;
+		s.rig.controls.drive.low_range = true;
+		s.step_fixed(60);
+		s.rig.controls.drive.throttle = 1.0;
+		double most = 0.0;
+		for (int k = 0; k < 120 * 6 && !s.rig.track().off; k++) {
+			s.step_fixed(1);
+			most = std::max(most, s.rig.track().pull);
+		}
+		track_note(s, "against a wall, weak pins");
+		NOTE("hardest pull %.0f N", most);
+		const auto breaks = s.rig.take_breaks();
+		CHECK(s.rig.track().off, "the pins held %.0f N", most);
+		CHECK(!breaks.empty() && breaks.front().kind == BreakKind::TrackSnapped, "no broken track reported");
+	}
+}
+
 int main(int argc, char **argv) {
 	struct Test {
 		const char *name;
@@ -1244,6 +1427,12 @@ int main(int argc, char **argv) {
 		{ "a hitch pulled too hard tears off; the breakaway brake stops a braked trailer", test_a_hitch_tears_off },
 		{ "let off the hitch a trailer stands on its jockey wheel, and goes back on only at the ball", test_unhitched_and_hitched_again },
 		{ "over a ledge the trailer pitches no further than the hitch lets it", test_the_hitch_binds_past_its_swing },
+		{ "a crawler stands on its track, the belt carrying its weight", test_a_crawler_stands_on_its_track },
+		{ "a crawler drives, brakes and backs up", test_a_crawler_drives_and_brakes },
+		{ "a crawler holds on a slope with its brakes", test_a_crawler_holds_on_a_slope },
+		{ "a crawler sinks less than tyres in soft ground and gets through", test_a_crawler_floats_over_soft_ground },
+		{ "a crawler climbs a ledge", test_a_crawler_climbs_a_ledge },
+		{ "a slack track comes off; weak pins shear and the track comes apart", test_a_slack_track_comes_off_and_a_tight_one_breaks },
 		{ "same inputs, same result", test_same_inputs_same_result },
 	};
 	const char *filter = nullptr;

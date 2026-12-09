@@ -20,7 +20,7 @@ class RigSim : public godot::RefCounted {
 
 public:
 	enum Selector { SELECT_REVERSE, SELECT_NEUTRAL, SELECT_DRIVE, SELECT_SECOND, SELECT_FIRST };
-	enum BreakKind { BREAK_TYRE, BREAK_COILOVER, BREAK_SHAFT, BREAK_ROPE, BREAK_ANCHOR, BREAK_HITCH };
+	enum BreakKind { BREAK_TYRE, BREAK_COILOVER, BREAK_SHAFT, BREAK_ROPE, BREAK_ANCHOR, BREAK_HITCH, BREAK_TRACK_THROWN, BREAK_TRACK_SNAPPED };
 
 	RigSim();
 
@@ -60,6 +60,8 @@ public:
 	void winch_unhook();
 	void set_winch(int motor);
 	godot::Dictionary rig_readings() const;
+	godot::PackedFloat64Array track_loop() const;
+	void set_track_off(bool off);
 
 	// trailer
 	void set_trailer(const godot::Dictionary &spec, const godot::Dictionary &hitch);

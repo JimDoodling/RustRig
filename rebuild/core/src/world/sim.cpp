@@ -252,6 +252,15 @@ void Sim::fixed_step() {
 			t.material = st.tyre.material;
 			throws_.push_back(t);
 		}
+		if (rig.has_track() && rig.track().thrown > 0.0) {
+			Throw t;
+			t.x = rig.track().thrown_x;
+			ground.height(t.x, t.y);
+			t.speed = rig.track().thrown_speed;
+			t.area = rig.track().thrown;
+			t.material = rig.track().material;
+			throws_.push_back(t);
+		}
 		for (const Rig::Station &st : trailer.stations()) {
 			if (st.tyre.thrown <= 0.0) continue;
 			Throw t;

@@ -108,6 +108,60 @@ inline rr::RigSpec buggy() {
 	return r;
 }
 
+// A small crawler: a 4.6 m hull on five road wheels a side, each on a trailing arm and coilover, a belt round
+// them from a drive sprocket at the back to an idler at the front, two return rollers. The buggy's driveline.
+inline rr::RigSpec crawler() {
+	rr::RigSpec r = buggy();
+	r.tubes.clear();
+	r.tubes.push_back({ { -2.3, -0.1 }, { 2.3, -0.1 }, 0.03, 14.0 });
+	r.tubes.push_back({ { -2.3, 0.7 }, { 2.3, 0.7 }, 0.03, 10.0 });
+	r.tubes.push_back({ { -2.3, -0.1 }, { -2.3, 0.7 }, 0.03, 10.0 });
+	r.tubes.push_back({ { 2.3, -0.1 }, { 2.3, 0.7 }, 0.03, 10.0 });
+	r.masses.clear();
+	r.masses.push_back({ { -1.4, 0.35 }, 700.0, 120.0 }); // engine and gearbox
+	r.masses.push_back({ { 0.4, 0.35 }, 1300.0, 600.0 }); // crew, tank, body
+	r.masses.push_back({ { 0.0, -0.3 }, 2.0 * 55.0 * 11.0, 0.0 }); // the two tracks' links
+	r.stations.clear();
+	const double hubs[5] = { -1.6, -0.8, 0.0, 0.8, 1.6 };
+	for (int k = 0; k < 5; k++) {
+		rr::StationSpec st;
+		st.hub = { hubs[k], -0.55 };
+		st.arm_pivot = { hubs[k] + 0.45, -0.25 };
+		st.shock_top = { hubs[k] + 0.09, 0.30 };
+		st.shock_on_arm = 0.8;
+		st.arm_mass = 25.0;
+		st.hub_mass = 10.0;
+		st.brake_torque = 2400.0;
+		st.handbrake_torque = 2400.0;
+		st.tyre.radius = 0.3;
+		st.tyre.width = 0.12;
+		st.tyre.rim_radius = 0.25;
+		st.tyre.sidewall = 0.05;
+		st.tyre.vertical_stiffness = 900e3;
+		st.tyre.rated_load = 9000.0;
+		st.tyre.mass = 40.0;
+		st.tyre.inertia = 1.4;
+		st.coilover.free_length = 0.88;
+		st.coilover.max_length = 0.86;
+		st.coilover.min_length = 0.55;
+		st.coilover.spring_rate = 60e3;
+		st.coilover.damping_bump = 3000;
+		st.coilover.damping_rebound = 5000;
+		r.stations.push_back(st);
+	}
+	r.driveline.axles.assign(5, rr::AxleDriveSpec());
+	for (int k = 1; k < 5; k++) r.driveline.axles[k].connected = false; // one shaft, to the sprocket
+	r.driveline.axles[0].final_drive = 4.56;
+	r.has_track = true;
+	rr::TrackSpec &t = r.track;
+	for (int k = 0; k < 5; k++) t.stations.push_back(k);
+	t.sprocket = { -2.2, -0.25 };
+	t.idler = { 2.25, -0.3 };
+	t.rollers = { { -1.0, 0.0 }, { 1.0, 0.0 } };
+	r.drag_area = 2.5;
+	return r;
+}
+
 // A box trailer on one axle: a 2.4 m deck, a drawbar out to its coupling, 500 kg of load just ahead of the axle.
 inline rr::RigSpec box_trailer() {
 	rr::RigSpec r;

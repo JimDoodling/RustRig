@@ -160,6 +160,45 @@ rr::RigSpec rig_spec(const Dictionary &d) {
 		out.winch.stiffness = num(w, "stiffness", out.winch.stiffness);
 		out.winch.strength = num(w, "strength", out.winch.strength);
 	}
+	if (d.has("track")) {
+		const Dictionary t = d["track"];
+		rr::TrackSpec &k = out.track;
+		out.has_track = true;
+		const Array on = t.get("stations", Array());
+		for (int j = 0; j < on.size(); j++) k.stations.push_back(int(on[j]));
+		k.sprocket = vec(t, "sprocket");
+		k.sprocket_radius = num(t, "sprocket_radius", k.sprocket_radius);
+		k.idler = vec(t, "idler");
+		k.idler_radius = num(t, "idler_radius", k.idler_radius);
+		const Array rollers = t.get("rollers", Array());
+		for (int j = 0; j < rollers.size(); j++) {
+			const Variant r = rollers[j];
+			if (r.get_type() == Variant::VECTOR2) {
+				const godot::Vector2 v = r;
+				k.rollers.push_back({ double(v.x), double(v.y) });
+			} else if (r.get_type() == Variant::ARRAY) {
+				const Array a = r;
+				if (a.size() >= 2) k.rollers.push_back({ double(a[0]), double(a[1]) });
+			}
+		}
+		k.roller_radius = num(t, "roller_radius", k.roller_radius);
+		k.count = int(num(t, "count", k.count));
+		k.width = num(t, "width", k.width);
+		k.thickness = num(t, "thickness", k.thickness);
+		k.pitch = num(t, "pitch", k.pitch);
+		k.kg_per_m = num(t, "kg_per_m", k.kg_per_m);
+		k.grouser = num(t, "grouser", k.grouser);
+		k.grouser_void = num(t, "grouser_void", k.grouser_void);
+		k.pad_stiffness = num(t, "pad_stiffness", k.pad_stiffness);
+		k.rubber = num(t, "rubber", k.rubber);
+		k.tension = num(t, "tension", k.tension);
+		k.give = num(t, "give", k.give);
+		k.loose_limit = num(t, "loose_limit", k.loose_limit);
+		k.strength = num(t, "strength", k.strength);
+		k.loss = num(t, "loss", k.loss);
+		k.loss_per_tension = num(t, "loss_per_tension", k.loss_per_tension);
+		k.off = bool(t.get("off", false));
+	}
 	out.drag_area = num(d, "drag_area", out.drag_area);
 	out.frame_width = num(d, "frame_width", out.frame_width);
 	return out;
@@ -473,6 +512,25 @@ void RigSim::set_winch(int motor) {
 	sim_->rig.run_winch(motor);
 }
 
+// The outside of the crawler track's belt as it lies now, anticlockwise, in the world: the metres it has run
+// round since the rig was set down, then x, y of each corner. Empty with no track (or with it off).
+PackedFloat64Array RigSim::track_loop() const {
+	PackedFloat64Array out;
+	const rr::Rig &rig = sim_->rig;
+	if (!rig.has_track() || rig.track().off) return out;
+	out.push_back(rig.track().travel);
+	for (const rr::Vec2 &p : rig.track().loop) {
+		out.push_back(p.x);
+		out.push_back(p.y);
+	}
+	return out;
+}
+
+// Put a thrown or broken track back on its wheels (mended), or take it off.
+void RigSim::set_track_off(bool off) {
+	sim_->rig.set_track_off(off);
+}
+
 // Where everything is: frame x, y, angle, then for each wheel station
 //   arm x, y, angle,  wheel x, y, angle,  coilover bottom eye x, y,  coilover top eye x, y
 PackedFloat64Array RigSim::rig_bodies() const {
@@ -540,6 +598,27 @@ Dictionary RigSim::rig_readings() const {
 	out["transfer_ratio"] = d.transfer_ratio;
 	const Array stations = stations_of(rig);
 	out["stations"] = stations;
+	if (rig.has_track()) {
+		const rr::Rig::Track &t = rig.track();
+		Dictionary k;
+		k["speed"] = t.speed;
+		k["travel"] = t.travel;
+		k["tension"] = t.tension;
+		k["pull"] = t.pull;
+		k["slack"] = t.slack;
+		k["length"] = t.length;
+		k["fitted"] = t.fitted;
+		k["load"] = t.load;
+		k["thrust"] = t.thrust;
+		k["contact_length"] = t.contact;
+		k["sinkage"] = t.sinkage;
+		k["slip_speed"] = t.slip;
+		k["drive_torque"] = t.drive;
+		k["soil"] = t.material;
+		k["off"] = t.off;
+		k["loose_for"] = t.loose_for;
+		out["track"] = k;
+	}
 	if (rig.spec().has_winch) {
 		const rr::Rig::Line &line = rig.line();
 		const rr::Vec2 from = rig.fairlead();
@@ -703,12 +782,16 @@ void RigSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("take_breaks"), &RigSim::take_breaks);
 	ClassDB::bind_method(D_METHOD("set_fault", "station", "kind", "count"), &RigSim::set_fault);
 	ClassDB::bind_method(D_METHOD("set_break_strength", "tyres", "coilovers", "shafts"), &RigSim::set_break_strength);
+	ClassDB::bind_method(D_METHOD("track_loop"), &RigSim::track_loop);
+	ClassDB::bind_method(D_METHOD("set_track_off", "off"), &RigSim::set_track_off);
 	BIND_ENUM_CONSTANT(BREAK_TYRE);
 	BIND_ENUM_CONSTANT(BREAK_COILOVER);
 	BIND_ENUM_CONSTANT(BREAK_SHAFT);
 	BIND_ENUM_CONSTANT(BREAK_ROPE);
 	BIND_ENUM_CONSTANT(BREAK_ANCHOR);
 	BIND_ENUM_CONSTANT(BREAK_HITCH);
+	BIND_ENUM_CONSTANT(BREAK_TRACK_THROWN);
+	BIND_ENUM_CONSTANT(BREAK_TRACK_SNAPPED);
 	ClassDB::bind_method(D_METHOD("set_trailer", "spec", "hitch"), &RigSim::set_trailer);
 	ClassDB::bind_method(D_METHOD("drop_trailer"), &RigSim::drop_trailer);
 	ClassDB::bind_method(D_METHOD("has_trailer"), &RigSim::has_trailer);
