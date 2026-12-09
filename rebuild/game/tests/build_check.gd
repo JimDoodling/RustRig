@@ -1176,7 +1176,7 @@ func _track_pods(buggy: RigModel) -> void:
 	_check(kept and rig.tyre_of(0).get("pod", false) and is_equal_approx(rig.tyre_of(0)["radius"], TrackPods.hub_height(pod)),
 			"pods put on keep the bottom where the tyres stood, the hub %.2f m up" % TrackPods.hub_height(pod))
 	var spec := RigPhysics.spec(rig)
-	_check(spec["stations"][0].has("pod") and spec["stations"][0]["pod"]["wheels"].size() == 5 and not spec.has("track"),
+	_check(spec["stations"][0].has("pod") and spec["stations"][0]["pod"]["wheels"].size() == pod["wheels"].size() and not spec.has("track"),
 			"the physics is given the pods on the hubs, not a crawler track")
 	var again := RigModel.new(_catalog)
 	again.read(rig.to_data())
