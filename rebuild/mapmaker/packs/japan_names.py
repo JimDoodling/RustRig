@@ -24,17 +24,19 @@ BIG_WATERS = {"Pacific Ocean": 1.0, "Sea of Japan": 1.0, "East China Sea": 1.3, 
 # Chiri-san, Sorak-san and others) are left out here, or the map would carry each twice
 BY_HAND = {
     "town": [
+        ("Noboribetsu", 141.144, 42.495), ("Gero", 137.244, 35.806), ("Atami", 139.072, 35.096), ("Arima", 135.247, 34.798), ("Ginzan", 140.531, 38.571), ("Kurokawa", 131.142, 33.078),  # from Muse's check, 2026-12-09
         ("Wakkanai", 141.673, 45.415), ("Rausu", 145.190, 44.020), ("Utoro", 144.990, 44.068), ("Nemuro", 145.585, 43.330),
         ("Furano", 142.383, 43.342), ("Niseko", 140.687, 42.805), ("Hakone", 139.107, 35.232), ("Karuizawa", 138.596, 36.348),
         ("Takayama", 137.252, 36.146), ("Shirakawa", 136.906, 36.258), ("Kamikochi", 137.638, 36.249), ("Nikko", 139.616, 36.750),
         ("Kusatsu", 138.596, 36.621), ("Hakuba", 137.862, 36.698), ("Koya", 135.586, 34.213), ("Hongu", 135.774, 33.836),
-        ("Kumano", 136.100, 33.889), ("Ise", 136.709, 34.487), ("Tsuwano", 131.772, 34.468), ("Hagi", 131.399, 34.408),
+        ("Kumano", 136.100, 33.889), ("Ise", 136.709, 34.487), ("Tsuwano", 131.835, 34.542), ("Hagi", 131.399, 34.408),
         ("Takachiho", 131.307, 32.712), ("Yufuin", 131.367, 33.263), ("Beppu", 131.491, 33.284), ("Ibusuki", 130.633, 31.253),
         ("Miyanoura", 130.581, 30.430), ("Naze", 129.494, 28.378), ("Nago", 127.977, 26.592), ("Kunigami", 128.181, 26.745),
         ("Hachijo", 139.795, 33.110), ("Chichijima", 142.193, 27.094), ("Aikawa", 138.237, 38.034), ("Wajima", 136.899, 37.390),
         ("Tono", 141.533, 39.327), ("Hiraizumi", 141.117, 38.986), ("Aomori", 140.740, 40.822), ("Hakodate", 140.729, 41.769),
     ],
     "peak": [
+        ("Meakan-dake", 144.0089, 43.3864, 1499), ("Usu-zan", 140.8392, 42.5435, 733), ("Tarumae-zan", 141.3781, 42.6900, 1041), ("Hokkaido Komagatake", 140.677, 42.063, 1131), ("Shiretoko-dake", 145.2739, 44.2358, 1254), ("Io-zan", 144.438, 43.610, 512),  # from Muse's check, 2026-12-09
         ("Kita-dake", 138.2386, 35.6745, 3193), ("Okuhotaka-dake", 137.6478, 36.2894, 3190),
         ("Yari-ga-take", 137.6478, 36.3420, 3180), ("Akaishi-dake", 138.1578, 35.4614, 3121), ("Ontake", 137.4803, 35.8928, 3067),
         ("Norikura", 137.5536, 36.1061, 3026), ("Shirouma-dake", 137.7586, 36.7586, 2932),
@@ -52,6 +54,7 @@ BY_HAND = {
        
     ],
     "landmark": [
+        ("Shosenkyo Gorge", 138.5498, 35.7252), ("Kiyotsu Gorge", 138.7553, 36.9539), ("Naruko Gorge", 140.71, 38.74), ("Genbikei", 141.0457, 38.9446), ("Ryusendo Cave", 141.7973, 39.8605), ("Akiyoshido Cave", 131.3035, 34.2281),  # from Muse's check, 2026-12-09
         ("Tottori Sand Dunes", 134.235, 35.540), ("Aokigahara", 138.620, 35.470), ("Kegon Falls", 139.500, 36.738),
         ("Nachi Falls", 135.889, 33.675), ("Itsukushima Shrine", 132.320, 34.296), ("Himeji Castle", 134.694, 34.839),
         ("Matsumoto Castle", 137.969, 36.239), ("Ise Grand Shrine", 136.726, 34.455), ("Izumo Taisha", 132.685, 35.402),
@@ -82,6 +85,7 @@ BY_HAND = {
     ],
     "desert": [],
     "cape": [
+        ("Cape Irozaki", 138.845, 34.6025), ("Cape Kamui", 140.3535, 43.3301), ("Cape Toi", 131.3475, 31.3644), ("Cape Shiriya", 141.4622, 41.4306), ("Cape Zanpa", 127.7136, 26.4411),  # from Muse's check, 2026-12-09
         ("Cape Soya", 141.936, 45.523), ("Cape Erimo", 143.248, 41.926), ("Cape Shiretoko", 145.328, 44.350),
         ("Cape Nosappu", 145.817, 43.385), ("Cape Ashizuri", 133.015, 32.724), ("Cape Muroto", 134.177, 33.245),
         ("Cape Sata", 130.662, 30.994), ("Cape Inubo", 140.869, 35.708), ("Cape Shiono", 135.761, 33.437),
@@ -94,6 +98,7 @@ BY_HAND = {
         ("Kunisaki Peninsula", 131.60, 33.55), ("Sadamisaki Peninsula", 132.10, 33.37), ("Shakotan Peninsula", 140.45, 43.30),
     ],
     "island": [
+        ("Hahajima", 142.17, 26.65),  # from Muse's check, 2026-12-09
         ("Hokkaido", 142.80, 43.40), ("Honshu", 138.50, 36.50), ("Shikoku", 133.50, 33.70), ("Kyushu", 131.00, 32.60),
         ("Sado", 138.40, 38.05), ("Awaji", 134.85, 34.40), ("Okinawa", 127.95, 26.50), ("Amami Oshima", 129.45, 28.30),
         ("Yakushima", 130.53, 30.35), ("Tanegashima", 130.98, 30.60), ("Tsushima", 129.30, 34.40), ("Iki", 129.71, 33.79),
