@@ -694,7 +694,7 @@ func _process(delta: float) -> void:
 	var focus := _focus()
 	space.follow(focus.x, focus.y)
 	rig_view.show_bodies(bodies)
-	rig_view.lean_driver(jolts.lean)
+	rig_view.lean_driver(jolts.lean, jolts.bob)
 	var rope := winching.show_line(readings)
 	Prof.mark("rig drawn")
 	dash.set_winch(rope)

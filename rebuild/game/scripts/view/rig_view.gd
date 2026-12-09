@@ -7,6 +7,8 @@ extends Node2D
 const FAR_SIDE_OFFSET := Vector2(0.05, 0.06)  # the far side of the frame peeks out up and ahead of the near side
 const ASKEW := deg_to_rad(5.0)   # how far an engine torn off its mounts hangs out of line,
 const DROPPED := 0.04            # and how far it has dropped, m
+const WAIST_PX := 128.0          # the row of the driver's picture above which the body leans and below which the legs stay put,
+const BELT_PX := 8.0             # and how far below it the leaning part reaches, to cover the seam
 
 var _model: RigModel
 var _space: ViewSpace
@@ -15,7 +17,8 @@ var _arms: Array[ArmArt] = []
 var _wheels: Array[Node2D] = []
 var _coilovers: Array[CoiloverView] = []
 var _shafts: Array[Dictionary] = []  # { station, path (rig frame), spans: Array[ShaftView] }
-var _driver: Node2D                  # the driver in the seat; null on a rig with no seat
+var _driver: Node2D                  # the driver in the seat (their legs, once the body is cut off them); null on a rig with no seat
+var _driver_top: Sprite2D            # the driver from the waist up, which leans in the seat; null if the picture could not be cut
 var _driver_at := Vector2.ZERO       # where the driver's picture sits upright, and the hips it sways about
 var _driver_hips := Vector2.ZERO
 var _driver_faces := 1.0
@@ -31,6 +34,7 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 	_coilovers.clear()
 	_shafts.clear()
 	_driver = null
+	_driver_top = null
 	_model = model
 	_space = space
 
@@ -62,6 +66,9 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 				_driver_at = picture.position
 				_driver_faces = -1.0 if piece["flip"] else 1.0
 				_driver_hips = ViewSpace.local(piece["at"] + RigModel.mirrored(Ragdoll.SEAT_HIPS, piece["flip"]))
+				if picture is Sprite2D:
+					_driver_top = _cut_at_the_waist(picture)
+					_frame.add_child(_driver_top)
 	var near := FrameArt.new()
 	near.setup(model, model.paint)
 	_frame.add_child(near)
@@ -102,15 +109,35 @@ func _add_panels(model: RigModel, behind: bool) -> void:
 func seat_driver(seated: bool) -> void:
 	if _driver != null:
 		_driver.visible = seated
+	if _driver_top != null:
+		_driver_top.visible = seated
 
 
-## The driver sways on the belt: leans forward (radians, positive) or back, about the hips.
-func lean_driver(lean: float) -> void:
+## The driver moves in the seat: leans forward (radians, positive) or back about the hips, and sits up off
+## the seat (metres, positive) or down into it.
+func lean_driver(lean: float, bob := 0.0) -> void:
 	if _driver == null:
 		return
 	var turn := lean * _driver_faces   # forward is clockwise on the screen for a driver facing the nose
-	_driver.rotation = turn
-	_driver.position = _driver_hips + (_driver_at - _driver_hips).rotated(turn)
+	var up := ViewSpace.local(Vector2(0.0, bob))
+	var top: Node2D = _driver if _driver_top == null else _driver_top   # the legs stay on the pedals, the body leans
+	top.rotation = turn
+	top.position = _driver_hips + (_driver_at - _driver_hips).rotated(turn) + up
+	if _driver_top != null:
+		_driver.position = _driver_at + up
+
+
+# Cut the driver's picture at the waist: the sprite keeps the legs, and a copy of it from the waist up (given
+# back) is the body that leans.
+static func _cut_at_the_waist(legs: Sprite2D) -> Sprite2D:
+	var size := legs.texture.get_size()
+	var top := legs.duplicate() as Sprite2D
+	top.region_enabled = true
+	top.region_rect = Rect2(0.0, 0.0, size.x, WAIST_PX + BELT_PX)
+	legs.region_enabled = true
+	legs.region_rect = Rect2(0.0, WAIST_PX, size.x, size.y - WAIST_PX)
+	legs.offset += Vector2(0.0, WAIST_PX)
+	return top
 
 
 ## bodies: what RigSim.rig_bodies() returns (or RigPhysics.design_pose()).

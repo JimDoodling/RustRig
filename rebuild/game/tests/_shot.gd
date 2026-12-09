@@ -21,6 +21,7 @@ extends SceneTree
 ##   [--knobs=1,-2,1,2,-1]    with --route: that waypoint (counted from 0) has knobs, km east and north for the leg coming in, then for the leg going out
 ##   [--bend=3,2]             on a drive: the route ahead is changed as the mouse would on the mini map, a waypoint made halfway on and moved so many km east and north
 ##   [--thrown=0.3,1,3]       on a drive: pictures that many seconds after the driver is thrown out (out_0.png, out_1.png ...); --belt=8: the belt holds to so many g
+##   [--count=6] [--every=6]  as many pictures again before the last one, so many frames apart (out_before_N.png)
 ##   [--minimap=30,700]       the mini map shows so many km across, in a panel so many pixels square
 
 var _args := {}
@@ -261,6 +262,9 @@ func _process(_delta: float) -> bool:
 		Input.action_press("handbrake")
 	if _frames > 30 and _args.has("back"):
 		Input.action_press("back", float(_args["back"]))
+	if _args.has("count") and _frames >= _target + 30 - int(_args["count"]) * int(_args.get("every", "6")) and _frames < _target + 30 \
+			and (_target + 30 - _frames) % int(_args.get("every", "6")) == 0:   # --count=6 [--every=6]: as many pictures before the last, so many frames apart
+		root.get_texture().get_image().save_png(_args.get("out", "/tmp/shot.png").get_basename() + "_before_%d.png" % ((_target + 30 - _frames) / int(_args.get("every", "6"))))
 	if _frames == _target + 30:
 		if _main.driving != null:
 			var bodies: PackedFloat64Array = _main.driving.sim.rig_bodies()
