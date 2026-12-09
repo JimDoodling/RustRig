@@ -33,6 +33,7 @@ var _gone := 0.0           # metres of that crossing made
 var _for := 0.0            # seconds in this state
 var _parked := 0.0
 var _by := 0               # the river the last question was nearest
+var _said_trailer := false   # the driver has been told why the barge will not go with the trailer as it is
 var _boarded := false      # the rig has been off the deck since the barge last landed: it does not leave again with a rig it has just brought
 var leapt := 0.0           # metres of open water the barge has just passed in one go, signed: the caller lays the ground
                            # where the rig now is, passes the time it took (minutes_leapt), and sets this back to nothing
@@ -135,6 +136,19 @@ func step(sim: RigSim, delta: float) -> bool:
 	return true
 
 
+# For `all`: whether every wheel of these bodies (RigSim.rig_bodies' layout) is on the deck, clear of the
+# ramp it came up, which is about to lift (the gate at the other end stops it there). Otherwise: whether
+# any of them is on the deck or its ramp at all.
+func _on_deck(bodies: PackedFloat64Array, deck: float, at_far: bool, all: bool) -> bool:
+	var any := false
+	var every := bodies.size() >= 13
+	for wheel in range(6, bodies.size(), 10):
+		var in_from_ramp: float = deck - bodies[wheel] if at_far else bodies[wheel] - deck
+		every = every and in_from_ramp >= WHEEL_CLEAR and in_from_ramp <= RiverCrossing.deck_long
+		any = any or (in_from_ramp >= -RiverCrossing.RAMP and in_from_ramp <= RiverCrossing.deck_long)
+	return every if all else any
+
+
 ## The minutes a leap of open water took the barge.
 func minutes_leapt() -> float:
 	return absf(leapt) / OPEN_WATER_SPEED / 60.0
@@ -148,15 +162,24 @@ func _wait(sim: RigSim, delta: float) -> void:
 	var deck := deck_from(at)
 	if _at_far[at]:
 		deck += RiverCrossing.deck_long   # at the far bank the barge lies the other way about: its ramp is at this end
-	var aboard := true
-	for wheel in range(6, bodies.size(), 10):
-		# clear of the ramp it came up, which is about to lift; the gate at the other end stops it there
-		var in_from_ramp: float = deck - bodies[wheel] if _at_far[at] else bodies[wheel] - deck
-		aboard = aboard and in_from_ramp >= WHEEL_CLEAR and in_from_ramp <= RiverCrossing.deck_long
+	var aboard := _on_deck(bodies, deck, _at_far[at], true)
+	if aboard and sim.has_trailer():
+		# a trailer on the hitch goes over with the rig (RigSim.carry_rig): all its wheels on the deck too. One
+		# let off the hitch stays on the bank: it may not be left standing on the deck as the barge goes
+		var on_deck := _on_deck(sim.trailer_bodies(), deck, _at_far[at], sim.hitched())
+		if sim.hitched() != on_deck:
+			if sim.hitched() and _boarded and absf(sim.rig_readings()["speed"]) <= STILL and not _said_trailer:
+				_said_trailer = true
+				told.emit("The trailer is not all on the barge yet: pull further on")
+			elif not sim.hitched() and not _said_trailer:
+				_said_trailer = true
+				told.emit("The trailer is off the hitch on the barge: hitch it (C) or leave it on the bank")
+			aboard = false
 	if not aboard:
 		_boarded = true
 		_parked = 0.0
 		return
+	_said_trailer = false
 	if not _boarded or absf(sim.rig_readings()["speed"]) > STILL:
 		_parked = 0.0
 		return

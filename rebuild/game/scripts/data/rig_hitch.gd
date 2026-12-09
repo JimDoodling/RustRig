@@ -124,6 +124,15 @@ static func weight(trailer: RigModel) -> float:
 	return RigWeights.new(trailer, RigDriveline.new(trailer)).mass
 
 
+## Metres from the rig's nose to the tail of the trailer it tows, end to end (a little over: the trailer is
+## counted whole from its coupling back). Just the rig's length if it tows nothing it can hang on.
+static func train_long(rig: RigModel) -> float:
+	var trailer := towed(rig)
+	if trailer == null or of(rig).is_empty():
+		return rig.long()
+	return rig.long() + trailer.long()
+
+
 ## kg a towed rig puts on the ball, standing level: its weight balanced between its coupling and the middle
 ## of its axles (negative: it would lift the ball). 0 with no wheels.
 static func on_ball(trailer: RigModel) -> float:
