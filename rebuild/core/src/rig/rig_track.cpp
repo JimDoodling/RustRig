@@ -51,6 +51,7 @@ void Rig::track_discs(std::vector<TrackDisc> &out) const {
 		d.c = { double(p.x), double(p.y) };
 		d.v = { double(v.x), double(v.y) };
 		d.r = r + t.thickness;
+		d.body = chassis_;
 		out.push_back(d);
 	};
 	on_frame(t.sprocket, t.sprocket_radius);
@@ -305,6 +306,79 @@ void Rig::set_track_off(bool off) {
 	}
 }
 
+// The wheels a station's track pod's belt goes round, where they are now: the hub's sprocket (the station's own
+// wheel, which the driveline turns), then the pod's idlers and bogie wheels, carried by the pod.
+void Rig::pod_discs(size_t i, std::vector<TrackDisc> &out) const {
+	out.clear();
+	const Station &st = stations_[i];
+	const PodSpec &p = spec_.stations[i].pod;
+	TrackDisc hub;
+	const b2Pos c = b2Body_GetPosition(st.wheel);
+	const b2Vec2 v = b2Body_GetLinearVelocity(st.wheel);
+	hub.c = { double(c.x), double(c.y) };
+	hub.v = { double(v.x), double(v.y) };
+	hub.r = p.sprocket_radius + p.belt.thickness;
+	hub.station = int(i);
+	out.push_back(hub);
+	for (size_t k = 0; k < p.wheels.size(); k++) {
+		TrackDisc d;
+		const b2Pos at = b2Body_GetWorldPoint(st.pod, v2(p.wheels[k].x, p.wheels[k].y));
+		const b2Vec2 w = b2Body_GetWorldPointVelocity(st.pod, at);
+		d.c = { double(at.x), double(at.y) };
+		d.v = { double(w.x), double(w.y) };
+		d.r = (k < p.radii.size() ? p.radii[k] : 0.1) + p.belt.thickness;
+		d.body = st.pod;
+		out.push_back(d);
+	}
+}
+
+// Fit each pod's belt as the rig is set down: cut to go round its wheels as they stand.
+void Rig::fit_pods() {
+	for (size_t i = 0; i < stations_.size(); i++) {
+		Station &st = stations_[i];
+		if (B2_IS_NULL(st.pod)) continue;
+		st.belt = Track();
+		std::vector<TrackDisc> discs;
+		pod_discs(i, discs);
+		st.belt.loop = track_loop(discs, nullptr);
+		st.belt.drawn = st.belt.loop;
+		st.belt.fitted = st.belt.length = perimeter(st.belt.loop);
+	}
+}
+
+// A track pod: its anti-torque arm holds it level against the frame (stiffer past its stops), and its belt does what
+// a crawler track's does, driven round by the hub's sprocket. What the ground does to the belt comes back to the
+// sprocket as a torque against the drive, and to the pod at the hub.
+void Rig::pod_forces(Ground &ground, double dt, size_t i) {
+	Station &st = stations_[i];
+	const PodSpec &p = spec_.stations[i].pod;
+	double pitch = double(b2Rot_GetAngle(b2Body_GetRotation(st.pod)) - b2Rot_GetAngle(b2Body_GetRotation(chassis_)));
+	while (pitch > M_PI) pitch -= 2.0 * M_PI;
+	while (pitch < -M_PI) pitch += 2.0 * M_PI;
+	st.pod_pitch = pitch;
+	const double turning = double(b2Body_GetAngularVelocity(st.pod) - b2Body_GetAngularVelocity(chassis_));
+	double hold = -p.hold * pitch - p.hold_damping * turning;
+	const double past = std::fabs(pitch) - p.swing;
+	if (past > 0.0) hold -= (pitch > 0.0 ? 1.0 : -1.0) * p.hold * 20.0 * past + p.hold_damping * 4.0 * turning;
+	b2Body_ApplyTorque(st.pod, float(hold), true);
+	b2Body_ApplyTorque(chassis_, float(-hold), true);
+
+	Track &tr = st.belt;
+	const double rs = p.sprocket_radius;
+	tr.speed = -double(b2Body_GetAngularVelocity(st.wheel) - b2Body_GetAngularVelocity(st.pod)) * rs;
+	// the pod's wheels and the belt's bending lose what a crawler track's do: friction on the hub with the brake
+	const StationSpec &ss = spec_.stations[i];
+	const double clamp = std::max(controls.brake * ss.brake_torque, controls.handbrake ? ss.handbrake_torque : 0.0);
+	const double friction = (p.belt.loss * tr.load + p.belt.loss_per_tension * std::max(0.0, tr.tension) * p.belt.count) * (1.0 + std::fabs(tr.speed) / kLossDoublesAt) * rs;
+	b2RevoluteJoint_SetMaxMotorTorque(st.axle, float(clamp + friction));
+	tr.travel += tr.speed * dt;
+	tr.drive = st.drive_torque;
+	tr.thrown = 0.0;
+	std::vector<TrackDisc> discs;
+	pod_discs(i, discs);
+	belt_forces(ground, dt, tr, p.belt, discs, st.wheel, st.pod, discs[0].c, std::fabs(st.drive_torque) / rs / std::max(1, p.belt.count), false);
+}
+
 // Belt speed, forward positive, from how fast the sprocket turns against the frame.
 static double belt_speed(b2BodyId sprocket, b2BodyId chassis, double radius) {
 	return -double(b2Body_GetAngularVelocity(sprocket) - b2Body_GetAngularVelocity(chassis)) * radius;
@@ -329,6 +403,12 @@ void Rig::track_forces(Ground &ground, double dt, double drive_torque, double br
 
 	std::vector<TrackDisc> discs;
 	track_discs(discs);
+	const b2Pos axle = b2Body_GetWorldPoint(chassis_, v2(t.sprocket.x, t.sprocket.y));
+	belt_forces(ground, dt, tr, t, discs, tr.sprocket, chassis_, { double(axle.x), double(axle.y) }, std::fabs(drive_torque) / rs / std::max(1, t.count), true);
+}
+
+void Rig::belt_forces(Ground &ground, double dt, Track &tr, const TrackSpec &t, std::vector<TrackDisc> &discs, b2BodyId spin, b2BodyId grip_body, Vec2 axle, double drive_pull, bool can_break) {
+	const double rs = t.sprocket_radius;
 	std::vector<int> owner;
 	tr.loop = track_loop(discs, &owner);
 	tr.length = perimeter(tr.loop);
@@ -372,9 +452,9 @@ void Rig::track_forces(Ground &ground, double dt, double drive_torque, double br
 		tr.slack = -tr.tension / t.give;
 		tr.tension = 0.0;
 	}
-	tr.pull = tr.tension + std::fabs(drive_torque) / rs / std::max(1, t.count);
+	tr.pull = tr.tension + drive_pull;
 	const double pins = t.strength * std::max(0.0, strength_[3]);
-	if (pins > 0.0 && tr.pull > pins) { // a pin shears: the track comes apart and runs off
+	if (can_break && pins > 0.0 && tr.pull > pins) { // a pin shears: the track comes apart and runs off
 		breaks_.push_back({ -2, BreakKind::TrackSnapped, tr.pull });
 		tr.off = true;
 		return;
@@ -384,7 +464,7 @@ void Rig::track_forces(Ground &ground, double dt, double drive_torque, double br
 	// lies; the ground below is met by the loop pulled straight, whose bottom is the same and which stays convex.
 	std::vector<int> hung = owner;
 	tr.drawn = tr.loop;
-	track_drape(tr.drawn, hung, discs, tr.tension);
+	if (&tr == &track_) track_drape(tr.drawn, hung, discs, tr.tension); // (a pod's belt runs tight round its triangle)
 	// The tight belt wrapped round each wheel pulls it in toward the loop: a road wheel hanging below the run is held up.
 	// Round a closed loop these sum to nothing, so whatever lands on the frame's own wheels balances the road wheels.
 	if (tr.tension > 0.0 && tr.drawn.size() >= 3) {
@@ -405,7 +485,7 @@ void Rig::track_forces(Ground &ground, double dt, double drive_torque, double br
 			if (discs[k].station >= 0)
 				b2Body_ApplyForceToCenter(stations_[discs[k].station].wheel, v2(wrap[k].x, wrap[k].y), true);
 			else
-				b2Body_ApplyForce(chassis_, v2(wrap[k].x, wrap[k].y), { discs[k].c.x, discs[k].c.y }, true);
+				b2Body_ApplyForce(discs[k].body, v2(wrap[k].x, wrap[k].y), { discs[k].c.x, discs[k].c.y }, true);
 		}
 	}
 	// every jolt that lets it run too slack works it further off the teeth; held tight it settles back slowly
@@ -413,7 +493,7 @@ void Rig::track_forces(Ground &ground, double dt, double drive_torque, double br
 	const double loose_limit = t.loose_limit * std::max(1e-6, strength_[3]);
 	if (tr.slack > loose_limit && std::fabs(tr.speed) > 0.5) tr.loose_for += dt * tr.slack / loose_limit;
 	else tr.loose_for = std::max(0.0, tr.loose_for - 0.2 * dt);
-	if (tr.loose_for > kComesOffIn && strength_[3] > 0.0) { // too slack for the teeth and horns to hold: it climbs off
+	if (can_break && tr.loose_for > kComesOffIn && strength_[3] > 0.0) { // too slack for the teeth and horns to hold: it climbs off
 		breaks_.push_back({ -2, BreakKind::TrackThrown, tr.slack });
 		tr.off = true;
 		return;
@@ -592,7 +672,8 @@ void Rig::track_forces(Ground &ground, double dt, double drive_torque, double br
 			const Patch here = ground.patch(under_col->layers[0].material, f < 0.5 ? ax : ax + dx);
 			const Layer &top = under_col->layers[0];
 			const SoilMaterial &m = ground.material(top.material);
-			const double rubber = m.rubber_mu_at(here) * mu_scale * sigma;
+			// steel slides on bare rock and roads; on soil the bars of the shoes grip it as a lugged tyre does
+			const double rubber = m.rubber_mu_at(here) * (m.rigid ? mu_scale : 1.0) * sigma;
 			double tau_lim = rubber;
 			if (!m.rigid) {
 				const double soil = m.cohesion_at(here) + sigma * m.tan_phi_at(here);
@@ -651,7 +732,7 @@ void Rig::track_forces(Ground &ground, double dt, double drive_torque, double br
 		const Vec2 press = { spanned * s.n_in.x * area, spanned * s.n_in.y * area };
 		const int A = owner[s.edge], B = owner[(s.edge + 1) % n];
 		if (discs[A].station < 0 && discs[B].station < 0) { // a run between two wheels on the frame bears on the frame where it is pressed
-			b2Body_ApplyForce(chassis_, v2(press.x, press.y), { s.at.x, s.at.y }, true);
+			b2Body_ApplyForce(discs[A].body, v2(press.x, press.y), { s.at.x, s.at.y }, true);
 		} else {
 			on_disc[A].x += press.x * (1.0 - s.u);
 			on_disc[A].y += press.y * (1.0 - s.u);
@@ -668,15 +749,17 @@ void Rig::track_forces(Ground &ground, double dt, double drive_torque, double br
 			b2Body_ApplyForceToCenter(stations_[discs[k].station].wheel, v2(on_disc[k].x, on_disc[k].y), true);
 			stations_[discs[k].station].tyre.load = std::hypot(on_disc[k].x, on_disc[k].y);
 		} else {
-			b2Body_ApplyForce(chassis_, v2(on_disc[k].x, on_disc[k].y), { discs[k].c.x, discs[k].c.y }, true);
+			b2Body_ApplyForce(discs[k].body, v2(on_disc[k].x, on_disc[k].y), { discs[k].c.x, discs[k].c.y }, true);
 		}
 	}
 	// The grip pulls the belt round, and the belt pulls the sprocket: on the frame it comes in at the sprocket's axle.
-	const b2Pos axle = b2Body_GetWorldPoint(chassis_, v2(t.sprocket.x, t.sprocket.y));
-	b2Body_ApplyForce(chassis_, v2(grip.x, grip.y), axle, true);
+	b2Pos at_axle;
+	at_axle.x = axle.x;
+	at_axle.y = axle.y;
+	b2Body_ApplyForce(grip_body, v2(grip.x, grip.y), at_axle, true);
 	// (the losses in the pins and wheels are the hinge's friction, set above)
 	// (a positive torque on the sprocket holds it back when the belt runs forward)
-	b2Body_ApplyTorque(tr.sprocket, float(belt_force * rs), true);
+	b2Body_ApplyTorque(spin, float(belt_force * rs), true);
 
 	tr.load = load;
 	tr.thrust = -belt_force;

@@ -734,6 +734,7 @@ func _process(delta: float) -> void:
 	var readings := sim.rig_readings()
 	var focus := _focus()
 	space.follow(focus.x, focus.y)
+	rig_view.show_pods(readings.get("stations", []))
 	rig_view.show_bodies(bodies)
 	rig_view.show_track(sim.track_loop(), readings.get("track", {}).get("recoil", 0.0))
 	rig_view.pose_driver(jolts.lean, jolts.nod, jolts.bob)

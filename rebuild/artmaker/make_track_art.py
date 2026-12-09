@@ -11,6 +11,10 @@ track_wheel_art.gd and idler_arm_art.gd from art/parts/tracks; the game draws th
                                 wide with the link in the middle: its guide horn up (inside the loop), the shoe
                                 with its wheel path on top, the end connector over the pins at its right end, the
                                 bar (or rubber pad, or lug) below (on the ground).
+  pod_frame_<pod>.png           a track pod's frame (track_pods shelf), the hub where TrackPods.frame_corner says:
+                                the triangle from the hub's adapter down to the corner idlers' axles, the lower
+                                rail and the bogie rockers. Its sprocket, idlers, bogie wheels and band are
+                                sprocket_<pod>_<pod>.png, idler_<pod>.png, roller_<pod>.png and link_<pod>.png.
   idler_arm.png, adjuster.png   the idler's crank arm (pivot at the left, idler at the right) and the barrel of
                                 its track adjuster.
 
@@ -113,6 +117,57 @@ def adjuster() -> Image.Image:
     return side.done()
 
 
+POD_MARGIN = 0.06   # m of picture round a pod frame's wheel axles and hub, and the sprocket's radius more (TrackPods.frame_corner)
+POD_PAINT = (78, 82, 84)   # the pods' frames come painted, a dark grey gone to rust at the edges
+
+
+def pod_frame(pod: dict) -> Image.Image:
+    """The frame of a track pod, the pod level: the hub at (m - least x, m + highest y) of the picture, m = POD_MARGIN
+    and the sprocket's radius."""
+    wheels = pod["wheels"]
+    xs = [w[0] for w in wheels] + [0.0]
+    ys = [w[1] for w in wheels] + [0.0]
+    left, right, top, low = min(xs), max(xs), max(ys), min(ys)
+    m = POD_MARGIN + pod["sprocket_radius"]
+    side = Side(right - left + 2 * m, top - low + 2 * m, PX_PER_M, seed=71 + len(wheels))
+    def at(x, y):   # pod metres (y up) to picture metres (y down)
+        return (x - left + m, top - y + m)
+    corners = sorted(wheels, key=lambda w: w[0])
+    front, back = corners[-1], corners[0]
+    bogies = [w for w in wheels if w is not front and w is not back]
+    hub = at(0.0, 0.0)
+    rs = pod["sprocket_radius"]
+    beam = 0.05 + 0.08 * rs
+    # the triangle: two legs from the hub's housing down to the corner axles, and a lower rail between them
+    rail_y = (front[1] + back[1]) / 2.0 + 0.25 * (min(w[1] for w in bogies) - front[1]) if bogies else front[1]
+    plate = [at(-rs * 0.55, rs * 0.2), at(rs * 0.55, rs * 0.2), at(front[0], front[1] + beam * 0.5), at(front[0], front[1] - beam * 0.5),
+             at(back[0], back[1] - beam * 0.5), at(back[0], back[1] + beam * 0.5)]
+    side.shape(plate, POD_PAINT, rust=0.35, light=1.12 - 0.3 * (side.y - hub[1]) / max(top - low, 0.1))
+    # lightening holes cut in the plate
+    for f in (0.36, 0.64):
+        hx = back[0] + (front[0] - back[0]) * f
+        side.disc(*at(hx * 0.8, front[1] * 0.42), rs * 0.28, HOLE, dome=0.0, rust=0.0, line=0.8)
+    side.rod([at(back[0], back[1]), at(0.0, 0.0), at(front[0], front[1])], beam, POD_PAINT, rust=0.4)       # the legs
+    side.rod([at(back[0], back[1]), at(front[0], front[1])], beam * 0.8, DARK_STEEL, rust=0.45)              # the lower rail
+    # the bogie rockers: a short beam on a pivot under the rail, a wheel at each end (one wheel: on a stub)
+    pairs = [bogies[k:k + 2] for k in range(0, len(bogies), 2)]
+    for pair in pairs:
+        mid_x = sum(w[0] for w in pair) / len(pair)
+        pivot = at(mid_x, rail_y)
+        ends = [at(w[0], w[1]) for w in pair]
+        side.rod([ends[0], pivot] + ([ends[1]] if len(ends) > 1 else []), beam * 0.7, STEEL, rust=0.5)
+        side.disc(*pivot, beam * 0.55, DARK_STEEL, dome=0.3, rust=0.4)
+        side.disc(*pivot, beam * 0.22, BRIGHT, dome=0.5, rust=0.2, line=0.7)
+    for w in (front, back) + tuple(bogies):   # the axle bosses
+        side.disc(*at(w[0], w[1]), beam * 0.5, STEEL, dome=0.3, rust=0.4)
+    # the tensioner on the front leg: a screw barrel pushing the front idler out
+    a, b = at(front[0] * 0.45, front[1] * 0.45), at(front[0] * 0.8, front[1] * 0.8)
+    side.rod([a, b], beam * 0.45, BRIGHT, rust=0.25, line=0.8)
+    # the housing the sprocket turns on, about the hub
+    side.disc(hub[0], hub[1], rs * 0.6, POD_PAINT, dome=0.2, rust=0.4)
+    return side.done()
+
+
 def link(entry: dict) -> Image.Image:
     pitch, thick, grouser = entry["pitch"], entry["thickness"], max(entry["grouser"], 0.004)
     guide = entry.get("guide", 0.1)
@@ -169,6 +224,18 @@ if __name__ == "__main__":
             made[f"roller_{pid}.png"] = roller(radius)
     for lid, entry in shelf.items():
         made[f"link_{lid}.png"] = link(entry)
+    for pid, pod in parts.get("track_pods", {}).items():
+        if pid == "about":
+            continue
+        belt = pod["belt"]
+        rs = pod["sprocket_radius"]
+        teeth = max(6, round(2.0 * math.pi * (rs + 0.5 * belt["thickness"]) / belt["pitch"]))
+        made[f"sprocket_{pid}_{pid}.png"] = sprocket(rs, teeth, belt["thickness"])
+        corners = sorted(pod["wheels"], key=lambda w: w[0])
+        made[f"idler_{pid}.png"] = idler(corners[0][2])
+        made[f"roller_{pid}.png"] = roller(min(w[2] for w in pod["wheels"]))
+        made[f"link_{pid}.png"] = link(belt)
+        made[f"pod_frame_{pid}.png"] = pod_frame(pod)
     made["idler_arm.png"] = idler_arm()
     made["adjuster.png"] = adjuster()
     out = os.path.join(chosen.game, "art/parts/tracks")

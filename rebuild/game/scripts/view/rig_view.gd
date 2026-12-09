@@ -26,6 +26,8 @@ var _live_track := false             # the physics lays the belt (show_track), n
 var _track_front: Node2D             # the track's wheels and the idler's arm, over the belt, moving with the frame
 var _idler_arm: IdlerArmArt
 var _track_info := {}                # RigTrack.of the rig
+var _pods := {}                      # station: its PodArt, for the stations with track pods in place of tyres
+var _pod_angles := {}                # station: the pod's angle the physics last gave (show_pods), radians, y up
 
 
 ## Build the picture of a rig. Call again after the rig has changed.
@@ -43,6 +45,8 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 	_live_track = false
 	_track_front = null
 	_idler_arm = null
+	_pods.clear()
+	_pod_angles.clear()
 	_model = model
 	_space = space
 
@@ -120,6 +124,14 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 			_track_front.add_child(wheel)
 	for i in model.stations.size():
 		var station := model.stations[i]
+		var pod := TrackPods.of(model, i)
+		if not pod.is_empty():   # track pods in place of the tyres, turning about the hub
+			var pod_art := PodArt.new()
+			pod_art.setup(station["pod"], pod)
+			add_child(pod_art)
+			_wheels.append(pod_art)
+			_pods[i] = pod_art
+			continue
 		var wheel := PartArt.wheel(station["tyre"], model.tyre_of(i), station["rim"], model.rim_paint(i), model.catalog.wheel_art(), station["rim_wear"])
 		add_child(wheel)
 		_wheels.append(wheel)
@@ -182,6 +194,16 @@ func show_track(loop: PackedFloat64Array, recoil := 0.0) -> void:
 				wheel.position = ViewSpace.local(arm["hub"])
 
 
+## stations: the rig readings' "stations"; each with track pods has a "pod" reading (its angle and how far
+## its band has run round). Call before show_bodies.
+func show_pods(stations: Array) -> void:
+	for i in _pods:
+		if i < stations.size() and stations[i].has("pod"):
+			var reading: Dictionary = stations[i]["pod"]
+			_pod_angles[i] = reading["angle"]
+			_pods[i].show_travel(reading["travel"])
+
+
 ## bodies: what RigSim.rig_bodies() returns (or RigPhysics.design_pose()).
 func show_bodies(bodies: PackedFloat64Array) -> void:
 	if bodies.is_empty():
@@ -202,6 +224,8 @@ func show_bodies(bodies: PackedFloat64Array) -> void:
 		_arms[i].rotation = -bodies[at + 2]
 		_wheels[i].position = _space.point(bodies[at + 3], bodies[at + 4])
 		_wheels[i].rotation = -bodies[at + 5]
+		if _pods.has(i):   # a pod is not turned by the hub: it lies as the physics tips it, or level with the frame
+			_wheels[i].rotation = -_pod_angles[i] if _pod_angles.has(i) else _frame.rotation
 		_coilovers[i].show_between(_space.point(bodies[at + 8], bodies[at + 9]), _space.point(bodies[at + 6], bodies[at + 7]))
 	for shaft in _shafts:
 		# A shaft runs along the frame from bend to bend, then out to the axle's pinion, which rides on the

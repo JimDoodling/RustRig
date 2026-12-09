@@ -188,11 +188,16 @@ func fill_panel(into: VBoxContainer) -> void:
 	var track := RigTrack.of(model)
 	if not track.is_empty() and track["stations"].has(selected):
 		into.add_child(PanelKit.text(Label.new(), "These are road wheels under the crawler track: they roll on its links, and the sprocket drives the track. Road wheels (the last tyres in the list) suit it best. Click off the wheels for the track's own settings.", 14, PanelKit.INK))
-	_choice(into, "Tyres", "tyres", "tyre")
-	into.add_child(PanelKit.text(Label.new(), model.tyre_of(selected).get("about", ""), 13, PanelKit.DIM))
-	_choice(into, "Rims", "rims", "rim")
-	into.add_child(PanelKit.text(Label.new(), "%s Each wheel weighs %d kg with its tyre." % [model.rim_of(selected).get("about", ""), roundi(model.wheel_mass(selected))], 13, PanelKit.DIM))
-	PaintRows.add(into, garage, "Rim paint", station["rim_paint"], "Stock colour", station["rim_wear"], _set_rim_paint, _set_rim_wear)
+	_pod_choice(into)
+	var pod := TrackPods.of(model, selected)
+	if pod.is_empty():
+		_choice(into, "Tyres", "tyres", "tyre")
+		into.add_child(PanelKit.text(Label.new(), model.tyre_of(selected).get("about", ""), 13, PanelKit.DIM))
+		_choice(into, "Rims", "rims", "rim")
+		into.add_child(PanelKit.text(Label.new(), "%s Each wheel weighs %d kg with its tyre." % [model.rim_of(selected).get("about", ""), roundi(model.wheel_mass(selected))], 13, PanelKit.DIM))
+		PaintRows.add(into, garage, "Rim paint", station["rim_paint"], "Stock colour", station["rim_wear"], _set_rim_paint, _set_rim_wear)
+	else:
+		into.add_child(PanelKit.text(Label.new(), "%s Each pod weighs %d kg with its sprocket; the hub stands %d cm off the ground on it. Its tyres and rims go back on when the pods come off." % [pod.get("about", ""), roundi(TrackPods.side_mass(pod)), roundi(TrackPods.hub_height(pod) * 100.0)], 13, PanelKit.DIM))
 	_choice(into, "Coilovers", "coilovers", "coilover")
 	into.add_child(PanelKit.text(Label.new(), model.coilover_of(selected).get("about", ""), 13, PanelKit.DIM))
 
@@ -318,6 +323,30 @@ func _choice(into: VBoxContainer, label: String, shelf: String, key: String) -> 
 		garage.model.stations[selected][key] = ids[at]
 		garage.changed()
 		garage.refresh_panel.call_deferred()))
+
+
+# A row that puts track pods on the selected wheels' hubs in place of their tyres, or takes them off.
+func _pod_choice(into: VBoxContainer) -> void:
+	var model := garage.model
+	var ids := PackedStringArray([""])
+	var names := PackedStringArray(["None: tyres and rims"])
+	for id in TrackPods.ids(model.catalog):
+		ids.append(id)
+		names.append(model.catalog.entry(TrackPods.SHELF, id)["name"])
+	var row := PanelKit.row()
+	into.add_child(row)
+	var name := PanelKit.line("Track pods", 15, PanelKit.INK)
+	name.custom_minimum_size.x = 84.0
+	row.add_child(name)
+	row.add_child(PanelKit.chooser(names, ids.find(model.stations[selected].get("pod", "")), func(at: int) -> void: fit_pods(ids[at])))
+
+
+## Put track pods on the selected wheels' hubs (or take them off with ""), the bottom of what they stand on where it was.
+func fit_pods(id: String) -> void:
+	garage.remember()
+	TrackPods.fit(garage.model, selected, id)
+	garage.changed()
+	garage.refresh_panel.call_deferred()
 
 
 func catalog_gears() -> PackedStringArray:

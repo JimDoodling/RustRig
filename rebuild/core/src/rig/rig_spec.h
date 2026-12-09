@@ -51,42 +51,6 @@ inline double coilover_spring_force(const CoiloverSpec &c, double length) {
 	return both * (c.free_length - c.crossover_length) + c.spring_rate * (c.crossover_length - length);
 }
 
-struct StationSpec {
-	Vec2 hub;          // wheel centre with the rig standing at its design height
-	Vec2 arm_pivot;    // where the swinging arm is hinged to the frame
-	Vec2 shock_top;    // where the coilover's top eye is bolted to the frame
-	double shock_on_arm = 0.75; // how far along the arm (pivot = 0, hub = 1) the coilover's bottom eye sits
-	double arm_mass = 30.0;     // kg, the swinging arms at this station, spread along their length
-	double hub_mass = 0.0;      // kg that rides at the hub without spinning: axle housing, differential, brakes
-	double brake_torque = 6000.0; // N m, all the brakes at this station together
-	double handbrake_torque = 0.0; // N m the handbrake clamps these wheels with; 0 = it does not work on them
-	TyreSpec tyre;
-	CoiloverSpec coilover;
-	int flats = 0;     // tyres at this station that are already flat when the rig is set down
-	int blown = 0;     // coilovers at this station that have already lost their oil
-};
-
-struct WinchSpec { // an electric winch bolted to the frame, and its rope
-	Vec2 at;                  // where the rope leaves it, in the rig's frame
-	double pull = 42e3;       // N on the rope at which the motor stalls
-	double speed = 0.17;      // m/s the rope comes in with nothing on it; it slows in step with the load
-	double rope = 28.0;       // m of rope on the drum
-	double stiffness = 2.5e6; // N that would stretch the rope by its own length
-	double strength = 90e3;   // N that parts it
-};
-
-// How a trailer hangs on the rig that tows it: a pin through the rig's hitch and the trailer's coupling. Side on,
-// the coupling turns about it only so far before the drawbar fouls the rig (over a crest, or in a dip), and the
-// hitch tears away past what it is made to bear.
-struct HitchSpec {
-	Vec2 at;                 // the ball or pin on the towing rig, in the rig's frame
-	Vec2 coupling;           // the coupling on the trailer's drawbar, in the trailer's frame
-	double swing = 0.44;     // rad the trailer can pitch against the rig either way before the drawbar binds
-	double strength = 70e3;  // N on the hitch that tears it off; 0 = it never lets go
-	bool brakes = true;      // the trailer's brakes work with the rig's pedal (electric brakes and a controller)
-	bool jockey = true;      // a jockey wheel to hold its nose up when it is let off the hitch
-};
-
 // A crawler track: a belt of steel links wrapped round a toothed drive sprocket, an idler at the other end
 // and the road wheels between them (wheel stations of the rig, each on its own arm and coilover), with
 // return rollers holding up the top run. The belt runs round the outside of them all, pulled tight by the
@@ -121,6 +85,60 @@ struct TrackSpec {
 	double loss = 0.035;           // rolling losses in the pins and wheels, a share of the load on the track
 	double loss_per_tension = 0.03; // and a share of the tension, which presses the pins harder
 	bool off = false;              // the belt is off (thrown or broken) when the rig is set down
+};
+
+// A track pod hung on a wheel station's hub in place of its tyres: a frame that turns about the hub, the hub's own
+// sprocket driving a belt round the frame's corner idlers and bogie wheels. An anti-torque arm from the pod to the
+// rig's frame holds it level against the drive, springing so far either way so it can tip over what it climbs.
+// Side on, one pod stands for the pair at the station, one each side.
+struct PodSpec {
+	std::vector<Vec2> wheels;    // the idlers' and bogie wheels' axles from the hub, the pod sitting level (x toward the nose)
+	std::vector<double> radii;   // how big each of them is, to where the belt runs on it
+	double sprocket_radius = 0.25; // m, the hub's sprocket to where the belt's lugs sit on it
+	double mass = 150.0;         // kg, one pod's frame, wheels and belt (both pods: times belt.count)
+	double inertia = 30.0;       // kg m2, one pod about the hub
+	double hold = 20e3;          // N m a radian the anti-torque arms hold both pods level against the frame with
+	double hold_damping = 2500.0; // N m s a radian
+	double swing = 0.35;         // rad either way before a pod is up against its stops
+	TrackSpec belt;              // the belt: width, thickness, kg_per_m, grouser, rubber, pad_stiffness, tension, give, loss
+};
+
+struct StationSpec {
+	Vec2 hub;          // wheel centre with the rig standing at its design height
+	Vec2 arm_pivot;    // where the swinging arm is hinged to the frame
+	Vec2 shock_top;    // where the coilover's top eye is bolted to the frame
+	double shock_on_arm = 0.75; // how far along the arm (pivot = 0, hub = 1) the coilover's bottom eye sits
+	double arm_mass = 30.0;     // kg, the swinging arms at this station, spread along their length
+	double hub_mass = 0.0;      // kg that rides at the hub without spinning: axle housing, differential, brakes
+	double brake_torque = 6000.0; // N m, all the brakes at this station together
+	double handbrake_torque = 0.0; // N m the handbrake clamps these wheels with; 0 = it does not work on them
+	TyreSpec tyre;
+	CoiloverSpec coilover;
+	int flats = 0;     // tyres at this station that are already flat when the rig is set down
+	int blown = 0;     // coilovers at this station that have already lost their oil
+	bool has_pod = false; // a track pod on the hub in place of tyres (the tyre is then its sprocket, on the ground never)
+	PodSpec pod;
+};
+
+struct WinchSpec { // an electric winch bolted to the frame, and its rope
+	Vec2 at;                  // where the rope leaves it, in the rig's frame
+	double pull = 42e3;       // N on the rope at which the motor stalls
+	double speed = 0.17;      // m/s the rope comes in with nothing on it; it slows in step with the load
+	double rope = 28.0;       // m of rope on the drum
+	double stiffness = 2.5e6; // N that would stretch the rope by its own length
+	double strength = 90e3;   // N that parts it
+};
+
+// How a trailer hangs on the rig that tows it: a pin through the rig's hitch and the trailer's coupling. Side on,
+// the coupling turns about it only so far before the drawbar fouls the rig (over a crest, or in a dip), and the
+// hitch tears away past what it is made to bear.
+struct HitchSpec {
+	Vec2 at;                 // the ball or pin on the towing rig, in the rig's frame
+	Vec2 coupling;           // the coupling on the trailer's drawbar, in the trailer's frame
+	double swing = 0.44;     // rad the trailer can pitch against the rig either way before the drawbar binds
+	double strength = 70e3;  // N on the hitch that tears it off; 0 = it never lets go
+	bool brakes = true;      // the trailer's brakes work with the rig's pedal (electric brakes and a controller)
+	bool jockey = true;      // a jockey wheel to hold its nose up when it is let off the hitch
 };
 
 struct RigSpec {

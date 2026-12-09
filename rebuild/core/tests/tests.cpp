@@ -1370,6 +1370,66 @@ static void test_a_slack_top_run_droops_onto_the_rollers() {
 	CHECK(gaps[1] < 0.02 && gaps[1] > -0.02, "let off the top run sits %.3f m over the low rollers, not on them", gaps[1]);
 }
 
+// Track pods on the hubs: the buggy stands on its four pods, drives on them (the hubs turning the belts), the pods
+// held level by their anti-torque arms, and in soft ground they sink less than its tyres and get it further.
+static void test_track_pods_carry_and_drive() {
+	{
+		Sim s;
+		make_world(s, 2, 0.0, -2, 120);
+		s.place_rig(fixtures::podded(), 5.0);
+		s.rig.controls.handbrake = true;
+		s.step_fixed(120 * 2);
+		double carried = 0.0, worst = 0.0; // over a second: the rig rocks a little on its springs
+		for (int k = 0; k < 120; k++) {
+			s.step_fixed(1);
+			for (size_t i = 0; i < s.rig.stations().size(); i++) {
+				carried += s.rig.stations()[i].belt.load / 120.0;
+				worst = std::max(worst, std::fabs(s.rig.stations()[i].pod_pitch));
+			}
+		}
+		const double weight = s.rig.mass() * 9.81;
+		NOTE("standing: the pods carry %.0f N of %.0f N, the most tipped %.1f deg", carried, weight, worst * 180 / M_PI);
+		CHECK(std::fabs(carried - weight) < 0.15 * weight, "standing, the pods carry %.0f N of %.0f N", carried, weight);
+		CHECK(worst < 0.1, "standing, a pod is tipped %.2f rad", worst);
+		s.rig.controls.handbrake = false;
+		s.rig.controls.drive.selector = Selector::Drive;
+		s.rig.controls.drive.four_wheel_drive = true;
+		s.rig.controls.drive.throttle = 1.0;
+		double most = 0.0;
+		for (int k = 0; k < 80; k++) {
+			s.step_fixed(12);
+			for (const auto &st : s.rig.stations()) most = std::max(most, std::fabs(st.pod_pitch));
+		}
+		const double went = chassis_x(s) - 5.0;
+		const auto &front = s.rig.stations()[1].belt;
+		NOTE("8 s flat out: went %.1f m, %.1f km/h, belt %.2f m/s, pods tipped at most %.1f deg", went, s.rig.forward_speed() * 3.6, front.speed, most * 180 / M_PI);
+		CHECK(went > 40.0, "on its pods it went only %.1f m in 8 s", went);
+		CHECK(std::fabs(front.speed - s.rig.forward_speed()) < 0.25 * std::fabs(s.rig.forward_speed()) + 0.3, "the belt runs %.2f m/s at %.2f m/s over the ground", front.speed, s.rig.forward_speed());
+		CHECK(most < s.rig.spec().stations[0].pod.swing + 0.05, "the drive tipped a pod %.2f rad, past its stops", most);
+		CHECK(std::fabs(chassis_angle(s)) < 0.2, "the rig is pitched %.2f rad", chassis_angle(s));
+	}
+	double sunk[2], went[2];
+	for (int pods = 0; pods < 2; pods++) {
+		Sim s;
+		make_world(s, 4, 0.0, -2, 40);
+		RigSpec rig = pods ? fixtures::podded() : fixtures::buggy();
+		rig.driveline.axles[1].part_time = false;
+		s.place_rig(rig, 5.0);
+		s.step_fixed(120 * 2);
+		s.rig.controls.drive.selector = Selector::First;
+		s.rig.controls.drive.low_range = true;
+		s.step_fixed(60);
+		s.rig.controls.drive.throttle = 1.0;
+		s.step_fixed(120 * 8);
+		went[pods] = chassis_x(s) - 5.0;
+		sunk[pods] = 0.0;
+		for (const auto &st : s.rig.stations()) sunk[pods] = std::max(sunk[pods], pods ? st.belt.sinkage : st.tyre.sinkage);
+		NOTE("%s on sandy loam: went %.1f m in 8 s, sunk %.3f m", pods ? "on track pods" : "on its tyres", went[pods], sunk[pods]);
+	}
+	CHECK(sunk[1] < 0.6 * sunk[0], "the pods sank %.3f m, the tyres %.3f m", sunk[1], sunk[0]);
+	CHECK(went[1] > went[0], "on pods it went %.1f m, on tyres %.1f m", went[1], went[0]);
+}
+
 static void test_the_idler_arm_gives_and_comes_back() {
 	Sim s;
 	make_world(s, 0);
@@ -1524,6 +1584,7 @@ int main(int argc, char **argv) {
 		{ "a crawler climbs a ledge", test_a_crawler_climbs_a_ledge },
 		{ "the idler's arm gives against its recoil spring and comes back", test_the_idler_arm_gives_and_comes_back },
 		{ "a slack top run droops onto the return rollers", test_a_slack_top_run_droops_onto_the_rollers },
+		{ "track pods on the hubs carry the rig and drive it", test_track_pods_carry_and_drive },
 		{ "a slack track comes off; weak pins shear and the track comes apart", test_a_slack_track_comes_off_and_a_tight_one_breaks },
 		{ "same inputs, same result", test_same_inputs_same_result },
 	};

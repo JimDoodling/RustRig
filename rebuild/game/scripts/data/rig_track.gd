@@ -39,7 +39,7 @@ static func of(model: RigModel) -> Dictionary:
 	var on := PackedInt32Array()
 	for i in model.stations.size():
 		var x: float = model.stations[i]["hub"].x
-		if x > lo and x < hi:
+		if x > lo and x < hi and model.stations[i].get("pod", "") == "":   # (a station on track pods runs on its own)
 			on.append(i)
 	var links := model.track_links if model.track_links != "" else model.catalog.ids("track_links")[0]
 	return {
