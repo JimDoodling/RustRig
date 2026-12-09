@@ -82,11 +82,11 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 				picture.rotation += ASKEW
 			_frame.add_child(picture)
 	for piece in model.fitted():
-		if _driver != null and piece["def"].has("wheel_over"):
-			# the steering wheel again over the driver, so the hands are seen to hold it
+		if _driver != null and piece["def"].has("over_driver"):
+			# what is nearer than the driver (the steering wheel and the seat's near side bar) drawn again over them
 			var wheel_def: Dictionary = piece["def"].duplicate()
 			wheel_def["sprite"] = (wheel_def["sprite"] as Dictionary).duplicate()
-			wheel_def["sprite"]["file"] = wheel_def["wheel_over"]
+			wheel_def["sprite"]["file"] = wheel_def["over_driver"]
 			var over := piece.duplicate()
 			over["def"] = wheel_def
 			over["paint"] = ""
