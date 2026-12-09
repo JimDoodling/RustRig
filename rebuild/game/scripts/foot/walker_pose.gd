@@ -5,70 +5,68 @@ extends RefCounted
 ## pick, worked out by kinematics from the stride, the swing and the time. Metres from the point on the ground
 ## between the feet, facing +x, y up; the bones are Ragdoll's lengths.
 
-const WALK := { "swing": 0.42, "knee": 0.95, "knee_stand": 0.06, "arm": 0.32, "elbow": 0.3, "lean": 0.05, "bob": 0.0 }
-const RUN := { "swing": 0.72, "knee": 1.7, "knee_stand": 0.3, "arm": 0.75, "elbow": 1.45, "lean": 0.24, "bob": 0.05 }
 const PICK := 0.8            # metres of handle, from the end held to the head
 const GRIP_FROM_END := 0.08  # where the back hand holds it, and the front hand this much further up:
 const GRIP_APART := 0.3
 const HANDS_REACH := 0.42    # metres from the shoulder to the hands on the handle
 
 
-## Standing, breathing: t is seconds standing.
+## Standing, breathing: t is seconds standing. Arms, body and head move as the model's own idle does; the
+## legs stand nearly straight on feet a little apart.
 static func standing(t: float) -> Array[Vector2]:
-	var breath := sin(t * TAU / 4.0)
-	var hip := Vector2(0.0, Ragdoll.THIGH + Ragdoll.SHIN - 0.01)
-	return _body(hip, 0.03 + 0.012 * breath, 0.02, [0.05 + 0.01 * breath, 0.18], [-0.04, 0.22], [0.02, 0.04], [-0.02, 0.04], 0.0)
+	var f := _clip("idle", t * CLIP_FPS / _frames("idle"))
+	var sway := sin(t * TAU / 7.0)   # weight shifting slowly between the feet
+	var breath := sin(t * TAU / 2.5)
+	var hip := Vector2(0.01 * sway, Ragdoll.THIGH + Ragdoll.SHIN - 0.02 - 0.004 * breath)
+	var pose := _body(hip, f["lean"] + 0.04, f["nod"] - 0.02, _bent(f["arms"][0], 0.08), _bent(f["arms"][1], 0.15), [0, 0], [0, 0], 0.0)
+	return _legs_to(pose, Vector2(0.1, 0.0), Vector2(-0.06, 0.0))
 
 
 ## Walking or running: stride is the share (0 to 1) of a turn of two steps; run 0 walks, 1 runs (between, a mix).
+## The joints move as the model's own walk and run cycles do (its run is a little ahead of its walk).
 static func striding(stride: float, run: float) -> Array[Vector2]:
-	var g := {}
-	for key: String in WALK:
-		g[key] = lerpf(WALK[key], RUN[key], run)
-	var a := stride * TAU
-	var near_leg := _leg_angles(a, g)
-	var far_leg := _leg_angles(a + PI, g)
-	var near_arm := [-g["arm"] * sin(a), g["elbow"] + 0.15 * g["elbow"] * cos(a)]
-	var far_arm := [g["arm"] * sin(a), g["elbow"] - 0.15 * g["elbow"] * cos(a)]
+	var w := _clip("walk", stride)
+	var r := _clip("run", stride + RUN_AHEAD)
+	var f := _mix(w, r, run)
 	var hip := Vector2(0.0, Ragdoll.THIGH + Ragdoll.SHIN)
-	var pose := _body(hip, g["lean"], 0.03, near_arm, far_arm, near_leg, far_leg, 0.0)
-	# set the lower foot on the ground (a run leaves it a little between steps)
+	var pose := _body(hip, f["lean"] + 0.03, f["nod"] - 0.03, f["arms"][0], f["arms"][1], f["legs"][0], f["legs"][1], 0.0)
+	# the lower foot on the ground, and the hips rise and fall as the model's do through the cycle
 	var low := minf(pose[Ragdoll.FOOT].y, pose[Ragdoll.FOOT_FAR].y)
-	var flight: float = g["bob"] * absf(sin(a))
+	var flight: float = run * maxf(0.0, f["hip"][1] - RUN_HIPS) * 0.6   # both feet off the ground between running steps
 	for i in pose.size():
 		pose[i].y += flight - low
 	return pose
 
 
-## In the air: rise is m/s upward (positive going up, negative coming down).
+## In the air: rise is m/s upward (positive going up, negative coming down). The model's own jump: arms
+## swung up and legs straight leaving the ground, tucked at the top, legs reaching for the ground coming down.
 static func jumping(rise: float) -> Array[Vector2]:
-	var up := clampf(rise / 3.0, -1.0, 1.0)   # 1 leaving the ground, -1 coming down to it
-	var tuck := 1.0 - absf(up)                # most tucked at the top
+	var up := clampf(rise / 3.0, -1.0, 1.0)
+	var frame := lerpf(JUMP_TOP, JUMP_LEAVES, up) if up > 0.0 else lerpf(JUMP_TOP, JUMP_REACHES, -up)
+	var f := _clip("jump", frame / _frames("jump"))
 	var hip := Vector2(0.0, Ragdoll.THIGH + Ragdoll.SHIN - 0.05)
-	var reach := maxf(-up, 0.0)               # legs reach for the ground coming down
-	return _body(hip, 0.12, 0.0, [0.5 + 0.5 * maxf(up, 0.0), 0.6], [0.2 + 0.4 * maxf(up, 0.0), 0.8],
-		[0.35 + 0.5 * tuck - 0.25 * reach, 0.5 + 0.9 * tuck - 0.4 * reach], [0.1 + 0.3 * tuck, 0.4 + 0.8 * tuck - 0.3 * reach], 0.0)
+	return _body(hip, f["lean"] - 0.15, f["nod"] - 0.15, f["arms"][0], f["arms"][1], f["legs"][0], f["legs"][1], 0.0)
 
 
 ## Landing: share is 0 as the feet come down to 1 standing again (knees give, then straighten).
 static func landing(share: float) -> Array[Vector2]:
-	var give := sin(clampf(share, 0.0, 1.0) * PI) * 0.6 + (1.0 - clampf(share * 2.0, 0.0, 1.0)) * 0.2
-	var drop := give * 0.22
+	var give := sin(clampf(share, 0.0, 1.0) * PI) * 0.8 + (1.0 - clampf(share * 2.0, 0.0, 1.0)) * 0.2
+	var drop := give * 0.2
 	var hip := Vector2(-0.04 * give, Ragdoll.THIGH + Ragdoll.SHIN - drop)
-	return _legs_to(_body(hip, 0.1 + 0.4 * give, 0.05, [0.4 * give + 0.1, 0.4 + 0.4 * give], [0.3 * give, 0.5], [0, 0], [0, 0], 0.0),
-		Vector2(0.08, 0.0), Vector2(-0.06, 0.0))
+	return _legs_to(_body(hip, 0.12 + 0.45 * give, 0.05 - 0.3 * give, [0.35 + 0.4 * give, 0.6 + 0.3 * give], [0.15 + 0.5 * give, 0.7 + 0.3 * give], [0, 0], [0, 0], 0.0),
+		Vector2(0.12, 0.0), Vector2(-0.1, 0.0))
 
 
 ## On a ladder in front of them: climbed is metres climbed (two rungs a turn of CLIMB_STRIDE).
 static func climbing(climbed: float, stride: float) -> Array[Vector2]:
 	var a := climbed / stride * TAU
-	var hip := Vector2(-0.05, Ragdoll.THIGH + Ragdoll.SHIN - 0.12)
-	var pose := _body(hip, 0.08, -0.15, [0, 0], [0, 0], [0, 0], [0, 0], 0.0)
-	var rungs := 0.15   # half a rung's rise, hands and feet going up turn about
-	var hand_near := Vector2(0.24, 1.55 + rungs * sin(a))
-	var hand_far := Vector2(0.22, 1.55 - rungs * sin(a))
-	var foot_near := Vector2(0.18, 0.12 - rungs * sin(a) + rungs)
-	var foot_far := Vector2(0.16, 0.12 + rungs * sin(a) + rungs)
+	var hip := Vector2(-0.08, Ragdoll.THIGH + Ragdoll.SHIN - 0.06)
+	var pose := _body(hip, 0.12, -0.2, [0, 0], [0, 0], [0, 0], [0, 0], 0.0)
+	var rungs := 0.15   # half a rung's rise: hands and feet a rung apart, going up turn about
+	var hand_near := Vector2(0.2, 1.72 + rungs * sin(a))
+	var hand_far := Vector2(0.19, 1.72 - rungs * sin(a))
+	var foot_near := Vector2(0.14, 0.2 - rungs * sin(a))
+	var foot_far := Vector2(0.13, 0.2 + rungs * sin(a))
 	pose = _arms_to(pose, hand_near, hand_far)
 	return _legs_to(pose, foot_near, foot_far)
 
@@ -78,32 +76,69 @@ static func climbing(climbed: float, stride: float) -> Array[Vector2]:
 static func swinging(swing: float, lift: float) -> Array[Vector2]:
 	# the handle's angle from straight ahead (radians, up positive): down at the ground ahead, lifted back over the head
 	var down := deg_to_rad(-55.0)
-	var over := deg_to_rad(125.0)
+	var over := deg_to_rad(150.0)
 	var raised: float
-	if swing < lift:
-		raised = smoothstep(0.0, 1.0, swing / lift)
+	var hold := 0.12   # share of the swing held where the pick bit in
+	if swing < hold:
+		raised = 0.0
+	elif swing < lift:
+		raised = smoothstep(0.0, 1.0, (swing - hold) / (lift - hold))
 	else:
 		var s := (swing - lift) / (1.0 - lift)
 		raised = 1.0 - s * s   # comes down fast
 	var angle := lerpf(down, over, raised)
-	var hip := Vector2(-0.03, Ragdoll.THIGH + Ragdoll.SHIN - 0.04 - 0.05 * (1.0 - raised))
-	var lean := lerpf(0.35, -0.08, raised)
-	var pose := _body(hip, lean, 0.1 - 0.2 * raised, [0, 0], [0, 0], [0.08, 0.14], [-0.1, 0.1], 0.0)
+	var hip := Vector2(-0.06, Ragdoll.THIGH + Ragdoll.SHIN - 0.03 - 0.09 * (1.0 - raised))
+	var lean := lerpf(0.62, -0.2, raised)   # bent 35 degrees at the hips on the strike, arched back with it lifted
+	var pose := _body(hip, lean, 0.25 - 0.45 * raised, [0, 0], [0, 0], [0, 0], [0, 0], 0.0)
 	var shoulder := pose[Ragdoll.SHOULDER]
 	var way := Vector2(cos(angle), sin(angle))
-	# the hands swing on a circle about a point a little in front of the shoulder
-	var grip := shoulder + Vector2(0.06, -0.05) + Vector2(cos(lerpf(-1.0, 1.75, raised)), sin(lerpf(-1.0, 1.75, raised))) * HANDS_REACH
+	# the hands swing on a circle about a point ahead of the shoulder, so the arms pass in front of the face
+	var turn := lerpf(-0.9, 1.6, raised)
+	var grip := shoulder + Vector2(0.14, -0.02) + Vector2(cos(turn), sin(turn)) * HANDS_REACH
 	var end := grip - way * GRIP_FROM_END
 	pose = _arms_to(pose, end + way * (GRIP_FROM_END + GRIP_APART), grip)
-	pose = _legs_to(pose, Vector2(0.12, 0.0), Vector2(-0.14, 0.0))
+	pose = _legs_to(pose, Vector2(0.2, 0.0), Vector2(-0.17, 0.0))
 	pose.append(end)
 	pose.append(end + way * PICK)
 	return pose
 
 
-## Holding a shovelful out in front: the hands at hands (from the feet).
-static func holding(hands: Vector2, t: float) -> Array[Vector2]:
-	return _arms_to(standing(t), hands, hands + Vector2(-0.04, 0.03))
+const SHOVEL := 1.0   # metres of shovel handle, to where the blade starts
+const BLADE := 0.15   # and to the middle of the blade beyond that
+
+
+## Holding a shovelful out in front, the body leaning back against its weight: the points, then the shovel's
+## handle end and blade ([11] and [12]). The middle of the blade is held at `load` from the feet.
+static func holding(load: Vector2, t: float) -> Array[Vector2]:
+	var breath := sin(t * TAU / 2.5)
+	var hip := Vector2(-0.03, Ragdoll.THIGH + Ragdoll.SHIN - 0.03)
+	var pose := _body(hip, -0.14 + 0.02 * breath, 0.12, [0, 0], [0, 0], [0, 0], [0, 0], 0.0)
+	pose = _legs_to(pose, Vector2(0.14, 0.0), Vector2(-0.12, 0.0))
+	var way := Vector2(cos(deg_to_rad(12.0)), sin(deg_to_rad(12.0)))   # the blade a little up, so the load stays on
+	var start := load - way * BLADE
+	var end := start - way * SHOVEL
+	pose = _arms_to(pose, end + way * 0.62, end + way * 0.1)
+	pose.append(end)
+	pose.append(start)
+	return pose
+
+
+## Digging loose ground with the shovel: swing is the share of a stroke (0 to 1): driven in low ahead, then
+## levered up. The points, then the handle end and blade.
+static func shovelling(swing: float) -> Array[Vector2]:
+	var push := sin(swing * PI)                    # 0 drawn back, 1 driven in
+	var hip := Vector2(-0.08, Ragdoll.THIGH + Ragdoll.SHIN - 0.08 - 0.06 * push)
+	var pose := _body(hip, 0.25 + 0.4 * push, 0.15, [0, 0], [0, 0], [0, 0], [0, 0], 0.0)
+	pose = _legs_to(pose, Vector2(0.22, 0.0), Vector2(-0.2, 0.0))
+	var angle := deg_to_rad(lerpf(-48.0, -60.0, push))
+	var way := Vector2(cos(angle), sin(angle))
+	var tip := Vector2(lerpf(0.5, 0.85, push), lerpf(0.22, -0.04, push))   # the blade's middle at the ground ahead
+	var start := tip - way * BLADE
+	var end := start - way * SHOVEL
+	pose = _arms_to(pose, end + way * 0.5, end + way * 0.08)
+	pose.append(end)
+	pose.append(start)
+	return pose
 
 
 # The body from the hips: lean forward (radians), head nod, arms [angle forward from hanging, elbow bend],
@@ -132,13 +167,6 @@ static func _leg(hip: Vector2, angles: Array) -> Array[Vector2]:
 	return [knee, knee + Vector2(sin(forward - bend), -cos(forward - bend)) * Ragdoll.SHIN]
 
 
-# A leg's [swing forward, knee bend] at angle a of the stride: the knee folds as the leg swings through.
-static func _leg_angles(a: float, g: Dictionary) -> Array:
-	var forward: float = g["swing"] * sin(a)
-	var through := maxf(0.0, sin(a + 0.6 * PI))   # swinging forward, off the ground
-	return [forward, g["knee_stand"] + g["knee"] * through * through]
-
-
 static func _arms_to(pose: Array[Vector2], near: Vector2, far: Vector2) -> Array[Vector2]:
 	var lengths := Vector2(Ragdoll.UPPER_ARM, Ragdoll.FOREARM)
 	var n := SeatedBody.limb(pose[Ragdoll.SHOULDER], near, lengths, 1.0)
@@ -159,3 +187,55 @@ static func _legs_to(pose: Array[Vector2], near: Vector2, far: Vector2) -> Array
 	pose[Ragdoll.KNEE_FAR] = f[0]
 	pose[Ragdoll.FOOT_FAR] = f[1]
 	return pose
+
+
+const CLIP_FPS := 24.0
+const RUN_HIPS := 0.62       # metres: the model's running hips above this are in the air between steps
+const RUN_AHEAD := 0.3      # share of a turn the model's run is ahead of its walk (the same foot leads)
+const JUMP_LEAVES := 8.0    # frames of the model's jump: leaving the ground, at the top, reaching for the ground
+const JUMP_TOP := 12.0
+const JUMP_REACHES := 16.0
+static var _clips := {}
+
+
+static func _frames(clip: String) -> float:
+	_load_clips()
+	return float((_clips[clip] as Array).size())
+
+
+# The model's pose `share` of the way through a clip (looping), between its frames.
+static func _clip(clip: String, share: float) -> Dictionary:
+	_load_clips()
+	var frames: Array = _clips[clip]
+	var at := fposmod(share, 1.0) * frames.size()
+	var a: Dictionary = frames[int(at) % frames.size()]
+	var b: Dictionary = frames[(int(at) + 1) % frames.size()]
+	return _mix(a, b, at - floorf(at))
+
+
+static func _mix(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
+	var out := {}
+	for key: String in a:
+		out[key] = _lerp_deep(a[key], b[key], t)
+	return out
+
+
+static func _lerp_deep(a: Variant, b: Variant, t: float) -> Variant:
+	if a is Array:
+		var out := []
+		for i in (a as Array).size():
+			out.append(_lerp_deep(a[i], b[i], t))
+		return out
+	return lerpf(a, b, t)
+
+
+# An arm's angles with the elbow bent a little more.
+static func _bent(arm: Array, more: float) -> Array:
+	return [arm[0], arm[1] + more]
+
+
+static func _load_clips() -> void:
+	if not _clips.is_empty():
+		return
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/driver_clips.json"))
+	_clips = data["clips"]

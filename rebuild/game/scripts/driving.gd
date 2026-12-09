@@ -21,6 +21,7 @@ const UPTURNED_PAST := deg_to_rad(110.0)   # a rig lying over further than this,
 const UPTURNED_FOR := 1.5     # for this many seconds, drops its driver out onto the ground (they unbuckle)
 const NO_SEAT_BODY := { "size": 1.0, "hips": [0.0, 0.0], "back_deg": 10, "hands": [0.45, 0.15], "feet": [0.6, -0.4] }   # how a driver sits on a rig with no seat
 const FLUNG := 2.5            # m/s a thrown driver is flung up out of the seat (the belt gives, and the body goes on out of the side)
+const SPIN_KEPT := 2.0        # m/s at most that the rig's spin adds to a thrown limb beyond the seat's own speed
 const JOLTS_FROM := 1.0       # seconds into a drive before a jolt can throw the driver out (the rig settles onto its wheels)
 const REDRAW_AFTER := 0.06    # seconds from a mark to the rig being drawn again (blows come in bursts)
 const WATER_TENDED_EVERY := 0.25   # seconds between looks at whether the water near the rig has new ground to lie over (GroundStream.tend_water),
@@ -451,13 +452,20 @@ func throw_out(upturned := false) -> void:
 	thrown_at = jolts.belt
 	var flung := Vector2.ZERO if upturned else Vector2(0.0, FLUNG).rotated(bodies[2])
 	on_foot.go_limp(SeatedBody.pose(body, jolts.lean, jolts.nod, jolts.bob), at, bodies[2], faces,
-			func(point: Vector2) -> Vector2: return jolts.speed_before(point) + flung, get_physics_process_delta_time(), body["size"])
+			func(point: Vector2) -> Vector2: return _thrown_speed(point, at) + flung, get_physics_process_delta_time(), body["size"])
 	rig_view.seat_driver(false)
 	sim.set_ignition(false)
 	dash.visible = false
 	_drive_view = camera.view_height
 	camera.glide_to(THROWN_VIEW)
 	_say("Upside down: you unbuckle and drop out" if upturned else "Thrown from the rig by a %d g jolt" % roundi(thrown_at))
+
+
+## The speed a point of the driver leaves the seat with: the seat's own speed just before the jolt, and only
+## a little of the rig's spin about it (the seat and belt give, and a body is not bolted to a tumbling rig).
+func _thrown_speed(point: Vector2, seat: Vector2) -> Vector2:
+	var at_seat := jolts.speed_before(seat)
+	return at_seat + (jolts.speed_before(point) - at_seat).limit_length(SPIN_KEPT)
 
 
 ## The roadside job (RigHarm.jobs) the person on foot stands beside, the nearest if there are several; {} if none.

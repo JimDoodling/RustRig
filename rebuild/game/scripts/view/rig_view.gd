@@ -85,6 +85,17 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 				picture.position = about + (picture.position - about).rotated(ASKEW) + ViewSpace.local(Vector2(0.0, -DROPPED))
 				picture.rotation += ASKEW
 			_frame.add_child(picture)
+	for piece in model.fitted():
+		if _driver != null and piece["def"].has("wheel_over"):
+			# the steering wheel again over the driver, so the hands are seen to hold it
+			var wheel_def: Dictionary = piece["def"].duplicate()
+			wheel_def["sprite"] = (wheel_def["sprite"] as Dictionary).duplicate()
+			wheel_def["sprite"]["file"] = wheel_def["wheel_over"]
+			var over := piece.duplicate()
+			over["def"] = wheel_def
+			over["paint"] = ""
+			over["wear"] = 0.0
+			_frame.add_child(PartArt.of(over))
 	var near := FrameArt.new()
 	near.setup(model, model.paint)
 	_frame.add_child(near)
