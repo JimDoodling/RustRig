@@ -41,6 +41,13 @@ var severe := 1.0
 var stretch := 1.0
 var revision := 0                        # goes up whenever anything here changes: whatever has laid obstacles lays them again
 var path := ""                           # the file they are kept in ("" keeps nothing)
+## Collections: the obstacles of a mod, used on the road as they are, mixed with the player's own and with
+## each other. `mine_on`: the player's own are used (each that is in use); `collections_on`: the ids of the
+## mods whose obstacles are used; `from_mods`: those obstacles, made ready (`use_collections`).
+var mine_on := true
+var collections_on := PackedStringArray()
+var from_mods: Array[Dictionary] = []
+const MOD_IDS := 1000000   # an obstacle from a collection has an id from here up, the same each time (from its mod and name)
 
 static var _shared: Obstacles
 
@@ -67,6 +74,8 @@ func load_file(from: String) -> void:
 	often = 1.0
 	severe = 1.0
 	stretch = 1.0
+	mine_on = true
+	collections_on.clear()
 	var data: Variant = JsonFile.read(from) if from != "" and FileAccess.file_exists(from) else null
 	if data is Dictionary:
 		var whole: Variant = data.get("all")
@@ -82,6 +91,10 @@ func load_file(from: String) -> void:
 				placed.append({ "kind": int(row.get("kind", 0)), "place": row["place"], "size": clampf(row.get("size", 1.0), SIZES.x, SIZES.y), "flipped": bool(row.get("flipped", false)) })
 		for id: Variant in data.get("starters", []):
 			offered.append(int(id))
+		mine_on = bool(data.get("mine_on", true))
+		for id: Variant in data.get("collections_on", []):
+			if id is String and Mods.is_id(id):
+				collections_on.append(id)
 	var shipped: Variant = JsonFile.read(SHIPPED)
 	if shipped is Dictionary:
 		var old: bool = data is Dictionary and int(data.get("starters_at", 1)) < STARTERS_AT
@@ -124,7 +137,8 @@ func save() -> bool:
 	file.store_string(JSON.stringify({
 		"about": "Obstacles drawn in the game (F3 on a drive). shape: heights from -1 to 1, shares of `tall`, evenly spaced along `length`. starters: the ones the game came with that this list has taken in. all: every obstacle as a whole, times as often, as tall and deep, and as long as each is set to.",
 		"all": { "often": often, "severe": severe, "stretch": stretch },
-		"kinds": rows, "placed": placed, "starters": offered, "starters_at": STARTERS_AT }, "\t"))
+		"kinds": rows, "placed": placed, "starters": offered, "starters_at": STARTERS_AT,
+		"mine_on": mine_on, "collections_on": Array(collections_on) }, "\t"))
 	return true
 
 
@@ -209,7 +223,49 @@ func kind_of(id: int) -> Dictionary:
 	for kind in kinds:
 		if kind["id"] == id:
 			return kind
+	for kind in from_mods:
+		if kind["id"] == id:
+			return kind
 	return {}
+
+
+## Every kind that may be laid on the road: the player's own (if they are used) and those of the collections
+## in use. Each still lays only if it is "on".
+func in_use() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if mine_on:
+		out.append_array(kinds)
+	out.append_array(from_mods)
+	return out
+
+
+## Make ready the obstacles of the collections in use, from the mods as they are now (a mod turned off, or
+## gone, lays nothing). Each is whole and in use, with an id from its mod and name.
+func use_collections(mods: Mods) -> void:
+	from_mods.clear()
+	if mods != null:
+		for one in mods.found:
+			if not collections_on.has(one["id"]):
+				continue
+			for row: Dictionary in one["obstacles"]:
+				var kind := _whole(row)
+				kind["id"] = MOD_IDS + (hash([one["id"], kind["name"]]) & 0x3fffffff)
+				kind["on"] = true
+				kind["from"] = one["id"]
+				kind["by"] = one["author"]
+				from_mods.append(kind)
+	revision += 1
+
+
+## Use a mod's obstacles on the road, or stop. Kept in the file.
+func use_collection(id: String, on: bool, mods: Mods) -> void:
+	if on and not collections_on.has(id):
+		collections_on.append(id)
+	elif not on:
+		while collections_on.has(id):
+			collections_on.remove_at(collections_on.find(id))
+	use_collections(mods)
+	save()
 
 
 ## Put one of a kind down by hand, its middle at `place` (GroundSource.place_of).
@@ -246,8 +302,8 @@ static func steepest_deg(kind: Dictionary) -> float:
 ## The furthest any obstacle in use can put the ground above or below where it lay.
 func tallest() -> float:
 	var most := 0.0
-	for kind in kinds:
-		var biggest: float = kind["size"][1] if kind["on"] else 0.0
+	for kind in kinds + from_mods:
+		var biggest: float = kind["size"][1] if kind["on"] and (mine_on or kind.has("from")) else 0.0
 		for one in placed:
 			if one["kind"] == kind["id"]:
 				biggest = maxf(biggest, one["size"])
@@ -379,7 +435,7 @@ class Run extends RefCounted:
 		_cells.clear()
 		_every.clear()
 		_put.clear()
-		for kind in _all.kinds:
+		for kind in _all.in_use():
 			if kind["on"] and _pack not in kind["not_in"]:
 				_active.append(kind)
 				_cells.append({})

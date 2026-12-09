@@ -101,6 +101,13 @@ func _initialize() -> void:
 		[{ "do": "rig", "name": "Long-travel buggy", "data": JsonFile.read("res://data/rigs/long_travel_buggy.json") }, func(_a: Dictionary) -> void: pass],
 		[{ "do": "mod_rig", "name": "Helper's try" }, func(a: Dictionary) -> void:
 			_check(a["ok"] and _main.rig.name == "Helper's try" and a["left_off"] == 0 and a["can_drive"] == true, "a rig is taken from a mod: '%s'" % a["said"])],
+		[{ "do": "collection", "mod": "helper_check.obstacle_washout", "on": true, "mine": false }, func(a: Dictionary) -> void:
+			_check(a["ok"] and a["collections_on"] == ["helper_check.obstacle_washout"] and not a["mine_on"] and a["laid_from_collections"] == ["Washout (helper_check.obstacle_washout)"],
+					"a mod of obstacles is laid on the road as a collection, without the helper's own: '%s'" % a["said"])],
+		[{ "do": "collection", "mod": "helper_check.obstacle_washout", "on": false, "mine": true }, func(a: Dictionary) -> void:
+			_check(a["ok"] and a["collections_on"].is_empty() and a["mine_on"] and a["laid_from_collections"].is_empty(), "and back to its own: '%s'" % a["said"])],
+		[{ "do": "collection", "mod": "other.settings_soft", "on": true }, func(a: Dictionary) -> void:
+			_check(not a["ok"], "a mod with no obstacles is no collection: '%s'" % a["said"])],
 		[{ "do": "mod_obstacle", "name": "Washout" }, func(a: Dictionary) -> void:
 			_check(a["ok"] and a["name"] == "Washout 2" and Obstacles.shared().kind_of(int(a["obstacle_id"]))["on"], "an obstacle from a mod joins the helper's own, in use: '%s'" % a["said"])
 			Obstacles.shared().remove(Obstacles.shared().kind_of(int(a["obstacle_id"])))

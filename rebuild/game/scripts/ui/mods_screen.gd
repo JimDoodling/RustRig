@@ -112,6 +112,7 @@ func say(text: String) -> void:
 ## Look through the mods folders again and list what is there.
 func look() -> void:
 	mods = Mods.look()
+	Obstacles.shared().use_collections(mods)   # a collection of obstacles in a mod turned off is no longer laid
 	_sets = mods.settings()
 	_from.clear()
 	_from.add_item("Settings from a mod (%d)" % _sets.size() if not _sets.is_empty() else "No settings from mods yet")
@@ -135,7 +136,7 @@ func look() -> void:
 		tick.tooltip_text = "Turn this mod off: nothing in it is used until it is turned on again." if on else "Turn this mod on again."
 		tick.custom_minimum_size.x = 90.0
 		row.add_child(tick)
-		var words := PanelKit.text(Label.new(), "%s, by %s (version %s): %s" % [one["name"], one["author"], one["version"], Mods.holds(one) if on else "turned off"], 15, PanelKit.INK if on else PanelKit.DIM)
+		var words := PanelKit.text(Label.new(), "%s, by %s (version %s): %s" % [one["name"], one["author"], one["version"], (Mods.holds(one) + (", used on the road" if Obstacles.shared().collections_on.has(one["id"]) and not one["obstacles"].is_empty() else "")) if on else "turned off"], 15, PanelKit.INK if on else PanelKit.DIM)
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(words)
 		_list.add_child(row)

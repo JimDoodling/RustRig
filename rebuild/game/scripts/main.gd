@@ -78,7 +78,7 @@ func _ready() -> void:
 	catalog = PartsCatalog.load_file(PARTS)
 	Mods.home = { "folder": mods_folder(), "folders": PackedStringArray([mods_folder()]), "maker_file": _kept(MAKER_SAVE), "build": Report.build_name(),
 			"catalog": catalog, "off_file": _kept(MODS_OFF_SAVE) }
-	Mods.look()   # the parts in mods go on the shelves before any rig built with them is read
+	Obstacles.shared().use_collections(Mods.look())   # the parts in mods go on the shelves before any rig built with them is read
 	haulage = Haulage.load_file(HAULAGE)
 	haulage.stock(catalog)
 	book = HaulageBook.load_saved(_book_path())

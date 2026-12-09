@@ -85,7 +85,8 @@ remote_state.json has "screen": "map", "garage" or "drive", and on a drive all t
                     and _), "name", "author", "version" }, with rigs/<any>.json (rig files), obstacles.json
                     { "kinds": [ ... ] } and settings/<a settings file>.json. Write one by hand to try a broken one.
   "share"           Make a mod of something of the helper's. "what": "rig" (the rig as it stands), "obstacle"
-                    (with "name": one of own_obstacles) or "settings" (with "name": what to call them).
+                    (with "name": one of own_obstacles), "collection" (all own obstacles in use, with "name":
+                    what to call it) or "settings" (with "name": what to call them).
                     Optional "maker": the name to share under, kept from then on. The result has the mod's "mod" id.
   "mod_rig"         On the map: take a rig that came in a mod. "name", and "mod" (its id) if two mods have
                     rigs of that name. The result is as for "rig", with "left_off" (parts this game has not got).
@@ -94,6 +95,9 @@ remote_state.json has "screen": "map", "garage" or "drive", and on a drive all t
   "mod_settings"    On the map: use the settings a mod holds. "mod": its id. The helper's own are put by first.
                     The result's "files" are the settings files taken, and "soils" what every soil's values are now.
   "own_settings"    On the map: put the helper's own settings back as they were. The result has "soils" too.
+  "collection"      Which obstacles are laid on the road (as ticked in the F3 panel): "mod": a mod's id with
+                    "on": true or false to use its obstacles as a collection, and/or "mine": true or false
+                    for the helper's own. The result is as for "mods", with "collections_on" and "mine_on".
   "mod_on"          Turn a mod on or off, as on the Mods and sharing screen. "mod": its id, "on": true or false.
                     The result is as for "mods". A mod's parts.json { "tyres" | "coilovers" | "parts": { key:
                     { "like": a part id, "name", numbers to change } } } adds parts as "<mod id>/<key>"; they
@@ -320,6 +324,19 @@ func _run(order: Dictionary) -> Dictionary:
 			return _done("Roaming: routes of about %d km, one after another, until stop." % roundi(_number(order, "km_each", 40.0)))
 		"mods":
 			return _mods_told(_done("The mods as they are."))
+		"collection":
+			var all := Obstacles.shared()
+			if order.has("mine"):
+				all.mine_on = bool(order["mine"])
+				all.touch()
+			if order.has("mod"):
+				var id := String(order["mod"])
+				if Mods.look().mod(id).get("obstacles", []).is_empty():
+					return _failed("No mod \"%s\" with obstacles. Send mods for what is there." % id)
+				all.use_collection(id, bool(order.get("on", true)), Mods.look())
+			if _main.driving != null:
+				_main.driving.relay_ground()
+			return _mods_told(_done("Laid on the road: %s." % ", ".join((PackedStringArray(["own obstacles"]) if all.mine_on else PackedStringArray()) + all.collections_on)))
 		"mod_on":
 			var id := String(order.get("mod", ""))
 			if Mods.look().mod(id).is_empty():
@@ -378,6 +395,9 @@ func _mods_told(out: Dictionary) -> Dictionary:
 	out["turned_away"] = mods.refused.map(func(row: Dictionary) -> Dictionary: return { "what": ProjectSettings.globalize_path(row["what"]), "why": row["why"] })
 	out["folder"] = ProjectSettings.globalize_path(Mods.home.get("folder", ""))
 	out["maker"] = Mods.maker()
+	out["collections_on"] = Array(Obstacles.shared().collections_on)
+	out["mine_on"] = Obstacles.shared().mine_on
+	out["laid_from_collections"] = Obstacles.shared().from_mods.map(func(kind: Dictionary) -> String: return "%s (%s)" % [kind["name"], kind["from"]])
 	out["own_obstacles"] = Obstacles.shared().kinds.map(func(kind: Dictionary) -> Dictionary: return { "name": kind["name"], "id": kind["id"], "on": kind["on"] })
 	out["own_settings_put_by"] = DirAccess.dir_exists_absolute(_main._beside_game(_main.SETTINGS_PUT_BY))
 	return out
@@ -397,10 +417,15 @@ func _share(order: Dictionary) -> Dictionary:
 			if kinds.is_empty():
 				return _failed("No obstacle \"%s\" in the helper's list. Send mods for own_obstacles." % String(order.get("name", "")))
 			made = Mods.share_obstacles([kinds[0]], kinds[0]["name"], Mods.maker(), folder, build)
+		"collection":
+			var mine := Obstacles.shared().kinds.filter(func(kind: Dictionary) -> bool: return kind["on"])
+			if mine.is_empty():
+				return _failed("None of the helper's own obstacles is in use.")
+			made = Mods.share_obstacles(mine, String(order.get("name", "")), Mods.maker(), folder, build)
 		"settings":
 			made = Mods.share_settings(_main.own_settings(), String(order.get("name", "")), Mods.maker(), folder, build)
 		_:
-			return _failed("Give \"what\": \"rig\", \"obstacle\" or \"settings\".")
+			return _failed("Give \"what\": \"rig\", \"obstacle\", \"collection\" or \"settings\".")
 	var out := _done(made["said"]) if made["ok"] else _failed(made["said"])
 	if made["ok"]:
 		out["mod"] = made["id"]

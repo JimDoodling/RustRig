@@ -31,6 +31,8 @@ const ALL_SLIDERS: Array[Dictionary] = [
 ]
 const SOIL_SLIDER := { "key": "soil_m", "label": "Let in this deep", "hint": "a mound is made of it all through", "min": 0.0, "max": 2.0, "step": 0.05, "unit": " m" }
 
+var collections := VBoxContainer.new()   # which obstacles are used on the road: the player's own and each collection
+var collection_name := LineEdit.new()
 var from_mods: OptionButton   # the obstacles that came in mods, under a first line that is none of them
 var _from_mods: Array[Dictionary] = []   # what that list shows (Mods.obstacles)
 var canvas := ObstacleCanvas.new()
@@ -85,6 +87,25 @@ func setup(all: Obstacles, soils: SoilTable, ground: GroundSource, rig_x: Callab
 		var row := TuningPanel.slider_row(whole, func(to: float) -> void: _all.set(key, to), func() -> void: _keep(true), WIDTH)
 		sliders[key] = row.get_child(1)
 		column.add_child(row)
+	column.add_child(PanelKit.line("Used on the road", 16, PanelKit.INK))
+	column.add_child(collections)
+	if Mods.home.get("folder", "") != "":
+		var share := PanelKit.row()
+		collection_name.placeholder_text = "a name for your collection"
+		collection_name.max_length = 40
+		collection_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		collection_name.process_mode = Node.PROCESS_MODE_ALWAYS
+		collection_name.editing_toggled.connect(func(typing: bool) -> void:
+			get_tree().paused = typing
+			if not typing:
+				collection_name.release_focus())
+		visibility_changed.connect(func() -> void:
+			if not is_visible_in_tree() and collection_name.is_editing():
+				collection_name.unedit())
+		share.add_child(collection_name)
+		share.add_child(_small_button("Share as a collection", share_collection))
+		column.add_child(share)
+	list_collections()
 	column.add_child(PanelKit.line("One obstacle", 16, PanelKit.INK))
 
 	var pick := PanelKit.row()
@@ -238,6 +259,8 @@ func show_kind(of: Dictionary) -> void:
 func show_lying(one: Dictionary) -> void:
 	show_kind(one["kind"])
 	says.text = "The rig is at this one: %s, %s the size drawn%s." % [kind["name"], TuningPanel._number(one["size"]) + "x", ", put down by hand" if one["placed"] else ""]
+	if kind.has("from"):
+		says.text += " It is from the collection %s by %s: a change to it lasts until the game is closed. Copy makes one of your own." % [kind["from"], kind["by"]]
 
 
 ## Start a new obstacle: a low mound to draw over, not yet in use.
@@ -310,11 +333,61 @@ func take_from_mod(index: int) -> void:
 	from_mods.select(0)
 
 
+## The tick boxes of what is used on the road: the player's own obstacles, and each collection (a mod
+## holding obstacles) as the mods are now.
+func list_collections(mods: Mods = null) -> void:
+	if mods == null:
+		mods = Mods.look() if Mods.home.get("folder", "") != "" else Mods.new()
+	_all.use_collections(mods)
+	for old in collections.get_children():
+		collections.remove_child(old)
+		old.queue_free()
+	var mine := _all.kinds.filter(func(one: Dictionary) -> bool: return one["on"]).size()
+	collections.add_child(_tick("My own obstacles (%d in use)" % mine, _all.mine_on, func(on: bool) -> void:
+		_all.mine_on = on
+		_keep(true)
+		list_collections.call_deferred()))
+	for one in mods.found:
+		if one["obstacles"].is_empty():
+			continue
+		var id: String = one["id"]
+		collections.add_child(_tick("%s, by %s (%d)" % [one["name"], one["author"], one["obstacles"].size()], _all.collections_on.has(id), func(on: bool) -> void:
+			_all.use_collection(id, on, Mods.look())
+			changed.emit()
+			says.text = "%s: %s." % [one["name"], "its obstacles turn up on the road with the others ticked here" if on else "no longer used"]))
+	if collections.get_child_count() == 1 and Mods.home.get("folder", "") != "":
+		collections.add_child(PanelKit.text(Label.new(), "A collection is a mod of obstacles. Share yours below, or put someone's in the mods folder, and tick the ones to mix on the road.", 12, PanelKit.DIM))
+
+
+## Make a mod of all the player's obstacles that are in use, as one collection under the name typed.
+func share_collection() -> void:
+	var mine: Array = _all.kinds.filter(func(one: Dictionary) -> bool: return one["on"])
+	if mine.is_empty():
+		says.text = "None of your obstacles is in use: tick In use on the ones to share."
+		return
+	var title := collection_name.text.strip_edges()
+	if title == "":
+		says.text = "Give your collection a name first."
+		return
+	var done := Mods.share_obstacles(mine, title, Mods.maker(), Mods.home["folder"], Mods.home.get("build", ""))
+	says.text = (done["said"] + " It holds %d obstacles." % mine.size()) if done["ok"] else (done["said"] if Mods.maker() != "" else "Type your name first: \"Made by\" in the garage, or on the map under Mods and sharing.")
+	look_for_mods()
+
+
+func _tick(words: String, on: bool, toggled: Callable) -> CheckBox:
+	var box := CheckBox.new()
+	PanelKit.tick_box(box, words, on)
+	box.toggled.connect(toggled)
+	return box
+
+
 ## Look through the mods folders again: the obstacles in them fill the list.
 func look_for_mods() -> void:
 	if from_mods == null:
 		return
-	_from_mods = Mods.look().obstacles()
+	var mods := Mods.look()
+	list_collections(mods)
+	_from_mods = mods.obstacles()
 	from_mods.clear()
 	from_mods.add_item("Add one from a mod (%d)" % _from_mods.size() if not _from_mods.is_empty() else "No obstacles from mods yet")
 	for one in _from_mods:

@@ -1514,9 +1514,53 @@ func _obstacles_shared(driving: Driving) -> void:
 	panel.show_kind(mine)
 	panel._list_kinds()
 	all.touch()
+	# a collection: someone's mod of obstacles, laid on the road as it is, mixed with the player's own or alone
+	var pack := MODS.path_join("other.obstacle_pack")
+	DirAccess.make_dir_recursive_absolute(pack)
+	_write(pack.path_join("mod.json"), JSON.stringify({ "format": 1, "id": "other.obstacle_pack", "name": "Bumpy pack", "author": "Other" }))
+	var rows := []
+	for name: String in ["Pack bump A", "Pack bump B"]:
+		var row := Obstacles.as_shared(mine)
+		row["name"] = name
+		row["every_m"] = 60.0
+		row["not_on"] = []
+		row["shape"] = Array(row["shape"])
+		rows.append(row)
+	_write(pack.path_join("obstacles.json"), JSON.stringify({ "kinds": rows }))
+	panel.look_for_mods()
+	var tick := _tick_saying(panel.collections, "Bumpy pack, by Other (2)")
+	if tick != null:
+		tick.button_pressed = true
+	var x := driving.position_x()
+	var laid := driving.ground.obstacles_between(x, x + 3000.0)
+	var from_pack := laid.filter(func(one: Dictionary) -> bool: return one["kind"].has("from"))
+	_check(tick != null and all.collections_on.has("other.obstacle_pack") and all.from_mods.size() == 2 and from_pack.size() > 3
+			and JsonFile.read(all.path).get("collections_on", []) == ["other.obstacle_pack"],
+			"a collection ticked in the panel is laid on the road with the player's own, and kept ticked (%d of its obstacles in 3 km)" % from_pack.size())
+	var own := _tick_saying(panel.collections, "My own obstacles")
+	if own != null:
+		own.button_pressed = false
+	laid = driving.ground.obstacles_between(x, x + 3000.0)
+	_check(own != null and not all.mine_on and laid.all(func(one: Dictionary) -> bool: return one["kind"].has("from") or one["placed"]) and not laid.is_empty(),
+			"with the player's own unticked only the collection is laid")
+	if own != null:
+		own.button_pressed = true
+	if tick != null:
+		tick = _tick_saying(panel.collections, "Bumpy pack")
+		tick.button_pressed = false
+	laid = driving.ground.obstacles_between(x, x + 3000.0)
+	_check(all.mine_on and all.collections_on.is_empty() and all.from_mods.is_empty() and not laid.any(func(one: Dictionary) -> bool: return one["kind"].has("from")),
+			"and ticked back, the road is the player's own again")
 	driving.relay_ground()
 	_empty(MODS)
 	Mods.home = home
+
+
+func _tick_saying(box: Node, begins: String) -> CheckBox:
+	for child in box.get_children():
+		if child is CheckBox and child.text.begins_with(begins):
+			return child
+	return null
 
 
 # The player's settings shared as a mod, someone else's taken up, and their own put back.
