@@ -428,121 +428,185 @@ def hedge(rng: np.random.Generator, spec: dict) -> Plant:
 # ---- kudzu ----
 
 def kudzu(rng: np.random.Generator, spec: dict) -> Plant:
-    """Kudzu over what it has buried: `trees` [fewest, most] small trees (each a dome on a curtain that
-    hangs from its crown to the ground) and `shrubs` [fewest, most] low mounds between them, over `across`
-    metres either side of the middle. The vine covers the whole of what shows of them in leaves of three
-    broad leaflets, each lit by how much of the heap stands between it and the sun; vine tips reach up
-    bare from the tops, and strings of leaves hang from the crowns' edges."""
+    """Kudzu over what it has buried, as it grows on a Japanese roadside: never a clean dome. `trees` [fewest,
+    most] small trees and `shrubs` [fewest, most] bushes over `across` metres either side of the middle, and
+    between them a low sprawl of vine over the ground. Each buried thing is a lumpy heap of `lumps` [fewest,
+    most] uneven bulges of every size (a tree's crown, its leaning limbs, a bush beneath), so no two heaps
+    have one outline; from a tree's crown the vine hangs in a ragged, folded curtain whose hem is torn high
+    in places and that is holed, so the dark inside and the buried trunk and limbs show through. Leaves stand
+    off the heap by uneven amounts and some are flung out loose; patches differ in colour (new growth, old
+    and sun-scorched leaves); bare vine tips and leafy runners reach up and out of the tops and sides; a dead
+    limb of the buried tree may stick out bare. (Jim, 2026-12-08: "I need all the topiary replaced by
+    natural versions": the first kudzu was smooth balls on smooth curtains.)"""
     s = _look(spec)
     plant = Plant()
     across = s["across"]
-    shapes = []
-    count = int(rng.integers(s["trees"][0], s["trees"][1] + 1))
-    xs = (np.arange(count) + rng.uniform(0.25, 0.75, count)) / count * 2.0 - 1.0 if count > 1 else np.zeros(1)
-    for x in xs:
-        tall = rng.uniform(*s["tall"]) * (1.0 - 0.3 * abs(x) ** 2)
-        wide = tall * rng.uniform(0.28, 0.42)
-        shapes.append(("tree", x * across * 0.8, rng.uniform(-0.6, 0.6) * s.get("deep", 1.5), tall, wide, wide * rng.uniform(0.8, 1.1), rng.uniform(0.0, 6.3)))
-    for _ in range(int(rng.integers(s["shrubs"][0], s["shrubs"][1] + 1))):
-        tall = rng.uniform(*s["low"])
-        wide = tall * rng.uniform(0.9, 1.5)
-        shapes.append(("shrub", rng.uniform(-1.0, 1.0) * across, rng.uniform(-0.2, 1.0) * s.get("deep", 1.5), tall, wide, wide * rng.uniform(0.6, 0.9), 0.0))
+    deep = s.get("deep", 1.5)
+    lumps = s.get("lumps", (4, 9))
+    blobs = []     # (owner, centre xyz, radii xyz, tint)
+    trees = []     # (owner, x, z, tall, crown low, rx, rz, phase, trunk lean)
 
-    def inside(p, skip):
+    def tint():
+        return np.array([rng.normal(1.0, 0.06), rng.normal(1.0, 0.07), rng.normal(1.0, 0.1)]) * rng.uniform(0.85, 1.12)
+
+    owner = 0
+    count = int(rng.integers(s["trees"][0], s["trees"][1] + 1))
+    xs = (np.arange(count) + rng.uniform(0.15, 0.85, count)) / count * 2.0 - 1.0 if count > 1 else np.array([rng.uniform(-0.3, 0.3)])
+    for x in xs:
+        x = x * across * 0.8
+        z = rng.uniform(-0.6, 0.6) * deep
+        tall = rng.uniform(*s["tall"]) * rng.uniform(0.75, 1.1)
+        rx = tall * rng.uniform(0.22, 0.4)
+        rz = rx * rng.uniform(0.7, 1.0)
+        lean = rng.normal(0.0, 0.25)
+        top = np.array([x + lean * tall * 0.5, tall, z])
+        low = tall * rng.uniform(0.45, 0.65)
+        # the crown: bulges of all sizes round the tree's top, one side often higher, one limb often reaching out
+        for k in range(int(rng.integers(*lumps))):
+            size = rx * rng.uniform(0.3, 0.75)
+            cy = low + rng.uniform(0.1, 0.75) * (tall - low)
+            ry = max(size * rng.uniform(0.55, 1.0), cy - low + 0.12 * rx)   # every bulge reaches down into the curtain: no crown floats
+            c = np.array([top[0] + rng.normal(0.0, rx * 0.5), cy, z + rng.normal(0.0, rz * 0.35)])
+            blobs.append((owner, c, np.array([size * rng.uniform(0.8, 1.35), ry, size * rng.uniform(0.7, 1.1)]), tint()))
+        if rng.uniform() < 0.7:   # a limb reaching out sideways, draped
+            side = rng.choice([-1.0, 1.0])
+            for k in range(int(rng.integers(2, 4))):
+                size = rx * rng.uniform(0.25, 0.45)
+                c = np.array([top[0] + side * rx * (0.7 + 0.3 * k), low * rng.uniform(0.8, 1.05) - size * 0.4 * k, z + rng.normal(0.0, rz * 0.3)])
+                blobs.append((owner, c, np.array([size * 1.1, size * 0.75, size]), tint()))
+                blobs.append((owner, c - np.array([0.0, size * 0.9, 0.0]), np.array([size * 0.75, size * 1.1, size * 0.8]), tint()))   # and the vine sagging from it
+        trees.append((owner, x, z, tall, low, rx, rz, rng.uniform(0.0, 6.3), lean))
+        owner += 1
+    for _ in range(int(rng.integers(s["shrubs"][0], s["shrubs"][1] + 1))):
+        x, z = rng.uniform(-1.0, 1.0) * across, rng.uniform(-0.2, 1.0) * deep
+        tall = rng.uniform(*s["low"])
+        for k in range(int(rng.integers(2, 6))):
+            size = tall * rng.uniform(0.35, 0.8)
+            c = np.array([x + rng.normal(0.0, tall * 0.6), size * rng.uniform(0.2, 0.7), z + rng.normal(0.0, tall * 0.3)])
+            blobs.append((owner, c, np.array([size * rng.uniform(0.9, 1.6), size * rng.uniform(0.6, 1.0), size * rng.uniform(0.7, 1.1)]), tint()))
+        owner += 1
+    for _ in range(int(rng.integers(*s.get("sprawl", (4, 8))))):   # the low mat of vine over the ground between
+        size = rng.uniform(0.25, 0.6)
+        c = np.array([rng.uniform(-1.05, 1.05) * across, size * rng.uniform(-0.2, 0.3), rng.uniform(0.0, 1.0) * deep])
+        blobs.append((owner, c, np.array([size * rng.uniform(1.5, 3.0), size, size * rng.uniform(1.0, 1.6)]), tint()))
+        owner += 1
+
+    def in_blobs(p, skip):
         hit = np.zeros(len(p), bool)
-        for k, (kind, x, z, tall, rx, rz, phase) in enumerate(shapes):
-            if k == skip:
-                continue
-            d = p - np.array([x, 0.0, z])
-            if kind == "shrub":
-                hit |= (d[:, 0] / rx) ** 2 + (d[:, 1] / tall) ** 2 + (d[:, 2] / rz) ** 2 < 0.97
-                continue
-            ry = tall * 0.3
-            hit |= (d[:, 0] / rx) ** 2 + ((d[:, 1] - (tall - ry)) / ry) ** 2 + (d[:, 2] / rz) ** 2 < 0.97
-            hang = tall - ry
-            r = _curtain(d[:, 1] / hang, np.arctan2(d[:, 2] / rz, d[:, 0] / rx), phase)
-            hit |= (d[:, 1] < hang) & ((d[:, 0] / rx) ** 2 + (d[:, 2] / rz) ** 2 < (r * 0.97) ** 2)
+        for k, (who, c, r, _) in enumerate(blobs):
+            if k != skip:
+                hit |= (((p - c) / r) ** 2).sum(axis=1) < 0.95
         return hit
 
-    places, normals = [], []
+    def in_curtain(p, skip):
+        hit = np.zeros(len(p), bool)
+        for who, x, z, tall, low, rx, rz, phase, lean in trees:
+            if who == skip:
+                continue
+            d = p - np.array([x, 0.0, z])
+            r = _curtain(d[:, 1] / low, np.arctan2(d[:, 2] / rz, d[:, 0] / rx), phase)
+            hit |= (d[:, 1] < low) & ((d[:, 0] / rx) ** 2 + (d[:, 2] / rz) ** 2 < (r * 0.95) ** 2)
+        return hit
+
+    places, normals, tints = [], [], []
     density = s.get("density", 26.0)
-    for k, (kind, x, z, tall, rx, rz, phase) in enumerate(shapes):
-        if kind == "shrub":
-            many = int(density * np.pi * rx * tall * 1.3)
-            around = rng.uniform(-0.35, np.pi + 0.35, many)   # the half toward the eye, and a little round the sides
-            up = np.arcsin(rng.uniform(0.0, 1.0, many))
-            d = np.stack([np.cos(around) * np.cos(up), np.sin(up), np.sin(around) * np.cos(up)], axis=1)
-            p = np.array([x, 0.0, z]) + d * np.array([rx, tall, rz])
-            nrm = d / np.array([rx, tall, rz])
-        else:
-            ry = tall * 0.3
-            hang = tall - ry
-            many = int(density * np.pi * (rx * ry + ry * rz + rx * rz) * 1.4)
-            around = rng.uniform(-0.35, np.pi + 0.35, many)
-            up = np.arcsin(rng.uniform(-0.45, 1.0, many))
-            d = np.stack([np.cos(around) * np.cos(up), np.sin(up), np.sin(around) * np.cos(up)], axis=1)
-            p = np.array([x, hang, z]) + d * np.array([rx, ry, rz])
-            nrm = d / np.array([rx, ry, rz])
-            many = int(density * np.pi * (rx + rz) * 0.5 * hang * 1.2)   # the curtain under the crown
-            around = rng.uniform(-0.35, np.pi + 0.35, many)
-            h = rng.uniform(0.0, 1.0, many)
-            r = _curtain(h, around, phase)
-            q = np.stack([x + np.cos(around) * r * rx, h * hang, z + np.sin(around) * r * rz], axis=1)
-            m = np.stack([np.cos(around) / rx, 0.25 * (1.0 - h) ** 3 + 0.05, np.sin(around) / rz], axis=1)
-            p, nrm = np.concatenate([p, q]), np.concatenate([nrm, m])
+    for k, (who, c, r, t) in enumerate(blobs):
+        many = int(density * np.pi * (r[0] * r[1] + r[1] * r[2] + r[0] * r[2]) * 1.4)
+        around = rng.uniform(-0.4, np.pi + 0.4, many)
+        up = np.arcsin(rng.uniform(-1.0, 1.0, many))   # the whole of the near half, underside too
+        d = np.stack([np.cos(around) * np.cos(up), np.sin(up), np.sin(around) * np.cos(up)], axis=1)
+        ways = rng.normal(0.0, 1.0, (4, 3))
+        bumps = sum(np.sin(d @ w * rng.uniform(2.5, 5.0) + rng.uniform(0.0, 6.3)) for w in ways) / 4.0   # a lumpy skin, not a ball
+        p = c + d * r * (1.0 + s.get("lumpy", 0.22) * bumps[:, None])
+        nrm = d / r
         nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
-        keep = ~inside(p, k) & (p[:, 1] > -0.02)
+        keep = ~in_blobs(p, k) & (p[:, 1] > -0.02)   # the crown's underside keeps its leaves, so no dark saucer shows under it
         places.append(p[keep])
         normals.append(nrm[keep])
-    places, normals = np.concatenate(places), np.concatenate(normals)
-    places = places + normals * rng.uniform(-0.05, 0.12, (len(places), 1))   # leaves stand off the heap at all depths
+        tints.append(np.repeat(t[None, :], int(keep.sum()), axis=0))
+    for who, x, z, tall, low, rx, rz, phase, lean in trees:   # the curtain under the crown, torn and holed
+        many = int(density * np.pi * (rx + rz) * 0.5 * low * 1.2)
+        around = rng.uniform(-0.4, np.pi + 0.4, many)
+        h = rng.uniform(0.0, 1.0, many)
+        r = _curtain(h, around, phase)
+        q = np.stack([x + np.cos(around) * r * rx, h * low * 1.15, z + np.sin(around) * r * rz], axis=1)
+        m = np.stack([np.cos(around) / rx, 0.25 * (1.0 - h) ** 3 + 0.05, np.sin(around) / rz], axis=1)
+        m /= np.linalg.norm(m, axis=1, keepdims=True)
+        hem = 0.5 * low * np.clip(np.sin(around * rng.uniform(2.0, 4.0) + phase) + rng.uniform(-0.4, 0.3), 0.0, 1.0)   # torn high in places
+        holes = (np.sin(around * rng.uniform(7.0, 12.0) + phase * 3.0) * np.sin(h * rng.uniform(6.0, 10.0) + phase) + 0.3 * np.sin(around * 19.0 + h * 13.0)) > rng.uniform(0.7, 0.9)   # small, odd-shaped holes
+        keep = (q[:, 1] > hem) & ~holes & ~in_blobs(q, -1) & ~in_curtain(q, who)
+        places.append(q[keep])
+        normals.append(m[keep])
+        tints.append(np.repeat(tint()[None, :], int(keep.sum()), axis=0))
+    places, normals, tints = np.concatenate(places), np.concatenate(normals), np.concatenate(tints)
+    places = places + normals * rng.uniform(-0.08, 0.2, (len(places), 1))   # leaves stand off the heap by uneven amounts
+    loose = rng.uniform(0.0, 1.0, len(places)) < s.get("loose", 0.06)   # and some are flung out on runners
+    places[loose] += normals[loose] * rng.uniform(0.15, 0.5, (int(loose.sum()), 1)) + np.array([0.0, 0.1, 0.0])
     shade = _Shade(places, s.get("dense", 1.4))
     lit = shade.light(places) * (0.35 + 0.65 * np.clip(normals @ SUN * 0.5 + 0.5, 0.0, 1.0))
-    lit = np.clip(lit / max(np.percentile(lit, 96), 1e-6) + rng.normal(0.0, 0.07, len(places)), 0.0, 1.0)
+    lit = np.clip(lit / max(np.percentile(lit, 96), 1e-6) + rng.normal(0.0, 0.09, len(places)), 0.0, 1.0)
     vine = np.array(s.get("vine", (96, 84, 52)), np.float64)
-    # bare vine tips reaching up from the tops, and strings hanging from the crowns' edges
-    for kind, x, z, tall, rx, rz, phase in shapes:
-        if kind != "tree":
+    bark = np.array(s.get("bark", (62, 52, 40)), np.float64)
+    # the dark inside of each heap, so a gap shows shadow and not the sky
+    under = _tones(s["colours"], 0.06)
+    ring = np.linspace(0.0, 2.0 * np.pi, 25)[:-1]
+    for who, c, r, t in blobs:
+        wob = 0.72 + 0.06 * np.sin(ring * 3.0 + c[0] * 5.0)   # well inside the leaves, so no dark rim shows
+        pts = np.stack([c[0] + np.cos(ring) * r[0] * wob, np.maximum(c[1] + np.sin(ring) * r[1] * wob, 0.0)], axis=1)
+        plant.polygon(c[2] - r[2] * 0.3, pts, under)
+    for who, x, z, tall, low, rx, rz, phase, lean in trees:
+        hh = np.linspace(0.0, 1.0, 12)
+        edge = _curtain(hh, 0.0, phase) * rx * 0.7   # kept inside the leaves, so it never shows as a straight dark edge
+        plant.polygon(z - rz * 0.3, np.concatenate([np.stack([x + edge, hh * low], axis=1), np.stack([x - edge[::-1], hh[::-1] * low], axis=1)]), under)
+        # the buried tree's trunk and limbs, seen where the curtain is holed or torn
+        foot, crown = np.array([x, 0.0]), np.array([x + lean * tall * 0.5, low])
+        plant.line(z - rz * 0.25, [foot, (foot + crown) * 0.5 + (rng.normal(0.0, 0.1), 0.0), crown], max(0.06, rx * 0.12), bark * 0.55)
+        for _ in range(int(rng.integers(2, 4))):
+            way = rng.uniform(-1.0, 1.0)
+            start = foot + (crown - foot) * rng.uniform(0.4, 0.9)
+            plant.line(z - rz * 0.24, [start, start + (way * rx * 0.8, rx * rng.uniform(0.3, 0.8))], max(0.03, rx * 0.06), bark * 0.5)
+        if rng.uniform() < s.get("dead_limb", 0.4):   # a dead limb of the buried tree poking out bare
+            side = rng.choice([-1.0, 1.0])
+            start = crown + (side * rx * 0.5, rng.uniform(0.0, 0.3) * (tall - low))
+            tip = start + (side * rng.uniform(0.5, 1.1), rng.uniform(0.2, 0.9))
+            plant.line(z + rz * 0.5, [start, (start + tip) * 0.5 + (0.0, 0.08), tip], 0.04, bark)
+            plant.line(z + rz * 0.5 + 1e-4, [(start + tip) * 0.5, (start + tip) * 0.5 + (side * 0.25, 0.3)], 0.02, bark * 1.1)
+    # bare vine tips and leafy runners reaching up and out of the heaps
+    for who, c, r, t in blobs:
+        if c[1] + r[1] < 0.6:
             continue
-        for _ in range(int(rng.integers(*s.get("tips", (2, 6))))):
-            start = np.array([x + rng.normal(0.0, rx * 0.4), tall * rng.uniform(0.85, 0.98)])
-            line, line_angle = _ribbon(plant, z + rz, start, rng.normal(0.0, 0.5), rng.uniform(0.3, 1.1), rng.normal(0.0, 1.5), 0.012, vine * 0.8, vine, pieces=6, outline="stem")
-            for j in range(int(rng.integers(0, 3))):
-                at, _ = _along(line, line_angle, rng.uniform(0.2, 0.7))
-                _trefoil(plant, rng, z + rz + 1e-4, at, s["leaf"] * 0.6, _tones(s["colours"], 0.7), rng.uniform(-np.pi, np.pi))
+        for _ in range(int(rng.integers(*s.get("tips", (0, 4))))):
+            th = rng.uniform(0.15, np.pi - 0.15)
+            start = np.array([c[0] + np.cos(th) * r[0] * 0.95, c[1] + np.sin(th) * r[1] * 0.95])
+            outward = np.pi / 2 - th
+            line, line_angle = _ribbon(plant, c[2] + r[2] * 0.8, start, outward * 0.8 + rng.normal(0.0, 0.3), rng.uniform(0.3, 1.4), rng.normal(0.0, 1.8), 0.012, vine * 0.8, vine, pieces=7, outline="stem")
+            for j in range(int(rng.integers(0, 4))):
+                at, _ = _along(line, line_angle, rng.uniform(0.15, 0.8))
+                _trefoil(plant, rng, c[2] + r[2] * 0.8 + 1e-4, at, s["leaf"] * rng.uniform(0.45, 0.8), _tones(s["colours"], rng.uniform(0.5, 0.85)), rng.uniform(-np.pi, np.pi))
+    for who, x, z, tall, low, rx, rz, phase, lean in trees:   # strings of leaves hanging from the crown's edges
         for _ in range(int(rng.integers(*s.get("strings", (2, 6))))):
             side = rng.choice([-1.0, 1.0])
-            start = np.array([x + side * rx * rng.uniform(0.75, 1.0), (tall - tall * 0.3) * rng.uniform(0.95, 1.05)])
-            drop = rng.uniform(0.6, 1.0) * (tall - tall * 0.3)
+            start = np.array([x + side * rx * rng.uniform(0.75, 1.15), low * rng.uniform(0.9, 1.1)])
+            drop = rng.uniform(0.3, 0.9) * low
             front = z + rz * rng.uniform(0.2, 0.7)
-            plant.line(front, [start, start + (side * rng.uniform(0.0, 0.2), -drop)], 0.01, vine * 0.7)
+            plant.line(front, [start, start + (side * rng.uniform(0.0, 0.25), -drop)], 0.01, vine * 0.7)
             for j in range(int(drop * 5)):
                 at = start + (side * 0.1, -drop * rng.uniform(0.05, 1.0))
                 _trefoil(plant, rng, front + 1e-4 * j, at + rng.normal(0.0, 0.05, 2), s["leaf"] * rng.uniform(0.6, 0.9), _tones(s["colours"], rng.uniform(0.25, 0.6)), rng.normal(-np.pi / 2, 0.5))
-    # the dark inside of the heap, so no gap in the leaves shows the sky through it
-    under = _tones(s["colours"], 0.06)
-    ring = np.linspace(0.0, 2.0 * np.pi, 33)[:-1]
-    for kind, x, z, tall, rx, rz, phase in shapes:
-        if kind == "shrub":
-            top = ring[ring <= np.pi]
-            plant.polygon(z - rz * 0.3, np.stack([x + np.cos(top) * rx * 0.93, np.sin(top) * tall * 0.93], axis=1), under)
-            continue
-        ry = tall * 0.3
-        plant.polygon(z - rz * 0.3, np.stack([x + np.cos(ring) * rx * 0.93, tall - ry + np.sin(ring) * ry * 0.93], axis=1), under)
-        h = np.linspace(0.0, 1.0, 12)
-        edge = _curtain(h, 0.0, phase) * rx * 0.9
-        plant.polygon(z - rz * 0.3, np.concatenate([np.stack([x + edge, h * (tall - ry)], axis=1), np.stack([x - edge[::-1], h[::-1] * (tall - ry)], axis=1)]), under)
     order = np.argsort(places[:, 2] + rng.normal(0.0, 0.03, len(places)))
     flowers = s.get("flowers")
+    old = np.array(s.get("old", (120, 122, 52)), np.float64)
     for n in order:
-        colours = s["colours"]
-        colour = _tones(colours, lit[n]) * rng.normal(1.0, 0.05)
-        if rng.uniform() < s.get("pale", 0.06):   # a leaf turned over by the wind shows its silvery underside
+        colour = _tones(s["colours"], lit[n]) * tints[n] * rng.normal(1.0, 0.06)
+        roll = rng.uniform()
+        if roll < s.get("pale", 0.06):   # a leaf turned over by the wind shows its silvery underside
             colour = np.array((158, 176, 130), np.float64) * (0.7 + 0.35 * lit[n])
-        colour = _far(colour, np.clip(-places[n, 2] / max(s.get("deep", 1.5), 1e-6), 0.0, 1.0) * 0.5)
+        elif roll < s.get("pale", 0.06) + s.get("scorched", 0.05):   # an old leaf, yellowed or scorched
+            colour = old * (0.6 + 0.5 * lit[n]) * rng.uniform(0.85, 1.15)
+        colour = _far(np.clip(colour, 0.0, 255.0), np.clip(-places[n, 2] / max(deep, 1e-6), 0.0, 1.0) * 0.5)
         at = places[n, :2]
-        hang = -np.pi / 2 + normals[n, 0] * 0.9 + rng.normal(0.0, 0.5)   # leaves hang on their stalks, tipped out from the heap
-        _trefoil(plant, rng, places[n, 2], at, s["leaf"] * rng.uniform(0.75, 1.2), colour, hang)
+        hang = -np.pi / 2 + normals[n, 0] * 0.9 + rng.normal(0.0, 0.6)   # leaves hang on their stalks, tipped out from the heap
+        _trefoil(plant, rng, places[n, 2], at, s["leaf"] * rng.uniform(0.65, 1.25), colour, hang)
         if flowers and normals[n, 1] > 0.0 and rng.uniform() < flowers[0] * lit[n]:   # an upright raceme of purple-red pea flowers
             way = rng.normal(0.0, 0.3)
             base = at + _way(way) * 0.04
@@ -553,8 +617,8 @@ def kudzu(rng: np.random.Generator, spec: dict) -> Plant:
 
 def _curtain(h, around, phase):
     """How far out the curtain under a buried tree's crown hangs at height share h, as a share of the
-    crown's half width: drawn in under the crown's edge, flaring out over the ground, folded."""
-    return (0.78 + 0.35 * (1.0 - np.clip(h, 0.0, 1.0)) ** 4) * (1.0 + 0.07 * np.sin(around * 7.0 + phase) + 0.04 * np.sin(around * 13.0 + phase * 2.0))
+    crown's half width: drawn in under the crown's edge, flaring out over the ground, deeply folded."""
+    return (0.78 + 0.35 * (1.0 - np.clip(h, 0.0, 1.0)) ** 4) * (1.0 + 0.14 * np.sin(around * 5.0 + phase) + 0.08 * np.sin(around * 11.0 + phase * 2.0) + 0.05 * np.sin(around * 23.0 + phase * 3.0))
 
 
 def _trefoil(plant, rng, z, at, size, colour, hang) -> None:
@@ -984,7 +1048,7 @@ TEA = [(8, 28, 16), (26, 66, 32), (80, 124, 54)]
 TEA_FLUSH = [(44, 80, 28), (104, 146, 50), (172, 204, 96)]
 AZALEA_LEAF = [(14, 38, 18), (46, 86, 38), (116, 152, 70)]
 AZALEA_WOOD = {"colours": [(56, 42, 36), (100, 80, 66), (146, 122, 102)]}
-KUDZU = [(14, 42, 18), (50, 102, 40), (130, 176, 76)]
+KUDZU = [(16, 40, 20), (54, 94, 44), (126, 160, 84)]   # duller than first painted: Jim saw "one saturated bright green"
 HERB_GREEN = [(28, 60, 30), (70, 112, 50), (142, 174, 92)]
 
 DAYLILY = {"height": 0.72, "leaf": 0.5, "leaves": [(30, 66, 30), (72, 122, 50), (144, 182, 90)], "flower": (248, 194, 30)}
