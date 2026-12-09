@@ -355,6 +355,14 @@ func seat() -> Vector2:
 	return Vector2.ZERO
 
 
+## 1 if the driver faces the rig's nose, -1 if the seat is turned round.
+func seat_faces() -> float:
+	for piece in fitted():
+		if piece["id"] == DRIVER:
+			return -1.0 if piece["flip"] else 1.0
+	return 1.0
+
+
 ## A part and what comes bolted to it, as fitted() would list them if it were placed at a spot.
 func pieces(id: String, at: Vector2, flip: bool) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []

@@ -20,6 +20,7 @@ extends SceneTree
 ##   [--job=1] [--take] [--known=8] [--money=500]    with --route=lon,lat of a town: that job on its board is picked (counted from 0), and taken; the standing every town holds the driver in
 ##   [--knobs=1,-2,1,2,-1]    with --route: that waypoint (counted from 0) has knobs, km east and north for the leg coming in, then for the leg going out
 ##   [--bend=3,2]             on a drive: the route ahead is changed as the mouse would on the mini map, a waypoint made halfway on and moved so many km east and north
+##   [--thrown=0.3,1,3]       on a drive: pictures that many seconds after the driver is thrown out (out_0.png, out_1.png ...); --belt=8: the belt holds to so many g
 ##   [--minimap=30,700]       the mini map shows so many km across, in a panel so many pixels square
 
 var _args := {}
@@ -232,6 +233,24 @@ func _process(_delta: float) -> bool:
 		event.position = root.get_final_transform().basis_xform(at)
 		event.global_position = event.position
 		Input.parse_input_event(event)
+	if _args.has("thrown") and _main.driving != null:
+		var driving: Driving = _main.driving
+		if _frames == 3 and _args.has("belt"):
+			driving.damage.set_belt(float(_args["belt"]))
+		if driving.on_foot.limp and not _args.has("_thrown_frame"):
+			_args["_thrown_frame"] = _frames
+			print("thrown at %.1f g, x %.1f" % [driving.thrown_at, driving.position_x()])
+		if _args.has("_thrown_frame"):
+			var snaps: PackedStringArray = _args["thrown"].split(",")
+			for n in snaps.size():
+				if _frames == _args["_thrown_frame"] + int(float(snaps[n]) * 60.0):
+					root.get_texture().get_image().save_png(_args.get("out", "/tmp/shot.png").get_basename() + "_%d.png" % n)
+					print("picture %d: limp %s, hips at %s" % [n, driving.on_foot.limp, driving.on_foot.body.hips() if driving.on_foot.limp else Vector2(driving.on_foot.walker.x, driving.on_foot.walker.y)])
+					if n == snaps.size() - 1:
+						return true
+		if _frames > 60 * 60:
+			print("never thrown")
+			return true
 	if _frames > 30 and _args.has("go") and not _args.has("foot"):
 		if _args.has("stop") and _frames > int(float(_args["stop"]) * 60.0):   # --stop=3: pull up after that many seconds
 			Input.action_release("go")

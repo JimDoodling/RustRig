@@ -16,6 +16,9 @@ var _wheels: Array[Node2D] = []
 var _coilovers: Array[CoiloverView] = []
 var _shafts: Array[Dictionary] = []  # { station, path (rig frame), spans: Array[ShaftView] }
 var _driver: Node2D                  # the driver in the seat; null on a rig with no seat
+var _driver_at := Vector2.ZERO       # where the driver's picture sits upright, and the hips it sways about
+var _driver_hips := Vector2.ZERO
+var _driver_faces := 1.0
 
 
 ## Build the picture of a rig. Call again after the rig has changed.
@@ -56,6 +59,9 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 			_frame.add_child(picture)
 			if piece["id"] == RigModel.DRIVER:
 				_driver = picture
+				_driver_at = picture.position
+				_driver_faces = -1.0 if piece["flip"] else 1.0
+				_driver_hips = ViewSpace.local(piece["at"] + RigModel.mirrored(Ragdoll.SEAT_HIPS, piece["flip"]))
 	var near := FrameArt.new()
 	near.setup(model, model.paint)
 	_frame.add_child(near)
@@ -96,6 +102,15 @@ func _add_panels(model: RigModel, behind: bool) -> void:
 func seat_driver(seated: bool) -> void:
 	if _driver != null:
 		_driver.visible = seated
+
+
+## The driver sways on the belt: leans forward (radians, positive) or back, about the hips.
+func lean_driver(lean: float) -> void:
+	if _driver == null:
+		return
+	var turn := lean * _driver_faces   # forward is clockwise on the screen for a driver facing the nose
+	_driver.rotation = turn
+	_driver.position = _driver_hips + (_driver_at - _driver_hips).rotated(turn)
 
 
 ## bodies: what RigSim.rig_bodies() returns (or RigPhysics.design_pose()).
