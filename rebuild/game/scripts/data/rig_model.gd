@@ -346,6 +346,14 @@ func seat() -> Vector2:
 	return Vector2.ZERO
 
 
+## How the driver sits (the driver part's "body" in parts.json); {} on a rig with no seat.
+func seat_body() -> Dictionary:
+	for piece in fitted():
+		if piece["id"] == DRIVER:
+			return piece["def"].get("body", {})
+	return {}
+
+
 ## 1 if the driver faces the rig's nose, -1 if the seat is turned round.
 func seat_faces() -> float:
 	for piece in fitted():

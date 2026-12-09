@@ -19,6 +19,7 @@ const FOOT_VIEW := 7.0        # metres of world top to bottom when the person st
 const THROWN_VIEW := 12.0     # and when they are thrown out: wide enough to see where they and the rig went
 const UPTURNED_PAST := deg_to_rad(110.0)   # a rig lying over further than this, still,
 const UPTURNED_FOR := 1.5     # for this many seconds, drops its driver out onto the ground (they unbuckle)
+const NO_SEAT_BODY := { "size": 1.0, "hips": [0.0, 0.0], "back_deg": 10, "hands": [0.45, 0.15], "feet": [0.6, -0.4] }   # how a driver sits on a rig with no seat
 const FLUNG := 2.5            # m/s a thrown driver is flung up out of the seat (the belt gives, and the body goes on out of the side)
 const JOLTS_FROM := 1.0       # seconds into a drive before a jolt can throw the driver out (the rig settles onto its wheels)
 const REDRAW_AFTER := 0.06    # seconds from a mark to the rig being drawn again (blows come in bursts)
@@ -69,6 +70,7 @@ var _panels: PanelPlaces
 var land_starts: HSlider  # the day panel's slider for where the land behind begins; null with no land to show
 var _seat := Vector2.ZERO   # where the driver sits, in the rig's frame
 var _seat_faces := 1.0      # 1 if the driver faces the rig's nose
+var _seat_body := {}        # how the driver sits (SeatedBody)
 var _drive_view := 0.0      # the view the player had before stepping out, to go back to
 var front: FrontGround      # the ground a person on foot stands on
 var _dug: DigSites          # every digging, kept by its place
@@ -162,6 +164,7 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	barges.cast_off.connect(func(river: int) -> void: barge_taken.emit(ground.rivers[river].ride()))
 	_seat = rig.seat()
 	_seat_faces = rig.seat_faces()
+	_seat_body = rig.seat_body()
 	front = FrontGround.new(sim, ground, soils)
 	_dug = dug
 	dug.lay_on(ground, front)
@@ -421,10 +424,12 @@ func throw_out(upturned := false) -> void:
 		return
 	var bodies := sim.rig_bodies()
 	var faces := _seat_faces
-	var hips := Vector2(bodies[0], bodies[1]) + (_seat + RigModel.mirrored(Ragdoll.SEAT_HIPS, faces < 0.0)).rotated(bodies[2])
+	var at := Vector2(bodies[0], bodies[1]) + _seat.rotated(bodies[2])
+	var body := _seat_body if not _seat_body.is_empty() else Driving.NO_SEAT_BODY
 	thrown_at = jolts.belt
 	var flung := Vector2.ZERO if upturned else Vector2(0.0, FLUNG).rotated(bodies[2])
-	on_foot.go_limp(Ragdoll.sitting(), hips, bodies[2], faces, func(at: Vector2) -> Vector2: return jolts.speed_before(at) + flung, get_physics_process_delta_time())
+	on_foot.go_limp(SeatedBody.pose(body, jolts.lean, jolts.nod, jolts.bob), at, bodies[2], faces,
+			func(point: Vector2) -> Vector2: return jolts.speed_before(point) + flung, get_physics_process_delta_time(), body["size"])
 	rig_view.seat_driver(false)
 	sim.set_ignition(false)
 	dash.visible = false
@@ -687,6 +692,7 @@ func _process(delta: float) -> void:
 			rig_view.seat_driver(not on_foot.out)
 			_seat = rig.seat()
 			_seat_faces = rig.seat_faces()
+			_seat_body = rig.seat_body()
 			dash.set_faults(RigHarm.words(rig))
 			rig_marked.emit()
 	var bodies := sim.rig_bodies()
@@ -694,7 +700,7 @@ func _process(delta: float) -> void:
 	var focus := _focus()
 	space.follow(focus.x, focus.y)
 	rig_view.show_bodies(bodies)
-	rig_view.lean_driver(jolts.lean, jolts.bob)
+	rig_view.pose_driver(jolts.lean, jolts.nod, jolts.bob)
 	var rope := winching.show_line(readings)
 	Prof.mark("rig drawn")
 	dash.set_winch(rope)

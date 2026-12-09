@@ -17,7 +17,6 @@ const FLOATS := 0.97         # share of its weight that water holds up (a body i
 const STILL_BELOW := 0.25    # m/s: no point moving faster than this is a body at rest,
 const STILL_FOR := 1.5       # for this many seconds before the person gets up
 const GIVE_UP_AFTER := 8.0   # seconds limp at most (a body that never quite settles gets up anyway)
-const SEAT_HIPS := Vector2(-0.07, -0.06)   # the driver's hips from where the driver part sits, facing the nose
 const ROD_TO_REST := 0.85    # share of a hand's full reach that bones keep apart at least (no arm folds through itself)
 
 enum { HEAD, SHOULDER, HIP, ELBOW, HAND, KNEE, FOOT, ELBOW_FAR, HAND_FAR, KNEE_FAR, FOOT_FAR }
@@ -41,20 +40,12 @@ const BONES: Array = [
 var at: Array[Vector2] = []       # where each point is now, in the world (y up)
 var was: Array[Vector2] = []      # where it was one substep ago
 var facing := 1.0                 # the way the chest faced when the body went limp: 1 toward +x
+var size := 1.0                   # how big a person, times one 1.75 m tall (the driver is as big as the cockpit drawn fits)
 var limp_for := 0.0
 var still_for := 0.0
 var touched := false              # some point is on the ground
 var hardest := 0.0                # m/s: the fastest any point has struck the ground
 var _h := 1.0 / 480.0             # seconds in a substep
-
-
-## The pose of a person sitting at the wheel, facing +x, from the hips (metres, y up).
-static func sitting() -> Array[Vector2]:
-	var shoulder := Vector2(-0.08, 0.49)
-	var elbow := shoulder + Vector2(0.15, -0.26)
-	var knee := Vector2(0.43, 0.08)
-	return [shoulder + Vector2(0.03, 0.17), shoulder, Vector2.ZERO, elbow, elbow + Vector2(0.31, 0.11), knee, knee + Vector2(-0.05, -0.46),
-			elbow + Vector2(0.02, 0.0), elbow + Vector2(0.33, 0.11), knee + Vector2(0.0, 0.0), knee + Vector2(0.0, -0.46)]
 
 
 ## The pose of a person standing, facing +x, from the point between the feet.
@@ -66,11 +57,13 @@ static func standing() -> Array[Vector2]:
 			hip + Vector2(-0.02, -THIGH), Vector2(-0.05, 0.0)]
 
 
-## Go limp from a pose (as `sitting` or `standing` give, facing +x) placed at `origin`, turned by `angle`
-## (radians, anticlockwise) and mirrored if `faces` is -1. `speed_of` gives each point's speed in m/s from
-## where it is in the world: the body keeps the speed it had at the moment it let go.
-func go_limp(pose: Array[Vector2], origin: Vector2, angle: float, faces: float, speed_of: Callable, delta: float) -> void:
+## Go limp from a pose (as `standing` or SeatedBody.pose give, facing +x, for a person of `big` times 1.75 m)
+## placed at `origin`, turned by `angle` (radians, anticlockwise) and mirrored if `faces` is -1. `speed_of`
+## gives each point's speed in m/s from where it is in the world: the body keeps the speed it had at the moment
+## it let go.
+func go_limp(pose: Array[Vector2], origin: Vector2, angle: float, faces: float, speed_of: Callable, delta: float, big := 1.0) -> void:
 	facing = faces
+	size = big
 	at.clear()
 	was.clear()
 	var h := delta / SUBSTEPS
@@ -147,13 +140,13 @@ func step(ground: FrontGround, delta: float) -> void:
 # Bones keep their lengths. The heavier end moves less.
 func _hold_bones() -> void:
 	for bone: Array in BONES:
-		_hold_apart(bone[0], bone[1], bone[2], bone[2])
+		_hold_apart(bone[0], bone[1], bone[2] * size, bone[2] * size)
 	# a limb does not fold flat onto itself: hand and foot stay some way from shoulder and hip
-	_hold_apart(SHOULDER, HAND, (UPPER_ARM + FOREARM) * (1.0 - ROD_TO_REST), INF)
-	_hold_apart(SHOULDER, HAND_FAR, (UPPER_ARM + FOREARM) * (1.0 - ROD_TO_REST), INF)
-	_hold_apart(HIP, FOOT, (THIGH + SHIN) * 0.35, INF)
-	_hold_apart(HIP, FOOT_FAR, (THIGH + SHIN) * 0.35, INF)
-	_hold_apart(HEAD, HIP, SPINE + NECK * 0.7, INF)   # the neck bends, but the chin does not reach the belt
+	_hold_apart(SHOULDER, HAND, (UPPER_ARM + FOREARM) * (1.0 - ROD_TO_REST) * size, INF)
+	_hold_apart(SHOULDER, HAND_FAR, (UPPER_ARM + FOREARM) * (1.0 - ROD_TO_REST) * size, INF)
+	_hold_apart(HIP, FOOT, (THIGH + SHIN) * 0.35 * size, INF)
+	_hold_apart(HIP, FOOT_FAR, (THIGH + SHIN) * 0.35 * size, INF)
+	_hold_apart(HEAD, HIP, (SPINE + NECK * 0.7) * size, INF)   # the neck bends, but the chin does not reach the belt
 
 
 func _hold_apart(a: int, b: int, least: float, most: float) -> void:
@@ -231,7 +224,7 @@ func _within(root: int, tip: int, other: int, least: float, most: float) -> void
 
 func _off_the_ground(ground: FrontGround, i: int) -> void:
 	var p := at[i]
-	var r := RADIUS[i]
+	var r := RADIUS[i] * size
 	var floor_y := ground.floor_between(p.x, was[i].y - 3.0, p.y + r)
 	if is_nan(floor_y):
 		floor_y = ground.top(p.x)
