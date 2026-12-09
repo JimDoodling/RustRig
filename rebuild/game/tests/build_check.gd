@@ -1036,6 +1036,27 @@ func _crawler_tracks() -> void:
 	var spec := RigPhysics.spec(rig)
 	_check(spec.has("track") and is_equal_approx(spec["track"]["tension"], (20.0 - RigTrack.SNUG_KN) * 1000.0) and spec["track"]["stations"].size() == 5 and spec["stations"][0]["tyre"]["radius"] == 0.3,
 			"the physics is given the track and the road wheels")
+	# a rig tracked over its ordinary tyres: one press puts road wheels under the track, the track's bottom where it was
+	var tyred := rig.copy()
+	var big: float = _catalog.tyre("military_37")["radius"]
+	var bottoms := PackedFloat64Array()
+	for i in tyred.stations.size():
+		bottoms.append(tyred.stations[i]["hub"].y - tyred.tyre_of(i)["radius"])
+		tyred.stations[i]["tyre"] = "military_37"
+		tyred.stations[i]["hub"] = Vector2(tyred.stations[i]["hub"].x, bottoms[i] + big)   # big tyres, their bottoms where the road wheels were
+	TrackRows.fit_road_wheels(tyred, RigTrack.of(tyred)["stations"])
+	var fitted := true
+	for i in tyred.stations.size():
+		fitted = fitted and tyred.tyre_of(i).get("road_wheel", false) and tyred.stations[i]["rim"] == TrackRows.ROAD_RIM \
+				and absf(tyred.stations[i]["hub"].y - tyred.tyre_of(i)["radius"] - bottoms[i]) < 1e-6
+	_check(fitted, "Fit road wheels puts road wheels under a track laid over ordinary tyres, the track's bottom where it was")
+	# the idler hangs on an arm and swings back toward the sprocket as its recoil spring gives
+	var arm := RigTrack.idler_arm(track)
+	var back := RigTrack.idler_arm(track, 0.1)
+	var toward: float = signf(track["sprocket"].x - track["idler"].x)
+	_check(arm["hub"].distance_to(track["idler"]) < 0.01 and absf(back["hub"].distance_to(back["pivot"]) - arm["hub"].distance_to(arm["pivot"])) < 1e-6 \
+			and (back["hub"].x - arm["hub"].x) * toward > 0.08 and arm["pivot"].y > track["idler"].y,
+			"the idler hangs on an arm from a pivot above it, and swings back toward the sprocket (%.2f m for 0.1 m of recoil)" % absf(back["hub"].x - arm["hub"].x))
 	var links := RigTrack.links_mass(rig)
 	_check(links > 800.0 and links < 2000.0 and RigTrack.link_count(rig) > 60, "%d links a side weigh %.0f kg in all" % [RigTrack.link_count(rig), links])
 	_check(rig.axle_of(0)["name"] == _catalog.axle("road_arm")["name"] and rig.pinion(0) == track["sprocket"], "road wheels ride on road arms, and the shaft goes to the sprocket")

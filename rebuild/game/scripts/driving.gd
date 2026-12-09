@@ -735,7 +735,7 @@ func _process(delta: float) -> void:
 	var focus := _focus()
 	space.follow(focus.x, focus.y)
 	rig_view.show_bodies(bodies)
-	rig_view.show_track(sim.track_loop())
+	rig_view.show_track(sim.track_loop(), readings.get("track", {}).get("recoil", 0.0))
 	rig_view.pose_driver(jolts.lean, jolts.nod, jolts.bob)
 	if towed != null:
 		trailer_view.show_bodies(sim.trailer_bodies())

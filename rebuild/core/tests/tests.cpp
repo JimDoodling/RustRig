@@ -1332,6 +1332,37 @@ static void test_a_crawler_climbs_a_ledge() {
 	CHECK(chassis_x(s) > 15.0 && chassis_y(s) > 0.6, "stuck at %.2f, %.2f", chassis_x(s), chassis_y(s));
 }
 
+// The idler rides on an arm held out by its recoil spring. Lifted off the ground the road wheels hang in the belt
+// and pull it tight: past what the spring holds the arm swings back toward the sprocket, never past its stop, and
+// set down again it comes back out.
+static void test_the_idler_arm_gives_and_comes_back() {
+	Sim s;
+	make_world(s, 0);
+	RigSpec rig = fixtures::crawler();
+	rig.track.recoil = 1.0;        // the spring holds half as much again as the adjuster sets
+	rig.track.recoil_give = 20e3;
+	s.place_rig(rig, 5.0);
+	s.rig.controls.handbrake = true;
+	s.step_fixed(120 * 2);
+	const double resting = s.rig.track().recoil;
+	double most = 0.0;
+	for (int k = 0; k < 60; k++) {
+		s.carry_rig(0.0, 0.0, false);
+		const b2Vec2 v = b2Body_GetLinearVelocity(s.rig.chassis());
+		b2Body_SetLinearVelocity(s.rig.chassis(), { v.x, 0.0f });   // held up in the air
+		b2Body_SetTransform(s.rig.chassis(), { b2Body_GetPosition(s.rig.chassis()).x, float(1.5) }, b2Body_GetRotation(s.rig.chassis()));
+		s.step_fixed(1);
+		most = std::max(most, s.rig.track().recoil);
+	}
+	track_note(s, "held up off the ground");
+	NOTE("idler arm pushed back %.3f m standing, %.3f m hanging", resting, most);
+	CHECK(most > resting + 0.005, "hanging, the arm did not give: %.3f m (standing %.3f m)", most, resting);
+	CHECK(most <= rig.track.recoil_travel + 1e-9, "the arm went past its stop: %.3f m", most);
+	s.step_fixed(120 * 3);
+	track_note(s, "set down again");
+	CHECK(s.rig.track().recoil < most * 0.5 + 0.002, "set down again the arm stayed back at %.3f m", s.rig.track().recoil);
+}
+
 static void test_a_slack_track_comes_off_and_a_tight_one_breaks() {
 	{ // backed off at the adjuster until it hangs slack: driven, it climbs off its teeth
 		Sim s;
@@ -1432,6 +1463,7 @@ int main(int argc, char **argv) {
 		{ "a crawler holds on a slope with its brakes", test_a_crawler_holds_on_a_slope },
 		{ "a crawler sinks less than tyres in soft ground and gets through", test_a_crawler_floats_over_soft_ground },
 		{ "a crawler climbs a ledge", test_a_crawler_climbs_a_ledge },
+		{ "the idler's arm gives against its recoil spring and comes back", test_the_idler_arm_gives_and_comes_back },
 		{ "a slack track comes off; weak pins shear and the track comes apart", test_a_slack_track_comes_off_and_a_tight_one_breaks },
 		{ "same inputs, same result", test_same_inputs_same_result },
 	};

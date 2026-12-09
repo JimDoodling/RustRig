@@ -151,3 +151,22 @@ static func tension_words(kn: float) -> String:
 	if kn < SNUG_KN:
 		return "%d kN, sagging" % roundi(kn)
 	return "%d kN" % roundi(kn)
+
+
+## The idler's arm and adjuster as they are drawn, metres in the rig's frame, with the idler pushed back toward the
+## sprocket by recoil (metres, as the physics reads it): the arm hangs from a pivot above the idler and swings, the
+## adjuster pushes on it from the sprocket's side. Empty with no track.
+static func idler_arm(track: Dictionary, recoil := 0.0) -> Dictionary:
+	if track.is_empty():
+		return {}
+	var idler: Vector2 = track["idler"]
+	var toward: Vector2 = (track["sprocket"] - idler).normalized()
+	var r: float = track["idler_radius"]
+	var up := Vector2(0.0, 1.0)
+	var length := r + 0.22
+	var pivot := idler + up * length + toward * 0.05
+	var hub := idler + toward * recoil
+	hub = pivot + (hub - pivot).normalized() * length   # the arm swings: the idler goes round the pivot
+	var pushes := pivot.lerp(hub, 0.55)
+	var rest_pushes := pivot.lerp(pivot + (idler - pivot).normalized() * length, 0.55)
+	return { "pivot": pivot, "hub": hub, "pushes": pushes, "bracket": rest_pushes + toward * (r + 0.35) }

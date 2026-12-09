@@ -23,6 +23,9 @@ var _track: TrackArt                 # the crawler track's belt; null on a rig w
 var _track_loop := PackedVector2Array()   # its outside as it stands in the garage, rig frame
 var _track_wheels: Array[TrackWheelArt] = []   # the sprocket, idler and rollers, turned as the belt runs
 var _live_track := false             # the physics lays the belt (show_track), not the rig as drawn
+var _track_front: Node2D             # the track's wheels and the idler's arm, over the belt, moving with the frame
+var _idler_arm: IdlerArmArt
+var _track_info := {}                # RigTrack.of the rig
 
 
 ## Build the picture of a rig. Call again after the rig has changed.
@@ -38,6 +41,8 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 	_track = null
 	_track_wheels.clear()
 	_live_track = false
+	_track_front = null
+	_idler_arm = null
 	_model = model
 	_space = space
 
@@ -69,6 +74,7 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 		var picture := PartArt.of(piece)
 		if picture is TrackWheelArt:
 			_track_wheels.append(picture)
+			picture.home = picture.position
 		if picture != null:
 			if model.parts[piece["of"]]["broken"]:   # torn off its mounts, it hangs askew
 				var about := ViewSpace.local(model.parts[piece["of"]]["at"])
@@ -96,13 +102,22 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 		add_child(coilover)
 		_coilovers.append(coilover)
 	var track := RigTrack.of(model)
+	_track_info = track
 	if not track.is_empty():   # the belt goes over the frame and the arms, under the road wheels it runs round
 		_track = TrackArt.new()
-		_track.setup(track["link"])
+		_track.setup(track["link"], track["links"])
 		add_child(_track)
 		_track_loop = RigTrack.loop(model)
+		# the sprocket, idler and rollers go over the belt as the road wheels do, the idler on its arm
+		_track_front = Node2D.new()
+		add_child(_track_front)
+		_idler_arm = IdlerArmArt.new()
+		_idler_arm.show_arm(RigTrack.idler_arm(track))
+		_track_front.add_child(_idler_arm)
 		for wheel in _track_wheels:
-			wheel.setup(wheel.role, wheel.radius / ViewSpace.PIXELS_PER_METRE, track["link"]["pitch"])
+			wheel.setup(wheel.role, wheel.radius / ViewSpace.PIXELS_PER_METRE, track["link"]["pitch"], track["link"]["thickness"], track["links"])
+			wheel.get_parent().remove_child(wheel)
+			_track_front.add_child(wheel)
 	for i in model.stations.size():
 		var station := model.stations[i]
 		var wheel := PartArt.wheel(station["tyre"], model.tyre_of(i), station["rim"], model.rim_paint(i), model.catalog.wheel_art(), station["rim_wear"])
@@ -144,8 +159,9 @@ func driver_points(lean: float, nod: float, bob: float) -> Array[Vector2]:
 	return points
 
 
-## loop: what RigSim.track_loop() returns: the belt as the physics lays it (empty: the track is off its wheels).
-func show_track(loop: PackedFloat64Array) -> void:
+## loop: what RigSim.track_loop() returns: the belt as the physics lays it (empty: the track is off its wheels);
+## recoil: metres the idler's arm has been pushed back (the track readings' "recoil").
+func show_track(loop: PackedFloat64Array, recoil := 0.0) -> void:
 	if _track == null:
 		return
 	_live_track = true
@@ -158,6 +174,12 @@ func show_track(loop: PackedFloat64Array) -> void:
 	_track.show_loop(drawn, travel)
 	for wheel in _track_wheels:
 		wheel.turn_with(travel)
+	if _idler_arm != null:
+		var arm := RigTrack.idler_arm(_track_info, recoil)
+		_idler_arm.show_arm(arm)
+		for wheel in _track_wheels:
+			if wheel.role == "idler":
+				wheel.position = ViewSpace.local(arm["hub"])
 
 
 ## bodies: what RigSim.rig_bodies() returns (or RigPhysics.design_pose()).
@@ -166,6 +188,9 @@ func show_bodies(bodies: PackedFloat64Array) -> void:
 		return
 	_frame.position = _space.point(bodies[0], bodies[1])
 	_frame.rotation = -bodies[2]
+	if _track_front != null:
+		_track_front.position = _frame.position
+		_track_front.rotation = _frame.rotation
 	if _track != null and not _live_track:
 		var drawn := PackedVector2Array()
 		for point in _track_loop:

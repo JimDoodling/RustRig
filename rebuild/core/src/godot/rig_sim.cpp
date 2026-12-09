@@ -195,6 +195,7 @@ rr::RigSpec rig_spec(const Dictionary &d) {
 		k.give = num(t, "give", k.give);
 		k.recoil = num(t, "recoil", k.recoil);
 		k.recoil_give = num(t, "recoil_give", k.recoil_give);
+		k.recoil_travel = num(t, "recoil_travel", k.recoil_travel);
 		k.loose_limit = num(t, "loose_limit", k.loose_limit);
 		k.strength = num(t, "strength", k.strength);
 		k.loss = num(t, "loss", k.loss);
@@ -619,6 +620,7 @@ Dictionary RigSim::rig_readings() const {
 		k["tension"] = t.tension;
 		k["pull"] = t.pull;
 		k["slack"] = t.slack;
+		k["recoil"] = t.recoil;
 		k["length"] = t.length;
 		k["fitted"] = t.fitted;
 		k["load"] = t.load;

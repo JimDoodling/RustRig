@@ -54,7 +54,9 @@ void Rig::track_discs(std::vector<TrackDisc> &out) const {
 		out.push_back(d);
 	};
 	on_frame(t.sprocket, t.sprocket_radius);
-	on_frame(t.idler, t.idler_radius);
+	// the idler rides on its arm: pushed back toward the sprocket as far as its recoil spring has given
+	const double ix = t.sprocket.x - t.idler.x, iy = t.sprocket.y - t.idler.y, il = std::max(1e-6, std::hypot(ix, iy));
+	on_frame({ t.idler.x + ix / il * track_.recoil, t.idler.y + iy / il * track_.recoil }, t.idler_radius);
 	for (const Vec2 &r : t.rollers) on_frame(r, t.roller_radius);
 	for (int i : t.stations) {
 		if (i < 0 || size_t(i) >= stations_.size()) continue;
@@ -150,6 +152,7 @@ void Rig::set_track_off(bool off) {
 	if (!has_track()) return;
 	track_.off = off;
 	track_.loose_for = 0.0;
+	track_.recoil = 0.0;
 	track_.state = TyreState();
 	if (!off) { // put back on, adjusted as it was fitted: what the loop now is, it is cut to
 		std::vector<TrackDisc> discs;
@@ -192,9 +195,18 @@ void Rig::track_forces(Ground &ground, double dt, double drive_torque, double br
 	// ---- tension: what the adjuster set, and what the loop has stretched or shrunk by since ----
 	const double stretched = tr.length - tr.fitted;
 	tr.tension = t.tension + t.give * stretched;
-	// past the recoil spring's preload the idler is pushed back against that soft spring instead of the belt stretching
-	const double recoil = std::max(t.recoil, 1.5 * t.tension);
-	if (t.recoil > 0.0 && tr.tension > recoil) tr.tension = recoil + (tr.tension - recoil) * (t.recoil_give / t.give);
+	// The idler's arm is held out by the recoil spring. When the belt pulls harder than the spring holds (a stone
+	// caught in it, a wheel driven up into it) the arm swings back toward the sprocket, which shortens the loop by
+	// about twice as much, until the spring holds again; it comes back out as the pull eases. Up against its stop the
+	// belt takes it all again.
+	if (t.recoil > 0.0 && t.recoil_travel > 0.0) {
+		const double holds = std::max(t.recoil, 1.5 * t.tension) + t.recoil_give * tr.recoil;
+		const double moved = std::max(-tr.recoil, std::min(t.recoil_travel - tr.recoil, (tr.tension - holds) / (2.0 * t.give + t.recoil_give)));
+		if ((tr.tension > holds && moved > 0.0) || (tr.recoil > 0.0 && moved < 0.0)) {
+			tr.recoil += moved;
+			tr.tension -= 2.0 * t.give * moved;
+		}
+	}
 	tr.slack = 0.0;
 	if (tr.tension < 0.0) {
 		tr.slack = -tr.tension / t.give;

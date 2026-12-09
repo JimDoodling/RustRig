@@ -5,6 +5,10 @@ class_name TrackRows
 
 ## Add the rows to a tool's panel (nothing if the rig has no track, but a line on what it still needs if it
 ## has some of its parts).
+const ROAD_WHEEL := "road_wheel_60"
+const ROAD_RIM := "road_disc"
+
+
 static func add(into: Container, garage: Garage) -> void:
 	var model := garage.model
 	var track := RigTrack.of(model)
@@ -24,6 +28,18 @@ static func add(into: Container, garage: Garage) -> void:
 		driven = driven or stations.has(i)
 	if not driven:
 		into.add_child(PanelKit.text(Label.new(), "Nothing turns the sprocket yet: run a shaft to any of the track's wheels (Driveline).", 14, PanelKit.AMBER))
+	var tyred := PackedInt32Array()   # wheels under the track still on ordinary tyres
+	for i in stations:
+		if not model.tyre_of(i).get("road_wheel", false):
+			tyred.append(i)
+	if not tyred.is_empty():
+		into.add_child(PanelKit.text(Label.new(), "%d of the wheels under the track are ordinary tyres. A track runs on small road wheels in pairs, one each side of the guide horns down the middle of the links, with rollers holding up the top run." % tyred.size(), 14, PanelKit.AMBER))
+		var fit := PanelKit.button("Fit road wheels under the track", func() -> void:
+			garage.remember()
+			fit_road_wheels(model, tyred)
+			garage.changed()
+			garage.refresh_panel.call_deferred())
+		into.add_child(fit)
 	var ids := model.catalog.ids("track_links")
 	var names := PackedStringArray()
 	for id in ids:
@@ -54,3 +70,14 @@ static func add(into: Container, garage: Garage) -> void:
 	row.add_child(tension)
 	row.add_child(shown)
 	into.add_child(PanelKit.text(Label.new(), "How tight the idler's adjuster pulls the track, each side. Below 8 kN it is not snug and sags on the frame. Slack, the track rolls easier and its wheels can rise further into it, but when a wheel lifts and the loop shortens it hangs loose and can climb off its teeth; tight, it stays on and spreads the weight better between the wheels, but wastes power in the pins and a hard pull or a stone caught in it can shear a pin.", 13, PanelKit.DIM))
+
+
+## Put 600 mm road wheels on these stations in place of their tyres, each hub lowered so the bottom of the
+## wheel (and so the track under it) stays where it was.
+static func fit_road_wheels(model: RigModel, stations: PackedInt32Array) -> void:
+	for i in stations:
+		var station: Dictionary = model.stations[i]
+		var was: float = model.tyre_of(i)["radius"]
+		station["tyre"] = ROAD_WHEEL
+		station["rim"] = ROAD_RIM
+		station["hub"] = station["hub"] + Vector2(0.0, model.tyre_of(i)["radius"] - was)
