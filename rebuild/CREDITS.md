@@ -26,6 +26,10 @@ Map data
 - All map data has been changed for the game: cut to each continent, resized, recoloured and combined.
 - CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 
+Pictures
+- The thrown driver's body is made from "Man" by Quaternius (quaternius.com), CC0 (public domain), dressed and
+  painted for the game.
+
 Sound
 - Engine and door recordings from Pixabay (pixabay.com), used under the Pixabay Content License.
 
@@ -75,6 +79,7 @@ download date. The sounds here are cut, looped and mixed, which is the kind of c
 | Part paintings (engines, tanks, gearboxes, seat, lamps...) and the driver frames | carried over from the old game: Krea (AI) and Jim's own work | Krea's terms (paid plan) | ok: Jim confirmed 2026-12-08 he was on a paid Krea plan the whole time; declare as AI-made on Steam |
 | Winch and light bar | drawn by code over the lamp painting | ours + the painting's | as above |
 | Game icon | from the old game | unknown | CHECK the source |
+| Driver's body pieces (art/driver_body) | rendered from "Man" by Quaternius (Ultimate Modular Men pack), https://poly.pizza/m/HMnuH5geEG, downloaded 2026-12-09; recoloured, reshaped (tank, collar, belt, boots added) and painted by rebuild/artmaker/driver_body | CC0 1.0 (public domain) | ok: no credit needed, given anyway |
 
 No brand names or logos are in the player-facing names or the pictures checked (the gearbox id "th400" is an
 internal name the player never sees).

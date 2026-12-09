@@ -24,12 +24,14 @@ enum { HEAD, SHOULDER, HIP, ELBOW, HAND, KNEE, FOOT, ELBOW_FAR, HAND_FAR, KNEE_F
 const MASS: Array[float] = [5.5, 26.0, 20.0, 2.2, 1.6, 7.5, 3.5, 2.2, 1.6, 7.5, 3.5]
 ## metres: how far the body stands out about each point.
 const RADIUS: Array[float] = [0.11, 0.14, 0.13, 0.05, 0.05, 0.07, 0.06, 0.05, 0.05, 0.07, 0.06]
-const NECK := 0.17           # shoulders to the middle of the head
-const SPINE := 0.50          # shoulders to hips
-const UPPER_ARM := 0.30
-const FOREARM := 0.33        # elbow to the middle of the hand
-const THIGH := 0.44
-const SHIN := 0.46           # knee to the sole
+## The bones are as long as in the painted driver's pieces (data/driver_body.json, from a 1.75 m model drawn
+## in the walker's proportions: a long body and short legs, hips 0.78 m and shoulders 1.38 m off the ground).
+const NECK := 0.26           # shoulders to the middle of the head
+const SPINE := 0.60          # shoulders to hips
+const UPPER_ARM := 0.27
+const FOREARM := 0.37        # elbow to the middle of the hand
+const THIGH := 0.30
+const SHIN := 0.48           # knee to the sole
 ## [from, to, length]
 const BONES: Array = [
 	[SHOULDER, HEAD, NECK], [SHOULDER, HIP, SPINE],
