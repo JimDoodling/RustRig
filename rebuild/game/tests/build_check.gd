@@ -1062,9 +1062,13 @@ func _crawler_tracks() -> void:
 	_check(rig.axle_of(0)["name"] == _catalog.axle("road_arm")["name"] and rig.pinion(0) == track["sprocket"], "road wheels ride on road arms, and the shaft goes to the sprocket")
 	_check(RigDriveline.new(rig).has_transfer_case(), "a driven track gets a transfer case, for its low range")
 	var sim := _stand(rig)
+	var carried := 0.0   # over a second: the share each wheel takes rocks to and fro a little
+	for k in 120:
+		sim.step_fixed(1)
+		carried += sim.rig_readings().get("track", {}).get("load", 0.0) / 120.0
 	var readings := sim.rig_readings()
-	_check(readings.has("track") and not readings["track"]["off"] and absf(readings["track"]["load"] - readings["mass"] * 9.81) < 0.08 * readings["mass"] * 9.81,
-			"standing, the track carries the crawler: %.0f N of %.0f N" % [readings["track"]["load"], readings["mass"] * 9.81])
+	_check(readings.has("track") and not readings["track"]["off"] and absf(carried - readings["mass"] * 9.81) < 0.05 * readings["mass"] * 9.81,
+			"standing, the track carries the crawler: %.0f N of %.0f N" % [carried, readings["mass"] * 9.81])
 	_check(sim.track_loop().size() > 40, "the belt's loop is there to draw")
 	var went := _drive(sim)
 	readings = sim.rig_readings()
