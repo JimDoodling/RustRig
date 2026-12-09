@@ -102,6 +102,145 @@ std::vector<Vec2> Rig::track_loop(const std::vector<TrackDisc> &discs, std::vect
 	return out;
 }
 
+// The top run is not pulled straight: between the wheels that hold it up it hangs on its own weight, as a chain
+// does, by w s^2 / (8 T) over a span s, so the slacker it is set the deeper it sags, and it comes down onto the
+// return rollers (or any road wheel) that stand under it and rides on them. It leaves the sprocket and the
+// idler (discs 0 and 1) leaning down into that sag. loop and owner are the hull from track_loop, anticlockwise;
+// they are changed in place. tension: one track's pull now (a floor stands in for a slack belt's own stiffness).
+void Rig::track_drape(std::vector<Vec2> &loop, std::vector<int> &owner, const std::vector<TrackDisc> &discs, double tension) const {
+	const size_t m = loop.size();
+	if (m < 3 || discs.size() < 2 || owner.size() != m) return;
+	const double w = spec_.track.kg_per_m * kGravity;
+	const double T = std::max(kLeastTension, tension);
+	// the top runs from the end on the right back over to the end on the left (the loop goes anticlockwise)
+	const int R = discs[0].c.x >= discs[1].c.x ? 0 : 1, L = 1 - R;
+	size_t r_last = m, l_first = m;
+	for (size_t i = 0; i < m; i++)
+		if (owner[i] == R && owner[(i + 1) % m] != R) r_last = i;
+	if (r_last == m) return;
+	size_t top = 0; // corners between leaving R and reaching L
+	for (size_t k = 1; k < m; k++) {
+		const size_t i = (r_last + k) % m;
+		if (owner[i] == L) { l_first = i; break; }
+		if (owner[i] == R) return;
+		top++;
+	}
+	if (l_first == m) return;
+	const auto angle_of = [&](int d, const Vec2 &p) { return std::atan2(p.y - discs[d].c.y, p.x - discs[d].c.x); };
+	const auto rot = [](Vec2 v, double a) { return Vec2{ v.x * std::cos(a) - v.y * std::sin(a), v.x * std::sin(a) + v.y * std::cos(a) }; };
+	struct Span { Vec2 p1, p2; double sag; double a1, a2; };
+	// one span from disc A over to disc B: where it leaves A and lands on B, and how deep it hangs
+	const auto span = [&](int A, int B) {
+		const TrackDisc &a = discs[A], &b = discs[B];
+		const double dx = b.c.x - a.c.x, dy = b.c.y - a.c.y, d = std::max(1e-6, std::hypot(dx, dy));
+		const double th = std::atan2(dy, dx) - std::acos(std::clamp((a.r - b.r) / d, -1.0, 1.0));
+		const Vec2 n = { std::cos(th), std::sin(th) };
+		Span sp;
+		sp.p1 = { a.c.x + a.r * n.x, a.c.y + a.r * n.y };
+		sp.p2 = { b.c.x + b.r * n.x, b.c.y + b.r * n.y };
+		sp.sag = 0.0;
+		for (int it = 0; it < 3; it++) { // it leans down off A and comes up onto B by the sag's own slope at its ends
+			const double s = std::hypot(sp.p2.x - sp.p1.x, sp.p2.y - sp.p1.y);
+			sp.sag = std::min(0.45 * s, w * s * s / (8.0 * T));
+			const double lean = std::atan(4.0 * sp.sag / std::max(1e-6, s));
+			const Vec2 n1 = rot(n, lean), n2 = rot(n, -lean);
+			sp.p1 = { a.c.x + a.r * n1.x, a.c.y + a.r * n1.y };
+			sp.p2 = { b.c.x + b.r * n2.x, b.c.y + b.r * n2.y };
+			sp.a1 = std::atan2(n1.y, n1.x);
+			sp.a2 = std::atan2(n2.y, n2.x);
+		}
+		return sp;
+	};
+	const auto chain_y = [](const Span &sp, double x, bool &over) {
+		const double lo = std::min(sp.p1.x, sp.p2.x), hi = std::max(sp.p1.x, sp.p2.x);
+		over = x > lo && x < hi && hi - lo > 1e-6;
+		const double u = over ? (x - sp.p1.x) / (sp.p2.x - sp.p1.x) : 0.0;
+		return sp.p1.y + (sp.p2.y - sp.p1.y) * u - 4.0 * sp.sag * u * (1.0 - u);
+	};
+	// the wheels it rests on, right to left: whichever stands up into the hanging run, deepest first
+	std::vector<int> holds = { R, L };
+	std::vector<bool> used(discs.size(), false);
+	used[R] = used[L] = true;
+	for (size_t round = 0; round < discs.size(); round++) {
+		int best = -1;
+		size_t at = 0;
+		double deepest = 1e-4;
+		for (size_t h = 0; h + 1 < holds.size(); h++) {
+			const Span sp = span(holds[h], holds[h + 1]);
+			for (size_t k = 0; k < discs.size(); k++) {
+				if (used[k]) continue;
+				bool over = false;
+				const double y = chain_y(sp, discs[k].c.x, over);
+				const double into = discs[k].c.y + discs[k].r - y;
+				if (over && into > deepest) { deepest = into; best = int(k); at = h + 1; }
+			}
+		}
+		if (best < 0) break;
+		holds.insert(holds.begin() + long(at), best);
+		used[best] = true;
+	}
+	std::vector<Span> spans;
+	for (size_t h = 0; h + 1 < holds.size(); h++) spans.push_back(span(holds[h], holds[h + 1]));
+	// the new top: round R on from where the hull left it, each span hanging, round each wheel it rests on, onto L.
+	// The hull's own corners on R and L are sampled round each wheel; any lying past where the hanging run now
+	// leaves R, or before where it lands on L, are dropped, so the loop never doubles back on itself there.
+	const auto ahead = [](double from, double to) { // how far anticlockwise from one angle round to the other
+		double turn = std::fmod(to - from, 2.0 * M_PI);
+		return turn < 0.0 ? turn + 2.0 * M_PI : turn;
+	};
+	std::vector<Vec2> kept;
+	std::vector<int> own;
+	for (size_t k = 0; k < m - top; k++) {
+		const size_t i = (l_first + k) % m;
+		kept.push_back(loop[i]);
+		own.push_back(owner[i]);
+	}
+	const double leaves = spans.front().a1, lands = spans.back().a2;
+	size_t first = 0, last = kept.size();
+	while (first + 1 < last && own[first] == L && ahead(lands, angle_of(L, kept[first])) > M_PI) first++;
+	while (last > first + 1 && own[last - 1] == R && ahead(angle_of(R, kept[last - 1]), leaves) > M_PI) last--;
+	std::vector<Vec2> run(kept.begin() + long(first), kept.begin() + long(last));
+	std::vector<int> by(own.begin() + long(first), own.begin() + long(last));
+	const auto put = [&](Vec2 p, int d) { // no two corners on one spot
+		if (!run.empty() && std::hypot(p.x - run.back().x, p.y - run.back().y) < 1e-6) return;
+		run.push_back(p);
+		by.push_back(d);
+	};
+	const auto arc = [&](int d, double from, double to) { // round wheel d anticlockwise, from excluded, to included
+		const double turn = ahead(from, to);
+		if (turn > M_PI) return;
+		const int steps = std::max(1, int(std::ceil(turn / (2.0 * M_PI / kDiscPoints))));
+		for (int j = 1; j <= steps; j++) {
+			const double a = from + turn * j / steps;
+			put({ discs[d].c.x + discs[d].r * std::cos(a), discs[d].c.y + discs[d].r * std::sin(a) }, d);
+		}
+	};
+	if (by.back() == R) arc(R, angle_of(R, run.back()), leaves);
+	for (size_t h = 0; h < spans.size(); h++) {
+		const Span &sp = spans[h];
+		put(sp.p1, holds[h]);
+		const int bits = 10;
+		for (int j = 1; j < bits; j++) {
+			const double u = double(j) / bits;
+			put({ sp.p1.x + (sp.p2.x - sp.p1.x) * u, sp.p1.y + (sp.p2.y - sp.p1.y) * u - 4.0 * sp.sag * u * (1.0 - u) }, u < 0.5 ? holds[h] : holds[h + 1]);
+		}
+		put(sp.p2, holds[h + 1]);
+		if (h + 1 < spans.size()) arc(holds[h + 1], sp.a2, spans[h + 1].a1);
+	}
+	if (by.front() == L) { // round L from where it lands to the first kept corner on it (that corner is the loop's start)
+		const double turn = ahead(lands, angle_of(L, run.front()));
+		if (turn <= M_PI) {
+			const int steps = int(std::ceil(turn / (2.0 * M_PI / kDiscPoints)));
+			for (int j = 1; j < steps; j++) {
+				const double a = lands + turn * j / steps;
+				put({ discs[L].c.x + discs[L].r * std::cos(a), discs[L].c.y + discs[L].r * std::sin(a) }, L);
+			}
+		}
+	}
+	loop.swap(run);
+	owner.swap(by);
+}
+
 static double perimeter(const std::vector<Vec2> &loop) {
 	double sum = 0.0;
 	for (size_t i = 0; i < loop.size(); i++) {
@@ -120,8 +259,11 @@ void Rig::build_track(b2WorldId world) {
 		if (i >= 0 && size_t(i) < stations_.size()) tracked_[i] = true;
 	std::vector<TrackDisc> discs;
 	track_discs(discs);
-	track_.loop = track_loop(discs, nullptr);
+	std::vector<int> owner;
+	track_.loop = track_loop(discs, &owner);
 	track_.fitted = track_.length = perimeter(track_.loop);
+	track_.drawn = track_.loop;
+	track_drape(track_.drawn, owner, discs, t.tension);
 	// the belt and every wheel it spins, turning at the sprocket: each wheel's spin brought to belt speed
 	double moving = t.kg_per_m * track_.fitted * t.count;
 	moving += 0.5 * (t.sprocket_radius * t.sprocket_radius + t.idler_radius * t.idler_radius) * 120.0 * t.count / (t.sprocket_radius * t.sprocket_radius); // the sprocket and idler wheels
@@ -237,21 +379,27 @@ void Rig::track_forces(Ground &ground, double dt, double drive_torque, double br
 		tr.off = true;
 		return;
 	}
+	// the top run hangs between the wheels holding it up, the slacker the deeper (the length above is the belt pulled
+	// straight round them all: what it sags by is the give of a chain, not stretch). It bears on those wheels as it
+	// lies; the ground below is met by the loop pulled straight, whose bottom is the same and which stays convex.
+	std::vector<int> hung = owner;
+	tr.drawn = tr.loop;
+	track_drape(tr.drawn, hung, discs, tr.tension);
 	// The tight belt wrapped round each wheel pulls it in toward the loop: a road wheel hanging below the run is held up.
 	// Round a closed loop these sum to nothing, so whatever lands on the frame's own wheels balances the road wheels.
-	if (tr.tension > 0.0 && tr.loop.size() >= 3) {
-		const size_t m = tr.loop.size();
+	if (tr.tension > 0.0 && tr.drawn.size() >= 3) {
+		const size_t m = tr.drawn.size();
 		std::vector<Vec2> wrap(discs.size());
 		auto dir = [&](size_t e) {
-			const Vec2 &a = tr.loop[e % m], &b = tr.loop[(e + 1) % m];
+			const Vec2 &a = tr.drawn[e % m], &b = tr.drawn[(e + 1) % m];
 			const double l = std::max(1e-9, std::hypot(b.x - a.x, b.y - a.y));
 			return Vec2{ (b.x - a.x) / l, (b.y - a.y) / l };
 		};
 		const double T = tr.tension * std::max(1, t.count);
 		for (size_t i = 0; i < m; i++) {
 			const Vec2 din = dir(i + m - 1), dout = dir(i);
-			wrap[owner[i]].x += T * (dout.x - din.x);
-			wrap[owner[i]].y += T * (dout.y - din.y);
+			wrap[hung[i]].x += T * (dout.x - din.x);
+			wrap[hung[i]].y += T * (dout.y - din.y);
 		}
 		for (size_t k = 0; k < discs.size(); k++) {
 			if (discs[k].station >= 0)

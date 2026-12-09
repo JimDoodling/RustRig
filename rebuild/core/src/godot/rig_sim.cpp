@@ -528,14 +528,14 @@ void RigSim::set_winch(int motor) {
 	sim_->rig.run_winch(motor);
 }
 
-// The outside of the crawler track's belt as it lies now, anticlockwise, in the world: the metres it has run
+// The outside of the crawler track's belt as it lies now (its top run hanging), anticlockwise, in the world: the metres it has run
 // round since the rig was set down, then x, y of each corner. Empty with no track (or with it off).
 PackedFloat64Array RigSim::track_loop() const {
 	PackedFloat64Array out;
 	const rr::Rig &rig = sim_->rig;
 	if (!rig.has_track() || rig.track().off) return out;
 	out.push_back(rig.track().travel);
-	for (const rr::Vec2 &p : rig.track().loop) {
+	for (const rr::Vec2 &p : rig.track().drawn) {
 		out.push_back(p.x);
 		out.push_back(p.y);
 	}

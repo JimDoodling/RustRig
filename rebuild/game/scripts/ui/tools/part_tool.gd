@@ -19,6 +19,9 @@ var _engine := ""           # the engine showing in the list
 var _open := {}             # the headings of bolt-on parts the player has opened: their lists stay open until closed again
 var several := false        # as if Shift were held (for the checks)
 var _handle := ""           # with the idler picked: "pivot" or "adjuster" while one of its arm's points is dragged
+## True for the one the Wheels & tracks tab keeps: it lists, picks up and moves only the crawler track's own parts
+## (sprocket, idler, rollers), which the Parts tab leaves to it.
+var tracks := false
 
 const CARRY := "Carry another rig"   # the heading the saved rigs are listed under, to put one on this rig
 const TOWING := "Tow hitches"           # the heading of the hitches, for the rig that pulls
@@ -184,8 +187,9 @@ func fill_panel(into: VBoxContainer) -> void:
 	var model := garage.model
 	if selected >= model.parts.size():
 		selected = -1
-	if selected < 0 and not RigTrack.of(model).is_empty():   # a tracked rig: its tension and road wheels at the top
-		TrackRows.add(into, garage)
+	if tracks:
+		_fill_tracks(into)
+		return
 	if selected >= 0:
 		var why := garage.check.parts[selected]
 		var weight := 0.0
@@ -195,9 +199,6 @@ func fill_panel(into: VBoxContainer) -> void:
 		into.add_child(PanelKit.text(Label.new(), "%s, %d kg" % [model.catalog.part(model.parts[selected]["part"])["name"], roundi(weight)], 17, PanelKit.INK))
 		if why != "":
 			into.add_child(PanelKit.text(Label.new(), "Not held on: it %s." % why, 15, PanelKit.AMBER))
-		if model.catalog.part(model.parts[selected]["part"]).has("track"):   # the track's own settings first
-			TrackRows.add(into, garage)
-			into.add_child(HSeparator.new())
 		var about: String = model.catalog.part(model.parts[selected]["part"]).get("about", "")
 		if _is_load(selected):
 			about = "Part of your load. Drag it where you want it to ride: low and between the axles rides easiest."
@@ -220,7 +221,7 @@ func fill_panel(into: VBoxContainer) -> void:
 	var groups := {}   # the bolt-on parts, by the heading they are listed under
 	for id in model.catalog.placeable():
 		var def := model.catalog.part(id)
-		if def.has("engine"):
+		if def.has("engine") or def.has("track"):   # the track's parts are in the Wheels & tracks tab
 			continue
 		if def.has("group"):
 			if not groups.has(def["group"]):
@@ -285,6 +286,47 @@ func fill_panel(into: VBoxContainer) -> void:
 		_fill_towing(into, kept)
 	if not groups.is_empty():
 		into.add_child(PanelKit.text(Label.new(), "These add their weight where you put them. The lamps shine on a drive (K switches them), the winch pulls (drag its hook with the mouse), and spares and tools mend what breaks; the rest do nothing else yet.", 13, PanelKit.DIM))
+
+
+# The Wheels & tracks tab's track section: the part picked out (if one of the track's), the track's own
+# settings, and its parts to put on.
+func _fill_tracks(into: VBoxContainer) -> void:
+	var model := garage.model
+	if selected >= 0:
+		var def := model.catalog.part(model.parts[selected]["part"])
+		var weight := 0.0
+		for piece in model.fitted():
+			if piece["of"] == selected:
+				weight += piece["def"]["mass"]
+		into.add_child(PanelKit.text(Label.new(), "%s, %d kg" % [def["name"], roundi(weight)], 17, PanelKit.INK))
+		if garage.check.parts[selected] != "":
+			into.add_child(PanelKit.text(Label.new(), "Not held on: it %s." % garage.check.parts[selected], 15, PanelKit.AMBER))
+		if def.get("about", "") != "":
+			into.add_child(PanelKit.text(Label.new(), def["about"], 13, PanelKit.DIM))
+		var art: Dictionary = def.get("sprite", {})
+		if art.has("file") and Finish.has(PartArt.ART + String(art["file"]).get_basename()):
+			PaintRows.add(into, garage, "Paint", model.parts[selected]["paint"], "As it came", model.parts[selected]["wear"], _set_paint, _set_wear)
+		var row := PanelKit.row()
+		into.add_child(row)
+		row.add_child(PanelKit.button("Turn it round (F)", turn_round))
+		row.add_child(PanelKit.button("Take it off (Delete)", delete))
+		into.add_child(HSeparator.new())
+	TrackRows.add(into, garage)
+	var lists := HSeparator.new()
+	lists.set_meta("stays", true)   # the list keeps its place on the screen while parts are taken from it
+	into.add_child(lists)
+	into.add_child(PanelKit.line("Track parts to put on", 15, PanelKit.INK))
+	for id in model.catalog.placeable():
+		var def := model.catalog.part(id)
+		if not def.has("track"):
+			continue
+		var pick := PanelKit.button("   %s   %d kg" % [def["name"], roundi(_weight(id))], func() -> void: pass)
+		pick.button_down.connect(pick_up.bind(id))
+		pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		pick.custom_minimum_size.y = 32.0
+		pick.disabled = id == _carrying
+		into.add_child(pick)
+	into.add_child(PanelKit.text(Label.new(), "A track needs a drive sprocket at one end of the frame and an idler at the other, with wheels hung between them (click under the frame to hang them) and return rollers to carry the top run. Shift puts down another of the same. Click a track part on the rig to drag it.", 13, PanelKit.DIM))
 
 
 # The trailer towed, if any, and the list to choose one from: the ready-made trailers and the rigs put by.
@@ -504,7 +546,7 @@ func _weight(id: String) -> float:
 
 func draw(marks: GarageMarks) -> void:
 	var model := garage.model
-	if not garage.load.is_empty():   # the pieces of the load are ringed, to be told from the rig's own parts
+	if not garage.load.is_empty() and not tracks:   # the pieces of the load are ringed, to be told from the rig's own parts
 		var named := false
 		for piece in model.fitted():
 			if piece["def"].get("freight", false) and piece["of"] != selected:
@@ -554,6 +596,8 @@ func _put_down() -> void:
 func _part_at(at: Vector2) -> int:
 	var fitted := garage.model.fitted()
 	for k in range(fitted.size() - 1, -1, -1):
+		if garage.model.catalog.part(garage.model.parts[fitted[k]["of"]]["part"]).has("track") != tracks:
+			continue   # the track's parts are moved in the Wheels & tracks tab, the rest here
 		if RigModel.rect_of(fitted[k]).grow(garage.reach() * 0.5).has_point(at):
 			return fitted[k]["of"]
 	return -1

@@ -1075,6 +1075,22 @@ func _crawler_tracks() -> void:
 	var tyred_words := RigTrack.why_off(on_tyres, true, 0.09)
 	_check(tyred_words.contains("9 cm slack") and tyred_words.contains("ordinary tyres") and RigTrack.why_off(rig, false, 320000.0).contains("320 kN"),
 			"a track that comes off is told why: %s" % tyred_words)
+	# the top run hangs on its own weight: set slack it rides on return rollers set low under it, set tight it clears them
+	var low := RigModel.load_file("res://data/rigs/crawler.json", _catalog)
+	for k in low.parts.size():
+		if low.parts[k]["part"] == "track_roller":
+			low.parts[k]["at"] = Vector2(low.parts[k]["at"].x, -0.2)
+	var gaps := PackedFloat64Array()
+	for kn in [30.0, 9.0]:
+		low.track_tension_kn = kn
+		var gap := INF
+		var low_track := RigTrack.of(low)
+		for roller: Vector2 in low_track["rollers"]:
+			for p in RigTrack.loop(low):
+				if absf(p.x - roller.x) < 0.1 and p.y > roller.y:
+					gap = minf(gap, p.y - roller.y - float(low_track["roller_radius"]) - float(low_track["link"]["thickness"]))
+		gaps.append(gap)
+	_check(gaps[0] > 0.03 and absf(gaps[1]) < 0.02, "the top run clears low rollers by %.3f m pulled tight and rides on them (%.3f m) let off" % [gaps[0], gaps[1]])
 	var tuning := DamageTuning.new()
 	var tuning_file := "user://_track_tuning_check.json"
 	var old_file := FileAccess.open(tuning_file, FileAccess.WRITE)   # a settings file from before there were tracks

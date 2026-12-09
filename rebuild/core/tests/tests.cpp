@@ -1335,6 +1335,41 @@ static void test_a_crawler_climbs_a_ledge() {
 // The idler rides on an arm held out by its recoil spring. Lifted off the ground the road wheels hang in the belt
 // and pull it tight: past what the spring holds the arm swings back toward the sprocket, never past its stop, and
 // set down again it comes back out.
+// The top run hangs on its own weight between the wheels holding it up: set tight it passes over return rollers
+// set low under it, let off it sags onto them and rides on them (Jim's F2 report of 10:10 AM 2026-12-09).
+static void test_a_slack_top_run_droops_onto_the_rollers() {
+	double gaps[2];
+	const double tensions[2] = { 20e3, 1e3 };
+	for (int k = 0; k < 2; k++) {
+		Sim s;
+		make_world(s, 0);
+		RigSpec rig = fixtures::crawler();
+		rig.track.rollers = { { -1.0, -0.2 }, { 1.0, -0.2 } };
+		rig.track.tension = tensions[k];
+		s.place_rig(rig, 5.0);
+		s.rig.controls.handbrake = true;
+		s.step_fixed(120 * 2);
+		double gap = 1e9;
+		for (const Vec2 &roller : rig.track.rollers) {
+			const b2Pos c = b2Body_GetWorldPoint(s.rig.chassis(), { float(roller.x), float(roller.y) });
+			const double top = double(c.y) + rig.track.roller_radius + rig.track.thickness;
+			for (const Vec2 &p : s.rig.track().drawn)
+				if (std::fabs(p.x - double(c.x)) < 0.12 && p.y > double(c.y)) gap = std::min(gap, p.y - top);
+		}
+		gaps[k] = gap;
+		NOTE("tension %.0f kN: the top run passes %.3f m over the rollers' tops", tensions[k] / 1000, gap);
+		const auto &loop = s.rig.track().drawn;
+		bool turns_back = false; // the top runs back from front to rear the whole way: no edge of it faces down
+		for (size_t i = 0; i < loop.size(); i++) {
+			const Vec2 &a = loop[i], &b = loop[(i + 1) % loop.size()];
+			if (a.y > double(b2Body_GetPosition(s.rig.chassis()).y) - 0.1 && b.x - a.x > 0.01 && std::fabs(b.y - a.y) < 4.0 * (b.x - a.x)) turns_back = true;
+		}
+		CHECK(!turns_back, "the loop doubles back on itself along the top at %.0f kN", tensions[k] / 1000);
+	}
+	CHECK(gaps[0] > 0.03, "pulled tight the top run sits only %.3f m over the low rollers", gaps[0]);
+	CHECK(gaps[1] < 0.02 && gaps[1] > -0.02, "let off the top run sits %.3f m over the low rollers, not on them", gaps[1]);
+}
+
 static void test_the_idler_arm_gives_and_comes_back() {
 	Sim s;
 	make_world(s, 0);
@@ -1488,6 +1523,7 @@ int main(int argc, char **argv) {
 		{ "a crawler sinks less than tyres in soft ground and gets through", test_a_crawler_floats_over_soft_ground },
 		{ "a crawler climbs a ledge", test_a_crawler_climbs_a_ledge },
 		{ "the idler's arm gives against its recoil spring and comes back", test_the_idler_arm_gives_and_comes_back },
+		{ "a slack top run droops onto the return rollers", test_a_slack_top_run_droops_onto_the_rollers },
 		{ "a slack track comes off; weak pins shear and the track comes apart", test_a_slack_track_comes_off_and_a_tight_one_breaks },
 		{ "same inputs, same result", test_same_inputs_same_result },
 	};

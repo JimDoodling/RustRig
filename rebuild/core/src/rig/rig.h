@@ -91,6 +91,7 @@ public:
 		TyreState state;           // the shear in the soil under it, and the soil its shoes are carrying round
 		double thrown = 0.0, thrown_x = 0.0, thrown_speed = 0.0; // soil it flung out in the last step
 		std::vector<Vec2> loop;    // the outside of the belt, in the world, anticlockwise
+		std::vector<Vec2> drawn;   // the belt as it lies: the loop with its top run hanging on its own weight onto whatever holds it up
 	};
 
 	// A stiff bar of the rig that can run into the ground: a frame tube or a swinging arm.
@@ -163,6 +164,7 @@ private:
 	void build_track(b2WorldId world);
 	void track_discs(std::vector<TrackDisc> &out) const;
 	std::vector<Vec2> track_loop(const std::vector<TrackDisc> &discs, std::vector<int> *owner) const; // the outside of the belt, and which disc each corner came off
+	void track_drape(std::vector<Vec2> &loop, std::vector<int> &owner, const std::vector<TrackDisc> &discs, double tension) const; // the top run hung on its weight
 	void track_forces(Ground &ground, double dt, double drive_torque, double brake_force);
 	double mass_ = 0.0;
 	Vec2 com_;

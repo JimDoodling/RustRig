@@ -1298,6 +1298,16 @@ func _build_a_rig() -> void:
 	var can_name: String = _main.catalog.part("jerry_can")["name"]
 	garage.refresh_panel()
 	_check(_button_saying(garage, can_name) == null and _button_saying(garage, "Fuel and water") != null, "the bolt-on parts are under headings, closed to begin with")
+	# the crawler track's parts are in the Wheels & tracks tab, with its settings, and not among the Parts
+	var sprocket_name: String = _main.catalog.part("track_sprocket")["name"]
+	_check(_button_saying(garage, "Crawler tracks") == null and _button_saying(garage, sprocket_name) == null, "the Parts tab no longer lists the crawler track's parts")
+	garage.take_up(1)
+	(garage.in_hand as WheelTool).selected = -1
+	garage.refresh_panel()
+	_check(garage.in_hand is WheelTool and _button_saying(garage, sprocket_name) != null and (garage.in_hand as WheelTool).track_parts.tracks,
+			"the Wheels & tracks tab lists the track's sprocket, idler and rollers to put on")
+	garage.take_up(2)
+	garage.refresh_panel()
 	_button_saying(garage, "Fuel and water").pressed.emit()
 	garage.refresh_panel()
 	var can := _button_saying(garage, can_name)

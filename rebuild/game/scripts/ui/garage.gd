@@ -469,7 +469,7 @@ func _start_crawler() -> void:
 	changed()
 	refresh_panel()
 	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
-	say("A crawler on steel tracks. Click a road wheel (Wheels) or the sprocket (Parts) to change its track.")
+	say("A crawler on steel tracks. Its track, wheels and track parts are in the Wheels & tracks tab.")
 
 
 # The rig on the floor takes the name typed for it.
@@ -743,11 +743,13 @@ func _build() -> void:
 	_trailer_bar.add_child(PanelKit.button("Back to the rig", back_to_rig))
 
 	var tools := PanelKit.row()
+	tools.add_theme_constant_override("separation", 0)
 	column.add_child(tools)
 	for i in _tools.size():
 		var pick := PanelKit.button(_tools[i].title(), take_up.bind(i))
 		pick.toggle_mode = true
 		pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pick.add_theme_font_size_override("font_size", 14)   # six tabs, "Wheels & tracks" the longest, in the panel's width
 		tools.add_child(pick)
 		_tool_buttons.append(pick)
 	column.add_child(PanelKit.text(_hint, "", 14, PanelKit.DIM))
