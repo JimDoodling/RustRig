@@ -168,6 +168,7 @@ func _finish(station: int, driveline: RigDriveline) -> void:
 		return
 	garage.remember()
 	model.stations[station]["shaft"] = _bends.duplicate()
+	model.settle("stations", station, "shaft")
 	_drawing = false
 	selected = station
 	garage.changed()

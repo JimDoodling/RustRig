@@ -1092,11 +1092,12 @@ func _handbrake(sim: RigSim, station: int) -> float:
 # Mods: a rig shared as a folder comes back as the rig that was built, and whatever is broken or was made to
 # break the game is turned away with a reason.
 # A rig carried on another is a part made from the rig's own file (CarriedRig).
-# The workshop does what it is asked and no more: each kind of harm is a job of its own (RigHarm.workshop_jobs,
-# workshop), and all of them done one by one leave the rig that was built.
+# The workshop does what it is asked and no more: each single thing wrong with a rig is a job of its own
+# (RigHarm.workshop_jobs, workshop), none waits for another, and all of them done one by one leave the rig
+# that was built. A frame left bent can still have things put on it and taken off (RigModel.settle).
 func _the_workshop_by_the_job(buggy: RigModel) -> void:
 	var rig := buggy.copy()
-	_check(RigHarm.workshop_jobs(rig).is_empty() and not RigHarm.workshop(rig, "tyre"), "a rig with nothing wrong has no job for the workshop")
+	_check(RigHarm.workshop_jobs(rig).is_empty() and not RigHarm.workshop(rig, "tyre", 0), "a rig with nothing wrong has no job for the workshop")
 	RigBend.apply(rig, RigBend.blow(buggy, Vector2(0.5, 1.476), Vector2(0.0, -1.0), 90000.0, 2500.0))
 	var engine := -1
 	for i in rig.parts.size():
@@ -1108,31 +1109,54 @@ func _the_workshop_by_the_job(buggy: RigModel) -> void:
 	rig.stations[0]["shaft_out"] = true
 	rig.stations[1]["snapped"] = true
 	var listed := PackedStringArray()
-	var waits := ""
 	for job in RigHarm.workshop_jobs(rig):
-		listed.append("%s x%d" % [job["what"], job["count"]])
-		if job["cannot"] != "":
-			waits += job["what"]
-	_check(listed == PackedStringArray(["frame x1", "engine x1", "shafts_in_line x1", "tyre x2", "coilover x1", "shaft x1", "scrapes x1"]) and waits == "shafts_in_line",
-			"a bent and broken rig has a job for each kind of harm, and only lining the shafts up waits for the frame (%s)" % ", ".join(listed))
-	_check(RigHarm.workshop(rig, "tyre") and rig.stations[0]["flats"] == 0 and rig.stations[0]["blown"] == 1 and rig.parts[engine]["broken"] and not rig.straight.is_empty() and rig.scars.size() == 1,
-			"having the tyres mended mends the tyres and nothing else")
-	_check(not RigHarm.workshop(rig, "tyre") and not RigHarm.workshop(rig, "shafts_in_line") and rig.stations[0]["shaft_out"], "a job done is not there to do again, and the shafts cannot be lined up on a bent frame")
-	_check(RigHarm.workshop(rig, "engine") and RigHarm.engine_runs(rig) and not rig.straight.is_empty(), "the engine can go back on its mounts on the frame as it is")
-	rig.parts[engine]["broken"] = true
-	_check(RigHarm.workshop(rig, "frame") and rig.straight.is_empty() and rig.nodes.size() == buggy.nodes.size() and rig.scars.size() == 1 and rig.parts[engine]["broken"]
-			and rig.stations[0]["shaft_out"] and rig.stations[0]["blown"] == 1 and rig.stations[1]["snapped"] and rig.parts[engine]["lashed"] == 0.0,
-			"straightening the frame leaves the scrape, the engine off its mounts, the shafts and the coilover as they were")
+		listed.append("%s %d" % [job["what"], job["at"]])
+	_check(listed == PackedStringArray(["frame -1", "engine %d" % engine, "shafts_in_line 0", "tyre 0", "coilover 0", "shaft 1", "scrapes -1"]),
+			"a bent and broken rig has a job for each thing wrong with it (%s)" % ", ".join(listed))
+	_check(RigHarm.workshop(rig, "tyre", 0) and rig.stations[0]["flats"] == 1 and rig.stations[0]["blown"] == 1 and rig.parts[engine]["broken"] and not rig.straight.is_empty() and rig.scars.size() == 1,
+			"having a tyre mended mends that one tyre and nothing else")
+	_check(RigHarm.workshop(rig, "tyre", 0) and not RigHarm.workshop(rig, "tyre", 0) and not RigHarm.workshop(rig, "tyre", 1) and rig.stations[0]["flats"] == 0, "the second flat is a job of its own, and a job done is not there to do again")
+	_check(RigHarm.workshop(rig, "engine", engine) and RigHarm.engine_runs(rig) and not rig.straight.is_empty(), "the engine can go back on its mounts on the frame as it is")
+	_check(RigHarm.workshop(rig, "shafts_in_line", 0) and not rig.stations[0]["shaft_out"] and not rig.straight.is_empty() and not RigHarm.take_stock(rig, rig.as_built()) and not rig.stations[0]["shaft_out"],
+			"and a shaft can be lined up again on a frame left bent: it is made up to the length it now needs (%.0f mm), and stays in" % (rig.stations[0]["refit"] * 1000.0))
+	var back := _as_rig(JSON.parse_string(JSON.stringify(rig.to_data())))
+	_check(back == rig.to_data(), "the part mended rig, its frame still bent, comes back from its file as it went in")
+
+	# things put on, moved and taken off while the frame is bent are where they belong once it is straightened
+	var roof := rig.nearest_on_tubes(Vector2(0.5, 1.476))
+	var roof_built := buggy.nearest_on_tubes(Vector2(0.5, 1.476))
+	var parts_before := rig.parts.size()
+	var lamp := rig.add_part("light_bar", roof["at"], false)
+	_check(rig.straight["parts"].size() == rig.parts.size() and roof["at"].distance_to(roof_built["at"]) > 0.005 and JsonFile.vec(rig.straight["parts"][lamp]).distance_to(roof_built["at"]) < 0.02,
+			"a part put on the bowed roof tube (%.0f mm out of line there) is noted on the tube as it was built" % (roof["at"].distance_to(roof_built["at"]) * 1000.0))
+	_check(RigCheck.new(rig).parts[lamp] == "", "and is held on")
+	var wheels := rig.add_station(Vector2(0.5, -0.2), rig.nearest_on_tubes(Vector2(0.2, 0.0))["at"], roof["at"])
+	rig.stations[wheels]["shock_top"] = rig.nearest_on_tubes(Vector2(0.9, 1.4))["at"]
+	rig.settle("stations", wheels, "shock_top")
+	var noted: Dictionary = rig.straight["stations"][wheels]
+	_check(rig.straight["stations"].size() == rig.stations.size() and JsonFile.vec(noted["shock_top"]).distance_to(buggy.nearest_on_tubes(JsonFile.vec(noted["shock_top"]))["at"]) < 0.002
+			and JsonFile.vec(noted["hub"]).distance_to(Vector2(0.5, -0.2)) < 0.002,
+			"wheels put on the bent frame have their coilover's top noted on the straight tube, and their hub where it is (nothing bent down there)")
+	rig.remove_station(wheels)
+	rig.remove_part(lamp)
+	_check(rig.straight["parts"].size() == parts_before and rig.straight["stations"].size() == buggy.stations.size(), "taken off again, they are forgotten")
+	var again := RigModel.new(_catalog)
+	again.read(JSON.parse_string(JSON.stringify(rig.to_data())))
+	_check(again.to_data() == rig.to_data() and not again.straight.is_empty(), "and the rig is still one that can be straightened when it comes back from its file")
+
+	_check(RigHarm.workshop(rig, "frame") and rig.straight.is_empty() and rig.nodes.size() == buggy.nodes.size() and rig.scars.size() == 1
+			and rig.stations[0]["blown"] == 1 and rig.stations[1]["snapped"] and rig.parts[engine]["lashed"] == 0.0 and rig.stations[0]["refit"] == 0.0,
+			"straightening the frame leaves the scrape, the coilover and the snapped shaft as they were")
 	var done := 0
-	for what: String in ["shafts_in_line", "engine", "coilover", "shaft"]:
-		done += int(RigHarm.workshop(rig, what))
-	_check(done == 4 and rig.is_damaged() and RigHarm.workshop_jobs(rig).size() == 1 and RigHarm.workshop(rig, "scrapes") and not rig.is_damaged() and rig.to_data() == buggy.to_data(),
+	for job: Array in [["coilover", 0], ["shaft", 1]]:
+		done += int(RigHarm.workshop(rig, job[0], job[1]))
+	_check(done == 2 and rig.is_damaged() and RigHarm.workshop_jobs(rig).size() == 1 and RigHarm.workshop(rig, "scrapes") and not rig.is_damaged() and rig.to_data() == buggy.to_data(),
 			"and with every job done one by one it is the rig that was built")
 	var kitted := buggy.copy()
-	kitted.add_part("winch", Vector2(1.9, 0.3), false)
+	var winch := kitted.add_part("winch", Vector2(1.9, 0.3), false)
 	RigWinch.part_rope(kitted)
 	var rope := RigHarm.workshop_jobs(kitted)
-	_check(rope.size() == 1 and rope[0]["what"] == "rope" and RigHarm.workshop(kitted, "rope") and not kitted.is_damaged(), "a parted winch rope is a job of its own")
+	_check(rope.size() == 1 and rope[0]["what"] == "rope" and rope[0]["at"] == winch and RigHarm.workshop(kitted, "rope", winch) and not kitted.is_damaged(), "a parted winch rope is a job of its own")
 
 
 func _a_rig_carried(buggy: RigModel) -> void:

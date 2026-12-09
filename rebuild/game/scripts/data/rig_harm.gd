@@ -43,7 +43,8 @@ static func take_stock(model: RigModel, built: RigModel) -> bool:
 		var as_built := was_built.shaft_to(station)
 		if as_built.is_empty() or model.stations[station]["shaft_out"]:
 			continue
-		if absf(_length(shaft["path"]) - _length(as_built["path"])) > SHAFT_SLIDES:
+		# one made up again for a bent frame (refit) has the bend there was taken up in its length
+		if absf(_length(shaft["path"]) - _length(as_built["path"]) - model.stations[station]["refit"]) > SHAFT_SLIDES:
 			model.stations[station]["shaft_out"] = true
 			news = true
 	return news
@@ -95,79 +96,90 @@ static func needs(model: RigModel) -> Dictionary:
 	return out
 
 
-## The jobs the workshop can do on a rig, one for each kind of harm it has, in the order the workshop would
-## take them: { what (a key of needs(), or "scrapes"), count, words ("Mend 2 flat tyres"), cannot ("", or
-## why this one has to wait for another) }. The driver picks which to have done (workshop()).
+## The jobs the workshop can do on a rig, one for each single thing that is wrong with it, in the order the
+## workshop would take them: { what (a key of needs(), or "scrapes"), at (the station or placed part it is
+## on, -1 for the rig as a whole), count (how many of them the job does, for its price), words ("Mend a
+## flat rear tyre (2 flat)") }. The driver picks which to have done (workshop()); none waits for another.
 static func workshop_jobs(model: RigModel) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var count := needs(model)
-	var bent: bool = count["frame"] > 0
-	for item: Array in [["frame", "Straighten the frame", ""], ["engine", "Put the engine back on its mounts", "Put %d engines back on their mounts"],
-			["shafts_in_line", "Line the shaft up again", "Line %d shafts up again"], ["tyre", "Mend the flat tyre", "Mend %d flat tyres"],
-			["coilover", "Fit a new coilover", "Fit %d new coilovers"], ["shaft", "Fit a new shaft", "Fit %d new shafts"],
-			["rope", "Fit a new winch rope", ""], ["spare", "Restock the spare used", "Restock the %d spares used"]]:
-		var n: int = count[item[0]]
-		if n > 0:
-			out.append({ "what": item[0], "count": n, "words": item[1] if n == 1 or item[2] == "" else item[2] % n,
-					"cannot": "once the frame is straight" if bent and item[0] == "shafts_in_line" else "" })
+	if not model.straight.is_empty():
+		out.append({ "what": "frame", "at": -1, "count": 1, "words": "Straighten the frame" })
+	for i in model.parts.size():
+		if model.parts[i]["broken"]:
+			out.append({ "what": "engine", "at": i, "count": 1, "words": "Put the engine back on its mounts" })
+	var names := model.station_names()
+	for i in model.stations.size():
+		var station := model.stations[i]
+		var lower := names[i].to_lower()
+		if station["shaft_out"]:
+			out.append({ "what": "shafts_in_line", "at": i, "count": 1, "words": "Line the %s shaft up again" % lower })
+		if station["flats"] > 0:
+			out.append({ "what": "tyre", "at": i, "count": 1, "words": "Mend the flat %s tyre" % lower if station["flats"] == 1 else "Mend a flat %s tyre (%d flat)" % [lower, station["flats"]] })
+		if station["blown"] > 0:
+			out.append({ "what": "coilover", "at": i, "count": 1, "words": "Fit a new %s coilover" % lower if station["blown"] == 1 else "Fit a new %s coilover (%d blown)" % [lower, station["blown"]] })
+		if station["snapped"]:
+			out.append({ "what": "shaft", "at": i, "count": 1, "words": "Fit a new %s shaft" % lower })
+	for i in model.parts.size():
+		var used: int = model.parts[i]["used"]
+		if used > 0:
+			var def := model.catalog.part(model.parts[i]["part"])
+			if def.has("winch"):
+				out.append({ "what": "rope", "at": i, "count": 1, "words": "Fit a new winch rope" })
+			else:
+				out.append({ "what": "spare", "at": i, "count": used, "words": "Restock the %s" % String(def["name"]).to_lower() })
 	if not model.scars.is_empty():
-		out.append({ "what": "scrapes", "count": model.scars.size(), "words": "Touch up the scrapes", "cannot": "" })
+		out.append({ "what": "scrapes", "at": -1, "count": model.scars.size(), "words": "Touch up the scrapes" })
 	return out
 
 
-## The workshop does one of workshop_jobs() on a rig, all there is of that kind. False if there was none of
-## it to do, or it has to wait.
-static func workshop(model: RigModel, what: String) -> bool:
+## The workshop does one of workshop_jobs() on a rig. False if there was no such job to do.
+static func workshop(model: RigModel, what: String, at := -1) -> bool:
+	var there := false
 	for job in workshop_jobs(model):
-		if job["what"] != what:
-			continue
-		if job["cannot"] != "":
-			return false
-		match what:
-			"frame":
-				var scars := model.scars.duplicate(true)
-				var kept := []   # everything else that is broken stays broken: only the tubes are pulled straight
-				for placed in model.parts:
-					kept.append([placed["broken"], placed["used"]])
-				var wheels := []
-				for station in model.stations:
-					wheels.append([station["shaft_out"], station["flats"], station["blown"], station["snapped"]])
-				model.put_right()
-				model.scars = scars
-				for i in model.parts.size():
-					model.parts[i]["broken"] = kept[i][0]
-					model.parts[i]["used"] = kept[i][1]
-				for i in model.stations.size():
-					model.stations[i]["shaft_out"] = wheels[i][0]
-					model.stations[i]["flats"] = wheels[i][1]
-					model.stations[i]["blown"] = wheels[i][2]
-					model.stations[i]["snapped"] = wheels[i][3]
-			"engine":   # on a frame still bent it is mounted to the frame as it is, like one lashed down by the road
-				var wrung := _wrung_lumps(model.as_built(), _gone(model))
-				for i in model.parts.size():
-					if model.parts[i]["broken"]:
-						model.parts[i]["broken"] = false
-						model.parts[i]["lashed"] = wrung.get(i, 0.0)
-			"shafts_in_line":
-				for station in model.stations:
-					station["shaft_out"] = false
-			"tyre":
-				for station in model.stations:
-					station["flats"] = 0
-			"coilover":
-				for station in model.stations:
-					station["blown"] = 0
-			"shaft":
-				for station in model.stations:
-					station["snapped"] = false
-			"rope", "spare":
-				for placed in model.parts:
-					if model.catalog.part(placed["part"]).has("winch") == (what == "rope"):
-						placed["used"] = 0
-			"scrapes":
-				model.scars.clear()
-		return true
-	return false
+		there = there or (job["what"] == what and job["at"] == at)
+	if not there:
+		return false
+	match what:
+		"frame":
+			var scars := model.scars.duplicate(true)
+			var kept := []   # everything else that is broken stays broken: only the tubes are pulled straight
+			for placed in model.parts:
+				kept.append([placed["broken"], placed["used"]])
+			var wheels := []
+			for station in model.stations:
+				wheels.append([station["shaft_out"], station["flats"], station["blown"], station["snapped"]])
+			model.put_right()
+			model.scars = scars
+			for i in model.parts.size():
+				model.parts[i]["broken"] = kept[i][0]
+				model.parts[i]["used"] = kept[i][1]
+			for i in model.stations.size():
+				model.stations[i]["shaft_out"] = wheels[i][0]
+				model.stations[i]["flats"] = wheels[i][1]
+				model.stations[i]["blown"] = wheels[i][2]
+				model.stations[i]["snapped"] = wheels[i][3]
+		"engine":   # on a frame still bent it is mounted to the frame as it is, like one lashed down by the road
+			model.parts[at]["broken"] = false
+			model.parts[at]["lashed"] = _wrung_lumps(model.as_built(), _gone(model)).get(at, 0.0)
+		"shafts_in_line":   # on a frame still bent the shaft is made up to the length it now needs
+			model.stations[at]["shaft_out"] = false
+			model.stations[at]["refit"] = 0.0
+			if not model.straight.is_empty():
+				var now := RigDriveline.new(model).shaft_to(at)
+				var as_built := RigDriveline.new(model.as_built()).shaft_to(at)
+				if not now.is_empty() and not as_built.is_empty():
+					model.stations[at]["refit"] = _length(now["path"]) - _length(as_built["path"])
+		"tyre":
+			model.stations[at]["flats"] -= 1
+		"coilover":
+			model.stations[at]["blown"] -= 1
+		"shaft":
+			model.stations[at]["snapped"] = false
+		"rope", "spare":
+			model.parts[at]["used"] = 0
+		"scrapes":
+			model.scars.clear()
+	return true
 
 
 ## What the workshop has to do about what is broken, a plain sentence ("" if nothing is).

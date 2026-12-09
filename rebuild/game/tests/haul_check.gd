@@ -647,9 +647,9 @@ func _process(_delta: float) -> bool:
 		for button: Button in garage._tool_panel.find_children("*", "Button", true, false):
 			asked.append(button.text)
 		_check(book.money == before and _main.rig.stations[0]["flats"] == 1 and garage.in_hand is RepairTool and garage._tool_buttons[Garage.REPAIRS].text == "Repairs (2)"
-				and asked == PackedStringArray(["Repair all: $235", "Mend the flat tyre: $45", "Fit a new coilover: $190"]),
+				and asked.size() == 3 and asked[0] == "Repair all: $235" and asked[1].begins_with("Mend the flat ") and asked[1].ends_with(" tyre: $45") and asked[2].begins_with("Fit a new ") and asked[2].ends_with(" coilover: $190"),
 				"a damaged rig comes into the garage unmended, with the workshop's prices up: %s" % ", ".join(asked))
-		garage.repair("tyre")
+		garage.repair("tyre", 0)
 		_check(book.money == before - 45 and garage._notice.text.contains("The bill: $45 (tyres $45)") and _main.rig.stations[0]["flats"] == 0 and _main.rig.stations[0]["blown"] == 1,
 				"the workshop mends what it is asked to and charges for that (%s)" % garage._notice.text)
 		garage.out_for_a_drive()

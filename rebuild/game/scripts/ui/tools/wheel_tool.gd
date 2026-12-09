@@ -84,6 +84,7 @@ func drag(at: Vector2) -> void:
 		_moved = true
 		garage.remember()
 	garage.model.stations[selected][_grabbed] = at + _grab_offset
+	garage.model.settle("stations", selected, _grabbed)
 	garage.changed()
 
 
@@ -92,6 +93,7 @@ func release(_at: Vector2) -> void:
 		var on := _on_tube(garage.model.stations[selected][_grabbed])
 		if on != Vector2.INF:
 			garage.model.stations[selected][_grabbed] = on
+			garage.model.settle("stations", selected, _grabbed)
 			garage.changed()
 	if _moved:
 		garage.refresh_panel()

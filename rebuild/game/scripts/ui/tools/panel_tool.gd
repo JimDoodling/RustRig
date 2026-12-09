@@ -36,6 +36,7 @@ func press(at: Vector2) -> void:
 		garage.remember()
 		var stuck: Array = model.panels[selected]["stickers"]
 		stuck.append({ "art": _stamp, "at": at, "size": 0.3, "turn": 0.0, "colour": _stamp_colour })
+		model.settle("panels", selected)
 		stencil = stuck.size() - 1
 		_stamp = ""
 		garage.changed()
@@ -69,6 +70,7 @@ func press(at: Vector2) -> void:
 			garage.remember()
 			outline.insert(edge + 1, at)
 			panel["points"] = outline
+			model.settle("panels", selected)
 			garage.changed()
 			_grab("point", at)
 			_grab_point = edge + 1
@@ -120,6 +122,7 @@ func drag(at: Vector2) -> void:
 			panel["stickers"][stencil]["at"] = to
 		"panel":
 			model.move_panel(selected, at - _grab_last)
+	model.settle("panels", selected)
 	_grab_last = at
 	garage.changed()
 
@@ -178,7 +181,10 @@ func delete() -> void:
 			garage.say("Without that point the outline would cross itself.")
 	else:
 		model.panels.remove_at(selected)
+		model.forget_straight("panels", selected)
 		selected = -1
+	if selected >= 0:
+		model.settle("panels", selected)
 	garage.changed()
 	garage.refresh_panel()
 

@@ -246,8 +246,8 @@ func _process(_delta: float) -> bool:
 		_check(mended and bent.rig.stations[0]["flats"] == 0 and _main.rig.stations[0]["flats"] == 0 and bent.sim.rig_readings()["stations"][0]["flats"] == 0
 				and bent.rig.parts[on_drive]["used"] == 1 and _main.rig.parts[on_own]["used"] == 1 and absf(took - _main.catalog.breaking()["wheel_minutes"][1]) < 0.01 and bent._said.begins_with("Done: change a rear wheel"),
 				"with a spare wheel on it the wheel is changed, on both copies of the rig, and %d minutes of the day are gone: '%s'" % [roundi(took), bent._said])
-		bent.rig.parts.remove_at(on_drive)   # the test's own spare comes off again: the rig goes home as it was built
-		_main.rig.parts.remove_at(on_own)
+		bent.rig.remove_part(on_drive)   # the test's own spare comes off again: the rig goes home as it was built
+		_main.rig.remove_part(on_own)
 		var lash := {}
 		for work in RigHarm.jobs(bent.rig):
 			if work["what"] == "engine":
@@ -1385,8 +1385,9 @@ func _build_a_rig() -> void:
 	_check(_main.driving != null and _main.driving.ground is Track and not _main.garage_layer.visible, "Test drive goes out on the proving ground")
 
 
-# The workshop's counter: a rig that comes in bent is not mended unasked. Until its frame is straight the
-# garage hands over no other tool; each job is done when its button is pressed, and cannot be undone.
+# The workshop's counter: a rig that comes in bent is not mended unasked, and its frame can stay bent as long
+# as the driver likes. Each single thing is mended when its button is pressed, which cannot be undone; with
+# the frame bent only the frame tool is not handed over, and parts still go on and come off.
 func _repairs(garage: Garage) -> void:
 	var rig: RigModel = _main.rig
 	var built := rig.to_data()
@@ -1401,37 +1402,45 @@ func _repairs(garage: Garage) -> void:
 		_check(false, "a blow on the roof bends the rig built in the garage")
 		return
 	RigBend.apply(rig, op)
-	rig.stations[0]["flats"] = 1
+	rig.stations[0]["flats"] = 2
 	garage.take_up(0)
 	_main.open_garage()
-	var others_shut := true
-	for i in garage._tool_buttons.size():
-		others_shut = others_shut and garage._tool_buttons[i].disabled == (i != Garage.REPAIRS)
 	var said := garage._notice.text
-	garage.take_up(2)
-	_check(rig.is_damaged() and garage.bent() and _main.book.money == money and garage.in_hand is RepairTool and others_shut and said.begins_with("The rig has come in with damage")
-			and _button_saying(garage, "Repair all: $495") != null and _button_saying(garage, "Straighten the frame: $450") != null and _button_saying(garage, "Touch up the scrapes: free") != null,
-			"a bent rig comes into the garage as it is: the Repairs tab is up with its prices, nothing is charged, and no other tool can be taken up")
-	var parts_before := rig.parts.size()
-	_click(garage, Vector2(0.2, 1.9))
-	garage.in_hand.delete()
-	_check(rig.parts.size() == parts_before and rig.to_data() != built, "and a click on the rig changes nothing")
+	var frame_shut := garage._tool_buttons[0].disabled
+	for i in range(1, garage._tool_buttons.size()):
+		frame_shut = frame_shut and not garage._tool_buttons[i].disabled
+	garage.take_up(0)
+	_check(rig.is_damaged() and garage.bent() and _main.book.money == money and garage.in_hand is RepairTool and frame_shut and said.begins_with("The rig has come in with damage")
+			and _button_saying(garage, "Repair all: $540") != null and _button_saying(garage, "Straighten the frame: $450") != null and _button_saying(garage, "Touch up the scrapes: free") != null,
+			"a bent rig comes into the garage as it is: the Repairs tab is up with its prices, nothing is charged, and only the frame tool is not handed over")
 	garage.remember()
-	_button_saying(garage, "Mend the flat tyre: $45").pressed.emit()
-	_check(_main.book.money == money - 45 and rig.stations[0]["flats"] == 0 and garage.bent() and garage._undo.is_empty() and garage._undo_button.disabled and garage._notice.text.contains("The bill: $45"),
-			"'Mend the flat tyre' mends the tyre and bills $45; the frame stays bent and undo does not bring the flat back (%s)" % garage._notice.text)
+	_button_saying(garage, "tyre (2 flat): $45").pressed.emit()
+	_check(_main.book.money == money - 45 and rig.stations[0]["flats"] == 1 and garage.bent() and garage._undo.is_empty() and garage._undo_button.disabled and garage._notice.text.contains("The bill: $45")
+			and _button_saying(garage, "tyre: $45") != null,
+			"one flat tyre mended bills $45 and leaves the other flat and the frame bent; undo does not bring the flat back (%s)" % garage._notice.text)
+	garage.take_up(2)
+	var parts_before := rig.parts.size()
+	garage.in_hand.pick_up("jerry_can")
+	_click(garage, rig.nearest_on_tubes(roof)["at"])
+	var can := rig.parts.size() - 1
+	_check(garage.in_hand is PartTool and rig.parts.size() == parts_before + 1 and rig.straight["parts"].size() == rig.parts.size() and garage.check.parts[can] == "",
+			"with the frame still bent a part goes on the bent roof tube and holds")
+	garage.in_hand.selected = can
+	garage.in_hand.delete()
+	_check(rig.parts.size() == parts_before and rig.straight["parts"].size() == parts_before, "and comes off again")
 	garage.out_for_a_drive()
 	rig.stations[1]["blown"] = 1
 	garage.back_from_a_drive()
-	_check(garage.bent() and rig.stations[1]["blown"] == 0 and _main.book.money == money - 45 and garage._notice.text.contains("still to do"),
+	_check(garage.bent() and rig.stations[1]["blown"] == 0 and rig.stations[0]["flats"] == 1 and _main.book.money == money - 45 and garage._notice.text.contains("still to do"),
 			"a test drive does not straighten for free a frame that went out bent (%s)" % garage._notice.text)
-	_button_saying(garage, "Straighten the frame").pressed.emit()
-	garage.take_up(2)
-	_check(not garage.bent() and rig.is_damaged() and _main.book.money == money - 495 and garage.in_hand is PartTool and not garage._tool_buttons[0].disabled and garage._tool_buttons[Garage.REPAIRS].text == "Repairs (1)",
-			"with the frame straightened ($450) the other tools are back, and the scrapes are still there to choose")
 	garage.take_up(Garage.REPAIRS)
-	_button_saying(garage, "Repair all: free").pressed.emit()
-	_check(not rig.is_damaged() and rig.to_data() == built and _main.book.money == money - 495 and _button_saying(garage, "Repair") == null,
+	_button_saying(garage, "Straighten the frame").pressed.emit()
+	garage.take_up(0)
+	_check(not garage.bent() and rig.is_damaged() and rig.stations[0]["flats"] == 1 and _main.book.money == money - 495 and garage.in_hand is FrameTool and garage._tool_buttons[Garage.REPAIRS].text == "Repairs (2)",
+			"with the frame straightened ($450) the frame tool is back, and the other flat and the scrapes are still there to choose")
+	garage.take_up(Garage.REPAIRS)
+	_button_saying(garage, "Repair all: $45").pressed.emit()
+	_check(not rig.is_damaged() and rig.to_data() == built and _main.book.money == money - 540 and _button_saying(garage, "Repair") == null,
 			"'Repair all' does what is left, and the rig is as it was built")
 	garage.take_up(0)
 

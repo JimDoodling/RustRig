@@ -199,7 +199,11 @@ func _process(_delta: float) -> bool:
 			_main.open_garage()
 		if _frames == 34:
 			_shoot("bent")
-			garage.repair("frame")
+			garage.take_up(2)
+			garage.in_hand.pick_up("light_bar")
+			_click(garage, _main.rig.nearest_on_tubes(Vector2(0.4, 3.0))["at"])
+			garage.take_up(Garage.REPAIRS)
+			garage.repair("tyre", 0)
 		if _frames == 40:
 			_shoot("bent_after")
 		return _frames > 41

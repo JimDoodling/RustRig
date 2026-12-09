@@ -104,8 +104,9 @@ func open() -> void:
 	elif in_hand == _tools[REPAIRS]:
 		take_up(0)
 	if not load.is_empty():   # a load on the rig: the parts tool moves it
-		if not model.is_damaged():
-			take_up(2)
+		var damage_said := "The rig has come in with damage: see Repairs." if model.is_damaged() else ""
+		take_up(2)
+		_notice.text = damage_said
 		_notice.text = ("%s  Your load is on the rig (%d kg). Drag each piece where you want it to ride: it must touch the frame, or something held on it." % [_notice.text,
 				roundi(Loading.carried(model)["kg"])]).strip_edges()
 
@@ -131,23 +132,24 @@ func back_from_a_drive() -> void:
 	refresh_panel()
 
 
-## True while the frame is bent. A bent rig is not changed in the garage (what is put on or taken off would
-## not be where the straightened frame expects it): only the workshop's counter is open.
+## True while the frame is bent. It can stay bent as long as the driver likes, and parts, wheels, shafts
+## and panels be changed on it (RigModel.settle); only its tubes are not reworked until it is straightened,
+## so the frame tool is not handed over.
 func bent() -> bool:
 	return not model.straight.is_empty()
 
 
-## What the workshop asks for one of its jobs (RigHarm.workshop_jobs), or for all of them (""), dollars; -1
-## where nobody is charging.
-func price_of(what: String) -> int:
+## What the workshop asks for one of its jobs (RigHarm.workshop_jobs: what, at), or for all of them (""),
+## dollars; -1 where nobody is charging.
+func price_of(what: String, at := -1) -> int:
 	if not price.is_valid():
 		return -1
-	return price.call(_needs_of(what))[0]
+	return price.call(_needs_of(what, at))[0]
 
 
-## Have the workshop do one of its jobs, or all of them (""), and pay for it. It cannot be undone.
-func repair(what: String) -> void:
-	var needs := _needs_of(what)
+## Have the workshop do one of its jobs (what, at), or all of them (""), and pay for it. It cannot be undone.
+func repair(what: String, at := -1) -> void:
+	var needs := _needs_of(what, at)
 	var said := ""
 	if what == "":
 		var done := PackedStringArray()
@@ -160,9 +162,9 @@ func repair(what: String) -> void:
 			return
 	else:
 		for job in RigHarm.workshop_jobs(model):
-			if job["what"] == what:
-				said = "Done: %s." % job["words"].to_lower()
-		if not RigHarm.workshop(model, what):
+			if job["what"] == what and job["at"] == at:
+				said = "Done: %s." % String(job["words"]).get_slice(" (", 0).to_lower()
+		if not RigHarm.workshop(model, what, at):
 			return
 	_undo.clear()   # (or Ctrl+Z would bring the damage back and keep the money)
 	_undo_button.disabled = true
@@ -180,14 +182,18 @@ func repair(what: String) -> void:
 
 
 # What one of the workshop's jobs is of the whole of what the rig needs (RigHarm.needs); "" is the whole.
-func _needs_of(what: String) -> Dictionary:
-	var needs := RigHarm.needs(model)
-	return needs if what == "" else { what: needs.get(what, 0) }
+func _needs_of(what: String, at: int) -> Dictionary:
+	if what == "":
+		return RigHarm.needs(model)
+	for job in RigHarm.workshop_jobs(model):
+		if job["what"] == what and job["at"] == at:
+			return { what: job["count"] }
+	return {}
 
 
 ## Pick up one of the tools, by its place in the row.
 func take_up(index: int) -> void:
-	if bent():
+	if bent() and index == 0:
 		index = REPAIRS
 	if in_hand != null:
 		in_hand.cancel()
@@ -216,7 +222,7 @@ func changed(save_it := true) -> void:
 	check = RigCheck.new(model)
 	view.show_rig(model)
 	_show_numbers()
-	if in_hand != null and bent() and in_hand != _tools[REPAIRS]:   # (Ctrl+Z can bring a bent rig back onto the floor)
+	if in_hand == _tools[0] and bent():   # (Ctrl+Z can bring a bent rig back onto the floor)
 		take_up(REPAIRS)
 	redraw()
 	if save_it:
@@ -531,8 +537,8 @@ func _rust_changed(wear: float) -> void:
 func _show_numbers() -> void:
 	_test_drive.disabled = not check.can_drive()
 	var jobs := RigHarm.workshop_jobs(model).size()
-	for i in _tool_buttons.size():
-		_tool_buttons[i].disabled = bent() and i != REPAIRS
+	_tool_buttons[0].disabled = bent()
+	_tool_buttons[0].tooltip_text = "The frame's tubes can be changed once it is straightened (Repairs)." if bent() else ""
 	_tool_buttons[REPAIRS].text = _tools[REPAIRS].title() if jobs == 0 else "%s (%d)" % [_tools[REPAIRS].title(), jobs]
 	var held := check.held_copy()
 	var weights := RigWeights.new(held, RigDriveline.new(held))

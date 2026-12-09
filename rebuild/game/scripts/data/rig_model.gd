@@ -128,7 +128,7 @@ func read(data: Dictionary) -> void:
 			"shock_on_arm": saved.get("shock_on_arm", 0.78),
 			"ride_hz": saved.get("ride_hz", RIDE_HZ),
 			"shaft": null,
-			"shaft_out": false, "flats": 0, "blown": 0, "snapped": false,
+			"shaft_out": false, "refit": 0.0, "flats": 0, "blown": 0, "snapped": false,
 		}
 		if saved.has("shaft"):
 			var bends := PackedVector2Array()
@@ -179,6 +179,9 @@ func read(data: Dictionary) -> void:
 	for pair: Array in damage.get("lashed", []):
 		if int(pair[0]) >= 0 and int(pair[0]) < parts.size():
 			parts[int(pair[0])]["lashed"] = _single(float(pair[1]))
+	for pair: Array in damage.get("refit", []):
+		if int(pair[0]) >= 0 and int(pair[0]) < stations.size():
+			stations[int(pair[0])]["refit"] = _single(float(pair[1]))
 	for scar: Dictionary in damage.get("scars", []):
 		scars.append({ "at": JsonFile.vec(scar["at"]), "along": _single(scar.get("along", 0.0)), "size": _single(scar.get("size", 0.05)) })
 
@@ -264,6 +267,12 @@ func to_data(without_load := false) -> Dictionary:
 			out["damage"]["used"] = used
 		if not lashed.is_empty():
 			out["damage"]["lashed"] = lashed
+		var refit := []
+		for i in stations.size():
+			if stations[i].get("refit", 0.0) != 0.0:
+				refit.append([i, _single(stations[i]["refit"])])
+		if not refit.is_empty():
+			out["damage"]["refit"] = refit
 	return out
 
 
@@ -636,6 +645,7 @@ func put_right() -> bool:
 		placed["used"] = 0
 	for station in stations:
 		station["shaft_out"] = false
+		station["refit"] = 0.0
 		station["flats"] = 0
 		station["blown"] = 0
 		station["snapped"] = false
@@ -652,8 +662,65 @@ func as_built() -> RigModel:
 ## A station, placed part or panel has been taken off: forget where it used to be. what: "stations",
 ## "parts" or "panels".
 func forget_straight(what: String, index: int) -> void:
-	if not straight.is_empty():
+	if not straight.is_empty() and index < straight[what].size():
 		straight[what].remove_at(index)
+
+
+## Where a point of the bent rig would be on the frame as it was built: it goes back with the tube nearest
+## it. The point itself while nothing is bent.
+func unbent(point: Vector2) -> Vector2:
+	if straight.is_empty():
+		return point
+	var on := nearest_on_tubes(point)
+	if on["tube"] < 0:
+		return point
+	var a: String = tubes[on["tube"]][0]
+	var b: String = tubes[on["tube"]][1]
+	var a_by: Vector2 = nodes[a] - RigBend.built_at(self, a)
+	var b_by: Vector2 = nodes[b] - RigBend.built_at(self, b)
+	return point - a_by.lerp(b_by, on["share"])
+
+
+## A station, placed part or panel has been put on a rig whose frame is bent, or moved on it: note where it
+## will be once the frame is straightened (each point of it goes back with the tube nearest it, a wheel
+## with its arm's hinge). what: "stations", "parts" or "panels". key: for a station, the one thing of it
+## that was moved ("hub", "arm_pivot", "shock_top", "shaft"), or "" for all of it. Does nothing while the
+## frame is straight.
+func settle(what: String, index: int, key := "") -> void:
+	if straight.is_empty():
+		return
+	var kept: Array = straight[what]
+	while kept.size() <= index:   # whatever was put on since the bend with no note of it goes back as it stands
+		kept.append(_settled(what, kept.size(), {}, ""))
+	kept[index] = _settled(what, index, kept[index] if kept[index] is Dictionary else {}, key)
+
+
+func _settled(what: String, index: int, was: Dictionary, key: String) -> Variant:
+	match what:
+		"parts":
+			return _pair(unbent(parts[index]["at"]))
+		"stations":
+			var station := stations[index]
+			var out := was.duplicate(true)
+			if key in ["", "arm_pivot"] or not out.has("arm_pivot"):
+				out["arm_pivot"] = _pair(unbent(station["arm_pivot"]))
+			if key in ["", "shock_top"] or not out.has("shock_top"):
+				out["shock_top"] = _pair(unbent(station["shock_top"]))
+			out["hub"] = _pair(station["hub"] - (station["arm_pivot"] - JsonFile.vec(out["arm_pivot"])))
+			if key in ["", "shaft"]:
+				out.erase("shaft")
+				if station["shaft"] != null:
+					out["shaft"] = []
+					for bend: Vector2 in station["shaft"]:
+						out["shaft"].append(_pair(unbent(bend)))
+			return out
+		_:
+			var out := { "points": [], "stickers": [] }
+			for point: Vector2 in panels[index]["points"]:
+				out["points"].append(_pair(unbent(point)))
+			for stuck: Dictionary in panels[index]["stickers"]:
+				out["stickers"].append(_pair(unbent(stuck["at"])))
+			return out
 
 
 ## Leave a scrape at a spot, or grow the one already there.
@@ -730,12 +797,14 @@ func _take_shape(shape: Dictionary) -> void:
 
 func add_part(id: String, at: Vector2, flip: bool) -> int:
 	parts.append({ "part": id, "at": at, "flip": flip, "upgrades": [], "paint": "", "wear": 0.0, "broken": false, "lashed": 0.0, "used": 0 })
+	settle("parts", parts.size() - 1)
 	return parts.size() - 1
 
 
 ## Take a placed part off. With the gearbox gone, the shafts that ran from it go too.
 func remove_part(index: int) -> void:
 	parts.remove_at(index)
+	forget_straight("parts", index)
 	for piece in fitted():
 		if piece["def"].has("gearbox"):
 			return
@@ -786,6 +855,7 @@ static func outline_ok(outline: PackedVector2Array) -> bool:
 ## A new panel cut to an outline (rig metres), in the first sheet on the shelf and the frame's colour.
 func add_panel(outline: PackedVector2Array) -> int:
 	panels.append({ "stock": catalog.ids("panel_stock")[0], "points": outline.duplicate(), "paint": paint.to_html(false), "wear": 0.0, "behind": false, "stickers": [] })
+	settle("panels", panels.size() - 1)
 	return panels.size() - 1
 
 
@@ -870,13 +940,15 @@ func add_station(hub: Vector2, arm_pivot: Vector2, shock_top: Vector2, tyre: Str
 		"axle": axle, "tyre": tyre if tyre != "" else catalog.ids("tyres")[0], "rim": rim if rim != "" else catalog.ids("rims")[0], "rim_paint": "", "rim_wear": 0.0, "coilover": coilover if coilover != "" else catalog.ids("coilovers")[0],
 		"final_drive": catalog.axle(axle)["final_drive"], "handbrake_nm": catalog.axle(axle)["handbrake_nm"] if stations.is_empty() else 0.0,
 		"hub": hub, "arm_pivot": arm_pivot, "shock_top": shock_top, "shock_on_arm": 0.78,
-		"ride_hz": RIDE_HZ, "shaft": null, "shaft_out": false, "flats": 0, "blown": 0, "snapped": false,
+		"ride_hz": RIDE_HZ, "shaft": null, "shaft_out": false, "refit": 0.0, "flats": 0, "blown": 0, "snapped": false,
 	})
+	settle("stations", stations.size() - 1)
 	return stations.size() - 1
 
 
 func remove_station(index: int) -> void:
 	stations.remove_at(index)
+	forget_straight("stations", index)
 
 
 # ---- inside ----

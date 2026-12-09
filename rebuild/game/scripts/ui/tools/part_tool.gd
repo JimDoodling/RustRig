@@ -70,6 +70,7 @@ func drag(at: Vector2) -> void:
 		_moved = true
 		garage.remember()
 	garage.model.parts[selected]["at"] = at + _grab_offset
+	garage.model.settle("parts", selected)
 	garage.changed()
 
 
