@@ -61,6 +61,7 @@ func show_rig(model: RigModel) -> void:
 		_trailer_view.setup(towed, _space)
 		_trailer_view.seat_driver(false)
 		_trailer_view.show_bodies(RigHitch.pose(hitch, towed, _floor))
+		_trailer_view.stow_jockey(true)   # on the ball, its jockey wheel is swung up
 	queue_redraw()
 
 

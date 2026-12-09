@@ -39,6 +39,8 @@ func _init() -> void:
 	_towing(towing)
 	print("in the garage")
 	_in_the_garage(towing)
+	print("the jockey wheel")
+	_jockey_swings_up()
 	print("\n%s" % ("ALL PASSED" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
 
@@ -182,6 +184,30 @@ func _in_the_garage(towing: RigModel) -> void:
 		lowest = minf(lowest, pose[3 + i * 10 + 4] - trailer.tyre_of(i)["radius"])
 	_check(at.distance_to(hitch["at"]) < 0.001 and absf(lowest - floor) < 0.01 and absf(pose[2]) <= hitch["swing"] + 0.001,
 			"shown in the garage, its coupling is on the ball and its wheels on the floor (%.3f m off), pitched %.1f degrees" % [lowest - floor, rad_to_deg(pose[2])])
+
+
+# Jim's 10:37 report: on the hitch the jockey wheel is swung up to lie along the drawbar, wheel back from the
+# coupling; let off the hitch it is down to stand on.
+func _jockey_swings_up() -> void:
+	var view := RigView.new()
+	view.setup(_trailer("box_trailer"), ViewSpace.new())
+	var art: Node2D = null
+	for jockey: Dictionary in view._jockeys:
+		art = jockey["art"]
+	if art == null:
+		_check(false, "the box trailer's jockey wheel is drawn")
+		view.free()
+		return
+	var down_at := art.position
+	var down_turn := art.rotation
+	view.stow_jockey(true)
+	var up_turn := art.rotation - down_turn
+	# the wheel (the picture's foot, +y on the canvas) now points back along the drawbar, away from the coupling
+	var foot := Vector2(0.0, 1.0).rotated(art.rotation)
+	view.stow_jockey(false)
+	_check(is_equal_approx(absf(up_turn), PI / 2.0) and foot.x < -0.99 and art.position.distance_to(down_at) < 0.01 and is_equal_approx(art.rotation, down_turn),
+			"hitched, the jockey wheel lies along the drawbar, wheel back (turned %.0f degrees); let off, it is down again" % rad_to_deg(up_turn))
+	view.free()
 
 
 func _check(ok: bool, what: String) -> void:

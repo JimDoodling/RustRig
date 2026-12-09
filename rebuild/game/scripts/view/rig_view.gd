@@ -28,6 +28,10 @@ var _idler_arm: IdlerArmArt
 var _track_info := {}                # RigTrack.of the rig
 var _pods := {}                      # station: its PodArt, for the stations with track pods in place of tyres
 var _pod_angles := {}                # station: the pod's angle the physics last gave (show_pods), radians, y up
+var _jockeys: Array[Dictionary] = [] # { art, position, rotation, about, turn }: jockey wheels, swung up when hitched
+var _jockeys_up := false
+
+const JOCKEY_CLAMP := 0.07           # m above the jockey part's place: its clamp on the drawbar, which it swivels on
 
 
 ## Build the picture of a rig. Call again after the rig has changed.
@@ -47,6 +51,8 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 	_idler_arm = null
 	_pods.clear()
 	_pod_angles.clear()
+	_jockeys.clear()
+	_jockeys_up = false
 	_model = model
 	_space = space
 
@@ -85,6 +91,11 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 				picture.position = about + (picture.position - about).rotated(ASKEW) + ViewSpace.local(Vector2(0.0, -DROPPED))
 				picture.rotation += ASKEW
 			_frame.add_child(picture)
+			if piece["def"].get("jockey", false):
+				# it swings up about its clamp to lie along the drawbar, the wheel back, away from the coupling
+				var back := -1.0 if RigHitch.coupling(model).x > piece["at"].x else 1.0
+				_jockeys.append({ "art": picture, "position": picture.position, "rotation": picture.rotation,
+					"about": ViewSpace.local(piece["at"] + Vector2(0.0, JOCKEY_CLAMP)), "turn": -back * PI / 2.0 })
 	for piece in model.fitted():
 		if _driver != null and piece["def"].has("wheel_over"):
 			# the steering wheel again over the driver, so the hands are seen to hold it
@@ -158,6 +169,18 @@ func _add_panels(model: RigModel, behind: bool) -> void:
 
 
 ## Show the driver in the seat, or the seat empty while they are out on foot.
+## A trailer's jockey wheels: swung up along the drawbar while it is on the hitch, down to stand on when let off.
+func stow_jockey(up: bool) -> void:
+	if up == _jockeys_up:
+		return
+	_jockeys_up = up
+	for jockey in _jockeys:
+		var art: Node2D = jockey["art"]
+		var turn: float = jockey["turn"] if up else 0.0
+		art.position = jockey["about"] + (jockey["position"] - jockey["about"]).rotated(turn)
+		art.rotation = jockey["rotation"] + turn
+
+
 func seat_driver(seated: bool) -> void:
 	if _driver != null:
 		_driver.visible = seated

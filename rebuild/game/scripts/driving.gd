@@ -752,6 +752,7 @@ func _process(delta: float) -> void:
 	rig_view.pose_driver(jolts.lean, jolts.nod, jolts.bob)
 	if towed != null:
 		trailer_view.show_bodies(sim.trailer_bodies())
+		trailer_view.stow_jockey(sim.hitched())
 	var rope := winching.show_line(readings)
 	Prof.mark("rig drawn")
 	dash.set_winch(rope)
