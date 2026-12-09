@@ -818,6 +818,8 @@ func _the_obstacle_panel(driving: Driving) -> void:
 	_check(shown and came_with >= 3 and panel.kind == all.kinds[0] and is_equal_approx(panel.sliders["length"].value, all.kinds[0]["length"])
 			and not all.kinds.any(func(kind: Dictionary) -> bool: return kind["on"]),
 			"F3 opens the obstacle panel on the first of the %d obstacles the game comes with, none of them in use" % came_with)
+	_check(driving.obstacle_box._scroll == null and panel.get_combined_minimum_size().y >= 200.0 and panel.get_parent() == driving.obstacle_box,
+			"and what it holds shows: it is not squeezed inside a second scroller (Jim's report: the obstacles panel is empty)")
 	panel.new_kind()
 	var mine := panel.kind
 	var canvas := panel.canvas

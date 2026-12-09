@@ -77,7 +77,8 @@ func _ready() -> void:
 			var none := StyleBoxEmpty.new()
 			_held.add_theme_stylebox_override("panel", none)
 	var inside: Control = _held
-	if scrolls and bar_always:
+	# what scrolls itself is not put in a second scroller: the inner one would be squeezed to nothing
+	if scrolls and bar_always and _held.find_children("*", "ScrollContainer", true, false).is_empty():
 		_scroll = ScrollContainer.new()
 		_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		_scroll.follow_focus = true

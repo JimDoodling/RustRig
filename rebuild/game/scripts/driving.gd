@@ -249,6 +249,7 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	obstacle_box.starts_size = Vector2(ObstaclePanel.WIDTH + 58.0, 990.0)
 	obstacle_box.starts_at = Vector2(0.0, 0.5)
 	obstacle_box.smallest = Vector2(ObstaclePanel.WIDTH + 58.0, 260.0)
+	obstacle_box.scrolls = false   # the panel scrolls itself: a second scroller round it squeezed it to nothing
 	obstacle_box.add_child(obstacle_panel)
 	$Hud.add_child(obstacle_box)
 	obstacle_box.setup(panels)

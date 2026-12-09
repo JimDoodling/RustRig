@@ -67,6 +67,7 @@ func setup(all: Obstacles, soils: SoilTable, ground: GroundSource, rig_x: Callab
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
+	scroll.custom_minimum_size.y = 200.0   # never squeezed to nothing, whatever holds it
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 4)
 	column.custom_minimum_size.x = WIDTH
