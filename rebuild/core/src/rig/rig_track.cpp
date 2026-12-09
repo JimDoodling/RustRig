@@ -177,7 +177,11 @@ void Rig::track_forces(Ground &ground, double dt, double drive_torque, double br
 	// the driveline turns the sprocket and leans on the frame the other way; the brake holds the sprocket to the frame
 	b2Body_ApplyTorque(tr.sprocket, float(-drive_torque), true);
 	b2Body_ApplyTorque(chassis_, float(drive_torque), true);
-	b2RevoluteJoint_SetMaxMotorTorque(tr.hinge, float(tr.off ? 0.0 : brake_force * rs));
+	// The pins and wheels turn stiffly: their losses (last step's load and tension, more the faster the belt runs) act
+	// on the sprocket's hinge as friction does, with the brake, so a stopped rig rocking on its springs does not set the
+	// belt swinging round to and fro on its own weight.
+	const double friction = (t.loss * tr.load + t.loss_per_tension * std::max(0.0, tr.tension) * t.count) * (1.0 + std::fabs(tr.speed) / kLossDoublesAt) * rs;
+	b2RevoluteJoint_SetMaxMotorTorque(tr.hinge, float(tr.off ? 0.0 : brake_force * rs + friction));
 
 	std::vector<TrackDisc> discs;
 	track_discs(discs);
@@ -443,12 +447,8 @@ void Rig::track_forces(Ground &ground, double dt, double drive_torque, double br
 			load_by_material[top.material] += sigma * ds;
 		}
 	}
-	const double belt_force_loss = std::tanh(tr.speed / kHysteresisSpeed);
 	if (samples.empty()) {
 		tr.state.shear *= std::exp(-dt / 0.05);
-		const double losing = t.loss_per_tension * tr.tension * t.count * belt_force_loss * rs;
-		b2Body_ApplyTorque(tr.sprocket, float(losing), true);
-		b2Body_ApplyTorque(chassis_, float(-losing), true);
 		return;
 	}
 	int dominant = 0;
@@ -510,11 +510,9 @@ void Rig::track_forces(Ground &ground, double dt, double drive_torque, double br
 	// The grip pulls the belt round, and the belt pulls the sprocket: on the frame it comes in at the sprocket's axle.
 	const b2Pos axle = b2Body_GetWorldPoint(chassis_, v2(t.sprocket.x, t.sprocket.y));
 	b2Body_ApplyForce(chassis_, v2(grip.x, grip.y), axle, true);
-	// losses in the pins and wheels, worse the harder it is loaded and the tighter it is
-	const double losing = (t.loss * load + t.loss_per_tension * tr.tension * t.count) * (1.0 + std::fabs(tr.speed) / kLossDoublesAt) * belt_force_loss;
-	// (a positive torque on the sprocket holds it back when the belt runs forward: the losses hold it back too)
-	b2Body_ApplyTorque(tr.sprocket, float((belt_force + losing) * rs), true);
-	b2Body_ApplyTorque(chassis_, float(-losing * rs), true);
+	// (the losses in the pins and wheels are the hinge's friction, set above)
+	// (a positive torque on the sprocket holds it back when the belt runs forward)
+	b2Body_ApplyTorque(tr.sprocket, float(belt_force * rs), true);
 
 	tr.load = load;
 	tr.thrust = -belt_force;
