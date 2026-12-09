@@ -27,6 +27,10 @@ func _process(_delta: float) -> bool:
 		_main.save_path = HOME.path_join("trip.json")
 		_main.garage.save_path = HOME.path_join("rig.json")
 		_main.panels = PanelPlaces.load_saved(PANELS)
+		for panel in get_nodes_in_group(FloatingPanel.GROUP):   # the player's own panels.json is left alone
+			(panel as FloatingPanel).setup(_main.panels)
+		for bar: ScreenBar in [_main.planner.bar, _main.garage.bar]:
+			bar.places = _main.panels
 		var menu: GameMenu = _main.menu
 		_check(not menu.visible, "a test run opens on no title page")
 		_settings()
