@@ -1320,6 +1320,22 @@ func _mods(buggy: RigModel) -> void:
 	Mods.home = home
 	_empty(folder)
 
+	# what is said of what is turned away names the file and what is wrong with it
+	var words := folder.path_join("tester.words")
+	DirAccess.make_dir_recursive_absolute(words.path_join("settings"))
+	DirAccess.make_dir_recursive_absolute(words.path_join("rigs"))
+	_write(words.path_join("mod.json"), JSON.stringify({ "format": 1, "id": "tester.words", "name": "Words", "author": "Tester" }))
+	_write(words.path_join("run_me.gd"), "extends Node")
+	_write(words.path_join("settings/route_scale.json"), JSON.stringify({ "water": "wet" }))
+	_write(words.path_join("settings/soil_tuning.json"), "{ broken")
+	_write(words.path_join("rigs/huge.json"), " ".repeat(RigFile.BYTES_MOST + 10))
+	var said := {}
+	for row in Mods.read(PackedStringArray([folder]), _catalog).refused:
+		said[row["what"].get_file()] = row["why"]
+	_check(said.get("run_me.gd", "").contains("ever run") and said.get("route_scale.json", "").contains("\"water\"") and said.get("soil_tuning.json", "").contains("JSON")
+			and said.get("huge.json", "").contains("over the 2048 KB a file"), "a program in a mod is listed as left alone, and a bad settings or rig file is turned away saying what is wrong: %s" % said)
+	_empty(folder)
+
 
 func _put(data: Dictionary, key: String, value: Variant) -> Dictionary:
 	var out := data.duplicate(true)

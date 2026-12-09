@@ -77,6 +77,18 @@ static func clean(file: String, data: Variant) -> Variant:
 	return null
 
 
+## Why contents that `clean` turned away are not that settings file, in words.
+static func fault(file: String) -> String:
+	match kind_of(file):
+		SOILS:
+			return "%s has no \"soils\" list of soils, each with its values by name" % file
+		LAND:
+			return "%s has no number for \"%s\"" % [file, Backdrop.STARTS_BELOW]
+		SCALE:
+			return "%s has none of \"game_m_per_real_km\", \"height_scale\" or \"water\" as a number" % file
+	return "%s is not a set of settings" % file
+
+
 ## What a set of settings files covers, in words: "soils, damage, map scale and water".
 static func words(files: Array) -> String:
 	var out := PackedStringArray()

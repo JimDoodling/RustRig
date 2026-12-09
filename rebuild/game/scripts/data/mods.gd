@@ -322,11 +322,14 @@ func _read_mod(folder: String, catalog: PartsCatalog) -> void:
 				break
 			var rig_file := rigs_in.path_join(name)
 			var rig: Variant = _read_json(rig_file, RigFile.BYTES_MOST)
-			var faults := RigFile.faults(rig, catalog) if rig != null else PackedStringArray(["it cannot be read, or is over %d KB" % (RigFile.BYTES_MOST / 1024)])
+			var faults := RigFile.faults(rig, catalog) if rig != null else PackedStringArray([unreadable(rig_file, RigFile.BYTES_MOST)])
 			if not faults.is_empty():
 				refused.append({ "what": rig_file, "why": "; ".join(faults) })
 				continue
 			one["rigs"].append({ "name": String(rig.get("name", name.get_basename())), "file": rig_file, "left_off": RigFile.left_off(rig, catalog) })
+	for name in DirAccess.get_files_at(folder):   # a program in a mod is never opened: say so, so nobody thinks it ran
+		if name.get_extension().to_lower() in ["gd", "gdc", "pck", "zip", "dll", "so", "dylib", "exe", "tscn", "scn", "tres", "res", "cs", "lua", "py", "bat", "sh"]:
+			refused.append({ "what": folder.path_join(name), "why": "left alone: a mod holds numbers and pictures only, and nothing in it is ever run" })
 	var obstacles_file := folder.path_join(OBSTACLES)
 	if FileAccess.file_exists(obstacles_file):
 		var held: Variant = _read_json(obstacles_file, OBSTACLES_BYTES_MOST)
@@ -346,9 +349,16 @@ func _read_mod(folder: String, catalog: PartsCatalog) -> void:
 		for name: String in files.slice(0, 40):
 			if name.get_extension().to_lower() != "json":
 				continue
-			var cleaned: Variant = SettingsFile.clean(name, _read_json(settings_in.path_join(name), SettingsFile.BYTES_MOST)) if SettingsFile.is_name(name) else null
-			if cleaned == null:
-				refused.append({ "what": settings_in.path_join(name), "why": "it is not one of the game's settings files, or cannot be read" })
+			var path := settings_in.path_join(name)
+			if not SettingsFile.is_name(name):
+				refused.append({ "what": path, "why": "it is not one of the game's settings files (soil_tuning, land_tuning, damage_tuning, route_scale or route_scale_<map>)" })
+				continue
+			var held: Variant = _read_json(path, SettingsFile.BYTES_MOST)
+			var cleaned: Variant = SettingsFile.clean(name, held) if held != null else null
+			if held == null:
+				refused.append({ "what": path, "why": unreadable(path, SettingsFile.BYTES_MOST) })
+			elif cleaned == null:
+				refused.append({ "what": path, "why": SettingsFile.fault(name) })
 			else:
 				one["settings"][name] = cleaned
 	found.append(one)
@@ -370,6 +380,16 @@ static func _mod_fault(data: Variant) -> String:
 	if data.has("about") and not (data["about"] is String and data["about"].length() <= ABOUT_MOST):
 		return "what it says about itself is not text of at most %d letters" % ABOUT_MOST
 	return ""
+
+
+## Why a file `_read_json` gave nothing for could not be read, in words.
+static func unreadable(path: String, bytes_most: int) -> String:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return "it cannot be opened"
+	if file.get_length() > bytes_most:
+		return "it is %d KB, over the %d KB a file of its kind may be" % [ceili(file.get_length() / 1024.0), bytes_most / 1024]
+	return "it is not written as JSON the game can read (a bracket or comma out of place?)"
 
 
 # A JSON file's contents, or null if it is missing, too big or broken. Says nothing: the caller gives the reason.
