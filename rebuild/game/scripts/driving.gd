@@ -16,6 +16,11 @@ const LAND_TUNING := "land_tuning.json"  # kept beside the soil tuning file
 const DOOR_SPEED := 0.5       # m/s: the rig must be going slower than this to get out
 const DOOR_REACH := 2.0       # metres from the seat within which the person can get in
 const FOOT_VIEW := 7.0        # metres of world top to bottom when the person steps out
+const THROWN_VIEW := 12.0     # and when they are thrown out: wide enough to see where they and the rig went
+const UPTURNED_PAST := deg_to_rad(110.0)   # a rig lying over further than this, still,
+const UPTURNED_FOR := 1.5     # for this many seconds, drops its driver out onto the ground (they unbuckle)
+const FLUNG := 2.5            # m/s a thrown driver is flung up out of the seat (the belt gives, and the body goes on out of the side)
+const JOLTS_FROM := 1.0       # seconds into a drive before a jolt can throw the driver out (the rig settles onto its wheels)
 const REDRAW_AFTER := 0.06    # seconds from a mark to the rig being drawn again (blows come in bursts)
 const WATER_OWN_EVERY := 40.0   # metres driven before the colour of the water about the rig is looked up again
 const MEND_REACH := 1.2       # metres along the ground from a broken thing within which the person can work on it
@@ -40,6 +45,9 @@ var rig: RigModel  # what was held on the rig that came out of the garage
 var blows: Blows       # what the ground does to the frame
 var damage := DamageTuning.new()   # how easily the rig is hurt, as the player has set it
 var damage_panel := DamagePanel.new()   # shown and hidden with the tuning panel
+var jolts := SeatJolts.new()            # what the driver feels in the seat: the jolt that may throw them out, and the sway
+var thrown_at := 0.0                    # g of the jolt that last threw the driver out (0: never)
+var _upturned := 0.0                    # seconds the rig has lain upturned and still with the driver in it
 var day_panel := SliderPanel.new()      # the land behind and the time of day: under the damage panel, shown with it
 var obstacle_panel := ObstaclePanel.new()   # the player's own obstacles: drawn and given their rules here (F3),
 var obstacle_box := FloatingPanel.new()     # in a panel put where the player likes
@@ -60,6 +68,7 @@ var _on_a_map := false  # true once show_on_map has given the mini map a route
 var _panels: PanelPlaces
 var land_starts: HSlider  # the day panel's slider for where the land behind begins; null with no land to show
 var _seat := Vector2.ZERO   # where the driver sits, in the rig's frame
+var _seat_faces := 1.0      # 1 if the driver faces the rig's nose
 var _drive_view := 0.0      # the view the player had before stepping out, to go back to
 var front: FrontGround      # the ground a person on foot stands on
 var _dug: DigSites          # every digging, kept by its place
@@ -152,11 +161,13 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	barges.told.connect(func(line: String) -> void: dash.flash(line))
 	barges.cast_off.connect(func(river: int) -> void: barge_taken.emit(ground.rivers[river].ride()))
 	_seat = rig.seat()
+	_seat_faces = rig.seat_faces()
 	front = FrontGround.new(sim, ground, soils)
 	_dug = dug
 	dug.lay_on(ground, front)
 	front.diggings.changed.connect(func(_cell: Vector2i) -> void: _dug_since_kept = true)
 	on_foot.setup(front, space, soils)
+	on_foot.got_up.connect(func() -> void: _say("Back on your feet.  Walk to the seat and press E to get back in"))
 	$World.add_child(winching)   # last, so the hand that takes the hook is asked before the hand that digs
 	winching.setup(rig, sim, space, ground, front, soils)
 	winching.told.connect(_tell)
@@ -390,7 +401,7 @@ func step_out() -> bool:
 
 ## The person climbs back into the seat and starts the engine. False if they are not beside the rig.
 func get_in() -> bool:
-	if not on_foot.out or not _beside_the_seat():
+	if not on_foot.out or on_foot.limp or not _beside_the_seat():
 		return false
 	on_foot.get_in()
 	rig_view.seat_driver(true)
@@ -403,10 +414,29 @@ func get_in() -> bool:
 	return true
 
 
+## The driver is thrown out of the seat by a jolt (or drops out of a rig lying on its roof): they go limp at
+## the speed they had just before it, and the rig, with nobody at the wheel, is left to stop by itself, engine off.
+func throw_out(upturned := false) -> void:
+	if on_foot.out:
+		return
+	var bodies := sim.rig_bodies()
+	var faces := _seat_faces
+	var hips := Vector2(bodies[0], bodies[1]) + (_seat + RigModel.mirrored(Ragdoll.SEAT_HIPS, faces < 0.0)).rotated(bodies[2])
+	thrown_at = jolts.belt
+	var flung := Vector2.ZERO if upturned else Vector2(0.0, FLUNG).rotated(bodies[2])
+	on_foot.go_limp(Ragdoll.sitting(), hips, bodies[2], faces, func(at: Vector2) -> Vector2: return jolts.speed_before(at) + flung, get_physics_process_delta_time())
+	rig_view.seat_driver(false)
+	sim.set_ignition(false)
+	dash.visible = false
+	_drive_view = camera.view_height
+	camera.glide_to(THROWN_VIEW)
+	_say("Upside down: you unbuckle and drop out" if upturned else "Thrown from the rig by a %d g jolt" % roundi(thrown_at))
+
+
 ## The roadside job (RigHarm.jobs) the person on foot stands beside, the nearest if there are several; {} if none.
 func job_in_reach() -> Dictionary:
 	var out := {}
-	if not on_foot.out:
+	if not on_foot.out or on_foot.limp:
 		return out
 	var bodies := sim.rig_bodies()
 	var nearest := MEND_REACH
@@ -463,6 +493,8 @@ func _tell(line: String) -> void:
 
 
 func _beside_the_seat() -> bool:
+	if on_foot.limp:
+		return false
 	var seat := seat_place()
 	return absf(on_foot.walker.x - seat.x) <= DOOR_REACH and absf(on_foot.walker.y - seat.y) <= DOOR_REACH + Walker.HEIGHT
 
@@ -479,7 +511,7 @@ func _physics_process(delta: float) -> void:
 	if on_foot.out:
 		driver.park(sim)
 		on_foot.walk(delta)
-		if FootInput.mend():
+		if FootInput.mend() and not on_foot.limp:
 			mend_in_reach()
 	winching.work(not on_foot.out)
 	driver.winching_in = winching.motor > 0
@@ -501,12 +533,22 @@ func _physics_process(delta: float) -> void:
 	if dry:
 		sim.set_ignition(false)   # and an empty tank stays empty
 	Prof.mark("physics: driver and winch")
+	if carried:
+		jolts.forget()
 	if carried and load_care != null:
 		load_care.forget()
 	if fuel != null and not carried:
 		fuel.burn(sim.rig_readings(), delta)
 	if not carried:
 		sim.step(delta)
+		jolts.feel(sim.rig_bodies(), _seat, _seat_faces, delta)
+		if not on_foot.out and _drive_s > JOLTS_FROM and damage.throws(jolts.belt):
+			throw_out()
+		var lying: float = absf(wrapf(sim.rig_bodies()[2], -PI, PI))
+		_upturned = _upturned + delta if not on_foot.out and lying > UPTURNED_PAST and absf(sim.rig_readings()["speed"]) < DOOR_SPEED else 0.0
+		if _upturned >= UPTURNED_FOR and damage.thrown:
+			_upturned = 0.0
+			throw_out(true)
 		_haul_out_if_swamped(delta)
 		if load_care != null and load_care.feel(sim.rig_bodies(), delta) and load_care.condition <= _load_told_at - LOAD_TOLD_EVERY:
 			_load_told_at = load_care.condition
@@ -644,6 +686,7 @@ func _process(delta: float) -> void:
 			winching.setup(rig, sim, space, ground, front, soils)   # and the winch, or its rope may have parted
 			rig_view.seat_driver(not on_foot.out)
 			_seat = rig.seat()
+			_seat_faces = rig.seat_faces()
 			dash.set_faults(RigHarm.words(rig))
 			rig_marked.emit()
 	var bodies := sim.rig_bodies()
@@ -651,6 +694,7 @@ func _process(delta: float) -> void:
 	var focus := _focus()
 	space.follow(focus.x, focus.y)
 	rig_view.show_bodies(bodies)
+	rig_view.lean_driver(jolts.lean)
 	var rope := winching.show_line(readings)
 	Prof.mark("rig drawn")
 	dash.set_winch(rope)
@@ -957,6 +1001,7 @@ func place_rig_at(x: float) -> void:
 		load_care.forget()   # being stood somewhere is no knock to the load
 	barges.wait_by(x)   # each river's barge is on the rig's side of it
 	sim.take_hits()
+	jolts.forget()   # being stood somewhere is no jolt to the driver
 	driver.reversing = false
 	camera.snap()
 	if on_foot.out:

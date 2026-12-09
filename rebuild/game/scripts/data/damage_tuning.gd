@@ -18,12 +18,28 @@ const PARTS: Array[Dictionary] = [
 	{ "key": "shafts", "label": "Shafts", "hint": "how much twist before one snaps" },
 ]
 
+const BELT_LEAST := 4.0   # g: the weakest a belt can be set to hold,
+const BELT_MOST := 60.0   # and at this it never lets go
+const BELT_STEP := 1.0
+const BELT_AS_BUILT := 12.0   # g a belted driver is held to before being thrown out
+
 var on := true
+var thrown := true            # the driver can be thrown out of the seat in a crash
+var belt_g := BELT_AS_BUILT   # the jolt the belt holds the driver through
 var strength := { "frame": 1.0, "tyres": 1.0, "coilovers": 1.0, "shafts": 1.0 }
 
 
 func set_strength(part: String, times: float) -> void:
 	strength[part] = clampf(times, LEAST, MOST)
+
+
+func set_belt(g: float) -> void:
+	belt_g = clampf(g, BELT_LEAST, BELT_MOST)
+
+
+## Does a jolt of so many g throw the driver out of the seat?
+func throws(g: float) -> bool:
+	return thrown and belt_g < BELT_MOST and g > belt_g
 
 
 ## How many times its strength as built a part has; 0 if it never gives.
@@ -39,6 +55,10 @@ func load_file(path: String) -> void:
 		return
 	if data.get("on") is bool:
 		on = data["on"]
+	if data.get("thrown") is bool:
+		thrown = data["thrown"]
+	if data.get("belt_g") is float:
+		set_belt(data["belt_g"])
 	for part: String in strength:
 		if data.get(part) is float:
 			set_strength(part, data[part])
@@ -49,7 +69,7 @@ func save(path: String) -> bool:
 	if file == null:
 		push_error("Could not write %s" % path)
 		return false
-	var data := { "about": "How easily the rig is hurt, set in the damage panel on a drive (T). 1 is as built, 2 takes twice as much, %s never gives; on false is no damage at all." % MOST, "on": on }
+	var data := { "about": "How easily the rig is hurt, set in the damage panel on a drive (T). 1 is as built, 2 takes twice as much, %s never gives; on false is no damage at all. thrown: the driver can be thrown out of the seat by a jolt over belt_g g (%s never)." % [MOST, BELT_MOST], "on": on, "thrown": thrown, "belt_g": belt_g }
 	data.merge(strength)
 	file.store_string(JSON.stringify(data, "\t"))
 	return true
