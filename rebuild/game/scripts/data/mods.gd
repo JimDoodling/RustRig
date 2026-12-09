@@ -6,6 +6,8 @@ extends RefCounted
 ##   <folder>/rigs/*.json rigs, as the garage saves them
 ##   <folder>/obstacles.json   { kinds: [...] } obstacles, as the obstacle panel (F3) draws them
 ##   <folder>/settings/*.json  the settings files a player keeps beside the game (SettingsFile)
+##   <folder>/parts.json  new parts, each one of the game's own with some numbers changed (ModParts)
+## A mod the player has turned off is listed (`off`) and nothing in it is used.
 ## Mods are looked for in the folders given to `read`: the `mods` folder beside the game and, when the game
 ## is on Steam, the folders Steam puts Workshop items in. A mod holds data and pictures and nothing that
 ## runs: no script, scene or pack in a mod folder is ever opened. Each file is checked before it is used
@@ -29,14 +31,20 @@ const ABOUT_MOST := 2000
 
 ## Where this game keeps and looks for mods, set once as the game starts: { folder (the player's own mods
 ## folder, where what they share is written), folders (everywhere mods are looked for), maker_file (where
-## the name they share under is kept), build (which build of the game this is), catalog (the parts) }.
+## the name they share under is kept), build (which build of the game this is), catalog (the parts),
+## off_file (where the ids of the mods the player turned off are kept) }.
 static var home := {}
 
 ## The mods that passed: { id, name, author, version, about, game, folder, rigs: [{ name, file, left_off }],
-## obstacles: [a kind, as Obstacles keeps one, without an id], settings: { file name: its cleaned contents } }.
+## obstacles: [a kind, as Obstacles keeps one, without an id], settings: { file name: its cleaned contents },
+## parts: [{ shelf, id, name }] }.
 var found: Array[Dictionary] = []
+## The mods the player turned off, as `found` has them but with nothing read inside: no rigs, obstacles,
+## settings or parts.
+var off: Array[Dictionary] = []
 ## What was turned away: { what (a folder or a file), why }.
 var refused: Array[Dictionary] = []
+var _turned_off := PackedStringArray()
 
 
 ## The mods in this game's folders, as they are now.
@@ -56,10 +64,39 @@ static func keep_maker(name: String) -> void:
 		_write_json(home["maker_file"], { "maker": name.strip_edges().left(TEXT_MOST) })
 
 
-## Look through `folders` for mods. Rigs are checked against `catalog`. A folder that is not there yet is
-## no fault. Of two mods with one id, the first found is kept.
+## The ids of the mods the player has turned off.
+static func off_ids() -> PackedStringArray:
+	var path: String = home.get("off_file", "")
+	var kept: Variant = _read_json(path, MOD_FILE_BYTES_MOST) if path != "" and FileAccess.file_exists(path) else null
+	var out := PackedStringArray()
+	if kept is Dictionary and kept.get("off") is Array:
+		for id: Variant in kept["off"]:
+			if id is String and is_id(id):
+				out.append(id)
+	return out
+
+
+## Turn a mod on or off. It takes effect the next time mods are looked for (`look`, or `read`); a part a mod
+## added stays on the shelf until the game is started again, so that a rig built with it is not broken.
+static func turn(id: String, on: bool) -> void:
+	var path: String = home.get("off_file", "")
+	if path == "":
+		return
+	var ids := off_ids()
+	if on:
+		while ids.has(id):
+			ids.remove_at(ids.find(id))
+	elif not ids.has(id):
+		ids.append(id)
+	_write_json(path, { "about": "The mods turned off on the Mods and sharing screen, by id.", "off": Array(ids) })
+
+
+## Look through `folders` for mods. Rigs are checked against `catalog`, and the mods' parts are put on its
+## shelves first (ModParts). A folder that is not there yet is no fault. Of two mods with one id, the first
+## found is kept.
 static func read(folders: PackedStringArray, catalog: PartsCatalog) -> Mods:
 	var mods := Mods.new()
+	mods._turned_off = off_ids()
 	for folder in folders:
 		if not DirAccess.dir_exists_absolute(folder):
 			continue
@@ -117,12 +154,23 @@ static func holds(one: Dictionary) -> String:
 		out.append("%d obstacle%s" % [one["obstacles"].size(), "" if one["obstacles"].size() == 1 else "s"])
 	if not one["settings"].is_empty():
 		out.append("settings (%s)" % SettingsFile.words(one["settings"].keys()))
+	if not one.get("parts", []).is_empty():
+		out.append("%d part%s" % [one["parts"].size(), "" if one["parts"].size() == 1 else "s"])
 	return ", ".join(out) if not out.is_empty() else "nothing this game reads"
 
 
-## The mod with this id, or {}.
-func mod(id: String) -> Dictionary:
+## Every part the mods added: { shelf, id, name, by, mod }.
+func parts() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	for one in found:
+		for part: Dictionary in one["parts"]:
+			out.append({ "shelf": part["shelf"], "id": part["id"], "name": part["name"], "by": one["author"], "mod": one["id"] })
+	return out
+
+
+## The mod with this id, or {} (one turned off too).
+func mod(id: String) -> Dictionary:
+	for one in found + off:
 		if one["id"] == id:
 			return one
 	return {}
@@ -130,12 +178,12 @@ func mod(id: String) -> Dictionary:
 
 ## One line for a report of how the game stands: the mods in use and how many were turned away.
 func summary() -> String:
-	if found.is_empty() and refused.is_empty():
-		return "none"
 	var names := PackedStringArray()
+	if found.is_empty() and refused.is_empty() and off.is_empty():
+		return "none"
 	for one in found:
 		names.append("%s %s" % [one["id"], one["version"]])
-	return ", ".join(names) + ("" if refused.is_empty() else " (%d turned away)" % refused.size())
+	return (", ".join(names) if not names.is_empty() else "none in use") + ("" if off.is_empty() else " (%d off)" % off.size()) + ("" if refused.is_empty() else " (%d turned away)" % refused.size())
 
 
 ## Make a mod of one rig in `mods_folder`, to hand on: the rig as built, under its maker's name, with a
@@ -250,7 +298,18 @@ func _read_mod(folder: String, catalog: PartsCatalog) -> void:
 		refused.append({ "what": folder, "why": why })
 		return
 	var one := { "id": data["id"], "name": data["name"], "author": data.get("author", "unknown"), "version": data.get("version", "1"),
-			"about": data.get("about", ""), "game": data.get("game", ""), "folder": folder, "rigs": [], "obstacles": [], "settings": {} }
+			"about": data.get("about", ""), "game": data.get("game", ""), "folder": folder, "rigs": [], "obstacles": [], "settings": {}, "parts": [] }
+	if _turned_off.has(data["id"]):   # listed, with nothing read inside it
+		off.append(one)
+		return
+	var parts_file := folder.path_join(ModParts.FILE)   # before the rigs: a rig in the mod may be built with them
+	if FileAccess.file_exists(parts_file) and catalog != null:
+		var made := ModParts.read(_read_json(parts_file, ModParts.BYTES_MOST), data["id"], catalog)
+		for part: Dictionary in made["parts"]:
+			catalog.put(part["shelf"], part["id"], part["def"])
+			one["parts"].append({ "shelf": part["shelf"], "id": part["id"], "name": part["name"] })
+		for note: String in made["notes"]:
+			refused.append({ "what": parts_file, "why": note })
 	var rigs_in := folder.path_join(RIGS)
 	if DirAccess.dir_exists_absolute(rigs_in):
 		var files := Array(DirAccess.get_files_at(rigs_in))

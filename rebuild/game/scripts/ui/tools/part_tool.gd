@@ -224,9 +224,12 @@ func fill_panel(into: VBoxContainer) -> void:
 			into.add_child(pick)
 	# the rigs put by, any of which can ride on this one (CarriedRig)
 	var kept := garage.shelf.names()
-	if not kept.is_empty():
+	var shared: Array[Dictionary] = []   # and rigs from mods
+	if garage.mods != null:
+		shared = garage.mods.rigs()
+	if not kept.is_empty() or not shared.is_empty():
 		var carrying: bool = _open.get(CARRY, false)
-		var heading := PanelKit.button("%s %s (%d)" % ["[-]" if carrying else "[+]", CARRY, kept.size()], open_list.bind(CARRY, not carrying))
+		var heading := PanelKit.button("%s %s (%d)" % ["[-]" if carrying else "[+]", CARRY, kept.size() + shared.size()], open_list.bind(CARRY, not carrying))
 		heading.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		heading.custom_minimum_size.y = 36.0
 		into.add_child(heading)
@@ -237,6 +240,12 @@ func fill_panel(into: VBoxContainer) -> void:
 				pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
 				pick.custom_minimum_size.y = 32.0
 				into.add_child(pick)
+			for one in shared:
+				var pick := PanelKit.button("      %s, by %s (mod)" % [one["name"], one["by"]], func() -> void: pass)
+				pick.button_down.connect(carry_mod_rig.bind(one["file"], "%s, by %s" % [one["name"], one["by"]]))
+				pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				pick.custom_minimum_size.y = 32.0
+				into.add_child(pick)
 			into.add_child(PanelKit.text(Label.new(), "A saved rig rides on this one where you stand it, strapped down over its wheels: its whole weight is carried there. It is the rig as it is saved now; change the saved one and put it on again to carry the new one.", 13, PanelKit.DIM))
 	if not groups.is_empty():
 		into.add_child(PanelKit.text(Label.new(), "These add their weight where you put them. The lamps shine on a drive (K switches them), the winch pulls (drag its hook with the mouse), and spares and tools mend what breaks; the rest do nothing else yet.", 13, PanelKit.DIM))
@@ -244,7 +253,15 @@ func fill_panel(into: VBoxContainer) -> void:
 
 ## Take a rig from the shelf onto the mouse, to stand it on this rig and carry it there.
 func carry_rig(rig_name: String) -> void:
-	var data: Variant = garage.shelf.take(rig_name)
+	_carry(garage.shelf.take(rig_name), rig_name)
+
+
+## Take a rig from a mod onto the mouse, to carry it (checked again first: Mods.take_rig).
+func carry_mod_rig(file: String, called: String) -> void:
+	_carry(Mods.take_rig(file, garage.model.catalog), called)
+
+
+func _carry(data: Variant, rig_name: String) -> void:
 	var id := CarriedRig.stock(garage.model.catalog, data) if data is Dictionary else ""
 	if id == "":
 		garage.say("%s is not a rig that can be carried." % rig_name)

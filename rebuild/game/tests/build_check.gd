@@ -1260,6 +1260,66 @@ func _mods(buggy: RigModel) -> void:
 	_empty(mine_in)
 	_empty(folder)
 
+	# parts in mods: the game's own parts with some numbers changed, and no more
+	var shelves := PartsCatalog.load_file("res://data/parts.json")   # its own, so the test's parts go nowhere else
+	var maker := folder.path_join("tester.big_kit")
+	DirAccess.make_dir_recursive_absolute(maker.path_join("rigs"))
+	_write(maker.path_join("mod.json"), JSON.stringify({ "format": 1, "id": "tester.big_kit", "name": "Big kit", "author": "Tester" }))
+	var torque: Array = shelves.part("i6_49")["engine"]["torque_nm_at_rpm"].map(func(point: Array) -> Array: return [point[0], point[1] * 1.5])
+	torque[3][1] = 1.0e9
+	_write(maker.path_join("parts.json"), JSON.stringify({
+		"tyres": { "mud_40": { "like": "mud_37", "name": "40 in mud terrain", "radius": 0.508, "mass": 0.0, "look": { "lugs": 2 } } },
+		"parts": {
+			"i6_big": { "like": "i6_49", "name": "Hot six", "engine": { "torque_nm_at_rpm": torque, "redline_rpm": "fast" }, "sprite": { "file": "../../x.png" } },
+			"winch_strong": { "like": "winch", "name": "Strong winch", "winch": { "pull_kn": 80, "made_up": 3 }, "group": "My kit" },
+			"rocket": { "like": "no_such_part", "name": "Rocket" },
+			"nameless": { "like": "winch" },
+			"Bad Key": { "like": "winch", "name": "x" } },
+		"rims": { "gold": { "like": "steel_8", "name": "Gold" } } }))
+	var with_part: Dictionary = buggy.as_built().to_data(true)
+	with_part["stations"] = with_part["stations"].map(func(saved: Dictionary) -> Dictionary: return _put(saved, "tyre", "tester.big_kit/mud_40"))
+	with_part["name"] = "On big tyres"
+	_write(maker.path_join("rigs").path_join("on_big_tyres.json"), JSON.stringify(with_part))
+	mods = Mods.read(PackedStringArray([folder]), shelves)
+	var kit := mods.mod("tester.big_kit")
+	var tyre := shelves.tyre("tester.big_kit/mud_40") if shelves.has("tyres", "tester.big_kit/mud_40") else {}
+	var engine := shelves.part("tester.big_kit/i6_big") if shelves.has("parts", "tester.big_kit/i6_big") else {}
+	var winch := shelves.part("tester.big_kit/winch_strong") if shelves.has("parts", "tester.big_kit/winch_strong") else {}
+	var own_torque: Array = shelves.part("i6_49")["engine"]["torque_nm_at_rpm"]
+	_check(kit.get("parts", []).size() == 3 and tyre.get("radius") == 0.508 and tyre["mass"] == shelves.tyre("mud_37")["mass"] / ModParts.MOST and tyre["look"] == shelves.tyre("mud_37")["look"]
+			and tyre["art_of"] == "mud_37" and tyre["name"] == "40 in mud terrain" and tyre["mod"] == "tester.big_kit"
+			and engine.get("engine", {}).get("torque_nm_at_rpm", [[0, 0]])[0][1] == own_torque[0][1] * 1.5 and engine["engine"]["torque_nm_at_rpm"][3][1] == own_torque[3][1] * ModParts.MOST
+			and engine["engine"]["redline_rpm"] == shelves.part("i6_49")["engine"]["redline_rpm"] and engine["sprite"] == shelves.part("i6_49")["sprite"]
+			and winch.get("winch", {}).get("pull_kn") == 80.0 and not winch["winch"].has("made_up") and winch["group"] == "My kit" and shelves.placeable().has("tester.big_kit/winch_strong")
+			and Mods.holds(kit) == "1 rig, 3 parts" and mods.parts().size() == 3,
+			"a mod adds a tyre, an engine and a winch as the game's own with numbers changed, each kept within %d times the game's own, with the game's own picture" % int(ModParts.MOST))
+	var notes := PackedStringArray(mods.refused.map(func(row: Dictionary) -> String: return row["why"]))
+	_check(notes.size() == 10 and not shelves.has("parts", "tester.big_kit/rocket") and not shelves.has("rims", "tester.big_kit/gold") and not shelves.has("parts", "tester.big_kit/nameless"),
+			"what a mod part may not do is said and left out: a look or picture, a word for a number, a line the part has not got, a part the game has not got, no name, a bad key, a rim (%d notes)" % notes.size())
+	if notes.size() != 10:
+		print("      " + "\n      ".join(notes))
+	var big := RigModel.new(shelves)
+	big.read(Mods.take_rig(kit["rigs"][0]["file"], shelves))
+	var without := RigModel.new(_catalog)
+	without.read(Mods.take_rig(kit["rigs"][0]["file"], shelves))
+	_check(kit["rigs"][0]["left_off"] == 0 and big.stations.size() == buggy.stations.size() and big.stations[0]["tyre"] == "tester.big_kit/mud_40" and RigCheck.new(big).problems().is_empty()
+			and without.stations.is_empty(),
+			"a rig in the mod built on its tyres is read on them, and a game without that mod leaves those wheels off")
+
+	# turned off
+	var home := Mods.home
+	Mods.home = { "off_file": "user://build_check_mods_off.json" }
+	Mods.turn("tester.big_kit", false)
+	var off := Mods.read(PackedStringArray([folder]), PartsCatalog.load_file("res://data/parts.json"))
+	_check(off.found.is_empty() and off.off.size() == 1 and off.off[0]["name"] == "Big kit" and off.rigs().is_empty() and off.parts().is_empty() and off.refused.is_empty()
+			and off.summary() == "none in use (1 off)" and not off.mod("tester.big_kit").is_empty(), "a mod turned off is listed as off and nothing in it is read or used")
+	Mods.turn("tester.big_kit", true)
+	var on := Mods.read(PackedStringArray([folder]), shelves)
+	_check(on.found.size() == 1 and on.off.is_empty() and Mods.off_ids().is_empty(), "turned on again it is used again")
+	DirAccess.remove_absolute("user://build_check_mods_off.json")
+	Mods.home = home
+	_empty(folder)
+
 
 func _put(data: Dictionary, key: String, value: Variant) -> Dictionary:
 	var out := data.duplicate(true)

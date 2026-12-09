@@ -153,6 +153,7 @@ func _process(_delta: float) -> bool:
 		_check(absf(kept.clock.hour - 13.5) < 0.01, "with the time of day it was there (%s)" % kept.clock.words())
 		_check(_main.planner._drive.text == "Carry on", "the map offers to carry on")
 		_settings_shared()
+		_mods_on_and_off()
 		_another_continent()
 		_main.drive_track()
 		_check(_main.driving.ground is Track, "the proving ground still opens")
@@ -1338,6 +1339,22 @@ func _build_a_rig() -> void:
 			"a saved rig picked under 'Carry another rig' is stood on this one, and goes in its file with it")
 	garage.undo()
 	garage.shelf.drop("Little one")
+	# and a rig that came in a mod
+	_empty(MODS)
+	Mods.share_rig(little, "Game check", MODS, null, "test")
+	var mods_before := garage.mods
+	garage.mods = Mods.read(PackedStringArray([MODS]), _main.catalog)
+	garage.refresh_panel()
+	var from_mod := _button_saying(garage, "Little one, by Game check (mod)")
+	if from_mod != null:
+		from_mod.button_down.emit()
+	carried_part = parts_tool._carrying
+	_click(garage, Vector2(0.2, 2.55))
+	_check(from_mod != null and carried_part.begins_with(CarriedRig.PART) and _main.rig.parts.size() == parts_before + 1 and _main.rig.parts[-1]["part"] == carried_part,
+			"a rig from a mod is listed under 'Carry another rig' too, and carried the same way")
+	garage.undo()
+	garage.mods = mods_before
+	_empty(MODS)
 	parts_tool.open_list(PartTool.CARRY, false)
 	garage.in_hand.cancel()
 	_check(_main.rig.parts.size() == parts_before and garage.shelf.names().is_empty(), "and undo takes it off again")
@@ -1503,6 +1520,52 @@ func _obstacles_shared(driving: Driving) -> void:
 
 
 # The player's settings shared as a mod, someone else's taken up, and their own put back.
+# A mod turned off and on again on the Mods and sharing screen, and a mod's parts on the shelves.
+func _mods_on_and_off() -> void:
+	var screen: ModsScreen = _main.planner.mods_screen
+	var home := Mods.home
+	_empty(MODS)
+	var kit := MODS.path_join("other.kit")
+	DirAccess.make_dir_recursive_absolute(kit)
+	_write(kit.path_join("mod.json"), JSON.stringify({ "format": 1, "id": "other.kit", "name": "Big kit", "author": "Other" }))
+	_write(kit.path_join("parts.json"), JSON.stringify({ "tyres": { "mud_40": { "like": "mud_37", "name": "40 in mud terrain", "radius": 0.508 } } }))
+	Mods.home = { "folder": MODS, "folders": PackedStringArray([MODS]), "maker_file": MODS.path_join("maker.json"), "build": "test", "catalog": _main.catalog,
+			"off_file": MODS.path_join("mods_off.json") }
+	screen.bring_up()
+	var row := _row_saying(screen._list, "Big kit, by Other")
+	_check(row != null and _row_text(row).ends_with("1 part") and _main.catalog.has("tyres", "other.kit/mud_40") and _main.catalog.tyre("other.kit/mud_40")["radius"] == 0.508,
+			"a mod with a part is listed with it, and its tyre is on the shelf: %s" % (_row_text(row) if row != null else "no row"))
+	if row != null:
+		(row.get_child(0) as Button).pressed.emit()
+	screen.look()
+	row = _row_saying(screen._list, "Big kit, by Other")
+	_check(row != null and _row_text(row).ends_with("turned off") and (row.get_child(0) as Button).text.contains("Off") and screen.mods.off.size() == 1 and screen.mods.found.is_empty()
+			and Mods.off_ids() == PackedStringArray(["other.kit"]), "its switch turns it off, and it is listed as off: %s" % screen._notice.text)
+	if row != null:
+		(row.get_child(0) as Button).pressed.emit()
+	screen.look()
+	_check(screen.mods.found.size() == 1 and screen.mods.off.is_empty(), "and on again")
+	screen.put_away()
+	_main.catalog._data["tyres"].erase("other.kit/mud_40")
+	_empty(MODS)
+	Mods.home = home
+
+
+# The row in `list` whose words begin so, or null.
+func _row_saying(list: Node, begins: String) -> HBoxContainer:
+	for row in list.get_children():
+		if row is HBoxContainer and _row_text(row).begins_with(begins):
+			return row
+	return null
+
+
+func _row_text(row: HBoxContainer) -> String:
+	for child in row.get_children():
+		if child is Label:
+			return child.text
+	return ""
+
+
 func _settings_shared() -> void:
 	var screen: ModsScreen = _main.planner.mods_screen
 	var home := Mods.home

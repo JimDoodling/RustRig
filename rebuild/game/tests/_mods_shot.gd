@@ -16,12 +16,19 @@ func _initialize() -> void:
 func _process(_delta: float) -> bool:
 	_frames += 1
 	if _frames == 3:
-		Mods.home = { "folder": MODS, "folders": PackedStringArray([MODS]), "maker_file": MODS.path_join("maker.json"), "build": "shot", "catalog": _main.catalog }
+		Mods.home = { "folder": MODS, "folders": PackedStringArray([MODS]), "maker_file": MODS.path_join("maker.json"), "build": "shot", "catalog": _main.catalog,
+				"off_file": MODS.path_join("mods_off.json") }
 		DirAccess.make_dir_recursive_absolute(MODS)
 		Mods.keep_maker("Jim")
 		Mods.share_rig(_main.rig, "Jim", MODS, null, "shot")
 		Mods.share_obstacles([Obstacles.shared().kinds[0]], Obstacles.shared().kinds[0]["name"], "Jim", MODS, "shot")
 		Mods.share_settings(_main.own_settings(), "Jim's outback tune", "Jim", MODS, "shot")
+		for kit: Array in [["sam.big_tyres", "Big tyres", "Sam", { "tyres": { "mud_40": { "like": "mud_37", "name": "40 in mud terrain", "radius": 0.508 } },
+				"parts": { "i6_hot": { "like": "i6_49", "name": "Hot six", "mass": 260 } } }], ["sam.desert_pack", "Desert pack", "Sam", {}]]:
+			DirAccess.make_dir_recursive_absolute(MODS.path_join(kit[0]))
+			FileAccess.open(MODS.path_join(kit[0]).path_join("mod.json"), FileAccess.WRITE).store_string(JSON.stringify({ "format": 1, "id": kit[0], "name": kit[1], "author": kit[2] }))
+			FileAccess.open(MODS.path_join(kit[0]).path_join("parts.json"), FileAccess.WRITE).store_string(JSON.stringify(kit[3]))
+		Mods.turn("sam.desert_pack", false)
 		DirAccess.make_dir_recursive_absolute(MODS.path_join("broken_one"))
 		FileAccess.open(MODS.path_join("broken_one/mod.json"), FileAccess.WRITE).store_string("{ not a mod")
 		_main.planner.mods_screen.bring_up()
@@ -40,6 +47,7 @@ func _process(_delta: float) -> bool:
 				DirAccess.remove_absolute(MODS.path_join(id).path_join(file))
 			DirAccess.remove_absolute(MODS.path_join(id))
 		DirAccess.remove_absolute(MODS.path_join("maker.json"))
+		DirAccess.remove_absolute(MODS.path_join("mods_off.json"))
 		DirAccess.remove_absolute(MODS)
 		return true
 	return false

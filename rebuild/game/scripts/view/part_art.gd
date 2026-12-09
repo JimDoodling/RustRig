@@ -37,7 +37,7 @@ static func of(piece: Dictionary) -> Node2D:
 static func wheel(tyre_id: String, tyre: Dictionary, rim_id: String, rim_paint: String, art: Dictionary, rim_wear := 0.0) -> Node2D:
 	var made := Node2D.new()
 	var tyre_per_m: float = (art["tyre_px"] / 2.0 - art["tyre_margin"]) / tyre["radius"]
-	var rubber := Finish.sprite(WHEELS + "tyre_" + tyre_id, "", tyre_per_m)
+	var rubber := Finish.sprite(WHEELS + "tyre_" + String(tyre.get("art_of", tyre_id)), "", tyre_per_m)
 	rubber.scale = Vector2.ONE * ViewSpace.PIXELS_PER_METRE / tyre_per_m
 	made.add_child(rubber)
 	var rim_per_m: float = (art["rim_px"] / 2.0 - art["rim_margin"]) / (tyre["rim_radius"] + art["rim_lip_m"])

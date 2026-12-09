@@ -118,6 +118,13 @@ func add_part(id: String, def: Dictionary) -> void:
 	_data["parts"][id] = def
 
 
+## Put a part on any shelf ("tyres", "coilovers", "parts"...): one a mod added (ModParts).
+func put(shelf: String, id: String, def: Dictionary) -> void:
+	if not (_data.get(shelf) is Dictionary):
+		_data[shelf] = {}
+	_data[shelf][id] = def
+
+
 ## What is written for `id` on a shelf.
 func entry(shelf: String, id: String) -> Dictionary:
 	return _find(shelf, id)

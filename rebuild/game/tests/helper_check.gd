@@ -109,7 +109,15 @@ func _initialize() -> void:
 			_check(a["ok"] and a["files"] == ["soil_tuning.json"] and a["soils"]["dry_sand"]["firmness"] == 0.5 and a["soils"]["dry_sand"]["rubber_grip"] == 1.3 and DirAccess.dir_exists_absolute("user://helper/settings_before_mods"),
 					"a mod's settings are taken up, each value held in its slider's range, and the helper's own put by: '%s'" % a["said"])],
 		[{ "do": "own_settings" }, func(a: Dictionary) -> void:
-			_check(a["ok"] and a["soils"]["dry_sand"]["firmness"] != 0.5 and not DirAccess.dir_exists_absolute("user://helper/settings_before_mods"), "and its own are put back: '%s'" % a["said"])
+			_check(a["ok"] and a["soils"]["dry_sand"]["firmness"] != 0.5 and not DirAccess.dir_exists_absolute("user://helper/settings_before_mods"), "and its own are put back: '%s'" % a["said"])],
+		[{ "do": "mod_on", "mod": "other.settings_soft", "on": false }, func(a: Dictionary) -> void:
+			var ids: Array = a["mods"].map(func(one: Dictionary) -> String: return one["id"])
+			_check(a["ok"] and a["off"] == ["other.settings_soft"] and not ids.has("other.settings_soft"), "a mod is turned off: '%s', off %s" % [a["said"], a.get("off")])],
+		[{ "do": "mod_settings", "mod": "other.settings_soft" }, func(a: Dictionary) -> void:
+			_check(not a["ok"], "and what it holds is not to be had: '%s'" % a["said"])],
+		[{ "do": "mod_on", "mod": "other.settings_soft", "on": true }, func(a: Dictionary) -> void:
+			_check(a["ok"] and a["off"].is_empty(), "and on again: '%s'" % a["said"])
+			DirAccess.remove_absolute(ProjectSettings.globalize_path("user://helper/mods_off.json"))
 			for file: String in ["helper_check.helper_s_try/rigs/helper_s_try.json", "helper_check.helper_s_try/rigs", "helper_check.helper_s_try/mod.json", "helper_check.helper_s_try", "helper_check.obstacle_washout/obstacles.json",
 					"helper_check.obstacle_washout/mod.json", "helper_check.obstacle_washout", "other.settings_soft/settings/soil_tuning.json", "other.settings_soft/settings", "other.settings_soft/mod.json", "other.settings_soft",
 					"broken.mod/mod.json", "broken.mod", "../maker.json", ""]:

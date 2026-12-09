@@ -94,6 +94,11 @@ remote_state.json has "screen": "map", "garage" or "drive", and on a drive all t
   "mod_settings"    On the map: use the settings a mod holds. "mod": its id. The helper's own are put by first.
                     The result's "files" are the settings files taken, and "soils" what every soil's values are now.
   "own_settings"    On the map: put the helper's own settings back as they were. The result has "soils" too.
+  "mod_on"          Turn a mod on or off, as on the Mods and sharing screen. "mod": its id, "on": true or false.
+                    The result is as for "mods". A mod's parts.json { "tyres" | "coilovers" | "parts": { key:
+                    { "like": a part id, "name", numbers to change } } } adds parts as "<mod id>/<key>"; they
+                    go on the shelves when the game starts (and when mods are looked at), and stay until it
+                    is started again. "mods" lists them under each mod's "parts".
   "quit"            Save and close the game.
 
 helper/play_log.txt has every command's answer and all that the game's own driving did, with the time of each.
@@ -315,6 +320,12 @@ func _run(order: Dictionary) -> Dictionary:
 			return _done("Roaming: routes of about %d km, one after another, until stop." % roundi(_number(order, "km_each", 40.0)))
 		"mods":
 			return _mods_told(_done("The mods as they are."))
+		"mod_on":
+			var id := String(order.get("mod", ""))
+			if Mods.look().mod(id).is_empty():
+				return _failed("No mod \"%s\". Send mods for what is there." % id)
+			Mods.turn(id, bool(order.get("on", true)))
+			return _mods_told(_done("%s is %s." % [id, "on" if bool(order.get("on", true)) else "off"]))
 		"share":
 			return _share(order)
 		"mod_rig":
@@ -360,8 +371,10 @@ func _mods_told(out: Dictionary) -> Dictionary:
 	for one in mods.found:
 		rows.append({ "id": one["id"], "name": one["name"], "author": one["author"], "version": one["version"], "holds": Mods.holds(one),
 				"rigs": one["rigs"].map(func(rig: Dictionary) -> String: return rig["name"]),
-				"obstacles": one["obstacles"].map(func(kind: Dictionary) -> String: return kind["name"]), "settings": one["settings"].keys() })
+				"obstacles": one["obstacles"].map(func(kind: Dictionary) -> String: return kind["name"]), "settings": one["settings"].keys(),
+				"parts": one["parts"].map(func(part: Dictionary) -> Dictionary: return { "shelf": part["shelf"], "id": part["id"], "name": part["name"] }) })
 	out["mods"] = rows
+	out["off"] = mods.off.map(func(one: Dictionary) -> String: return one["id"])
 	out["turned_away"] = mods.refused.map(func(row: Dictionary) -> Dictionary: return { "what": ProjectSettings.globalize_path(row["what"]), "why": row["why"] })
 	out["folder"] = ProjectSettings.globalize_path(Mods.home.get("folder", ""))
 	out["maker"] = Mods.maker()

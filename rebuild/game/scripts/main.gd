@@ -15,6 +15,7 @@ const SAVE := "user://trip.json"   # the first continent's trip; another's is tr
 const PACK_SAVE := "user://pack.json"   # which continent the map screen was left on
 const RIG_SAVE := "user://rig.json"
 const RIGS_FOLDER := "rigs"
+const MODS_OFF_SAVE := "user://mods_off.json"
 const MAKER_SAVE := "user://maker.json"   # the name the player shares what they make under
 const SETTINGS_PUT_BY := "settings_before_mods"   # a folder beside the game: the player's own settings, kept while a mod's are in use
 const PANELS_SAVE := "user://panels.json"
@@ -75,6 +76,9 @@ func _ready() -> void:
 	panels = PanelPlaces.load_saved(_kept(PANELS_SAVE))
 	dug = DigSites.load_saved(_kept(DIG_SAVE))
 	catalog = PartsCatalog.load_file(PARTS)
+	Mods.home = { "folder": mods_folder(), "folders": PackedStringArray([mods_folder()]), "maker_file": _kept(MAKER_SAVE), "build": Report.build_name(),
+			"catalog": catalog, "off_file": _kept(MODS_OFF_SAVE) }
+	Mods.look()   # the parts in mods go on the shelves before any rig built with them is read
 	haulage = Haulage.load_file(HAULAGE)
 	haulage.stock(catalog)
 	book = HaulageBook.load_saved(_book_path())
@@ -93,7 +97,6 @@ func _ready() -> void:
 	planner.drive_requested.connect(drive_route)
 	planner.proving_ground_requested.connect(drive_track)
 	planner.garage_requested.connect(open_garage)
-	Mods.home = { "folder": mods_folder(), "folders": PackedStringArray([mods_folder()]), "maker_file": _kept(MAKER_SAVE), "build": Report.build_name(), "catalog": catalog }
 	garage.setup(rig, rig_path, STARTING_RIG, _rigs_folder(), Mods.home)
 	planner.mods_screen.own_settings = own_settings
 	planner.mods_screen.has_own_put_by = func() -> bool: return DirAccess.dir_exists_absolute(_beside_game(SETTINGS_PUT_BY))

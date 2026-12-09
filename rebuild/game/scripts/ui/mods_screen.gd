@@ -55,7 +55,7 @@ func _init() -> void:
 	column.add_theme_constant_override("separation", 10)
 	middle.add_child(column)
 
-	column.add_child(PanelKit.text(Label.new(), "A mod is a folder in the mods folder beside the game. It holds rigs, obstacles or settings: numbers and pictures only, nothing that runs, and each file is checked before it is used. To hand one on, send its folder; to use someone's, put their folder in.", 14, PanelKit.DIM))
+	column.add_child(PanelKit.text(Label.new(), "A mod is a folder in the mods folder beside the game. It holds rigs, obstacles, settings or parts: numbers and pictures only, nothing that runs, and each file is checked before it is used. To hand one on, send its folder; to use someone's, put their folder in.", 14, PanelKit.DIM))
 	var who := PanelKit.row()
 	column.add_child(who)
 	who.add_child(PanelKit.line("Made by", 15, PanelKit.INK))
@@ -122,14 +122,36 @@ func look() -> void:
 	for old in _list.get_children():
 		_list.remove_child(old)
 		old.queue_free()
-	if mods.found.is_empty():
+	if mods.found.is_empty() and mods.off.is_empty():
 		_list.add_child(PanelKit.text(Label.new(), "None yet. Share a rig in the garage, an obstacle in the obstacle panel (F3 on a drive), or your settings here, and it shows in this list.", 14, PanelKit.DIM))
-	for one in mods.found:
-		_list.add_child(PanelKit.text(Label.new(), "%s, by %s (version %s): %s" % [one["name"], one["author"], one["version"], Mods.holds(one)], 15, PanelKit.INK))
+	var all: Array[Dictionary] = []
+	all.append_array(mods.found)
+	all.append_array(mods.off)
+	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["name"].naturalnocasecmp_to(b["name"]) < 0)
+	for one in all:
+		var on := mods.found.has(one)
+		var row := PanelKit.row()
+		var tick := PanelKit.button("[x] On" if on else "[  ] Off", turn.bind(one["id"], not on))
+		tick.tooltip_text = "Turn this mod off: nothing in it is used until it is turned on again." if on else "Turn this mod on again."
+		tick.custom_minimum_size.x = 90.0
+		row.add_child(tick)
+		var words := PanelKit.text(Label.new(), "%s, by %s (version %s): %s" % [one["name"], one["author"], one["version"], Mods.holds(one) if on else "turned off"], 15, PanelKit.INK if on else PanelKit.DIM)
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(words)
+		_list.add_child(row)
+	if not mods.off.is_empty() or not mods.parts().is_empty():
+		_list.add_child(PanelKit.text(Label.new(), "A mod turned off is left alone until it is turned on again. Parts a mod adds stay in the garage until the game is started again, so a rig built with them keeps them.", 13, PanelKit.DIM))
 	if not mods.refused.is_empty():
 		_list.add_child(PanelKit.line("Turned away", 16, PanelKit.AMBER))
 	for row in mods.refused:
 		_list.add_child(PanelKit.text(Label.new(), "%s: %s" % [row["what"].trim_prefix(Mods.home.get("folder", "")).trim_prefix("/"), row["why"]], 13, PanelKit.DIM))
+
+
+## Turn one mod on or off, and list the mods again.
+func turn(id: String, on: bool) -> void:
+	Mods.turn(id, on)
+	look.call_deferred()   # not now: the button that was pressed is in the list
+	say("%s is %s." % [mods.mod(id).get("name", id), "on" if on else "off: nothing in it is used"])
 
 
 ## Make a mod of the player's own settings, under the name typed.
