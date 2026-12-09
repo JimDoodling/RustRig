@@ -89,7 +89,7 @@ func _a_limp_body() -> void:
 	var body := Ragdoll.new()
 	var still := func(_at: Vector2) -> Vector2: return Vector2.ZERO
 	body.go_limp(Ragdoll.standing(), Vector2(5.0, 0.0), 0.0, 1.0, still, TICK)
-	_check(_bones_hold(body, 1e-3) and absf(body.at[Ragdoll.HEAD].y - 1.57) < 0.02, "a body stood up is 1.57 m to the middle of its head (1.68 to the top), its bones the lengths of a person's")
+	_check(_bones_hold(body, 1e-3) and absf(body.at[Ragdoll.HEAD].y - 1.64) < 0.02, "a body stood up is 1.64 m to the middle of its head (1.75 to the top), its bones the lengths of a person's")
 	var seconds := _settle(body, ground, 10.0)
 	_check(body.at_rest() and seconds < Ragdoll.GIVE_UP_AFTER, "let go limp where it stands, it crumples and comes to rest (%.1f s)" % seconds)
 	_check(body.at[Ragdoll.HEAD].y < 0.5 and body.hips().y < 0.4, "lying down: head %.2f m, hips %.2f m off the ground" % [body.at[Ragdoll.HEAD].y, body.hips().y])
@@ -216,8 +216,11 @@ func _physics_process(_delta: float) -> bool:
 		_check(_leaned.y - _leaned.x > deg_to_rad(10.0) and _sat.y - _sat.x > 0.03,
 				"over the bumps the driver leaned from %.0f to %.0f degrees in the seat, and sat from %.0f mm down to %.0f mm up" % [rad_to_deg(_leaned.x), rad_to_deg(_leaned.y), -_sat.x * 1000.0, _sat.y * 1000.0])
 		var view := driving.rig_view
-		_check(view._driver_top != null and view._driver.rotation == 0.0 and view._driver_top.region_rect.size.y < view._driver.texture.get_height(),
-				"the painted driver leans from the waist, the legs stay on the pedals")
+		var body := driving.rig.seat_body()
+		var points := view.driver_points(driving.jolts.lean, driving.jolts.nod, driving.jolts.bob)
+		_check(view._driver is RagdollView and points[Ragdoll.HAND].distance_to(driving._seat + JsonFile.vec(body["hands"])) < 1e-3
+				and points[Ragdoll.FOOT].distance_to(driving._seat + JsonFile.vec(body["feet"])) < 1e-3,
+				"the driver in the seat is drawn as a body with joints, hands on the wheel and feet on the pedals as it moves")
 		_thrown_tick = _ticks
 		Input.action_release("go")
 		_speed_when_thrown = driving.on_foot.body.speed(TICK).length()

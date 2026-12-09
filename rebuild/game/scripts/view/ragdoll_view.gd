@@ -1,32 +1,48 @@
 class_name RagdollView
 extends Node2D
-## The picture of the driver as a body with joints, in the seat or gone limp: each bone drawn as a rounded
-## limb in the colours of the driver's own clothes (brown jacket, khaki trousers, boots, the air tank on the
-## back), far limbs behind and shaded, near limbs in front.
+## The picture of the driver as a body with joints, in the seat or gone limp: one painted piece for each bone
+## (art/driver_body, made from a free 3D person dressed and painted like the walker), each laid along its
+## bone. Far limbs go behind the body in shade, near limbs in front.
 
-const OUTLINE := Color("2e2218")
-const JACKET := Color("6b5039")
-const SLEEVE := Color("57412e")
-const TROUSERS := Color("a89a70")
-const BOOT := Color("443426")
-const SKIN := Color("d7976e")
-const HAIR := Color("3c2d21")
-const TANK := Color("8a9296")
-const COLLAR := Color("bf4a2f")
-const FAR := 0.62          # how much of its light a far limb keeps
-const EDGE := 0.018        # metres of dark outline about each piece
-## metres across each piece
-const ARM := 0.10
-const FOREARM := 0.085
-const THIGH := 0.15
-const SHIN := 0.12
-const BODY := 0.32
-const TANK_SIZE := Vector2(0.36, 0.12)   # along the back, and how far it stands off it
+const ART := "res://art/driver_body/"
+const PIECES := "res://data/driver_body.json"
+const FAR := Color(0.74, 0.72, 0.7)   # how much light a far limb keeps
+## [piece, from point, to point, far], drawn in this order (back to front)
+const ORDER: Array = [
+	["upper_arm", Ragdoll.SHOULDER, Ragdoll.ELBOW_FAR, true], ["forearm", Ragdoll.ELBOW_FAR, Ragdoll.HAND_FAR, true],
+	["thigh", Ragdoll.HIP, Ragdoll.KNEE_FAR, true], ["shin", Ragdoll.KNEE_FAR, Ragdoll.FOOT_FAR, true],
+	["head", Ragdoll.SHOULDER, Ragdoll.HEAD, false], ["torso", Ragdoll.SHOULDER, Ragdoll.HIP, false],
+	["thigh", Ragdoll.HIP, Ragdoll.KNEE, false], ["shin", Ragdoll.KNEE, Ragdoll.FOOT, false],
+	["upper_arm", Ragdoll.SHOULDER, Ragdoll.ELBOW, false], ["forearm", Ragdoll.ELBOW, Ragdoll.HAND, false],
+]
 
-var _at: Array[Vector2] = []   # each point (in Ragdoll's order), in metres, y up, as this node's own pixels place them:
-var _to_pixels := Transform2D() # from those metres to this node's pixels
-var _facing := 1.0
-var _size := 1.0
+static var _pieces: Dictionary = {}   # piece name: { texture, from, to (pixels in its picture) }
+
+var _bones: Array[Node2D] = []   # one turning holder for each entry of ORDER, with the piece's picture in it
+
+
+func _init() -> void:
+	if _pieces.is_empty():
+		var made: Dictionary = JsonFile.read(PIECES)
+		for name: String in made["parts"]:
+			var piece: Dictionary = made["parts"][name]
+			_pieces[name] = { "texture": load(ART + name + ".png"), "from": JsonFile.vec(piece["from"]), "to": JsonFile.vec(piece["to"]) }
+	for entry: Array in ORDER:
+		var piece: Dictionary = _pieces[entry[0]]
+		var from: Vector2 = piece["from"]
+		var along: Vector2 = piece["to"] - from
+		# the holder's +x runs along the bone, from its first end; the picture inside it is turned to match
+		var picture := Sprite2D.new()
+		picture.texture = piece["texture"]
+		picture.centered = false
+		picture.rotation = -along.angle()
+		picture.position = -from.rotated(-along.angle())
+		var holder := Node2D.new()
+		holder.add_child(picture)
+		if entry[3]:
+			holder.modulate = FAR
+		add_child(holder)
+		_bones.append(holder)
 
 
 ## The body gone limp, out in the world.
@@ -35,81 +51,18 @@ func show_ragdoll(body: Ragdoll, space: ViewSpace) -> void:
 	visible = true
 
 
-## A body from its points: metres, y up, which `to_pixels` places in this node's own pixels.
-func show_points(points: Array[Vector2], facing: float, size: float, to_pixels: Transform2D) -> void:
-	_at = points.duplicate()
-	_facing = facing
-	_size = size
-	_to_pixels = to_pixels
-	queue_redraw()
-
-
-func _draw() -> void:
-	if _at.is_empty():
-		return
-	var p := _at
-	var f := _facing
-	var spine := p[Ragdoll.HIP] - p[Ragdoll.SHOULDER]
-	var front := Vector2(-spine.y, spine.x).normalized() * f   # the way the chest faces, in the world (y up)
-	# far side, shaded
-	_limb(p[Ragdoll.SHOULDER], p[Ragdoll.ELBOW_FAR], ARM, SLEEVE.darkened(1.0 - FAR))
-	_limb(p[Ragdoll.ELBOW_FAR], p[Ragdoll.HAND_FAR], FOREARM, SLEEVE.darkened(1.0 - FAR))
-	_dot(p[Ragdoll.HAND_FAR], 0.05, SKIN.darkened(1.0 - FAR))
-	_limb(p[Ragdoll.HIP], p[Ragdoll.KNEE_FAR], THIGH, TROUSERS.darkened(1.0 - FAR))
-	_limb(p[Ragdoll.KNEE_FAR], p[Ragdoll.FOOT_FAR], SHIN, TROUSERS.darkened(1.0 - FAR))
-	_boot(p[Ragdoll.KNEE_FAR], p[Ragdoll.FOOT_FAR], front, BOOT.darkened(1.0 - FAR))
-	# the tank on the back, then the body
-	var back_mid := p[Ragdoll.SHOULDER].lerp(p[Ragdoll.HIP], 0.4) - front * (BODY * 0.5 + TANK_SIZE.y * 0.4) * _size
-	var along := -spine.normalized()
-	_limb(back_mid - along * TANK_SIZE.x * 0.5 * _size, back_mid + along * TANK_SIZE.x * 0.5 * _size, TANK_SIZE.y, TANK)
-	_limb(p[Ragdoll.SHOULDER], p[Ragdoll.HIP], BODY, JACKET)
-	_limb(p[Ragdoll.HIP] + along * 0.04 * _size, p[Ragdoll.HIP] - along * 0.02 * _size, BODY * 0.96, TROUSERS)   # the seat of the trousers
-	# the head: face to the front, hair over the top and back
-	var head := p[Ragdoll.HEAD]
-	var up := (head - p[Ragdoll.SHOULDER]).normalized()
-	var head_front := Vector2(up.y, -up.x) * f
-	_limb(p[Ragdoll.SHOULDER], head - up * 0.06 * _size, 0.09, SKIN)   # neck
-	_dot(p[Ragdoll.SHOULDER] + up * 0.02 * _size, 0.07, COLLAR)
-	_dot(head, 0.105, SKIN)
-	_dot(head + (up * 0.045 - head_front * 0.045) * _size, 0.08, HAIR, false)   # hair over the top and back, the face left bare
-	_dot(head + (head_front * 0.055 + up * 0.02) * _size, 0.012, OUTLINE, false)   # an eye
-	_dot(head + (head_front * 0.1 - up * 0.01) * _size, 0.025, SKIN, false)   # nose
-	# near side
-	_limb(p[Ragdoll.HIP], p[Ragdoll.KNEE], THIGH, TROUSERS)
-	_limb(p[Ragdoll.KNEE], p[Ragdoll.FOOT], SHIN, TROUSERS)
-	_boot(p[Ragdoll.KNEE], p[Ragdoll.FOOT], front, BOOT)
-	_limb(p[Ragdoll.SHOULDER], p[Ragdoll.ELBOW], ARM, SLEEVE)
-	_limb(p[Ragdoll.ELBOW], p[Ragdoll.HAND], FOREARM, SLEEVE)
-	_dot(p[Ragdoll.HAND], 0.05, SKIN)
-
-
-# A rounded piece from a to b (metres), `wide` metres across (for a person 1.75 m tall), with a dark edge.
-func _limb(a: Vector2, b: Vector2, wide: float, colour: Color) -> void:
-	var pa := _to_pixels * a
-	var pb := _to_pixels * b
-	var px := ViewSpace.PIXELS_PER_METRE
-	wide *= _size
-	draw_line(pa, pb, OUTLINE, (wide + 2.0 * EDGE) * px)
-	draw_circle(pa, (wide * 0.5 + EDGE) * px, OUTLINE)
-	draw_circle(pb, (wide * 0.5 + EDGE) * px, OUTLINE)
-	draw_line(pa, pb, colour, wide * px)
-	draw_circle(pa, wide * 0.5 * px, colour)
-	draw_circle(pb, wide * 0.5 * px, colour)
-
-
-func _dot(at: Vector2, radius: float, colour: Color, edged := true) -> void:
-	var pa := _to_pixels * at
-	var px := ViewSpace.PIXELS_PER_METRE
-	radius *= _size
-	if edged:
-		draw_circle(pa, (radius + EDGE) * px, OUTLINE)
-	draw_circle(pa, radius * px, colour)
-
-
-# A boot at the foot, its toe to the front of the shin.
-func _boot(knee: Vector2, foot: Vector2, front: Vector2, colour: Color) -> void:
-	var shin := (foot - knee).normalized()
-	var toe_way := (front - shin * front.dot(shin)).normalized()
-	if toe_way.length_squared() < 0.5:
-		toe_way = front
-	_limb(foot - (shin * 0.06 + toe_way * 0.03) * _size, foot + toe_way * 0.13 * _size, 0.10, colour)
+## A body from its points: metres, y up, which `to_pixels` places in this node's own pixels. facing: 1 if the
+## chest faces +x. size is not needed: each piece is stretched to its bone, and the bones are already sized.
+func show_points(points: Array[Vector2], facing: float, _size: float, to_pixels: Transform2D) -> void:
+	for i in ORDER.size():
+		var entry: Array = ORDER[i]
+		var piece: Dictionary = _pieces[entry[0]]
+		var a: Vector2 = to_pixels * points[entry[1]]
+		var b: Vector2 = to_pixels * points[entry[2]]
+		var holder := _bones[i]
+		var long := (piece["to"] - piece["from"]).length() as float
+		var scale_by := a.distance_to(b) / maxf(long, 1e-3)
+		holder.position = a
+		holder.rotation = (b - a).angle()
+		# a body facing -x is its own mirror image across each bone
+		holder.scale = Vector2(scale_by, scale_by * (1.0 if facing > 0.0 else -1.0))
