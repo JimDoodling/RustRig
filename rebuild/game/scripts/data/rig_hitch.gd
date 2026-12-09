@@ -32,18 +32,35 @@ static func readable(data: Variant, catalog: PartsCatalog) -> Dictionary:
 	return plain if RigFile.faults(plain, catalog, true).is_empty() else {}
 
 
-## The first hitch on a rig: { part (its place in the rig's parts), name, at (the ball or pin, in the rig's
-## frame), tow_kg, swing (rad either way), strength (N) }. {} if it has none.
+## The hitch the rig tows by: of the hitch parts held on its frame (one put down in mid air is not), the
+## rear-most. { part (its place in the rig's parts), name, at (the ball or pin, in the rig's frame), tow_kg,
+## swing (rad either way), strength (N) }. {} if it has none.
 static func of(model: RigModel) -> Dictionary:
+	var held: RigCheck = null
+	var out := {}
 	for i in model.parts.size():
 		var placed := model.parts[i]
 		var def := model.catalog.part(placed["part"])
 		if not def.has("hitch") or placed.get("broken", false):
 			continue
+		if held == null:
+			held = RigCheck.new(model)
+		if held.parts[i] != "":
+			continue
 		var hitch: Dictionary = def["hitch"]
-		return { "part": i, "name": def["name"], "at": placed["at"] + _point(def, hitch["ball"], placed["flip"]), "tow_kg": float(hitch["tow_kg"]),
-				"swing": deg_to_rad(hitch["swing_deg"]), "strength": hitch["breaks_kn"] * 1000.0 }
-	return {}
+		var at: Vector2 = placed["at"] + _point(def, hitch["ball"], placed["flip"])
+		if out.is_empty() or at.x < out["at"].x:
+			out = { "part": i, "name": def["name"], "at": at, "tow_kg": float(hitch["tow_kg"]),
+					"swing": deg_to_rad(hitch["swing_deg"]), "strength": hitch["breaks_kn"] * 1000.0 }
+	return out
+
+
+## True if the rig has a hitch part on it at all, held or not.
+static func any_hitch(model: RigModel) -> bool:
+	for placed in model.parts:
+		if model.catalog.part(placed["part"]).has("hitch"):
+			return true
+	return false
 
 
 ## The rig towed, as built (only what is held on it), or null if none is towed.

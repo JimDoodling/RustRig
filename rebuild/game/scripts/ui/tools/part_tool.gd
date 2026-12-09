@@ -20,6 +20,8 @@ var _open := {}             # the headings of bolt-on parts the player has opene
 var several := false        # as if Shift were held (for the checks)
 
 const CARRY := "Carry another rig"   # the heading the saved rigs are listed under, to put one on this rig
+const TOWING := "Tow hitches"           # the heading of the hitches, for the rig that pulls
+const TRAILER := "Trailer parts"        # the heading of the coupling, jockey wheel and brakes, shown while a trailer is built
 const TOW := "Tow a trailer"         # the heading the trailers and saved rigs are listed under, to tow one
 
 
@@ -210,6 +212,8 @@ func fill_panel(into: VBoxContainer) -> void:
 	# one list a heading: a heading opens and closes its list and the list stays as it was left, so part after
 	# part can be taken from it (a drop-down closed itself at every pick)
 	for group: String in groups:
+		if group == (TOWING if garage.building_trailer() else TRAILER):   # hitches go on the rig that pulls, couplings on the trailer
+			continue
 		var ids: PackedStringArray = groups[group]
 		var open: bool = _open.get(group, false)
 		var heading := PanelKit.button("%s %s (%d)" % ["[-]" if open else "[+]", group, ids.size()], open_list.bind(group, not open))
@@ -268,7 +272,7 @@ func _fill_towing(into: VBoxContainer, kept: PackedStringArray) -> void:
 		var kg := RigHitch.weight(towed)
 		into.add_child(PanelKit.text(Label.new(), "Towing: %s, %d kg" % [towed.name, roundi(kg)], 15, PanelKit.INK))
 		if hitch.is_empty():
-			into.add_child(PanelKit.text(Label.new(), "It has no hitch to hang on: it stays in the yard until there is one on the rig.", 13, PanelKit.AMBER))
+			into.add_child(PanelKit.text(Label.new(), "It stays in the yard: %s" % _no_hitch(model), 13, PanelKit.AMBER))
 		elif kg > hitch["tow_kg"]:
 			into.add_child(PanelKit.text(Label.new(), "That is more than the %s is made to tow (%d kg): it may tear off." % [String(hitch["name"]).to_lower(), roundi(hitch["tow_kg"])], 13, PanelKit.AMBER))
 		var choices := PanelKit.row()
@@ -294,13 +298,20 @@ func _fill_towing(into: VBoxContainer, kept: PackedStringArray) -> void:
 		pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		pick.custom_minimum_size.y = 32.0
 		into.add_child(pick)
-	into.add_child(PanelKit.text(Label.new(), "It hangs on the rig's hitch (a tow ball, swivel hitch or pintle hook from Towing and trailers) and rolls behind it on a drive. \"Build a new trailer\" puts a bare trailer on the floor to build like a rig, with no engine needed; any saved rig can be towed too. C on a drive lets it off the hitch, or hitches it again when the ball is backed up to it.", 13, PanelKit.DIM))
+	into.add_child(PanelKit.text(Label.new(), "It hangs on the rig's hitch (a tow ball, swivel hitch or pintle hook from Tow hitches, put on the back of the frame) and rolls behind it on a drive. \"Build a new trailer\" puts a bare trailer on the floor to build like a rig, with no engine needed; any saved rig can be towed too. C on a drive lets it off the hitch, or hitches it again when the ball is backed up to it.", 13, PanelKit.DIM))
 
 
 func _towed_kg(data: Dictionary) -> float:
 	var rig := RigModel.new(garage.model.catalog)
 	rig.read(data)
 	return RigHitch.weight(rig)
+
+
+# Why the rig has no hitch to tow by, and what to do.
+func _no_hitch(model: RigModel) -> String:
+	if RigHitch.any_hitch(model):
+		return "The hitch is not on the frame (ringed in red): drag it onto a tube at the back of the rig."
+	return "Put a tow hitch on the back of the rig's frame first: the tow ball, swivel hitch or pintle hook, under Tow hitches."
 
 
 ## Tow a rig (a rig file's contents) behind this one, or none ({}).
@@ -311,7 +322,7 @@ func tow_rig(data: Variant, rig_name: String) -> void:
 		garage.say("%s is not a rig that can be towed." % rig_name)
 		return
 	if not plain.is_empty() and RigHitch.of(model).is_empty():
-		garage.say("Put a tow hitch on the rig first: the tow ball, swivel hitch or pintle hook, under Towing and trailers.")
+		garage.say(_no_hitch(model))
 		return
 	garage.remember()
 	model.trailer = plain
