@@ -41,6 +41,15 @@ func _init(model: RigModel, driveline: RigDriveline, with_freight := true) -> vo
 		for point in outline:
 			across = across.expand(point)
 		lumps.append({ "at": model.panel_centre(i), "mass": model.panel_mass(i), "inertia": model.panel_mass(i) * across.size.length_squared() / 12.0 })
+	var belt := RigTrack.loop(model)   # the crawler track's links, spread round the loop
+	if not belt.is_empty():
+		var links := RigTrack.links_mass(model)
+		var middle := Vector2.ZERO
+		var across := Rect2(belt[0], Vector2.ZERO)
+		for point in belt:
+			middle += point / belt.size()
+			across = across.expand(point)
+		lumps.append({ "at": middle, "mass": links, "inertia": links * across.size.length_squared() / 12.0 })
 	var shaft := model.catalog.prop_shaft()
 	for drawn in driveline.shafts:
 		var path: PackedVector2Array = drawn["path"]

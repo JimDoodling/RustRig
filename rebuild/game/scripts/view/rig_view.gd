@@ -19,6 +19,10 @@ var _driver: RagdollView            # the driver in the seat, a body with joints
 var _driver_at := Vector2.ZERO       # where the driver part is, in the rig's frame
 var _driver_body := {}               # how the driver sits (the driver part's "body")
 var _driver_faces := 1.0
+var _track: TrackArt                 # the crawler track's belt; null on a rig with none
+var _track_loop := PackedVector2Array()   # its outside as it stands in the garage, rig frame
+var _track_wheels: Array[TrackWheelArt] = []   # the sprocket, idler and rollers, turned as the belt runs
+var _live_track := false             # the physics lays the belt (show_track), not the rig as drawn
 
 
 ## Build the picture of a rig. Call again after the rig has changed.
@@ -31,6 +35,9 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 	_coilovers.clear()
 	_shafts.clear()
 	_driver = null
+	_track = null
+	_track_wheels.clear()
+	_live_track = false
 	_model = model
 	_space = space
 
@@ -60,6 +67,8 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 			pose_driver(0.0, 0.0, 0.0)
 			continue
 		var picture := PartArt.of(piece)
+		if picture is TrackWheelArt:
+			_track_wheels.append(picture)
 		if picture != null:
 			if model.parts[piece["of"]]["broken"]:   # torn off its mounts, it hangs askew
 				var about := ViewSpace.local(model.parts[piece["of"]]["at"])
@@ -86,6 +95,14 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 		coilover.setup(model.coilover_of(i))
 		add_child(coilover)
 		_coilovers.append(coilover)
+	var track := RigTrack.of(model)
+	if not track.is_empty():   # the belt goes over the frame and the arms, under the road wheels it runs round
+		_track = TrackArt.new()
+		_track.setup(track["link"])
+		add_child(_track)
+		_track_loop = RigTrack.loop(model)
+		for wheel in _track_wheels:
+			wheel.setup(wheel.role, wheel.radius / ViewSpace.PIXELS_PER_METRE, track["link"]["pitch"])
 	for i in model.stations.size():
 		var station := model.stations[i]
 		var wheel := PartArt.wheel(station["tyre"], model.tyre_of(i), station["rim"], model.rim_paint(i), model.catalog.wheel_art(), station["rim_wear"])
@@ -127,12 +144,33 @@ func driver_points(lean: float, nod: float, bob: float) -> Array[Vector2]:
 	return points
 
 
+## loop: what RigSim.track_loop() returns: the belt as the physics lays it (empty: the track is off its wheels).
+func show_track(loop: PackedFloat64Array) -> void:
+	if _track == null:
+		return
+	_live_track = true
+	var drawn := PackedVector2Array()
+	var travel := 0.0
+	if loop.size() >= 7:
+		travel = loop[0]
+		for k in range(1, loop.size() - 1, 2):
+			drawn.append(_space.point(loop[k], loop[k + 1]))
+	_track.show_loop(drawn, travel)
+	for wheel in _track_wheels:
+		wheel.turn_with(travel)
+
+
 ## bodies: what RigSim.rig_bodies() returns (or RigPhysics.design_pose()).
 func show_bodies(bodies: PackedFloat64Array) -> void:
 	if bodies.is_empty():
 		return
 	_frame.position = _space.point(bodies[0], bodies[1])
 	_frame.rotation = -bodies[2]
+	if _track != null and not _live_track:
+		var drawn := PackedVector2Array()
+		for point in _track_loop:
+			drawn.append(_frame.transform * ViewSpace.local(point))
+		_track.show_loop(drawn, 0.0)
 	for i in _model.stations.size():
 		var at := 3 + i * 10
 		_arms[i].position = _space.point(bodies[at], bodies[at + 1])

@@ -371,6 +371,7 @@ func _the_shelf(buggy: RigModel) -> void:
 	_panels(buggy)
 	_bolt_ons_and_gearing(buggy)
 	_crawl_hub_gears_and_six_wheels(buggy)
+	_crawler_tracks()
 	_lamps(buggy)
 	_breakdowns(buggy)
 	_winch(buggy)
@@ -593,7 +594,8 @@ func _bolt_ons_and_gearing(buggy: RigModel) -> void:
 		var def := _catalog.part(id)
 		if def.has("group"):
 			grouped.append(id)
-			drawn = drawn and ResourceLoader.exists(PartArt.ART + String(def["sprite"]["file"])) and def["mass"] > 0.0 and def["size"][0] > 0.0
+			var pictured: bool = def.has("track") or ResourceLoader.exists(PartArt.ART + String(def["sprite"]["file"])) # a track's wheels are drawn by TrackWheelArt
+			drawn = drawn and pictured and def["mass"] > 0.0 and def["size"][0] > 0.0
 	_check(grouped.size() >= 17 and drawn, "the %d bolt-on parts each have a picture, a size and a weight" % grouped.size())
 	var before := RigWeights.new(buggy, RigDriveline.new(buggy))
 	var loaded := buggy.copy()
@@ -1021,6 +1023,61 @@ func _with(buggy: RigModel, what: String, id: String) -> RigModel:
 		for station in rig.stations:
 			station[what] = id
 	return rig
+
+
+# The ready-made crawler: its track found from its parts, weighed, sprung, driven through the sprocket; the
+# belt's choices and its breakdowns kept in the rig file and mended by the road.
+func _crawler_tracks() -> void:
+	var rig := RigModel.load_file("res://data/rigs/crawler.json", _catalog)
+	var track := RigTrack.of(rig)
+	_check(RigCheck.new(rig).problems().is_empty(), "everything on the crawler is held on: %s" % ", ".join(RigCheck.new(rig).problems()))
+	_check(not track.is_empty() and track["stations"] == PackedInt32Array([0, 1, 2, 3, 4]) and track["rollers"].size() == 2 and track["links"] == "steel_400",
+			"its track runs round the sprocket, the idler, two rollers and all five road wheels")
+	var spec := RigPhysics.spec(rig)
+	_check(spec.has("track") and is_equal_approx(spec["track"]["tension"], (20.0 - RigTrack.SNUG_KN) * 1000.0) and spec["track"]["stations"].size() == 5 and spec["stations"][0]["tyre"]["radius"] == 0.3,
+			"the physics is given the track and the road wheels")
+	var links := RigTrack.links_mass(rig)
+	_check(links > 800.0 and links < 2000.0 and RigTrack.link_count(rig) > 60, "%d links a side weigh %.0f kg in all" % [RigTrack.link_count(rig), links])
+	_check(rig.axle_of(0)["name"] == _catalog.axle("road_arm")["name"] and rig.pinion(0) == track["sprocket"], "road wheels ride on road arms, and the shaft goes to the sprocket")
+	_check(RigDriveline.new(rig).has_transfer_case(), "a driven track gets a transfer case, for its low range")
+	var sim := _stand(rig)
+	var readings := sim.rig_readings()
+	_check(readings.has("track") and not readings["track"]["off"] and absf(readings["track"]["load"] - readings["mass"] * 9.81) < 0.08 * readings["mass"] * 9.81,
+			"standing, the track carries the crawler: %.0f N of %.0f N" % [readings["track"]["load"], readings["mass"] * 9.81])
+	_check(sim.track_loop().size() > 40, "the belt's loop is there to draw")
+	var went := _drive(sim)
+	readings = sim.rig_readings()
+	_check(went > 15.0 and not readings["track"]["off"] and absf(readings["track"]["speed"] - readings["speed"]) < 0.3 * absf(readings["speed"]) + 0.3,
+			"it drives on its track: %.0f m in 6 s, the belt running %.1f m/s at %.1f m/s" % [went, readings["track"]["speed"], readings["speed"]])
+	# the choices and a thrown track are kept in the rig file
+	rig.track_links = "rubber_450"
+	rig.track_tension_kn = 32.0
+	rig.track_off = "thrown"
+	var again := RigModel.new(_catalog)
+	again.read(rig.to_data())
+	_check(again.track_links == "rubber_450" and again.track_tension_kn == 32.0 and again.track_off == "thrown" and RigPhysics.spec(again)["track"]["off"],
+			"the belt chosen, its tension and a thrown track are kept in the rig file")
+	_check(RigHarm.words(again).size() == 1 and RigHarm.needs(again)["track"] == 1, "a thrown track is told and billed: %s" % ", ".join(RigHarm.words(again)))
+	var jobs := RigHarm.jobs(again)
+	_check(jobs.size() == 1 and jobs[0]["what"] == "track" and jobs[0]["cannot"] == "" and RigHarm.mend(again, again.as_built(), jobs[0]) and again.track_off == "",
+			"a thrown track is put back on by the road")
+	again.track_off = "snapped"
+	var crate := -1
+	for i in again.parts.size():
+		if again.parts[i]["part"] == "crate":
+			crate = i
+	jobs = RigHarm.jobs(again)
+	_check(jobs[0]["cannot"] == "" and RigHarm.mend(again, again.as_built(), jobs[0]) and again.track_off == "" and again.parts[crate]["used"] == 1,
+			"a broken track is joined with a spare link from the crate")
+	again.track_off = "snapped"
+	_check(RigHarm.workshop(again, "track") and again.track_off == "", "and the workshop refits one")
+	# without an idler there is no track, and the wheels are wheels
+	var half := rig.copy()
+	for i in range(half.parts.size() - 1, -1, -1):
+		if half.parts[i]["part"] == "track_idler":
+			half.remove_part(i)
+	_check(RigTrack.of(half).is_empty() and not RigPhysics.spec(half).has("track") and RigWeights.new(half, RigDriveline.new(half)).mass < RigWeights.new(rig, RigDriveline.new(rig)).mass - 500.0,
+			"with no idler there is no track: no belt and none of its weight")
 
 
 func _fits_and_drives(rig: RigModel, what: String) -> void:

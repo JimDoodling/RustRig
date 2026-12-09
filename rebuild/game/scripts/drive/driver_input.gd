@@ -48,6 +48,7 @@ var four_wheel_drive := true
 var has_transfer_case := true  # false: one shaft straight from the gearbox, so no low range and no second axle to engage
 var has_crawl_range := false   # true: the transfer case has a third range under low
 var driven := PackedInt32Array([2, 1])  # how many axles are turned: with the front drive in, and with it out
+var tracked := false  # the rig runs on a crawler track: its sprocket is what is driven
 var lamps_on := false          # the light switch. It stays as it was left when the driver gets out
 var has_lamps := false         # false: no lamp is bolted to the rig, so the switch does nothing
 var winching_in := false       # the winch is winding in: set by whoever works it
@@ -190,12 +191,16 @@ func change_range(speed: float) -> void:
 
 ## How many wheels are driven as the levers stand: "6WD".
 func drive_chip() -> String:
+	if tracked:
+		return "TRACKS"
 	return "%dWD" % (2 * driven[0 if four_wheel_drive else 1])
 
 
 ## The same in words, for the driver: "Four wheel drive", "Front drive out: rear wheel drive".
 func drive_words() -> String:
 	const COUNTS := ["No", "Two", "Four", "Six", "Eight", "Ten", "Twelve"]
+	if tracked:
+		return "Track drive"
 	var axles := driven[0 if four_wheel_drive else 1]
 	var words := "%s wheel drive" % (COUNTS[axles] if axles < COUNTS.size() else str(2 * axles))
 	if four_wheel_drive:

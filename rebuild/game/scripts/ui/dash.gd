@@ -91,9 +91,17 @@ func show_readings(readings: Dictionary, driver: DriverInput, soil_names: Packed
 		"helper": helper,   # a helper program has the pedals (RemoteDrive.chip)
 		"ground": [],
 	}
+	var track_shown := false   # the road wheels under a crawler track are one line: the track's
 	for i in stations.size():
 		var station: Dictionary = stations[i]
-		now["ground"].append([soil_names[i] if station["load"] > 50.0 else "in the air", roundi(station["sinkage"] * 100.0), absf(station["slip_speed"]) > SLIP_LAMP])
+		if station.get("tracked", false):
+			if track_shown:
+				continue
+			track_shown = true
+			var track: Dictionary = readings.get("track", {})
+			now["ground"].append([soil_names[i] if track.get("load", 0.0) > 50.0 else "in the air", roundi(station["sinkage"] * 100.0), absf(station["slip_speed"]) > SLIP_LAMP, "Track"])
+			continue
+		now["ground"].append([soil_names[i] if station["load"] > 50.0 else "in the air", roundi(station["sinkage"] * 100.0), absf(station["slip_speed"]) > SLIP_LAMP, _axles[i] if i < _axles.size() else ""])
 	if now != _shown:
 		_shown = now
 		queue_redraw()
@@ -167,7 +175,7 @@ func _draw_ground(at: Vector2) -> void:
 		var row := at + Vector2(0.0, i * 30.0)
 		var slipping: bool = ground[i][2]
 		draw_circle(row + Vector2(7.0, -6.0), 6.0, AMBER if slipping else DIM, true, -1.0, true)
-		var text: String = "%s: %s" % [_axles[i], ground[i][0]]
+		var text: String = "%s: %s" % [ground[i][3], ground[i][0]]
 		if ground[i][1] > 0:
 			text += ", %d cm deep" % ground[i][1]
 		_text(row + Vector2(22.0, 0.0), text, 17, INK)

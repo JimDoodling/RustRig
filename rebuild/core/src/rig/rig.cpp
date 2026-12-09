@@ -147,6 +147,7 @@ void Rig::build(b2WorldId world, const RigSpec &spec, double x, double y) {
 	torques_.assign(stations_.size(), 0.0);
 	breaks_.clear();
 	line_ = Line();
+	build_track(world);
 }
 
 Vec2 Rig::fairlead() const {
@@ -187,6 +188,9 @@ void Rig::destroy() {
 		b2DestroyBody(s.wheel);
 		b2DestroyBody(s.arm);
 	}
+	if (B2_IS_NON_NULL(track_.sprocket)) b2DestroyBody(track_.sprocket);
+	track_ = Track();
+	tracked_.clear();
 	b2DestroyBody(chassis_);
 	chassis_ = b2_nullBodyId;
 	stations_.clear();
@@ -212,6 +216,10 @@ void Rig::carry(double dx, double dy, bool stop) {
 		move(s.wheel);
 		if (stop) s.tyre_state.shear = 0.0;
 	}
+	if (B2_IS_NON_NULL(track_.sprocket)) {
+		move(track_.sprocket);
+		if (stop) track_.state.shear = 0.0;
+	}
 	line_ = Line();
 }
 
@@ -230,6 +238,7 @@ void Rig::turn(double angle, Vec2 about) {
 		spin(s.arm);
 		spin(s.wheel);
 	}
+	if (B2_IS_NON_NULL(track_.sprocket)) spin(track_.sprocket);
 }
 
 double Rig::forward_speed() const {
@@ -243,9 +252,12 @@ void Rig::apply_forces(Ground &ground, double dt) {
 	if (!exists()) return;
 
 	// The driveline is told how fast the wheels turn on their hubs and answers with torque.
+	// (the stations under a track are turned through the sprocket: their shafts run to it, at its speed)
+	const bool tracked = has_track();
+	const double sprocket_speed = tracked ? -double(b2Body_GetAngularVelocity(track_.sprocket) - b2Body_GetAngularVelocity(chassis_)) : 0.0;
 	for (size_t i = 0; i < stations_.size(); i++) {
 		Station &st = stations_[i];
-		st.wheel_speed = -double(b2Body_GetAngularVelocity(st.wheel) - b2Body_GetAngularVelocity(st.arm));
+		st.wheel_speed = tracked && tracked_[i] ? sprocket_speed : -double(b2Body_GetAngularVelocity(st.wheel) - b2Body_GetAngularVelocity(st.arm));
 		wheel_speeds_[i] = st.wheel_speed;
 	}
 	driveline.step(controls.drive, wheel_speeds_, dt, torques_);
@@ -258,17 +270,23 @@ void Rig::apply_forces(Ground &ground, double dt) {
 		torques_[i] = 0.0;
 	}
 
+	double track_drive = 0.0, track_brake = 0.0; // N m on the sprocket, N on the belt
 	for (size_t i = 0; i < stations_.size(); i++) {
 		Station &st = stations_[i];
 		const StationSpec &ss = spec_.stations[i];
+		const bool belted = tracked && tracked_[i];
 
-		// drive torque turns the wheel and twists the arm the other way
+		// drive torque turns the wheel and twists the arm the other way (under a track it turns the sprocket)
 		st.drive_torque = i < torques_.size() ? torques_[i] : 0.0;
-		b2Body_ApplyTorque(st.wheel, float(-st.drive_torque), true);
-		b2Body_ApplyTorque(st.arm, float(st.drive_torque), true);
-
 		const double clamp = std::max(controls.brake * ss.brake_torque, controls.handbrake ? ss.handbrake_torque : 0.0);
-		b2RevoluteJoint_SetMaxMotorTorque(st.axle, float(clamp));
+		if (belted) {
+			track_drive += st.drive_torque;
+			track_brake += clamp / std::max(0.05, ss.tyre.radius);
+		} else {
+			b2Body_ApplyTorque(st.wheel, float(-st.drive_torque), true);
+			b2Body_ApplyTorque(st.arm, float(st.drive_torque), true);
+		}
+		b2RevoluteJoint_SetMaxMotorTorque(st.axle, float(belted && !track_.off ? 0.0 : clamp));
 
 		// coilover: spring, damper, bump stop and top-out between its two eyes
 		const CoiloverSpec &co = ss.coilover;
@@ -303,6 +321,15 @@ void Rig::apply_forces(Ground &ground, double dt) {
 		const b2Pos c = b2Body_GetPosition(st.wheel);
 		const b2Vec2 v = b2Body_GetLinearVelocity(st.wheel);
 		const WheelMotion motion = { double(c.x), double(c.y), v.x, v.y, b2Body_GetAngularVelocity(st.wheel) };
+		if (belted && !track_.off) { // a road wheel runs on the belt, and turns as fast as the belt runs under it
+			const double belt = -double(b2Body_GetAngularVelocity(track_.sprocket) - b2Body_GetAngularVelocity(chassis_)) * spec_.track.sprocket_radius;
+			b2Body_SetAngularVelocity(st.wheel, float(b2Body_GetAngularVelocity(st.arm) - belt / std::max(0.05, ss.tyre.radius)));
+			st.tyre = TyreForces();
+			double wx, wy;
+			wheel_water_forces(ground, ss.tyre, motion, wx, wy, st.submerged);
+			b2Body_ApplyForceToCenter(st.wheel, v2(wx, wy), true);
+			continue;
+		}
 		TyreSpec tyre = ss.tyre;
 		if (st.flats > 0) { // the flat ones stand on their carcasses beside the aired ones
 			const double flat = double(st.flats) / std::max(1, tyre.count), aired = 1.0 - flat;
@@ -325,6 +352,8 @@ void Rig::apply_forces(Ground &ground, double dt) {
 		b2Body_ApplyForceToCenter(st.wheel, v2(st.tyre.fx + wx, st.tyre.fy + wy), true);
 		b2Body_ApplyTorque(st.wheel, float(st.tyre.torque), true);
 	}
+
+	if (tracked) track_forces(ground, dt, track_drive, track_brake);
 
 	// the winch: its rope pulls the frame toward what it is made fast to, and only when it is stretched
 	if (spec_.has_winch && line_.hooked) {

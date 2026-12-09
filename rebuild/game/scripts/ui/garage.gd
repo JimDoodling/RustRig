@@ -15,6 +15,7 @@ const UNDO_STEPS := 200
 const SAVE_AFTER := 1.5     # seconds after the last change
 const MOST_PROBLEMS := 7    # lines of trouble shown at once
 const REPAIRS := 5          # the place of the workshop's counter in the row of tools
+const CRAWLER := "res://data/rigs/crawler.json"   # the ready-made rig on crawler tracks
 
 var model: RigModel      # the rig on the floor: the player's rig, or the trailer it tows while that is being built
 var tower: RigModel      # the player's rig (main's), which tows the trailer built on the floor
@@ -458,6 +459,19 @@ func _start_again() -> void:
 	say("Back to the rig as it came." if not building_trailer() else "Back to a bare trailer.")
 
 
+# The ready-made crawler on its tracks, to drive or build from.
+func _start_crawler() -> void:
+	var data: Variant = JsonFile.read(CRAWLER)
+	if data == null:
+		return
+	remember()
+	model.read(data)
+	changed()
+	refresh_panel()
+	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
+	say("A crawler on steel tracks. Click a road wheel (Wheels) or the sprocket (Parts) to change its track.")
+
+
 # The rig on the floor takes the name typed for it.
 func _name_typed(typed: String) -> void:
 	model.name = typed.strip_edges() if typed.strip_edges() != "" else "My rig"
@@ -816,4 +830,5 @@ func _build() -> void:
 	_undo_button.disabled = true
 	more.add_child(_undo_button)
 	more.add_child(PanelKit.button("Start again", _start_again))
+	more.add_child(PanelKit.button("A crawler", _start_crawler))
 	more.add_child(PanelKit.button("Clear", _clear))

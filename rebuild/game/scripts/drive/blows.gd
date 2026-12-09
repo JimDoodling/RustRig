@@ -82,6 +82,11 @@ func _broke(station: int, kind: int) -> void:
 		news.append("The trailer tore off the hitch")
 		return
 	breaks += 1
+	if kind == RigSim.BREAK_TRACK_THROWN or kind == RigSim.BREAK_TRACK_SNAPPED:
+		for rig in _rigs:
+			rig.track_off = "thrown" if kind == RigSim.BREAK_TRACK_THROWN else "snapped"
+		_note_broken()
+		return
 	if kind == RigSim.BREAK_ROPE:
 		for rig in _rigs:
 			RigWinch.part_rope(rig)
@@ -118,6 +123,8 @@ func mend(job: Dictionary) -> String:
 			_sim.set_fault(station, RigSim.BREAK_COILOVER, _rigs[0].stations[station]["blown"])
 		"shaft":
 			_sim.set_axle_driven(station, not _rigs[0].stations[station]["shaft_out"])
+		"track":
+			_sim.set_track_off(_rigs[0].track_off != "")
 	_told.clear()   # what is still broken is still known
 	for line in RigHarm.words(_rigs[0]):
 		_told[line] = true

@@ -44,6 +44,9 @@ var straight := {}
 var scars: Array[Dictionary] = []
 ## The rig towed behind this one: its rig file's contents, kept whole (see RigHitch); {} for none.
 var trailer := {}
+var track_links := ""          # what the crawler track is made of (track_links shelf); "": the first there
+var track_tension_kn := 20.0   # how tight its adjuster is set, kN each side
+var track_off := ""            # "": the track is on its wheels; "thrown": it ran off them; "snapped": a pin sheared
 var _next_node := 1
 
 
@@ -89,6 +92,11 @@ func read(data: Dictionary) -> void:
 	if transfer_case != "" and not (catalog.has("parts", transfer_case) and catalog.part(transfer_case).has("transfer")):
 		push_warning("Rig '%s': no transfer case '%s' on the shelf; the gearbox's own is fitted" % [name, transfer_case])
 		transfer_case = ""
+	var track_data: Dictionary = data.get("track", {})
+	track_links = track_data.get("links", "")
+	if track_links != "" and not catalog.has("track_links", track_links):
+		track_links = ""
+	track_tension_kn = clampf(track_data.get("tension_kn", 20.0), 0.0, RigTrack.MOST_TENSION_KN)
 	width = data.get("width", 1.4)
 	drag_area = data.get("drag_area", 1.6)
 	tube_stock = data.get("tube_stock", "dom_175_120")
@@ -176,6 +184,7 @@ func read(data: Dictionary) -> void:
 		stations[i]["flats"] = int(ends[i][0])
 		stations[i]["blown"] = int(ends[i][1])
 		stations[i]["snapped"] = bool(ends[i][2])
+	track_off = damage.get("track_off", "")
 	for pair: Array in damage.get("used", []):
 		if int(pair[0]) >= 0 and int(pair[0]) < parts.size():
 			parts[int(pair[0])]["used"] = int(pair[1])
@@ -197,6 +206,8 @@ func to_data(without_load := false) -> Dictionary:
 	}
 	if transfer_case != "":
 		out["transfer_case"] = transfer_case
+	if track_links != "" or track_tension_kn != 20.0:
+		out["track"] = { "links": track_links, "tension_kn": track_tension_kn }
 	if not trailer.is_empty():
 		out["trailer"] = trailer.duplicate(true)
 	for key in nodes:
@@ -257,6 +268,8 @@ func to_data(without_load := false) -> Dictionary:
 				out_of_line.append(i)
 		if not out_of_line.is_empty():
 			out["damage"]["shafts_out"] = out_of_line
+		if track_off != "":
+			out["damage"]["track_off"] = track_off
 		if has_faults():
 			out["damage"]["wheel_ends"] = []
 			for station in stations:
@@ -333,6 +346,9 @@ func coilover_of(station: int) -> Dictionary:
 
 
 func axle_of(station: int) -> Dictionary:
+	# a road wheel rides on an arm of its own, whatever axle the station was first hung on
+	if tyre_of(station).get("road_wheel", false) and catalog.has("axles", "road_arm"):
+		return catalog.axle("road_arm")
 	return catalog.axle(stations[station]["axle"])
 
 
@@ -341,7 +357,12 @@ func axle_of(station: int) -> Dictionary:
 ## Each is { id, def, at, flip, of }: `of` is the placed part it belongs to. They come in drawing order.
 func fitted() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var two_driven := shafted().size() >= 2
+	# a transfer case is fitted when two axles are driven, or a crawler track (which wants a low range)
+	var driven := shafted()
+	var two_driven := driven.size() >= 2
+	if not two_driven and driven.size() == 1:
+		var track := RigTrack.of(self)
+		two_driven = not track.is_empty() and track["stations"].has(driven[0])
 	for i in parts.size():
 		var from := out.size()
 		_fit(out, parts[i]["part"], parts[i]["at"], parts[i]["flip"], i, two_driven, parts[i].get("upgrades", []))
@@ -496,8 +517,12 @@ func shock_length(station: int) -> float:
 	return shock_bottom(station).distance_to(stations[station]["shock_top"])
 
 
-## Where the prop shaft meets a station's axle: on the arm, a little inboard of the hub.
+## Where the prop shaft meets a station's axle: on the arm, a little inboard of the hub. Under a crawler
+## track, the shaft goes to the track's sprocket.
 func pinion(station: int) -> Vector2:
+	var track := RigTrack.of(self)
+	if not track.is_empty() and track["stations"].has(station):
+		return track["sprocket"]
 	var s := stations[station]
 	return s["hub"] - (s["hub"] - s["arm_pivot"]).normalized() * axle_of(station)["pinion_reach"]
 
@@ -597,6 +622,8 @@ func is_damaged() -> bool:
 
 ## True if a tyre is flat, a coilover blown or a shaft snapped.
 func has_faults() -> bool:
+	if track_off != "":
+		return true
 	for station in stations:
 		if station["flats"] > 0 or station["blown"] > 0 or station["snapped"]:
 			return true
@@ -670,6 +697,7 @@ func put_right() -> bool:
 		station["flats"] = 0
 		station["blown"] = 0
 		station["snapped"] = false
+	track_off = ""
 	return true
 
 

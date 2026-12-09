@@ -13,6 +13,11 @@ static func of(piece: Dictionary) -> Node2D:
 	var def: Dictionary = piece["def"]
 	if CarriedRig.is_one(def):
 		return CarriedRig.picture(piece)
+	if def.has("track"):   # a wheel of a crawler track, drawn so it can turn as the belt runs
+		var wheel := TrackWheelArt.new()
+		wheel.setup(def["track"]["role"], def["track"]["radius"])
+		wheel.position = ViewSpace.local(piece["at"])
+		return wheel
 	if def.has("sprite"):
 		var picture := sprite(def["sprite"], piece["flip"])
 		picture.position = ViewSpace.local(piece["at"])

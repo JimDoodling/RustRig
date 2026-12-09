@@ -1,5 +1,5 @@
 {
-	"about": "Everything a rig can be built from. Masses in kg, lengths in metres unless the name says otherwise. The first tyre, rim and coilover are what new wheels are hung on until others are chosen. A tyre's mass and inertia are the tyre alone; its rim's are worked out from the rim's kg_per_m2 (the weight of its metal for each square metre of disc and barrel) and the tyre's own rim size and width. A rim's paint is the colour it comes in ('' for bare metal). A tyre's or rim's 'look' is what rebuild/artmaker/make_wheel_art.py draws its pictures from (art/wheels); 'wheel_art' gives those pictures' sizes. New tyres' numbers are from general knowledge of such tyres, not from a maker's sheet. A part with 'like' is the part it names with what is written here laid over it (lists are replaced whole). The engines' power, torque and weight are the published figures of well-known engines of each kind under plain names, written from general knowledge; each has an automatic gearbox whose torque converter is sized to it, because the driveline models no clutch yet. An engine's 'kind' says what upgrades fit it and its 'intake' is where a blower sits on it. An engine's 'fuel' is what it burns (petrol if not said), and 'litres_per_kwh' how much for each kWh of work in its cylinders if not the usual for that fuel (data/haulage.json has the usual, and the prices). 'engine_upgrades' are parts fitted to an engine (scripts/data/engine_build.gd): 'fits' is what the engine's kind has to say, 'torque_x_at_revs' is what the upgrade multiplies full-throttle torque by against revs as a share of the engine's own redline, and 'part' is something it bolts on that can be seen. Their gains are rules of thumb from general knowledge of such parts, not a dyno sheet. A part's picture can be painted and rusted in the garage unless it says 'paints': false (rebuild/artmaker/make_part_finish.py makes the layer for that beside each picture). 'panel_stock' is the sheet a panel can be cut from in the garage's panel builder (kg for each square metre; 'bare' is its colour with no paint; one that does not rust wears back to bare metal; 'rivet_every_m' puts a row of rivets that far apart along its edges, and plate with none is welded on). 'stickers' are the stencils that can be painted on a panel: white shapes in art/stickers drawn by rebuild/artmaker/make_sticker_art.py, shown in whatever colour is picked. 'axle_gears' are the ring and pinion sets an axle can be given in the garage (a station's final_drive). A transfer case other than the gearbox's own can be chosen for the rig (the rig file's 'transfer_case'). A part's 'group' is the heading it is listed under in the garage; the bolt-on parts under those headings add their weight where they are put, and most do nothing else yet; a part's 'fuel_litres' is what it adds to the rig's tank and 'can_litres' what a can of it holds to pour in by the road (scripts/data/haulage.gd; a tank weighs what it does full however much is in it), and their weights are from general knowledge of such things. A part's 'winch' is what it pulls with: 'pull_kn' is the most it pulls, 'line_m_per_s' how fast it winds in with nothing on the rope (it slows as the rope pulls back, to a stall at its pull), 'rope_m' the rope it carries, 'rope_stretch_kn' the pull that would stretch a length of that rope by its own length (its stiffness), 'rope_breaks_kn' what parts it, 'hook' the pixel of its picture where the rope leaves it, and 'anchor_plate_m2' and 'anchor_depth_m' the plate that is dug in where the hook is made fast (scripts/data/rig_winch.gd says what that holds in each soil); these are the figures of a common 9,500 lb winch with synthetic rope, from general knowledge. A part with 'one_per_rig' can only be fitted if nothing else on the rig says the same word there. A sprite's pivot is the pixel that sits on the part's own position (its centre of mass). A part's 'with' lists what comes bolted to it: where ('at', from the part's own position, as drawn facing the nose) and whether it faces the other way ('mirrored') or is drawn behind it ('behind'). A 'fitted_only' part is never placed by hand. A part's 'lamp' is the light it throws when the driver switches the lamps on: 'candela' is how bright it is along the middle of its beam, 'spread_deg' the whole angle across the beam between the two sides where it is half as bright, 'lens' the pixel of its picture at the middle of the glass and 'lens_m' how tall the glass is, and 'points' the way it shines as the picture is drawn (x toward the nose, y up), so a lamp turned round shines behind. Lamps cost nothing to run. The driver's 'body' is how the jointed driver sits in the cockpit as drawn: 'size' is how big a person, times one 1.75 m tall, fits it; 'hips', 'hands' (on the wheel) and 'feet' (on the pedals) are where those are from the driver's own position; 'back_deg' is how far the seat's back leans back from upright.",
+	"about": "Everything a rig can be built from. Masses in kg, lengths in metres unless the name says otherwise. The first tyre, rim and coilover are what new wheels are hung on until others are chosen. A tyre's mass and inertia are the tyre alone; its rim's are worked out from the rim's kg_per_m2 (the weight of its metal for each square metre of disc and barrel) and the tyre's own rim size and width. A rim's paint is the colour it comes in ('' for bare metal). A tyre's or rim's 'look' is what rebuild/artmaker/make_wheel_art.py draws its pictures from (art/wheels); 'wheel_art' gives those pictures' sizes. New tyres' numbers are from general knowledge of such tyres, not from a maker's sheet. A part with 'like' is the part it names with what is written here laid over it (lists are replaced whole). The engines' power, torque and weight are the published figures of well-known engines of each kind under plain names, written from general knowledge; each has an automatic gearbox whose torque converter is sized to it, because the driveline models no clutch yet. An engine's 'kind' says what upgrades fit it and its 'intake' is where a blower sits on it. An engine's 'fuel' is what it burns (petrol if not said), and 'litres_per_kwh' how much for each kWh of work in its cylinders if not the usual for that fuel (data/haulage.json has the usual, and the prices). 'engine_upgrades' are parts fitted to an engine (scripts/data/engine_build.gd): 'fits' is what the engine's kind has to say, 'torque_x_at_revs' is what the upgrade multiplies full-throttle torque by against revs as a share of the engine's own redline, and 'part' is something it bolts on that can be seen. Their gains are rules of thumb from general knowledge of such parts, not a dyno sheet. A part's picture can be painted and rusted in the garage unless it says 'paints': false (rebuild/artmaker/make_part_finish.py makes the layer for that beside each picture). 'panel_stock' is the sheet a panel can be cut from in the garage's panel builder (kg for each square metre; 'bare' is its colour with no paint; one that does not rust wears back to bare metal; 'rivet_every_m' puts a row of rivets that far apart along its edges, and plate with none is welded on). 'stickers' are the stencils that can be painted on a panel: white shapes in art/stickers drawn by rebuild/artmaker/make_sticker_art.py, shown in whatever colour is picked. 'axle_gears' are the ring and pinion sets an axle can be given in the garage (a station's final_drive). A transfer case other than the gearbox's own can be chosen for the rig (the rig file's 'transfer_case'). A part's 'group' is the heading it is listed under in the garage; the bolt-on parts under those headings add their weight where they are put, and most do nothing else yet; a part's 'fuel_litres' is what it adds to the rig's tank and 'can_litres' what a can of it holds to pour in by the road (scripts/data/haulage.gd; a tank weighs what it does full however much is in it), and their weights are from general knowledge of such things. A part's 'winch' is what it pulls with: 'pull_kn' is the most it pulls, 'line_m_per_s' how fast it winds in with nothing on the rope (it slows as the rope pulls back, to a stall at its pull), 'rope_m' the rope it carries, 'rope_stretch_kn' the pull that would stretch a length of that rope by its own length (its stiffness), 'rope_breaks_kn' what parts it, 'hook' the pixel of its picture where the rope leaves it, and 'anchor_plate_m2' and 'anchor_depth_m' the plate that is dug in where the hook is made fast (scripts/data/rig_winch.gd says what that holds in each soil); these are the figures of a common 9,500 lb winch with synthetic rope, from general knowledge. A part with 'one_per_rig' can only be fitted if nothing else on the rig says the same word there. A sprite's pivot is the pixel that sits on the part's own position (its centre of mass). A part's 'with' lists what comes bolted to it: where ('at', from the part's own position, as drawn facing the nose) and whether it faces the other way ('mirrored') or is drawn behind it ('behind'). A 'fitted_only' part is never placed by hand. A part's 'lamp' is the light it throws when the driver switches the lamps on: 'candela' is how bright it is along the middle of its beam, 'spread_deg' the whole angle across the beam between the two sides where it is half as bright, 'lens' the pixel of its picture at the middle of the glass and 'lens_m' how tall the glass is, and 'points' the way it shines as the picture is drawn (x toward the nose, y up), so a lamp turned round shines behind. Lamps cost nothing to run. The driver's 'body' is how the jointed driver sits in the cockpit as drawn: 'size' is how big a person, times one 1.75 m tall, fits it; 'hips', 'hands' (on the wheel) and 'feet' (on the pedals) are where those are from the driver's own position; 'back_deg' is how far the seat's back leans back from upright. A part's 'track' makes it a wheel of a crawler track ('role' sprocket, idler or roller, 'radius' to where the links sit on it): with a sprocket and an idler on the rig, the belt chosen from 'track_links' wraps round them, the return rollers and every road wheel between them (scripts/data/rig_track.gd); a tyre with 'road_wheel' is one of those wheels and is hung on the 'road_arm' axle. The track links' numbers are from general knowledge of such tracks: 'width' one track's shoes (one each side), 'pitch' pin to pin, 'thickness' from where the wheels run to the ground face, 'kg_per_m' one track's links a metre, 'grouser' how far the bars across a shoe stand up and 'grouser_void' the share of its face between them, 'rubber' 0 for steel on the ground to 1 for rubber (grip on rock and roads), 'strength_kn' what a pin bears before it shears, 'loose_limit_m' the slack the teeth and guide horns keep it on with, 'loss' the share of the load lost rolling in the pins.",
 
 	"wheel_art": { "tyre_px": 512, "tyre_margin": 16, "rim_px": 256, "rim_margin": 8, "rim_lip_m": 0.018 },
 
@@ -107,6 +107,39 @@
 			"lug_depth": 0.035, "lug_void": 0.7,
 			"mass": 60, "inertia_kg_m2": 17.61,
 			"look": {"lugs": 20, "side": 0.45, "sweep": 0.6, "side_short": 1.0, "side_high": 0.012, "staggered": false}
+		},
+		"road_wheel_60": {
+			"name": "Road wheel, 600 mm, solid rubber tyre",
+			"about": "For under a crawler track: a dished steel wheel with a solid rubber tyre bonded on, one each side. It rolls on the inside of the links, not on the ground; on its own it is narrow and hard and sinks into anything soft.",
+			"road_wheel": true,
+			"radius": 0.3, "width": 0.12,
+			"rim_radius": 0.25, "sidewall": 0.05,
+			"stiffness_kn_m": 900, "rated_load_n": 9000, "loss_factor": 0.08,
+			"lug_depth": 0.003, "lug_void": 0.05,
+			"mass": 14, "inertia_kg_m2": 1.1,
+			"look": {"lugs": 60, "side": 0.0, "bulge": 0.05, "marks": 0, "staggered": false}
+		},
+		"road_wheel_76": {
+			"name": "Road wheel, 760 mm, solid rubber tyre",
+			"about": "A big road wheel for a long, heavy track: it rides over the gaps between links more smoothly and lets the arms swing further.",
+			"road_wheel": true,
+			"radius": 0.38, "width": 0.14,
+			"rim_radius": 0.32, "sidewall": 0.06,
+			"stiffness_kn_m": 1000, "rated_load_n": 12000, "loss_factor": 0.08,
+			"lug_depth": 0.003, "lug_void": 0.05,
+			"mass": 20, "inertia_kg_m2": 2.6,
+			"look": {"lugs": 70, "side": 0.0, "bulge": 0.05, "marks": 0, "staggered": false}
+		},
+		"bogie_wheel_40": {
+			"name": "Bogie wheel, 400 mm",
+			"about": "A small road wheel, for a low track with many wheels close together, like a digger's.",
+			"road_wheel": true,
+			"radius": 0.2, "width": 0.1,
+			"rim_radius": 0.165, "sidewall": 0.035,
+			"stiffness_kn_m": 800, "rated_load_n": 6000, "loss_factor": 0.08,
+			"lug_depth": 0.002, "lug_void": 0.05,
+			"mass": 7, "inertia_kg_m2": 0.25,
+			"look": {"lugs": 44, "side": 0.0, "bulge": 0.05, "marks": 0, "staggered": false}
 		}
 	},
 
@@ -146,6 +179,12 @@
 			"about": "A plain dished disc with nothing to catch on.",
 			"kg_per_m2": 38, "paint": "b9bcc0",
 			"look": {"metal": "steel", "deep": 0.02, "dome": 1.6, "face": 0.86, "hub": {"radius": 0.2, "high": 0.004}, "cap": {"radius": 0.09}}
+		},
+		"road_disc": {
+			"name": "Road wheel disc",
+			"about": "A deep-dished steel disc with six lightening holes, as under a crawler track.",
+			"kg_per_m2": 40, "paint": "3c4036",
+			"look": {"metal": "steel", "deep": 0.06, "dome": 0.8, "face": 0.9, "openings": [{"count": 6, "at": 0.6, "radius": 0.1}], "hub": {"radius": 0.3}, "nuts": {"count": 8, "at": 0.21}, "cap": {"radius": 0.12}, "valve": false}
 		}
 	},
 
@@ -184,7 +223,9 @@
 		"wheel_minutes": [15, 30],
 		"coilover_minutes": 45,
 		"shaft_minutes": 60,
-		"lash_minutes": 120
+		"lash_minutes": 120,
+		"track_minutes": [90, 180],
+		"track_join_minutes": 120
 	},
 
 	"prop_shaft": { "about": "A prop shaft is as long as it is drawn, with a joint at each end and at each bend.", "kg_per_m": 4.0, "joint_kg": 3.5 },
@@ -201,6 +242,44 @@
 			"hub_mass": 170, "arm_mass": 24, "brake_nm": 3000, "handbrake_nm": 8000, "final_drive": 4.56,
 			"shaft_stiffness_nm_rad": 12000, "shaft_damping_nms_rad": 120, "shaft_strength_nm": 22000,
 			"housing_radius": 0.19, "pinion_reach": 0.26
+		},
+		"road_arm": {
+			"name": "Road wheel arm",
+			"about": "Each road wheel on its own trailing arm: a wheel on a stub axle, nothing heavy at the hub. Wheels hung on road wheel tyres get these.",
+			"hub_mass": 15, "arm_mass": 30, "brake_nm": 1500, "handbrake_nm": 1500, "final_drive": 4.56,
+			"shaft_stiffness_nm_rad": 12000, "shaft_damping_nms_rad": 120, "shaft_strength_nm": 22000,
+			"housing_radius": 0.07, "pinion_reach": 0.0
+		}
+	},
+
+	"track_links": {
+		"steel_400": {
+			"name": "Steel shoes, 400 mm",
+			"about": "Cast steel links with a bar across each shoe, pinned together: they bite into dirt and mud and last for ever, but slide on bare rock and wet roads.",
+			"width": 0.4, "pitch": 0.15, "thickness": 0.06, "kg_per_m": 55,
+			"grouser": 0.03, "grouser_void": 0.6, "rubber": 0.0,
+			"strength_kn": 300, "loose_limit_m": 0.045, "loss": 0.035
+		},
+		"steel_600": {
+			"name": "Wide steel shoes, 600 mm",
+			"about": "Swamp shoes: half as wide again, so the rig presses two thirds as hard on soft ground and floats over bog. Heavier, and the bars are lower.",
+			"width": 0.6, "pitch": 0.15, "thickness": 0.06, "kg_per_m": 76,
+			"grouser": 0.025, "grouser_void": 0.6, "rubber": 0.0,
+			"strength_kn": 300, "loose_limit_m": 0.045, "loss": 0.038
+		},
+		"padded_400": {
+			"name": "Steel links with rubber pads",
+			"about": "The same links with a rubber pad bolted to each shoe: they grip rock and roads and spare the road, but the pads stand only a little proud, so they bite less in mud.",
+			"width": 0.4, "pitch": 0.15, "thickness": 0.07, "kg_per_m": 62,
+			"grouser": 0.008, "grouser_void": 0.2, "rubber": 0.85,
+			"strength_kn": 300, "loose_limit_m": 0.045, "loss": 0.04
+		},
+		"rubber_450": {
+			"name": "Rubber band, 450 mm",
+			"about": "One endless band of rubber round steel cords, lugs moulded on: light and quiet, gripping on rock, but it stretches, so it needs less slack to come off, and it tears at about half what a steel pin takes.",
+			"width": 0.45, "pitch": 0.1, "thickness": 0.045, "kg_per_m": 34,
+			"grouser": 0.025, "grouser_void": 0.5, "rubber": 1.0,
+			"strength_kn": 160, "loose_limit_m": 0.035, "loss": 0.05
 		}
 	},
 
@@ -779,6 +858,41 @@
 			"name": "Twin battery bank", "group": "Recovery and tools",
 			"mass": 48, "size": [0.6, 0.4],
 			"sprite": { "file": "battery_bank.png", "px_per_m": 320, "pivot": [96, 64] }
+		},
+		"track_sprocket": {
+			"name": "Drive sprocket, 600 mm", "group": "Crawler tracks",
+			"about": "The toothed wheel that drives a crawler track: its teeth push on the pins. Bolt it on the frame at one end of the track, low down, an idler at the other end, and hang road wheels between them (Wheels): the track wraps round them all. A shaft to any of the track's wheels turns the sprocket.",
+			"track": { "role": "sprocket", "radius": 0.3 }, "one_per_rig": "drive sprocket",
+			"paints": false,
+			"mass": 85, "size": [0.6, 0.6]
+		},
+		"track_sprocket_big": {
+			"name": "Drive sprocket, 760 mm", "group": "Crawler tracks",
+			"about": "A bigger sprocket: the track runs a quarter faster for the same turn of the shaft (taller gearing), and stands higher off the ground at that end to climb onto ledges.",
+			"track": { "role": "sprocket", "radius": 0.38 }, "one_per_rig": "drive sprocket",
+			"paints": false,
+			"mass": 120, "size": [0.76, 0.76]
+		},
+		"track_idler": {
+			"name": "Idler with track adjuster, 560 mm", "group": "Crawler tracks",
+			"about": "The plain wheel at the other end of the track, on a sliding mount with a grease adjuster and a recoil spring: the adjuster sets how tight the track is (Wheels, Track tension), the spring lets it give when a stone gets caught in it.",
+			"track": { "role": "idler", "radius": 0.28 }, "one_per_rig": "idler",
+			"paints": false,
+			"mass": 70, "size": [0.56, 0.56]
+		},
+		"track_idler_big": {
+			"name": "Idler with track adjuster, 720 mm", "group": "Crawler tracks",
+			"about": "A bigger idler: the track's nose stands higher and leans back more, so it climbs onto steps rather than butting them.",
+			"track": { "role": "idler", "radius": 0.36 }, "one_per_rig": "idler",
+			"paints": false,
+			"mass": 95, "size": [0.72, 0.72]
+		},
+		"track_roller": {
+			"name": "Return roller", "group": "Crawler tracks",
+			"about": "A small wheel on the frame that holds up the top of the track as it runs back. Without them a long track sags onto the road wheels.",
+			"track": { "role": "roller", "radius": 0.09 },
+			"paints": false,
+			"mass": 10, "size": [0.18, 0.18]
 		},
 		"rear_bar": {
 			"name": "Rear bar with a tow hitch", "group": "Towing and trailers",

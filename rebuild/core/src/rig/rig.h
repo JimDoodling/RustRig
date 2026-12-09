@@ -10,7 +10,7 @@ namespace rr {
 
 // Something that broke on the drive. A flat tyre is soft and wastes more of what flexes it; a blown coilover
 // keeps its spring and loses its damping; a snapped shaft turns its axle no more.
-enum class BreakKind { Tyre = 0, Coilover = 1, Shaft = 2, Rope = 3, Anchor = 4, Hitch = 5 }; // then: the winch rope parted, or what it was made fast to let go, or the trailer tore off its hitch (station -1)
+enum class BreakKind { Tyre = 0, Coilover = 1, Shaft = 2, Rope = 3, Anchor = 4, Hitch = 5, TrackThrown = 6, TrackSnapped = 7 }; // then: the winch rope parted, or what it was made fast to let go, or the trailer tore off its hitch (station -1); a track ran off its wheels, or a pin sheared and it came apart (station -2)
 struct Break {
 	int station = 0;
 	BreakKind kind = BreakKind::Tyre;
@@ -29,6 +29,13 @@ struct RigControls {
 	DriveControls drive;
 	double brake = 0.0;     // 0..1 on every station's brakes
 	bool handbrake = false; // pulled: clamps the stations it works on with their handbrake torque
+};
+
+// A wheel the crawler track goes round, where it is now (see Rig::track_discs).
+struct TrackDisc {
+	Vec2 c, v;        // centre and its velocity, world
+	double r = 0.0;   // to the outside of the belt lying on it
+	int station = -1; // the road wheel's station; -1 for the sprocket, the idler and the rollers on the frame
 };
 
 class Rig {
@@ -59,6 +66,32 @@ public:
 		int motor = 0;           // +1 reeling in, -1 paying out, 0 the drum braked
 	};
 
+	// The crawler track, as it ran in the last step.
+	struct Track {
+		b2BodyId sprocket = b2_nullBodyId; // the sprocket and the belt turning with it, on a hinge on the frame
+		b2JointId hinge = b2_nullJointId;  // its motor is the brake
+		double inertia = 0.0;      // kg m2 of the sprocket body: the belt's mass and every wheel it turns, brought to the sprocket
+		double fitted = 0.0;       // m round the outside of the loop with the rig standing as drawn
+		double length = 0.0;       // m round it now
+		double speed = 0.0;        // m/s the belt runs round, forward positive (the bottom run going back)
+		double travel = 0.0;       // m it has run round since the rig was set down
+		double tension = 0.0;      // N in each track, at rest: from the adjuster and the stretch of the loop
+		double pull = 0.0;         // N in the tight run, the drive's pull on top of that
+		double slack = 0.0;        // m of slack in the loop (0 while the adjuster keeps it tight)
+		double loose_for = 0.0;    // s it has been loose enough to come off
+		double load = 0.0;         // N the ground carries on both tracks
+		double thrust = 0.0;       // N the ground pushes along them
+		double contact = 0.0;      // m of track on the ground
+		double sinkage = 0.0;      // m the track sits below the lie of the ground
+		double slip = 0.0;         // m/s the shoes slide over the ground
+		double drive = 0.0;        // N m the sprocket is driven with
+		int material = -1;
+		bool off = false;          // run off its wheels or broken: the road wheels roll on the ground by themselves
+		TyreState state;           // the shear in the soil under it, and the soil its shoes are carrying round
+		double thrown = 0.0, thrown_x = 0.0, thrown_speed = 0.0; // soil it flung out in the last step
+		std::vector<Vec2> loop;    // the outside of the belt, in the world, anticlockwise
+	};
+
 	// A stiff bar of the rig that can run into the ground: a frame tube or a swinging arm.
 	struct Bar {
 		b2BodyId body = b2_nullBodyId;
@@ -85,6 +118,11 @@ public:
 	void unhook() { line_ = Line(); }
 	void run_winch(int motor) { line_.motor = motor > 0 ? 1 : motor < 0 ? -1 : 0; }
 	const Line &line() const { return line_; }
+	const Track &track() const { return track_; }
+	bool has_track() const { return spec_.has_track && B2_IS_NON_NULL(track_.sprocket); }
+	bool on_track(size_t station) const { return has_track() && !track_.off && station < tracked_.size() && tracked_[station]; }
+	// Put the track back on its wheels (mended), or take it off.
+	void set_track_off(bool off);
 	Vec2 fairlead() const; // where the rope leaves the winch, in the world
 	// What has broken since this was last asked.
 	std::vector<Break> take_breaks();
@@ -92,7 +130,7 @@ public:
 	void set_fault(size_t station, BreakKind kind, int count);
 	// How much tyres, coilovers and shafts take before they break, as a share of what the spec says (1 = as
 	// built, 2 = twice as much, 0 or less = they never break). The driver's damage settings.
-	void set_break_strength(double tyres, double coilovers, double shafts) { strength_[0] = tyres; strength_[1] = coilovers; strength_[2] = shafts; }
+	void set_break_strength(double tyres, double coilovers, double shafts, double tracks = -1.0) { strength_[0] = tyres; strength_[1] = coilovers; strength_[2] = shafts; strength_[3] = tracks < 0.0 ? shafts : tracks; }
 	bool exists() const { return B2_IS_NON_NULL(chassis_); }
 
 	// Work out every force on the rig for one physics step of dt and apply it. Call just before the world steps.
@@ -116,9 +154,15 @@ private:
 	std::vector<Bar> bars_;
 	std::vector<double> wheel_speeds_, torques_;
 	std::vector<Break> breaks_;
-	double strength_[3] = { 1.0, 1.0, 1.0 }; // tyres, coilovers, shafts: see set_break_strength
+	double strength_[4] = { 1.0, 1.0, 1.0, 1.0 }; // tyres, coilovers, shafts, track pins: see set_break_strength
 	Line line_;
 	b2ShapeId add_tube(const TubeSpec &tube);
+	Track track_;
+	std::vector<bool> tracked_; // which stations' wheels the track runs under
+	void build_track(b2WorldId world);
+	void track_discs(std::vector<TrackDisc> &out) const;
+	std::vector<Vec2> track_loop(const std::vector<TrackDisc> &discs, std::vector<int> *owner) const; // the outside of the belt, and which disc each corner came off
+	void track_forces(Ground &ground, double dt, double drive_torque, double brake_force);
 	double mass_ = 0.0;
 	Vec2 com_;
 };

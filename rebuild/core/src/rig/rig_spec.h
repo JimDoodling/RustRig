@@ -87,6 +87,39 @@ struct HitchSpec {
 	bool jockey = true;      // a jockey wheel to hold its nose up when it is let off the hitch
 };
 
+// A crawler track: a belt of steel links wrapped round a toothed drive sprocket, an idler at the other end
+// and the road wheels between them (wheel stations of the rig, each on its own arm and coilover), with
+// return rollers holding up the top run. The belt runs round the outside of them all, pulled tight by the
+// idler's adjuster. Side on, one track stands for the pair, one each side of the rig.
+// Positions are in the rig's frame, like the stations'.
+struct TrackSpec {
+	std::vector<int> stations;     // the road wheels the belt runs under (indices into RigSpec::stations)
+	Vec2 sprocket;                 // the driven sprocket's axle, on the frame
+	double sprocket_radius = 0.30; // m, to where the links sit on its teeth
+	Vec2 idler;                    // the idler's axle, on the frame
+	double idler_radius = 0.28;    // m
+	std::vector<Vec2> rollers;     // return rollers' axles, on the frame
+	double roller_radius = 0.09;   // m
+	int count = 2;                 // tracks side by side (one each side)
+	double width = 0.40;           // m, one track's shoes
+	double thickness = 0.06;       // m from where a wheel runs on a link to its ground face
+	double pitch = 0.15;           // m, pin to pin
+	double kg_per_m = 55.0;        // kg a metre of one track
+	double grouser = 0.03;         // m the bars across the shoes stand up
+	double grouser_void = 0.6;     // share of the shoe's face that is gap between bars
+	double pad_stiffness = 15e6;   // Pa/m: a shoe and the rubber of the wheel over it squeezed against hard ground
+	double rubber = 0.0;           // 0: steel shoes on the ground; 1: rubber pads (they grip rock and roads)
+	double tension = 20e3;         // N, each track, as the adjuster sets it with the rig standing as drawn
+	double give = 400e3;           // N/m the belt and the idler's recoil spring together: tension gained per metre the loop is stretched
+	double recoil = 90e3;          // N where the idler's recoil spring starts to give (0 = never)
+	double recoil_give = 60e3;     // N/m past that: the recoil spring alone
+	double loose_limit = 0.07;     // m of slack the teeth and guide horns can keep the belt on with
+	double strength = 300e3;       // N a pin bears before it shears and the track comes apart; 0 = never
+	double loss = 0.035;           // rolling losses in the pins and wheels, a share of the load on the track
+	double loss_per_tension = 0.03; // and a share of the tension, which presses the pins harder
+	bool off = false;              // the belt is off (thrown or broken) when the rig is set down
+};
+
 struct RigSpec {
 	std::vector<TubeSpec> tubes;
 	std::vector<MountedMass> masses;
@@ -96,6 +129,8 @@ struct RigSpec {
 	double frame_width = 1.2;          // m across the rig, side to side
 	bool has_winch = false;
 	WinchSpec winch;
+	bool has_track = false;
+	TrackSpec track;
 };
 
 } // namespace rr

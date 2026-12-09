@@ -284,7 +284,7 @@ func workshop_bill(needs: Dictionary) -> Array:
 	var dollars := 0.0
 	var lines := PackedStringArray()
 	for item: Array in [["frame", "straightening the frame"], ["engine", "the engine back on its mounts"], ["shafts_in_line", "lining the shafts up"], ["tyre", "tyres"],
-			["coilover", "coilovers"], ["shaft", "shafts"], ["rope", "a winch rope"], ["spare", "spares restocked"]]:
+			["coilover", "coilovers"], ["shaft", "shafts"], ["rope", "a winch rope"], ["spare", "spares restocked"], ["track", "the track refitted"]]:
 		var count := int(needs.get(item[0], 0))
 		if count > 0:
 			dollars += count * float(costs[item[0]])
