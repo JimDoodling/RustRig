@@ -14,8 +14,7 @@ var _column := VBoxContainer.new()
 func _init() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP   # nothing under it is clicked through it
-	var box: StyleBoxFlat = PanelKit.BOX.duplicate()
-	box.bg_color.a = 1.0
+	var box := UiTheme.panel_box()
 	add_theme_stylebox_override("panel", box)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var whole := VBoxContainer.new()

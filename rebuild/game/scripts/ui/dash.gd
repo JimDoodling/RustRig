@@ -3,8 +3,8 @@ extends Control
 ## The driver's instruments: revs, speed, gear, range, drive and what each axle is standing on.
 ## It is redrawn only when something it shows has changed.
 
-const FACE := Color(0.07, 0.07, 0.08, 0.82)
-const INK := Color(0.93, 0.9, 0.84)
+const FACE := Color(0.137, 0.106, 0.09, 0.93)   # the panels' warm dark steel
+const INK := UiTheme.INK
 const DIM := Color(0.93, 0.9, 0.84, 0.32)
 const AMBER := Color(1.0, 0.72, 0.2)
 const RED := Color(0.95, 0.25, 0.18)

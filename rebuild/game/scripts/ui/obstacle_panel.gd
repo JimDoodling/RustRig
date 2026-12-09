@@ -62,8 +62,7 @@ func setup(all: Obstacles, soils: SoilTable, ground: GroundSource, rig_x: Callab
 	_soils = soils
 	_ground = ground
 	_rig_x = rig_x
-	var box: StyleBoxFlat = PanelKit.BOX.duplicate()
-	box.bg_color.a = SOLID   # a drawing wants a steadier ground under it than the drive showing through
+	var box := UiTheme.panel_box()
 	add_theme_stylebox_override("panel", box)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

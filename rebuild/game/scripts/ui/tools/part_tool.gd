@@ -218,7 +218,8 @@ func fill_panel(into: VBoxContainer) -> void:
 			continue
 		var ids: PackedStringArray = groups[group]
 		var open: bool = _open.get(group, false)
-		var heading := PanelKit.button("%s %s (%d)" % ["[-]" if open else "[+]", group, ids.size()], open_list.bind(group, not open))
+		var heading := PanelKit.button("%s (%d)" % [group, ids.size()], open_list.bind(group, not open))
+		heading.icon = load(UiTheme.UI + ("chevron.png" if open else "chevron_right.png"))   # open or folded
 		heading.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		heading.custom_minimum_size.y = 36.0
 		into.add_child(heading)
@@ -241,7 +242,8 @@ func fill_panel(into: VBoxContainer) -> void:
 		shared = []
 	if not kept.is_empty() or not shared.is_empty():
 		var carrying: bool = _open.get(CARRY, false)
-		var heading := PanelKit.button("%s %s (%d)" % ["[-]" if carrying else "[+]", CARRY, kept.size() + shared.size()], open_list.bind(CARRY, not carrying))
+		var heading := PanelKit.button("%s (%d)" % [CARRY, kept.size() + shared.size()], open_list.bind(CARRY, not carrying))
+		heading.icon = load(UiTheme.UI + ("chevron.png" if carrying else "chevron_right.png"))   # open or folded
 		heading.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		heading.custom_minimum_size.y = 36.0
 		into.add_child(heading)
@@ -284,7 +286,8 @@ func _fill_towing(into: VBoxContainer, kept: PackedStringArray) -> void:
 	into.add_child(PanelKit.button("Build a new trailer", func() -> void: garage.build_trailer.call_deferred(true)))
 	var ready := RigHitch.ready_made()
 	var open: bool = _open.get(TOW, false)
-	var heading := PanelKit.button("%s %s (%d)" % ["[-]" if open else "[+]", TOW, ready.size() + kept.size()], open_list.bind(TOW, not open))
+	var heading := PanelKit.button("%s (%d)" % [TOW, ready.size() + kept.size()], open_list.bind(TOW, not open))
+	heading.icon = load(UiTheme.UI + ("chevron.png" if open else "chevron_right.png"))   # open or folded
 	heading.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	heading.custom_minimum_size.y = 36.0
 	into.add_child(heading)
@@ -395,7 +398,9 @@ func _fill_engines(into: VBoxContainer) -> void:
 	grid.columns = 1
 	for id in EngineBuild.choices(def, model.catalog):
 		var upgrade := model.catalog.entry("engine_upgrades", id)
-		var tick := PanelKit.button(("[x] " if on.has(id) else "[  ] ") + String(upgrade["name"]), fit_upgrade.bind(id, not on.has(id)))
+		var tick := PanelKit.button(String(upgrade["name"]), fit_upgrade.bind(id, not on.has(id)))
+		tick.icon = load(UiTheme.UI + ("tick_on.png" if on.has(id) else "tick_off.png"))
+		tick.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		tick.tooltip_text = upgrade.get("about", "")
 		tick.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		tick.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -46,6 +46,8 @@ var _find_rig: Button
 var _packs := PackedStringArray()
 var _continent := OptionButton.new()
 var _credits := Label.new()
+var _profile_box: FloatingPanel
+var bar := ScreenBar.new()   # the strip along the top: menu, continent, the garage, proving ground, panels
 var mods_screen := ModsScreen.new()   # mods and sharing: over the whole screen when asked for
 var credits := CreditsScreen.new()   # everyone whose work is in the game, and the licences: over the whole screen when asked for
 var _haulage: Haulage          # null: this map screen has no work to offer
@@ -119,6 +121,8 @@ func show_trip() -> void:
 	var under_way := not away and _trip.at_km > 0.0 and route.legs() > 0
 	_view.show_route(route, blocked, _rig_place() if _rig_known() else route.place_at(_trip.at_km) if under_way else PackedFloat64Array())
 	_profile.show_survey(survey, _rules, _colours, _trip.at_km if under_way else -1.0)
+	if _profile_box != null and _profile_box.is_inside_tree():
+		_profile_box.fold_to(route.legs() == 0, false)   # just its bar while there is no route to show
 	_drive.text = "Deliver the rig: %s" % _dollars(_delivery()["dollars"]) if away else "Carry on" if under_way else "Drive"
 	_blocked = blocked.has(true)
 	_drive.disabled = _book.has_job() if away else why_no_drive() != ""
@@ -543,96 +547,136 @@ func _build() -> void:
 	_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_view)
 
-	var side := PanelContainer.new()
-	side.add_theme_stylebox_override("panel", PANEL)
-	side.position = Vector2(EDGE, EDGE)
-	side.custom_minimum_size.x = PANEL_WIDTH
-	add_child(side)
+	# The route: what is laid, what it is like, and setting off. Top left.
+	var route_box := _box("map_route", "Route", Vector2(PANEL_WIDTH, 0.0), Vector2(0.0, 0.0))
+	route_box.can_close = false
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
-	side.add_child(column)
-	var heading := PanelKit.row()
-	column.add_child(heading)
-	var where := PanelKit.text(Label.new(), "Where to?", 24, INK)
-	where.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading.add_child(where)
+	route_box.add_child(column)
+	var how := PanelKit.hint("Click the map to lay the route; right-click takes the last point back. Drag to move the map, wheel to zoom.")
+	how.visible = _hints_shown()
+	column.add_child(how)
+	column.add_child(PanelKit.text(_numbers, "", 17, INK))
+	column.add_child(PanelKit.text(_notice, "", 16, AMBER))
+	column.add_child(PanelKit.text(_pointer, "\n", 14, DIM))
+	var buttons := PanelKit.row()
+	column.add_child(buttons)
+	_drive.theme_type_variation = "Primary"
+	_drive.focus_mode = Control.FOCUS_NONE
+	_drive.custom_minimum_size = Vector2(170.0, 46.0)
+	_drive.add_theme_font_size_override("font_size", 20)
+	_drive.pressed.connect(_drive_pressed)
+	buttons.add_child(_drive)
+	buttons.add_child(PanelKit.button("Take back", _take_back))
+	buttons.add_child(PanelKit.danger("Clear", _clear))
+	_find_rig = PanelKit.button("Find the rig", _look_at_rig)
+	column.add_child(_find_rig)
+	add_child(route_box)
+
+	# How the trip is scaled and how wet the times are: under the route
+	var world_box := _box("map_world", "Scale and water", Vector2(PANEL_WIDTH, 0.0), Vector2(0.0, 0.55))
+	var world := VBoxContainer.new()
+	world.add_theme_constant_override("separation", 8)
+	world_box.add_child(world)
+	world.add_child(_slider_row("A real kilometre is driven as", _distance, _distance_value, 50.0, 1000.0, 10.0, _rules.game_m_per_real_km))
+	world.add_child(_slider_row("Heights are stretched", _heights, _heights_value, 0.2, 2.0, 0.05, _rules.height_scale))
+	world.add_child(_slider_row("Drought to flood", _water, _water_value, -1.0, 1.0, 0.05, _rules.water))
+	_water_value.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_water_value.custom_minimum_size.x = 96.0
+	_water.tooltip_text = "How wet the times are. To the left a drought: creeks and lesser rivers dry up, great rivers run narrow, lakes draw back.\nTo the right a flood: every water rises and spreads over the low land beside it, as far as the land lets it.\nIn the middle the water is as the map has it."
+	add_child(world_box)
+
+	# What the maps show, and whose data they are: bottom left
+	var layers_box := _box("map_layers", "Map layers", Vector2(PANEL_WIDTH, 0.0), Vector2(0.0, 1.0))
+	var layer_rows := VBoxContainer.new()
+	layer_rows.add_theme_constant_override("separation", 6)
+	layers_box.add_child(layer_rows)
+	var layers := MapLayers.shared()
+	var switches := HFlowContainer.new()
+	switches.add_theme_constant_override("h_separation", 12)
+	layer_rows.add_child(switches)
+	for group in MapNames.GROUPS.size():
+		switches.add_child(_switch(MapNames.GROUPS[group], layers.groups[group], layers.show_group.bind(group)))
+	switches.add_child(_switch("Latitude and longitude", layers.grid, layers.show_grid))
+	layer_rows.add_child(PanelKit.text(_credits, "", 11, DIM))
+	_credits.add_theme_font_size_override("font_size", 12)
+	var foot := PanelKit.row()
+	foot.add_child(PanelKit.button("Credits and licences", credits.bring_up, "Flat"))
+	foot.add_child(PanelKit.button("Mods and sharing", mods_screen.bring_up, "Flat"))
+	layer_rows.add_child(foot)
+	add_child(layers_box)
+	layers_box.fold_to(true, false)   # folded to its bar until the player opens it
+
+	if _haulage != null:
+		var work_box := _box("map_work", "Work", Vector2(JobBoard.WIDTH + 36.0, 0.0), Vector2(1.0, 0.0))
+		_board.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		work_box.add_child(_board)
+		add_child(work_box)
+		_board.picked.connect(_pick)
+		_board.take_requested.connect(_take_job)
+		_board.give_up_requested.connect(_give_up_job)
+
+	# The ground along the route, side on: along the bottom
+	var strip := _box("map_profile", "The ground along the route", Vector2(1300.0, PROFILE_HEIGHT + 40.0), Vector2(1.0, 1.0))
+	strip.scrolls = false
+	strip.smallest = Vector2(500.0, 120.0)
+	_profile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strip.add_child(_profile)
+	add_child(strip)
+	_profile_box = strip
+
+	add_child(bar)
+	bar.set_title("The map")
 	if _packs.size() > 1:
 		for pack in _packs:
 			var info: Variant = JsonFile.read(MapData.path_of(pack))
 			_continent.add_item(info.get("name", pack.capitalize()) if info is Dictionary else pack.capitalize())
 		_continent.focus_mode = Control.FOCUS_NONE
-		_continent.add_theme_font_size_override("font_size", 16)
 		_continent.tooltip_text = "Which continent the map shows. Each keeps its own trip."
+		_continent.custom_minimum_size = Vector2(190.0, 36.0)
 		_continent.item_selected.connect(func(chosen: int) -> void: pack_requested.emit(_packs[chosen]))
-		heading.add_child(_continent)
-	column.add_child(PanelKit.text(Label.new(), "Click the map to lay the route. Right-click takes the last point back.\nDrag to move the map, roll the wheel to zoom.\nOn the drive you look out to the side with the ticks.", 14, DIM))
-	column.add_child(PanelKit.text(_numbers, "", 17, INK))
-	column.add_child(PanelKit.text(_notice, "", 16, AMBER))
-	column.add_child(PanelKit.text(_pointer, "\n", 14, DIM))
-
-	column.add_child(HSeparator.new())
-	column.add_child(_slider_row("A real kilometre is driven as", _distance, _distance_value, 50.0, 1000.0, 10.0, _rules.game_m_per_real_km))
-	column.add_child(_slider_row("Heights are stretched", _heights, _heights_value, 0.2, 2.0, 0.05, _rules.height_scale))
-	column.add_child(_slider_row("Drought to flood", _water, _water_value, -1.0, 1.0, 0.05, _rules.water))
-	_water_value.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_water_value.custom_minimum_size.x = 96.0
-	_water.tooltip_text = "How wet the times are. To the left a drought: creeks and lesser rivers dry up, great rivers run narrow, lakes draw back.\nTo the right a flood: every water rises and spreads over the low land beside it, as far as the land lets it.\nIn the middle the water is as the map has it."
-	column.add_child(HSeparator.new())
-
-	var buttons := PanelKit.row()
-	column.add_child(buttons)
-	_drive.custom_minimum_size = Vector2(150.0, 44.0)
-	_drive.add_theme_font_size_override("font_size", 20)
-	_drive.pressed.connect(_drive_pressed)
-	buttons.add_child(_drive)
-	buttons.add_child(PanelKit.button("Take back", _take_back))
-	buttons.add_child(PanelKit.button("Clear", _clear))
-	var places := PanelKit.row()
-	column.add_child(places)
-	places.add_child(PanelKit.button("The garage: build your rig", func() -> void: garage_requested.emit()))
-	places.add_child(PanelKit.button("Proving ground", func() -> void: proving_ground_requested.emit()))
-	_find_rig = PanelKit.button("Find the rig", _look_at_rig)
-	places.add_child(_find_rig)
-	column.add_child(HSeparator.new())
-	column.add_child(PanelKit.text(Label.new(), "Show on the maps", 15, INK))
-	var layers := MapLayers.shared()
-	var switches := HFlowContainer.new()
-	switches.add_theme_constant_override("h_separation", 12)
-	column.add_child(switches)
-	for group in MapNames.GROUPS.size():
-		switches.add_child(_switch(MapNames.GROUPS[group], layers.groups[group], layers.show_group.bind(group)))
-	switches.add_child(_switch("Latitude and longitude", layers.grid, layers.show_grid))
-	column.add_child(PanelKit.text(_credits, "", 11, DIM))
-	var more := PanelKit.button("Credits and licences", credits.bring_up)
-	more.add_theme_font_size_override("font_size", 12)
-	var sharing := PanelKit.button("Mods and sharing", mods_screen.bring_up)
-	sharing.add_theme_font_size_override("font_size", 12)
-	var foot := PanelKit.row()
-	foot.add_child(more)
-	foot.add_child(sharing)
-	column.add_child(foot)
-
-	if _haulage != null:
-		add_child(_board)
-		_board.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, int(EDGE))
-		_board.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		_board.picked.connect(_pick)
-		_board.take_requested.connect(_take_job)
-		_board.give_up_requested.connect(_give_up_job)
-
-	var strip := PanelContainer.new()
-	strip.add_theme_stylebox_override("panel", PANEL)
-	strip.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	strip.offset_left = EDGE + PANEL_WIDTH + EDGE + 32.0
-	strip.offset_right = -EDGE
-	strip.offset_top = -EDGE - PROFILE_HEIGHT
-	strip.offset_bottom = -EDGE
-	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(strip)
-	_profile.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	strip.add_child(_profile)
+		bar.left.add_child(_continent)
+	bar.right.add_child(PanelKit.button("The garage", func() -> void: garage_requested.emit()))
+	bar.right.add_child(PanelKit.button("Proving ground", func() -> void: proving_ground_requested.emit()))
+	bar.right.move_child(bar.right.get_child(0), bar.right.get_child_count() - 1)   # Panels last
 	add_child(mods_screen)
 	add_child(credits)   # last, so over all the rest
+
+
+func _box(id: String, words: String, starts: Vector2, at: Vector2) -> FloatingPanel:
+	var made := FloatingPanel.new()
+	made.id = id
+	made.title = words
+	made.starts_size = starts
+	made.starts_at = at
+	made.smallest = Vector2(minf(starts.x, 320.0), 90.0)
+	return made
+
+
+## The top bar's menu, the player's widgets and where the panels were left, once the game has them.
+func bar_setup(menu: GameMenu, widgets: CustomWidgets, places: PanelPlaces) -> void:
+	bar.setup("map", "The map", menu, widgets, places, ui_elements, self)
+	for child in get_children():
+		if child is FloatingPanel and not child is CustomWidget:
+			child.setup(places)
+
+
+## The pieces of the map screen a widget of the player's can hold.
+func ui_elements() -> Array[Dictionary]:
+	return [
+		UiElements.element("drive", "Drive", "The map", func() -> Control: return UiElements.action("Drive", _drive_pressed, "Primary")),
+		UiElements.element("take_back", "Take back", "The map", func() -> Control: return UiElements.action("Take back", _take_back)),
+		UiElements.element("find_rig", "Find the rig", "The map", func() -> Control: return UiElements.action("Find the rig", _look_at_rig)),
+		UiElements.element("garage", "The garage", "The map", func() -> Control: return UiElements.action("The garage", func() -> void: garage_requested.emit())),
+		UiElements.element("proving", "Proving ground", "The map", func() -> Control: return UiElements.action("Proving ground", func() -> void: proving_ground_requested.emit())),
+		UiElements.element("money", "Money", "The map", func() -> Control: return UiElements.readout("Money", func() -> String: return _dollars(_book.money) if _book != null else "-")),
+		UiElements.element("trip", "The trip", "The map", func() -> Control: return UiElements.readout("Trip", func() -> String: return "%.0f km" % _trip.route.length_km() if _trip.route.waypoints() >= 2 else "none laid")),
+	]
+
+
+func _hints_shown() -> bool:
+	var settings: GameSettings = GameSettings._shared
+	return settings == null or bool(settings.get_value("hints"))
 
 
 # A tick box that tells `changed` whether it is ticked.

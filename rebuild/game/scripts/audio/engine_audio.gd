@@ -25,6 +25,7 @@ func setup(idle_rpm: float, redline_rpm: float) -> void:
 	_redline_rpm = redline_rpm
 	_starter.stream = load("res://audio/engine_start.ogg")
 	_starter.volume_db = -8.0
+	_starter.bus = &"Engine"   # the Sound settings' engine slider
 	add_child(_starter)
 	crank()
 	for player: AudioStreamPlayer in [_idle, _free, _pull]:
@@ -53,6 +54,7 @@ func update(rpm: float, throttle: float, delta: float) -> void:
 
 static func _loop(path: String) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
+	player.bus = &"Engine"
 	var stream: AudioStreamOggVorbis = load(path)
 	stream.loop = true
 	player.stream = stream

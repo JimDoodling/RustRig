@@ -9,8 +9,8 @@ signal released(at: Vector2)
 signal hovered(at: Vector2)
 signal cancelled  # a right-click that was not a drag
 
-const WALL := Color(0.17, 0.18, 0.2)
-const FLOOR := Color(0.115, 0.12, 0.13)
+const WALL := Color("2b2621")   # a workshop wall: warm, dark, out of the way
+const FLOOR := Color("1c1815")
 const INK := Color(0.93, 0.9, 0.84, 0.4)
 const CLOSEST := 700.0   # pixels per metre
 const FURTHEST := 40.0
@@ -64,8 +64,9 @@ func show_rig(model: RigModel) -> void:
 	queue_redraw()
 
 
-## Put the whole rig in view, clear of a panel `clear_left` pixels wide.
-func look_at_rig(model: RigModel, clear_left: float) -> void:
+## Put the whole rig in view, clear of a panel `clear_left` pixels wide on the left, `clear_right` on the
+## right and `clear_top` along the top.
+func look_at_rig(model: RigModel, clear_left: float, clear_right := 0.0, clear_top := 0.0) -> void:
 	_clear_left = clear_left
 	var box := Rect2(-2.5, -0.6, 5.0, 2.6)  # an empty garage shows about a car's worth of room
 	var first := true
@@ -81,10 +82,10 @@ func look_at_rig(model: RigModel, clear_left: float) -> void:
 	if towed != null and not RigHitch.of(model).is_empty():   # and the trailer behind it
 		var back: Vector2 = RigHitch.of(model)["at"]
 		box = box.expand(back - Vector2(RigHitch.coupling(towed).x - CarriedRig.outline(towed).position.x, 0.0))
-	var room := _size() - Vector2(clear_left, 0.0)
+	var room := _size() - Vector2(clear_left + clear_right, clear_top)
 	pixels_per_metre = clampf(minf(room.x / (box.size.x + 2.0), room.y / (box.size.y + 2.0)), FURTHEST, 220.0)
 	var centre := box.get_center()
-	_world.position = Vector2(clear_left + room.x / 2.0, room.y / 2.0) - Vector2(centre.x, -centre.y) * pixels_per_metre
+	_world.position = Vector2(clear_left + room.x / 2.0, clear_top + room.y / 2.0) - Vector2(centre.x, -centre.y) * pixels_per_metre
 	_apply()
 
 
