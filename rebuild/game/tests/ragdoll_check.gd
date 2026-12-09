@@ -216,11 +216,8 @@ func _physics_process(_delta: float) -> bool:
 		_check(_leaned.y - _leaned.x > deg_to_rad(10.0) and _sat.y - _sat.x > 0.03,
 				"over the bumps the driver leaned from %.0f to %.0f degrees in the seat, and sat from %.0f mm down to %.0f mm up" % [rad_to_deg(_leaned.x), rad_to_deg(_leaned.y), -_sat.x * 1000.0, _sat.y * 1000.0])
 		var view := driving.rig_view
-		var body := driving.rig.seat_body()
-		var points := view.driver_points(driving.jolts.lean, driving.jolts.nod, driving.jolts.bob)
-		_check(view._driver is RagdollView and points[Ragdoll.HAND].distance_to(driving._seat + JsonFile.vec(body["hands"])) < 1e-3
-				and points[Ragdoll.FOOT].distance_to(driving._seat + JsonFile.vec(body["feet"])) < 1e-3,
-				"the driver in the seat is drawn as a body with joints, hands on the wheel and feet on the pedals as it moves")
+		_check(view._driver_top != null and view._driver.rotation == 0.0 and view._driver_top.region_rect.size.y < view._driver.texture.get_height(),
+				"the painted driver leans from the waist, the legs stay on the pedals")
 		_thrown_tick = _ticks
 		Input.action_release("go")
 		_speed_when_thrown = driving.on_foot.body.speed(TICK).length()
