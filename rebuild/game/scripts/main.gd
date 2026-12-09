@@ -111,6 +111,8 @@ func _ready() -> void:
 			book.pay_out(bill[0])
 			book.save(_book_path())
 		return bill
+	garage.price = haulage.workshop_bill
+	garage.purse = func() -> int: return book.money
 	garage.done.connect(close_garage)
 	garage.test_drive_requested.connect(test_drive)
 	garage_layer.visible = false
@@ -213,6 +215,7 @@ func _stow_load() -> int:
 ## Take the rig as it stands in the garage out on the test track.
 func test_drive() -> void:
 	_test_driving = true
+	garage.out_for_a_drive()
 	garage_layer.visible = false
 	drive_track()
 

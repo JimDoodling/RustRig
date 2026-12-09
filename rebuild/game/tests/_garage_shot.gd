@@ -183,6 +183,26 @@ func _process(_delta: float) -> bool:
 		if _frames == 40:
 			_shoot("rig_on")
 		return _frames > 41
+	if _args.has("bent"):   # the rig comes in bent and broken: the workshop's counter, then with the frame straightened
+		if _frames == 29:
+			var rig: RigModel = _main.rig
+			var roof := Vector2.ZERO
+			for tube in rig.tubes:
+				var middle: Vector2 = (rig.nodes[tube[0]] + rig.nodes[tube[1]]) / 2.0
+				if middle.y > roof.y:
+					roof = middle
+			RigBend.apply(rig, RigBend.blow(rig, roof, Vector2(0.0, -1.0), 2e6, 9000.0))
+			RigHarm.take_stock(rig, rig.as_built())
+			rig.stations[0]["flats"] = 2
+			rig.stations[1]["blown"] = 1
+			rig.stations[1]["snapped"] = true
+			_main.open_garage()
+		if _frames == 34:
+			_shoot("bent")
+			garage.repair("frame")
+		if _frames == 40:
+			_shoot("bent_after")
+		return _frames > 41
 	if _args.has("lists"):   # the lists scrolled to, then a part taken from one and put down: they stay where they are
 		if _frames == 29:
 			garage.take_up(2)
