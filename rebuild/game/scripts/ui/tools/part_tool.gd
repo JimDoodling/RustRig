@@ -186,7 +186,8 @@ func fill_panel(into: VBoxContainer) -> void:
 		if not _is_load(selected):
 			row.add_child(PanelKit.button("Take it off (Delete)", delete))
 		into.add_child(HSeparator.new())
-	_fill_engines(into)
+	if not garage.building_trailer() or _engine_on_rig() >= 0:   # a trailer needs none
+		_fill_engines(into)
 	var lists := HSeparator.new()
 	lists.set_meta("stays", true)   # the lists from here down keep their place on the screen while parts are taken from them
 	into.add_child(lists)
@@ -229,6 +230,9 @@ func fill_panel(into: VBoxContainer) -> void:
 	var shared: Array[Dictionary] = []   # and rigs from mods
 	if garage.mods != null:
 		shared = garage.mods.rigs()
+	if garage.building_trailer():   # a trailer tows nothing and carries no rig (no nesting)
+		kept = PackedStringArray()
+		shared = []
 	if not kept.is_empty() or not shared.is_empty():
 		var carrying: bool = _open.get(CARRY, false)
 		var heading := PanelKit.button("%s %s (%d)" % ["[-]" if carrying else "[+]", CARRY, kept.size() + shared.size()], open_list.bind(CARRY, not carrying))
@@ -249,7 +253,8 @@ func fill_panel(into: VBoxContainer) -> void:
 				pick.custom_minimum_size.y = 32.0
 				into.add_child(pick)
 			into.add_child(PanelKit.text(Label.new(), "A saved rig rides on this one where you stand it, strapped down over its wheels: its whole weight is carried there. It is the rig as it is saved now; change the saved one and put it on again to carry the new one.", 13, PanelKit.DIM))
-	_fill_towing(into, kept)
+	if not garage.building_trailer():
+		_fill_towing(into, kept)
 	if not groups.is_empty():
 		into.add_child(PanelKit.text(Label.new(), "These add their weight where you put them. The lamps shine on a drive (K switches them), the winch pulls (drag its hook with the mouse), and spares and tools mend what breaks; the rest do nothing else yet.", 13, PanelKit.DIM))
 
@@ -266,7 +271,11 @@ func _fill_towing(into: VBoxContainer, kept: PackedStringArray) -> void:
 			into.add_child(PanelKit.text(Label.new(), "It has no hitch to hang on: it stays in the yard until there is one on the rig.", 13, PanelKit.AMBER))
 		elif kg > hitch["tow_kg"]:
 			into.add_child(PanelKit.text(Label.new(), "That is more than the %s is made to tow (%d kg): it may tear off." % [String(hitch["name"]).to_lower(), roundi(hitch["tow_kg"])], 13, PanelKit.AMBER))
-		into.add_child(PanelKit.button("Leave the trailer in the yard", tow_rig.bind({}, "")))
+		var choices := PanelKit.row()
+		into.add_child(choices)
+		choices.add_child(PanelKit.button("Build this trailer", func() -> void: garage.build_trailer.call_deferred()))
+		choices.add_child(PanelKit.button("Leave it in the yard", tow_rig.bind({}, "")))
+	into.add_child(PanelKit.button("Build a new trailer", func() -> void: garage.build_trailer.call_deferred(true)))
 	var ready := RigHitch.ready_made()
 	var open: bool = _open.get(TOW, false)
 	var heading := PanelKit.button("%s %s (%d)" % ["[-]" if open else "[+]", TOW, ready.size() + kept.size()], open_list.bind(TOW, not open))
@@ -285,7 +294,7 @@ func _fill_towing(into: VBoxContainer, kept: PackedStringArray) -> void:
 		pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		pick.custom_minimum_size.y = 32.0
 		into.add_child(pick)
-	into.add_child(PanelKit.text(Label.new(), "It hangs on the rig's hitch (a tow ball, swivel hitch or pintle hook from Towing and trailers) and rolls behind it on a drive. Any saved rig can be towed: build a trailer as a rig with no engine, give it a coupling, a jockey wheel and brakes, save it, and pick it here. C on a drive lets it off the hitch, or hitches it again when the ball is backed up to it.", 13, PanelKit.DIM))
+	into.add_child(PanelKit.text(Label.new(), "It hangs on the rig's hitch (a tow ball, swivel hitch or pintle hook from Towing and trailers) and rolls behind it on a drive. \"Build a new trailer\" puts a bare trailer on the floor to build like a rig, with no engine needed; any saved rig can be towed too. C on a drive lets it off the hitch, or hitches it again when the ball is backed up to it.", 13, PanelKit.DIM))
 
 
 func _towed_kg(data: Dictionary) -> float:

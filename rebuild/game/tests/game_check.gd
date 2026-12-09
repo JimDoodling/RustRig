@@ -1380,6 +1380,7 @@ func _build_a_rig() -> void:
 	_click(garage, Vector2(1.9, -0.1))
 	_check(not garage._test_drive.disabled and garage._problems.text.contains("fuel cell"), "the garage says what is not held")
 	_towing(garage)
+	_trailer_built(garage)
 	_repairs(garage)
 	_cut_panels(garage)
 	garage._leave(garage.test_drive_requested)
@@ -1414,6 +1415,48 @@ func _towing(garage: Garage) -> void:
 	for k in 3:   # back past the trailer, on and off, to before the tow ball
 		garage.undo()
 	_check(left and rig.trailer.is_empty() and RigHitch.of(rig).is_empty(), "left in the yard, and the tow ball taken off with undo")
+
+
+# Building the trailer on the garage floor: a bare one, needing no engine; every change is the trailer the
+# rig tows, the rig's own file keeps it, and "Back to the rig" brings the rig back towing it.
+func _trailer_built(garage: Garage) -> void:
+	var rig: RigModel = _main.rig
+	var before := rig.to_data()
+	garage.remember()
+	rig.add_part("rear_bar", Vector2(-2.0, 0.3), false)
+	garage.changed()
+	garage.build_trailer(true)
+	var trailer := garage.model
+	_check(garage.building_trailer() and trailer != rig and trailer.name == "My trailer" and rig.trailer.get("name") == "My trailer" and garage._trailer_bar.visible
+			and not garage._problems.text.contains("No engine") and garage._numbers.text.contains("On the ball") and not garage._test_drive.disabled,
+			"a new trailer goes on the floor: no engine asked for, its weight on the ball shown, and it is what the rig tows (%s | %s)" % [garage._numbers.text.replace("\n", " / "), garage._problems.text])
+	garage.remember()
+	trailer.add_part("trailer_brakes", Vector2(-1.1, 0.05), false)
+	garage.changed()
+	garage.save()
+	var kept: Variant = JsonFile.read(garage.save_path)
+	var braked := false
+	for placed in (kept.get("trailer", {}) as Dictionary).get("parts", []) if kept is Dictionary else []:
+		braked = braked or placed["part"] == "trailer_brakes"
+	_check(braked and kept.get("name") == rig.name and RigHitch.carries(RigHitch.towed(rig), "trailer_brakes") and garage._numbers.text.contains("Brakes with"),
+			"brakes put on the trailer are on the trailer the rig tows, and saved in the rig's own file")
+	garage.undo()
+	_check(not RigHitch.carries(RigHitch.towed(rig), "trailer_brakes"), "undo works on the trailer while it is on the floor")
+	var trailer_parts := trailer.parts.size()
+	garage.take_up(2)
+	var none_offered := _button_saying(garage, "Build a new trailer") == null and _button_saying(garage, "Leave it in the yard") == null
+	garage.back_to_rig()
+	_check(none_offered and not garage.building_trailer() and garage.model == rig and RigHitch.towed(rig).parts.size() == trailer_parts and garage._numbers.text.contains("Tows My trailer")
+			and _button_saying(garage, "Build this trailer") != null,
+			"back to the rig, which tows the trailer as built (a trailer itself is offered no trailer)")
+	garage.build_trailer()
+	_check(garage.model.name == "My trailer", "\"Build this trailer\" brings the towed one back onto the floor")
+	garage._leave(garage.done)
+	_check(garage.model == rig and not garage.building_trailer(), "leaving the garage brings the rig back onto the floor first")
+	_main.open_garage()
+	for k in 3:   # the second trailer put on the floor, the first, the tow ball
+		garage.undo()
+	_check(rig.to_data() == before, "undo on the rig takes the trailer and the tow ball off again")
 
 
 # The workshop's counter: a rig that comes in bent is not mended unasked, and its frame can stay bent as long

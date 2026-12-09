@@ -10,6 +10,7 @@ class_name RigHitch
 const PARKED_NM := 3000.0   # N m: a towed rig's handbrake, let off the hitch, if it has none of its own
 const READY_MADE := ["box_trailer", "offroad_camper", "tandem_flatdeck"]   # in data/rigs/trailers
 const READY_MADE_AT := "res://data/rigs/trailers/%s.json"
+const NEW_TRAILER := "res://data/rigs/trailers/new_trailer.json"   # the bare trailer a new one is built from
 
 
 ## The trailers that come with the game: [{ name, data }].
@@ -104,6 +105,28 @@ static func hitch_spec(hitch: Dictionary, trailer: RigModel) -> Dictionary:
 ## The towed rig's weight, kg.
 static func weight(trailer: RigModel) -> float:
 	return RigWeights.new(trailer, RigDriveline.new(trailer)).mass
+
+
+## kg a towed rig puts on the ball, standing level: its weight balanced between its coupling and the middle
+## of its axles (negative: it would lift the ball). 0 with no wheels.
+static func on_ball(trailer: RigModel) -> float:
+	if trailer.stations.is_empty():
+		return 0.0
+	var weights := RigWeights.new(trailer, RigDriveline.new(trailer))
+	var axles := 0.0
+	for station in trailer.stations:
+		axles += station["hub"].x
+	axles /= trailer.stations.size()
+	var span := coupling(trailer).x - axles
+	return weights.mass * (weights.centre.x - axles) / span if absf(span) > 0.05 else 0.0
+
+
+## True if the towed rig has a coupling part of its own.
+static func has_coupling(trailer: RigModel) -> bool:
+	for placed in trailer.parts:
+		if trailer.catalog.part(placed["part"]).has("coupling"):
+			return true
+	return false
 
 
 ## The towed rig standing on its hitch as RigSim.trailer_bodies would give it, its coupling on the ball and
