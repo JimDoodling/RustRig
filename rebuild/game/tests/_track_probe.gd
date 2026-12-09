@@ -22,7 +22,10 @@ func _init() -> void:
 	sim.set_soils(soils.physics_rows())
 	var stream := GroundStream.new(sim, track)
 	stream.load_all_around(track.start_x)
-	sim.place_rig(RigPhysics.spec(RigCheck.new(rig).held_copy()), track.start_x)
+	var spec := RigPhysics.spec(RigCheck.new(rig).held_copy())
+	if args.has("take_up") and spec.has("track"):
+		spec["track"]["take_up"] = float(args["take_up"])
+	sim.place_rig(spec, track.start_x)
 	sim.set_drive(0.0, 1.0, false)
 	sim.step_fixed(240)
 	sim.set_selector(RigSim.SELECT_DRIVE)

@@ -78,7 +78,7 @@ public:
 		double tension = 0.0;      // N in each track, at rest: from the adjuster and the stretch of the loop
 		double pull = 0.0;         // N in the tight run, the drive's pull on top of that
 		double slack = 0.0;        // m of slack in the loop (0 while the adjuster keeps it tight)
-		double recoil = 0.0;       // m the idler's arm has been pushed back toward the sprocket against its recoil spring
+		double recoil = 0.0;       // m the idler's arm has been pushed back toward the sprocket against its recoil spring (less than 0: pushed out by the tensioner)
 		double loose_for = 0.0;    // s it has been loose enough to come off
 		double load = 0.0;         // N the ground carries on both tracks
 		double thrust = 0.0;       // N the ground pushes along them
@@ -155,7 +155,7 @@ private:
 	std::vector<Bar> bars_;
 	std::vector<double> wheel_speeds_, torques_;
 	std::vector<Break> breaks_;
-	double strength_[4] = { 1.0, 1.0, 1.0, 1.0 }; // tyres, coilovers, shafts, track pins: see set_break_strength
+	double strength_[4] = { 1.0, 1.0, 1.0, 1.0 }; // tyres, coilovers, shafts, tracks (pins, and the slack it stays on through): see set_break_strength
 	Line line_;
 	b2ShapeId add_tube(const TubeSpec &tube);
 	Track track_;

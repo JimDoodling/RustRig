@@ -167,6 +167,7 @@ rr::RigSpec rig_spec(const Dictionary &d) {
 		const Array on = t.get("stations", Array());
 		for (int j = 0; j < on.size(); j++) k.stations.push_back(int(on[j]));
 		k.sprocket = vec(t, "sprocket");
+		if (t.has("idler_way")) k.idler_way = vec(t, "idler_way");
 		k.sprocket_radius = num(t, "sprocket_radius", k.sprocket_radius);
 		k.idler = vec(t, "idler");
 		k.idler_radius = num(t, "idler_radius", k.idler_radius);
@@ -196,6 +197,7 @@ rr::RigSpec rig_spec(const Dictionary &d) {
 		k.recoil = num(t, "recoil", k.recoil);
 		k.recoil_give = num(t, "recoil_give", k.recoil_give);
 		k.recoil_travel = num(t, "recoil_travel", k.recoil_travel);
+		k.take_up = num(t, "take_up", k.take_up);
 		k.loose_limit = num(t, "loose_limit", k.loose_limit);
 		k.strength = num(t, "strength", k.strength);
 		k.loss = num(t, "loss", k.loss);
@@ -501,8 +503,8 @@ PackedFloat64Array RigSim::take_breaks() {
 
 // The driver's damage settings: how much tyres, coilovers and shafts take before they break, as a share of
 // what their parts say (1 = as built, 0 = never). Kept when the rig is set down again.
-void RigSim::set_break_strength(double tyres, double coilovers, double shafts) {
-	sim_->rig.set_break_strength(tyres, coilovers, shafts);
+void RigSim::set_break_strength(double tyres, double coilovers, double shafts, double tracks) {
+	sim_->rig.set_break_strength(tyres, coilovers, shafts, tracks);
 }
 
 // Mend or break by hand: how many tyres are flat (BREAK_TYRE) or coilovers blown (BREAK_COILOVER) at a
@@ -799,7 +801,7 @@ void RigSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("take_hits"), &RigSim::take_hits);
 	ClassDB::bind_method(D_METHOD("take_breaks"), &RigSim::take_breaks);
 	ClassDB::bind_method(D_METHOD("set_fault", "station", "kind", "count"), &RigSim::set_fault);
-	ClassDB::bind_method(D_METHOD("set_break_strength", "tyres", "coilovers", "shafts"), &RigSim::set_break_strength);
+	ClassDB::bind_method(D_METHOD("set_break_strength", "tyres", "coilovers", "shafts", "tracks"), &RigSim::set_break_strength, DEFVAL(-1.0));
 	ClassDB::bind_method(D_METHOD("track_loop"), &RigSim::track_loop);
 	ClassDB::bind_method(D_METHOD("set_track_off", "off"), &RigSim::set_track_off);
 	BIND_ENUM_CONSTANT(BREAK_TYRE);

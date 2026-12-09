@@ -1057,6 +1057,32 @@ func _crawler_tracks() -> void:
 	_check(arm["hub"].distance_to(track["idler"]) < 0.01 and absf(back["hub"].distance_to(back["pivot"]) - arm["hub"].distance_to(arm["pivot"])) < 1e-6 \
 			and (back["hub"].x - arm["hub"].x) * toward > 0.08 and arm["pivot"].y > track["idler"].y,
 			"the idler hangs on an arm from a pivot above it, and swings back toward the sprocket (%.2f m for 0.1 m of recoil)" % absf(back["hub"].x - arm["hub"].x))
+	# the idler's arm put where the player wants it, kept in the rig file; the idler swings square to it
+	var placed := rig.copy()
+	placed.track_arm_pivot = Vector2(-0.4, 0.3)
+	placed.track_adjuster = Vector2(-0.9, 0.2)
+	var reread := RigModel.new(_catalog)
+	reread.read(placed.to_data())
+	var moved_arm := RigTrack.idler_arm(RigTrack.of(reread))
+	var way := RigTrack.idler_way(RigTrack.of(reread))
+	_check(reread.track_arm_pivot.is_equal_approx(Vector2(-0.4, 0.3)) and moved_arm["pivot"].is_equal_approx(track["idler"] + Vector2(-0.4, 0.3)) \
+			and moved_arm["bracket"].is_equal_approx(track["idler"] + Vector2(-0.9, 0.2)) and absf(way.dot(Vector2(-0.4, 0.3).normalized())) < 1e-6 \
+			and RigPhysics.spec(reread)["track"]["idler_way"].is_equal_approx(way),
+			"the idler's arm pivot and adjuster mount are put where they are dragged, kept with the rig, and the idler swings square to the arm")
+	var on_tyres := rig.copy()
+	for station in on_tyres.stations:
+		station["tyre"] = "military_37"
+	var tyred_words := RigTrack.why_off(on_tyres, true, 0.09)
+	_check(tyred_words.contains("9 cm slack") and tyred_words.contains("ordinary tyres") and RigTrack.why_off(rig, false, 320000.0).contains("320 kN"),
+			"a track that comes off is told why: %s" % tyred_words)
+	var tuning := DamageTuning.new()
+	var tuning_file := "user://_track_tuning_check.json"
+	var old_file := FileAccess.open(tuning_file, FileAccess.WRITE)   # a settings file from before there were tracks
+	old_file.store_string("{\"frame\": 2.0}")
+	old_file.close()
+	tuning.load_file(tuning_file)
+	_check(tuning.strength["tracks"] == 1.0 and tuning.strength["frame"] == 2.0 and DamageTuning.PARTS.any(func(p: Dictionary) -> bool: return p["key"] == "tracks"),
+			"the damage settings have Tracks, as built when a settings file from before had none")
 	var links := RigTrack.links_mass(rig)
 	_check(links > 800.0 and links < 2000.0 and RigTrack.link_count(rig) > 60, "%d links a side weigh %.0f kg in all" % [RigTrack.link_count(rig), links])
 	_check(rig.axle_of(0)["name"] == _catalog.axle("road_arm")["name"] and rig.pinion(0) == track["sprocket"], "road wheels ride on road arms, and the shaft goes to the sprocket")

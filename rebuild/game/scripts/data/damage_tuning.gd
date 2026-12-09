@@ -3,8 +3,9 @@ extends RefCounted
 ## How easily the rig is hurt, as the player has set it in the damage panel. Each strength is a number of
 ## times what the part takes as built: at 2 a frame takes twice the blow before it gives, a tyre twice the
 ## load before its rim cuts it, a coilover twice the slam before it loses its oil, a shaft twice the twist
-## before it snaps. A strength at the top of its range is a part that never gives. With damage off nothing
-## bends, scrapes or breaks; what is already broken stays broken.
+## before it snaps, a track twice the slack before it comes off and twice the pull before a pin shears. A
+## strength at the top of its range is a part that never gives. With damage off nothing bends, scrapes or
+## breaks; what is already broken stays broken.
 
 const FILE := "damage_tuning.json"   # kept beside the soil tuning file
 const LEAST := 0.25
@@ -16,6 +17,7 @@ const PARTS: Array[Dictionary] = [
 	{ "key": "tyres", "label": "Tyres", "hint": "how hard a hit on the rim before one is cut" },
 	{ "key": "coilovers", "label": "Coilovers", "hint": "how hard a slam onto the stop before one blows" },
 	{ "key": "shafts", "label": "Shafts", "hint": "how much twist before one snaps" },
+	{ "key": "tracks", "label": "Tracks", "hint": "how slack a crawler track can run before it comes off, and how hard a pull before a pin shears" },
 ]
 
 const BELT_LEAST := 4.0   # g: the weakest a belt can be set to hold,
@@ -26,7 +28,7 @@ const BELT_AS_BUILT := 12.0   # g a belted driver is held to before being thrown
 var on := true
 var thrown := true            # the driver can be thrown out of the seat in a crash
 var belt_g := BELT_AS_BUILT   # the jolt the belt holds the driver through
-var strength := { "frame": 1.0, "tyres": 1.0, "coilovers": 1.0, "shafts": 1.0 }
+var strength := { "frame": 1.0, "tyres": 1.0, "coilovers": 1.0, "shafts": 1.0, "tracks": 1.0 }
 
 
 func set_strength(part: String, times: float) -> void:

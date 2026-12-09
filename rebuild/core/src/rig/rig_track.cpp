@@ -55,7 +55,9 @@ void Rig::track_discs(std::vector<TrackDisc> &out) const {
 	};
 	on_frame(t.sprocket, t.sprocket_radius);
 	// the idler rides on its arm: pushed back toward the sprocket as far as its recoil spring has given
-	const double ix = t.sprocket.x - t.idler.x, iy = t.sprocket.y - t.idler.y, il = std::max(1e-6, std::hypot(ix, iy));
+	const bool placed = t.idler_way.x != 0.0 || t.idler_way.y != 0.0;   // square to its arm, as the garage laid it
+	const double ix = placed ? t.idler_way.x : t.sprocket.x - t.idler.x, iy = placed ? t.idler_way.y : t.sprocket.y - t.idler.y;
+	const double il = std::max(1e-6, std::hypot(ix, iy));
 	on_frame({ t.idler.x + ix / il * track_.recoil, t.idler.y + iy / il * track_.recoil }, t.idler_radius);
 	for (const Vec2 &r : t.rollers) on_frame(r, t.roller_radius);
 	for (int i : t.stations) {
@@ -202,11 +204,23 @@ void Rig::track_forces(Ground &ground, double dt, double drive_torque, double br
 	// The idler's arm is held out by the recoil spring. When the belt pulls harder than the spring holds (a stone
 	// caught in it, a wheel driven up into it) the arm swings back toward the sprocket, which shortens the loop by
 	// about twice as much, until the spring holds again; it comes back out as the pull eases. Up against its stop the
-	// belt takes it all again.
-	if (t.recoil > 0.0 && t.recoil_travel > 0.0) {
-		const double holds = std::max(t.recoil, 1.5 * t.tension) + t.recoil_give * tr.recoil;
-		const double moved = std::max(-tr.recoil, std::min(t.recoil_travel - tr.recoil, (tr.tension - holds) / (2.0 * t.give + t.recoil_give)));
+	// belt takes it all again. The other way, a tensioner spring under the arm pushes it out, up to take_up, when the
+	// loop goes looser than the adjuster set (a road wheel up into it): the track stays tight instead of hanging slack.
+	// Backed off below snug (no tension set), the tensioner has nothing to push with.
+	const double set = std::max(0.0, t.tension);
+	const double out_rate = t.take_up > 0.0 ? set / t.take_up : 0.0;
+	if (t.recoil > 0.0 && t.recoil_travel > 0.0 && (tr.recoil > 0.0 || tr.tension > set)) {
+		const double holds = std::max(t.recoil, 1.5 * t.tension) + t.recoil_give * std::max(0.0, tr.recoil);
+		const double moved = std::max(-std::max(0.0, tr.recoil), std::min(t.recoil_travel - tr.recoil, (tr.tension - holds) / (2.0 * t.give + t.recoil_give)));
 		if ((tr.tension > holds && moved > 0.0) || (tr.recoil > 0.0 && moved < 0.0)) {
+			tr.recoil += moved;
+			tr.tension -= 2.0 * t.give * moved;
+		}
+	}
+	if (out_rate > 0.0 && tr.recoil <= 0.0) {
+		const double pushes = set + out_rate * tr.recoil;   // the tensioner's push, less the further out it has gone
+		const double moved = std::max(-t.take_up - tr.recoil, std::min(-tr.recoil, (tr.tension - pushes) / (2.0 * t.give + out_rate)));
+		if ((tr.tension < pushes && moved < 0.0) || (tr.recoil < 0.0 && moved > 0.0)) {
 			tr.recoil += moved;
 			tr.tension -= 2.0 * t.give * moved;
 		}
@@ -247,7 +261,9 @@ void Rig::track_forces(Ground &ground, double dt, double drive_torque, double br
 		}
 	}
 	// every jolt that lets it run too slack works it further off the teeth; held tight it settles back slowly
-	if (tr.slack > t.loose_limit && std::fabs(tr.speed) > 0.5) tr.loose_for += dt * tr.slack / t.loose_limit;
+	// set stronger in the damage settings, the teeth and horns keep it on through that much more slack
+	const double loose_limit = t.loose_limit * std::max(1e-6, strength_[3]);
+	if (tr.slack > loose_limit && std::fabs(tr.speed) > 0.5) tr.loose_for += dt * tr.slack / loose_limit;
 	else tr.loose_for = std::max(0.0, tr.loose_for - 0.2 * dt);
 	if (tr.loose_for > kComesOffIn && strength_[3] > 0.0) { // too slack for the teeth and horns to hold: it climbs off
 		breaks_.push_back({ -2, BreakKind::TrackThrown, tr.slack });

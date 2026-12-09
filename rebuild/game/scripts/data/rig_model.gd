@@ -47,6 +47,8 @@ var trailer := {}
 var track_links := ""          # what the crawler track is made of (track_links shelf); "": the first there
 var track_tension_kn := 20.0   # how tight its adjuster is set, kN each side
 var track_off := ""            # "": the track is on its wheels; "thrown": it ran off them; "snapped": a pin sheared
+var track_arm_pivot := Vector2.INF   # where the idler's arm hangs from, from the idler (metres); INF: where RigTrack puts it
+var track_adjuster := Vector2.INF    # where the track adjuster is mounted on the frame, from the idler; INF: RigTrack's place
 var _next_node := 1
 
 
@@ -97,6 +99,8 @@ func read(data: Dictionary) -> void:
 	if track_links != "" and not catalog.has("track_links", track_links):
 		track_links = ""
 	track_tension_kn = clampf(track_data.get("tension_kn", 20.0), 0.0, RigTrack.MOST_TENSION_KN)
+	track_arm_pivot = _point(track_data["arm_pivot"]) if track_data.has("arm_pivot") else Vector2.INF
+	track_adjuster = _point(track_data["adjuster"]) if track_data.has("adjuster") else Vector2.INF
 	width = data.get("width", 1.4)
 	drag_area = data.get("drag_area", 1.6)
 	tube_stock = data.get("tube_stock", "dom_175_120")
@@ -206,8 +210,12 @@ func to_data(without_load := false) -> Dictionary:
 	}
 	if transfer_case != "":
 		out["transfer_case"] = transfer_case
-	if track_links != "" or track_tension_kn != 20.0:
+	if track_links != "" or track_tension_kn != 20.0 or track_arm_pivot != Vector2.INF or track_adjuster != Vector2.INF:
 		out["track"] = { "links": track_links, "tension_kn": track_tension_kn }
+		if track_arm_pivot != Vector2.INF:
+			out["track"]["arm_pivot"] = _pair(track_arm_pivot)
+		if track_adjuster != Vector2.INF:
+			out["track"]["adjuster"] = _pair(track_adjuster)
 	if not trailer.is_empty():
 		out["trailer"] = trailer.duplicate(true)
 	for key in nodes:

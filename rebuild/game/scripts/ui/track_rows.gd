@@ -17,45 +17,10 @@ static func add(into: Container, garage: Garage) -> void:
 		if on["sprocket"] > 0 or on["idler"] > 0:
 			into.add_child(PanelKit.text(Label.new(), "No track yet: it needs a drive sprocket and an idler on the frame (Parts, Crawler tracks), with road wheels hung between them (Wheels).", 14, PanelKit.AMBER))
 		return
-	into.add_child(HSeparator.new())
+	into.add_child(PanelKit.text(Label.new(), "Crawler track", 18, PanelKit.INK))
 	var stations: PackedInt32Array = track["stations"]
 	var count := RigTrack.link_count(model)
-	into.add_child(PanelKit.text(Label.new(), "Crawler track over %d road wheels a side: %d links each side, %d kg of track in all." % [stations.size(), count, roundi(RigTrack.links_mass(model))], 16, PanelKit.INK))
-	if stations.is_empty():
-		into.add_child(PanelKit.text(Label.new(), "Hang road wheels between the sprocket and the idler (Wheels) for the track to run under.", 14, PanelKit.AMBER))
-	var driven := false
-	for i in model.shafted():
-		driven = driven or stations.has(i)
-	if not driven:
-		into.add_child(PanelKit.text(Label.new(), "Nothing turns the sprocket yet: run a shaft to any of the track's wheels (Driveline).", 14, PanelKit.AMBER))
-	var tyred := PackedInt32Array()   # wheels under the track still on ordinary tyres
-	for i in stations:
-		if not model.tyre_of(i).get("road_wheel", false):
-			tyred.append(i)
-	if not tyred.is_empty():
-		into.add_child(PanelKit.text(Label.new(), "%d of the wheels under the track are ordinary tyres. A track runs on small road wheels in pairs, one each side of the guide horns down the middle of the links, with rollers holding up the top run." % tyred.size(), 14, PanelKit.AMBER))
-		var fit := PanelKit.button("Fit road wheels under the track", func() -> void:
-			garage.remember()
-			fit_road_wheels(model, tyred)
-			garage.changed()
-			garage.refresh_panel.call_deferred())
-		into.add_child(fit)
-	var ids := model.catalog.ids("track_links")
-	var names := PackedStringArray()
-	for id in ids:
-		names.append(model.catalog.entry("track_links", id)["name"])
 	var row := PanelKit.row()
-	into.add_child(row)
-	var label := PanelKit.line("Track links", 15, PanelKit.INK)
-	label.custom_minimum_size.x = 84.0
-	row.add_child(label)
-	row.add_child(PanelKit.chooser(names, ids.find(track["links"]), func(at: int) -> void:
-		garage.remember()
-		model.track_links = ids[at]
-		garage.changed()
-		garage.refresh_panel.call_deferred()))
-	into.add_child(PanelKit.text(Label.new(), track["link"].get("about", ""), 13, PanelKit.DIM))
-	row = PanelKit.row()
 	into.add_child(row)
 	row.add_child(PanelKit.line("Track tension", 15, PanelKit.INK))
 	var tension := PanelKit.slider(0.0, RigTrack.MOST_TENSION_KN, 1.0, model.track_tension_kn)
@@ -69,7 +34,51 @@ static func add(into: Container, garage: Garage) -> void:
 		garage.changed())
 	row.add_child(tension)
 	row.add_child(shown)
-	into.add_child(PanelKit.text(Label.new(), "How tight the idler's adjuster pulls the track, each side. Below 8 kN it is not snug and sags on the frame. Slack, the track rolls easier and its wheels can rise further into it, but when a wheel lifts and the loop shortens it hangs loose and can climb off its teeth; tight, it stays on and spreads the weight better between the wheels, but wastes power in the pins and a hard pull or a stone caught in it can shear a pin.", 13, PanelKit.DIM))
+	var tyred := PackedInt32Array()   # wheels under the track still on ordinary tyres
+	for i in stations:
+		if not model.tyre_of(i).get("road_wheel", false):
+			tyred.append(i)
+	if not tyred.is_empty():
+		into.add_child(PanelKit.text(Label.new(), "%d of the wheels under the track are ordinary tyres: they rise far into it and throw it. A track runs on small road wheels in pairs, either side of the guide horns, with rollers holding up the top run." % tyred.size(), 14, PanelKit.AMBER))
+		var fit := PanelKit.button("Fit road wheels under the track", func() -> void:
+			garage.remember()
+			fit_road_wheels(model, tyred)
+			garage.changed()
+			garage.refresh_panel.call_deferred())
+		into.add_child(fit)
+	into.add_child(PanelKit.text(Label.new(), "Pick the idler (Parts) to drag its arm's pivot and the adjuster's mount where you want them.", 13, PanelKit.DIM))
+	if model.track_arm_pivot != Vector2.INF or model.track_adjuster != Vector2.INF:
+		into.add_child(PanelKit.button("Put the idler's arm back where it was", func() -> void:
+			garage.remember()
+			model.track_arm_pivot = Vector2.INF
+			model.track_adjuster = Vector2.INF
+			garage.changed()
+			garage.refresh_panel.call_deferred()))
+	into.add_child(PanelKit.text(Label.new(), "How tight the idler's adjuster pulls the track, each side. A spring under the idler's arm keeps it that tight as wheels rise into the loop, taking up as much as 8 cm. Below 8 kN it sags and the spring has nothing to push with, so it comes off in rough going; tighter wastes power in the pins, and a hard pull can shear one.", 13, PanelKit.DIM))
+	into.add_child(PanelKit.text(Label.new(), "Over %d road wheels a side: %d links each side, %d kg of track in all." % [stations.size(), count, roundi(RigTrack.links_mass(model))], 15, PanelKit.INK))
+	if stations.is_empty():
+		into.add_child(PanelKit.text(Label.new(), "Hang road wheels between the sprocket and the idler (Wheels) for the track to run under.", 14, PanelKit.AMBER))
+	var driven := false
+	for i in model.shafted():
+		driven = driven or stations.has(i)
+	if not driven:
+		into.add_child(PanelKit.text(Label.new(), "Nothing turns the sprocket yet: run a shaft to any of the track's wheels (Driveline).", 14, PanelKit.AMBER))
+	into.add_child(PanelKit.text(Label.new(), "", 6, PanelKit.DIM))
+	var ids := model.catalog.ids("track_links")
+	var names := PackedStringArray()
+	for id in ids:
+		names.append(model.catalog.entry("track_links", id)["name"])
+	row = PanelKit.row()
+	into.add_child(row)
+	var label := PanelKit.line("Track links", 15, PanelKit.INK)
+	label.custom_minimum_size.x = 84.0
+	row.add_child(label)
+	row.add_child(PanelKit.chooser(names, ids.find(track["links"]), func(at: int) -> void:
+		garage.remember()
+		model.track_links = ids[at]
+		garage.changed()
+		garage.refresh_panel.call_deferred()))
+	into.add_child(PanelKit.text(Label.new(), track["link"].get("about", ""), 13, PanelKit.DIM))
 
 
 ## Put 600 mm road wheels on these stations in place of their tyres, each hub lowered so the bottom of the

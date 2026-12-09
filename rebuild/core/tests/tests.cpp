@@ -1361,6 +1361,16 @@ static void test_the_idler_arm_gives_and_comes_back() {
 	s.step_fixed(120 * 3);
 	track_note(s, "set down again");
 	CHECK(s.rig.track().recoil < most * 0.5 + 0.002, "set down again the arm stayed back at %.3f m", s.rig.track().recoil);
+	// dropped, its road wheels are driven up into the loop: the tensioner pushes the idler out and keeps it tight
+	s.carry_rig(0.0, 0.5, false);
+	double out = 0.0, slack = 0.0;
+	for (int k = 0; k < 240; k++) {
+		s.step_fixed(1);
+		out = std::min(out, s.rig.track().recoil);
+		slack = std::max(slack, s.rig.track().slack);
+	}
+	NOTE("dropped half a metre: the tensioner pushed the idler out %.3f m, slack at most %.3f m", -out, slack);
+	CHECK(out < -0.003 && out >= -rig.track.take_up - 1e-9, "the tensioner did not take up the slack: %.3f m", out);
 }
 
 static void test_a_slack_track_comes_off_and_a_tight_one_breaks() {
@@ -1384,6 +1394,20 @@ static void test_a_slack_track_comes_off_and_a_tight_one_breaks() {
 		NOTE("track off: rolled on %.2f m in 3 s, belt %.1f m/s", chassis_x(s) - x, s.rig.track().speed);
 		s.rig.set_track_off(false);
 		CHECK(!s.rig.track().off, "it would not go back on");
+	}
+	{ // the same slack with tracks set twice as strong in the damage settings: it stays on
+		Sim s;
+		make_world(s, 2, 0.0, -2, 60);
+		RigSpec rig = fixtures::crawler();
+		rig.track.tension = -rig.track.give * 0.12;
+		s.place_rig(rig, 5.0);
+		s.rig.set_break_strength(1.0, 1.0, 1.0, 2.5);
+		s.step_fixed(120);
+		s.rig.controls.drive.selector = Selector::Drive;
+		s.rig.controls.drive.throttle = 0.8;
+		s.step_fixed(120 * 4);
+		track_note(s, "slack track driven, tracks set 2.5 times as strong");
+		CHECK(!s.rig.track().off, "set stronger, the slack track still came off (%.3f m slack)", s.rig.track().slack);
 	}
 	{ // weak pins: flat out in low against a wall of rock, a pin shears
 		Sim s;

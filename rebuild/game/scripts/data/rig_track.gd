@@ -46,6 +46,7 @@ static func of(model: RigModel) -> Dictionary:
 		"idler": idler["at"], "idler_radius": idler["radius"],
 		"rollers": rollers, "roller_radius": roller_radius,
 		"stations": on, "links": links, "link": model.catalog.entry("track_links", links),
+		"arm_pivot": model.track_arm_pivot, "adjuster": model.track_adjuster,   # from the idler; INF: the usual place
 	}
 
 
@@ -142,6 +143,7 @@ static func spec(model: RigModel) -> Dictionary:
 		"grouser": link["grouser"], "grouser_void": link["grouser_void"], "rubber": link["rubber"],
 		"strength": float(link["strength_kn"]) * 1000.0, "loose_limit": link["loose_limit_m"], "loss": link["loss"],
 		"tension": (model.track_tension_kn - SNUG_KN) * 1000.0,
+		"idler_way": idler_way(track),
 		"off": model.track_off != "",
 	}
 
@@ -162,11 +164,56 @@ static func idler_arm(track: Dictionary, recoil := 0.0) -> Dictionary:
 	var idler: Vector2 = track["idler"]
 	var toward: Vector2 = (track["sprocket"] - idler).normalized()
 	var r: float = track["idler_radius"]
-	var up := Vector2(0.0, 1.0)
-	var length := r + 0.22
-	var pivot := idler + up * length + toward * 0.05
-	var hub := idler + toward * recoil
+	var pivot := idler + _arm_pivot(track)
+	var length := maxf(0.05, pivot.distance_to(idler))
+	var hub := idler + idler_way(track) * recoil
 	hub = pivot + (hub - pivot).normalized() * length   # the arm swings: the idler goes round the pivot
 	var pushes := pivot.lerp(hub, 0.55)
-	var rest_pushes := pivot.lerp(pivot + (idler - pivot).normalized() * length, 0.55)
-	return { "pivot": pivot, "hub": hub, "pushes": pushes, "bracket": rest_pushes + toward * (r + 0.35) }
+	var bracket := idler + _adjuster(track) if track.get("adjuster", Vector2.INF) != Vector2.INF else pivot.lerp(idler, 0.55) + toward * (r + 0.35)
+	return { "pivot": pivot, "hub": hub, "pushes": pushes, "bracket": bracket }
+
+
+## Where the idler's arm hangs from, from the idler: as placed in the garage, else above it.
+static func _arm_pivot(track: Dictionary) -> Vector2:
+	var placed: Vector2 = track.get("arm_pivot", Vector2.INF)
+	if placed != Vector2.INF:
+		return placed
+	var toward: Vector2 = (track["sprocket"] - track["idler"]).normalized()
+	return Vector2(0.0, float(track["idler_radius"]) + 0.22) + toward * 0.05
+
+
+static func _adjuster(track: Dictionary) -> Vector2:
+	return track["adjuster"]
+
+
+## The way the idler goes as its arm swings back (a unit vector, rig frame): square to the arm, toward the sprocket.
+static func idler_way(track: Dictionary) -> Vector2:
+	var arm := -_arm_pivot(track)   # from the pivot to the idler
+	var way := arm.orthogonal().normalized()
+	if way.dot(track["sprocket"] - track["idler"]) < 0.0:
+		way = -way
+	return way
+
+
+## Where the arm's pivot and the adjuster's mount stand in the garage (rig frame), to be dragged.
+static func arm_handles(track: Dictionary) -> Dictionary:
+	var arm := idler_arm(track)
+	return { "pivot": arm["pivot"], "adjuster": arm["bracket"] }
+
+
+## Why a track came off, for the driver, with what would help: thrown (else a pin sheared), and the slack (m) or the
+## pull (N) the physics gave for it.
+static func why_off(model: RigModel, thrown: bool, how_much: float) -> String:
+	if not thrown:
+		return "A pin sheared at %.0f kN: the track was pulled too hard (a lot of power in low range, or set very tight). Set Tracks stronger in the Damage panel (T) if it goes too easily" % (how_much / 1000.0)
+	var why := "It ran %.0f cm slack" % (how_much * 100.0)
+	var track := of(model)
+	var tyred := 0
+	for i: int in track.get("stations", PackedInt32Array()):
+		if not model.tyre_of(i).get("road_wheel", false):
+			tyred += 1
+	if model.track_tension_kn < SNUG_KN:
+		why += ", set below snug (%d kN)" % roundi(model.track_tension_kn)
+	if tyred > 0:
+		why += ", over ordinary tyres that rise far into it"
+	return why + ". In the garage, Track tension at the top of the Parts tab tightens it and Fit road wheels puts road wheels under it; Tracks in the Damage panel (T) keeps it on longer"

@@ -95,6 +95,7 @@ struct HitchSpec {
 struct TrackSpec {
 	std::vector<int> stations;     // the road wheels the belt runs under (indices into RigSpec::stations)
 	Vec2 sprocket;                 // the driven sprocket's axle, on the frame
+	Vec2 idler_way;                // the way the idler goes as its arm swings back (unit); zero: straight toward the sprocket
 	double sprocket_radius = 0.30; // m, to where the links sit on its teeth
 	Vec2 idler;                    // the idler's axle, on the frame
 	double idler_radius = 0.28;    // m
@@ -113,6 +114,7 @@ struct TrackSpec {
 	double give = 400e3;           // N/m the belt and the idler's recoil spring together: tension gained per metre the loop is stretched
 	double recoil = 90e3;          // N where the idler's recoil spring starts to give (0 = never)
 	double recoil_give = 60e3;     // N/m past that: the recoil spring alone
+	double take_up = 0.08;         // m the tensioner spring can push the idler out to take up slack (0 = a plain adjuster)
 	double recoil_travel = 0.15;   // m the idler's arm can swing back toward the sprocket before it is up against its stop
 	double loose_limit = 0.07;     // m of slack the teeth and guide horns can keep the belt on with
 	double strength = 300e3;       // N a pin bears before it shears and the track comes apart; 0 = never
