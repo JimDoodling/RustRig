@@ -1,8 +1,9 @@
 class_name WalkerView
 extends Node2D
-## The person on foot: the same painted body with joints that sits in the seat and goes limp when thrown,
-## posed by WalkerPose for what they are doing, standing on their feet. Legs move with the ground covered,
-## so feet never slide.
+## The person on foot. Standing, walking, running, jumping and landing are whole painted pictures of the 3D
+## model in its own animations (WalkerFrames); for the rest (the ladder, the pick and shovel, a shovelful
+## carried) the painted body with joints that sits in the seat and goes limp when thrown, posed by WalkerPose.
+## Legs move with the ground covered, so feet never slide.
 
 const STRIDE := { "walk": 1.5, "run": 2.4 }  # metres covered in one turn of the legs (two steps)
 const CLIMB_STRIDE := 0.6           # metres climbed in one turn on the ladder (two rungs)
@@ -15,6 +16,7 @@ const STILL_BELOW := 0.1            # m/s
 const SHOVELFUL := Vector2(0.62, 0.98)   # where a shovelful is held out on the blade, from the feet (facing +x)
 
 var body := RagdollView.new()
+var frames := WalkerFrames.new()
 var pose: Array[Vector2] = []       # the points shown last (from the feet, facing +x)
 var _standing_for := 0.0
 var _swinging_for := 0.0
@@ -24,6 +26,7 @@ var blade := SHOVELFUL              # where the load on the shovel is, from the 
 func _ready() -> void:
 	show_behind_parent = true   # the marks of the work and the shovelful are drawn over the person
 	add_child(body)
+	add_child(frames)
 
 
 func show_walker(walker: Walker, space: ViewSpace, delta: float, hands: Digger) -> void:
@@ -59,3 +62,28 @@ func show_walker(walker: Walker, space: ViewSpace, delta: float, hands: Digger) 
 	for p in pose:
 		points.append(Vector2(p.x * walker.facing, p.y))
 	body.show_points(points, walker.facing, 1.0, Transform2D(0.0, Vector2(1.0, -1.0) * ViewSpace.PIXELS_PER_METRE, 0.0, Vector2.ZERO))
+
+	_show_frames(walker, hands, pace)
+
+
+# Whole pictures where the model has an animation for it; the jointed body otherwise.
+func _show_frames(walker: Walker, hands: Digger, pace: float) -> void:
+	var whole := not walker.climbing and not hands.breaking and hands.load < 0
+	frames.visible = whole
+	body.visible = not whole
+	if not whole:
+		return
+	if not walker.on_floor:
+		var up := clampf(walker.rise / 3.0, -1.0, 1.0)
+		var at := lerpf(WalkerFrames.JUMP_TOP, WalkerFrames.JUMP_LEAVES, up) if up > 0.0 else lerpf(WalkerFrames.JUMP_TOP, WalkerFrames.JUMP_REACHES, -up)
+		frames.show_frame("jump", WalkerFrames.nearest("jump", at), walker.facing)
+	elif walker.landed_ago < LAND_TIME and pace < RUNS_ABOVE:
+		var at := lerpf(WalkerFrames.JUMP_LANDS, WalkerFrames.JUMP_STANDS, walker.landed_ago / LAND_TIME)
+		frames.show_frame("jump", WalkerFrames.nearest("jump", at), walker.facing)
+	elif pace < STILL_BELOW:
+		frames.show_frame("idle", int(_standing_for / WalkerFrames.frame_time("idle")), walker.facing)
+	else:
+		var run := clampf((pace - RUNS_ABOVE) / (RUN_BY - RUNS_ABOVE), 0.0, 1.0) if pace > RUNS_ABOVE else 0.0
+		var clip := "run" if run > 0.5 else "walk"
+		var share := fposmod(walker.walked / STRIDE[clip], 1.0)
+		frames.show_frame(clip, int(share * WalkerFrames.count(clip)), walker.facing)
