@@ -151,7 +151,7 @@ func _draw() -> void:
 	var side := Diggings.CELL * ViewSpace.PIXELS_PER_METRE
 	if hands.load >= 0:
 		draw_rect(_cell_rect(hands.gap, side), MARK, false, 2.0)
-		draw_circle(_space.point(walker.x + walker.facing * 0.45, walker.y + 1.0), CLOD * ViewSpace.PIXELS_PER_METRE, _soil_colours[hands.load])
+		draw_circle(_space.point(walker.x + walker.facing * view.blade.x, walker.y + view.blade.y + CLOD * 0.6), CLOD * ViewSpace.PIXELS_PER_METRE, _soil_colours[hands.load])
 	elif hands.has_face:
 		var rect := _cell_rect(hands.face, side)
 		draw_rect(rect, MARK, false, 2.0)

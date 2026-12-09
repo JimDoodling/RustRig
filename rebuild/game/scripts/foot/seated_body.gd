@@ -8,7 +8,7 @@ extends RefCounted
 
 const HEAD_KEPT_UP := 0.7   # share of the seat back's lean the head does not follow (a driver looks ahead, not at the roof)
 const HEAD_FORWARD := 0.12  # radians the head is held forward of that, watching the ground ahead
-const FAR_HAND := Vector2(-0.03, -0.04)   # the far hand on the wheel's rim, from the near one (times the body's size)
+const FAR_HAND := Vector2(-0.02, -0.1)   # the far hand on the wheel's rim, from the near one (times the body's size)
 const FAR_FOOT := Vector2(-0.05, 0.02)    # the far foot on the other pedal, from the near one
 const LEAN_FURTHEST := 0.6                # radians further forward the arms may pull the body, at most
 

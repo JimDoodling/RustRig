@@ -39,8 +39,8 @@ for v in src.vertices:
             if n in FOOTISH: foot += g.weight
     t = sum(d.values()) or 1
     vw.append(({k: w/t for k, w in d.items()}, hand/t, foot/t))
-COL = {'jacket':'5c4330','sleeve':'543d2b','trousers':'8f7f5a','boot':'463224','skin':'c98863','hand':'bd7d58','hair':'3a2a1e',
-       'eyes':'2a1c14','belt':'8a6a42','collar':'c04a2c','tank':'8f9aa3','band':'6a4a2c'}
+COL = {'jacket':'5c4330','sleeve':'543d2b','trousers':'8f7f5a','boot':'463224','skin':'c08a6c','hand':'bd7d58','hair':'3a2a1e',
+       'eyes':'2a1c14','belt':'4a3320','collar':'9c3a22','tank':'8a8580','band':'a0582c','hand':'b08060','sole':'33241a','steel':'5d6268','stubble':'a46a4c','brass':'b08a3c'}
 def mat(name):
     m = bpy.data.materials.get('rd_'+name)
     if m: return m
@@ -83,7 +83,10 @@ def clothe2(part, m, c):
     z = c.z
     if m == 'Hair': return 'hair'
     if m == 'Eyes': return 'eyes'
-    if part == 'head': return 'skin' if m != 'Shirt' else 'collar'
+    if part == 'head':
+        if m == 'Shirt': return 'collar'
+        hd = J('Head')
+        return 'skin'
     if part == 'torso':
         if z < hip_z + 0.13: return 'trousers'
         if z < hip_z + 0.185: return 'belt'
@@ -92,11 +95,11 @@ def clothe2(part, m, c):
     if part == 'upper_arm': return 'sleeve'
     if part == 'forearm': return 'hand' if c.x > J('Palm.L').x - 0.02 else 'sleeve'
     if part == 'thigh': return 'trousers'
-    if part == 'shin': return 'boot' if z < 0.19 else 'trousers'
+    if part == 'shin': return ('sole' if z < 0.04 else 'boot') if z < 0.235 else 'trousers'
     return 'jacket'
-CUTS = {'torso': [((0, 0, hip_z + 0.13), (0, 0, 1)), ((0, 0, hip_z + 0.185), (0, 0, 1))],
-        'forearm': [((J('Palm.L').x - 0.02, 0, 0), (1, 0, 0))], 'shin': [((0, 0, 0.19), (0, 0, 1))]}
-PUFF = {'hair':0.007,'jacket':0.022,'sleeve':0.016,'trousers':0.012,'boot':0.03,'belt':0.026,'collar':0.012}
+CUTS = {'torso': [((0, 0, J('Neck').z - 0.02), (0, 0, 1)), ((0, 0, hip_z + 0.13), (0, 0, 1)), ((0, 0, hip_z + 0.185), (0, 0, 1))],
+        'forearm': [((J('Palm.L').x - 0.02, 0, 0), (1, 0, 0))], 'shin': [((0, 0, 0.235), (0, 0, 1)), ((0, 0, 0.04), (0, 0, 1))]}
+PUFF = {'hair':0.012,'jacket':0.022,'sleeve':0.016,'trousers':0.016,'boot':0.024,'belt':0.026,'collar':0.012}
 def make(part):
     bm = bmesh.new(); vmap = {}
     keep = faces_for(part)
@@ -112,6 +115,11 @@ def make(part):
     for co, no in CUTS.get(part.split('.')[0], []):
         g = bm.verts[:] + bm.edges[:] + bm.faces[:]
         bmesh.ops.bisect_plane(bm, geom=g, plane_co=co, plane_no=no)
+    if part.startswith('thigh'):   # the seat of the trousers belongs to the body piece
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z > hip_z - 0.07 and f.calc_center_median().y > J('UpperLeg.L').y + 0.04], context='FACES')
+    if part == 'torso':   # the neck belongs to the head piece: the body ends at the collar
+        cut = J('Neck').z - 0.02
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z > cut], context='FACES')
     for f in bm.faces:
         c = f.calc_center_median()
         f.material_index = list(COL).index(clothe2(part.split('.')[0], mats[f.material_index], c))
@@ -122,22 +130,29 @@ def make(part):
         a = PUFF.get(list(COL)[f.material_index], 0.0)
         for v in f.verts: push[v] = max(push.get(v, 0), a)
     for v, a in push.items(): v.co += v.normal * a
+    if part == 'head':   # break up the hair into tufts
+        hair = list(COL).index('hair')
+        for v in {v for f in bm.faces if f.material_index == hair for v in f.verts}:
+            v.co += v.normal * 0.016 * max(0.0, mathutils.noise.noise(v.co * 28.0) + 0.35)
     if part == 'head':   # a smaller head, as the walker's
         nz = J('Neck'); 
         for v in bm.verts: v.co = nz + (v.co - nz) * 0.95
     if part.startswith('forearm'):   # smaller hands
         wr = J('Palm.L')
         for v in bm.verts:
-            if v.co.x > wr.x - 0.02: v.co = wr + (v.co - wr) * 0.75
-    if part == 'torso':   # a fuller chest
+            if v.co.x > wr.x - 0.02: v.co = wr + (v.co - wr) * 0.7
+    if part == 'torso':   # a broader body, a fuller chest
+        mid = (J('Torso').y + J('Hips').y) / 2
+        for v in bm.verts: v.co.y = mid + (v.co.y - mid) * 1.15
         for v in bm.verts:
             if v.co.y < -0.02 and hip_z + 0.25 < v.co.z < J('Neck').z - 0.05: v.co.y -= 0.02
     if part.startswith('shin'):   # big work boots
-        boot = [v for v in bm.verts if v.co.z < 0.2]
+        boot = [v for v in bm.verts if v.co.z < 0.25]
         ax = sum((v.co for v in boot), Vector()) / max(1, len(boot))
         for v in boot:
             d = v.co - ax
-            v.co = Vector((ax.x + d.x * 1.25, ax.y + d.y * 1.2 - (0.025 if d.y < 0 else 0.0), max(0.0, v.co.z + (0.02 if v.co.z > 0.03 else 0.0))))
+            toe = 0.0
+            v.co = Vector((ax.x + d.x * 1.15, ax.y + d.y * (0.95 if d.y < 0 else 1.1) - toe, max(0.0, v.co.z + (0.025 if v.co.z > 0.04 else 0.0))))
     bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
     mesh = bpy.data.meshes.new(part); bm.to_mesh(mesh); bm.free()
     for c in COL: mesh.materials.append(mat(c))
@@ -174,18 +189,22 @@ for k in ('upper_arm.L', 'forearm.L'):
 back = min((v for v in ws), key=lambda v: 0)  # unused
 tor = parts['torso']
 back_y = max(v.co.y for v in tor.data.vertices if v.co.z > hipj.z + 0.2 and v.co.z < sh.z - 0.05)
-tank_mid = Vector((0.0, back_y + 0.025, (sh.z + hipj.z) / 2 + 0.06))
-t1 = cyl('tank1', 0.058, 0.34, tank_mid + Vector((0.07, 0, 0)), 'tank', None)
-t2 = cyl('tank2', 0.058, 0.34, tank_mid + Vector((-0.07, 0, 0)), 'tank', None)
-bands = [cyl('band%d' % i, 0.062, 0.04, tank_mid + Vector((dx, 0, dz)), 'band', None) for i, (dx, dz) in enumerate([(0.07, 0.1), (0.07, -0.1), (-0.07, 0.1), (-0.07, -0.1)])]
-caps = [cyl('cap%d' % i, 0.025, 0.05, tank_mid + Vector((dx, 0, 0.19)), 'band', None) for i, dx in enumerate([0.07, -0.07])]
+tank_mid = Vector((0.0, back_y + 0.035, (sh.z + hipj.z) / 2 + 0.11))
+t1 = cyl('tank1', 0.07, 0.42, tank_mid + Vector((0.07, 0, 0)), 'tank', None)
+t2 = cyl('tank2', 0.07, 0.42, tank_mid + Vector((-0.07, 0, 0)), 'tank', None)
+bands = [cyl('band%d' % i, 0.074, 0.045, tank_mid + Vector((dx, 0, dz)), 'band', None) for i, (dx, dz) in enumerate([(0.07, 0.13), (0.07, -0.13), (-0.07, 0.13), (-0.07, -0.13)])]
+caps = [cyl('cap%d' % i, 0.022, 0.06, tank_mid + Vector((dx, 0, 0.235)), 'steel', None) for i, dx in enumerate([0.07, -0.07])]
 neck = J('Neck')
-bpy.ops.mesh.primitive_torus_add(major_radius=0.07, minor_radius=0.026, location=(0, neck.y + 0.01, neck.z + 0.015))
+bpy.ops.mesh.primitive_torus_add(major_radius=0.078, minor_radius=0.02, location=(0, neck.y + 0.005, neck.z - 0.008))
 col = bpy.context.active_object; col.name = 'collar'; col.data.materials.append(mat('collar'))
 col.scale = (1.0, 1.1, 1.0); col.rotation_euler = (math.radians(-12), 0, 0)
 bpy.ops.mesh.primitive_torus_add(major_radius=0.13, minor_radius=0.014, location=(0.11, (back_y + J('Neck').y) / 2 - 0.03, sh.z - 0.05))
 strap = bpy.context.active_object; strap.rotation_euler = (0, math.pi / 2, 0); strap.scale = (1.4, 1.0, 1.0); strap.data.materials.append(mat('band'))
-torso_extras = [t1, t2, col, strap] + bands + caps
+front_y = min(v.co.y for v in tor.data.vertices if abs(v.co.z - (hip_z + 0.157)) < 0.03 and abs(v.co.x) < 0.05)
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0.0, front_y - 0.006, hip_z + 0.157)); buckle = bpy.context.active_object
+buckle.scale = (0.07, 0.02, 0.05); buckle.data.materials.append(mat('brass'))
+bpy.data.objects.remove(strap)
+torso_extras = [t1, t2, col, buckle] + bands + caps
 # camera: looking from +x at the left side, the front (-y) on the image's right
 scene = bpy.context.scene
 cam_data = bpy.data.cameras.new('cam'); cam_data.type = 'ORTHO'
@@ -237,15 +256,32 @@ def render(name, obs, a, b, pad=0.12):
     flat(True); scene.render.filepath = os.path.join(OUT, name + '_flat.png'); scene.cycles.samples = 4
     bpy.ops.render.render(write_still=True); flat(False); scene.cycles.samples = 48
     info['parts'][name] = {'from': to_px(a, c, W, H), 'to': to_px(b, c, W, H), 'size': [W, H]}
-render('head', [parts['head']], sh, head_mid)
-render('torso', [parts['torso']] + torso_extras, sh, hipj)
+THIGH_X, SHIN_X, BODY_X, THIGH_GIRTH = 1.27, 0.94, 0.93, 1.0
+def squash(obs, about, z, across=1.0):
+    bpy.context.view_layer.update()
+    for o in obs:
+        o.data.transform(o.matrix_world)
+        o.matrix_world = Matrix.Identity(4)
+        for v in o.data.vertices:
+            v.co = Vector((about.x + (v.co.x - about.x) * across, about.y + (v.co.y - about.y) * across, about.z + (v.co.z - about.z) * z))
+        o.parent = None
+squash([parts['thigh.L']], hipj, THIGH_X, THIGH_GIRTH)
+squash([parts['shin.L']], Vector((knee.x, knee.y, 0.0)), SHIN_X)
+squash([parts['torso']] + torso_extras, hipj, BODY_X)
+knee_t = Vector((knee.x, knee.y, hipj.z - (hipj.z - knee.z) * THIGH_X))
+knee_s = Vector((knee.x, knee.y, knee.z * SHIN_X))
+sh_t = Vector((sh.x, sh.y, hipj.z + (sh.z - hipj.z) * BODY_X))
+bpy.ops.mesh.primitive_torus_add(major_radius=0.066, minor_radius=0.022, location=(0, neck.y + 0.008, neck.z + 0.005))
+scarf = bpy.context.active_object; scarf.scale = (1.0, 1.1, 1.35); scarf.rotation_euler = (math.radians(-15), 0, 0); scarf.data.materials.append(mat('collar'))
+render('head', [parts['head'], scarf], sh, head_mid)
+render('torso', [parts['torso']] + torso_extras, sh_t, hipj)
 render('upper_arm', [parts['upper_arm.L']], sh, el2)
 render('forearm', [parts['forearm.L']], el2, hand2)
-render('thigh', [parts['thigh.L']], hipj, knee)
-render('shin', [parts['shin.L']], knee, sole)
-info['lengths'] = {'neck': (Vector((0, head_mid.y, head_mid.z)) - Vector((0, sh.y, sh.z))).length, 'spine': (Vector((0, sh.y, sh.z)) - Vector((0, hipj.y, hipj.z))).length,
-    'upper_arm': (el2 - sh).length, 'forearm': (hand2 - el2).length, 'thigh': (knee - hipj).length, 'shin': (sole - knee).length,
-    'shoulder_h': sh.z, 'hip_h': hipj.z, 'head_mid_h': head_mid.z}
+render('thigh', [parts['thigh.L']], hipj, knee_t)
+render('shin', [parts['shin.L']], knee_s, sole)
+yz = lambda v: Vector((0, v.y, v.z))
+info['lengths'] = {'neck': (yz(head_mid) - yz(sh)).length, 'spine': (yz(sh_t) - yz(hipj)).length,
+    'upper_arm': (el2 - sh).length, 'forearm': (hand2 - el2).length, 'thigh': (yz(knee_t) - yz(hipj)).length, 'shin': (yz(sole) - yz(knee_s)).length}
 json.dump(info, open(os.path.join(OUT, 'parts.json'), 'w'), indent=1)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'driver_parts.blend'))
 print(json.dumps(info['lengths']))

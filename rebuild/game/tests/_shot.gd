@@ -241,10 +241,16 @@ func _process(_delta: float) -> bool:
 		if driving.on_foot.limp and not _args.has("_thrown_frame"):
 			_args["_thrown_frame"] = _frames
 			print("thrown at %.1f g, x %.1f" % [driving.thrown_at, driving.position_x()])
+		if _args.has("_thrown_frame") and _args.has("debug_rest") and _frames % 15 == 0 and driving.on_foot.limp:
+			var b: Ragdoll = driving.on_foot.body
+			print("t %.2f still %.2f touched %s hips %s v %s fast %.3f rig %s" % [b.limp_for, b.still_for, b.touched, b.hips(), b.speed(1.0/60.0), b.last_fastest, driving.sim.rig_bodies().slice(0,3)])
 		if _args.has("_thrown_frame"):
 			var snaps: PackedStringArray = _args["thrown"].split(",")
 			for n in snaps.size():
-				if _frames == _args["_thrown_frame"] + int(float(snaps[n]) * 60.0):
+				var lying: bool = snaps[n] == "rest" and driving.on_foot.limp and driving.on_foot.body.still_for > 0.8 and not _args.has("_rest_%d" % n)
+				if lying:
+					_args["_rest_%d" % n] = true
+				if lying or (snaps[n] != "rest" and _frames == _args["_thrown_frame"] + int(float(snaps[n]) * 60.0)):
 					root.get_texture().get_image().save_png(_args.get("out", "/tmp/shot.png").get_basename() + "_%d.png" % n)
 					print("picture %d: limp %s, hips at %s" % [n, driving.on_foot.limp, driving.on_foot.body.hips() if driving.on_foot.limp else Vector2(driving.on_foot.walker.x, driving.on_foot.walker.y)])
 					if n == snaps.size() - 1:

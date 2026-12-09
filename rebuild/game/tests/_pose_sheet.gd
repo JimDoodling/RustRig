@@ -32,7 +32,9 @@ func _initialize() -> void:
 		poses.append(WalkerPose.climbing(k * 0.15, 0.6))
 	for k in 8:
 		poses.append(WalkerPose.swinging(k / 8.0, 0.65))
-	poses.append(WalkerPose.holding(Vector2(0.45, 1.0), 0.0))
+	poses.append(WalkerPose.holding(WalkerView.SHOVELFUL, 0.0))
+	for k in 4:
+		poses.append(WalkerPose.shovelling(k / 4.0))
 	var scale := 70.0
 	for i in poses.size():
 		var view := RagdollView.new()
@@ -41,6 +43,7 @@ func _initialize() -> void:
 		var pts: Array[Vector2] = []
 		for p: Vector2 in poses[i]:
 			pts.append(Vector2(p.x * facing, p.y))
+		view.tool = "pick" if i >= poses.size() - 14 and i < poses.size() - 5 else "shovel"
 		view.show_points(pts, facing, 1.0, Transform2D(0.0, Vector2(scale, -scale), 0.0, at))
 
 

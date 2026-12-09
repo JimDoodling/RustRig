@@ -1,29 +1,39 @@
 class_name RagdollView
-extends Node2D
+extends CanvasGroup
 ## The picture of the driver as a body with joints, in the seat or gone limp: one painted piece for each bone
 ## (art/driver_body, made from a free 3D person dressed and painted like the walker), each laid along its
-## bone. Far limbs go behind the body in shade, near limbs in front.
+## bone. Far limbs go behind the body in shade, near limbs in front. The pieces are drawn as one group with
+## one thick outline round the whole body (shaders/body_outline.gdshader), so the joints show no seams.
 
 const ART := "res://art/driver_body/"
 const PIECES := "res://data/driver_body.json"
-const FAR := Color(0.74, 0.72, 0.7)   # how much light a far limb keeps
-## [piece, from point, to point, far], drawn in this order (back to front)
+const FAR := Color(0.84, 0.82, 0.8)   # how much light a far limb keeps
+const OUTLINE_M := 0.016               # metres of dark outline round the body
+static var _outline: Shader
+## [piece, from point, to point, far], drawn in this order (back to front): the piece below a joint goes under
+## the one above it, whose rounded end covers the joint
 const ORDER: Array = [
-	["upper_arm", Ragdoll.SHOULDER, Ragdoll.ELBOW_FAR, true], ["forearm", Ragdoll.ELBOW_FAR, Ragdoll.HAND_FAR, true],
-	["thigh", Ragdoll.HIP, Ragdoll.KNEE_FAR, true], ["shin", Ragdoll.KNEE_FAR, Ragdoll.FOOT_FAR, true],
+	["forearm", Ragdoll.ELBOW_FAR, Ragdoll.HAND_FAR, true], ["upper_arm", Ragdoll.SHOULDER, Ragdoll.ELBOW_FAR, true],
+	["shin", Ragdoll.KNEE_FAR, Ragdoll.FOOT_FAR, true], ["thigh", Ragdoll.HIP, Ragdoll.KNEE_FAR, true],
 	["head", Ragdoll.SHOULDER, Ragdoll.HEAD, false], ["torso", Ragdoll.SHOULDER, Ragdoll.HIP, false],
-	["thigh", Ragdoll.HIP, Ragdoll.KNEE, false], ["shin", Ragdoll.KNEE, Ragdoll.FOOT, false],
-	["upper_arm", Ragdoll.SHOULDER, Ragdoll.ELBOW, false], ["forearm", Ragdoll.ELBOW, Ragdoll.HAND, false],
+	["shin", Ragdoll.KNEE, Ragdoll.FOOT, false], ["thigh", Ragdoll.HIP, Ragdoll.KNEE, false],
+	["forearm", Ragdoll.ELBOW, Ragdoll.HAND, false], ["upper_arm", Ragdoll.SHOULDER, Ragdoll.ELBOW, false],
 ]
 
 static var _pieces: Dictionary = {}   # piece name: { texture, from, to (pixels in its picture) }
 
 var _bones: Array[Node2D] = []   # one turning holder for each entry of ORDER, with the piece's picture in it
-var _tool: Node2D                # the pick in the hands, between the far arm and the near; hidden unless held
-const TOOL_BEFORE := 8           # the entry of ORDER the tool is drawn just behind (the near upper arm)
+var _tools: Dictionary = {}      # the tools that can be in the hands (pick, shovel), drawn between the far arm and the near
+var tool := "pick"               # which of them points [11] and [12] hold, if they are given
+const TOOL_BEFORE := 8           # the entry of ORDER the tool is drawn just behind (the near arm)
 
 
 func _init() -> void:
+	if _outline == null:
+		_outline = load("res://shaders/body_outline.gdshader")
+	var ink := ShaderMaterial.new()
+	ink.shader = _outline
+	material = ink
 	if _pieces.is_empty():
 		var made: Dictionary = JsonFile.read(PIECES)
 		for name: String in made["parts"]:   # the body's pieces and the pick
@@ -32,9 +42,10 @@ func _init() -> void:
 	for i in ORDER.size():
 		var entry: Array = ORDER[i]
 		if i == TOOL_BEFORE:
-			_tool = _holder("pick")
-			_tool.visible = false
-			add_child(_tool)
+			for name: String in ["pick", "shovel"]:
+				_tools[name] = _holder(name)
+				_tools[name].visible = false
+				add_child(_tools[name])
 		var holder := _holder(entry[0])
 		if entry[3]:
 			holder.modulate = FAR
@@ -66,6 +77,10 @@ func show_ragdoll(body: Ragdoll, space: ViewSpace) -> void:
 ## A body from its points: metres, y up, which `to_pixels` places in this node's own pixels. facing: 1 if the
 ## chest faces +x. size is not needed: each piece is stretched to its bone, and the bones are already sized.
 func show_points(points: Array[Vector2], facing: float, _size: float, to_pixels: Transform2D) -> void:
+	var on_screen := absf(get_global_transform_with_canvas().get_scale().x) * to_pixels.get_scale().x if is_inside_tree() else 0.0
+	var px := maxf(1.0, OUTLINE_M * on_screen * (_size if _size > 0.0 else 1.0))
+	(material as ShaderMaterial).set_shader_parameter("width", px)
+	fit_margin = px + 2.0
 	for i in ORDER.size():
 		var entry: Array = ORDER[i]
 		var piece: Dictionary = _pieces[entry[0]]
@@ -73,9 +88,11 @@ func show_points(points: Array[Vector2], facing: float, _size: float, to_pixels:
 		var b: Vector2 = to_pixels * points[entry[2]]
 		_lay(_bones[i], piece, a, b, facing)
 	# the tool, if held: points [11] and [12] are the end of its handle and its head
-	_tool.visible = points.size() > Ragdoll.FOOT_FAR + 2
-	if _tool.visible:
-		_lay(_tool, _pieces["pick"], to_pixels * points[Ragdoll.FOOT_FAR + 1], to_pixels * points[Ragdoll.FOOT_FAR + 2], facing)
+	for name: String in _tools:
+		var held: Node2D = _tools[name]
+		held.visible = name == tool and points.size() > Ragdoll.FOOT_FAR + 2
+		if held.visible:
+			_lay(held, _pieces[name], to_pixels * points[Ragdoll.FOOT_FAR + 1], to_pixels * points[Ragdoll.FOOT_FAR + 2], facing)
 
 
 # Lay a piece from pixel a to pixel b.
