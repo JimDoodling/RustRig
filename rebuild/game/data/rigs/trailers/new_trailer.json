@@ -1,0 +1,93 @@
+{
+	"format": 1,
+	"name": "My trailer",
+	"about": "A bare trailer to build on: a deck frame and drawbar on one axle, with a coupling and a jockey wheel. Positions are metres in the trailer's own frame: x toward its coupling, y up, the deck at y = 0.",
+	"paint": "5b6b4a",
+	"width": 1.3,
+	"drag_area": 1.1,
+	"tube_stock": "dom_175_120",
+	"nodes": {
+		"deck_rear": [
+			-2.2,
+			0.0
+		],
+		"deck_mid": [
+			-1.1,
+			0.0
+		],
+		"deck_front": [
+			0.0,
+			0.0
+		],
+		"tip": [
+			1.3,
+			0.08
+		],
+		"post": [
+			-1.2,
+			0.57
+		]
+	},
+	"tubes": [
+		[
+			"deck_rear",
+			"deck_mid"
+		],
+		[
+			"deck_mid",
+			"deck_front"
+		],
+		[
+			"deck_front",
+			"tip"
+		],
+		[
+			"deck_mid",
+			"post"
+		],
+		[
+			"deck_rear",
+			"post"
+		]
+	],
+	"parts": [
+		{
+			"part": "trailer_coupling",
+			"at": [
+				1.2,
+				0.12
+			]
+		},
+		{
+			"part": "jockey_wheel",
+			"at": [
+				0.75,
+				-0.05
+			]
+		}
+	],
+	"stations": [
+		{
+			"name": "Trailer axle",
+			"axle": "solid_rear",
+			"handbrake_nm": 3000,
+			"hub": [
+				-1.25,
+				-0.15
+			],
+			"arm_pivot": [
+				-0.45,
+				0.0
+			],
+			"shock_top": [
+				-1.2,
+				0.57
+			],
+			"shock_on_arm": 0.78,
+			"tyre": "at_33",
+			"coilover": "coilover_16",
+			"ride_hz": 1.4
+		}
+	],
+	"panels": []
+}

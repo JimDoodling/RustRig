@@ -16,7 +16,8 @@ const SAVE_AFTER := 1.5     # seconds after the last change
 const MOST_PROBLEMS := 7    # lines of trouble shown at once
 const REPAIRS := 5          # the place of the workshop's counter in the row of tools
 
-var model: RigModel
+var model: RigModel      # the rig on the floor: the player's rig, or the trailer it tows while that is being built
+var tower: RigModel      # the player's rig (main's), which tows the trailer built on the floor
 var load := PackedStringArray()   # the pieces of a load the rig has been given to carry (Haulage.pieces): they are on the rig while the garage is open, to be put where the driver wants them, and cannot be taken off here
 var charge := Callable()   # called with what the workshop mended (RigHarm.needs): takes the money, gives [dollars, the bill in words]
 var price := Callable()    # called with the same: gives that bill and takes nothing
@@ -59,6 +60,9 @@ var _throwing_out := ""       # the kept rig "Delete" has been pressed once for
 var _shared: OptionButton     # the rigs that came in mods, under a first line that is none of them
 var _shared_rigs: Array[Dictionary] = []   # what that list shows, in its order (Mods.rigs)
 var _maker := LineEdit.new()  # the name the player shares under
+var _tower_undo: Array[Dictionary] = []   # the player's rig's undo list, put by while its trailer is built
+var _trailer_bar := HBoxContainer.new()   # shown while the trailer is on the floor
+var _trailer_says := Label.new()
 
 
 ## rig: the player's rig, changed in place. rig_file: where it is kept. starting_rig: the rig file that
@@ -67,6 +71,7 @@ var _maker := LineEdit.new()  # the name the player shares under
 ## build }; left empty, the garage neither shares rigs nor offers anyone else's.
 func setup(rig: RigModel, rig_file: String, starting_rig: String, rigs_folder: String, sharing := {}) -> void:
 	model = rig
+	tower = rig
 	save_path = rig_file
 	shelf = RigShelf.new(rigs_folder)
 	mods_folder = sharing.get("folder", "")
@@ -87,8 +92,73 @@ func setup(rig: RigModel, rig_file: String, starting_rig: String, rigs_folder: S
 	take_up(0)
 
 
+## True while the trailer the player's rig tows is on the floor being built, in place of the rig.
+func building_trailer() -> bool:
+	return model != tower
+
+
+## Put the trailer on the floor to build: the one the rig tows, or (new, or towing none) a bare trailer
+## frame. Every change to it is the trailer the rig tows. back_to_rig() brings the rig back.
+func build_trailer(new := false) -> void:
+	if building_trailer():
+		return
+	in_hand.cancel()
+	var data: Variant = tower.trailer if not new and not tower.trailer.is_empty() else JsonFile.read(RigHitch.NEW_TRAILER)
+	if not data is Dictionary:
+		return
+	remember()   # Ctrl+Z on the rig, once it is back, brings back the trailer it towed before
+	_tower_undo = _undo.duplicate()
+	_undo.clear()
+	_undo_button.disabled = true
+	var trailer := RigModel.new(tower.catalog)
+	trailer.read(data)
+	model = trailer
+	_rig_name.text = model.name
+	_frame_rust.set_value_no_signal(model.rust)
+	_paint.color = model.paint
+	_trailer_says.text = "Building the trailer for %s." % tower.name
+	_trailer_bar.visible = true
+	tower.trailer = _trailer_data()
+	changed()
+	(_tools[2] as PartTool)._open["Towing and trailers"] = true   # the coupling, jockey wheel and brakes to hand
+	take_up(0 if not bent() else REPAIRS)
+	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
+	say("The trailer is on the floor. Build it like a rig: it needs no engine. A coupling (Towing and trailers) is where it hangs on the ball. \"Back to the rig\" when it is done.")
+
+
+## Bring the player's rig back onto the floor, towing the trailer as it was built.
+func back_to_rig() -> void:
+	if not building_trailer():
+		return
+	in_hand.cancel()
+	tower.trailer = _trailer_data()
+	model = tower
+	_undo = _tower_undo
+	_tower_undo = []
+	_undo_button.disabled = _undo.is_empty()
+	_rig_name.text = model.name
+	_frame_rust.set_value_no_signal(model.rust)
+	_paint.color = model.paint
+	_trailer_bar.visible = false
+	changed()
+	take_up(2)
+	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
+	if tower.trailer.is_empty():
+		say("That trailer is not one the rig can tow: it is left in the yard.")
+	elif RigHitch.of(tower).is_empty():
+		say("The trailer is built. Put a tow hitch on the rig to pull it (Towing and trailers).")
+	else:
+		say("The rig tows %s." % String(tower.trailer.get("name", "the trailer")))
+
+
+# The trailer on the floor as the rig keeps it: the rig as built, its load and any rig it tows left off.
+func _trailer_data() -> Dictionary:
+	return RigHitch.readable(model.as_built().to_data(true), model.catalog)
+
+
 ## Call when the garage comes on screen.
 func open() -> void:
+	back_to_rig()
 	_notice.text = ""
 	if mods_folder != "":
 		look_for_mods()   # what has been put in the mods folder since the garage was last open
@@ -113,6 +183,7 @@ func open() -> void:
 
 ## Call as the rig leaves for a test drive.
 func out_for_a_drive() -> void:
+	back_to_rig()
 	_went_out = model.to_data()
 
 
@@ -216,7 +287,11 @@ func remember() -> void:
 
 ## Call after changing the rig.
 func changed(save_it := true) -> void:
-	if Loading.pieces_on(model) != load:   # another rig was put on the floor, or the floor cleared: the load goes back on, where the loaders would put it
+	if building_trailer():
+		var kept := _trailer_data()
+		if not kept.is_empty() or model.tubes.is_empty():   # (half built, it may not yet be a rig at all: the last that was is kept)
+			tower.trailer = kept
+	elif Loading.pieces_on(model) != load:   # another rig was put on the floor, or the floor cleared: the load goes back on, where the loaders would put it
 		Loading.take_off(model)
 		Loading.put_on(model, load)
 	check = RigCheck.new(model)
@@ -243,7 +318,7 @@ func undo() -> void:
 func save() -> void:
 	if _save_in >= 0.0:
 		_save_in = -1.0
-		model.save_file(save_path)
+		tower.save_file(save_path)
 
 
 func refresh_panel() -> void:
@@ -366,12 +441,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _leave(to: Signal) -> void:
 	in_hand.cancel()
+	back_to_rig()
 	save()
 	to.emit()
 
 
 func _start_again() -> void:
-	var data: Variant = JsonFile.read(_starting_rig)
+	var data: Variant = JsonFile.read(_starting_rig if not building_trailer() else RigHitch.NEW_TRAILER)
 	if data == null:
 		return
 	remember()
@@ -379,12 +455,14 @@ func _start_again() -> void:
 	changed()
 	refresh_panel()
 	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
-	say("Back to the rig as it came.")
+	say("Back to the rig as it came." if not building_trailer() else "Back to a bare trailer.")
 
 
 # The rig on the floor takes the name typed for it.
 func _name_typed(typed: String) -> void:
 	model.name = typed.strip_edges() if typed.strip_edges() != "" else "My rig"
+	if building_trailer():
+		tower.trailer = _trailer_data()
 	_save_in = SAVE_AFTER
 
 
@@ -535,7 +613,7 @@ func _rust_changed(wear: float) -> void:
 
 
 func _show_numbers() -> void:
-	_test_drive.disabled = not check.can_drive()
+	_test_drive.disabled = tower.tubes.is_empty() if building_trailer() else not check.can_drive()
 	var jobs := RigHarm.workshop_jobs(model).size()
 	_tool_buttons[0].disabled = bent()
 	_tool_buttons[0].tooltip_text = "The frame's tubes can be changed once it is straightened (Repairs)." if bent() else ""
@@ -551,25 +629,61 @@ func _show_numbers() -> void:
 		var shares := PackedStringArray()
 		for i in held.stations.size():
 			shares.append("%s %d%%" % [names[i].to_lower(), roundi(weights.share(i) * 100.0)])
-		if shares.size() > 1:
+		if shares.size() > 1 and not building_trailer():   # (a trailer's weight is shared with the ball: see _trailer_numbers)
 			lines.append("On the wheels: %s." % ", ".join(shares))
 		var fuel := Haulage.tanks_on(held)
-		if fuel["litres"] > 0.0:
+		if building_trailer():
+			_trailer_numbers(held, weights, lines)
+		elif fuel["litres"] > 0.0:
 			lines.append("Fuel: its tanks hold %d litres%s." % [roundi(fuel["litres"]), "" if fuel["cans"] == 0 else ", and %d more in cans" % roundi(fuel["cans"] * fuel["can_litres"])])
 		else:
 			lines.append("No fuel tank: on a route it runs from one small can. Tanks are under Fuel and water.")
-	var towed := RigHitch.towed(model)
+	var towed := RigHitch.towed(model) if not building_trailer() else null
 	if towed != null:
 		var hitch := RigHitch.of(model)
 		lines.append("Tows %s, %d kg%s." % [towed.name, roundi(RigHitch.weight(towed)), "" if not hitch.is_empty() else ", once it has a hitch to hang on"])
 	_numbers.text = "\n".join(lines)
 	var problems := check.problems()
+	if building_trailer():
+		problems = _trailer_problems(problems)
 	if problems.size() > MOST_PROBLEMS:
 		var more := problems.size() - MOST_PROBLEMS + 1
 		problems.resize(MOST_PROBLEMS - 1)
 		problems.append("...and %d more." % more)
 	_problems.text = "\n".join(problems)
 	_problems.visible = not problems.is_empty()
+
+
+# What a trailer puts on the ball and whether the rig's hitch is made for it.
+func _trailer_numbers(held: RigModel, weights: RigWeights, lines: PackedStringArray) -> void:
+	if held.stations.is_empty():
+		return
+	var ball := RigHitch.on_ball(held)
+	var share := ball / weights.mass if weights.mass > 0.0 else 0.0
+	if ball < 0.0:
+		lines.append("It lifts the ball by %d kg: too much weight behind the axle." % roundi(-ball))
+	else:
+		lines.append("On the ball: %d kg (%d%%)%s" % [roundi(ball), roundi(share * 100.0),
+				". Light: about a tenth of its weight is best." if share < 0.05 else (". Heavy on the ball." if share > 0.2 else ".")])
+	var hitch := RigHitch.of(tower)
+	if hitch.is_empty():
+		lines.append("%s has no tow hitch yet." % tower.name)
+	elif weights.mass > hitch["tow_kg"]:
+		lines.append("More than the %s is made to tow (%d kg): it may tear off." % [String(hitch["name"]).to_lower(), roundi(hitch["tow_kg"])])
+	else:
+		lines.append("The %s tows up to %d kg." % [String(hitch["name"]).to_lower(), roundi(hitch["tow_kg"])])
+	lines.append("Brakes with the rig's pedal." if RigHitch.carries(held, "trailer_brakes") else "No brakes of its own: it pushes the rig when it stops.")
+
+
+# A trailer needs no engine; it does want something to hang on the ball by.
+func _trailer_problems(problems: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	for line in problems:
+		if not line.begins_with("No engine"):
+			out.append(line)
+	if not model.tubes.is_empty() and not RigHitch.has_coupling(check.held_copy()):
+		out.append("No coupling: it hangs by the front of its frame. The trailer coupling is under Towing and trailers.")
+	return out
 
 
 # What is not held is ringed in red whatever tool is in hand; the tool in hand draws its own marks on top.
@@ -608,6 +722,11 @@ func _build() -> void:
 	column.add_theme_constant_override("separation", 8)
 	_side.add_child(column)
 	column.add_child(PanelKit.text(Label.new(), "The garage", 24, PanelKit.INK))
+	column.add_child(_trailer_bar)
+	_trailer_bar.visible = false
+	_trailer_says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_trailer_bar.add_child(PanelKit.text(_trailer_says, "", 16, PanelKit.AMBER))
+	_trailer_bar.add_child(PanelKit.button("Back to the rig", back_to_rig))
 
 	var tools := PanelKit.row()
 	column.add_child(tools)

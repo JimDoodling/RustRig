@@ -8,7 +8,7 @@ extends SceneTree
 ##   [--load]   bolt-on parts put about the rig
 ##   [--share=folder]   share the rig as a mod in that folder (the mod's own picture is taken there too)
 ##   [--carry=N] [--click]   pick the Nth part of the list with the real mouse and drag it onto the rig (or click, move, click)
-##   [--tow=rig.json [--tow-list]]   that rig (one towing a trailer) on the floor; the list of trailers open in the parts tool
+##   [--tow=rig.json [--tow-list] [--build-trailer[=new]]]   that rig (one towing a trailer) on the floor; the list of trailers open in the parts tool
 ##   [--drive] [--seconds=4] [--go=0.7]   then take it for a test drive and take a picture of that too
 
 var _args := {}
@@ -69,6 +69,9 @@ func _process(_delta: float) -> bool:
 		if _args.has("tow-list"):
 			garage.take_up(2)
 			garage.in_hand.open_list(PartTool.TOW, true)
+		if _args.has("build-trailer"):   # the trailer on the floor to build (new: a bare one)
+			garage.build_trailer(_args["build-trailer"] == "new")
+			garage.take_up(int(_args.get("tool", "0")))
 		if _args.has("baked"):  # 0 takes the baked shading off everything that has it as a layer
 			RenderingServer.global_shader_parameter_set("baked_light", float(_args["baked"]))
 		if _args.has("panels"):  # cut a door, a bonnet side and a roof the way a player would, and dress them
