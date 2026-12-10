@@ -27,7 +27,10 @@ Write   remote_command.json   one JSON object, with "id" (a number, different fo
 Read    remote_result.json    { "id": the same, "ok": true or false, "said": what happened in words, ... }
 The game looks 4 times a second. A command with the same id as the last is not run again. Run one game at a
 time: the player's game and the helper's read the same files.
-remote_state.json has "screen": "map", "garage" or "drive", and on a drive all that remote_drive_README.txt lists.
+remote_state.json has "screen": "map", "garage" or "drive", and on a drive all that remote_drive_README.txt lists,
+and "towing": for each rig towed, in its row, { "name", "towbar", "on_drive", "hitched", "towing" (pulled
+along), "gap_m", "ball_kg" (what its coupling bears down on the ball; - lifts it), "pull_n", "strain" (share
+of what tears the hitch off), "torn", "at_m", "pitch_deg" }.
 
 "do":
   "state"           Nothing is done: the result tells where the game stands.
@@ -64,7 +67,21 @@ remote_state.json has "screen": "map", "garage" or "drive", and on a drive all t
                     instead; "reports": false saves none). The answer comes at once; watch remote_state.json
                     "cruise": { "on", "ended" ("arrived", "stopped", "player", "stuck", "broken down"),
                     "given_up", "last" (what it last did, in words) }. A drive key pressed by the player ends it.
-  "stop"            End a cruise, a script or roaming: the rig pulls up.
+  "stop"            End a cruise, a script or roaming: the rig pulls up (for at most 6 s, then it is let go).
+  "get_in"          On a drive: the driver, out of the seat (stepped out, or thrown out by a jolt), is put back
+                    in it and the engine started, once the rig stands still. "mend" and "cruise" do this too.
+  "tow"             On the map: what the helper's rig tows. "ready": one of the ready-made trailers
+                    (box_trailer, offroad_camper, tandem_flatdeck), or "name": a rig on a shelf (towed on its own
+                    wheels), or "data": a rig file; or "none": true to tow nothing. Optional "hitch": a tow hitch
+                    part id (rear_bar, hitch_swivel, pintle_hook) put on the rig's tail if it has none, and
+                    "towbar": a towbar part id (towbar, towbar_heavy) pinned to the towed rig's nose, as near
+                    level with the ball as its frame allows. The result has "ball_kg" (the weight on the ball
+                    standing level; - lifts it), "towed_kg", "tow_kg" (what the hitch is made for), "towbar",
+                    "bar_rise_m" (how far the bar runs up from the ball), "needs_towbar" (a vehicle with no
+                    coupling or towbar) and "long_m" (end to end). The next drive takes it along.
+  "hitch"           On a drive: C, as the driver presses it. With every rig towed on its hitch, the last one is
+                    let off (the rig must stand still); else one let off whose coupling is within 0.35 m of
+                    its ball is hitched again. The result's "towing" is as remote_state.json's.
   "script"          "steps": a list of commands (each as above, without "id"), run in order. A step after a
                     "cruise" waits for the cruise to end. { "do": "wait", "seconds": n } waits. A step that is
                     refused ends the script, unless it has "go_on": true. remote_state.json "script" tells how
@@ -225,6 +242,8 @@ func _run(order: Dictionary) -> Dictionary:
 	var what := String(order.get("do", ""))
 	if what == "state":
 		return _done("As it stands.")
+	if _helper_game and _main.menu.visible:   # the title page the game opens on, or Esc's menu: out of the way, or it covers the pictures
+		_main.menu.put_away()
 	if not _helper_game and (what not in OWN_GAME or (what == "map" and _main.driving == null)):
 		return _failed("This is the player's own game. Here a helper may look (state), set off along the route the player laid (drive), drive it (cruise, stop, or the pedals) and end the drive (map). For the rest start the game with \"Play as helper.bat\".")
 	match what:
@@ -290,7 +309,19 @@ func _run(order: Dictionary) -> Dictionary:
 				return _failed("Not on a drive.")
 			var out := _done("Mended what could be.")
 			out["lines"] = Array(_main.driving.mend_all())
+			if _main.driving.on_foot.out and _main.driving.back_in_seat():
+				out["said"] = "Mended what could be, and the driver is back in the seat."
 			return out
+		"get_in":
+			if _main.driving == null:
+				return _failed("Not on a drive.")
+			if not _main.driving.back_in_seat():
+				return _failed("The rig is still moving.")
+			return _done("The driver is in the seat.")
+		"hitch":
+			return _hitch()
+		"tow":
+			return _tow(order)
 		"cruise":
 			return _cruise(order)
 		"stop":
@@ -488,8 +519,8 @@ func _cruise(order: Dictionary) -> Dictionary:
 	var driving: Driving = _main.driving
 	if driving == null:
 		return _failed("Not on a drive: send drive first.")
-	if driving.on_foot.out:
-		return _failed("The driver is out of the seat.")
+	if driving.on_foot.out and not driving.back_in_seat():
+		return _failed("The driver is out of the seat and the rig is still moving.")
 	var x := driving.position_x()
 	var to := INF
 	if order.has("for_m"):
@@ -500,6 +531,8 @@ func _cruise(order: Dictionary) -> Dictionary:
 		to = driving.ground.end_x
 	elif driving.ground.far_x() < INF:
 		to = driving.ground.far_x() - 10.0
+	if driving.ground.end_x < INF:
+		to = minf(to, driving.ground.end_x)   # the route's end is where it arrives, however far it was told to go
 	if to <= x:
 		return _failed("That is behind the rig, or where it stands: it is at %.1f game m." % x)
 	var cruise := driving.remote.cruise
@@ -632,6 +665,96 @@ func _place(order: Dictionary) -> Dictionary:
 		return _failed("Give \"km\" (on a route) or \"m\".")
 	driving.place_rig_at(clampf(x, driving.ground.near_x() + 5.0 if driving.ground.near_x() > -INF else x, driving.ground.far_x() - 5.0 if driving.ground.far_x() < INF else x))
 	return _done("The rig stands at %.1f game m." % driving.position_x())
+
+
+# C, as the driver presses it: let the last rig pulled off its hitch (stopped), or hitch one backed up to.
+func _hitch() -> Dictionary:
+	var driving: Driving = _main.driving
+	if driving == null:
+		return _failed("Not on a drive.")
+	if driving.towed == null:
+		return _failed("The rig tows nothing: send tow on the map first.")
+	if driving.on_foot.out:
+		return _failed("The driver is out of the seat: send get_in.")
+	driving.last_told = ""
+	var did := driving.hitch_or_unhitch()
+	var out := _done(driving.last_told) if did else _failed(driving.last_told if driving.last_told != "" else "Nothing to hitch or let off.")
+	out["towing"] = driving.towing_told()
+	return out
+
+
+# Put a rig behind the helper's rig to tow (on the map): see HELP.
+func _tow(order: Dictionary) -> Dictionary:
+	if _main.driving != null or _main.garage_layer.visible:
+		return _failed("Send map first: what the rig tows is set on the map screen.")
+	var rig: RigModel = _main.rig
+	var catalog: PartsCatalog = _main.catalog
+	if order.get("none") is bool and order["none"]:
+		rig.trailer = {}
+		rig.save_file(_main.rig_path)
+		return _done("The rig tows nothing.")
+	var data: Variant = order.get("data")
+	if order.get("ready") is String:
+		if String(order["ready"]) not in RigHitch.READY_MADE:
+			return _failed("\"ready\" is one of %s." % ", ".join(RigHitch.READY_MADE))
+		data = JsonFile.read(RigHitch.READY_MADE_AT % order["ready"])
+	elif not (data is Dictionary):
+		var wanted := String(order.get("name", ""))
+		data = _main.garage.shelf.take(wanted)
+		if data == null:
+			data = RigShelf.new(_main.players_rigs_folder()).take(wanted)
+		if data == null:
+			return _failed("Give \"ready\" (a ready-made trailer), \"name\" (a rig on a shelf) or \"data\" (a rig file).")
+	if not (data is Dictionary) or _rig_faults(data) != "":
+		return _failed("That is not a rig the game can read: %s" % (_rig_faults(data) if data is Dictionary else "no rig file"))
+	for key: String in ["hitch", "towbar"]:
+		if order.has(key) and not (order[key] is String and catalog.part(order[key]).has(key)):
+			return _failed("\"%s\" is the id of a %s part (send parts)." % [key, "tow hitch" if key == "hitch" else "towbar"])
+	if order.get("hitch") is String and RigHitch.of(rig).is_empty():
+		rig.add_part(order["hitch"], _end_place(rig, false, -1.0) + Vector2(-0.05, 0.0), false)
+	var hitch := RigHitch.of(rig)
+	if hitch.is_empty():
+		return _failed("The rig has no tow hitch on its frame: give \"hitch\" (a part id under Tow hitches) to put one on its tail.")
+	var towed := RigModel.new(catalog)
+	towed.read((data as Dictionary).duplicate(true))
+	towed.put_right()
+	if order.get("towbar") is String:   # pinned to its nose, as near level with the ball as its frame allows
+		var ball_high: float = hitch["at"].y - RigHitch.floor_of(rig)
+		towed.add_part(order["towbar"], _end_place(towed, true, ball_high + RigHitch.floor_of(towed)) + Vector2(0.05, 0.0), false)
+	var kept := RigHitch.readable(towed.to_data(true), catalog)
+	if kept.is_empty():
+		return _failed("That rig cannot be towed (it may tow more than %d in a row)." % RigHitch.MOST_TOWED)
+	rig.trailer = kept
+	rig.save_file(_main.rig_path)
+	var held := RigHitch.towed(rig)
+	var out := _done("Towing %s on the %s." % [held.name, String(hitch["name"]).to_lower()])
+	out["ball_kg"] = roundi(RigHitch.on_ball(held))
+	out["towed_kg"] = roundi(RigHitch.weight(held))
+	out["tow_kg"] = roundi(hitch["tow_kg"])
+	out["towbar"] = RigHitch.towbar(held).get("name", "")
+	out["bar_rise_m"] = snappedf(RigHitch.bar_rise(rig, hitch, held), 0.001)
+	out["needs_towbar"] = RigHitch.needs_towbar(held)
+	out["long_m"] = snappedf(RigHitch.train_long(rig), 0.01)
+	return out
+
+
+# A node at one end of a rig's frame (front: the nose, else the tail): of those within 0.4 m of that end, the
+# one whose height is nearest `high` (rig frame; -1: the lowest).
+static func _end_place(rig: RigModel, front: bool, high: float) -> Vector2:
+	var end := -INF if front else INF
+	for key in rig.nodes:
+		end = maxf(end, rig.nodes[key].x) if front else minf(end, rig.nodes[key].x)
+	var best := Vector2(end, 0.0)
+	var miss := INF
+	for key in rig.nodes:
+		var at: Vector2 = rig.nodes[key]
+		if absf(at.x - end) > 0.4:
+			continue
+		var off := at.y if high == -1.0 else absf(at.y - high)
+		if off < miss:
+			miss = off
+			best = at
+	return best
 
 
 func _rig(order: Dictionary) -> Dictionary:

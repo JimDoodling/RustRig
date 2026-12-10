@@ -77,6 +77,7 @@ var _water_own_at := INF   # where the colour of the water about the rig was las
 var _water_own_goal := Color(0, 0, 0, 0)    # that colour,
 var _water_own_shown := Color(0, 0, 0, 0)   # and the colour the water behind shows now, easing toward it (a 0: none shown yet)
 var _redraw_in := -1.0
+var last_told := ""   # the last line told to the driver (a helper's command reads what C did from it)
 var _said := ""        # a line for the person on foot (the dash is put away then)
 var _said_left := 0.0
 var ground: GroundSource
@@ -454,6 +455,25 @@ func get_in() -> bool:
 	return true
 
 
+## A helper's driver, who cannot walk round to the door, is put back in the seat from wherever they are (on
+## foot, or lying where a jolt threw them), and the engine started. False while the rig is still moving.
+func back_in_seat() -> bool:
+	if not on_foot.out:
+		return true
+	if absf(sim.rig_readings()["speed"]) > DOOR_SPEED:
+		return false
+	on_foot.get_in()
+	rig_view.seat_driver(true)
+	if RigHarm.engine_runs(rig) and not dry:
+		sim.set_ignition(true)
+		if _has_engine:
+			engine_audio.crank()
+	dash.visible = true
+	prompt.text = ""
+	camera.glide_to(_drive_view)
+	return true
+
+
 ## The driver is thrown out of the seat by a jolt (or drops out of a rig lying on its roof): they go limp at
 ## the speed they had just before it, and the rig, with nobody at the wheel, is left to stop by itself, engine off.
 func throw_out(upturned := false) -> void:
@@ -535,6 +555,7 @@ func _say(line: String) -> void:
 
 # A line for whoever is there to read it: the driver at the dash, or the person on foot.
 func _tell(line: String) -> void:
+	last_told = line
 	if on_foot.out:
 		_say(line)
 	else:
@@ -1122,8 +1143,27 @@ func _state_for_a_helper(readings: Dictionary, bodies: PackedFloat64Array, under
 		"wheels": wheels, "top_line": progress.text, "obstacle": obstacle_words(), "broken": Array(RigHarm.words(rig)),
 		"fuel_l": snappedf(fuel_book.in_tank, 0.1) if fuel_book != null else -1.0, "tank_l": fuel_book.tank_holds if fuel_book != null else -1.0, "dry": dry,
 		"on_foot": on_foot.out, "on_barge": barges.holding(), "build": build.get("commit", "") if build is Dictionary else "",
-		"cruise": remote.cruise.told(), "day": clock.words(),
+		"cruise": remote.cruise.told(), "day": clock.words(), "towing": towing_told(),
 	})
+	return out
+
+
+## The rigs towed, in their row, for a helper: each one's name, whether its own hitch is coupled ("hitched")
+## and whether it is pulled along ("towing": every hitch in front of it coupled too), how far its coupling is
+## from its ball (m, beyond a towbar's length), kg its coupling bears down on the ball (- lifts it), the
+## pull along the hitch (N), the hitch's strain as a share of what tears it off, torn off, and on a towbar.
+func towing_told() -> Array:
+	var out := []
+	for i in train.size():
+		var one := { "name": (train[i]["rig"] as RigModel).name, "on_drive": i < sim.trailer_count(),
+				"towbar": not RigHitch.towbar(train[i]["rig"]).is_empty() }
+		if i < sim.trailer_count():
+			var read := sim.trailer_readings(i)
+			one.merge({ "hitched": sim.hitched(i), "towing": sim.towing(i), "gap_m": snappedf(read["gap"], 0.001),
+					"ball_kg": roundi(read["down"] / 9.81), "pull_n": roundi(read["pull"]),
+					"strain": snappedf(read["strain"] / read["strength"], 0.001) if read["strength"] > 0.0 else 0.0, "torn": read["torn"],
+					"at_m": snappedf(sim.trailer_bodies(i)[0], 0.01), "pitch_deg": snappedf(rad_to_deg(sim.trailer_bodies(i)[2]), 0.1) })
+		out.append(one)
 	return out
 
 

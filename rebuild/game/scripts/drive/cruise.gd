@@ -27,6 +27,7 @@ const DECK_NEAR := 0.3            # metres from the middle of the deck is on it
 const FOOT_DOWN := 0.7            # the most the throttle is pressed further in a second: a foot squeezes, it does not stamp
 const SLIP_ALLOWED := 0.5         # m/s the tyres may slip before the foot comes back, and
 const SLIP_WITH_SPEED := 0.35     # as much again for each m/s the rig is making
+const ENDING_MOST := 6.0          # seconds it brakes to pull up before it ends anyway (on a slope it may never stand still)
 const FOOT_BACK := 1.6            # how fast it comes back while they slip more, in a second,
 const FOOT_LEAST := 0.12          # and the least it comes back to
 const NEWS_KEPT := 8
@@ -38,6 +39,7 @@ var until_x := INF                # game metres along the drive where it pulls u
 var carry_on := true              # a place given up is passed, and the cruise goes on
 var reports := true               # and a report is asked for there
 var only_drives := false          # in the player's own game: nothing is mended, bought, reported or carried past by it; it drives, and ends where it cannot
+var _ending_for := 0.0             # seconds it has been pulling up to end
 var ended := ""                   # why the last cruise ended: "arrived", "stopped", "player", "stuck", "broken down"
 var stuck: Array[Dictionary] = [] # the places given up on this drive: { at_m, where }
 var news := PackedStringArray()   # what has happened, in words, not yet taken (take_news)
@@ -74,6 +76,7 @@ func begin(speed_kmh: float, slow_kmh: float, to_x: float, x: float) -> void:
 	until_x = to_x
 	ended = ""
 	_ending = ""
+	_ending_for = 0.0
 	_mark_x = x
 	_still = 0.0
 	_tries = 0
@@ -100,6 +103,7 @@ func end(why: String) -> void:
 		_over(why)
 	elif _ending == "":
 		_ending = why
+		_ending_for = 0.0
 
 
 ## One tick of the physics' clock. `now`: x, speed (m/s), slip (m/s the fastest slipping tyre slips), span (the rear and front wheels' x), carried (a barge
@@ -115,16 +119,17 @@ func step(delta: float, now: Dictionary) -> void:
 	var x: float = now["x"]
 	var speed: float = now["speed"]
 	_at = x
+	if _ending != "":   # pulling up to end: braked, and over once still (or after a while, still or not)
+		brake = 1.0
+		_ending_for += delta
+		if absf(speed) < 0.2 or _ending_for > ENDING_MOST or now["carried"]:
+			_over(_ending)
+		return
 	if now["carried"]:
 		_rode = true
 		_mark_x = x
 		_still = 0.0
 		handbrake = true
-		return
-	if _ending != "":
-		brake = 1.0
-		if absf(speed) < 0.2:
-			_over(_ending)
 		return
 	if now["dry"] and only_drives:
 		_ending = "out of fuel"
@@ -301,6 +306,7 @@ func _over(why: String) -> void:
 	on = false
 	ended = why
 	_ending = ""
+	_ending_for = 0.0
 	go = 0.0
 	back = 0.0
 	brake = 0.0
