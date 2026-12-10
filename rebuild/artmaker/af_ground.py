@@ -161,21 +161,22 @@ def nara(rng: np.random.Generator, spec: dict) -> Plant:
     xs = np.linspace(-half * 1.12, half * 1.12, 60)
     ys = sand(xs) + rng.normal(0.0, 0.01, len(xs))
     ys[0] = ys[-1] = -0.02
-    for band in range(6):   # nested hummocks, each narrower and lower-reaching than the last, more solid toward the middle
+    for band in range(6):   # nested hummocks, each narrower and starting higher than the last, more solid toward the middle and top,
+        # so its foot is almost clear and it fades into the dune with no line where it meets the ground (Jim, 2026-12-10: "blend this transition")
         f = band / 6.0
         shrink = 1.0 - 0.55 * f
         bx = xs * shrink
-        by = np.maximum(ys - high * 0.06 * f, -0.02)
-        sel = by > -0.02 + 1e-6
+        by = ys - high * 0.06 * f
+        base = -0.02 + high * 0.09 * band
         tone = sand_c[1] + (sand_c[2] - sand_c[1]) * 0.5 * f
-        plant.veil(-deep - 1.0 + 1e-4 * band, np.stack([bx, by], axis=1), tone, 0.025 + 0.02 * band)
+        _veil_above(plant, -deep - 1.0 + 1e-4 * band, bx, by, base, tone, 0.025 + 0.02 * band)
         # the sun on its left shoulder, shade on its right, as soft as the mound
         lit = bx < -half * 0.2 * shrink
         if lit.sum() > 2:
-            plant.veil(-deep - 1.0 + 1e-4 * band + 5e-5, np.concatenate([np.stack([bx[lit], by[lit]], axis=1), [[bx[lit][-1], -0.02]]]), sand_c[2], 0.02 + 0.01 * band)
+            _veil_above(plant, -deep - 1.0 + 1e-4 * band + 5e-5, bx[lit], by[lit], base, sand_c[2], 0.02 + 0.01 * band)
         dim = bx > half * 0.3 * shrink
         if dim.sum() > 2:
-            plant.veil(-deep - 1.0 + 1e-4 * band + 6e-5, np.concatenate([np.stack([bx[dim], by[dim]], axis=1), [[bx[dim][0], -0.02]]]), sand_c[0], 0.02 + 0.01 * band)
+            _veil_above(plant, -deep - 1.0 + 1e-4 * band + 6e-5, bx[dim], by[dim], base, sand_c[0], 0.02 + 0.01 * band)
     # the tangle: dark depths first, then stems, the nearer and higher ones lighter
     dark, mid, bright = (np.array(c, np.float64) for c in s["colours"])
     xs = np.linspace(-half, half, 48)
@@ -224,9 +225,9 @@ def nara(rng: np.random.Generator, spec: dict) -> Plant:
     xs = np.linspace(-half * 1.12, half * 1.12, 50)
     front = sand(xs) * s.get("drift", 0.35) + rng.normal(0.0, 0.008, len(xs))
     front[0] = front[-1] = -0.02
-    for band in range(3):   # see-through too, thickest in the middle
+    for band in range(3):   # see-through too, thickest in the middle and clear at its foot
         f = 1.0 - 0.3 * band
-        plant.veil(deep + 0.2 + 1e-4 * band, np.stack([xs * f, np.maximum(front * (1.0 - 0.2 * band), -0.02)], axis=1), sand_c[1] * 1.02, 0.08)
+        _veil_above(plant, deep + 0.2 + 1e-4 * band, xs * f, front * (1.0 - 0.2 * band), -0.02 + float(front.max()) * 0.3 * band, sand_c[1] * 1.02, 0.08)
     # melons, mostly on the sunny upper side
     melons = s.get("melons")
     if melons:
@@ -245,6 +246,20 @@ def nara(rng: np.random.Generator, spec: dict) -> Plant:
                 p = np.array([x, y]) + np.array([np.cos(a), np.sin(a)]) * r * rng.uniform(0.3, 0.95)
                 plant.disc(z + 3e-5, p, r * 0.08, base * 0.6, sides=5)
     return plant
+
+
+def _veil_above(plant: Plant, z: float, xs, ys, base: float, colour, solid: float) -> None:
+    """A see-through veil over the part of the outline (xs, ys) that stands above `base` metres: stacked
+    from ever higher bases, veils fade a mound out toward its foot."""
+    xs = np.asarray(xs, np.float64)
+    ys = np.asarray(ys, np.float64)
+    above = ys > base
+    if above.sum() < 3:
+        return
+    idx = np.flatnonzero(above)
+    lo, hi = idx[0], idx[-1]
+    top = np.stack([xs[lo:hi + 1], np.maximum(ys[lo:hi + 1], base)], axis=1)
+    plant.veil(z, np.concatenate([[[xs[lo], base]], top, [[xs[hi], base]]]), colour, solid)
 
 
 # ---- proteas ----
