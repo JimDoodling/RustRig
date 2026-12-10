@@ -540,7 +540,14 @@ func land_colour(x: float) -> Color:
 	# the water", at a barge landing)
 	if looks_like_water(colour):
 		return Color(0.0, 0.0, 0.0, 0.0)
-	return colour
+	return as_ground(colour)
+
+
+## The map's colour taken as the colour of the ground: where the picture is green, it shows the leaves of
+## the trees and grass over the ground, not the ground (a rainforest's canopy tinted the earth by the
+## Congo grey-teal, the colour of its water: Jim's 9:24 AM report). No more green, nor blue, than red.
+static func as_ground(colour: Color) -> Color:
+	return Color(colour.r, minf(colour.g, colour.r), minf(colour.b, colour.r), colour.a)
 
 
 ## True for a map colour that is water's, not land's: bluer than it is red, and no less blue than green.

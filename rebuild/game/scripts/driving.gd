@@ -27,6 +27,7 @@ const REDRAW_AFTER := 0.06    # seconds from a mark to the rig being drawn again
 const WATER_TENDED_EVERY := 0.25   # seconds between looks at whether the water near the rig has new ground to lie over (GroundStream.tend_water),
 const WATER_TENDED_WITHIN := 60.0  # and metres either side of the rig, or of the driver on foot, that are looked at
 const WATER_OWN_EVERY := 40.0   # metres driven before the colour of the water about the rig is looked up again
+const WATER_OWN_EASE := 1.5     # seconds over which the water behind takes most of a new water's colour
 const MEND_REACH := 1.2       # metres along the ground from a broken thing within which the person can work on it
 var can_minutes := 5.0          # what pouring a jerry can in takes, and the room the tank must have for it (Haulage.fuel)
 var can_least_room := 5.0
@@ -72,6 +73,8 @@ var obstacle_box := FloatingPanel.new()     # in a panel put where the player li
 var _spec_stale := false
 var _water_tended := 0.0   # seconds since the pools about the rig were last fitted to the ground as it is now
 var _water_own_at := INF   # where the colour of the water about the rig was last looked up
+var _water_own_goal := Color(0, 0, 0, 0)    # that colour,
+var _water_own_shown := Color(0, 0, 0, 0)   # and the colour the water behind shows now, easing toward it (a 0: none shown yet)
 var _redraw_in := -1.0
 var _said := ""        # a line for the person on foot (the dash is put away then)
 var _said_left := 0.0
@@ -893,8 +896,15 @@ func _show_the_day(place: PackedFloat64Array) -> void:
 	RenderingServer.global_shader_parameter_set("sky_top", Vector3(sky_top.r, sky_top.g, sky_top.b))
 	if absf(position_x() - _water_own_at) > WATER_OWN_EVERY:   # and shows the colour of the water the rig wades
 		_water_own_at = position_x()
-		var own := water_view.own_about(_water_own_at)
-		RenderingServer.global_shader_parameter_set("water_own", Vector3(own.r, own.g, own.b))
+		_water_own_goal = water_view.own_about(_water_own_at)
+		if _water_own_shown.a <= 0.0:   # the first look: shown at once
+			_water_own_shown = _water_own_goal
+			RenderingServer.global_shader_parameter_set("water_own", Vector3(_water_own_shown.r, _water_own_shown.g, _water_own_shown.b))
+	# it eases from one water's colour to the next, not at once: looked up again as the rig neared a river,
+	# the river behind changed colour in a blink (Jim's 9:24 AM report)
+	if _water_own_shown != _water_own_goal:
+		_water_own_shown = _water_own_shown.lerp(_water_own_goal, 1.0 - exp(-get_process_delta_time() / WATER_OWN_EASE))
+		RenderingServer.global_shader_parameter_set("water_own", Vector3(_water_own_shown.r, _water_own_shown.g, _water_own_shown.b))
 	var aspect := screen.x / screen.y
 	look.set_shader_parameter("aspect", aspect)
 	look.set_shader_parameter("sun_at", _on_the_sky(clock.hour, aspect))
