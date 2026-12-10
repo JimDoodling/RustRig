@@ -194,7 +194,7 @@ func _save_from_the_menu(where: String) -> void:
 		_check(_press(menu, "Save") and String(menu._notice.text).begins_with("Saved"), "Save saves (%s)" % menu._notice.text)
 	var saves: Array = _main.slots.list()
 	var folder := HOME.path_join("saves").path_join(SaveSlots.folder_name("On the %s 1" % where))
-	_check(saves.size() == before + 2 and FileAccess.file_exists(folder.path_join("trip.json")) and saves[0]["name"] == "On the %s 1" % where,
+	_check(saves.size() == before + 2 and _trip_in(folder) != "" and saves[0]["name"] == "On the %s 1" % where,
 			"two saves are written, with the trip in them (%d saves now)" % saves.size())
 	if where == "drive":
 		_check(paused and menu.visible, "the drive waits while the menu is up")
@@ -217,10 +217,20 @@ func _load_from_the_menu() -> void:
 	var menu: GameMenu = _main.menu
 	menu.show_page("title")
 	_check(_press(menu, "Load game") and menu.page == "load", "Load game has its own page")
-	_write(HOME.path_join("trip.json"), "{\"changed\": true}")
-	var saved: String = FileAccess.get_file_as_string(HOME.path_join("saves").path_join(SaveSlots.folder_name("On the drive 1")).path_join("trip.json"))
-	_check(_press(menu, "Load") and FileAccess.get_file_as_string(HOME.path_join("trip.json")) == saved,
+	var saved_in := HOME.path_join("saves").path_join(SaveSlots.folder_name("On the drive 1"))
+	var trip := _trip_in(saved_in)   # trip.json, or trip_<pack>.json when the map was left on another continent
+	_write(HOME.path_join(trip), "{\"changed\": true}")
+	var saved: String = FileAccess.get_file_as_string(saved_in.path_join(trip))
+	_check(_press(menu, "Load") and trip != "" and FileAccess.get_file_as_string(HOME.path_join(trip)) == saved,
 			"Load on the newest puts its trip back as the game's own (in the game it then starts again from them)")
+
+
+# The trip file kept in a folder: trip.json, or trip_<pack>.json. "" if none.
+func _trip_in(folder: String) -> String:
+	for file in DirAccess.get_files_at(folder):
+		if file.begins_with("trip") and file.ends_with(".json") and not file.ends_with("_haulage.json") and not file.ends_with("_pack.json"):
+			return file
+	return ""
 
 
 # Press the first button on the menu's card that says this. Gives whether there was one.
