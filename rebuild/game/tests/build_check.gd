@@ -1105,6 +1105,16 @@ func _crawler_tracks() -> void:
 	_check(links > 800.0 and links < 2000.0 and RigTrack.link_count(rig) > 60, "%d links a side weigh %.0f kg in all" % [RigTrack.link_count(rig), links])
 	_check(rig.axle_of(0)["name"] == _catalog.axle("road_arm")["name"] and rig.pinion(0) == track["sprocket"], "road wheels ride on road arms, and the shaft goes to the sprocket")
 	_check(RigDriveline.new(rig).has_transfer_case(), "a driven track gets a transfer case, for its low range")
+	# shafts run to every road wheel: the track still takes one, at its sprocket, and the road wheels run free
+	var all_shafted := rig.copy()
+	for station in all_shafted.stations:
+		station["shaft"] = []
+	var one := RigDriveline.new(all_shafted)
+	var connected := 0
+	for axle: Dictionary in RigPhysics.spec(all_shafted)["driveline"]["axles"]:
+		connected += 1 if axle["connected"] else 0
+	_check(one.shafts.size() == 1 and one.shafts[0]["path"][-1] == track["sprocket"] and one.on_track.size() == 4 and connected == 1,
+			"a track is driven by its sprocket alone: shafts to all five road wheels make one shaft to the sprocket (%d), and %d driven" % [one.shafts.size(), connected])
 	var sim := _stand(rig)
 	var carried := 0.0   # over a second: the share each wheel takes rocks to and fro a little
 	for k in 120:

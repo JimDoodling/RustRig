@@ -11,6 +11,9 @@ var transfer := {}
 ## driven through, not at the case), before (that axle's station, or -1) }.
 var shafts: Array[Dictionary] = []
 var spare := PackedInt32Array()  # stations with a shaft drawn that has no output left to join
+## Road wheels under a crawler track that were given a shaft: a track is driven by its sprocket alone, so one
+## shaft goes to the sprocket and these are left free (they turn with the belt).
+var on_track := PackedInt32Array()
 
 
 const BEND_REACH := 0.25   # m a shaft's bend may lie beyond the span from its output to its axle's hub and pinion
@@ -27,6 +30,15 @@ func _init(model: RigModel) -> void:
 	if gearbox.is_empty():
 		return
 	var driven := Array(model.shafted())
+	var track := RigTrack.of(model)
+	if not track.is_empty():   # one shaft to the sprocket, however many of its road wheels were given one
+		var sprocket: Vector2 = track["sprocket"]
+		var tracked := driven.filter(func(i: int) -> bool: return track["stations"].has(i))
+		tracked.sort_custom(func(a: int, b: int) -> bool:
+				return absf(model.stations[a]["hub"].x - sprocket.x) < absf(model.stations[b]["hub"].x - sprocket.x))
+		for k in range(1, tracked.size()):
+			driven.erase(tracked[k])
+			on_track.append(tracked[k])
 	driven.sort_custom(func(a: int, b: int) -> bool: return model.stations[a]["hub"].x > model.stations[b]["hub"].x)
 	var outputs := _outputs()
 	if outputs.size() == 1:  # one shaft straight from the gearbox turns one axle

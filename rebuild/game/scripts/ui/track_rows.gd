@@ -29,7 +29,10 @@ static func add(into: Container, garage: Garage) -> void:
 	for i in model.shafted():
 		driven = driven or stations.has(i)
 	if not driven:
-		into.add_child(PanelKit.text(Label.new(), "Nothing turns the sprocket yet: run a shaft to any of the track's wheels (Driveline).", 14, PanelKit.AMBER))
+		into.add_child(PanelKit.text(Label.new(), "Nothing turns the sprocket yet: run a shaft to the track (Driveline, click any of its wheels). It goes to the drive sprocket.", 14, PanelKit.AMBER))
+	var idle := RigDriveline.new(model).on_track
+	if not idle.is_empty():
+		into.add_child(PanelKit.text(Label.new(), "A track is driven by its sprocket alone: one shaft goes to it, and the %d other shaft%s to the road wheels %s left off. The road wheels turn freely with the belt." % [idle.size(), "" if idle.size() == 1 else "s", "is" if idle.size() == 1 else "are"], 14, PanelKit.DIM))
 	var tyred := PackedInt32Array()   # wheels under the track still on ordinary tyres
 	for i in stations:
 		if not model.tyre_of(i).get("road_wheel", false):

@@ -312,6 +312,8 @@ func show_bodies(bodies: PackedFloat64Array) -> void:
 
 # Where a station's pinion is on the screen now: on its arm, a little inboard of the hub.
 func _pinion_now(station: int) -> Vector2:
+	if not _track_info.is_empty() and _track_info["stations"].has(station):   # a track is driven at its sprocket, on the frame
+		return _frame.transform * ViewSpace.local(_track_info["sprocket"])
 	var saved := _model.stations[station]
 	return _wheels[station].position - Vector2.from_angle(_arms[station].rotation) \
 			* signf(saved["hub"].x - saved["arm_pivot"].x) * _model.axle_of(station)["pinion_reach"] * ViewSpace.PIXELS_PER_METRE
