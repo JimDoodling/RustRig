@@ -91,7 +91,7 @@ static func swinging(swing: float, lift: float) -> Array[Vector2]:
 	var shoulder := pose[Ragdoll.SHOULDER]
 	var way := Vector2(cos(angle), sin(angle))
 	# the hands swing on a circle about a point ahead of the shoulder, so the arms pass in front of the face
-	var turn := lerpf(-0.9, 1.6, raised)
+	var turn := lerpf(-0.9, 1.85, raised)   # at the top the hands go back over the head, clear of the face
 	var grip := shoulder + Vector2(0.14, -0.02) + Vector2(cos(turn), sin(turn)) * HANDS_REACH
 	var end := grip - way * GRIP_FROM_END
 	pose = _arms_to(pose, end + way * (GRIP_FROM_END + GRIP_APART), grip)
