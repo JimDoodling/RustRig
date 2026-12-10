@@ -1,6 +1,7 @@
 extends SceneTree
 ## Test: trailers. Hitches on the towing rig, the ready-made trailers, the towed rig kept whole in the
 ## towing rig's file, and the pair on the proving ground: standing, towing, let off the hitch and put back on.
+## Then two trailers in a row, the second on a hitch on the back of the first (Jim's 7:06 PM F2 report).
 ## godot --headless --path rebuild/game -s tests/tow_check.gd      (exit code 0 = all passed)
 
 const TRAILERS := ["box_trailer", "offroad_camper", "tandem_flatdeck"]
@@ -37,6 +38,8 @@ func _init() -> void:
 	_in_the_file(towing)
 	print("towing on the proving ground")
 	_towing(towing)
+	print("trailers in a row")
+	_in_a_row(towing)
 	print("in the garage")
 	_in_the_garage(towing)
 	print("the jockey wheel")
@@ -94,14 +97,21 @@ func _in_the_file(towing: RigModel) -> void:
 			and RigFile.faults(JSON.parse_string(JSON.stringify(saved)), _catalog).is_empty(),
 			"the towing rig's file holds the trailer whole, and it comes back as it went in")
 	var nested := saved.duplicate(true)
-	nested["trailer"]["trailer"] = saved["trailer"].duplicate(true)
+	nested["trailer"]["trailer"] = saved["trailer"].duplicate(true)   # two in a row
+	var too_many := saved.duplicate(true)
+	var at: Dictionary = too_many
+	for k in RigHitch.MOST_TOWED + 1:
+		at["trailer"] = saved["trailer"].duplicate(true)
+		at = at["trailer"]
 	var broken := saved.duplicate(true)
 	broken["trailer"] = { "format": 1, "nodes": "none" }
 	var kept := RigModel.new(_catalog)
 	kept.read(broken)
-	_check(not RigFile.faults(nested, _catalog).is_empty() and not RigFile.faults(broken, _catalog).is_empty() and kept.trailer.is_empty()
-			and RigHitch.readable(nested["trailer"], _catalog).get("trailer") == null and not CarriedRig.alone(saved).has("trailer"),
-			"a trailer tows no trailer itself, a file whose trailer is no rig is turned away, and a carried rig tows nothing")
+	var row := RigModel.new(_catalog)
+	row.read(nested)
+	_check(RigFile.faults(nested, _catalog).is_empty() and RigHitch.files(row).size() == 2 and not RigFile.faults(too_many, _catalog).is_empty()
+			and not RigFile.faults(broken, _catalog).is_empty() and kept.trailer.is_empty() and not CarriedRig.alone(saved).has("trailer"),
+			"a trailer may tow a trailer in its turn (as far as %d in a row, no more), a file whose trailer is no rig is turned away, and a carried rig tows nothing" % RigHitch.MOST_TOWED)
 	var copied := rig.copy()
 	_check(copied.trailer == rig.trailer and RigCheck.new(rig).held_copy().trailer == rig.trailer, "a copy of the rig, and the rig as it drives, tow the same trailer")
 
@@ -169,6 +179,62 @@ func _towing(towing: RigModel) -> void:
 		breaks.append_array(hard.take_breaks())
 	_check(breaks.size() == 3 and int(breaks[0]) == -1 and int(breaks[1]) == RigSim.BREAK_HITCH and not hard.hitched() and hard.trailer_readings()["torn"],
 			"a hitch pulled past what it bears tears off, and the physics says so")
+
+
+# The box trailer with a tow hitch on its tail, towing the flat-deck in its turn, behind the buggy.
+func _in_a_row(towing: RigModel) -> void:
+	var box := _trailer("box_trailer")
+	var rear := Vector2(INF, 0.0)
+	for key in box.nodes:
+		rear = box.nodes[key] if box.nodes[key].x < rear.x else rear
+	box.add_part("hitch_swivel", Vector2(rear.x - 0.1, rear.y), false)
+	box.trailer = RigHitch.readable(_trailer("tandem_flatdeck").to_data(true), _catalog)
+	var rig := towing.copy()
+	rig.trailer = RigHitch.readable(box.to_data(true), _catalog)
+	var row := RigHitch.train(rig)
+	_check(row.size() == 2 and not RigHitch.of(row[0]["rig"]).is_empty() and (row[1]["rig"] as RigModel).name == "Tandem flat-deck"
+			and RigHitch.train_long(rig) > rig.long() + box.long() + 3.0,
+			"a hitch on the back of a trailer tows the next: the buggy pulls the box trailer and the flat-deck behind it (%.1f m end to end)" % RigHitch.train_long(rig))
+	var sim := RigSim.new()
+	sim.set_soils(_soils.physics_rows())
+	GroundStream.new(sim, _track).load_all_around(_track.start_x)
+	sim.place_rig(RigPhysics.spec(RigCheck.new(rig).held_copy()), _track.start_x)
+	for k in row.size():
+		var spec := RigHitch.trailer_spec(row[k]["rig"])
+		var hung := RigHitch.hitch_spec(row[k]["hitch"], row[k]["rig"])
+		if k == 0:
+			sim.set_trailer(spec, hung)
+		else:
+			sim.add_trailer(spec, hung)
+	sim.set_selector(RigSim.SELECT_DRIVE)
+	sim.set_drive(0.0, 1.0, false)
+	sim.step_fixed(120 * 4)
+	var second := sim.trailer_readings(1)
+	_check(sim.trailer_count() == 2 and sim.towing(1) and second["gap"] < 0.03 and second["down"] > 0.0 and absf(sim.trailer_bodies(1)[2]) < 0.3,
+			"standing, the flat-deck is on the box trailer's hitch (%.3f m off) with %d kg on it" % [second["gap"], roundi(second["down"] / 9.81)])
+	var x0: float = sim.trailer_bodies(1)[0]
+	sim.set_drive(1.0, 0.0, false)
+	sim.step_fixed(120 * 5)
+	var went: float = sim.trailer_bodies(1)[0] - x0
+	_check(went > 15.0 and sim.towing(1) and sim.trailer_readings(1)["gap"] < 0.05,
+			"towed off flat out the last of the row follows %.1f m in 5 s" % went)
+	sim.set_drive(0.0, 1.0, false)
+	sim.step_fixed(120 * 4)
+	sim.unhitch(1)
+	var left_at: float = sim.trailer_bodies(1)[0]
+	sim.set_drive(0.5, 0.0, false)
+	sim.step_fixed(120 * 3)
+	sim.set_drive(0.0, 1.0, false)
+	sim.step_fixed(120 * 2)
+	_check(sim.towing(0) and not sim.towing(1) and absf(sim.trailer_bodies(1)[0] - left_at) < 0.05 and sim.trailer_readings(1)["gap"] > 2.0,
+			"the flat-deck let off stays where it was left while the rig drives off with the box trailer")
+	var poses := RigHitch.train_poses(rig, -0.52)
+	var box_pose := poses[0]
+	var ball: Vector2 = Vector2(box_pose[0], box_pose[1]) + (row[1]["hitch"]["at"] as Vector2).rotated(box_pose[2])
+	var deck: RigModel = row[1]["rig"]
+	var hung_at := Vector2(poses[1][0], poses[1][1]) + RigHitch.coupling(deck).rotated(poses[1][2])
+	_check(poses.size() == 2 and hung_at.distance_to(ball) < 0.001 and poses[1][0] < box_pose[0],
+			"in the garage the flat-deck stands behind the box trailer, its coupling on the box trailer's ball")
 
 
 func _in_the_garage(towing: RigModel) -> void:

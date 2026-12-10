@@ -10,6 +10,7 @@ class_name RigHitch
 const PARKED_NM := 3000.0   # N m: a towed rig's handbrake, let off the hitch, if it has none of its own
 const READY_MADE := ["box_trailer", "offroad_camper", "tandem_flatdeck"]   # in data/rigs/trailers
 const READY_MADE_AT := "res://data/rigs/trailers/%s.json"
+const MOST_TOWED := 6        # trailers in a row behind a rig, at most
 const NEW_TRAILER := "res://data/rigs/trailers/new_trailer.json"   # the bare trailer a new one is built from
 
 
@@ -23,14 +24,68 @@ static func ready_made() -> Array[Dictionary]:
 	return out
 
 
-## The towed rig's file as the towing rig keeps it: a rig the game can read, towing nothing (it may carry a
-## rig, which carries and tows nothing). {} for anything else.
+## The towed rig's file as the towing rig keeps it: a rig the game can read. It may carry a rig (which carries
+## and tows nothing), and tow another trailer in its turn, as far as MOST_TOWED in a row. {} for anything else.
 static func readable(data: Variant, catalog: PartsCatalog) -> Dictionary:
 	if not data is Dictionary:
 		return {}
 	var plain: Dictionary = data.duplicate(true)
-	plain.erase("trailer")   # a trailer tows nothing; it may carry a rig strapped on it (CarriedRig)
-	return plain if RigFile.faults(plain, catalog, false, true).is_empty() else {}
+	return plain if RigFile.faults(plain, catalog, false, 1).is_empty() else {}
+
+
+## The trailers behind a rig, in a row: the first on the rig's hitch, each next on a hitch on the one in front
+## of it. [{ rig (as built: RigModel), hitch (of the one in front, in its frame: see of) }]; a trailer whose one
+## in front has no hitch to hang it on stays in the yard, and so does every one behind it.
+static func train(model: RigModel) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var front := model
+	while out.size() < MOST_TOWED:
+		var hitch := of(front)
+		var behind := towed(front) if not hitch.is_empty() else null
+		if behind == null:
+			break
+		out.append({ "rig": behind, "hitch": hitch })
+		front = behind
+	return out
+
+
+## The trailers' files in a row as `model` keeps them: the first is its "trailer", the next that one's ...
+static func files(model: RigModel) -> Array[Dictionary]:
+	return files_of({ "trailer": model.trailer })
+
+
+## The same for a rig file's contents.
+static func files_of(data: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var at: Dictionary = data.get("trailer", {})
+	while not at.is_empty() and out.size() < MOST_TOWED:
+		out.append(at)
+		at = at.get("trailer", {})
+	return out
+
+
+## Put `data` in as the trailer `k` along the row behind `model` (0: its own trailer), keeping any it tows in
+## turn unless `data` tows its own. {} takes that one, and every one behind it, off.
+static func put_in_row(model: RigModel, k: int, data: Dictionary) -> void:
+	var row := files(model)
+	if k <= 0:
+		model.trailer = readable(data, model.catalog) if not data.is_empty() else {}
+		return
+	var file := row.duplicate(true)
+	if k > file.size():
+		return
+	var whole := data.duplicate(true)
+	if k < file.size() and not whole.is_empty() and not whole.has("trailer") and file[k].has("trailer"):
+		whole["trailer"] = file[k]["trailer"]
+	var at := whole
+	for i in range(k - 1, -1, -1):   # from the back up to the first
+		var front: Dictionary = file[i].duplicate(true)
+		if at.is_empty():
+			front.erase("trailer")
+		else:
+			front["trailer"] = at
+		at = front
+	model.trailer = readable(at, model.catalog)
 
 
 ## The hitch the rig tows by: of the hitch parts held on its frame (one put down in mid air is not), the
@@ -128,10 +183,26 @@ static func weight(trailer: RigModel) -> float:
 ## Metres from the rig's nose to the tail of the trailer it tows, end to end (a little over: the trailer is
 ## counted whole from its coupling back). Just the rig's length if it tows nothing it can hang on.
 static func train_long(rig: RigModel) -> float:
-	var trailer := towed(rig)
-	if trailer == null or of(rig).is_empty():
-		return rig.long()
-	return rig.long() + trailer.long()
+	var out := rig.long()
+	for link in train(rig):
+		out += (link["rig"] as RigModel).long()
+	return out
+
+
+## Each trailer of the row standing on its hitch behind the one in front (RigSim.trailer_bodies' layout), all
+## in the rig's frame, its wheels on the floor (height in the rig's frame) as far as each hitch swings.
+static func train_poses(rig: RigModel, floor: float) -> Array[PackedFloat64Array]:
+	var out: Array[PackedFloat64Array] = []
+	var front_at := Vector2.ZERO
+	var front_turn := 0.0
+	for link in train(rig):
+		var hitch: Dictionary = (link["hitch"] as Dictionary).duplicate()
+		hitch["at"] = front_at + (hitch["at"] as Vector2).rotated(front_turn)   # the ball, in the rig's frame
+		var stands := pose(hitch, link["rig"], floor)
+		out.append(stands)
+		front_at = Vector2(stands[0], stands[1])
+		front_turn = stands[2]
+	return out
 
 
 ## kg a towed rig puts on the ball, standing level: its weight balanced between its coupling and the middle

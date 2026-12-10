@@ -166,15 +166,19 @@ func _wait(sim: RigSim, delta: float) -> void:
 	if aboard and sim.has_trailer():
 		# a trailer on the hitch goes over with the rig (RigSim.carry_rig): all its wheels on the deck too. One
 		# let off the hitch stays on the bank: it may not be left standing on the deck as the barge goes
-		var on_deck := _on_deck(sim.trailer_bodies(), deck, _at_far[at], sim.hitched())
-		if sim.hitched() != on_deck:
-			if sim.hitched() and _boarded and absf(sim.rig_readings()["speed"]) <= STILL and not _said_trailer:
+		for i in sim.trailer_count():
+			var pulled := sim.towing(i)
+			var on_deck := _on_deck(sim.trailer_bodies(i), deck, _at_far[at], pulled)
+			if pulled == on_deck:
+				continue
+			if pulled and _boarded and absf(sim.rig_readings()["speed"]) <= STILL and not _said_trailer:
 				_said_trailer = true
-				told.emit("The trailer is not all on the barge yet: pull further on")
-			elif not sim.hitched() and not _said_trailer:
+				told.emit("The trailer is not all on the barge yet: pull further on" if sim.trailer_count() == 1 else "The trailers are not all on the barge yet: pull further on")
+			elif not pulled and not _said_trailer:
 				_said_trailer = true
-				told.emit("The trailer is off the hitch on the barge: hitch it (C) or leave it on the bank")
+				told.emit("A trailer is off the hitch on the barge: hitch it (C) or leave it on the bank")
 			aboard = false
+			break
 	if not aboard:
 		_boarded = true
 		_parked = 0.0

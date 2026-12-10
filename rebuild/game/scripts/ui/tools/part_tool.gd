@@ -247,7 +247,7 @@ func fill_panel(into: VBoxContainer) -> void:
 	# one list a heading: a heading opens and closes its list and the list stays as it was left, so part after
 	# part can be taken from it (a drop-down closed itself at every pick)
 	for group: String in groups:
-		if group == (TOWING if garage.building_trailer() else TRAILER):   # hitches go on the rig that pulls, couplings on the trailer
+		if group == TRAILER and not garage.building_trailer():   # couplings go on a trailer; a hitch on any rig that pulls (a trailer's too)
 			continue
 		var ids: PackedStringArray = groups[group]
 		var open: bool = _open.get(group, false)
@@ -291,8 +291,7 @@ func fill_panel(into: VBoxContainer) -> void:
 				pick.custom_minimum_size.y = 32.0
 				into.add_child(pick)
 			into.add_child(PanelKit.text(Label.new(), "A saved rig rides on this one where you stand it, strapped down over its wheels: its whole weight is carried there. It is the rig as it is saved now; change the saved one and put it on again to carry the new one.", 13, PanelKit.DIM))
-	if not garage.building_trailer():
-		_fill_towing(into, kept)
+	_fill_towing(into, kept, shared)
 	if not groups.is_empty():
 		into.add_child(PanelKit.text(Label.new(), "These add their weight where you put them. The lamps shine on a drive (K switches them), the winch pulls (drag its hook with the mouse), and spares and tools mend what breaks; the rest do nothing else yet.", 13, PanelKit.DIM))
 
@@ -339,7 +338,7 @@ func _fill_tracks(into: VBoxContainer) -> void:
 
 
 # The trailer towed, if any, and the list to choose one from: the ready-made trailers and the rigs put by.
-func _fill_towing(into: VBoxContainer, kept: PackedStringArray) -> void:
+func _fill_towing(into: VBoxContainer, kept: PackedStringArray, shared: Array[Dictionary] = []) -> void:
 	var model := garage.model
 	var hitch := RigHitch.of(model)
 	var towed := RigHitch.towed(model)
@@ -357,7 +356,7 @@ func _fill_towing(into: VBoxContainer, kept: PackedStringArray) -> void:
 	into.add_child(PanelKit.button("Build a new trailer", func() -> void: garage.build_trailer.call_deferred(true)))
 	var ready := RigHitch.ready_made()
 	var open: bool = _open.get(TOW, false)
-	var heading := PanelKit.button("%s (%d)" % [TOW, ready.size() + kept.size()], open_list.bind(TOW, not open))
+	var heading := PanelKit.button("%s (%d)" % [TOW, ready.size() + kept.size() + shared.size()], open_list.bind(TOW, not open))
 	heading.icon = load(UiTheme.UI + ("chevron.png" if open else "chevron_right.png"))   # open or folded
 	heading.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	heading.custom_minimum_size.y = 36.0
@@ -374,7 +373,13 @@ func _fill_towing(into: VBoxContainer, kept: PackedStringArray) -> void:
 		pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		pick.custom_minimum_size.y = 32.0
 		into.add_child(pick)
-	into.add_child(PanelKit.text(Label.new(), "It hangs on the rig's hitch (a tow ball, swivel hitch or pintle hook from Tow hitches, put on the back of the frame) and rolls behind it on a drive. \"Build a new trailer\" puts a bare trailer on the floor to build like a rig, with no engine needed; any saved rig can be towed too. C on a drive lets it off the hitch, or hitches it again when the ball is backed up to it.", 13, PanelKit.DIM))
+	for one in shared:
+		var called := "%s, by %s" % [one["name"], one["by"]]
+		var pick := PanelKit.button("      %s (mod)" % called, func() -> void: tow_rig(Mods.take_rig(one["file"], garage.model.catalog), called))
+		pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		pick.custom_minimum_size.y = 32.0
+		into.add_child(pick)
+	into.add_child(PanelKit.text(Label.new(), "It hangs on the hitch (a tow ball, swivel hitch or pintle hook from Tow hitches, put on the back of the frame) and rolls behind on a drive. A hitch on the back of a trailer pulls the next one: \"Build this trailer\" and give it a hitch, then choose what it tows. A saved rig is towed on its own wheels, out of gear, hanging by the front of its frame (or its coupling). C on a drive lets the last one off its hitch, or hitches one again when the ball is backed up to it.", 13, PanelKit.DIM))
 
 
 func _towed_kg(data: Dictionary) -> float:
@@ -394,11 +399,14 @@ func _no_hitch(model: RigModel) -> String:
 func tow_rig(data: Variant, rig_name: String) -> void:
 	var model := garage.model
 	var plain := RigHitch.readable(data, model.catalog) if data is Dictionary and not data.is_empty() else {}
-	if data is Dictionary and not data.is_empty() and plain.is_empty():
+	if data == null or data is Dictionary and not data.is_empty() and plain.is_empty():
 		garage.say("%s is not a rig that can be towed." % rig_name)
 		return
 	if not plain.is_empty() and RigHitch.of(model).is_empty():
 		garage.say(_no_hitch(model))
+		return
+	if not plain.is_empty() and garage._fronts.size() + 1 + RigHitch.files_of(plain).size() > RigHitch.MOST_TOWED:
+		garage.say("That would be more than %d trailers in a row: the most one rig pulls." % RigHitch.MOST_TOWED)
 		return
 	garage.remember()
 	model.trailer = plain

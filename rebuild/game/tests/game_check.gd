@@ -1432,10 +1432,10 @@ func _towing(garage: Garage) -> void:
 	rig.add_part("rear_bar", rear + Vector2(-0.05, 0.0), false)
 	garage.changed()
 	tool.tow_rig(box["data"], box["name"])
-	_check(rig.trailer.get("name") == "Box trailer" and garage.view._trailer_view.visible and garage._numbers.text.contains("Tows Box trailer") and RigHitch.towed(RigCheck.new(rig).held_copy()) != null,
+	_check(rig.trailer.get("name") == "Box trailer" and (garage.view._trailer_views.size() > 0 and garage.view._trailer_views[0].visible) and garage._numbers.text.contains("Tows Box trailer") and RigHitch.towed(RigCheck.new(rig).held_copy()) != null,
 			"with a tow ball on, the box trailer hangs on it behind the rig and is counted (%s)" % garage._numbers.text.get_slice("\n", garage._numbers.text.get_slice_count("\n") - 1))
 	garage.undo()
-	_check(rig.trailer.is_empty() and not garage.view._trailer_view.visible, "undo takes the trailer off again")
+	_check(rig.trailer.is_empty() and not (garage.view._trailer_views.size() > 0 and garage.view._trailer_views[0].visible), "undo takes the trailer off again")
 	tool.tow_rig(box["data"], box["name"])
 	tool.tow_rig({}, "")
 	var left := rig.trailer.is_empty()
@@ -1449,8 +1449,11 @@ func _towing(garage: Garage) -> void:
 func _trailer_built(garage: Garage) -> void:
 	var rig: RigModel = _main.rig
 	var before := rig.to_data()
+	var tail := Vector2(INF, 0.0)
+	for key in rig.nodes:
+		tail = rig.nodes[key] if rig.nodes[key].x < tail.x else tail
 	garage.remember()
-	rig.add_part("rear_bar", Vector2(-2.0, 0.3), false)
+	rig.add_part("rear_bar", tail + Vector2(-0.1, 0.0), false)
 	garage.changed()
 	garage.build_trailer(true)
 	var trailer := garage.model
@@ -1471,19 +1474,48 @@ func _trailer_built(garage: Garage) -> void:
 	_check(not RigHitch.carries(RigHitch.towed(rig), "trailer_brakes"), "undo works on the trailer while it is on the floor")
 	var trailer_parts := trailer.parts.size()
 	garage.take_up(2)
-	var none_offered := _button_saying(garage, "Build a new trailer") == null and _button_saying(garage, "Leave it in the yard") == null
+	var offered := _button_saying(garage, "Build a new trailer") != null   # a hitch on its back tows another
 	garage.back_to_rig()
-	_check(none_offered and not garage.building_trailer() and garage.model == rig and RigHitch.towed(rig).parts.size() == trailer_parts and garage._numbers.text.contains("Tows My trailer")
+	_check(offered and not garage.building_trailer() and garage.model == rig and RigHitch.towed(rig).parts.size() == trailer_parts and garage._numbers.text.contains("Tows My trailer")
 			and _button_saying(garage, "Build this trailer") != null,
-			"back to the rig, which tows the trailer as built (a trailer itself is offered no trailer)")
+			"back to the rig, which tows the trailer as built (a trailer is offered one to tow too)")
 	garage.build_trailer()
 	_check(garage.model.name == "My trailer", "\"Build this trailer\" brings the towed one back onto the floor")
+	_trailers_in_a_row(garage)
 	garage._leave(garage.done)
 	_check(garage.model == rig and not garage.building_trailer(), "leaving the garage brings the rig back onto the floor first")
 	_main.open_garage()
-	for k in 3:   # the second trailer put on the floor, the first, the tow ball
+	for k in 4:   # the first trailer put on the floor again twice (the second time from _trailers_in_a_row), the first, the tow ball
 		garage.undo()
 	_check(rig.to_data() == before, "undo on the rig takes the trailer and the tow ball off again")
+
+
+# Jim's 7:06 PM report: a tow hitch on the back of the trailer pulls another trailer. Built from the trailer on
+# the floor, the second goes into the first and the first into the rig; back one at a time.
+func _trailers_in_a_row(garage: Garage) -> void:
+	var rig: RigModel = _main.rig
+	var first := garage.model
+	var rear := Vector2(INF, 0.0)
+	for key in first.nodes:
+		rear = first.nodes[key] if first.nodes[key].x < rear.x else rear
+	garage.remember()
+	first.add_part("hitch_swivel", rear + Vector2(-0.1, 0.0), false)
+	garage.changed()
+	garage.build_trailer(true)
+	var second := garage.model
+	second.name = "Second trailer"
+	garage._name_typed("Second trailer")
+	var row := RigHitch.files(rig)
+	_check(second != first and garage.front() == first and row.size() == 2 and row[1].get("name") == "Second trailer" and garage._back_button.text == "Back to My trailer"
+			and garage._numbers.text.contains("swivel hitch"),
+			"a trailer with a hitch on its back gets a trailer of its own on the floor, and the rig's file has both in a row (%s)" % garage._numbers.text.replace("\n", " / "))
+	garage.back_one()
+	_check(garage.model == first and garage.building_trailer() and garage._numbers.text.contains("Tows Second trailer") and garage.view._trailer_views.size() >= 1 and garage.view._trailer_views[0].visible,
+			"back one: the first trailer is on the floor, towing the second")
+	garage.back_one()
+	_check(garage.model == rig and garage._numbers.text.contains("Tows 2 in a row") and garage.view._trailer_views.size() >= 2 and garage.view._trailer_views[1].visible,
+			"back to the rig, which tows both in a row (%s)" % garage._numbers.text.replace("\n", " / "))
+	garage.build_trailer()
 
 
 # A rig to carry put down over the trailer the rig tows, touching none of the rig's own tubes, is strapped
