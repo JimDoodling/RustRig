@@ -1401,6 +1401,7 @@ func _build_a_rig() -> void:
 	_check(not garage._test_drive.disabled and garage._problems.text.contains("fuel cell"), "the garage says what is not held")
 	_towing(garage)
 	_trailer_built(garage)
+	_carried_on_trailer(garage)
 	_repairs(garage)
 	_cut_panels(garage)
 	garage._leave(garage.test_drive_requested)
@@ -1483,6 +1484,48 @@ func _trailer_built(garage: Garage) -> void:
 	for k in 3:   # the second trailer put on the floor, the first, the tow ball
 		garage.undo()
 	_check(rig.to_data() == before, "undo on the rig takes the trailer and the tow ball off again")
+
+
+# A rig to carry put down over the trailer the rig tows, touching none of the rig's own tubes, is strapped
+# down on the trailer; undo takes it back off.
+func _carried_on_trailer(garage: Garage) -> void:
+	var rig: RigModel = _main.rig
+	var before := rig.to_data()
+	var rear := Vector2(INF, 0.0)
+	for key in rig.nodes:
+		rear = rig.nodes[key] if rig.nodes[key].x < rear.x else rear
+	garage.remember()
+	rig.add_part("hitch_swivel", rear + Vector2(-0.1, 0.0), false)
+	garage.changed()
+	garage.build_trailer(true)
+	garage.back_to_rig()
+	var hitch := RigHitch.of(rig)
+	var towed := RigHitch.towed(rig)
+	if hitch.is_empty() or towed == null:
+		_check(false, "the rig has a hitch and tows a bare trailer, to carry a rig on")
+		return
+	var id := CarriedRig.stock(rig.catalog, JsonFile.read(RigHitch.NEW_TRAILER))
+	var tall: float = rig.catalog.part(id)["size"][1]
+	var pose := RigHitch.pose(hitch, towed, garage.view._floor)
+	var spot := Vector2(pose[0], pose[1]) + Vector2(-1.1, 0.5 * tall).rotated(pose[2])   # standing on the trailer's deck
+	var parts_before := rig.parts.size()
+	garage.take_up(2)
+	var tool: PartTool = garage.in_hand
+	tool.pick_up(id)
+	tool.press(spot)
+	var on_trailer := false
+	for placed: Dictionary in RigHitch.towed(rig).parts:
+		on_trailer = on_trailer or String(placed["part"]) == id
+	_check(rig.parts.size() == parts_before and on_trailer and garage._notice.text.begins_with("Strapped down on the trailer") and rig.trailer["parts"][-1].get("rig") is Dictionary,
+			"a rig to carry put down on the trailer behind is strapped down on the trailer, not the rig (%s)" % garage._notice.text)
+	garage.undo()
+	var gone := true
+	for placed: Dictionary in RigHitch.towed(rig).parts:
+		gone = gone and String(placed["part"]) != id
+	_check(gone and rig.parts.size() == parts_before, "undo takes it off the trailer again")
+	for k in 2:   # the trailer put on, and the hitch
+		garage.undo()
+	_check(rig.to_data() == before, "and the trailer and the hitch with more undo")
 
 
 # The workshop's counter: a rig that comes in bent is not mended unasked, and its frame can stay bent as long

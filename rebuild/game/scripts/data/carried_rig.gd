@@ -86,12 +86,12 @@ static func outline(rig: RigModel) -> Rect2:
 
 
 ## The picture of a carried rig for the piece it is on the carrying rig: the rig standing as drawn, nobody
-## in the seat, a strap over each wheel down to the deck.
+## in the seat, a strap over each wheel down to the deck, its body riding on its springs (CarriedBounce).
 static func picture(piece: Dictionary) -> Node2D:
 	var rig: RigModel = _rigs.get(piece["id"])
 	if rig == null:
 		return null
-	var made := Node2D.new()
+	var made := CarriedBounce.new()   # its body rides on its own springs as the deck under it moves
 	made.position = ViewSpace.local(piece["at"])
 	if piece["flip"]:
 		made.scale.x = -1.0
@@ -103,6 +103,7 @@ static func picture(piece: Dictionary) -> Node2D:
 	view.setup(rig, ViewSpace.new())
 	view.show_bodies(RigPhysics.design_pose(rig))
 	view.seat_driver(false)
+	made.setup(rig, view, piece["at"] + RigModel.mirrored(JsonFile.vec(piece["def"]["mass_at"]), piece["flip"]), piece["flip"])
 	for i in rig.stations.size():
 		var hub: Vector2 = rig.stations[i]["hub"]
 		var tyre: float = rig.tyre_of(i)["radius"]

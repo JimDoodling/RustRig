@@ -49,6 +49,12 @@ func press(at: Vector2) -> void:
 			_put_down()
 		garage.changed()
 		var loose: bool = garage.check.parts[selected] != ""
+		if loose and garage.onto_trailer(selected):   # a rig to carry put down on the trailer behind: it rides there
+			selected = -1
+			garage.changed()
+			garage.refresh_panel_in_place()
+			garage.say("Strapped down on the trailer. \"Build this trailer\" (Tow a trailer) moves it or takes it off.")
+			return
 		if another:
 			selected = -1   # the list stays as it is under the hand
 		garage.refresh_panel_in_place()   # the list it came from stays where it is, for the next part
@@ -99,6 +105,10 @@ func drag(at: Vector2) -> void:
 
 
 func release(_at: Vector2) -> void:
+	if _moved and selected >= 0 and garage.check.parts[selected] != "" and garage.onto_trailer(selected):   # dragged off the rig onto its trailer
+		selected = -1
+		garage.changed()
+		garage.say("Strapped down on the trailer. \"Build this trailer\" (Tow a trailer) moves it or takes it off.")
 	if _moved:
 		garage.refresh_panel()
 	_grabbed = false
@@ -260,9 +270,6 @@ func fill_panel(into: VBoxContainer) -> void:
 	var shared: Array[Dictionary] = []   # and rigs from mods
 	if garage.mods != null:
 		shared = garage.mods.rigs()
-	if garage.building_trailer():   # a trailer tows nothing and carries no rig (no nesting)
-		kept = PackedStringArray()
-		shared = []
 	if not kept.is_empty() or not shared.is_empty():
 		var carrying: bool = _open.get(CARRY, false)
 		var heading := PanelKit.button("%s (%d)" % [CARRY, kept.size() + shared.size()], open_list.bind(CARRY, not carrying))

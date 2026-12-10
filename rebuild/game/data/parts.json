@@ -995,6 +995,20 @@
 			"sprite": { "file": "spotlight.png", "px_per_m": 256, "pivot": [32, 32] },
 			"lamp": { "candela": 100000, "spread_deg": 10, "lens": [59, 19], "lens_m": 0.09, "points": [1, 0] }
 		},
+		"whip_short": {
+			"name": "Whip antenna, 1.2 m", "group": "Bars, racks and lights",
+			"paints": false,
+			"mass": 1, "size": [0.08, 0.14],
+			"whip": { "base": [0.0, -0.07], "long": 1.2 },
+			"about": "A fibreglass whip on a spring base with a pennant at its tip, so the rig is seen over a dune. It bends and rings as the rig is thrown about."
+		},
+		"whip_long": {
+			"name": "Whip antenna, 2.4 m", "group": "Bars, racks and lights",
+			"paints": false,
+			"mass": 2, "size": [0.08, 0.14],
+			"whip": { "base": [0.0, -0.07], "long": 2.4 },
+			"about": "A tall fibreglass whip on a spring base with a pennant at its tip, as dune buggies fly. It bends and rings as the rig is thrown about."
+		},
 		"aerial": {
 			"name": "Radio mast", "group": "Bars, racks and lights",
 			"paints": false,

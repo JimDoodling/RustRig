@@ -131,6 +131,31 @@ func build_trailer(new := false) -> void:
 	say("The trailer is on the floor. Build it like a rig: it needs no engine. Its coupling, jockey wheel and brakes are under Trailer parts; the coupling is where it hangs on the ball. \"Back to the rig\" when it is done.")
 
 
+## A rig carried (a placed part, CarriedRig) put down on the rig on the floor where it touches none of its
+## tubes but stands on the trailer behind it: it goes onto the trailer, strapped down there. True if it did.
+## Call with the change remembered (undo brings it back where it was).
+func onto_trailer(index: int) -> bool:
+	if building_trailer() or index < 0 or index >= model.parts.size():
+		return false
+	var placed := model.parts[index]
+	var hitch := RigHitch.of(model)
+	var trailer := RigHitch.towed(model)
+	if hitch.is_empty() or trailer == null or not CarriedRig.is_one(model.catalog.part(placed["part"])):
+		return false
+	var pose := RigHitch.pose(hitch, trailer, view._floor)   # where the trailer stands, in the rig's frame
+	var whole := RigModel.new(model.catalog)
+	whole.read(model.trailer)
+	var on := whole.add_part(placed["part"], (placed["at"] - Vector2(pose[0], pose[1])).rotated(-pose[2]), placed["flip"])
+	if RigCheck.new(whole).parts[on] != "":
+		return false
+	var kept := RigHitch.readable(whole.to_data(true), model.catalog)
+	if kept.is_empty():
+		return false
+	model.remove_part(index)
+	model.trailer = kept
+	return true
+
+
 ## Bring the player's rig back onto the floor, towing the trailer as it was built.
 func back_to_rig() -> void:
 	if not building_trailer():

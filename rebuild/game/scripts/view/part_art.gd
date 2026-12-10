@@ -13,6 +13,10 @@ static func of(piece: Dictionary) -> Node2D:
 	var def: Dictionary = piece["def"]
 	if CarriedRig.is_one(def):
 		return CarriedRig.picture(piece)
+	if def.has("whip"):   # a whip antenna, which bends as the rig is thrown about
+		var whip := WhipAntenna.new()
+		whip.setup(piece["at"] + RigModel.mirrored(JsonFile.vec(def["whip"]["base"]), piece["flip"]), def["whip"]["long"])
+		return whip
 	if def.has("track"):   # a wheel of a crawler track, drawn so it can turn as the belt runs
 		var wheel := TrackWheelArt.new()
 		wheel.part_id = piece["id"]

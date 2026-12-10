@@ -39,6 +39,7 @@ var _pods := {}                      # station: its PodArt, for the stations wit
 var _pod_angles := {}                # station: the pod's angle the physics last gave (show_pods), radians, y up
 var _jockeys: Array[Dictionary] = [] # { art, position, rotation, about, turn }: jockey wheels, swung up when hitched
 var _jockeys_up := false
+var _swaying: Array[Sway] = []      # what moves of itself as the frame is thrown about (whip antennas, carried rigs)
 
 const JOCKEY_CLAMP := 0.07           # m above the jockey part's place: its clamp on the drawbar, which it swivels on
 
@@ -49,6 +50,7 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 		remove_child(child)
 		child.queue_free()
 	_arms.clear()
+	_swaying.clear()
 	_wheels.clear()
 	_coilovers.clear()
 	_shafts.clear()
@@ -98,6 +100,8 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 			pose_driver(0.0, 0.0, 0.0)
 			continue
 		var picture := PartArt.of(piece)
+		if picture is Sway:
+			_swaying.append(picture)
 		if picture is TrackWheelArt:
 			_track_wheels.append(picture)
 			picture.home = picture.position
@@ -276,6 +280,8 @@ func show_bodies(bodies: PackedFloat64Array) -> void:
 		return
 	_frame.position = _space.point(bodies[0], bodies[1])
 	_frame.rotation = -bodies[2]
+	for one in _swaying:
+		one.carrier_at(Vector3(bodies[0], bodies[1], bodies[2]))
 	if _track_front != null:
 		_track_front.position = _frame.position
 		_track_front.rotation = _frame.rotation

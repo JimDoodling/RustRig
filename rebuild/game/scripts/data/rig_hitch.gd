@@ -23,13 +23,14 @@ static func ready_made() -> Array[Dictionary]:
 	return out
 
 
-## The towed rig's file as the towing rig keeps it: a rig the game can read, towing nothing and carrying no
-## rig itself. {} for anything else.
+## The towed rig's file as the towing rig keeps it: a rig the game can read, towing nothing (it may carry a
+## rig, which carries and tows nothing). {} for anything else.
 static func readable(data: Variant, catalog: PartsCatalog) -> Dictionary:
 	if not data is Dictionary:
 		return {}
-	var plain := CarriedRig.alone(data)
-	return plain if RigFile.faults(plain, catalog, true).is_empty() else {}
+	var plain: Dictionary = data.duplicate(true)
+	plain.erase("trailer")   # a trailer tows nothing; it may carry a rig strapped on it (CarriedRig)
+	return plain if RigFile.faults(plain, catalog, false, true).is_empty() else {}
 
 
 ## The hitch the rig tows by: of the hitch parts held on its frame (one put down in mid air is not), the

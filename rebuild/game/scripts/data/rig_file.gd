@@ -20,7 +20,8 @@ const REACH := 80.0          # metres from the rig's own origin that anything in
 ## What is wrong with a rig file's contents: empty if the game can read it. A rig that only names parts
 ## this game does not have is not wrong (they are left off: see `left_off`).
 ## `carried`: the rig is one carried on another (a placed part's "rig"), and may carry none itself.
-static func faults(data: Variant, catalog: PartsCatalog, carried: bool = false) -> PackedStringArray:
+## `towed`: the rig is one towed by another (its "trailer"): it may carry a rig, but tows none itself.
+static func faults(data: Variant, catalog: PartsCatalog, carried: bool = false, towed: bool = false) -> PackedStringArray:
 	var out := PackedStringArray()
 	if not (data is Dictionary):
 		return PackedStringArray(["it is not a rig file"])
@@ -60,8 +61,8 @@ static func faults(data: Variant, catalog: PartsCatalog, carried: bool = false) 
 				out.append("a rig it carries carries a rig itself" if carried else "a rig it carries is not a rig the game can read")
 				break
 
-	if data.has("trailer") and (carried or not faults(data["trailer"], catalog, true).is_empty()):   # a rig it tows (RigHitch) is a rig file in itself
-		out.append("a rig it carries tows a trailer" if carried else "the trailer it tows is not a rig the game can read")
+	if data.has("trailer") and (carried or towed or not faults(data["trailer"], catalog, false, true).is_empty()):   # a rig it tows (RigHitch) is a rig file in itself
+		out.append("a rig it carries tows a trailer" if carried else ("its trailer tows a trailer itself" if towed else "the trailer it tows is not a rig the game can read"))
 
 	if not _rows(data.get("stations", []), STATIONS_MOST, func(saved: Variant) -> bool: return _is_station(saved, nodes)):
 		out.append("its wheels are not a list of at most %d pairs, each with its axle, tyre, coilover and places" % STATIONS_MOST)
