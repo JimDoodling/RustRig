@@ -52,6 +52,12 @@ func _process(_delta: float) -> bool:
 	if _frames == 14:
 		_main.menu.put_away()
 		_main.drive_track()
+	if _frames == 36:
+		_camera_height()
+	if _frames == 38:
+		var driving: Driving = _main.driving
+		_check(absf(driving.camera.centre_y() - _centre_was - 3.0) < 0.05, "and the view rises with it (%.2f m)" % (driving.camera.centre_y() - _centre_was))
+		_main.settings.set_value("camera_height", ChaseCamera.RISE)
 	if _frames == 40:
 		_save_from_the_menu("drive")
 	if _frames == 42:
@@ -231,6 +237,29 @@ func _trip_in(folder: String) -> String:
 		if file.begins_with("trip") and file.ends_with(".json") and not file.ends_with("_haulage.json") and not file.ends_with("_pack.json"):
 			return file
 	return ""
+
+
+var _centre_was := 0.0
+
+
+# Jim, F2 on 2026-12-09: "I want to try a tuning slider for camera height".
+func _camera_height() -> void:
+	print("camera height")
+	var driving: Driving = _main.driving
+	var settings: GameSettings = _main.settings
+	_check(is_equal_approx(driving.camera.rise, float(settings.get_value("camera_height"))), "the drive's view is centred as high above the rig as Settings says (%.1f m)" % driving.camera.rise)
+	var slider: HSlider = null
+	for one in driving.day_panel.find_children("*", "HSlider", true, false):
+		var row := (one as Control).get_parent()
+		if row != null and row.find_children("*", "Label", true, false).any(func(label: Label) -> bool: return label.text == "Camera height"):
+			slider = one
+	_check(slider != null, "the drive's Land and day panel has a Camera height slider")
+	_centre_was = driving.camera.centre_y()
+	settings.set_value("camera_height", driving.camera.rise + 3.0)
+	_check(is_equal_approx(driving.camera.rise, ChaseCamera.RISE + 3.0), "set in Settings, the drive takes it at once")
+	settings.set_value("camera_height", 99.0)
+	_check(float(settings.get_value("camera_height")) == GameSettings.CAMERA_HIGHEST, "and no higher than %.0f m" % GameSettings.CAMERA_HIGHEST)
+	settings.set_value("camera_height", ChaseCamera.RISE + 3.0)
 
 
 # Press the first button on the menu's card that says this. Gives whether there was one.
