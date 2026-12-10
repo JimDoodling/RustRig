@@ -11,6 +11,7 @@ args = sys.argv[sys.argv.index('--') + 1:]
 MODEL, OUT, PXM = args[0], args[1], float(args[2])
 POSES = next((a[8:] for a in args if a.startswith('--poses=')), '')    # points from tests/_export_poses.gd
 TOOLS = next((a[8:] for a in args if a.startswith('--tools=')), '')    # pick.blend, shovel.blend (pick.py --blend)
+NO_TANK = '--no-tank' in args   # sitting: the tank is stowed (it would stand through the seat's back)
 CLIPS = [(a.split(':')[0], int(a.split(':')[1])) for a in args[3:] if not a.startswith('--')]
 if not CLIPS and not POSES: CLIPS = [('Idle', 5), ('Walk', 1), ('Run', 1), ('Jump', 1)]
 os.makedirs(OUT, exist_ok=True)
@@ -175,7 +176,7 @@ front_y = min(p.y for p in pts if abs(p.z - (hipj.z + 0.157 * BODY_X)) < 0.03 an
 me.evaluated_get(dg).to_mesh_clear()
 tank_mid = Vector((0.0, back_y + 0.035, (sh.z + hipj.z) / 2 + 0.11 * BODY_X))
 worn = []
-for dx in (0.07, -0.07):
+for dx in (() if NO_TANK else (0.07, -0.07)):
     worn.append((cyl(0.058, 0.36 * BODY_X, tank_mid + Vector((dx * 0.85, -0.01, 0)), 'tank'), 'Torso'))
     for dz in (0.11, -0.11): worn.append((cyl(0.062, 0.04, tank_mid + Vector((dx * 0.85, -0.01, dz * BODY_X)), 'band'), 'Torso'))
     worn.append((cyl(0.02, 0.05, tank_mid + Vector((dx * 0.85, -0.01, 0.2 * BODY_X)), 'steel'), 'Torso'))
@@ -185,7 +186,7 @@ bpy.ops.mesh.primitive_torus_add(major_radius=0.07, minor_radius=0.03, location=
 o = bpy.context.active_object; o.data.materials.append(mat('collar')); o.scale = (1.0, 1.1, 1.35); o.rotation_euler = (math.radians(-15), 0, 0); worn.append((o, 'Neck'))
 bpy.ops.mesh.primitive_cube_add(size=1, location=(0.0, front_y + 0.01, hipj.z + 0.157 * BODY_X)); o = bpy.context.active_object
 o.scale = (0.07, 0.02, 0.05); o.data.materials.append(mat('brass')); worn.append((o, 'Hips'))
-for dx in (0.11, -0.11):   # the tank's straps over the shoulders
+for dx in (() if NO_TANK else (0.11, -0.11)):   # the tank's straps over the shoulders
     bpy.ops.mesh.primitive_torus_add(major_radius=0.11, minor_radius=0.012, location=(dx, (back_y + neck.y) / 2, sh.z - 0.06))
     o = bpy.context.active_object; o.rotation_euler = (0, math.pi / 2, 0); o.scale = (1.5, 1.0, 1.0)
     o.data.materials.append(mat('belt')); worn.append((o, 'Torso'))
@@ -275,7 +276,7 @@ def pose_to(p):
     hip_now = (joint('UpperLeg.L') + joint('UpperLeg.R')) / 2
     want_hip = AWi @ (Vector((0, -p[HIP][0], p[HIP][1])) / S)
     want_hip.x = hip_now.x
-    pb = arm.pose.bones['Hips']; pb.matrix = Matrix.Translation(want_hip - hip_now) @ pb.matrix
+    pb = arm.pose.bones['Body']; pb.matrix = Matrix.Translation(want_hip - hip_now) @ pb.matrix   # Body holds the hips and legs
     bpy.context.view_layer.update()
     sh_now = lambda: (joint('UpperArm.L') + joint('UpperArm.R')) / 2
     pb = arm.pose.bones['Abdomen']; now = sh_now() - (joint('UpperLeg.L') + joint('UpperLeg.R')) / 2; now.x = 0
@@ -341,6 +342,11 @@ if POSES:
         frames = []
         for n, p in enumerate(c['frames']):
             pose_to(p)
+            if '--debug' in args:
+                W = lambda b: (lambda v: (round(-v.y, 3), round(v.z, 3)))(arm.matrix_world @ joint(b) * S)
+                print('DBG', n, 'want', p[:3], 'hip', W('UpperLeg.L'), 'sh', W('UpperArm.L'), 'knee', W('LowerLeg.L'), 'foot', W('Foot.L'), 'head', W('Head'))
+                if n >= 2: sys.exit(0)
+                continue
             grip()
             hold(c['tool'], p[11], p[12], p[HAND]) if len(p) > 12 else hold('', None, None)
             cy, cz = 0.0, -BELOW + TALL / 2

@@ -60,12 +60,13 @@ static func landing(share: float) -> Array[Vector2]:
 ## On a ladder in front of them: climbed is metres climbed (two rungs a turn of CLIMB_STRIDE).
 static func climbing(climbed: float, stride: float) -> Array[Vector2]:
 	var a := climbed / stride * TAU
-	var rungs := 0.15   # half a rung's rise: hands and feet a rung apart, going up turn about
-	var hip := Vector2(-0.02, 0.92 + 0.03 * sin(a * 2.0))
-	var pose := _body(hip, 0.12, 0.05, [0, 0], [0, 0], [0, 0], [0, 0], 0.0)
-	# hands on rungs a rung apart, at head and chest height in turn; a foot high, the other low
-	pose = _arms_to(pose, Vector2(0.3, 1.45 + 0.2 + 0.2 * sin(a)), Vector2(0.28, 1.45 + 0.2 - 0.2 * sin(a)))
-	return _legs_to(pose, Vector2(0.2, 0.2 - rungs * sin(a)), Vector2(0.18, 0.2 + rungs * sin(a)))
+	var rungs := 0.22   # feet: half the rise between the low foot and the high one
+	var hip := Vector2(-0.06, 0.95 + 0.03 * sin(a * 2.0))
+	var pose := _body(hip, 0.2, 0.05, [0, 0], [0, 0], [0, 0], [0, 0], 0.0)
+	# going up turn about: one hand reaches a rung above the head while the other pulls at the chin, the foot
+	# on the other side steps high while the other stands low
+	pose = _arms_to(pose, Vector2(0.32, 1.6 + 0.32 * sin(a)), Vector2(0.3, 1.6 - 0.32 * sin(a)))
+	return _legs_to(pose, Vector2(0.22, 0.25 - rungs * sin(a)), Vector2(0.2, 0.25 + rungs * sin(a)))
 
 
 ## Swinging the pick: swing is the share of a swing (0 to 1), lift the share of it spent lifting. The points,

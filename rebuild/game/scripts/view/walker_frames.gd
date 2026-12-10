@@ -21,8 +21,8 @@ func _init() -> void:
 	_load()
 
 
-## Show frame `n` of a clip (looping), facing +x (1) or -x (-1).
-func show_frame(clip: String, n: int, facing: float) -> void:
+## Show frame `n` of a clip (looping), facing +x (1) or -x (-1), at `grown` times a 1.75 m body.
+func show_frame(clip: String, n: int, facing: float, grown := 1.0) -> void:
 	var frames: Array = _data["clips"][clip]["frames"]
 	var f: Dictionary = frames[posmod(n, frames.size())]
 	var r: Array = f["region"]
@@ -33,9 +33,15 @@ func show_frame(clip: String, n: int, facing: float) -> void:
 		texture = atlas
 	atlas.atlas = _sheets[clip]
 	atlas.region = Rect2(r[0], r[1], r[2], r[3])
-	var size := ViewSpace.PIXELS_PER_METRE / float(_data["px_per_m"])
+	var size := ViewSpace.PIXELS_PER_METRE / float(_data["px_per_m"]) * grown
 	scale = Vector2(size * facing, size)
 	position = Vector2(-g[0] * size * facing, -g[1] * size)
+
+
+## Whether the pictures have this clip.
+static func has(clip: String) -> bool:
+	_load()
+	return _data["clips"].has(clip)
 
 
 ## How many frames a clip has.
