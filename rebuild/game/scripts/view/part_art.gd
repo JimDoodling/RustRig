@@ -17,6 +17,10 @@ static func of(piece: Dictionary) -> Node2D:
 		var whip := WhipAntenna.new()
 		whip.setup(piece["at"] + RigModel.mirrored(JsonFile.vec(def["whip"]["base"]), piece["flip"]), def["whip"]["long"])
 		return whip
+	if def.has("towbar"):   # a towbar, pinned to the vehicle's nose and pointed at the ball
+		var bar := TowbarArt.new()
+		bar.setup(piece["at"] + RigModel.mirrored(JsonFile.vec(def["towbar"]["pin"]), piece["flip"]), def["towbar"]["long"], def["towbar"]["long"] > 1.3)
+		return bar
 	if def.has("track"):   # a wheel of a crawler track, drawn so it can turn as the belt runs
 		var wheel := TrackWheelArt.new()
 		wheel.part_id = piece["id"]

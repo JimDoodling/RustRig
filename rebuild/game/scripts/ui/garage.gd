@@ -14,6 +14,7 @@ const EDGE := 20.0
 const PICK_PIXELS := 12.0   # how near the mouse has to be to something to mean it
 const UNDO_STEPS := 200
 const SAVE_AFTER := 1.5     # seconds after the last change
+const LEVEL_BAR := 0.08   # m a towbar may run up or down from the ball before the garage says so (makers say about 3 inches)
 const MOST_PROBLEMS := 7    # lines of trouble shown at once
 const REPAIRS := 5          # the place of the workshop's counter in the row of tools
 const CRAWLER := "res://data/rigs/crawler.json"   # the ready-made rig on crawler tracks
@@ -767,6 +768,9 @@ func _show_numbers() -> void:
 			lines.append("Tows %d in a row: %s, %d kg in all." % [row.size(), ", then ".join(names), roundi(kg)])
 		else:
 			lines.append("Tows %s, %d kg%s." % [towed.name, roundi(RigHitch.weight(towed)), "" if not RigHitch.of(model).is_empty() else ", once it has a hitch to hang on"])
+		for link in row:
+			if RigHitch.needs_towbar(link["rig"]):
+				lines.append("%s has no towbar: hung straight on the ball it lifts or bears down on it. \"Build this trailer\" and pin a towbar to its nose." % (link["rig"] as RigModel).name)
 	_numbers.text = "\n".join(lines)
 	var problems := check.problems()
 	if building_trailer():
@@ -785,7 +789,16 @@ func _trailer_numbers(held: RigModel, weights: RigWeights, lines: PackedStringAr
 		return
 	var ball := RigHitch.on_ball(held)
 	var share := ball / weights.mass if weights.mass > 0.0 else 0.0
-	if ball < 0.0:
+	var bar := RigHitch.towbar(held)
+	if not bar.is_empty():
+		lines.append("On a %s (%.1f m): its own wheels carry it, the ball bears about %d kg." % [String(bar["name"]).to_lower(), bar["long"], roundi(ball)])
+		var rise := RigHitch.bar_rise(front(), RigHitch.of(front()), held)
+		if absf(rise) > LEVEL_BAR:
+			lines.append("The bar runs %d cm %s from the ball to the pin: within %d cm of level is best, or the pull %s the tail of %s." % [roundi(absf(rise) * 100.0), "up" if rise > 0.0 else "down",
+					roundi(LEVEL_BAR * 100.0), "lifts" if rise > 0.0 else "drags down", front().name])
+		if weights.mass > bar["tow_kg"]:
+			lines.append("Heavier than the towbar is made for (%d kg): it may tear off." % roundi(bar["tow_kg"]))
+	elif ball < 0.0:
 		lines.append("It lifts the ball by %d kg: too much weight behind the axle." % roundi(-ball))
 	else:
 		lines.append("On the ball: %d kg (%d%%)%s" % [roundi(ball), roundi(share * 100.0),
@@ -806,8 +819,13 @@ func _trailer_problems(problems: PackedStringArray) -> PackedStringArray:
 	for line in problems:
 		if not line.begins_with("No engine"):
 			out.append(line)
-	if not model.tubes.is_empty() and not RigHitch.has_coupling(check.held_copy()):
+	var held := check.held_copy()
+	if RigHitch.needs_towbar(held):
+		out.append("No towbar: a vehicle towed on its own wheels hung straight on the ball by its frame lifts or bears down on it. Pin a towbar (Trailer parts) to its nose.")
+	elif not model.tubes.is_empty() and not RigHitch.has_coupling(held):
 		out.append("No coupling: it hangs by the front of its frame. The trailer coupling is under Trailer parts.")
+	elif RigHitch.any_towbar(model) and RigHitch.towbar(held).is_empty():
+		out.append("The towbar is not on the frame (ringed in red): drag it onto a tube at the nose.")
 	return out
 
 

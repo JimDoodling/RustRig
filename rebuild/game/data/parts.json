@@ -945,6 +945,18 @@
 			"mass": 38, "size": [0.5, 0.36],
 			"sprite": { "file": "pintle_hook.png", "px_per_m": 213, "pivot": [53, 38] }
 		},
+		"towbar": {
+			"name": "A-frame towbar", "group": "Trailer parts",
+			"about": "For towing a vehicle on its own wheels: an A-frame of steel tube, 1.2 m, pinned to brackets on this rig's nose and coupled to the ball at its tip. Pinned at both ends it carries none of the vehicle's weight: the vehicle stands on its own wheels and the ball bears next to nothing. Keep it level with the ball. Tows up to 4.5 tonnes, tears off past 100 kN. Never back up on it: it folds.",
+			"towbar": { "pin": [0.0, 0.0], "long": 1.2, "tow_kg": 4500, "breaks_kn": 100 },
+			"paints": false, "mass": 20, "size": [0.16, 0.14]
+		},
+		"towbar_heavy": {
+			"name": "Heavy recovery towbar", "group": "Trailer parts",
+			"about": "A military-pattern rigid towbar, 1.5 m, for trucks and half-tracks towed on their own wheels or tracks (in neutral, drives let off). Pinned at both ends it carries none of the vehicle's weight. Tows up to 12 tonnes, tears off past 220 kN.",
+			"towbar": { "pin": [0.0, 0.0], "long": 1.5, "tow_kg": 12000, "breaks_kn": 220 },
+			"paints": false, "mass": 42, "size": [0.2, 0.18]
+		},
 		"trailer_coupling": {
 			"name": "Trailer coupling", "group": "Trailer parts",
 			"about": "For a rig built to be towed: the head on the end of its drawbar, pointing forward. The trailer hangs on the towing rig's hitch by it. A towed rig with none is hung by the front-most end of its frame.",
