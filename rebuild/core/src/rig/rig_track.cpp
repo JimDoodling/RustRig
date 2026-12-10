@@ -21,6 +21,7 @@ const double kPadDamping = 0.01;      // s: the rubber under a shoe resists bein
 const double kShearDamping = 0.5;
 const double kSpoilBatch = 2e-4;      // m2
 const double kThrowAngleSine = 0.94;
+const double kShoesSpread = 0.25;   // the stiffest a run between road wheels stands is at least this share of on a wheel
 const double kSteelOnTheGround = 0.6; // steel shoes slide on rock and roads at this share of rubber's grip
 const double kLeastTension = 1500.0;  // N: even a slack belt is stiff enough across a span to carry something
 const double kShortestSpan = 0.02;    // m
@@ -526,7 +527,9 @@ void Rig::belt_forces(Ground &ground, double dt, Track &tr, const TrackSpec &t, 
 		if (A == B) return t.pad_stiffness;
 		const double a = std::max(kShortestSpan, u * len[i]), b = std::max(kShortestSpan, (1.0 - u) * len[i]);
 		const double span = 2.0 * tension / (width * a * b);
-		return 1.0 / (1.0 / t.pad_stiffness + 1.0 / span);
+		// the shoes are rigid plates pinned end to end, and the road wheels run on them in pairs close together: a
+		// run between two wheels never gives like a bare string (soft ground stood up into the belt, a step at each wheel)
+		return std::max(kShoesSpread * t.pad_stiffness, 1.0 / (1.0 / t.pad_stiffness + 1.0 / span));
 	};
 	// The lowest edge over x that faces down, and how far along it x is.
 	const auto under = [&](double x, size_t &edge, double &u, double &y) {
