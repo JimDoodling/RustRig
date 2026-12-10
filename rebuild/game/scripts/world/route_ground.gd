@@ -534,7 +534,18 @@ func land_colour(x: float) -> Color:
 	var wet := _map.wet_at(place[0], place[1], true)   # (ground a flood stands over is still the land's)
 	if wet >= MapData.SHORE:
 		return Color(0.0, 0.0, 0.0, 0.0)
-	return _map.bank_colour(place[0], place[1]) if wet > 0.0 else _map.land_colour(place[0], place[1])
+	var colour := _map.bank_colour(place[0], place[1]) if wet > 0.0 else _map.land_colour(place[0], place[1])
+	# the map's picture is water's blue round a river or a swamp further out than the water map says: no
+	# ground is that colour, so there the ground is its own (Jim's 8:23 PM report: "this mud is the color of
+	# the water", at a barge landing)
+	if looks_like_water(colour):
+		return Color(0.0, 0.0, 0.0, 0.0)
+	return colour
+
+
+## True for a map colour that is water's, not land's: bluer than it is red, and no less blue than green.
+static func looks_like_water(colour: Color) -> bool:
+	return colour.b > colour.r + 0.04 and colour.b >= colour.g - 0.02
 
 
 func progress(x: float) -> String:

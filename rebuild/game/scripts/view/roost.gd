@@ -20,6 +20,8 @@ var _size := PackedFloat32Array()
 var _spin := PackedFloat32Array()
 var _tint := PackedColorArray()
 var _lands := PackedFloat32Array()   # the height at which it is gone once it is falling; NAN: the ground's own
+var _shape := PackedFloat32Array()   # how much shorter than wide a clod is (soft look only), 0.55 to 1
+var _soft := false                   # clods drawn as ragged lumps and drops as streaks; off on the low preset, square bits
 var _rng := RandomNumberGenerator.new()
 
 
@@ -36,6 +38,14 @@ func setup(sim: RigSim, space: ViewSpace, soils: SoilTable) -> void:
 	_spin.resize(MAX_CLODS)
 	_tint.resize(MAX_CLODS)
 	_lands.resize(MAX_CLODS)
+	_shape.resize(MAX_CLODS)
+	_shape.fill(1.0)
+	# The low preset (no ground detail) keeps the plain square bits, the quickest to draw; the others draw ragged,
+	# shaded lumps of mud and streaking drops (Jim's 8:25 PM report: "mud spray is too cubic" on Ultra)
+	var settings: GameSettings = GameSettings._shared
+	_soft = settings == null or float(settings.values.get("ground_detail", 1.0)) > 0.0
+	if _soft:
+		texture = lump_texture()
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
 	multimesh = MultiMesh.new()
@@ -62,6 +72,7 @@ func add_throws(throws: Array) -> void:
 		_spin[_count] = _rng.randf_range(-12.0, 12.0)
 		_tint[_count] = _colours[thrown["soil"]].darkened(_rng.randf_range(0.0, 0.25))
 		_lands[_count] = NAN
+		_shape[_count] = _rng.randf_range(0.55, 1.0)
 		_count += 1
 
 
@@ -90,6 +101,7 @@ func add_spray(x: float, level: float, under: float, speed: float, slip: float, 
 		_spin[_count] = 0.0
 		_tint[_count] = SPRAY
 		_lands[_count] = level
+		_shape[_count] = 1.0
 		_count += 1
 
 
@@ -110,9 +122,44 @@ func _process(delta: float) -> void:
 			_spin[k] = _spin[_count]
 			_tint[k] = _tint[_count]
 			_lands[k] = _lands[_count]
+			_shape[k] = _shape[_count]
 			continue
 		var px := _size[k] * ViewSpace.PIXELS_PER_METRE
-		multimesh.set_instance_transform_2d(k, Transform2D(_spin[k] * _y[k], Vector2(px, px), 0.0, _space.point(_x[k], _y[k])))
+		var at := _space.point(_x[k], _y[k])
+		if not _soft:
+			multimesh.set_instance_transform_2d(k, Transform2D(_spin[k] * _y[k], Vector2(px, px), 0.0, at))
+		elif _spin[k] == 0.0 and _tint[k] == SPRAY:   # a drop: drawn out along the way it flies, the faster the longer
+			var pace := Vector2(_vx[k], _vy[k]).length()
+			multimesh.set_instance_transform_2d(k, Transform2D(atan2(-_vy[k], _vx[k]), Vector2(px * clampf(0.8 + pace * 0.12, 1.0, 2.6), px * 0.75), 0.0, at))
+		else:   # a lump of mud: ragged, a little flattened, tumbling
+			multimesh.set_instance_transform_2d(k, Transform2D(_spin[k] * _y[k], Vector2(px * 1.15, px * 1.15 * _shape[k]), 0.0, at))
 		multimesh.set_instance_color(k, _tint[k])
 		k += 1
 	multimesh.visible_instance_count = _count
+
+
+## The picture each clod and drop is drawn with on the better presets: a ragged lump, lit from above, soft at
+## its edge, white so the clod's own colour tints it. Made once.
+static var _lump: ImageTexture
+static func lump_texture() -> ImageTexture:
+	if _lump != null:
+		return _lump
+	const N := 48
+	var image := Image.create(N, N, false, Image.FORMAT_RGBA8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var waves: Array[Vector3] = []   # the ragged edge: a few waves round the lump, (how many, how big, where)
+	for n in 5:
+		waves.append(Vector3(float(n + 2), rng.randf_range(0.03, 0.09), rng.randf_range(0.0, TAU)))
+	for y in N:
+		for x in N:
+			var d := (Vector2(x, y) + Vector2(0.5, 0.5)) / (N * 0.5) - Vector2.ONE
+			var edge := 0.78
+			for w in waves:
+				edge += w.y * sin(w.x * d.angle() + w.z)
+			var a := clampf((edge - d.length()) / 0.16, 0.0, 1.0)
+			# lit from above and a little dimmer at the edge, with a speck of grain
+			var light := clampf(1.0 - 0.32 * (d.y + 0.3) - 0.18 * d.length() + rng.randf_range(-0.06, 0.06), 0.45, 1.0)
+			image.set_pixel(x, y, Color(light, light, light, a * a * (3.0 - 2.0 * a)))
+	_lump = ImageTexture.create_from_image(image)
+	return _lump
