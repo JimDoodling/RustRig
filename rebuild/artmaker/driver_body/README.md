@@ -17,3 +17,18 @@ idle, walk, run and jump (CC0, same download) as side-view joint angles; scripts
 on the jointed body. paint.py also trims the seat of the trousers on the torso to a hand's width behind the hip.
 The steering wheel alone (art/parts/cockpit_over.png, cut from cockpit.png, with the seat's near side bar) is drawn again over the seated
 driver so the hands are seen to grip it.
+
+## Whole pictures of the driver on foot (walker_*.png, data/walker_frames.json)
+
+On foot the driver is whole rendered pictures, not jointed pieces (the seat and the thrown ragdoll still use the pieces).
+
+1. Clips the model has (idle, walk, run, jump): `python frames.py -- MODEL.glb OUT 400 Idle:5 Walk:1 Run:1 Jump:2`
+   (Blender's Python). It dresses the model as build.py does, renders every chosen frame side-on, shaded and flat, and
+   writes OUT/frames.json (ground point under the hips in pixels).
+2. Poses the model has no clip for (pick, shovel, ladder, carrying, holding): `godot -s tests/_export_poses.gd` writes
+   /tmp/poses.json from WalkerPose; `python frames.py -- MODEL.glb OUT 400 --poses=/tmp/poses.json --tools=DIR`
+   poses the model to those points and puts the pick or shovel (DIR/pick.blend, shovel.blend from `pick.py --blend`)
+   in its hand.
+3. Put both renders in one folder with one frames.json, then
+   `python paint_frames.py OUT ../../game/art/driver_body ../../game/data/walker_frames.json 300`.
+4. Run Godot with `--import`.

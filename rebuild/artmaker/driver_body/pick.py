@@ -44,6 +44,8 @@ for v in ([] if SHOVEL else hd.data.vertices):
 hd.data.materials.append(mat('steel'))
 bpy.ops.mesh.primitive_cylinder_add(radius=0.024, depth=0.06, location=(0, -L + 0.08, 0), rotation=(math.pi / 2, 0, 0), vertices=16)
 bd = bpy.context.active_object; bd.data.materials.append(mat('steel'))
+if '--blend' in sys.argv:   # the tool alone, for pose_frames in frames.py to hold
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, NAME + '.blend'))
 scene = bpy.context.scene
 cd = bpy.data.cameras.new('c'); cd.type = 'ORTHO'; cam = bpy.data.objects.new('c', cd); scene.collection.objects.link(cam); scene.camera = cam
 cam.rotation_euler = (math.pi / 2, 0, math.pi / 2)
