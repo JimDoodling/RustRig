@@ -44,7 +44,7 @@ func _initialize() -> void:
 			menu._tab = "Keys"
 			menu.show_page("settings"),
 		func() -> void: _shot("settings_controls"),
-		func() -> void: menu.show_page("saves"),
+		func() -> void: menu.show_page("load"),
 		func() -> void: _shot("saves"),
 		func() -> void: menu.show_page("multiplayer"),
 		func() -> void: _shot("multiplayer"),

@@ -27,6 +27,9 @@ func _process(_delta: float) -> bool:
 		_main.save_path = HOME.path_join("trip.json")
 		_main.garage.save_path = HOME.path_join("rig.json")
 		_main.panels = PanelPlaces.load_saved(PANELS)
+		_main.dug = DigSites.load_saved(HOME.path_join("diggings.json"))
+		_main.slots = SaveSlots.new(HOME, HOME.path_join("saves"))   # the game's files are kept here in this run
+		_main.menu.slots = _main.slots
 		for panel in get_nodes_in_group(FloatingPanel.GROUP):   # the player's own panels.json is left alone
 			(panel as FloatingPanel).setup(_main.panels)
 		for bar: ScreenBar in [_main.planner.bar, _main.garage.bar]:
@@ -44,7 +47,16 @@ func _process(_delta: float) -> bool:
 	if _frames == 10:
 		_nothing_runs_off()
 		_lobby()
+	if _frames == 12:
+		_save_from_the_menu("map")
 	if _frames == 14:
+		_main.menu.put_away()
+		_main.drive_track()
+	if _frames == 40:
+		_save_from_the_menu("drive")
+	if _frames == 42:
+		_load_from_the_menu()
+	if _frames == 44:
 		var menu: GameMenu = _main.menu
 		menu.put_away()
 		_check(not menu.visible and not paused, "put away, the menu is gone and nothing waits")
@@ -169,12 +181,51 @@ func _nothing_runs_off() -> void:
 	_check(worst <= 0.5, "the Work panel made as narrow as it goes still holds every line and job inside it (%.0f px over, %.0f wide)" % [worst, _work.size.x])
 
 
+# Jim's F2 report of 2026-12-09: "save and load should be seperate. Save doesn't work, from anywhere in the game."
+# Pressed as he would: Esc's menu, Save game, Save; twice over, and on a drive as well as on the map.
+func _save_from_the_menu(where: String) -> void:
+	print("saving on the %s" % where)
+	var menu: GameMenu = _main.menu
+	menu.open("title", true)
+	_check(_main.screen_name() == where and _press(menu, "Save game") and menu.page == "save", "on the %s, Esc's menu has Save game, which opens its own page" % where)
+	var before: int = _main.slots.list().size()
+	for time in 2:   # the second time the page is made again
+		menu._save_name.text = "On the %s %d" % [where, time]
+		_check(_press(menu, "Save") and String(menu._notice.text).begins_with("Saved"), "Save saves (%s)" % menu._notice.text)
+	var saves: Array = _main.slots.list()
+	var folder := HOME.path_join("saves").path_join(SaveSlots.folder_name("On the %s 1" % where))
+	_check(saves.size() == before + 2 and FileAccess.file_exists(folder.path_join("trip.json")) and saves[0]["name"] == "On the %s 1" % where,
+			"two saves are written, with the trip in them (%d saves now)" % saves.size())
+	if where == "drive":
+		_check(paused and menu.visible, "the drive waits while the menu is up")
+
+
+func _load_from_the_menu() -> void:
+	print("loading")
+	var menu: GameMenu = _main.menu
+	menu.show_page("title")
+	_check(_press(menu, "Load game") and menu.page == "load", "Load game has its own page")
+	_write(HOME.path_join("trip.json"), "{\"changed\": true}")
+	var saved: String = FileAccess.get_file_as_string(HOME.path_join("saves").path_join(SaveSlots.folder_name("On the drive 1")).path_join("trip.json"))
+	_check(_press(menu, "Load") and FileAccess.get_file_as_string(HOME.path_join("trip.json")) == saved,
+			"Load on the newest puts its trip back as the game's own (in the game it then starts again from them)")
+
+
+# Press the first button on the menu's card that says this. Gives whether there was one.
+func _press(menu: GameMenu, words: String) -> bool:
+	for button in menu._column.find_children("*", "Button", true, false):
+		if (button as Button).text == words and not (button as Button).disabled:
+			(button as Button).pressed.emit()
+			return true
+	return false
+
+
 func _menu_pages() -> void:
 	print("the menu")
 	var menu: GameMenu = _main.menu
 	menu.open("title", true)
 	_check(menu.visible and menu.page == "title", "Esc's menu opens on its first page")
-	for page: String in ["settings", "saves", "multiplayer"]:
+	for page: String in ["settings", "save", "load", "multiplayer"]:
 		menu.show_page(page)
 		_check(menu.page == page and menu._column.get_child_count() > 3, "the %s page comes up" % page)
 	for tab: String in ["Graphics", "Detail", "Sound", "Interface", "Keys"]:

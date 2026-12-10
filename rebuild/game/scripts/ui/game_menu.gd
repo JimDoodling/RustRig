@@ -1,7 +1,7 @@
 class_name GameMenu
 extends CanvasLayer
 ## The game's own menu, over every screen: the title page the game opens on, the same page from Esc on any
-## screen (the drive waits while it is up), and behind it Settings, Save and load, and Multiplayer.
+## screen (the drive waits while it is up), and behind it Save game, Load game, Settings and Multiplayer.
 ## It does nothing of the game itself: what its buttons do is asked of `main` (see the calls below).
 
 signal closed
@@ -32,7 +32,7 @@ var _column := VBoxContainer.new()
 var _from_screen := false        # opened from a screen with Esc (Resume), rather than the title page at the start
 var _tab := "Graphics"
 var _notice := Label.new()
-var _save_name := LineEdit.new()
+var _save_name: LineEdit   # the save page's name field, while it is up
 var _lobby_box: VBoxContainer
 var _paused_tree := false
 
@@ -88,8 +88,10 @@ func show_page(on_page: String) -> void:
 			_title_page()
 		"settings":
 			_settings_page()
-		"saves":
-			_saves_page()
+		"save":
+			_save_page()
+		"load", "saves":
+			_load_page()
 		"multiplayer":
 			_multiplayer_page()
 	_column.add_child(_notice)
@@ -146,8 +148,9 @@ func _title_page() -> void:
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
-	for item: Array in [["Settings", show_page.bind("settings")], ["Save and load", show_page.bind("saves")],
-			["Mods and sharing", _go.bind("open_mods")], ["Multiplayer", show_page.bind("multiplayer")],
+	for item: Array in [["Save game", show_page.bind("save")], ["Load game", show_page.bind("load")],
+			["Settings", show_page.bind("settings")], ["Mods and sharing", _go.bind("open_mods")],
+			["Multiplayer", show_page.bind("multiplayer")],
 			["Credits and licences", _go.bind("open_credits")], ["Quit to desktop", _go.bind("quit")]]:
 		var made := PanelKit.button(item[0], item[1], "Danger" if item[0].begins_with("Quit") else "")
 		made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -383,40 +386,69 @@ func _controls(rows: VBoxContainer) -> void:
 		rows.add_child(grid)
 
 
-# --- Save and load --------------------------------------------------------------------------------------
+# --- Save, and Load ------------------------------------------------------------------------------------
 
-func _saves_page() -> void:
-	_column.add_child(_header("Save and load"))
-	var can: bool = main == null or not main.has_method("can_save") or main.call("can_save")
-	_column.add_child(PanelKit.hint("A save keeps the trip on every continent, the rig in the garage, the haulage book and the diggings. Your saved rigs, tuning files and mods are always kept, and no save changes them. The game also keeps itself as you go."))
+func _save_page() -> void:
+	_column.add_child(_header("Save game"))
+	_column.add_child(PanelKit.hint("A save keeps the trip on every continent and where the rig is on the road, the rig, the haulage book and the diggings. Your saved rigs, tuning files and mods are always kept, and no save changes them."))
 	var row := PanelKit.row()
-	_save_name.placeholder_text = "Name this save"
-	_save_name.max_length = 40
-	_save_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_save_name.text = main.call("save_suggestion") if main != null and main.has_method("save_suggestion") else ""
-	row.add_child(_save_name)
-	var save := PanelKit.primary("Save", func() -> void:
-		var said: String = main.call("save_game", _save_name.text) if main != null else slots.save(_save_name.text)
-		show_page("saves")
-		_notice.text = said if said != "" else "Saved")
-	save.disabled = not can
-	if not can:
-		save.tooltip_text = "End the drive first (M takes you to the map)"
-	row.add_child(save)
+	var named := LineEdit.new()   # made new each time the page is: a page put away frees what was on it
+	named.placeholder_text = "Name this save"
+	named.max_length = 40
+	named.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	named.text = main.call("save_suggestion") if main != null and main.has_method("save_suggestion") else ""
+	row.add_child(named)
+	_save_name = named
+	var save := func() -> void:
+		var said: String = main.call("save_game", named.text) if main != null else slots.save(named.text)
+		show_page("save")
+		_notice.text = said if said != "" else "Saved as \"%s\"." % named.text.strip_edges()
+		if said == "":
+			_notice.add_theme_color_override("font_color", UiTheme.GOOD)
+	named.text_submitted.connect(func(_typed: String) -> void: save.call())
+	row.add_child(PanelKit.primary("Save", save))
 	_column.add_child(row)
-	if not can:
-		_column.add_child(PanelKit.text(Label.new(), "Saving and loading wait until you are off the drive: M takes you back to the map.", 15, UiTheme.WARN))
+	var saves := slots.list() if slots != null else []
+	if not saves.is_empty():
+		_column.add_child(PanelKit.hint("Or save over one of these:"))
+	_column.add_child(_save_list(saves, func(kept: Dictionary) -> Control:
+		return PanelKit.button("Save over", func() -> void:
+			named.text = kept["name"]
+			save.call())))
+	_column.add_child(_back())
+
+
+func _load_page() -> void:
+	_column.add_child(_header("Load game"))
+	var saves := slots.list() if slots != null else []
+	_column.add_child(PanelKit.hint("Loading puts the game back as it was saved, wherever you are now. The game as it stands is kept first, as \"Before loading\"." if not saves.is_empty() else "No saves yet. Save game, on this menu, makes one."))
+	_column.add_child(_save_list(saves, func(kept: Dictionary) -> Control:
+		var buttons := PanelKit.row()
+		buttons.add_child(PanelKit.primary("Load", func() -> void:
+			var said: String = main.call("load_save", kept["folder"]) if main != null else slots.take(kept["folder"])
+			if said != "":
+				_notice.text = said))
+		var drop := PanelKit.danger("Delete", func() -> void: pass)
+		drop.pressed.connect(func() -> void:
+			if drop.text == "Delete":
+				drop.text = "Sure?"
+			else:
+				slots.drop(kept["folder"])
+				show_page("load"))
+		buttons.add_child(drop)
+		return buttons))
+	_column.add_child(_back())
+
+
+# The saves, newest first, each with what `buttons` makes for it.
+func _save_list(saves: Array, buttons: Callable) -> Control:
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 6)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.y = 260.0
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size.y = minf(260.0, 60.0 * saves.size())
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.add_child(list)
-	_column.add_child(scroll)
-	var saves := slots.list() if slots != null else []
-	if saves.is_empty():
-		list.add_child(PanelKit.hint("No saves yet."))
 	for kept: Dictionary in saves:
 		var line := PanelKit.row()
 		var words := VBoxContainer.new()
@@ -424,22 +456,9 @@ func _saves_page() -> void:
 		words.add_child(PanelKit.line(kept["name"], 18, UiTheme.INK))
 		words.add_child(PanelKit.hint("%s   %s" % [Time.get_datetime_string_from_unix_time(int(kept["saved_at"] + Time.get_time_zone_from_system()["bias"] * 60), true), kept["about"]]))
 		line.add_child(words)
-		var take := PanelKit.button("Load", func() -> void:
-			var said: String = main.call("load_save", kept["folder"]) if main != null else slots.take(kept["folder"])
-			if said != "":
-				_notice.text = said)
-		take.disabled = not can
-		line.add_child(take)
-		var drop := PanelKit.danger("Delete", func() -> void: pass)
-		drop.pressed.connect(func() -> void:
-			if drop.text == "Delete":
-				drop.text = "Sure?"
-			else:
-				slots.drop(kept["folder"])
-				show_page("saves"))
-		line.add_child(drop)
+		line.add_child(buttons.call(kept))
 		list.add_child(line)
-	_column.add_child(_back())
+	return scroll
 
 
 # --- Multiplayer ----------------------------------------------------------------------------------------

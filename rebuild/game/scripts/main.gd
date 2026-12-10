@@ -363,9 +363,9 @@ func menu_asks(what: String) -> void:
 			_quit()
 
 
-## Saving and loading wait until the rig is off the drive.
+## Saving and loading work anywhere: on a drive the place on the road is kept first.
 func can_save() -> bool:
-	return driving == null and not helper_game
+	return true
 
 
 func save_suggestion() -> String:
@@ -374,9 +374,10 @@ func save_suggestion() -> String:
 
 ## Keep the game as it stands under a name. Gives "" or what went wrong.
 func save_game(save_name: String) -> String:
-	if not can_save():
-		return "End the drive first"
-	_stow_load()
+	if driving != null:
+		_keep_place()   # where the rig is on the road, its diggings, lamps, fuel and the load's state
+	else:
+		_stow_load()
 	garage.save()
 	trip.save(_trip_path())
 	book.save(_book_path())
@@ -388,12 +389,11 @@ func save_game(save_name: String) -> String:
 
 ## Load a save: its files become the game's own and the game starts again from them.
 func load_save(save_folder: String) -> String:
-	if not can_save():
-		return "End the drive first"
 	var said := slots.take(save_folder)
 	if said != "":
 		return said
 	if get_tree().current_scene == self:
+		get_tree().paused = false   # the menu held the drive; the game starts again from the files
 		get_tree().reload_current_scene.call_deferred()
 	return ""
 

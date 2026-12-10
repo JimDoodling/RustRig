@@ -82,8 +82,10 @@ static func game_wide(menu: GameMenu) -> Array[Dictionary]:
 		element("menu", "Menu", "Game", func() -> Control: return action("Menu", menu.open.bind("title", true))),
 		element("settings", "Settings", "Game", func() -> Control: return action("Settings", func() -> void:
 			menu.open("settings", true))),
-		element("saves", "Save and load", "Game", func() -> Control: return action("Save and load", func() -> void:
-			menu.open("saves", true))),
+		element("saves", "Save game", "Game", func() -> Control: return action("Save game", func() -> void:
+			menu.open("save", true))),
+		element("load", "Load game", "Game", func() -> Control: return action("Load game", func() -> void:
+			menu.open("load", true))),
 		element("frame_rate", "Frames a second", "Game", func() -> Control: return readout("Frames a second", func() -> String: return "%d" % Engine.get_frames_per_second())),
 		element("clock", "The time where you are", "Game", func() -> Control: return readout("The time here", func() -> String: return Time.get_time_string_from_system().left(5))),
 	]
