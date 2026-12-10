@@ -95,5 +95,5 @@ func _show_frames(walker: Walker, hands: Digger, pace: float) -> void:
 	else:
 		var run := clampf((pace - RUNS_ABOVE) / (RUN_BY - RUNS_ABOVE), 0.0, 1.0) if pace > RUNS_ABOVE else 0.0
 		clip = "run" if run > 0.5 else "walk"
-		share = fposmod(walker.walked / STRIDE[clip], 1.0)
+		share = fposmod(walker.walked / WalkerFrames.stride(clip, STRIDE[clip]), 1.0)
 	frames.show_frame(clip, int(share * WalkerFrames.count(clip)), walker.facing)

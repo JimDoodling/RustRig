@@ -1,66 +1,66 @@
 {
- "about": "The driver as a body with joints: one painted picture for each piece (art/driver_body), rendered from Muse's driver model (rebuild/artmaker/driver_body/muse_frames.py --pieces, painted by paint_frames.py --free --no-outline), drawn facing right. Each piece is laid along a bone of Ragdoll: \"from\" and \"to\" are the pixels of the bone's two ends in its picture (from the shoulder to the hips for the torso, from the shoulder to the middle of the head for the head, the elbow to the middle of the hand for the forearm, the knee to the sole for the shin). \"pick\" and \"shovel\" are the tools in their hands, from the end of the handle to the head (0.8 m) or to where the blade starts (1.0 m), made in Blender too (rebuild/artmaker/driver_body/pick.py).",
+ "about": "The driver as a body with joints: one painted picture for each piece (art/driver_body), rendered from Quaternius's Universal Base Characters man, dressed as the driver (rebuild/artmaker/driver_body/ubc_frames.py --pieces, painted by paint_frames.py --free --no-outline), drawn facing right. Each piece is laid along a bone of Ragdoll: \"from\" and \"to\" are the pixels of the bone's two ends in its picture (from the shoulder to the hips for the torso, from the shoulder to the middle of the head for the head, the elbow to the middle of the hand for the forearm, the knee to the sole for the shin). \"pick\" and \"shovel\" are the tools in their hands, from the end of the handle to the head (0.8 m) or to where the blade starts (1.0 m), made in Blender too (rebuild/artmaker/driver_body/pick.py).",
  "px_per_m": 400,
- "source": "Quaternius \"Man\" (CC0), poly.pizza/m/HMnuH5geEG",
+ "source": "Quaternius \"Universal Base Characters\" [Standard] (CC0), quaternius.itch.io/universal-base-characters",
  "parts": {
   "head": {
    "from": [
-    10.7,
-    161.2
+    25.0,
+    138.0
    ],
    "to": [
-    24.1,
-    28.5
+    46.9,
+    43.1
    ]
   },
   "torso": {
    "from": [
-    52.7,
-    61.2
+    45.0,
+    45.0
    ],
    "to": [
-    69.0,
-    257.3
+    50.0,
+    234.1
    ]
   },
   "upper_arm": {
    "from": [
-    34.7,
-    22.2
+    42.0,
+    33.0
    ],
    "to": [
-    40.5,
-    106.2
+    44.7,
+    111.2
    ]
   },
   "forearm": {
    "from": [
-    20.5,
-    21.2
+    32.7,
+    28.2
    ],
    "to": [
-    51.4,
-    130.4
+    50.1,
+    138.6
    ]
   },
   "thigh": {
    "from": [
-    57.0,
-    7.3
+    45.0,
+    20.1
    ],
    "to": [
-    60.9,
-    166.2
+    49.1,
+    186.2
    ]
   },
   "shin": {
    "from": [
-    52.9,
-    1.2
+    48.1,
+    15.2
    ],
    "to": [
-    49.8,
-    147.0
+    44.3,
+    237.0
    ]
   },
   "pick": {
@@ -85,11 +85,11 @@
   }
  },
  "lengths": {
-  "neck": 0.263,
-  "spine": 0.561,
-  "upper_arm": 0.268,
-  "forearm": 0.369,
-  "thigh": 0.378,
-  "shin": 0.454
+  "neck": 0.244,
+  "spine": 0.474,
+  "upper_arm": 0.244,
+  "forearm": 0.293,
+  "thigh": 0.416,
+  "shin": 0.553
  }
 }
