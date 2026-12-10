@@ -93,7 +93,7 @@ st("fjord_forest", "wet", "The fjord coast's forest (Sogn, Nordfjord, Lofoten's 
    [520, {"scots_pine": 4, "silver_birch": 3, "mountain_birch": 1, "aspen": 1, "rowan": 0.6, "norway_spruce": 1.5, "sitka_spruce": 0.6, "conifer_snag": 0.2}],
    [400, {"hazel": 1.5, "alder_thicket": 1.5, "dwarf_juniper": 1}, 0.15],
    [9000, {"bilberry": 3, "heather": 2, "bracken": 1.5, "green_tussock": 1.5, "lingonberry": 1}],
-   [90, {"granite_mossy": 3, "log_conifer": 1.5, "glacial_erratic": 1, "talus": 1}], ["litter", 0.8, "4a3e2c"])
+   [90, {"granite_mossy": 3, "log_conifer": 1.5, "glacial_erratic": 1, "talus": 1}], ["needles", 0.8, "4a3e2c"])
 st("fjord_farm", "some", "Farms of the fjords and the Norwegian and northern Swedish valleys: hay meadow and pasture cut each summer, the grass wrapped in white plastic bales, a little barley and potatoes, birch and rowan by the farmsteads, lupins on the verges.",
    [12, {"silver_birch": 2, "rowan": 1, "mountain_birch": 1, "aspen": 0.5}, 0.03], [40, {"alder_thicket": 1, "dog_rose": 0.4}, 0.04],
    [40000, {"hay_meadow": 5, "pasture": 3, "wheat": 1, "potato": 0.4, "lupine": 0.3, "meadow_flowers": 0.5}, 0.85],
@@ -104,7 +104,7 @@ st("taiga_spruce", "wet", "Spruce taiga on the moister, richer ground and in the
    [700, {"norway_spruce": 6, "scots_pine": 2, "silver_birch": 1.8, "aspen": 0.6, "rowan": 0.3, "conifer_snag": 0.3}],
    [250, {"rowan": 0.6, "dwarf_juniper": 0.6, "alder_thicket": 0.6}, 0.1],
    [12000, {"bilberry": 5, "lingonberry": 2, "green_tussock": 1, "reindeer_lichen": 0.4, "fireweed": 0.2}],
-   [90, {"log_boreal": 4, "log_conifer": 1, "ant_mound": 0.8, "glacial_erratic": 1.5, "granite_mossy": 1}], ["litter", 0.8, "4a3e2c"])
+   [90, {"log_boreal": 4, "log_conifer": 1, "ant_mound": 0.8, "glacial_erratic": 1.5, "granite_mossy": 1}], ["needles", 0.8, "4a3e2c"])
 st("taiga_pine", "some", "Pine taiga on the drier and thinner ground, sand, eskers and rock (the Lapland heaths, the Bothnian eskers, the Karelian ridges, most of Finland's and Sweden's forest, where pine is the commonest tree): tall orange-barked Scots pine, more open than the spruce, a few birches and spruces among them, over a floor of lingonberry, heather, crowberry and bilberry with pale reindeer lichen on the driest knolls, granite boulders.",
    [480, {"scots_pine": 7, "silver_birch": 1.2, "norway_spruce": 1.2, "conifer_snag": 0.4}, 0.2],
    [150, {"dwarf_juniper": 1, "dwarf_birch": 0.4}, 0.1],
@@ -119,7 +119,7 @@ st("taiga_clearing", "some", "Felled and burnt taiga growing back, and the clear
    [200, {"silver_birch": 4, "aspen": 2, "scots_pine": 1.5, "norway_spruce": 1, "conifer_snag": 0.4}, 0.1],
    [900, {"silver_birch": 2, "rowan": 0.6, "dwarf_juniper": 0.6, "alder_thicket": 1}, 0.2],
    [22000, {"fireweed": 4, "green_tussock": 4, "bilberry": 1, "lingonberry": 1, "bracken": 0.5}, 0.5],
-   [80, {"log_boreal": 5, "dead_tree": 0.5, "glacial_erratic": 1.5}], ["litter", 0.7, "5a4a34"])
+   [80, {"log_boreal": 5, "dead_tree": 0.5, "glacial_erratic": 1.5}], ["leaves", 0.7, "5a4a34"])
 st("taiga_bog", "wet", "The taiga's raised bogs and fens (Finland's suo, the Vasyugan's western cousins in Russia, Sweden's myrar): open sphagnum lawns and hummocks with heather, cottongrass and cranberry, stunted Scots pine and birch dotted over them, pools and wet sedge flarks.",
    [90, {"scots_pine": 5, "silver_birch": 1.5, "dead_tree": 0.3}, 0.1], [700, {"dwarf_birch": 3, "dwarf_juniper": 0.3}, 0.15],
    [26000, {"sphagnum_bog": 5, "cottongrass_tussock": 3, "heather": 1.5, "green_tussock": 1.5, "crowberry": 0.6}, 0.6],
@@ -141,7 +141,7 @@ st("urals_taiga", "some", "Mountain taiga of the Urals: Siberian spruce, Siberia
    [650, {"norway_spruce": 4, "silver_fir": 2, "arolla_pine": 1, "european_larch": 1, "silver_birch": 1.5, "scots_pine": 1, "conifer_snag": 0.3}],
    [250, {"rowan": 0.6, "dwarf_juniper": 0.4, "alder_thicket": 0.6}, 0.1],
    [11000, {"bilberry": 4, "lingonberry": 2, "green_tussock": 1.5, "fireweed": 0.4}],
-   [100, {"log_boreal": 3, "log_conifer": 1, "granite_mossy": 1.5, "granite_tor": 0.5, "ant_mound": 0.4}], ["litter", 0.8, "4a3e2c"])
+   [100, {"log_boreal": 3, "log_conifer": 1, "granite_mossy": 1.5, "granite_tor": 0.5, "ant_mound": 0.4}], ["needles", 0.8, "4a3e2c"])
 st("urals_subalpine", "some", "The Urals' treeline: crooked birch and low stone pine and larch in open groves, juniper and dwarf birch, tall herb and bilberry glades, stone rivers (kurums) of lichened boulders.",
    [180, {"mountain_birch": 4, "european_larch": 1.5, "arolla_pine": 1.5, "norway_spruce": 1}, 0.1],
    [700, {"dwarf_birch": 3, "dwarf_juniper": 1.5, "alder_thicket": 1}, 0.2],
@@ -151,7 +151,7 @@ st("urals_south_forest", "some", "The forests of the Southern Urals (Bashkiria's
    [560, {"small_leaved_lime": 3, "silver_birch": 3, "scots_pine": 2, "pedunculate_oak": 1.2, "sycamore": 1.2, "aspen": 1, "european_larch": 0.4, "norway_spruce": 0.4}],
    [350, {"hazel": 3, "rowan": 0.8, "dog_rose": 0.6, "elder": 0.3}, 0.1],
    [10000, {"green_tussock": 3, "meadow_flowers": 0.8, "bracken": 1, "bilberry": 0.4, "fireweed": 0.2}],
-   [70, {"log_wet": 2, "log_boreal": 1, "limestone_floaters": 0.6, "ant_mound": 0.4}], ["litter", 0.9, "4a3e2c"])
+   [70, {"log_wet": 2, "log_boreal": 1, "limestone_floaters": 0.6, "ant_mound": 0.4}], ["leaves", 0.9, "4a3e2c"])
 
 # ---------------- Iceland and the Faroes ----------------
 st("iceland_moss_lava", "dry", "Iceland's lava fields under moss (Eldhraun, the Reykjanes and Hellisheiði flows, Skaftáreldahraun): rubbly black lava completely upholstered in a soft grey-green pillow of woolly fringe-moss, crowberry flecks in it, nothing above ankle height.",
@@ -209,21 +209,21 @@ st("highland_high", "dry", "The Scottish and Irish mountain tops (the Cairngorm 
 st("caledonian_pinewood", "some", "Old Caledonian pinewood (Rothiemurchus, Abernethy, Glen Affric, the Black Wood of Rannoch): big, wide-crowned, flat-topped Scots pines far apart, birch and rowan, juniper bushes, a knee-deep floor of heather and bilberry.",
    [260, {"scots_pine": 8, "silver_birch": 2, "rowan": 0.5, "conifer_snag": 0.3}, 0.1], [500, {"dwarf_juniper": 3, "rowan": 0.5}, 0.15],
    [22000, {"heather": 4, "bilberry": 3, "green_tussock": 1, "cottongrass_tussock": 0.3, "lingonberry": 0.6}, 0.5],
-   [60, {"log_conifer": 2, "granite_mossy": 2, "glacial_erratic": 1.5, "ant_mound": 0.4}], ["litter", 0.7, "4a3e2c"])
+   [60, {"log_conifer": 2, "granite_mossy": 2, "glacial_erratic": 1.5, "ant_mound": 0.4}], ["needles", 0.7, "4a3e2c"])
 st("sitka_plantation", "wet", "Upland forestry plantation of Scotland, Ireland, Wales, northern England and the Ardennes' Atlantic cousins (Kielder, Galloway, Sitka is 25% of Britain's forest and half of Ireland's): close dark blocks of Sitka spruce with some lodgepole pine and Norway spruce, ruler-straight edges, nothing beneath but needles and moss, birch and rowan on the rides.",
    [800, {"sitka_spruce": 7, "lodgepole_pine": 1, "norway_spruce": 1, "silver_birch": 0.4, "conifer_snag": 0.2}],
    [60, {"rowan": 0.5, "gorse": 0.3}, 0.02], [3000, {"green_tussock": 2, "bracken": 1, "purple_moor_grass": 1, "bilberry": 0.5}, 0.1],
-   [40, {"log_conifer": 3, "glacial_erratic": 0.5}], ["litter", 1.0, "3a3024"])
+   [40, {"log_conifer": 3, "glacial_erratic": 0.5}], ["needles", 1.0, "3a3024"])
 st("atlantic_oakwood", "wet", "Atlantic oakwood, the temperate rain forest of the west (Killarney, Wistman's Wood, Snowdonia's and Argyll's oakwoods, the Breton and Galician ravines): low twisted sessile oaks and birch thick with moss and fern, hazel, holly and rowan below, ash and alder by the streams, strawberry trees in Kerry.",
    [500, {"sessile_oak": 6, "silver_birch": 2, "ash": 1, "rowan": 0.6, "strawberry_tree": 0.3, "sycamore": 0.4}],
    [500, {"hazel": 3, "hawthorn": 0.6, "strawberry_tree": 0.4, "blackberry": 0.6}, 0.15],
    [16000, {"bracken": 3, "bilberry": 2, "green_tussock": 2, "heather": 0.5}],
-   [80, {"granite_mossy": 3, "log_wet": 3}], ["litter", 0.9, "4a3a28"])
+   [80, {"granite_mossy": 3, "log_wet": 3}], ["leaves", 0.9, "4a3a28"])
 st("english_woodland", "some", "The mixed broadleaved woods of lowland England and the Welsh borders (Sherwood, Wyre, Epping, the Weald's shaws and the Midlands' spinneys): pedunculate oak over ash, birch, sycamore and field maple, hazel coppice and hawthorn below, bramble, bracken and bluebells, and blocks of Scots and Corsican pine on the sands (Thetford, Sherwood).",
    [480, {"pedunculate_oak": 4, "ash": 2, "silver_birch": 1.2, "sycamore": 1, "sessile_oak": 0.8, "scots_pine": 0.8, "field_maple": 0.6, "beech": 0.5, "hornbeam": 0.3}],
    [500, {"hazel": 3, "hawthorn": 1.5, "blackberry": 1.5, "elder": 0.5, "blackthorn": 0.4}, 0.12],
    [9000, {"bracken": 2, "green_tussock": 2, "meadow_flowers": 0.3, "blackberry": 0.6}],
-   [60, {"log_wet": 3, "dead_tree": 0.2}], ["litter", 0.9, "5a4030"])
+   [60, {"log_wet": 3, "dead_tree": 0.2}], ["leaves", 0.9, "5a4030"])
 st("celtic_pasture", "some", "The green pasture of Ireland, Wales, the Lake District's dales and south-west England: small fields of rye-grass and silage, the hedges of hawthorn, blackthorn, ash, holly and gorse grown out tall in places, sheep and cattle, stone walls on the hills, here and there a wind-bent tree.",
    [10, {"ash": 3, "sycamore": 1.5, "pedunculate_oak": 1, "hawthorn": 1}, 0.03], [80, {"hawthorn": 4, "blackthorn": 2, "gorse": 2, "hazel": 1, "blackberry": 1, "elder": 0.5, "dog_rose": 0.4}, 0.06],
    [36000, {"pasture": 6, "hay_meadow": 2, "green_tussock": 1, "bracken": 0.4, "meadow_flowers": 0.3}, 0.7],
@@ -258,23 +258,23 @@ st("atlantic_coast", "some", "The low coasts of the Channel and the North Sea (N
 st("beech_forest", "some", "Beech high forest (the Chilterns, the Forêt de Retz, the Hainich, the Vienna Woods, the Carpathian foothills): a cathedral of smooth grey trunks 30-35 m tall under a closed ceiling, almost nothing below, sessile oak, sycamore, ash and hornbeam mixed in, deep brown leaf litter, and in Saxon Switzerland, Bohemian Paradise and the Müllerthal sandstone towers standing among the trunks.",
    [480, {"beech": 8, "sessile_oak": 1, "sycamore": 0.6, "ash": 0.5, "hornbeam": 0.6, "wild_cherry": 0.2}],
    [120, {"hazel": 1, "beech": 1, "elder": 0.3}, 0.05], [2500, {"green_tussock": 1, "bracken": 0.3}, 0.1],
-   [50, {"log_wet": 3, "dead_tree": 0.2, "sandstone_rock": 0.4, "sandstone_ledge": 0.3}], ["litter", 1.0, "6a4a30"])
+   [50, {"log_wet": 3, "dead_tree": 0.2, "sandstone_rock": 0.4, "sandstone_ledge": 0.3}], ["leaves", 1.0, "6a4a30"])
 st("oak_hornbeam_forest", "some", "Oak and hornbeam forest of the plains (the Forêt de Fontainebleau's oaks, the Spessart, Białowieża's lime-oak-hornbeam stands, the Pannonian and Balkan lowland woods): pedunculate and sessile oak over a hornbeam storey, small-leaved lime, ash, field maple and wild cherry, hazel and hawthorn below, bramble and bracken.",
    [520, {"pedunculate_oak": 3, "sessile_oak": 2, "hornbeam": 3, "small_leaved_lime": 1, "ash": 0.8, "field_maple": 0.5, "wild_cherry": 0.4, "beech": 0.6}],
    [400, {"hazel": 3, "hawthorn": 1, "elder": 0.4, "blackberry": 1}, 0.12], [8000, {"green_tussock": 2, "bracken": 1.5, "meadow_flowers": 0.2}],
-   [60, {"log_wet": 3, "dead_tree": 0.3}], ["litter", 1.0, "5a4030"])
+   [60, {"log_wet": 3, "dead_tree": 0.3}], ["leaves", 1.0, "5a4030"])
 st("central_mixed_forest", "some", "The forest of the North European Plain from the Elbe to the Dnieper (Brandenburg's and Lusatia's pines, the Polish forests, Białowieża, Polesie and the Belarusian woods): Scots pine above all (well over half of Poland's, Belarus' and Brandenburg's forest), birch, oak and spruce among it, lime, hornbeam and Norway maple (the sycamore's pictures) where the ground is better, black alder in the wet, aspen in the gaps, hazel below; fallen giants lie where they fell.",
    [620, {"scots_pine": 5, "silver_birch": 2, "pedunculate_oak": 1.4, "norway_spruce": 1.2, "small_leaved_lime": 0.6, "hornbeam": 0.6, "black_alder": 0.6, "aspen": 0.5, "sycamore": 0.3, "beech": 0.2, "conifer_snag": 0.2}],
    [350, {"hazel": 3, "rowan": 0.6, "alder_thicket": 0.4, "elder": 0.3}, 0.1], [9000, {"bilberry": 2, "green_tussock": 2, "bracken": 1.5, "lingonberry": 0.6}],
-   [80, {"log_wet": 3, "log_boreal": 2, "glacial_erratic": 1, "ant_mound": 0.6}], ["litter", 0.9, "4a3e2c"])
+   [80, {"log_wet": 3, "log_boreal": 2, "glacial_erratic": 1, "ant_mound": 0.6}], ["needles", 0.9, "4a3e2c"])
 st("sarmatic_forest", "some", "The mixed forest of the Baltic states, southern Sweden and the Russian north-west round Novgorod, Moscow and Yaroslavl: Norway spruce, birch and Scots pine in about equal measure, aspen in every gap, oak, small-leaved lime and Norway maple (the sycamore's pictures) on the richer ground, grey alder thickets along the old fields; hazel below, bilberry and wood sorrel, ant mounds.",
    [640, {"norway_spruce": 3.5, "silver_birch": 3, "scots_pine": 2.5, "aspen": 1.2, "pedunculate_oak": 0.6, "small_leaved_lime": 0.5, "black_alder": 0.5, "sycamore": 0.3, "ash": 0.2, "conifer_snag": 0.2}],
    [400, {"hazel": 2.5, "rowan": 0.8, "alder_thicket": 1, "elder": 0.3}, 0.1], [10000, {"bilberry": 2.5, "green_tussock": 2, "bracken": 1, "lingonberry": 0.6, "fireweed": 0.2}],
-   [80, {"log_boreal": 3, "log_wet": 2, "glacial_erratic": 1.5, "ant_mound": 0.8}], ["litter", 0.9, "4a3e2c"])
+   [80, {"log_boreal": 3, "log_wet": 2, "glacial_erratic": 1.5, "ant_mound": 0.8}], ["needles", 0.9, "4a3e2c"])
 st("central_spruce_forest", "some", "The working forest of southern and central Germany, Bohemia, Moravia and Austria's lowlands and hills (the Upper Palatinate, the Franconian and Swabian woods, the Bohemian-Moravian highlands, the Sauerland's eastern edge): Norway spruce planted over two centuries in close dark stands, Scots pine on the sands and the poor ground, beech and oak in the mixed stands now taking over, larch along the edges, grey beetle-killed spruce standing in the clearings.",
    [620, {"norway_spruce": 5, "scots_pine": 2.2, "beech": 1.8, "sessile_oak": 0.6, "european_larch": 0.5, "silver_birch": 0.5, "silver_fir": 0.3, "conifer_snag": 0.4}],
    [250, {"hazel": 1.5, "elder": 0.8, "rowan": 0.6, "blackberry": 1, "beech": 0.5}, 0.06], [8000, {"bilberry": 2, "green_tussock": 2, "bracken": 1, "fireweed": 0.3, "blackberry": 0.6}],
-   [80, {"log_conifer": 3, "log_wet": 1, "ant_mound": 0.6, "dead_tree": 0.2}], ["litter", 1.0, "4a3e2c"])
+   [80, {"log_conifer": 3, "log_wet": 1, "ant_mound": 0.6, "dead_tree": 0.2}], ["needles", 1.0, "4a3e2c"])
 st("pine_heath_forest", "some", "Scots pine forest on the sands of the North European Plain (Brandenburg, the Kampinos and Bory Tucholskie, the Lüneburg and Veluwe heaths, Jutland's planted moors): straight orange-topped pines, a few birches and oaks, heather, bilberry and wavy hair-grass beneath, sand showing on the tracks.",
    [560, {"scots_pine": 8, "silver_birch": 1, "sessile_oak": 0.6, "norway_spruce": 0.4}],
    [200, {"dwarf_juniper": 0.5, "broom": 0.6, "sessile_oak": 0.4}, 0.06], [14000, {"heather": 3, "bilberry": 3, "green_tussock": 2, "reindeer_lichen": 0.4}, 0.3],
@@ -313,7 +313,7 @@ st("open_field_farm", "some", "The open fields of the Paris basin and the northe
 st("western_farm", "some", "Farms of the French and German uplands' edges, Burgundy, Lorraine, Swabia, Franconia, Bohemia and Moravia: wheat, rape and maize in big strips, hay meadows on the slopes, fruit trees (cherry, apple, pear) along the lanes and in the meadow orchards, vines on the sunny slopes of the valleys, a crucifix or Bildstock at the field corner.",
    [14, {"wild_cherry": 2, "wild_apple": 2, "pedunculate_oak": 1, "small_leaved_lime": 0.8, "ash": 0.6, "lombardy_poplar": 0.3}, 0.03],
    [40, {"hawthorn": 2, "blackthorn": 1.5, "dog_rose": 1, "elder": 1, "hazel": 0.6}, 0.03],
-   [44000, {"wheat": 5, "rapeseed": 2, "corn": 2, "hay_meadow": 1.5, "sugar_beet": 0.5, "vineyard": 0.4, "sunflower": 0.3, "potato": 0.3, "meadow_flowers": 0.15}, 0.88],
+   [44000, {"wheat": 5, "rapeseed": 2, "corn": 2, "hay_meadow": 1.5, "sugar_beet": 0.5, "sunflower": 0.3, "potato": 0.3, "meadow_flowers": 0.55}, 0.88],
    [0.8, {"hay_bales": 1, "wayside_cross": 0.04}], ["crop", 0.9, "6a5640"])
 st("central_farm", "some", "Farms of Poland, eastern Germany, Czechia's north, Belarus and western Ukraine: long strips of wheat, rye and triticale, rape, potatoes, maize and beet, old pear and apple trees and lime avenues along the roads, birch and willow by the field ditches, a cross or a little shrine at the crossroads (in Poland and Lithuania nearly every village).",
    [14, {"silver_birch": 2, "wild_apple": 1.5, "small_leaved_lime": 1, "river_willow": 1, "pedunculate_oak": 0.8, "black_poplar": 0.6, "wild_cherry": 0.6}, 0.03],
@@ -342,14 +342,14 @@ st("landes_pine", "some", "The Landes forest of Gascony, the largest planted for
 st("aquitaine_farm", "some", "Farms of Aquitaine and the Landes clearings: maize under centre-pivot sprinklers by the square kilometre, the Bordeaux and Bergerac vineyards, sunflowers and wheat, ducks and pasture in the Chalosse, poplar rows by the rivers, the old crosses of the Basque and Gascon parishes.",
    [10, {"pedunculate_oak": 2, "black_poplar": 1.5, "maritime_pine": 1, "lombardy_poplar": 0.6}, 0.02],
    [30, {"blackthorn": 1, "hawthorn": 1, "blackberry": 1, "gorse": 0.4}, 0.03],
-   [44000, {"corn": 5, "vineyard": 2.5, "wheat": 1.5, "sunflower": 1, "pasture": 0.6}, 0.88],
+   [44000, {"corn": 5, "wheat": 1.5, "sunflower": 1, "pasture": 0.6, "meadow_flowers": 2.5}, 0.88],
    [0.5, {"hay_bales": 1, "wayside_cross": 0.04}], ["crop", 0.9, "8a7656"])
 
 # ---------------- the forest steppe, the steppe and the semi-desert ----------------
 st("forest_steppe_oakwood", "some", "The oak woods of the forest steppe (the Tula abatis, the Voronezh and Kursk woods, the Hungarian and Romanian forest steppe, the gully woods): pedunculate oak with small-leaved lime, ash and field maple (and the Norway and Tatar maples), wild apple and pear at the edges, hazel and blackthorn below.",
    [480, {"pedunculate_oak": 5, "small_leaved_lime": 2, "ash": 1, "field_maple": 1.2, "wild_apple": 0.4, "silver_birch": 0.6, "aspen": 0.4}],
    [400, {"hazel": 3, "blackthorn": 1, "hawthorn": 0.6, "dog_rose": 0.5}, 0.12], [9000, {"green_tussock": 3, "meadow_flowers": 0.6, "steppe_fescue": 0.4}],
-   [40, {"log_dry": 2, "log_wet": 1}], ["litter", 0.9, "4a3a2a"])
+   [40, {"log_dry": 2, "log_wet": 1}], ["leaves", 0.9, "4a3a2a"])
 st("steppe_birch_kolki", "some", "Birch and aspen groves (kolki) of the steppe's northern edge east of the Volga and in the Kazakh forest steppe, set in meadow steppe.",
    [400, {"silver_birch": 6, "aspen": 2.5, "scots_pine": 0.5}, 0.15], [300, {"dog_rose": 1, "blackthorn": 1, "creeping_willow": 0.6}, 0.1],
    [16000, {"green_tussock": 3, "steppe_fescue": 1, "meadow_flowers": 1, "feather_grass": 0.4}], [20, {"log_dry": 1}], ["grass", 0.8, "6a7a40"])
@@ -401,7 +401,7 @@ st("tugai", "some", "Tugai, the river forest of the desert rivers (the Amu Darya
    [16000, {"reeds": 4, "dry_grass": 2, "green_tussock": 1, "cattail": 0.4}, 0.4], [6, {"log_river": 2, "log_dry": 1}], ["mud", 0.6, "6a5a44"])
 st("oasis_farm", "dry", "Irrigated farms of the desert rivers and the Iranian, Turkmen and Uzbek oases: cotton and wheat (the wheat's pictures and the maize's), rice in Khorezm, melons, vineyards and orchards inside mud walls, mulberry, poplar and Russian olive rows along the canals.",
    [16, {"black_poplar": 2, "lombardy_poplar": 2, "russian_olive": 1.5, "river_willow": 0.6, "almond": 0.4}, 0.03], [20, {"tamarisk": 1}, 0.02],
-   [44000, {"wheat": 3, "corn": 3, "rice_paddy": 1, "vineyard": 0.5}, 0.85], E, ["crop", 0.9, "8a7656"])
+   [44000, {"wheat": 3, "corn": 3, "rice_paddy": 1, "dry_grass": 0.5}, 0.85], E, ["crop", 0.9, "8a7656"])
 
 # ---------------- the Pannonian basin, the Carpathians and the Balkans ----------------
 st("puszta", "dry", "The puszta (the Hortobágy, the Kiskunság's sand steppe, the Bărăgan's last grass): short grazed fescue and feather grass on salty or sandy ground, sheep and grey cattle, wormwood, a well sweep, a lone poplar or robinia clump far off, hay stacked.",
@@ -411,7 +411,7 @@ st("puszta", "dry", "The puszta (the Hortobágy, the Kiskunság's sand steppe, t
 st("pannonian_farm", "some", "Farms of the Great Hungarian Plain, Vojvodina, the Wallachian and Bulgarian Danube plain and the Banat: maize and wheat by the square kilometre, sunflowers, rape and beet, vineyards on the loess hills (Tokaj, Villány, Eger), black locust copses, Lombardy and hybrid poplar rows, walnut and mulberry along the villages, crucifixes at the field corners.",
    [8, {"robinia": 3, "black_poplar": 1.5, "lombardy_poplar": 1, "russian_olive": 0.5, "wild_cherry": 0.4, "pedunculate_oak": 0.4}, 0.02],
    [20, {"elder": 1, "blackthorn": 1, "dog_rose": 0.6, "hawthorn": 0.6}, 0.02],
-   [46000, {"corn": 4, "wheat": 4, "sunflower": 2, "rapeseed": 1, "vineyard": 0.4, "sugar_beet": 0.3}, 0.9],
+   [46000, {"corn": 4, "wheat": 4, "sunflower": 2, "rapeseed": 1, "sugar_beet": 0.3, "meadow_flowers": 0.4}, 0.9],
    [0.6, {"hay_bales": 1, "wayside_cross": 0.03}], ["crop", 1.0, "4a3e34"])
 st("carpathian_hay_meadow", "some", "The Carpathian and Balkan hay meadows (Maramureș, the Apuseni, the Bucovina, the Tatra's Podhale, Transylvania's hills): steep flower-rich meadows mown by hand, the hay built into tall stacks round a pole, scattered old pear, apple and walnut trees, beech and spruce woods at the edges, a wooden cross by the road.",
    [16, {"wild_apple": 2, "wild_cherry": 1, "beech": 1, "norway_spruce": 1, "hornbeam": 0.5, "silver_birch": 0.4}, 0.04],
@@ -425,11 +425,11 @@ st("carpathian_farm", "some", "Village farms of the Carpathians and the Balkan h
 st("beech_fir_forest", "wet", "The mountain beech-fir forest of the Alps, the Jura, the Vosges, the Black Forest, the Carpathians, the Dinarides and the Apennines (with spruce): beech and silver fir 40 m tall, spruce and sycamore mixed in, little light on the floor, mossy boulders and fallen trunks.",
    [560, {"beech": 4, "silver_fir": 3, "norway_spruce": 2, "sycamore": 0.6, "ash": 0.3}],
    [200, {"hazel": 0.6, "elder": 0.4, "beech": 1, "silver_fir": 0.6}, 0.06], [6000, {"green_tussock": 1.5, "bilberry": 1, "bracken": 1}, 0.1],
-   [80, {"log_wet": 2, "log_conifer": 2, "limestone_floaters": 1, "granite_mossy": 1}], ["litter", 1.0, "5a4030"])
+   [80, {"log_wet": 2, "log_conifer": 2, "limestone_floaters": 1, "granite_mossy": 1}], ["needles", 1.0, "5a4030"])
 st("montane_spruce", "wet", "Montane and subalpine spruce forest (the Alps from about 1300 m, the Carpathians' upper forest, the Tatra, the Bohemian Forest's and the Harz's tops, the Rila and the Rhodopes' upper slopes): dark, close Norway spruce with some fir and larch, bilberry and moss beneath, rock and fallen trunks, wood ants' mounds.",
    [600, {"norway_spruce": 8, "silver_fir": 1, "european_larch": 0.8, "sycamore": 0.2, "rowan": 0.3, "conifer_snag": 0.3}],
    [200, {"rowan": 0.6, "alder_thicket": 0.4, "dwarf_juniper": 0.3}, 0.06], [9000, {"bilberry": 4, "green_tussock": 1.5, "lingonberry": 0.6, "fireweed": 0.2}],
-   [100, {"log_conifer": 3, "granite_mossy": 1.5, "limestone_floaters": 1, "ant_mound": 0.6, "talus": 0.5}], ["litter", 0.9, "4a3e2c"])
+   [100, {"log_conifer": 3, "granite_mossy": 1.5, "limestone_floaters": 1, "ant_mound": 0.6, "talus": 0.5}], ["needles", 0.9, "4a3e2c"])
 st("carpathian_treeline", "some", "The Carpathians' and the Balkan ranges' treeline (Chornohora, Rodna, the Făgăraș, the Tatra, the Rila and Pirin): spruce shrinking to the timberline at about 1500-1700 m, with stone pine in the Tatra, the Southern Carpathians and the Rila (Macedonian pine in the Pirin), then a belt of mountain pine krummholz and green alder, bilberry heath and juniper; grazing has pushed it all down.",
    [120, {"norway_spruce": 4, "arolla_pine": 1, "european_larch": 0.3, "rowan": 0.3}, 0.05],
    [2400, {"mountain_pine": 6, "alder_thicket": 1.5, "dwarf_juniper": 1.5}, 0.35],
@@ -441,7 +441,7 @@ st("balkan_alpine", "dry", "The alpine grassland of the Carpathians, the Balkan 
 st("dinaric_karst_forest", "some", "Forest on the Dinaric karst (Velebit, Risnjak, Gorski Kotar, Plitvice, the Durmitor's slopes): beech and fir and spruce on white limestone so broken that the trees stand on boulders and in sinkholes, the floor of mossy rock.",
    [520, {"beech": 5, "silver_fir": 2.5, "norway_spruce": 1.5, "sycamore": 0.4, "hornbeam": 0.3}],
    [200, {"hazel": 1, "dwarf_juniper": 0.4, "beech": 0.8}, 0.06], [4000, {"green_tussock": 2, "bracken": 0.5}, 0.1],
-   [220, {"limestone_floaters": 4, "limestone_karren": 2, "log_wet": 1.5}], ["litter", 0.8, "5a4a38"], [0.3, KARST])
+   [220, {"limestone_floaters": 4, "limestone_karren": 2, "log_wet": 1.5}], ["leaves", 0.8, "5a4a38"], [0.3, KARST])
 st("karst_pasture", "dry", "The bare karst of the Dinarides and the Adriatic hinterland (the Lika and Velebit's grazed slopes, the Herzegovinian and Montenegrin poljes' edges, the Kras): white limestone pavement and rubble with thin dry grass, juniper, hawthorn and sumac bushes, hop-hornbeam and oak scrub, sheep.",
    [8, {"hornbeam": 1, "pedunculate_oak": 0.5, "field_maple": 0.4}, 0.0], [300, {"dwarf_juniper": 3, "hawthorn": 1, "blackthorn": 0.6, "dog_rose": 0.6}, 0.08],
    [16000, {"dry_grass": 4, "green_tussock": 2, "thyme": 0.6, "meadow_flowers": 0.4}, 0.3],
@@ -450,11 +450,11 @@ st("submediterranean_oakwood", "some", "The sub-Mediterranean oak woods of the B
    [460, {"sessile_oak": 3, "pedunculate_oak": 2.5, "hornbeam": 2, "ash": 0.6, "field_maple": 0.6, "wild_cherry": 0.3, "small_leaved_lime": 0.3}],
    [500, {"hawthorn": 1.5, "blackthorn": 1, "hazel": 1, "dog_rose": 0.6, "dwarf_juniper": 0.4}, 0.12],
    [10000, {"green_tussock": 3, "dry_grass": 1, "meadow_flowers": 0.4}, 0.2],
-   [50, {"log_dry": 2, "limestone_floaters": 1, "sandstone_rock": 0.3}], ["litter", 0.9, "6a5038"])
+   [50, {"log_dry": 2, "limestone_floaters": 1, "sandstone_rock": 0.3}], ["leaves", 0.9, "6a5038"])
 st("balkan_farm", "some", "Farms of Serbia, Bulgaria, Thrace, Macedonia and northern Greece: wheat, maize and sunflower, tobacco and vineyards on the hills, the rose and lavender fields of the Kazanlak and Thracian valleys, black locust, walnut and poplar along the roads, haystacks in the hill villages.",
    [8, {"robinia": 2, "black_poplar": 1.5, "lombardy_poplar": 1, "wild_cherry": 0.6, "pedunculate_oak": 0.5}, 0.02],
    [20, {"elder": 1, "blackthorn": 1, "dog_rose": 1, "hawthorn": 0.6}, 0.02],
-   [46000, {"wheat": 4, "corn": 2.5, "sunflower": 2.5, "vineyard": 0.6, "lavender_field": 0.4, "rapeseed": 0.4}, 0.9],
+   [46000, {"wheat": 4, "corn": 2.5, "sunflower": 2.5, "lavender_field": 0.4, "rapeseed": 0.4, "dry_grass": 0.6}, 0.9],
    [0.6, {"hay_bales": 1, "haystack": 0.3}], ["crop", 1.0, "6a5240"])
 st("balkan_pasture", "some", "Grazed lowland and hill pasture of the Balkans, Thrace, the Dobruja and the Caucasus' foothills: short sheep-bitten grass gone gold by July, thistles and spurge, wild pear and oak left standing as shade trees, thickets of hawthorn, blackthorn, dog rose and Christ's thorn (the blackthorn's pictures), prickly juniper, a hay stack by the fold.",
    [4, {"wild_apple": 2, "pedunculate_oak": 1.5, "black_poplar": 0.5, "robinia": 0.4}, 0.02],
@@ -464,11 +464,11 @@ st("balkan_pasture", "some", "Grazed lowland and hill pasture of the Balkans, Th
 st("balkan_pine_forest", "some", "The pine forests of the Balkan and Anatolian mountains (black pine, Bosnian and Macedonian pines on the Pindus, the Pirin, the Olympus and Uludağ, and the Crimea's Pallas pine; shown by the Scots pine's pictures, with Scots pine itself higher up), with Greek and Bulgarian fir (the silver fir) and beech in the gullies, on limestone and serpentine.",
    [420, {"scots_pine": 6, "silver_fir": 2, "beech": 1, "conifer_snag": 0.3}, 0.1],
    [250, {"dwarf_juniper": 1.5, "hawthorn": 0.4}, 0.08], [10000, {"green_tussock": 2, "dry_grass": 2, "bilberry": 0.5}, 0.2],
-   [90, {"limestone_floaters": 2, "log_conifer": 1.5, "talus": 1}], ["litter", 0.8, "6a5038"], [0.2, KARST])
+   [90, {"limestone_floaters": 2, "log_conifer": 1.5, "talus": 1}], ["needles", 0.8, "6a5038"], [0.2, KARST])
 st("greek_fir_forest", "some", "The fir forests of the Greek mountains (Greek fir on Parnassus, Taygetos and the Pindus, Cilician and Nordmann firs on the Taurus and the Pontic mountains; the silver fir's pictures), with black pine and junipers on the open ridges.",
    [480, {"silver_fir": 7, "scots_pine": 1.5, "spanish_juniper": 0.4, "conifer_snag": 0.3}],
    [200, {"dwarf_juniper": 1.5, "kermes_oak": 0.4}, 0.06], [7000, {"dry_grass": 2, "green_tussock": 2}, 0.15],
-   [100, {"limestone_floaters": 3, "log_conifer": 1.5}], ["litter", 0.8, "6a5038"], [0.25, KARST])
+   [100, {"limestone_floaters": 3, "log_conifer": 1.5}], ["needles", 0.8, "6a5038"], [0.25, KARST])
 st("mountain_village_farm", "some", "Farms of the southern mountains (the Apennines, the Dinarides, the Rhodopes, the Pindus and the Pontic and Caucasus valleys): small terraced fields of wheat, maize and potatoes, hay meadows, walnut, chestnut, apple and plum trees, haystacks, terraces abandoned to scrub.",
    [16, {"sweet_chestnut": 1.5, "wild_apple": 1.5, "wild_cherry": 1, "pedunculate_oak": 0.6, "black_poplar": 0.4}, 0.04],
    [60, {"hawthorn": 1.5, "blackthorn": 1, "dog_rose": 1, "hazel": 1, "dwarf_juniper": 0.4}, 0.05],
@@ -483,7 +483,7 @@ st("alpine_valley_meadow", "some", "The valley floors and lower slopes of the Al
    [1.5, {"hay_bales": 1, "wayside_cross": 0.03, "limestone_floaters": 0.3}], ["grass", 1.0, MEADOW])
 st("alpine_farm", "some", "Valley farms of the Alps and the Jura: hay above all, silage maize, some wheat and potatoes in the wider valleys, vineyards on the sunny slopes of the Valais, the Adige and the Wachau, apple orchards in the Vinschgau, crosses and chapels along the roads.",
    [14, {"wild_apple": 2, "sycamore": 1, "ash": 1, "norway_spruce": 0.6, "lombardy_poplar": 0.3}, 0.04], [40, {"hazel": 1, "hawthorn": 1, "elder": 0.5}, 0.04],
-   [42000, {"hay_meadow": 4, "corn": 2, "pasture": 2, "wheat": 1, "vineyard": 0.6, "potato": 0.4, "meadow_flowers": 0.4}, 0.85],
+   [42000, {"hay_meadow": 4, "corn": 2, "pasture": 2, "wheat": 1, "potato": 0.4, "meadow_flowers": 1}, 0.85],
    [1, {"hay_bales": 1, "wayside_cross": 0.03}], ["grass", 1.0, MEADOW])
 st("alm_pasture", "some", "The high summer pastures (Alm, alpage, malga) between the forest and the treeline: cattle-grazed grass and flowers, scattered spruce and larch left as shade trees, green alder in the gullies, alpenrose and juniper creeping back where grazing has stopped, boulders, a summit or wayside cross on the pass.",
    [20, {"norway_spruce": 3, "european_larch": 2, "arolla_pine": 0.5}, 0.03], [300, {"alpenrose": 2, "dwarf_juniper": 1.5, "alder_thicket": 1}, 0.08],
@@ -519,7 +519,7 @@ st("pyrenean_subalpine", "some", "The Pyrenees' subalpine forest at about 1600-2
 st("caucasus_forest", "wet", "Forests of the Caucasus' northern and southern slopes: oriental beech, hornbeam and Caucasian oak lower down, Nordmann fir and oriental spruce (the silver fir's and the spruce's pictures) above about 1200 m, maple and ash in the gorges, cherry laurel and rhododendron below.",
    [540, {"beech": 4, "silver_fir": 2.5, "norway_spruce": 1.5, "hornbeam": 1, "sessile_oak": 0.6, "sycamore": 0.6, "conifer_snag": 0.2}],
    [400, {"hazel": 2, "alpenrose": 1, "elder": 0.4}, 0.1], [8000, {"green_tussock": 2, "bracken": 1, "meadow_flowers": 0.4}, 0.1],
-   [80, {"log_wet": 2, "log_conifer": 1, "granite_mossy": 1, "limestone_floaters": 0.6}], ["litter", 1.0, "5a4030"])
+   [80, {"log_wet": 2, "log_conifer": 1, "granite_mossy": 1, "limestone_floaters": 0.6}], ["leaves", 1.0, "5a4030"])
 st("caucasus_birch_treeline", "some", "The Caucasus' treeline at about 2000-2500 m: crooked Caucasian birch and Litvinov birch (the mountain birch), Sosnowsky's pine on the dry side, rowan, the Caucasian rhododendron's dense thickets, tall-herb meadows.",
    [200, {"mountain_birch": 6, "scots_pine": 1.5, "rowan": 0.5}, 0.08], [1600, {"alpenrose": 4, "dwarf_juniper": 1.5}, 0.3],
    [24000, {"alpine_meadow": 3, "green_tussock": 3, "meadow_flowers": 1.5}, 0.5],
@@ -530,7 +530,7 @@ st("cantabrian_forest", "wet", "Forests of the Cantabrian range, the Basque coun
    [540, {"beech": 3, "sessile_oak": 2, "sweet_chestnut": 1.5, "eucalyptus": 1.5, "maritime_pine": 1, "silver_birch": 0.8, "ash": 0.5}],
    [400, {"hazel": 2, "gorse": 1, "strawberry_tree": 0.4, "blackberry": 1}, 0.12],
    [12000, {"bracken": 4, "green_tussock": 2, "heather": 1, "bilberry": 0.6}],
-   [70, {"log_wet": 2, "limestone_floaters": 1, "granite_mossy": 1}], ["litter", 1.0, "5a4030"])
+   [70, {"log_wet": 2, "limestone_floaters": 1, "granite_mossy": 1}], ["leaves", 1.0, "5a4030"])
 st("galician_plantation", "wet", "The plantations of Atlantic Iberia (Galicia, the Asturian coast, northern and central Portugal: blue gum is about a quarter of Portugal's forest): tall, pale-barked eucalyptus with peeling bark and maritime pine in blocks on every hill, gorse, broom, heather and bracken beneath, burnt patches growing back.",
    [600, {"eucalyptus": 6, "maritime_pine": 3, "pedunculate_oak": 0.4, "conifer_snag": 0.2}],
    [600, {"gorse": 3, "broom": 2, "strawberry_tree": 0.4}, 0.15], [12000, {"bracken": 3, "heather": 2, "green_tussock": 1, "bell_heather": 1}],
@@ -542,7 +542,7 @@ st("atlantic_iberian_heath", "some", "The heath and gorse of the Atlantic Iberia
 st("cantabrian_farm", "wet", "Farms of Galicia, Asturias, Cantabria and the Basque country: green meadows and maize for the dairy cattle, small fields of potatoes and kale, vineyards on the Miño and the Basque coast, apple orchards for cider, chestnut and oak, the granite cruceiro at the crossroads.",
    [16, {"sweet_chestnut": 1.5, "pedunculate_oak": 1.5, "wild_apple": 1.5, "eucalyptus": 1, "black_poplar": 0.4}, 0.04],
    [80, {"blackberry": 2, "gorse": 1, "hawthorn": 1, "hazel": 1, "broom": 0.6}, 0.06],
-   [42000, {"pasture": 4, "hay_meadow": 2, "corn": 2, "potato": 0.5, "vineyard": 0.4}, 0.85],
+   [42000, {"pasture": 4, "hay_meadow": 2, "corn": 2, "potato": 0.5, "meadow_flowers": 0.4}, 0.85],
    [0.8, {"hay_bales": 1, "wayside_cross": 0.04, "granite_boulder": 0.3}], ["grass", 1.0, MEADOW])
 
 # ---------------- the Mediterranean ----------------
@@ -559,12 +559,12 @@ st("garrigue", "dry", "Garrigue and phrygana on the limestone (Provence's hills,
 st("holm_oak_forest", "dry", "Holm oak forest (the encinares of Spain and Portugal, the yeuseraies of the Languedoc, the leccete of Italy and Sardinia): a dark, closed, evergreen wood of holm oak, with strawberry tree, mastic, phillyrea and laurustinus below, and downy oak and maple on the deeper soils.",
    [520, {"holm_oak": 8, "sessile_oak": 0.6, "strawberry_tree": 0.5, "cork_oak": 0.3, "aleppo_pine": 0.3}],
    [600, {"strawberry_tree": 2, "mastic": 2, "kermes_oak": 1, "cistus": 0.6}, 0.15], [5000, {"dry_grass": 2, "rosemary": 0.5}, 0.15],
-   [50, {"log_dry": 2, "limestone_floaters": 1, "granite_boulder": 0.6}], ["litter", 0.9, "6a5038"])
+   [50, {"log_dry": 2, "limestone_floaters": 1, "granite_boulder": 0.6}], ["leaves", 0.9, "6a5038"])
 st("aleppo_pine_forest", "dry", "Aleppo pine forest (eastern Spain, the Provence hills, the Gargano, the Greek and Turkish shores with the Turkish pine, the Maghreb's Tell and the Aurès): open stands of pale, twisted pines over a garrigue of rosemary, kermes oak, mastic and esparto; burnt slopes growing back.",
    [360, {"aleppo_pine": 8, "holm_oak": 1, "stone_pine": 0.3, "conifer_snag": 0.2}, 0.1],
    [1200, {"rosemary": 2, "kermes_oak": 2, "mastic": 2, "cistus": 1.5, "broom": 0.6}, 0.2],
    [9000, {"dry_grass": 3, "thyme": 1, "esparto": 1}, 0.2],
-   [60, {"limestone_floaters": 2, "log_dry": 1}], ["litter", 0.7, "8a7458"], [0.2, GARRIGUE])
+   [60, {"limestone_floaters": 2, "log_dry": 1}], ["needles", 0.7, "8a7458"], [0.2, GARRIGUE])
 st("stone_pine_forest", "dry", "Stone pine woods (the Tierra de Pinares on the Duero sands, Doñana, the Pineta of Ravenna and Rome's coast, the Alentejo coast): flat green umbrellas on thick trunks over sand, with cistus, retama, juniper and lavender beneath.",
    [260, {"stone_pine": 8, "maritime_pine": 1, "holm_oak": 0.6}, 0.1], [600, {"cistus": 2, "retama": 1.5, "phoenician_juniper": 1, "mastic": 1}, 0.12],
    [9000, {"dry_grass": 3, "french_lavender": 1, "thyme": 0.6}, 0.2], [20, {"log_dry": 1}], ["sand", 0.7, "c8b090"])
@@ -575,18 +575,18 @@ st("cork_oak_forest", "dry", "Closed cork oak forest of the southern Atlantic hi
    [300, {"cork_oak": 6, "pedunculate_oak": 1, "olive": 0.6, "eucalyptus": 1, "stone_pine": 0.5, "strawberry_tree": 0.3}],
    [800, {"strawberry_tree": 2, "mastic": 2, "cistus": 2, "kermes_oak": 0.6, "broom": 0.6}, 0.15],
    [9000, {"dry_grass": 2, "bracken": 1.5, "green_tussock": 1, "french_lavender": 0.6}, 0.15],
-   [40, {"log_dry": 1.5, "granite_boulder": 0.6, "sandstone_rock": 0.6}], ["litter", 0.9, "6a5038"])
+   [40, {"log_dry": 1.5, "granite_boulder": 0.6, "sandstone_rock": 0.6}], ["leaves", 0.9, "6a5038"])
 st("iberian_oak_forest", "some", "The deciduous oak forest of Iberia's inner mountains (the melojares of Gredos, the Sierra de Gata and Francia, the Montes de León, Trás-os-Montes and the Serra da Estrela): Pyrenean oak (the sessile and pedunculate oaks' pictures) in low, dense, often coppiced stands, sweet chestnut round the villages, maritime and Scots pine planted on the slopes, birch and holly in the damp hollows; broom, heath and bracken beneath.",
    [480, {"sessile_oak": 4, "pedunculate_oak": 1.5, "sweet_chestnut": 1.5, "maritime_pine": 1.2, "scots_pine": 0.8, "silver_birch": 0.5, "holm_oak": 0.3}],
    [600, {"broom": 3, "gorse": 1, "hawthorn": 0.6, "cistus": 0.6, "blackberry": 0.6}, 0.12],
    [10000, {"bracken": 3, "green_tussock": 2, "heather": 1, "dry_grass": 0.6}],
-   [60, {"granite_boulder": 1.5, "granite_mossy": 1, "log_wet": 1}], ["litter", 0.9, "5a4030"])
+   [60, {"granite_boulder": 1.5, "granite_mossy": 1, "log_wet": 1}], ["leaves", 0.9, "5a4030"])
 st("holm_oak_dehesa", "dry", "The holm oak dehesa (Extremadura, Salamanca, the Sierra Morena, the Montes de Toledo): wide dark domes of holm oak 20-50 to the hectare over pasture grazed by black pigs, sheep and cattle, retama's green switches and grey cistus clumps, granite boulders; from the road you always see between the trunks to the horizon.",
    [45, {"holm_oak": 9, "cork_oak": 0.5}, 0.3], [300, {"retama": 3, "cistus": 2, "broom": 1}, 0.06],
    [30000, {"dry_grass": 4, "pasture": 3, "meadow_flowers": 0.5}, 0.6], [8, {"granite_boulder": 2, "granite_tor": 0.15}], ["grass", 0.7, DRY])
 st("chestnut_forest", "wet", "Sweet chestnut forest (the Cévennes, Corsica's Castagniccia, the Tuscan and Ligurian Apennines, Galicia's soutos, Ticino, the Pontic coast): broad old chestnut trees with spirally furrowed trunks, many coppiced, with oak, beech and hazel, bracken and heather beneath.",
    [460, {"sweet_chestnut": 7, "sessile_oak": 1, "beech": 0.6, "holm_oak": 0.4}], [400, {"hazel": 2, "broom": 1, "strawberry_tree": 0.6, "blackberry": 1}, 0.1],
-   [10000, {"bracken": 4, "green_tussock": 2, "heather": 1}], [50, {"log_wet": 2, "granite_mossy": 1}], ["litter", 1.0, "6a4a30"])
+   [10000, {"bracken": 4, "green_tussock": 2, "heather": 1}], [50, {"log_wet": 2, "granite_mossy": 1}], ["leaves", 1.0, "6a4a30"])
 st("olive_grove_country", "dry", "Olive groves where they cover the land (Jaén and Córdoba's sea of olives, Puglia, Messinia and Crete, Lesbos, the Aegean coast of Turkey, the Sahel of Sousse and Sfax): old grey-silver olives in rows at full height on red or pale earth, a little grass and thistle between, a carob, almond or cypress by the farm.",
    [160, {"olive": 9, "almond": 0.4, "carob": 0.3, "italian_cypress": 0.2}, 0.3], [20, {"prickly_pear": 1, "retama": 0.6, "oleander": 0.2}, 0.02],
    [12000, {"dry_grass": 4, "wheat": 0.6, "meadow_flowers": 0.4}, 0.25], [4, {"limestone_floaters": 1}], ["clay", 0.6, TERRA_ROSSA])
@@ -620,15 +620,15 @@ st("med_rice", "wet", "The Mediterranean's rice paddies (the Vercelli, Novara an
    [46000, {"rice_paddy": 8, "reeds": 0.4, "corn": 0.6}, 0.9], E, ["mud", 0.8, "4a4434"])
 st("provence_farm", "dry", "Farms of the Languedoc, Provence and the Rhône valley: vineyards by the hundred square kilometres, wheat and sunflowers, the lavandin fields of the Valensole plateau and the Pays de Sault in straight purple rows in July, olive groves, cypress windbreaks and plane avenues, rice in the Camargue.",
    [10, {"olive": 2, "italian_cypress": 2, "almond": 0.6, "lombardy_poplar": 0.6, "holm_oak": 0.6}, 0.03], [30, {"broom": 1, "rosemary": 0.6, "blackberry": 0.6, "oleander": 0.2}, 0.03],
-   [44000, {"vineyard": 5, "wheat": 2.5, "sunflower": 1, "lavender_field": 1, "rice_paddy": 0.3, "corn": 0.3}, 0.88],
+   [44000, {"wheat": 2.5, "sunflower": 1, "lavender_field": 1, "rice_paddy": 0.3, "corn": 0.3, "dry_grass": 5}, 0.88],
    [0.4, {"hay_bales": 1, "wayside_cross": 0.03}], ["crop", 0.9, "a08060"])
 st("catalan_farm", "dry", "Farms of Catalonia, Valencia, Murcia's huerta edges and the Balearics: vineyards (the Penedès, Priorat, La Mancha's edge), olives, almond and carob orchards on dry terraces, wheat and barley, irrigated maize and fruit round Lleida, rice in the Ebro delta and the Albufera.",
    [16, {"olive": 3, "almond": 2, "carob": 1, "italian_cypress": 0.4, "black_poplar": 0.4}, 0.04], [30, {"prickly_pear": 0.6, "rosemary": 0.6, "oleander": 0.3, "blackberry": 0.5}, 0.03],
-   [44000, {"vineyard": 3, "wheat": 3, "corn": 1, "rice_paddy": 0.6, "sunflower": 0.3}, 0.88],
+   [44000, {"wheat": 3, "corn": 1, "rice_paddy": 0.6, "sunflower": 0.3, "dry_grass": 3}, 0.88],
    [0.4, {"hay_bales": 1, "limestone_floaters": 0.4}], ["crop", 0.9, "a07a58"])
 st("italian_farm", "dry", "Farms of Tuscany, Umbria, Lazio, the Marche and the Abruzzi coast: wheat and sunflowers on the clay hills, vineyards (Chianti, Montepulciano, Orvieto), olive groves on the slopes, cypress rows along the drives and round the farmhouses, maize in the valleys.",
    [14, {"olive": 3, "italian_cypress": 2, "stone_pine": 0.5, "pedunculate_oak": 0.6, "lombardy_poplar": 0.3}, 0.03], [30, {"broom": 1, "blackberry": 0.6, "hawthorn": 0.5, "dog_rose": 0.4}, 0.03],
-   [44000, {"wheat": 4, "sunflower": 2, "vineyard": 2, "corn": 0.8, "hay_meadow": 0.6}, 0.88],
+   [44000, {"wheat": 4, "sunflower": 2, "corn": 0.8, "hay_meadow": 0.6, "dry_grass": 2}, 0.88],
    [0.6, {"hay_bales": 1}], ["crop", 0.9, "8a7458"])
 st("po_rice_farm", "wet", "The rice lands of the western Po plain (Vercelli, Novara, the Lomellina): square paddies flooded in May like a chequer of mirrors, poplar plantations in straight rows, maize between.",
    [14, {"black_poplar": 4, "lombardy_poplar": 1, "river_willow": 1, "robinia": 0.4}, 0.03], [20, {"blackberry": 0.6, "elder": 0.4}, 0.02],
@@ -640,23 +640,23 @@ st("po_meadow", "some", "The grass of the Po plain (the forage meadows of Parma,
    [1, {"hay_bales": 1, "wayside_cross": 0.01}], ["grass", 1.0, MEADOW])
 st("po_farm", "some", "Farms of the Po plain from Lombardy to the delta: maize and wheat, soy and sugar beet, vineyards on the Lambrusco and Prosecco plains, poplar plantations in ranks, Lombardy poplars and plane rows along the canals, the hay in bales.",
    [12, {"black_poplar": 3, "lombardy_poplar": 2, "robinia": 0.8, "pedunculate_oak": 0.4}, 0.03], [20, {"elder": 0.8, "blackberry": 0.6, "hawthorn": 0.4}, 0.02],
-   [46000, {"corn": 4, "wheat": 3, "sugar_beet": 0.8, "vineyard": 0.8, "hay_meadow": 0.6, "rice_paddy": 0.3}, 0.9],
+   [46000, {"corn": 4, "wheat": 3, "sugar_beet": 0.8, "hay_meadow": 0.6, "rice_paddy": 0.3, "meadow_flowers": 0.8}, 0.9],
    [0.5, {"hay_bales": 1}], ["crop", 1.0, "6a5840"])
 st("south_med_farm", "dry", "Farms of the south (Sicily, Sardinia, Puglia, Basilicata, Calabria, Malta, Crete, Cyprus): durum wheat on the bare hills, vineyards, olive and almond trees, carobs in the field corners, prickly pear hedges and agaves gone wild, cypress by the farms.",
    [14, {"olive": 4, "almond": 1.5, "carob": 1, "italian_cypress": 0.5}, 0.04], [40, {"prickly_pear": 2, "agave": 0.6, "mastic": 0.5, "oleander": 0.2}, 0.04],
-   [44000, {"wheat": 5, "vineyard": 2, "dry_grass": 1, "sunflower": 0.2}, 0.85],
+   [44000, {"wheat": 5, "dry_grass": 3, "sunflower": 0.2}, 0.85],
    [1, {"limestone_floaters": 1, "hay_bales": 0.4}], ["crop", 0.9, "a08060"])
 st("aegean_farm", "dry", "Farms of Greece's plains and western Anatolia's valleys (Thessaly, Macedonia's plains, the Menderes and Gediz valleys): wheat and cotton (the maize stands for it), sunflower, sultana vineyards round Manisa, olives and figs, tobacco, poplar rows by the irrigation canals.",
    [12, {"olive": 3, "lombardy_poplar": 1, "black_poplar": 1, "italian_cypress": 0.4, "almond": 0.4}, 0.03], [20, {"oleander": 0.6, "prickly_pear": 0.4, "blackberry": 0.4}, 0.02],
-   [44000, {"wheat": 4, "corn": 2.5, "vineyard": 1.2, "sunflower": 0.8, "rice_paddy": 0.2}, 0.88],
+   [44000, {"wheat": 4, "corn": 2.5, "sunflower": 0.8, "rice_paddy": 0.2, "dry_grass": 1.2}, 0.88],
    [0.5, {"hay_bales": 1}], ["crop", 0.9, "8a7458"])
 st("meseta_farm", "dry", "The meseta's cereal steppe (Tierra de Campos, the Duero plain, La Mancha, Teruel's and Soria's plateaux, the Ebro's dry lands): an ocean of wheat and barley, green in April and gold in June, sunflowers, La Mancha's vineyards in low bush rows, a lone holm oak or juniper, straw stacked in huge rectangles.",
    [3, {"holm_oak": 3, "spanish_juniper": 1, "almond": 0.6, "black_poplar": 0.5}, 0.01], [10, {"retama": 1, "dog_rose": 0.4}, 0.01],
-   [46000, {"wheat": 6, "sunflower": 1.2, "vineyard": 1.2, "corn": 0.3, "sugar_beet": 0.15}, 0.9],
+   [46000, {"wheat": 6, "sunflower": 1.2, "corn": 0.3, "sugar_beet": 0.15, "dry_grass": 1.2}, 0.9],
    [0.6, {"hay_bales": 1}], ["crop", 0.9, "a8865a"])
 st("alcarria_farm", "dry", "Farms of the Alcarria and the Iberian range's plateaux (Brihuega, Cuenca, Teruel): wheat and barley, the lavandin fields of Brihuega in straight purple rows in July, sunflowers, almond trees on the slopes, Spanish junipers and holm oaks left standing.",
    [6, {"almond": 2, "holm_oak": 1.5, "spanish_juniper": 1}, 0.02], [15, {"retama": 1, "rosemary": 0.5}, 0.01],
-   [44000, {"wheat": 5, "lavender_field": 1.5, "sunflower": 1, "vineyard": 0.3}, 0.88],
+   [44000, {"wheat": 5, "lavender_field": 1.5, "sunflower": 1, "meadow_flowers": 0.3}, 0.88],
    [0.5, {"hay_bales": 1}], ["crop", 0.9, "a8865a"])
 st("andalusia_farm", "dry", "Farms of the Guadalquivir and the Andalusian countryside: wheat and sunflower on the rolling campiña, cotton and maize on the irrigated valley floor, olive groves wherever the land rises, rice in the marismas below Seville, oleander in the ditches, a white cortijo with its palm and cypress.",
    [20, {"olive": 6, "italian_cypress": 0.4, "black_poplar": 0.4, "holm_oak": 0.4}, 0.05], [30, {"oleander": 1, "retama": 1, "prickly_pear": 0.6}, 0.03],
@@ -664,7 +664,7 @@ st("andalusia_farm", "dry", "Farms of the Guadalquivir and the Andalusian countr
    [0.4, {"hay_bales": 1}], ["crop", 0.9, "a8865a"])
 st("alentejo_farm", "dry", "Farms of the Alentejo, the Ribatejo and western Andalusia: wheat and pasture among cork and holm oaks, rice and tomato and maize on the Tagus and Sado lowlands, vineyards and olive groves round Évora and Beja.",
    [14, {"cork_oak": 3, "holm_oak": 2, "olive": 2, "stone_pine": 0.5, "eucalyptus": 0.5}, 0.03], [30, {"cistus": 1, "retama": 1, "blackberry": 0.4}, 0.03],
-   [44000, {"wheat": 3, "pasture": 2, "corn": 1.2, "vineyard": 1, "rice_paddy": 0.6, "sunflower": 0.4}, 0.88],
+   [44000, {"wheat": 3, "pasture": 2, "corn": 1.2, "rice_paddy": 0.6, "sunflower": 0.4, "dry_grass": 1}, 0.88],
    [0.4, {"hay_bales": 1}], ["crop", 0.9, "a08060"])
 st("sabinar", "dry", "Spanish juniper woodland (the sabinares of Soria, Teruel, Guadalajara and Cuenca, the Calatayud and Maestrazgo's high plateaux, the Atlas' thurifer, and the tree junipers of Anatolia and Crimea): dark, conical, many-trunked junipers standing apart on stony limestone, a few holm oaks, thyme, lavender and grass between, very cold winters.",
    [90, {"spanish_juniper": 8, "holm_oak": 1.5, "scots_pine": 0.4}, 0.2], [300, {"dwarf_juniper": 2, "rosemary": 0.6, "kermes_oak": 0.6}, 0.06],
@@ -677,7 +677,7 @@ st("meseta_scrub", "dry", "The meseta's open hills and treeless grazing where th
 st("iberian_pine_forest", "some", "Pine forest of the Iberian mountains (Scots pine on the Guadarrama and the Urbión, black pine in the Serranía de Cuenca and the Cazorla, maritime pine on the red sandstone (rodeno) of Albarracín): open, straight pines on rock and sand, juniper, broom and lavender beneath.",
    [420, {"scots_pine": 5, "maritime_pine": 2, "holm_oak": 0.6, "spanish_juniper": 0.4}, 0.1], [500, {"dwarf_juniper": 2, "broom": 2, "cistus": 0.6}, 0.1],
    [10000, {"dry_grass": 3, "thyme": 1, "french_lavender": 0.6, "green_tussock": 1}, 0.2],
-   [90, {"granite_boulder": 1.5, "limestone_floaters": 1.5, "sandstone_red_rock": 0.6, "sandstone_red_ledge": 0.3, "log_conifer": 0.6}], ["litter", 0.7, "7a6248"], [0.2, GREY])
+   [90, {"granite_boulder": 1.5, "limestone_floaters": 1.5, "sandstone_red_rock": 0.6, "sandstone_red_ledge": 0.3, "log_conifer": 0.6}], ["needles", 0.7, "7a6248"], [0.2, GREY])
 st("oromed_scrub", "dry", "The high Mediterranean mountains above the trees (the Sierra Nevada, Gredos, the Sierra de Guadarrama's crest, the Maestrazgo, Corsica's and Crete's high ground, the Taurus, the Atlas): rounded cushions of broom and dwarf juniper, thorny hedgehog shrubs and thyme, fescue tufts, rock and scree.",
    [3, {"scots_pine": 1, "spanish_juniper": 0.5}, 0.0], [1600, {"dwarf_juniper": 3, "broom": 3, "kermes_oak": 0.4}, 0.2],
    [14000, {"steppe_fescue": 3, "dry_grass": 2, "thyme": 1.5, "alpine_meadow": 0.6}, 0.3],
@@ -694,20 +694,20 @@ st("badlands", "dry", "Clay and gypsum badlands (the Bardenas Reales, the Tabern
    [40, {"sandstone_buff_rock": 3, "sandstone_buff_ledge": 0.6, "limestone_floaters": 0.6}], ["clay", 1.0, "b8a07c"], [0.2, "c0a888"])
 st("corsican_pine_forest", "some", "The mountain forests of Corsica and Calabria's Sila and Aspromonte: tall Laricio pine (the Scots pine's pictures), beech and silver fir, with the Corsican alder's scrub (the green alder) above the treeline at about 1800 m.",
    [460, {"scots_pine": 6, "beech": 2, "silver_fir": 1.5, "conifer_snag": 0.3}], [400, {"alder_thicket": 2, "dwarf_juniper": 1, "broom": 1}, 0.1],
-   [8000, {"green_tussock": 2, "bracken": 1.5, "dry_grass": 1}, 0.15], [120, {"granite_boulder": 2, "granite_mossy": 1.5, "granite_tor": 0.3, "log_conifer": 1}], ["litter", 0.8, "6a5038"], [0.2, GRANITE])
+   [8000, {"green_tussock": 2, "bracken": 1.5, "dry_grass": 1}, 0.15], [120, {"granite_boulder": 2, "granite_mossy": 1.5, "granite_tor": 0.3, "log_conifer": 1}], ["needles", 0.8, "6a5038"], [0.2, GRANITE])
 
 # ---------------- the stand-in country: Anatolia, the Caucasus' south, Iran and the Caspian's far shores ----------------
 st("euxine_forest", "wet", "The rain-soaked forests of the Black Sea's south and east shore (the Turkish Pontic coast, Colchis in Georgia, the Strandzha): oriental beech, hornbeam, sweet chestnut, alder and oak, oriental spruce and Nordmann fir higher up, a thick understorey of rhododendron and cherry laurel (the alpenrose's and the hazel's pictures stand in), ferns and moss.",
    [560, {"beech": 4, "hornbeam": 2, "sweet_chestnut": 1.5, "black_alder": 1, "sessile_oak": 1, "norway_spruce": 0.8, "silver_fir": 0.6}],
    [800, {"alpenrose": 3, "hazel": 2, "blackberry": 1}, 0.2], [10000, {"bracken": 3, "green_tussock": 2}],
-   [60, {"log_wet": 3, "basalt_rock": 0.6, "granite_mossy": 0.6}], ["litter", 1.0, "5a4030"])
+   [60, {"log_wet": 3, "basalt_rock": 0.6, "granite_mossy": 0.6}], ["leaves", 1.0, "5a4030"])
 st("hazelnut_farm", "wet", "Farms of the Black Sea's south coast and Colchis (Giresun, Ordu, Trabzon, Samegrelo): hazelnut orchards covering every slope (half the world's hazelnuts), tea gardens higher up, maize in the valleys, alder and chestnut along the streams.",
    [10, {"black_alder": 2, "sweet_chestnut": 1, "black_poplar": 0.5}, 0.03], [1600, {"hazel": 8, "blackberry": 0.6}, 0.3],
    [38000, {"corn": 3, "pasture": 2, "green_tussock": 1}, 0.8], [0.3, {"hay_bales": 1}], ["grass", 0.9, "5f7a3c"])
 st("hyrcanian_forest", "wet", "The Hyrcanian forest on the Caspian face of the Elburz and the Talysh: chestnut-leaved oak, oriental beech, hornbeam, ironwood and Caucasian alder (the oaks', beech's, hornbeam's and alder's pictures), box and Danae below, mist and moss.",
    [580, {"beech": 3, "sessile_oak": 2, "hornbeam": 2.5, "black_alder": 1, "sycamore": 0.6, "ash": 0.4}],
    [500, {"hazel": 1.5, "blackberry": 1.5, "elder": 0.6}, 0.12], [9000, {"bracken": 2, "green_tussock": 3}],
-   [60, {"log_wet": 3, "limestone_floaters": 0.6}], ["litter", 1.0, "5a4030"])
+   [60, {"log_wet": 3, "limestone_floaters": 0.6}], ["leaves", 1.0, "5a4030"])
 st("hyrcanian_lowland", "wet", "The open ground of the Caspian plain and the Hyrcanian foothills below the forest (Gilan, Mazandaran, Golestan, Lankaran): grazed grass and rushes round the villages, tea gardens and citrus groves, clumps of alder, ironwood, wingnut and poplar, pomegranate and medlar run wild in the hedges (the hawthorn's and the blackthorn's pictures), blackberry everywhere, reeds in the ditches.",
    [14, {"black_alder": 2, "black_poplar": 1.5, "hornbeam": 1, "sessile_oak": 0.6, "river_willow": 0.6}, 0.03],
    [300, {"blackberry": 3, "hawthorn": 1, "blackthorn": 1, "elder": 0.6, "hazel": 0.4}, 0.06],
@@ -722,7 +722,7 @@ st("anatolian_steppe", "dry", "The Anatolian and Iranian plateau steppe (the Kon
    [30, {"limestone_floaters": 1.5, "basalt_rock": 0.6, "sandstone_buff_rock": 0.6}], ["grit", 0.6, "a08a68"], [0.2, "9a8a70"])
 st("anatolian_farm", "dry", "Farms of the Anatolian plateau, Armenia's and Azerbaijan's valleys and the Iranian highlands: wheat and barley to the horizon, sugar beet and sunflower on the irrigated land, Lombardy poplar rows round the villages and along the canals, apricot and almond orchards, vineyards on the hills.",
    [6, {"lombardy_poplar": 3, "black_poplar": 1, "almond": 1, "russian_olive": 0.6, "river_willow": 0.4}, 0.02], [10, {"wormwood": 1, "dog_rose": 0.4}, 0.01],
-   [44000, {"wheat": 6, "sugar_beet": 0.6, "sunflower": 0.6, "vineyard": 0.4, "corn": 0.3}, 0.88],
+   [44000, {"wheat": 6, "sugar_beet": 0.6, "sunflower": 0.6, "corn": 0.3, "dry_grass": 0.4}, 0.88],
    [0.4, {"hay_bales": 1}], ["crop", 0.9, "8a7458"])
 st("anatolian_oak_woodland", "dry", "The open oak and juniper woodland of the Anatolian and Zagros mountains' flanks (the Lebanon, Brant's and Valonia oaks, the Persian oak of the Zagros, with Greek and Syrian juniper and wild pistachio, almond and pear): low, wide-spaced, often lopped oaks over dry grass and thorny scrub.",
    [140, {"sessile_oak": 4, "holm_oak": 2, "spanish_juniper": 1.5, "almond": 0.6, "wild_apple": 0.3}, 0.1], [500, {"hawthorn": 1, "dog_rose": 1, "kermes_oak": 1, "dwarf_juniper": 0.6}, 0.1],
@@ -732,10 +732,10 @@ st("east_anatolian_meadow", "some", "The high pastures of eastern Anatolia, Arme
    [60, {"basalt_rock": 2, "basalt_heap": 0.6, "talus": 1}], ["grass", 0.8, "6a7a44"], [0.25, BASALT])
 st("caucasus_steppe_farm", "dry", "Farms of Georgia's and Azerbaijan's lowlands and the Kura-Araz valley (Kakheti's vineyards, the Shirvan and Mil steppes): wheat, cotton and maize under irrigation, vineyards and pomegranates, poplar rows, the wormwood steppe between.",
    [8, {"lombardy_poplar": 2, "black_poplar": 1, "russian_olive": 1, "almond": 0.5}, 0.02], [15, {"tamarisk": 0.6, "wormwood": 1}, 0.01],
-   [44000, {"wheat": 4, "corn": 2, "vineyard": 1.5, "pasture": 0.6}, 0.88], [0.4, {"hay_bales": 1}], ["crop", 0.9, "7a6848"])
+   [44000, {"wheat": 4, "corn": 2, "pasture": 0.6, "dry_grass": 1.5}, 0.88], [0.4, {"hay_bales": 1}], ["crop", 0.9, "7a6848"])
 st("turkish_pine_forest", "dry", "The Turkish (Calabrian) pine forests of the Aegean and Mediterranean coasts of Turkey, Cyprus and the eastern islands (the Aleppo pine's pictures): open stands of tall, pale pines with a maquis of kermes oak, mastic, myrtle and strawberry tree beneath.",
    [380, {"aleppo_pine": 8, "stone_pine": 0.4, "holm_oak": 0.4, "conifer_snag": 0.2}, 0.1], [1400, {"kermes_oak": 3, "mastic": 2, "strawberry_tree": 1, "cistus": 1}, 0.2],
-   [8000, {"dry_grass": 3, "thyme": 1}, 0.2], [60, {"limestone_floaters": 2, "log_dry": 1}], ["litter", 0.7, "8a7458"], [0.2, KARST])
+   [8000, {"dry_grass": 3, "thyme": 1}, 0.2], [60, {"limestone_floaters": 2, "log_dry": 1}], ["needles", 0.7, "8a7458"], [0.2, KARST])
 st("taurus_conifer_forest", "dry", "The Taurus and the Anatolian mountains' conifer belt (Cilician fir, Lebanon cedar and black pine, 1000-2000 m, with tree junipers above; the silver fir's, the Scots pine's and the Spanish juniper's pictures): open stands on white limestone.",
    [300, {"silver_fir": 3, "scots_pine": 3, "spanish_juniper": 2, "holm_oak": 0.4}, 0.1], [400, {"dwarf_juniper": 2, "kermes_oak": 1}, 0.08],
    [9000, {"dry_grass": 3, "steppe_fescue": 1, "thyme": 0.6}, 0.2], [140, {"limestone_floaters": 3, "limestone_karren": 1, "log_conifer": 0.6}], ["grit", 0.7, "a09080"], [0.35, KARST])
@@ -752,7 +752,7 @@ st("syrian_steppe", "dry", "The Syrian and Mesopotamian steppe (the Badia, the J
 # ---------------- North Africa, the stand-in country south of the sea ----------------
 st("maghreb_farm", "dry", "Farms of the Maghreb's Tell (northern Morocco, the Algerian coast and the Mitidja, Tunisia's Medjerda and Cap Bon): wheat and barley on the plains and hills, olive trees in the fields and in groves, vineyards, prickly pear hedges round the farmsteads, eucalyptus rows along the roads.",
    [12, {"olive": 4, "eucalyptus": 1.5, "carob": 0.4, "italian_cypress": 0.3}, 0.03], [40, {"prickly_pear": 3, "agave": 1, "retama": 0.6}, 0.04],
-   [44000, {"wheat": 6, "vineyard": 0.6, "dry_grass": 0.6}, 0.85], [0.2, {"limestone_floaters": 1}], ["crop", 0.9, "9a7050"])
+   [44000, {"wheat": 6, "dry_grass": 1.2}, 0.85], [0.2, {"limestone_floaters": 1}], ["crop", 0.9, "9a7050"])
 st("maghreb_steppe", "dry", "The alfa and wormwood steppe of the High Plateaux and the Tunisian steppe (Kasserine, Sidi Bouzid, the Hodna): esparto tussocks and white wormwood over pale crusted ground, Aleppo pine on the djebels, olive plantations in the Sahel of Sfax.",
    [3, {"olive": 2, "aleppo_pine": 1}, 0.0], [300, {"wormwood": 2, "saltbush": 2, "retama": 1}, 0.04],
    [9000, {"esparto": 5, "dry_grass": 3, "wormwood": 1}, 0.2], [40, {"limestone_floaters": 2, "sandstone_buff_rock": 1.5}], ["grit", 0.8, "c0a880"], [0.3, "b0a088"])
@@ -764,7 +764,7 @@ st("pontic_coast", "dry", "The shores of the Black Sea, the Sea of Azov and the 
    [8000, {"lyme_grass": 2, "dry_grass": 3, "samphire": 1, "reeds": 1, "marram": 0.6}, 0.2], [2, {"driftwood": 1}], ["sand", 0.9, "c8b898"])
 st("crimean_farm", "dry", "Farms of the Crimea and the Black Sea's northern shore (the Kerch and Taman peninsulas, Bessarabia's south): wheat and sunflower, vineyards on the southern coast and round Sevastopol and Taman, the lavender fields of Bakhchysarai and the Crimean foothills, orchards, poplar and black locust windbreaks.",
    [8, {"robinia": 2, "black_poplar": 1.5, "lombardy_poplar": 1, "wild_apple": 0.6, "almond": 0.4}, 0.02], [15, {"dog_rose": 1, "blackthorn": 0.6, "wormwood": 0.6}, 0.02],
-   [44000, {"wheat": 4, "sunflower": 2, "vineyard": 1.5, "lavender_field": 0.8, "corn": 0.6}, 0.88], [0.4, {"hay_bales": 1}], ["crop", 0.9, CHERNOZEM])
+   [44000, {"wheat": 4, "sunflower": 2, "lavender_field": 0.8, "corn": 0.6, "dry_grass": 1.5}, 0.88], [0.4, {"hay_bales": 1}], ["crop", 0.9, CHERNOZEM])
 
 # ---------------- the ecoregions ----------------
 R = {}
@@ -1049,7 +1049,6 @@ LIMITS = {
     "lupine": {"north_of": 54.0},
     "haystack": {"north_of": 40.5, "south_of": 50.5, "east_of": 13.5, "west_of": 30.5},   # the Carpathians and the Balkans
     "wayside_cross": {"north_of": 36.5, "south_of": 56.5, "east_of": 14.2, "west_of": 28.5, "or_south_of": 50.6},   # Poland, Lithuania, Slovakia, Hungary, Romania and western Ukraine, and south of 50.6 N France, southern Germany, the Alps, Bohemia, Iberia's north; not Protestant north and east Germany, the Low Countries' north, Britain, Ireland, Scandinavia or Russia
-    "vineyard": {"south_of": 52.0},
     "sunflower": {"south_of": 54.0},
     "rice_paddy": {"south_of": 47.8},
 }
@@ -1084,7 +1083,7 @@ tell["high_not"] = ["swamp"]
 tell["high_not_under_m"] = 7000
 tell["coast_not_on"] = ["sand", "dunes"]
 data["telling"] = tell
-data["floors"] = {"about": "A stand's `floor` is the fine detail painted into its ground near the eye (backdrop.gdshader): [kind, how strongly 0 to 1, the colour of its things]. Kinds: sand (wind ripples and a few dark bits), clay (cracked into plates), salt (a crust in wide polygons with pale rims), litter (leaves, bark and sticks), grit (small stones), grass (short tufts), crop (stubble in drill rows), mud (standing water and peg roots), rock (jointed sheets), snow (wind-packed snow in low ridges, with blue shadows), moss (a soft mat of moss and lichen in cushions), lava (smooth lava: billows with a silver sheen, ropes and dark cracks), clinker (rubble lava: sharp blocks and cinders of the colour, close packed). Jim, 2026-12-06: 'paint more fine texture detail into the terrain, region appropriate and critic checked'. Europe's colours are Muse's reviewed ground samples where there is one (chernozem, terra rossa, karst, scree, peat, Icelandic black sand, granite, loess, heath sand, garrigue)."}
+data["floors"] = {"about": "A stand's `floor` is the fine detail painted into its ground near the eye (backdrop.gdshader): [kind, how strongly 0 to 1, the colour of its things]. Kinds: sand (wind ripples and a few dark bits), clay (cracked into plates), salt (a crust in wide polygons with pale rims), litter (leaves, bark and sticks), grit (small stones), grass (short tufts), crop (stubble in drill rows), mud (standing water and peg roots), rock (jointed sheets), snow (wind-packed snow in low ridges, with blue shadows), moss (a soft mat of moss and lichen in cushions), lava (smooth lava: billows with a silver sheen, ropes and dark cracks), clinker (rubble lava: sharp blocks and cinders of the colour, close packed), needles (conifer forest: a rusty mat of fallen needles, twigs, a few cones), leaves (broadleaf forest: fallen leaves of many colours, brown, tan, rust and yellow, with sticks), jungle (tropical forest: big fallen leaves, brown and dark with a few fresh ones, and sticks). A forest floor (litter, needles, leaves, jungle) also gives far ground its leaves' colour. Jim, 2026-12-10: \"need dropped leaves as ground texture, like you did with the pebbles. use the right version of this everywhere in the world it applies\".  Jim, 2026-12-06: 'paint more fine texture detail into the terrain, region appropriate and critic checked'. Europe's colours are Muse's reviewed ground samples where there is one (chernozem, terra rossa, karst, scree, peat, Icelandic black sand, granite, loess, heath sand, garrigue)."}
 data["scarce"] = dict(NA["scarce"])
 data["patchiness"] = NA["patchiness"]
 data["limits"] = LIMITS

@@ -24,6 +24,7 @@ func _init() -> void:
 		_kinds_keep_to_their_country()
 		_scarce_kinds_are_scarce()
 		_every_country_has_its_floor()
+		_crops_only_near_towns()
 		_a_cell_of_land()
 		_far_land_and_sea()
 		_cells_meet_without_a_seam()
@@ -138,6 +139,8 @@ func _scarce_kinds_are_scarce() -> void:
 	var found := 0
 	var wrong := ""
 	for stand in _flora.stand_names.size():
+		if not written["stands"].has(_flora.stand_names[stand]):
+			continue   # a farm's wild twin, made from it (Flora._make_wild_twins)
 		for layer in Flora.LAYERS.size():
 			var row: Array = written["stands"][_flora.stand_names[stand]].get(Flora.LAYERS[layer], [0.0, {}])
 			var all := 0.0
@@ -166,8 +169,8 @@ func _every_country_has_its_floor() -> void:
 		kinds[_flora.floor_kind[stand]] = true
 		if _flora.floor_kind[stand] <= 0 or _flora.floor_much[stand] <= 0.0 or _flora.floor_colour[stand].get_luminance() <= 0.0:
 			bare.append(_flora.stand_names[stand])
-	var not_here := 4   # snow, moss and the two lavas are other continents' floors
-	_check(bare.is_empty() and kinds.size() == Flora.FLOORS.size() - 1 - not_here, "all %d stands have a floor with a strength and a colour, and every kind of floor but snow, moss and the two lavas is used somewhere%s" % [
+	var not_here := 5   # snow, moss, the two lavas and conifer needles are other continents' floors
+	_check(bare.is_empty() and kinds.size() == Flora.FLOORS.size() - 1 - not_here, "all %d stands have a floor with a strength and a colour, and every kind of floor but snow, moss, the two lavas and needles is used somewhere%s" % [
 			_flora.stand_names.size(), "" if bare.is_empty() else " (none: %s)" % ", ".join(bare)])
 	var shader := FileAccess.get_file_as_string("res://shaders/backdrop.gdshader")
 	var out_of_step := PackedStringArray()
@@ -176,11 +179,39 @@ func _every_country_has_its_floor() -> void:
 			out_of_step.append(Flora.FLOORS[kind])
 	_check(out_of_step.is_empty(), "the shader that paints the floors numbers them as the stands do%s" % ("" if out_of_step.is_empty() else " (not %s)" % ", ".join(out_of_step)))
 	for want: Array in [["the Simpson's dunes", 135.761, -25.896, "sand"], ["Lake Eyre", 137.374, -29.323, "salt"], ["the Mitchell grass downs", 144.214, -23.060, "clay"],
-			["the karri forest", 116.079, -34.758, "litter"], ["a wheatbelt paddock", 118.324, -31.907, "crop"], ["Arnhem Land's stone country", 132.674, -13.511, "rock"],
+			["the karri forest", 116.079, -34.758, "litter"], ["a wheatbelt paddock by Northam", 116.657, -31.628, "crop"], ["a wheatbelt paddock far from a town, its own wild woodland again", 118.324, -31.907, "litter"],
+			["the Daintree", 145.40, -16.17, "jungle"], ["Arnhem Land's stone country", 132.674, -13.511, "rock"],
 			["a mangrove shore", 147.260, -19.442, "mud"]]:
 		var stand := _flora.stand_names.find(_stand_at(want[1], want[2]))
 		var has: String = Flora.FLOORS[_flora.floor_kind[stand]] if stand >= 0 else "nothing"
 		_check(has == want[3], "%s has a floor of %s (%s)" % [want[0], want[3], has])
+
+
+# Jim, 2026-12-10: crops only near towns. A farm stand away from the towns is its wild twin: no crop in
+# its ground, and the country's own wild ground in their place.
+func _crops_only_near_towns() -> void:
+	_check(_flora.crops_here(116.67, -31.65) and not _flora.crops_here(118.324, -31.907), "crops grow by Northam and not out in the wheatbelt far from a town")
+	var farm := _flora.stand_of("wheat_west")
+	var wild := _flora.stand_of("wheat_west~wild")
+	var crops := PackedStringArray()
+	for kind in _flora.kinds[wild * 4 + 2]:
+		if _flora.art.kinds[kind] in Flora.CROPS:
+			crops.append(_flora.art.kinds[kind])
+	_check(farm >= 0 and wild >= 0 and crops.is_empty() and not _flora.kinds[wild * 4 + 2].is_empty() and _flora.kinds[wild * 4] == _flora.kinds[farm * 4],
+			"the wheatbelt's wild twin keeps its trees and has wild ground and no crops%s" % ("" if crops.is_empty() else " (has %s)" % ", ".join(crops)))
+	var into := PackedFloat32Array()
+	into.resize(Flora.LOOK_ROOM)
+	var farmed := 0
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 3
+	for n in 3000:
+		var stand := _flora.look(dice.randf_range(117.5, 119.0), dice.randf_range(-32.5, -31.0), into)
+		if stand >= 0 and not _flora.kinds[stand * 4 + 2].is_empty():
+			for kind in _flora.kinds[stand * 4 + 2]:
+				if _flora.art.kinds[kind] in Flora.CROPS:
+					farmed += 1
+					break
+	_check(farmed > 0 and farmed < 1500, "in the wheatbelt only some of the ground is cropped, round its towns (%d of 3000)" % farmed)
 
 
 func _a_cell_of_land() -> void:

@@ -22,7 +22,17 @@ const KM_PER_DEGREE := 111.195
 ## `runs`, 0 to 1). Wet country: every washout that water runs to; some: where a creek line of some size
 ## crosses; dry: only the biggest. By feel, not measured.
 const CREEKS := { "wet": 0.01, "some": 0.45, "dry": 0.8 }
-const FLOORS: Array[String] = ["", "sand", "clay", "salt", "litter", "grit", "grass", "crop", "mud", "rock", "snow", "moss", "lava", "clinker"]   # as backdrop.gdshader numbers them
+## Crops grow only near towns (Jim, 2026-12-10, his choice on "should farm crops stay in the farmland?":
+## "Crops only near towns"). These are the kinds that are crops, in every pack; a farm stand away from the
+## towns is its wild twin: the same trees, hedges and things, but the ground's crops gone and the
+## country's own wild ground in their place, and stubble rows turned to grass.
+const CROPS: Array[String] = ["wheat", "corn", "cotton", "sugar_cane", "rice_paddy", "sorghum", "pearl_millet", "cassava", "banana", "enset",
+		"potato", "rapeseed", "sugar_beet", "sunflower", "lavender_field", "tea_rows", "mustard"]
+## How far from a place on the map crops still grow, km, by its kind of name; they fade out over the
+## next half of that again, paddock by paddock.
+const CROPS_REACH_KM := { "town": 3.0, "city": 8.0, "capital": 12.0 }
+const CROPS_CELL_KM := 2.0    # the grid the nearness to towns is kept in
+const FLOORS: Array[String] = ["", "sand", "clay", "salt", "litter", "grit", "grass", "crop", "mud", "rock", "snow", "moss", "lava", "clinker", "needles", "leaves", "jungle"]   # as backdrop.gdshader numbers them
 const HA := 10000.0           # square metres
 
 var art: FloraArt
@@ -76,6 +86,10 @@ var _coast_reach := 12.0                      # km inland the map's nearness to 
 var _coast_not_on := PackedStringArray()      # surfaces that keep their own ground by the sea (a beach is sand, not coast)
 var _wander := Vector2.ZERO                   # degrees a border can wander by, east and north
 var _paddock := Vector2.ZERO                  # degrees across a paddock
+var _wild_of := PackedInt32Array()            # stand -> its wild twin, for away from the towns (-1: it has no crops)
+var _near_towns := PackedByteArray()          # CROPS_CELL_KM cells over the map: 255 where crops grow, down to 0 where they are gone
+var _near_size := Vector2i.ZERO
+var _near_cell := Vector2.ZERO                # degrees across a cell, east and north
 
 static var trial := PackedStringArray()   # a plant list and a picture list to use in place of the map's own, for trying them out
 static var _only: Flora
@@ -158,6 +172,8 @@ func look(lon: float, lat: float, into: PackedFloat32Array) -> int:
 					stand = int(high[n + 1])
 	if stand < 0:
 		return -1
+	if _wild_of[stand] >= 0 and not _crops_here(lon, lat):
+		stand = _wild_of[stand]
 	for layer in LAYERS.size():
 		var whole := 0.0
 		for part in MEASURED:
@@ -213,7 +229,7 @@ func _ground_at(lon: float, lat: float, shares: PackedFloat32Array, grounds: Pac
 		return CREEK
 	if grounds[COAST] != grounds[PLAIN] and sea_km <= _tell["coast_km"] and surface not in _coast_not_on:
 		return COAST
-	if grounds[FARM] != grounds[PLAIN] and shares[FloraMap.CROP] > 0.02:
+	if grounds[FARM] != grounds[PLAIN] and shares[FloraMap.CROP] > 0.02 and _crops_here(lon, lat):
 		# one paddock is all crop or none: the share of crop says how many paddocks are
 		var paddock := Vector2i(floori(lon / _paddock.x), floori(lat / _paddock.y))
 		if _chance(paddock.x, paddock.y) < shares[FloraMap.CROP]:
@@ -273,7 +289,179 @@ func _read(map: MapData, country_path: String, pictures_path: String) -> bool:
 	_paddock = Vector2(_tell["paddock_km"] / (KM_PER_DEGREE * cos(middle)), _tell["paddock_km"] / KM_PER_DEGREE)
 	_make_waves()
 	var sound := _read_layers(data["layers"]) and _read_limits(data["limits"]) and _read_stands(data["stands"], data.get("scarce", {}))
-	return sound and _read_regions(data["ecoregions"])
+	sound = sound and _read_regions(data["ecoregions"])
+	if sound:
+		_make_wild_twins()
+		_map_towns(map)
+	return sound
+
+
+## True if crops grow at a place: near enough a town (CROPS_REACH_KM), paddock by paddock at the edge.
+func crops_here(lon: float, lat: float) -> bool:
+	return _crops_here(lon, lat)
+
+
+func _crops_here(lon: float, lat: float) -> bool:
+	if _near_towns.is_empty():
+		return true
+	var i := clampi(int((lon - _map.west) / _near_cell.x), 0, _near_size.x - 1)
+	var j := clampi(int((_map.north - lat) / _near_cell.y), 0, _near_size.y - 1)
+	var near := _near_towns[j * _near_size.x + i]
+	if near == 255:
+		return true
+	if near == 0:
+		return false
+	var paddock := Vector2i(floori(lon / _paddock.x), floori(lat / _paddock.y))
+	return _chance(paddock.x + 7919, paddock.y - 104729) < float(near) / 255.0
+
+
+# The grid of how near each cell is to a town, city or capital (names.json), for _crops_here.
+func _map_towns(map: MapData) -> void:
+	_near_towns = PackedByteArray()
+	var path := map.beside("names.json")
+	if not FileAccess.file_exists(path):
+		return
+	var names: Variant = JsonFile.read(path)
+	if not names is Dictionary:
+		return
+	var kinds: Array = names.get("kinds", [])
+	var middle := cos(deg_to_rad((map.north + map.south) * 0.5))
+	_near_cell = Vector2(CROPS_CELL_KM / (KM_PER_DEGREE * maxf(middle, 0.1)), CROPS_CELL_KM / KM_PER_DEGREE)
+	_near_size = Vector2i(maxi(int(ceil((map.east - map.west) / _near_cell.x)), 1), maxi(int(ceil((map.north - map.south) / _near_cell.y)), 1))
+	_near_towns.resize(_near_size.x * _near_size.y)
+	for name: Array in names.get("names", []):
+		var kind: String = kinds[int(name[1])] if int(name[1]) < kinds.size() else ""
+		if not CROPS_REACH_KM.has(kind):
+			continue
+		var reach: float = CROPS_REACH_KM[kind]
+		var lon := float(name[2])
+		var lat := float(name[3])
+		var ci := (lon - map.west) / _near_cell.x
+		var cj := (map.north - lat) / _near_cell.y
+		var cells := int(ceil(reach * 1.5 / CROPS_CELL_KM)) + 1
+		var km_east := CROPS_CELL_KM * cos(deg_to_rad(lat)) / maxf(middle, 0.1)   # a cell's true width here
+		for j in range(maxi(int(cj) - cells, 0), mini(int(cj) + cells + 1, _near_size.y)):
+			for i in range(maxi(int(ci) - cells, 0), mini(int(ci) + cells + 1, _near_size.x)):
+				var km := Vector2((i + 0.5 - ci) * km_east, (j + 0.5 - cj) * CROPS_CELL_KM).length()
+				var near := int(round(255.0 * clampf((reach * 1.5 - km) / (reach * 0.5), 0.0, 1.0)))
+				var at := j * _near_size.x + i
+				if near > _near_towns[at]:
+					_near_towns[at] = near
+
+
+# For every stand with crops in its ground layer, a wild twin to stand in its place away from the towns:
+# its ground the stand's own kinds that are not crops, and, for the crops' share, the ground of the wild
+# country round it (the natural stand of the regions it farms: their plain, else their open or dense
+# country, whichever has no crops); its floor grass where it was stubble.
+func _make_wild_twins() -> void:
+	var count := stand_names.size()
+	_wild_of.resize(count)
+	_wild_of.fill(-1)
+	var crop_kinds := PackedInt32Array()
+	for name in CROPS:
+		var kind := art.kind_of(name)
+		if kind >= 0:
+			crop_kinds.append(kind)
+	var cropped := PackedByteArray()
+	cropped.resize(count)
+	for stand in count:
+		for kind in kinds[stand * 4 + 2]:
+			if kind in crop_kinds:
+				cropped[stand] = 1
+	# the natural stand of each farm stand's regions, the commonest
+	var votes: Array[Dictionary] = []
+	votes.resize(count)
+	for stand in count:
+		votes[stand] = {}
+	for region in _grounds.size():
+		var grounds := _grounds[region]
+		if grounds.is_empty() or not is_nan(_split[region]):   # a region cut in two names its parts' stands, not its own
+			continue
+		var natural := -1
+		for candidate in [grounds[PLAIN], _open_stand[region], _dense_stand[region]]:
+			if candidate >= 0 and cropped[candidate] == 0:
+				natural = candidate
+				break
+		if natural < 0:
+			continue
+		for farm in [grounds[FARM], grounds[PLAIN], _open_stand[region], _dense_stand[region]]:
+			if farm >= 0 and cropped[farm] == 1:
+				votes[farm][natural] = votes[farm].get(natural, 0) + 1
+	for stand in count:
+		if cropped[stand] == 0:
+			continue
+		var natural := -1
+		var most := 0
+		for candidate: int in votes[stand]:
+			if votes[stand][candidate] > most:
+				most = votes[stand][candidate]
+				natural = candidate
+		var twin := stand_names.size()
+		_wild_of[stand] = twin
+		_wild_of.append(-1)
+		stand_names.append(stand_names[stand] + "~wild")
+		stone_cover.append(stone_cover[stand])
+		stone_colour.append(stone_colour[stand])
+		var crop_floor := floor_kind[stand] == FLOORS.find("crop")
+		floor_kind.append(FLOORS.find("grass") if crop_floor else floor_kind[stand])
+		floor_much.append(floor_much[stand] * (0.8 if crop_floor else 1.0))
+		floor_colour.append(floor_colour[stand])
+		creek_runs.append(creek_runs[stand])
+		for layer in LAYERS.size():
+			var at := stand * 4 + layer
+			if layer != 2:
+				kinds.append(kinds[at])
+				upto.append(upto[at])
+				per_m2.append(per_m2[at])
+				least.append(least[at])
+				area.append(area[at])
+				tallest.append(tallest[at])
+				continue
+			# the ground: shares of the stand's own wild kinds, and the natural ground for the crops' share
+			var shares := {}
+			var crop_share := 0.0
+			var before := 0.0
+			for n in kinds[at].size():
+				var share := upto[at][n] - before
+				before = upto[at][n]
+				if kinds[at][n] in crop_kinds:
+					crop_share += share
+				else:
+					shares[kinds[at][n]] = shares.get(kinds[at][n], 0.0) + share
+			var density := per_m2[at] * (1.0 - crop_share)
+			var from := natural * 4 + 2 if natural >= 0 else -1
+			if from >= 0 and not kinds[from].is_empty():
+				before = 0.0
+				for n in kinds[from].size():
+					var share := upto[from][n] - before
+					before = upto[from][n]
+					if kinds[from][n] not in crop_kinds:
+						shares[kinds[from][n]] = shares.get(kinds[from][n], 0.0) + share * crop_share
+				density += per_m2[from] * crop_share
+			elif not shares.is_empty():
+				density = per_m2[at]   # nothing to borrow: its own wild kinds fill the field
+			var total := 0.0
+			for kind: int in shares:
+				total += shares[kind]
+			var these := PackedInt32Array()
+			var running := PackedFloat32Array()
+			var sum := 0.0
+			var footprint := 0.0
+			var top := 0.0
+			for kind: int in shares:
+				sum += shares[kind] / total
+				these.append(kind)
+				running.append(sum)
+				footprint += shares[kind] / total * art.tall[kind] * art.wide[kind]
+				top = maxf(top, art.tall[kind])
+			if not running.is_empty():
+				running[running.size() - 1] = 1.0
+			kinds.append(these)
+			upto.append(running)
+			per_m2.append(density if not these.is_empty() else 0.0)
+			least.append(least[at])
+			area.append(maxf(footprint, 0.01))
+			tallest.append(top)
 
 
 func _read_layers(layers: Dictionary) -> bool:

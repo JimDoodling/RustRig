@@ -46,6 +46,9 @@ const OWN_LIT := 0.12       # and this much of the light in it: set by eye so th
 const LOOKS := {
 	"": ["4daeb8", "14546b", 0.3],        # where nothing is known of the country: clear blue-green
 	"litter": ["4fb3ad", "135a5e", 0.25],  # forest and rainforest: clear blue-green
+	"needles": ["4fb3ad", "135a5e", 0.25],
+	"leaves": ["4fb3ad", "135a5e", 0.25],
+	"jungle": ["4fb3ad", "135a5e", 0.25],
 	"grass": ["56aeb4", "1a5a68", 0.3],
 	"crop": ["6fa59a", "2c5a50", 0.5],
 	"moss": ["5aa7b0", "1b4f66", 0.25],    # tundra and bog pools: clear, a little dark

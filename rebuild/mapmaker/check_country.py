@@ -53,7 +53,7 @@ ALLOWED = {"north_america": NORTH_AMERICA}  # pack folder name -> its fixed list
 
 LAYERS = ("tree", "shrub", "ground", "thing")
 GROUNDS = ("plain", "sand", "rock", "creek", "swamp", "salt", "coast", "mangrove", "farm", "ice", "rubble")
-FLOORS = ("sand", "clay", "salt", "litter", "grit", "grass", "crop", "mud", "rock", "snow", "moss", "lava", "clinker")
+FLOORS = ("sand", "clay", "salt", "litter", "grit", "grass", "crop", "mud", "rock", "snow", "moss", "lava", "clinker", "needles", "leaves", "jungle")
 MEASURED = ("tree", "shrub", "grass", "crop", "swamp", "bare", "moss", "snow", "built")  # what a layer may follow
 LIMIT_SIDES = ("north_of", "south_of", "east_of", "west_of", "or_south_of")
 STAND_PARTS = LAYERS + ("about", "stones", "floor", "creeks")

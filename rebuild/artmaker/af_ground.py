@@ -155,19 +155,27 @@ def nara(rng: np.random.Generator, spec: dict) -> Plant:
         return high * s.get("sand", 0.55) * np.clip(1.0 - (x / (half * 1.12)) ** 2, 0.0, 1.0) ** 0.8
 
     sand_c = [np.array(c, np.float64) for c in s.get("sand_colours", [(170, 132, 96), (214, 176, 128), (240, 214, 170)])]
+    # The mound is the same sand the land is made of, so it is painted see-through: thin at its foot and
+    # edges, where the ground's own sand and ripples show through it, and only its upper middle (mostly
+    # behind the tangle) nearly solid. A solid mound of one fixed colour sat on the dunes like a cut-out.
     xs = np.linspace(-half * 1.12, half * 1.12, 60)
     ys = sand(xs) + rng.normal(0.0, 0.01, len(xs))
     ys[0] = ys[-1] = -0.02
-    plant.polygon(-deep - 1.0, np.stack([xs, ys], axis=1), sand_c[1])
-    for band in range(5):   # the sun on its left shoulder, shade on its right
-        f = band / 5.0
-        lit = np.stack([xs * (1.0 - f * 0.15) - half * 0.12 * f, ys * (1.0 - f * 0.12)], axis=1)
-        tone = sand_c[1] + (sand_c[2] - sand_c[1]) * f * 0.8
-        sel = xs < half * (0.4 - 0.25 * f)
-        if sel.sum() > 2:
-            plant.polygon(-deep - 1.0 + 1e-4 * (band + 1), np.concatenate([lit[sel], [[lit[sel][-1][0], -0.02]]]), tone)
-    shade = np.stack([xs, ys], axis=1)[xs > half * 0.3]
-    plant.polygon(-deep - 1.0 + 1e-3, np.concatenate([shade, [[shade[0][0], -0.02]]]), sand_c[0] * 1.05 + 20)
+    for band in range(6):   # nested hummocks, each narrower and lower-reaching than the last, more solid toward the middle
+        f = band / 6.0
+        shrink = 1.0 - 0.55 * f
+        bx = xs * shrink
+        by = np.maximum(ys - high * 0.06 * f, -0.02)
+        sel = by > -0.02 + 1e-6
+        tone = sand_c[1] + (sand_c[2] - sand_c[1]) * 0.5 * f
+        plant.veil(-deep - 1.0 + 1e-4 * band, np.stack([bx, by], axis=1), tone, 0.025 + 0.02 * band)
+        # the sun on its left shoulder, shade on its right, as soft as the mound
+        lit = bx < -half * 0.2 * shrink
+        if lit.sum() > 2:
+            plant.veil(-deep - 1.0 + 1e-4 * band + 5e-5, np.concatenate([np.stack([bx[lit], by[lit]], axis=1), [[bx[lit][-1], -0.02]]]), sand_c[2], 0.02 + 0.01 * band)
+        dim = bx > half * 0.3 * shrink
+        if dim.sum() > 2:
+            plant.veil(-deep - 1.0 + 1e-4 * band + 6e-5, np.concatenate([np.stack([bx[dim], by[dim]], axis=1), [[bx[dim][0], -0.02]]]), sand_c[0], 0.02 + 0.01 * band)
     # the tangle: dark depths first, then stems, the nearer and higher ones lighter
     dark, mid, bright = (np.array(c, np.float64) for c in s["colours"])
     xs = np.linspace(-half, half, 48)
@@ -216,7 +224,9 @@ def nara(rng: np.random.Generator, spec: dict) -> Plant:
     xs = np.linspace(-half * 1.12, half * 1.12, 50)
     front = sand(xs) * s.get("drift", 0.35) + rng.normal(0.0, 0.008, len(xs))
     front[0] = front[-1] = -0.02
-    plant.polygon(deep + 0.2, np.stack([xs, np.maximum(front, -0.02)], axis=1), sand_c[1] * 1.02)
+    for band in range(3):   # see-through too, thickest in the middle
+        f = 1.0 - 0.3 * band
+        plant.veil(deep + 0.2 + 1e-4 * band, np.stack([xs * f, np.maximum(front * (1.0 - 0.2 * band), -0.02)], axis=1), sand_c[1] * 1.02, 0.08)
     # melons, mostly on the sunny upper side
     melons = s.get("melons")
     if melons:

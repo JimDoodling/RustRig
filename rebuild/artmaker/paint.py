@@ -36,6 +36,13 @@ class Plant:
         self.low = np.minimum(self.low, points.min(axis=0))
         self.high = np.maximum(self.high, points.max(axis=0))
 
+    def veil(self, z: float, points, colour, solid: float) -> None:
+        """A see-through polygon, `solid` 0 to 1, laid over what is painted under it: the edge of a sand
+        mound fading into the ground the plant stands on, so no hard rim of the wrong sand shows."""
+        self.polygon(z, points, colour)
+        z, points, c = self._polygons[-1]
+        self._polygons[-1] = (z, points, c[:3] + (int(round(255 * min(max(solid, 0.0), 1.0))),))
+
     def line(self, z: float, points, width: float, colour) -> None:
         points = np.asarray(points, np.float64)
         self._lines.append((z, points, width, _colour(colour)))
@@ -69,7 +76,13 @@ class Plant:
         for _, kind, n in shapes:
             if kind == 0:
                 _, points, colour = self._polygons[n]
-                draw.polygon(_to_pixels(points, scale, left, ground), fill=colour)
+                if colour[3] < 255:   # see-through: laid over what is under it, not put in its place
+                    layer = Image.new("RGBA", image.size, (0, 0, 0, 0))
+                    ImageDraw.Draw(layer).polygon(_to_pixels(points, scale, left, ground), fill=colour)
+                    image.alpha_composite(layer)
+                    draw = ImageDraw.Draw(image)
+                else:
+                    draw.polygon(_to_pixels(points, scale, left, ground), fill=colour)
             else:
                 _, points, wide, colour = self._lines[n]
                 draw.line(_to_pixels(points, scale, left, ground), fill=colour, width=max(1, round(wide * scale)), joint="curve")
