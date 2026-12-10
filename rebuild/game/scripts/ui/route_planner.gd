@@ -1,6 +1,7 @@
 class_name RoutePlanner
 extends Control
-## The map screen: lay a route by clicking the map, see how long it is, what it climbs and what it crosses,
+## The map screen: lay a route by clicking the map, change it by dragging its places (the end too), its
+## line (a new place there) and a place's knobs (RouteEditing), see how long it is, what it climbs and what it crosses,
 ## choose which names the maps show, find the rig, and set off. It edits the trip's route and asks to
 ## drive; the map data and the survey do the working out.
 
@@ -93,6 +94,8 @@ func change_map(map: MapData, rules: RouteRules, trip: Trip, scale_path: String)
 	survey = RouteSurvey.new(trip.route, map, rules)
 	_towns = Settlements.new(map, _by_value) if _haulage != null else null
 	_view.setup(map)
+	_view.editing = RouteEditing.new(_view, trip.route, _route_to_change, _change_route, _takes_waypoint)
+	_view.editing.told.connect(tell)
 	_credits.text = "Map data: " + "  ".join(map.credits) + "  " + map.names().credit
 	_distance.set_value_no_signal(rules.game_m_per_real_km)
 	_heights.set_value_no_signal(rules.height_scale)
@@ -119,6 +122,8 @@ func show_trip() -> void:
 	var blocked := survey.legs_crossing(no_go)
 	var away := _rig_is_away()
 	var under_way := not away and _trip.at_km > 0.0 and route.legs() > 0
+	if _view.editing != null:
+		_view.editing.rig_km = _trip.at_km if under_way else -INF
 	_view.show_route(route, blocked, _rig_place() if _rig_known() else route.place_at(_trip.at_km) if under_way else PackedFloat64Array())
 	_profile.show_survey(survey, _rules, _colours, _trip.at_km if under_way else -1.0)
 	if _profile_box != null and _profile_box.is_inside_tree():
@@ -149,6 +154,8 @@ func show_trip() -> void:
 		var rig := route.place_at(_trip.at_km)
 		var near := _map.nearest_place(rig[0], rig[1])
 		lines.append("You are %s km in, at %s,\n%s." % [_whole(_trip.at_km), MapData.gps(rig[0], rig[1]), _from_place(rig[0], rig[1], near)])
+	if _hints_shown():
+		lines.append("Drag the end, a place or the line to change the way. Click a place for its knobs to bend it, right-click to take it out.")
 	_numbers.text = "\n".join(lines)
 	var by_barge := 0.0   # kilometres of water that cannot be driven: the sea
 	for value in _by_value.size():
@@ -166,7 +173,53 @@ func show_trip() -> void:
 		_notice.text = ""
 
 
+# What the mouse may change of the route (RouteEditing): a copy of it, and the waypoint up to which nothing
+# may change: the rig's place, if it is on the route (what has been driven is cut off there, on the copy).
+func _route_to_change() -> Dictionary:
+	var route := _trip.route.duplicate()
+	var fixed := -1
+	var cut := -1
+	var away := _rig_is_away()
+	if not away and _trip.at_km > 0.0 and route.legs() > 0:
+		if _trip.at_km >= route.length_km() - 0.001:
+			fixed = route.waypoints() - 1
+		else:
+			var at := route.leg_at(_trip.at_km)
+			var leg := int(at[0])
+			if at[1] <= 0.001:
+				fixed = leg
+			elif at[1] >= route.leg_length_km(leg) - 0.001:
+				fixed = leg + 1
+			else:
+				fixed = route.split(leg, at[1])
+				cut = leg
+	elif not away and _rig_known() and route.waypoints() > 0 and not _rig_place().is_empty():
+		fixed = 0   # the route starts where the rig stands
+	elif _carrying():
+		fixed = 0   # (the load is on the rig where the route starts)
+	return { "route": route, "fixed": fixed, "cut_leg": cut }
+
+
+# Take a copy of the route changed with the mouse as the route.
+func _change_route(change: Dictionary) -> bool:
+	var route: Route = change["route"]
+	if _carrying() and route.waypoints() >= 2:   # an end dropped by where the load is bound ends there
+		var to: Dictionary = _book.job["to"]
+		var last := route.waypoints() - 1
+		if MapData.distance_km(route.lons[last], route.lats[last], to["lon"], to["lat"]) <= _haulage.town_km(_rules.game_m_per_real_km):
+			route.move(last, to["lon"], to["lat"])
+	_trip.route.take(route)
+	_trip.keep_on_route()
+	show_trip()
+	return true
+
+
+func _takes_waypoint(lon: float, lat: float) -> bool:
+	return _map.contains(lon, lat) and _by_value[_map.surface_at(lon, lat)]["drivable"]
+
+
 func _add(lon: float, lat: float) -> void:
+	_view.editing.forget()
 	if _carrying():   # a click by where the load is bound ends the route there
 		var to: Dictionary = _book.job["to"]
 		if MapData.distance_km(lon, lat, to["lon"], to["lat"]) <= _haulage.town_km(_rules.game_m_per_real_km):
@@ -214,6 +267,7 @@ func lay_route(points: Array) -> String:
 		places.append(point[1])
 	if places.size() < 4:
 		return "A route has two places or more."
+	_view.editing.forget()
 	_trip.route.clear()
 	_trip.at_km = 0.0
 	for n in range(0, places.size(), 2):
@@ -235,6 +289,7 @@ func scale_to(game_m_per_real_km: float, heights: float, water: float) -> void:
 
 
 func _take_back() -> void:
+	_view.editing.forget()
 	if _carrying() and _trip.route.waypoints() <= 1:
 		_notice.text = "The load is on the rig here."
 		return
@@ -250,6 +305,7 @@ func _take_back() -> void:
 
 
 func _clear() -> void:
+	_view.editing.forget()
 	var rig := _rig_place()
 	_trip.route.clear()
 	_trip.at_km = 0.0
@@ -598,6 +654,7 @@ func _build() -> void:
 	for group in MapNames.GROUPS.size():
 		switches.add_child(_switch(MapNames.GROUPS[group], layers.groups[group], layers.show_group.bind(group)))
 	switches.add_child(_switch("Latitude and longitude", layers.grid, layers.show_grid))
+	switches.add_child(_switch("Contour lines", layers.contours, layers.show_contours))
 	layer_rows.add_child(PanelKit.text(_credits, "", 11, DIM))
 	_credits.add_theme_font_size_override("font_size", 12)
 	_credits.custom_minimum_size.x = PANEL_WIDTH - 40.0   # wraps to the panel's width even while it is folded

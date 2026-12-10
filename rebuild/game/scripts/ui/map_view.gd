@@ -1,10 +1,12 @@
 class_name MapView
 extends Control
 ## The map on screen. Drag to move it, roll the wheel to zoom, click to pick a place, right-click to take
-## the last pick back. Over the picture it draws the route, where the rig is with its coordinates, and the
+## the last pick back. Where it is given a hand to change the route with (`editing`), a press on the route,
+## a waypoint or a knob drags that instead of the map. Over the picture it draws the route, where the rig is with its coordinates, and the
 ## GPS layer: the names of places (those groups of them that MapLayers has switched on, more of them the
-## closer the map is looked at), the lines of the rivers, and the lines of latitude and longitude. It
-## decides nothing.
+## closer the map is looked at), the lines of the rivers, the lines of latitude and longitude, and contour
+## lines worked out from the heights (MapContours). The picture is drawn through a shader that keeps it
+## crisp, and free of little squares, close up (map_picture.gdshader). It decides nothing.
 
 signal place_clicked(lon: float, lat: float)
 signal back_requested
@@ -20,7 +22,7 @@ const TICK_EVERY := 26.0          # screen pixels between the ticks on the side 
 const TICK_LENGTH := 9.0
 const DRAG_BEFORE_MOVING := 6.0   # pixels the mouse travels before a press is a drag and not a click
 const ZOOM_STEP := 1.25
-const CLOSEST := 6.0              # screen pixels per map pixel at the closest zoom
+const CLOSEST := 48.0             # screen pixels per map pixel at the closest zoom (about 10 m to a screen pixel on a 500 m map)
 const WATER := Color(0.66, 0.85, 1.0)
 const RIVER := Color(0.42, 0.66, 0.9, 0.85)
 const HIGH := Color(1.0, 0.87, 0.64)
@@ -38,6 +40,13 @@ const RIVERS_EARLY := 1.0         # a river's line shows this much further out t
 const GRID_STEPS: Array[float] = [10.0, 5.0, 2.0, 1.0, 0.5, 0.25, 0.1]   # degrees between the lines of the grid
 const GRID_APART := 110.0         # screen pixels: the lines are never closer
 const BENT_PIECES := 48           # straight lines a leg of the route that bends is drawn as
+const CONTOUR := Color(0.33, 0.2, 0.09, 0.62)
+const CONTOUR_INDEX := Color(0.28, 0.15, 0.05, 0.8)
+const CONTOUR_LABEL := Color(0.3, 0.17, 0.06)
+const CONTOUR_PAPER := Color(0.97, 0.92, 0.8, 0.85)
+const CONTOURS_FROM := 2.0        # contour lines show from this many times closer than the whole map
+const CONTOUR_LABEL_EVERY := 420.0   # screen pixels of index line to each height written on it
+const PICTURE_SHADER := preload("res://shaders/map_picture.gdshader")
 
 var _map: MapData
 var _picture: Texture2D
@@ -59,12 +68,32 @@ var _name_widths := PackedFloat32Array()  # how wide each name is written: worke
 var _written: Array[Rect2] = []           # where the names were written when last drawn
 var _shown := PackedInt32Array()          # which names those were, as places in MapNames' lists
 var _whole_names_only := false          # leave out a name that would run off the edge
+var _contours: MapContours
+var shows_contours := true        # whether this map draws contour lines where MapLayers has them on
+var _backing := RID()             # drawn behind the rest: the sea beyond the map,
+var _ground := RID()              # and the picture, through its shader
+var _picture_look: ShaderMaterial
+var _route_held := false          # the left button went down on a part of the route: the drag is the route's
 
 
 func setup(map: MapData) -> void:
+	if _contours != null:
+		_contours.finish()
 	_map = map
 	_picture = map.picture()
 	_names = map.names()
+	_contours = MapContours.new(map)
+	_contours.ready.connect(queue_redraw)
+	if not _ground.is_valid():
+		_backing = RenderingServer.canvas_item_create()
+		_ground = RenderingServer.canvas_item_create()
+		for item in [_backing, _ground]:
+			RenderingServer.canvas_item_set_parent(item, get_canvas_item())
+			RenderingServer.canvas_item_set_draw_behind_parent(item, true)
+		_picture_look = ShaderMaterial.new()
+		_picture_look.shader = PICTURE_SHADER
+		RenderingServer.canvas_item_set_material(_ground, _picture_look.get_rid())
+	_picture_look.set_shader_parameter("picture", _picture)
 	_name_widths.resize(_names.words.size())
 	_name_widths.fill(-1.0)
 	if not _layers.changed.is_connected(queue_redraw):
@@ -108,6 +137,15 @@ func look_at_place(lon: float, lat: float, zoom_in: float = 1.0) -> void:
 	queue_redraw()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		if _contours != null:
+			_contours.finish()
+		if _ground.is_valid():
+			RenderingServer.free_rid(_ground)
+			RenderingServer.free_rid(_backing)
+
+
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
@@ -118,6 +156,15 @@ func _gui_input(event: InputEvent) -> void:
 			if event.pressed:
 				_pressed_at = event.position
 				_moving = false
+				_route_held = false
+				if editing != null:
+					editing.press(event.position)
+					_route_held = editing.holds_route()
+					if not _route_held:
+						editing.drop()   # bare land: the press moves the map, or is a click
+			elif _route_held:
+				_route_held = false
+				editing.release(event.position)
 			elif not _moving:
 				var pixel := _map_pixel(event.position)
 				var lon := _map.lon_of(pixel.x)
@@ -125,14 +172,19 @@ func _gui_input(event: InputEvent) -> void:
 				if _map.contains(lon, lat):
 					place_clicked.emit(lon, lat)
 		elif event.button_index == MOUSE_BUTTON_RIGHT and not event.pressed:
-			back_requested.emit()
+			if editing == null or not editing.right_click(event.position):
+				back_requested.emit()
 	elif event is InputEventMouseMotion:
-		if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		if _route_held and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			editing.drag(event.position, event.shift_pressed)
+		elif event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 			if _moving or event.position.distance_to(_pressed_at) > DRAG_BEFORE_MOVING:
 				_moving = true
 				_centre -= event.relative / _zoom
 				_keep_in_view()
 				queue_redraw()
+		elif editing != null:
+			editing.hover(event.position)
 		var pixel := _map_pixel(event.position)
 		pointed_at.emit(_map.lon_of(pixel.x), _map.lat_of(pixel.y))
 
@@ -140,8 +192,9 @@ func _gui_input(event: InputEvent) -> void:
 func _draw() -> void:
 	if _map == null or _zoom <= 0.0:
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), BEYOND)
-	draw_texture_rect(_picture, Rect2(_on_screen(Vector2.ZERO), Vector2(_map.width, _map.height) * _zoom), false)
+	_draw_picture()
+	if shows_contours and _layers.contours and _zoom >= _whole_map_zoom() * CONTOURS_FROM:
+		_draw_contours()
 	if _layers.grid:
 		_draw_grid()
 	if _layers.groups[MapNames.GROUP_OF["river"]]:
@@ -159,6 +212,99 @@ func _draw() -> void:
 	if not _rig.is_empty():
 		_draw_rig()
 	_draw_scale()
+
+
+# The sea beyond the map and the picture, on the two canvas items drawn behind this one: the picture's
+# shader must not touch the lines and words drawn over it.
+func _draw_picture() -> void:
+	RenderingServer.canvas_item_clear(_backing)
+	RenderingServer.canvas_item_clear(_ground)
+	RenderingServer.canvas_item_add_rect(_backing, Rect2(Vector2.ZERO, size), BEYOND)
+	# only the part of the picture in view is drawn, so the shader works on no more than the screen
+	var whole := Rect2(Vector2.ZERO, Vector2(_map.width, _map.height))
+	var seen := Rect2(_map_pixel(Vector2.ZERO), size / _zoom).grow(2.0).intersection(whole)
+	if seen.size.x <= 0.0 or seen.size.y <= 0.0:
+		return
+	var picture_size := _picture.get_size()
+	var to_picture := picture_size / whole.size
+	_picture_look.set_shader_parameter("zoom", _zoom / to_picture.x)
+	RenderingServer.canvas_item_add_texture_rect_region(_ground, Rect2(_on_screen(seen.position), seen.size * _zoom), _picture.get_rid(),
+			Rect2(seen.position * to_picture, seen.size * to_picture))
+
+
+# The contour lines in view, as clean lines; index lines heavier, with their heights written along them.
+func _draw_contours() -> void:
+	var view := Rect2(_map_pixel(Vector2.ZERO), size / _zoom)
+	_contours.want(view, _zoom)
+	if _contours.lines.is_empty():
+		return
+	var lines := _contours.lines
+	var cull := view.grow(4.0)
+	draw_set_transform(size * 0.5 - _centre * _zoom, 0.0, Vector2(_zoom, _zoom))
+	var thin := 1.0 / _zoom
+	for n in lines.size():
+		var line := lines[n]
+		if not _line_in(line, cull):
+			continue
+		if _contours.index[n] == 1:
+			draw_polyline(line, CONTOUR_INDEX, 1.8 * thin, true)
+		else:
+			draw_polyline(line, CONTOUR, 1.0 * thin, true)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# the heights, along the index lines: upright, turned to lie along the line
+	var screen := Rect2(Vector2.ZERO, size).grow(-30.0)
+	var written := 0
+	var labels := PackedVector2Array()   # where heights are written already: none is written near another
+	for n in lines.size():
+		if _contours.index[n] != 1 or written >= 60:
+			continue
+		var line := lines[n]
+		if not _line_in(line, cull):
+			continue
+		var words := "%d m" % roundi(_contours.heights[n])
+		var gone := CONTOUR_LABEL_EVERY * 0.5
+		for p in line.size() - 1:
+			var a := _on_screen(line[p])
+			var b := _on_screen(line[p + 1])
+			gone += a.distance_to(b)
+			if gone < CONTOUR_LABEL_EVERY or not screen.has_point(a):
+				continue
+			var crowded := false
+			for other in labels:
+				if other.distance_to(a) < 90.0:
+					crowded = true
+					break
+			if crowded:
+				continue
+			labels.append(a)
+			gone = 0.0
+			var along := b - a
+			if along.x < 0.0:
+				along = -along
+			var turn := along.angle()
+			if absf(turn) > 1.2:
+				continue   # (too steep to read)
+			var wide := _font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11).x
+			draw_set_transform(a, turn, Vector2.ONE)
+			draw_rect(Rect2(-wide * 0.5 - 3.0, -7.0, wide + 6.0, 13.0), CONTOUR_PAPER)
+			draw_string(_font, Vector2(-wide * 0.5, 4.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11, CONTOUR_LABEL)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			written += 1
+
+
+static func _line_in(line: PackedVector2Array, view: Rect2) -> bool:
+	var step := maxi(1, line.size() / 16)
+	for p in range(0, line.size(), step):
+		if view.has_point(line[p]):
+			return true
+	return view.has_point(line[line.size() - 1])
+
+
+## Metres between the contour lines drawn now; 0 if none are.
+func contour_interval() -> float:
+	if _contours == null or not shows_contours or not _layers.contours or _zoom < _whole_map_zoom() * CONTOURS_FROM:
+		return 0.0
+	return _contours.interval
 
 
 # The names, the first to show first; one that would lie over a name already written is left out.
@@ -292,6 +438,14 @@ func _draw_route() -> void:
 			draw_polyline(bent[leg], colour, 3.5, true)
 			_draw_ticks_along(bent[leg], colour, 2.0, 0.0)
 	for n in points.size():
+		if n > 0 and n == points.size() - 1:   # the end: a chequered square, to tell it from the waypoints
+			var box := Rect2(points[n] - Vector2(7.0, 7.0), Vector2(14.0, 14.0))
+			draw_rect(box.grow(2.0), CASING)
+			draw_rect(box, INK)
+			for q in 4:
+				if q == 0 or q == 3:
+					draw_rect(Rect2(box.position + Vector2(q % 2, q / 2) * 7.0, Vector2(7.0, 7.0)), CASING)
+			continue
 		draw_circle(points[n], 8.0 if n == 0 else 6.0, CASING)
 		draw_circle(points[n], 5.5 if n == 0 else 4.0, INK if n == 0 else ROUTE)
 
@@ -360,7 +514,7 @@ func _draw_ticks_along(points: PackedVector2Array, colour: Color, width: float, 
 func _draw_scale() -> void:
 	var km_per_pixel := MapData.distance_km(_map.lon_of(_centre.x), _map.lat_of(_centre.y), _map.lon_of(_centre.x + 1.0), _map.lat_of(_centre.y)) / _zoom
 	var km := 1.0
-	for round_km: float in [1000.0, 500.0, 200.0, 100.0, 50.0, 20.0, 10.0, 5.0, 2.0]:
+	for round_km: float in [1000.0, 500.0, 200.0, 100.0, 50.0, 20.0, 10.0, 5.0, 2.0, 1.0, 0.5, 0.2, 0.1]:
 		km = round_km
 		if round_km / km_per_pixel < minf(220.0, size.x * 0.45):
 			break
@@ -368,9 +522,15 @@ func _draw_scale() -> void:
 	var right := _scale_ends_at()
 	draw_line(right - Vector2(length, 0.0), right, CASING, 6.0)
 	draw_line(right - Vector2(length, 0.0), right, INK, 2.5)
-	var text := "%d km" % roundi(km)
+	var text := "%d km" % roundi(km) if km >= 1.0 else "%d m" % roundi(km * 1000.0)
 	draw_string_outline(_font, right - Vector2(length, 10.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, 5, CASING)
 	draw_string(_font, right - Vector2(length, 10.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, INK)
+	var every := contour_interval()
+	if every > 0.0:
+		var words := "Contours every %d m" % roundi(every)
+		var wide := _font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13).x
+		draw_string_outline(_font, right + Vector2(-wide, 22.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13, 5, CASING)
+		draw_string(_font, right + Vector2(-wide, 22.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13, INK)
 
 
 # The right-hand end of the scale bar.

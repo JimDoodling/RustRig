@@ -25,6 +25,7 @@ var _marks: Array[Vector2] = []  # places to mark, as (longitude, latitude): the
 func setup_route(map: MapData, route: Route) -> void:
 	setup(map)
 	_whole_names_only = true
+	shows_contours = false   # (drawn again every few frames as the rig goes: kept to the map screen)
 	var open: Array[bool] = []
 	open.resize(route.legs())
 	show_route(route, open, PackedFloat64Array())

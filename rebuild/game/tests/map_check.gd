@@ -1,0 +1,196 @@
+extends SceneTree
+## Test: the map screen's map. The route is changed by dragging its end, a waypoint and its line; a drag on
+## bare land moves the map; it zooms far closer than it did; contour lines are worked out from the heights
+## and drawn; the picture is drawn through its sharpening shader.
+## godot --headless --path rebuild/game -s tests/map_check.gd      (exit code 0 = all passed)
+
+const LAYERS := "user://map_check_map_layers.json"
+const ALICE := [133.88, -23.70]
+const TENNANT := [134.19, -19.65]
+
+var _failed := 0
+var _frames := 0
+var _planner: RoutePlanner
+var _view: MapView
+var _trip := Trip.new()
+var _map: MapData
+
+
+func _initialize() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(LAYERS))
+	MapLayers.save_path = LAYERS
+	var soils := SoilTable.load_file("res://data/soils.json")
+	soils.load_tuning("res://data/soil_tuning.json")
+	_map = MapData.load_pack("australia")
+	var rules := RouteRules.load_file("res://data/route_ground.json", soils)
+	_planner = RoutePlanner.new()
+	_planner.size = Vector2(1920.0, 1080.0)
+	_planner.setup(_map, rules, soils, _trip, "user://map_check_scale.json")
+	root.add_child(_planner)
+	_view = _planner._view
+
+
+func _process(_delta: float) -> bool:
+	_frames += 1
+	if _frames == 3:
+		_check(_planner.lay_route([ALICE, TENNANT]) == "", "a route is laid from Alice Springs to Tennant Creek")
+		_view.look_at_place((ALICE[0] + TENNANT[0]) * 0.5, (ALICE[1] + TENNANT[1]) * 0.5, 6.0)
+	if _frames == 5:
+		_the_end_is_dragged()
+		_the_line_is_dragged()
+		_a_waypoint_is_taken_out()
+		_bare_land_moves_the_map()
+		_a_click_still_adds()
+		_it_zooms_close()
+	if _frames == 6:
+		_view.look_at_place(ALICE[0], ALICE[1], 40.0)
+		_view.queue_redraw()
+	if _frames >= 8 and _frames < 400 and (_view._contours.lines.is_empty() or _view._contours.step != maxi(1, floori(MapContours.CELL_PX / _view._zoom))):
+		return false   # the contour lines are worked out on another thread
+	if _frames >= 8:
+		_contours_are_found()
+		_contours_by_hand()
+		_the_picture_is_sharpened()
+		print("map_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
+		_view._contours.finish()
+		quit(1 if _failed > 0 else 0)
+	return false
+
+
+func _press(at: Vector2, button: MouseButton, down: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.position = at
+	event.pressed = down
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT if down and button == MOUSE_BUTTON_LEFT else 0
+	_view._gui_input(event)
+
+
+func _move(to: Vector2, from: Vector2, held: bool) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = to
+	event.relative = to - from
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT if held else 0
+	_view._gui_input(event)
+
+
+func _drag(from: Vector2, to: Vector2) -> void:
+	_press(from, MOUSE_BUTTON_LEFT, true)
+	var at := from
+	for n in 6:
+		var next := from.lerp(to, (n + 1) / 6.0)
+		_move(next, at, true)
+		at = next
+	_press(to, MOUSE_BUTTON_LEFT, false)
+
+
+func _the_end_is_dragged() -> void:
+	var route := _trip.route
+	var end := _view.place_on_screen(route.lons[1], route.lats[1])
+	var to := end + Vector2(60.0, 40.0)
+	var centre := _view._centre
+	_drag(end, to)
+	var now := _view.place_on_screen(route.lons[1], route.lats[1])
+	_check(route.waypoints() == 2 and now.distance_to(to) < 1.5 and _view._centre == centre,
+			"dragging the route's end moves the end with the mouse (%.1f px off), and not the map" % now.distance_to(to))
+	var start := _view.place_on_screen(route.lons[0], route.lats[0])
+	_drag(start, start + Vector2(-30.0, 10.0))
+	_check(_view.place_on_screen(route.lons[0], route.lats[0]).distance_to(start + Vector2(-30.0, 10.0)) < 1.5, "and so does its start")
+
+
+func _the_line_is_dragged() -> void:
+	var route := _trip.route
+	var a := _view.place_on_screen(route.lons[0], route.lats[0])
+	var b := _view.place_on_screen(route.lons[1], route.lats[1])
+	var middle := a.lerp(b, 0.5)
+	var on := route.place_at(route.length_km() * 0.5)
+	middle = _view.place_on_screen(on[0], on[1])
+	var to := middle + Vector2(80.0, 0.0)
+	var long_was := route.length_km()
+	_drag(middle, to)
+	_check(route.waypoints() == 3 and _view.place_on_screen(route.lons[1], route.lats[1]).distance_to(to) < 1.5 and route.is_bent(0) and route.is_bent(1)
+			and route.length_km() > long_was, "dragging the route's line makes a waypoint there that goes with the mouse, the route bending through it")
+	_check(_view.editing.chosen == 1, "and its knobs show")
+
+
+func _a_waypoint_is_taken_out() -> void:
+	var route := _trip.route
+	var middle := _view.place_on_screen(route.lons[1], route.lats[1])
+	var backs := [0]
+	_planner._view.back_requested.connect(func() -> void: backs[0] += 1)
+	_press(middle, MOUSE_BUTTON_RIGHT, true)
+	_press(middle, MOUSE_BUTTON_RIGHT, false)
+	_check(route.waypoints() == 2, "right-clicking a waypoint takes it out (%d left)" % route.waypoints())
+	_check(backs[0] == 0, "and the last place is not taken back as well")
+
+
+func _bare_land_moves_the_map() -> void:
+	var route := _trip.route
+	var rows_were := route.to_rows()
+	var centre := _view._centre
+	var from := Vector2(300.0, 300.0)
+	_drag(from, from + Vector2(100.0, 50.0))
+	_check(route.to_rows() == rows_were and _view._centre.distance_to(centre - Vector2(100.0, 50.0) / _view._zoom) < 0.01,
+			"a drag on bare land moves the map and leaves the route alone")
+
+
+func _a_click_still_adds() -> void:
+	var route := _trip.route
+	var end := _view.place_on_screen(route.lons[1], route.lats[1])
+	var at := end + Vector2(150.0, -120.0)
+	_press(at, MOUSE_BUTTON_LEFT, true)
+	_press(at, MOUSE_BUTTON_LEFT, false)
+	_check(route.waypoints() == 3 and _view.place_on_screen(route.lons[2], route.lats[2]).distance_to(at) < 1.5, "a click on the land carries the route on to there")
+	_planner._take_back()
+	_check(route.waypoints() == 2, "and Take back takes that back")
+
+
+func _it_zooms_close() -> void:
+	for n in 60:
+		_press(Vector2(960.0, 540.0), MOUSE_BUTTON_WHEEL_UP, true)
+	var metres := _view.km_per_pixel() * 1000.0
+	_check(is_equal_approx(_view._zoom, MapView.CLOSEST) and metres < 15.0, "the map zooms in to about %d m to a screen pixel (it stopped at 80 m)" % roundi(metres))
+
+
+func _contours_are_found() -> void:
+	var c := _view._contours
+	_check(c.lines.size() > 20 and c.interval > 0.0, "contour lines are worked out about Alice Springs (%d lines, every %d m)" % [c.lines.size(), c.interval])
+	var worst := 0.0
+	var checked := 0
+	for n in range(0, c.lines.size(), maxi(1, c.lines.size() / 40)):
+		var line := c.lines[n]
+		var p := line[line.size() / 2]
+		var h := _map.height_at(_map.lon_of(p.x), _map.lat_of(p.y))
+		worst = maxf(worst, absf(h - c.heights[n]))
+		checked += 1
+	_check(checked > 10 and worst < c.interval * 1.5, "each lies at its own height on the map (worst %.0f m off, of %d checked, lines every %d m)" % [worst, checked, c.interval])
+	_check(_view.contour_interval() == c.interval, "the map says how far apart they are")
+	var index := 0
+	for n in c.index:
+		index += n
+	_check(index > 0 and index < c.lines.size(), "every fifth is an index line (%d of %d)" % [index, c.lines.size()])
+
+
+func _contours_by_hand() -> void:
+	# a cone: rings, closed, each round the top at its own distance
+	var found := MapContours.find(_map, Rect2(4500.0, 3300.0, 60.0, 60.0), 1)
+	var rings := 0
+	for line: PackedVector2Array in found["lines"]:
+		if line.size() > 3 and line[0] == line[line.size() - 1]:
+			rings += 1
+	_check((found["lines"] as Array).size() > 0, "contours are found over a patch of the map (%d lines, %d closed rings)" % [(found["lines"] as Array).size(), rings])
+	var sea := MapContours.find(_map, Rect2(100.0, 6400.0, 40.0, 40.0), 1)
+	_check((sea["lines"] as Array).is_empty(), "and none over the sea")
+
+
+func _the_picture_is_sharpened() -> void:
+	_check(_view._picture_look != null and _view._picture_look.shader == MapView.PICTURE_SHADER and float(_view._picture_look.get_shader_parameter("zoom")) > 4.0,
+			"the picture is drawn through the sharpening shader, which knows how close it is looked at")
+
+
+func _check(ok: bool, what: String) -> void:
+	if ok:
+		print("  ok    %s" % what)
+	else:
+		_failed += 1
+		print("  FAIL  %s" % what)
