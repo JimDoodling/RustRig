@@ -198,6 +198,18 @@ func _save_from_the_menu(where: String) -> void:
 			"two saves are written, with the trip in them (%d saves now)" % saves.size())
 	if where == "drive":
 		_check(paused and menu.visible, "the drive waits while the menu is up")
+	if where == "map":   # Jim, 8:32 PM: "allow click on a saved game to load the name to the field and save saves over"
+		var picks := menu._column.find_children("Pick", "Button", true, false)
+		var at: int = _main.slots.list().map(func(one: Dictionary) -> String: return one["name"]).find("On the map 0")
+		var oldest: Button = picks[at] if at >= 0 and at < picks.size() else null
+		if oldest != null:
+			oldest.pressed.emit()
+		var count: int = _main.slots.list().size()
+		_check(oldest != null and menu._save_name.text == "On the map 0" and _press(menu, "Save over it") and _main.slots.list().size() == count,
+				"a click on a save puts its name in the box, and Save over it saves over it (%d saves)" % _main.slots.list().size())
+		menu._save_name.text = "On the map 0, again"
+		menu._save_name.text_changed.emit(menu._save_name.text)
+		_check(_press(menu, "Save") and _main.slots.list().size() == count + 1, "with the name changed it is kept as a new save")
 
 
 func _load_from_the_menu() -> void:

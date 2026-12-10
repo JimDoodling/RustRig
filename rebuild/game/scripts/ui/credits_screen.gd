@@ -9,6 +9,8 @@ const WIDE := 1100.0   # pixels across the text at the most: lines much longer a
 
 var _built := false
 var _column := VBoxContainer.new()
+var licences := VBoxContainer.new()   # the licence texts, folded away until asked for
+var licences_button: Button
 
 
 func _init() -> void:
@@ -38,17 +40,35 @@ func _init() -> void:
 	middle.add_child(_column)
 
 
-## Bring it up. The text is laid out the first time: there is a great deal of it.
+## Bring it up. The game's own credits come first; the licence texts the engine and the libraries need
+## shipped with the game wait, folded, under "Third-party licences" (there is a great deal of them).
 func bring_up() -> void:
 	if not _built:
 		_built = true
 		var shown := words()
 		_column.add_child(PanelKit.text(Label.new(), shown["credits"], 16, PanelKit.INK))
-		_column.add_child(PanelKit.line("Licences", 20, PanelKit.INK))
-		_column.add_child(PanelKit.text(Label.new(), shown["licences"], 13, PanelKit.DIM))
-		_column.add_child(PanelKit.line("Third-party work built into the Godot Engine", 20, PanelKit.INK))
-		_column.add_child(PanelKit.text(Label.new(), engine_notices(), 13, PanelKit.DIM))
+		var fold := PanelKit.row()
+		fold.add_child(PanelKit.line("Third-party licences", 20, PanelKit.INK))
+		var says := PanelKit.hint("The licence texts that must go with the game: the engine, its libraries and the fonts.")
+		says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fold.add_child(says)
+		licences_button = PanelKit.button("Show", func() -> void: show_licences(not licences.visible))
+		fold.add_child(licences_button)
+		_column.add_child(fold)
+		licences.visible = false
+		licences.add_theme_constant_override("separation", 10)
+		_column.add_child(licences)
 	visible = true
+
+
+## Unfold the licence texts, or fold them away again. They are laid out the first time they are shown.
+func show_licences(on: bool) -> void:
+	if on and licences.get_child_count() == 0:
+		licences.add_child(PanelKit.text(Label.new(), words()["licences"], 13, PanelKit.DIM))
+		licences.add_child(PanelKit.line("Third-party work built into the Godot Engine", 18, PanelKit.INK))
+		licences.add_child(PanelKit.text(Label.new(), engine_notices(), 13, PanelKit.DIM))
+	licences.visible = on
+	licences_button.text = "Hide" if on else "Show"
 
 
 func put_away() -> void:

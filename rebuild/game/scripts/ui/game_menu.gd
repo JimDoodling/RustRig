@@ -406,15 +406,23 @@ func _save_page() -> void:
 		if said == "":
 			_notice.add_theme_color_override("font_color", UiTheme.GOOD)
 	named.text_submitted.connect(func(_typed: String) -> void: save.call())
-	row.add_child(PanelKit.primary("Save", save))
-	_column.add_child(row)
 	var saves := slots.list() if slots != null else []
+	var press := PanelKit.primary("Save", save)
+	press.custom_minimum_size.x = 150.0
+	var says_what := func(typed: String) -> void:   # the button says whether it saves over one that is there
+		var over := saves.any(func(kept: Dictionary) -> bool: return kept["folder"] == SaveSlots.folder_name(typed))
+		press.text = "Save over it" if over else "Save"
+	named.text_changed.connect(says_what)
+	says_what.call(named.text)
+	row.add_child(press)
+	_column.add_child(row)
 	if not saves.is_empty():
-		_column.add_child(PanelKit.hint("Or save over one of these:"))
-	_column.add_child(_save_list(saves, func(kept: Dictionary) -> Control:
-		return PanelKit.button("Save over", func() -> void:
-			named.text = kept["name"]
-			save.call())))
+		_column.add_child(PanelKit.hint("Click a save to take its name: Save then saves over it, or change the name to keep it as a new save."))
+	_column.add_child(_save_list(saves, Callable(), func(kept: Dictionary) -> void:
+		named.text = kept["name"]
+		named.grab_focus()
+		named.caret_column = named.text.length()
+		says_what.call(named.text)))
 	_column.add_child(_back())
 
 
@@ -440,8 +448,8 @@ func _load_page() -> void:
 	_column.add_child(_back())
 
 
-# The saves, newest first, each with what `buttons` makes for it.
-func _save_list(saves: Array, buttons: Callable) -> Control:
+# The saves, newest first, each with what `buttons` makes for it, and clicked on when `picked` is given.
+func _save_list(saves: Array, buttons: Callable, picked := Callable()) -> Control:
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 6)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -455,8 +463,31 @@ func _save_list(saves: Array, buttons: Callable) -> Control:
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		words.add_child(PanelKit.line(kept["name"], 18, UiTheme.INK))
 		words.add_child(PanelKit.hint("%s   %s" % [Time.get_datetime_string_from_unix_time(int(kept["saved_at"] + Time.get_time_zone_from_system()["bias"] * 60), true), kept["about"]]))
-		line.add_child(words)
-		line.add_child(buttons.call(kept))
+		if picked.is_valid():   # the whole line is a button
+			var hit := Button.new()
+			hit.name = "Pick"
+			hit.theme_type_variation = "Flat"
+			hit.focus_mode = Control.FOCUS_NONE
+			hit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			hit.tooltip_text = "Take this save's name"
+			hit.pressed.connect(picked.bind(kept))
+			var inset := MarginContainer.new()
+			inset.add_theme_constant_override("margin_left", 10)
+			inset.add_theme_constant_override("margin_top", 4)
+			inset.add_theme_constant_override("margin_bottom", 4)
+			inset.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			inset.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			for label in words.get_children():
+				(label as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+			words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			inset.add_child(words)
+			hit.add_child(inset)
+			hit.custom_minimum_size.y = 52.0
+			line.add_child(hit)
+		else:
+			line.add_child(words)
+		if buttons.is_valid():
+			line.add_child(buttons.call(kept))
 		list.add_child(line)
 	return scroll
 

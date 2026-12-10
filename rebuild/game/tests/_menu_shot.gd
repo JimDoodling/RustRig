@@ -44,7 +44,20 @@ func _initialize() -> void:
 			menu._tab = "Keys"
 			menu.show_page("settings"),
 		func() -> void: _shot("settings_controls"),
-		func() -> void: menu.show_page("load"),
+		func() -> void:
+			menu.main = null   # saved straight to the probe's own slots, not the game's
+			menu.slots = SaveSlots.new("user://probe_home", "user://probe_home/saves")
+			DirAccess.make_dir_recursive_absolute("user://probe_home")
+			var trip := FileAccess.open("user://probe_home/trip.json", FileAccess.WRITE)
+			trip.store_string("{}")
+			trip.close()
+			for named: String in ["Alice Springs run", "Before the Tanami"]:
+				menu.slots.save(named, "Australia at km 120, Long-travel buggy, $215")
+			menu.show_page("save"),
+		func() -> void: _shot("save"),
+		func() -> void:
+			menu.main = _main
+			menu.show_page("load"),
 		func() -> void: _shot("saves"),
 		func() -> void: menu.show_page("multiplayer"),
 		func() -> void: _shot("multiplayer"),
@@ -67,7 +80,16 @@ func _initialize() -> void:
 				if child is WidgetMaker:
 					child.queue_free(),
 		func() -> void: _shot("widget_on_drive"),
-		func() -> void: menu.open("title", true),
+		func() -> void:
+			menu.put_away()
+			_main.back_to_map()
+			_main.planner.credits.bring_up(),
+		func() -> void: _shot("credits"),
+		func() -> void: _main.planner.credits.show_licences(true),
+		func() -> void: _shot("credits_open"),
+		func() -> void:
+			_main.planner.credits.put_away()
+			menu.open("title", true),
 		func() -> void: _shot("pause"),
 	]
 

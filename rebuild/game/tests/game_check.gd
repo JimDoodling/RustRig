@@ -426,8 +426,11 @@ func _the_credits(planner: RoutePlanner) -> void:
 			"ENGINE_NOTICES.txt is the engine's own list of what is built into it (run tools/engine_notices.gd if not)")
 	_check(not planner.credits.visible and planner._credits.get_line_count() <= 16, "the map's own credit line still fits under the planner: %d lines" % planner._credits.get_line_count())
 	planner.credits.bring_up()
-	_check(planner.credits.visible and planner.credits._column.get_child_count() == 5 and (planner.credits._column.get_child(0) as Label).text.contains("Map data"),
-			"Credits and licences comes up over the map screen with the credits, the licences and the engine's list")
+	_check(planner.credits.visible and (planner.credits._column.get_child(0) as Label).text.contains("Map data") and not planner.credits.licences.visible,
+			"Credits and licences comes up over the map screen with the game's own credits first, the licence texts folded away")
+	planner.credits.licences_button.pressed.emit()
+	_check(planner.credits.licences.visible and planner.credits.licences.get_child_count() == 3 and (planner.credits.licences.get_child(2) as Label).text.contains("FreeType"),
+			"Show under Third-party licences unfolds the licences and the engine's list (Jim: \"do I really need all of this?\" They must ship, so they wait folded)")
 	var esc := InputEventKey.new()
 	esc.physical_keycode = KEY_ESCAPE
 	esc.keycode = KEY_ESCAPE

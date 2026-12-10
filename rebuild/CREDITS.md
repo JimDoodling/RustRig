@@ -36,13 +36,13 @@ Sound
 Fonts
 - Barlow and Barlow Condensed, copyright 2017 The Barlow Project Authors (github.com/jpt/barlow).
 - Saira Stencil One, copyright 2019 The Saira Stencil Project Authors (github.com/Omnibus-Type/Saira).
-- Both under the SIL Open Font License 1.1 (text below, under Licences).
+- Both under the SIL Open Font License 1.1 (text under Third-party licences, below).
 
 Software
 - Made with the Godot Engine (godotengine.org), MIT licence.
 - Box2D by Erin Catto, MIT licence. godot-cpp, MIT licence.
 - Portions of this software are copyright (c) The FreeType Project (www.freetype.org). All rights reserved.
-- The full licence texts are given below, under Licences.
+- The full licence texts are below, under Third-party licences.
 
 ## Part 2: where everything came from
 
