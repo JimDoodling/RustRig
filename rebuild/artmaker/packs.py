@@ -12,6 +12,9 @@ import na_conifers
 import na_dryland
 import na_ground
 import na_things
+import af_ground
+import af_succulents
+import af_trees
 import plants
 import sa_ground
 import sa_palms
@@ -62,6 +65,26 @@ SERVE_IN_SOUTH_AMERICA_FROM_NORTH_AMERICA = (
 )
 SERVE_IN_SOUTH_AMERICA_FROM_JAPAN = ("bamboo", "rice_paddy")
 SOUTH_AMERICA = (sa_trees, sa_palms, sa_ground)
+# Africa's own kinds are in the af_ modules; these painted for the other packs serve there as they are: stone,
+# logs, reeds and fields; the termite mounds of Australia (Macrotermes builds the same cathedrals and domes), the
+# mangroves, the kapok (Ceiba pentandra is African too), the rain forest canopy and dry tropical trees, the tree
+# fern and bamboo of the mountains, prickly pear (naturalised across the Maghreb, the Karoo and Ethiopia), sisal
+# (an agave), the salt and dune grasses, saltbush, and the snow and rubble of Kilimanjaro and the Rwenzori
+SERVE_IN_AFRICA_FROM_AUSTRALIA = (
+    "granite_boulder", "granite_mossy", "granite_tor", "granite_sheet", "granite_stack", "granite_red_boulder", "granite_red_tor",
+    "sandstone_rock", "sandstone_ledge", "sandstone_red_rock", "sandstone_red_ledge", "sandstone_buff_rock", "sandstone_buff_ledge",
+    "limestone_pavement", "limestone_karren", "basalt_rock", "basalt_heap", "quartz_blow", "banded_iron", "laterite_block",
+    "log_wet", "log_dry", "log_arid", "log_river", "log_savanna", "dead_tree", "reeds", "bracken", "pasture", "dry_grass",
+    "green_tussock", "wheat", "sugar_cane", "tree_fern", "mangrove", "saltbush", "samphire", "termite_cathedral",
+    "termite_cathedral_red", "termite_cone", "termite_dome", "termite_small",
+)
+SERVE_IN_AFRICA_FROM_NORTH_AMERICA = (
+    "ceiba", "rainforest_canopy", "red_mangrove", "coconut_palm", "prickly_pear", "agave", "cattail",
+    "cordgrass", "corn", "cotton", "hay_meadow", "river_willow", "talus", "moraine_rubble", "snow_patch", "lava_aa",
+    "varnished_boulders", "driftwood", "ant_mound",
+)
+SERVE_IN_AFRICA_FROM_JAPAN = ("bamboo", "rice_paddy")
+AFRICA = (af_trees, af_succulents, af_ground)
 _NORTH_AMERICA_KINDS = {kind: spec for module in NORTH_AMERICA for kind, spec in module.KINDS.items()}
 
 KINDS = {
@@ -74,6 +97,10 @@ KINDS = {
                       **{kind: _NORTH_AMERICA_KINDS[kind] for kind in SERVE_IN_SOUTH_AMERICA_FROM_NORTH_AMERICA},
                       **{kind: spec for module in JAPAN for kind, spec in module.KINDS.items() if kind in SERVE_IN_SOUTH_AMERICA_FROM_JAPAN},
                       **{kind: spec for module in SOUTH_AMERICA for kind, spec in module.KINDS.items()}},
+    "africa": {**{kind: plants.KINDS[kind] for kind in SERVE_IN_AFRICA_FROM_AUSTRALIA},
+               **{kind: _NORTH_AMERICA_KINDS[kind] for kind in SERVE_IN_AFRICA_FROM_NORTH_AMERICA},
+               **{kind: spec for module in JAPAN for kind, spec in module.KINDS.items() if kind in SERVE_IN_AFRICA_FROM_JAPAN},
+               **{kind: spec for module in AFRICA for kind, spec in module.KINDS.items()}},
 }
 
 # name -> how it grows a plant from (rng, spec), how far its top leans in a steady breeze as a share of its
@@ -88,5 +115,5 @@ PAINTERS = {
     "rocks": {"grow": stone.rocks, "sway": 0.0, "lies": True},
     "mound": {"grow": mounds.mound, "sway": 0.0, "lies": True},
     "log": {"grow": timber.logs, "sway": 0.0, "lies": True},
-    **{name: painter for module in NORTH_AMERICA + JAPAN + SOUTH_AMERICA for name, painter in module.PAINTERS.items()},
+    **{name: painter for module in NORTH_AMERICA + JAPAN + SOUTH_AMERICA + AFRICA for name, painter in module.PAINTERS.items()},
 }

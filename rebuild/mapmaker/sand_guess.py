@@ -38,14 +38,25 @@ def find(grid: Grid, work: str, cover: Cover, slope: np.ndarray, pack) -> tuple[
     sand |= under_cover
     dunes = np.zeros(grid.shape, bool)
     for _, lon, lat, across_km, down_km in pack.DUNE_FIELDS:
-        across = across_km / (KM_PER_DEGREE * np.cos(np.radians(lat)))  # the oval's half width and half height, in degrees
-        down = down_km / KM_PER_DEGREE
-        rows = slice(max(int(grid.rows_of(lat + down)), 0), int(grid.rows_of(lat - down)) + 2)
-        columns = slice(max(int(grid.columns_of(lon - across)), 0), int(grid.columns_of(lon + across)) + 2)
-        inside = ((grid.lon[None, columns] - lon) / across) ** 2 + ((grid.lat[rows, None] - lat) / down) ** 2 <= 1.0
-        dunes[rows, columns] |= inside & (bare[rows, columns] >= DUNE_BARE)
+        dunes |= _oval(grid, lon, lat, across_km, down_km) & (bare >= DUNE_BARE)
     sand |= dunes
     # a pack's SALT_BIOMES are where dead flat bare ground is a dry lake too, though no sand is guessed there: the
     # salt flats of the Andean puna (Uyuni, Coipasa, Arizaro) lie in the montane grasslands, not the deserts
     salt = desert | country.within(grid, work, biomes=pack.SALT_BIOMES) if getattr(pack, "SALT_BIOMES", ()) else desert
+    if hasattr(pack, "SALT_PANS"):  # a pack whose deserts are mostly gravel plains (the Sahara's regs and hamadas are dead
+        # flat and bare too) lists its salt pans by hand: only there is dead flat bare ground a dry lake
+        salt = np.zeros(grid.shape, bool)
+        for _, lon, lat, across_km, down_km in pack.SALT_PANS:
+            salt |= _oval(grid, lon, lat, across_km, down_km)
     return sand, salt & ~sand, dunes | under_cover
+
+
+def _oval(grid: Grid, lon: float, lat: float, across_km: float, down_km: float) -> np.ndarray:
+    """The map's pixels inside an oval this many km across and down from its middle (half widths)."""
+    inside = np.zeros(grid.shape, bool)
+    across = across_km / (KM_PER_DEGREE * np.cos(np.radians(lat)))  # the oval's half width and half height, in degrees
+    down = down_km / KM_PER_DEGREE
+    rows = slice(max(int(grid.rows_of(lat + down)), 0), max(int(grid.rows_of(lat - down)) + 2, 0))
+    columns = slice(max(int(grid.columns_of(lon - across)), 0), max(int(grid.columns_of(lon + across)) + 2, 0))
+    inside[rows, columns] = ((grid.lon[None, columns] - lon) / across) ** 2 + ((grid.lat[rows, None] - lat) / down) ** 2 <= 1.0
+    return inside

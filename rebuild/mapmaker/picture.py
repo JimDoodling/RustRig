@@ -17,6 +17,9 @@ SEA_FROM_SHORE = (52, 104, 146)  # the sea seen across its surface
 RELIEF = 9.0  # how much taller the relief is drawn than it is, so ranges read at continent scale
 BIOME_BLEND = 8.0  # pixels of the land map over which one biome's colours run into the next's
 BAND = 1024  # rows worked on at a time, to keep memory down
+TINT_BLEND = 20.0  # map pixels over which one surface's tint runs into the next's, so no surface ends on a hard line
+DUNE_BLEND = 60.0  # and the dunes': a sand sea fades out over several km, and a dune field put in by hand as an oval
+DUNE_PATCHES = 96  # map pixels between the knots of the noise that makes a sand sea patchy, so it is not drawn as an oval
 
 
 class Colours:
@@ -32,6 +35,19 @@ class Colours:
             here = np.isin(regions, [n for n, name in enumerate(biomes) if name == biome])
             self.by_biome.append((ndimage.gaussian_filter(here.astype(np.float32), BIOME_BLEND), colours))
         self.land = ndimage.gaussian_filter((regions > 0).astype(np.float32), BIOME_BLEND) if self.by_biome else None
+        rows, columns = regions.shape[0] * shrink, regions.shape[1] * shrink
+        knots = np.random.default_rng(7).random((rows // DUNE_PATCHES + 4, columns // DUNE_PATCHES + 4)).astype(np.float32)
+        fine = np.random.default_rng(8).random((rows // (DUNE_PATCHES // 4) + 4, columns // (DUNE_PATCHES // 4) + 4)).astype(np.float32)
+        self.knots = (knots, fine)
+
+    def patchy(self, rows: slice, columns: int) -> np.ndarray:
+        """0.1..1 over the map rows `rows`: how strongly a sand sea shows, in soft patches a few tens of km across."""
+        out = 0.0
+        for knots, every, weight in ((self.knots[0], DUNE_PATCHES, 0.7), (self.knots[1], DUNE_PATCHES // 4, 0.3)):
+            y = (np.arange(rows.start, rows.stop, dtype=np.float32) / every)[:, None]
+            x = (np.arange(columns, dtype=np.float32) / every)[None, :]
+            out = out + weight * ndimage.map_coordinates(knots, np.broadcast_arrays(y, x), order=3, mode="nearest")
+        return np.clip(0.1 + 0.9 * (out - 0.25) / 0.5, 0.1, 1.0)
 
     def of(self, kind: str, rows: slice, columns: int) -> np.ndarray:
         """The colour of `kind` over the map rows `rows`: one colour, or one for each pixel."""
@@ -54,7 +70,7 @@ def _bands(rows: int):
 
 def _ground_colour(cover: Cover, surface: np.ndarray, colours: Colours, rows: slice) -> np.ndarray:
     """The colour of the land over the map rows `rows` with no light or shade on it (float, 0..255)."""
-    surface = surface[rows]
+    whole, surface = surface, surface[rows]
     colour = np.zeros(surface.shape + (3,), np.float32)
     weight = np.zeros(surface.shape, np.float32)
     for kind in colours.cover:
@@ -62,9 +78,15 @@ def _ground_colour(cover: Cover, surface: np.ndarray, colours: Colours, rows: sl
         colour += share[..., None] * colours.of(kind, rows, surface.shape[1])
         weight += share
     colour /= np.maximum(weight, 1e-3)[..., None]
+    margin = int(3 * DUNE_BLEND)  # the tints are blurred, so they need the rows either side of the band
+    wider = slice(max(rows.start - margin, 0), min(rows.stop + margin, whole.shape[0]))
+    inner = slice(rows.start - wider.start, rows.stop - wider.start)
     for kind, (rgb, strength) in colours.tint.items():
-        here = surface == surfaces.NAMES.index(kind)
-        colour[here] = colour[here] * (1.0 - strength) + np.array(rgb, np.float32) * strength
+        blend = DUNE_BLEND if kind == "dunes" else TINT_BLEND
+        here = ndimage.gaussian_filter((whole[wider] == surfaces.NAMES.index(kind)).astype(np.float32), blend)[inner] * strength
+        if kind == "dunes":
+            here = here * colours.patchy(rows, surface.shape[1])
+        colour += here[..., None] * (np.array(rgb, np.float32) - colour)
     salt = (surface == surfaces.MUD) & (cover.share("bare", rows) > 0.8)
     colour[salt] = SALT
     return colour
