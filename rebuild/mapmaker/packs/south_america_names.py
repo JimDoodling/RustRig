@@ -10,11 +10,23 @@ except where an English name is the one a driver knows (Amazon River, Cape Horn,
 sovereignty is disputed are named by their English name without taking a side."""
 
 CAPITALS = {"Admin-0 capital"}
-NAMES_LEFT_OUT = {"SOUTH AMERICA", "AMAZONIA", "Isthmus of Panama", "Is. de Panamá"}  # names Natural Earth has in the box that are not this map's to show
+NAMES_LEFT_OUT = {"SOUTH AMERICA", "AMAZONIA", "Isthmus of Panama", "Is. de Panamá",
+    # Natural Earth's copies of names the hand list below has (from Muse's checked list), or misspelt
+    "Cerro Aconcagua", "Nevado Ojos del Salado", "Nevado Huascarán", "Volcán Llullaillaco", "Cerro Tupungato", "Nevado Sajama",
+    "Nevado Coropuna", "Nevado Illimani", "Nevado Auzangate", "Cerro San Valentín", "Monte Tronador", "Monte Fitz Roy", "Volcaán Villarrica",
+    "Mount Roraima", "Torres del Paine", "Salto Angel", "Iguazu Falls", "Desierto De Atacama", "Caatingas", "Cabo de Hornos",
+    "Estrecho de Magellanes", "Cord. de Mérida", "Golfo de Guayaquil", "Ilha de Marajó", "Isla de Chiloé", "Margarita", "Península de Taitao"}  # names Natural Earth has in the box that are not this map's to show
 TOWNS_LEFT_OUT = set()
 CREEKS = set()
-RENAMED = {"Is. Malvinas": "Falkland Islands", "Falkland Is.": "Falkland Islands", "Tierra del Fuego I.": "Tierra del Fuego"}
-OTHER_KIND = {}
+RENAMED = {"Is. Malvinas": "Falkland Islands", "Falkland Is.": "Falkland Islands", "Tierra del Fuego I.": "Tierra del Fuego",
+    "Cero Raya": "Cerro Raya", "Serra dos Carajás-Pico": "Serra dos Carajás", "Cord. Central": "Cordillera Central", "Cord. Occidental": "Cordillera Occidental",
+    "S. do Piaui": "Serra do Piauí", "S. do Cachimbo": "Serra do Cachimbo", "S. Dourada": "Serra Dourada", "S. dos Gradaús": "Serra dos Gradaús",
+    "S. de Pakaraima": "Pakaraima Mountains", "Lago de  Erepecu": "Lago de Erepecu", "Repressa de Jupia": "Represa de Jupiá",
+    "Represa Agua Vermetha": "Represa Água Vermelha", "Professor Doctor Ingenieur W. J. Van Blommestein Meer": "Brokopondo Reservoir",
+    "Bay Inútil": "Bahía Inútil", "Island San Félix": "Isla San Félix", "Island San Ambrosio": "Isla San Ambrosio",
+    "Island Alejandro Selkirk": "Isla Alejandro Selkirk", "Island Robinson Crusoe": "Isla Robinson Crusoe", "Tierra Del Fuego": "Tierra del Fuego",
+    "Nahuel Huapí": "Nahuel Huapi", "Lago Nahuel Huapí": "Lago Nahuel Huapi"}
+OTHER_KIND = {"Darien Gap": "country"}
 BIG_WATERS = {"Pacific Ocean": 1.0, "Atlantic Ocean": 1.0, "Caribbean Sea": 1.0}
 
 # name, longitude, latitude (and for a peak, metres)

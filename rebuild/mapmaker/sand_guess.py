@@ -45,4 +45,7 @@ def find(grid: Grid, work: str, cover: Cover, slope: np.ndarray, pack) -> tuple[
         inside = ((grid.lon[None, columns] - lon) / across) ** 2 + ((grid.lat[rows, None] - lat) / down) ** 2 <= 1.0
         dunes[rows, columns] |= inside & (bare[rows, columns] >= DUNE_BARE)
     sand |= dunes
-    return sand, desert & ~sand, dunes | under_cover
+    # a pack's SALT_BIOMES are where dead flat bare ground is a dry lake too, though no sand is guessed there: the
+    # salt flats of the Andean puna (Uyuni, Coipasa, Arizaro) lie in the montane grasslands, not the deserts
+    salt = desert | country.within(grid, work, biomes=pack.SALT_BIOMES) if getattr(pack, "SALT_BIOMES", ()) else desert
+    return sand, salt & ~sand, dunes | under_cover

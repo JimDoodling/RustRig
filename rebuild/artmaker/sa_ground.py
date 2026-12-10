@@ -45,6 +45,7 @@ import tufts
 from paint import Plant
 from solid import Solid, cloud, dabs, material, mix, noise, ramp, turned
 from stone import _rgb
+from wood import SUN
 
 _ribbon, _along, _way, _tones, _far, _look = ng._ribbon, ng._along, ng._way, ng._tones, ng._far, ng._look
 
@@ -93,7 +94,10 @@ def hummock(rng: np.random.Generator, spec: dict) -> Plant:
     count = s.get("heaps", 1)
     for k in range(count):
         at = (0.0, 0.0) if count == 1 else ((k / (count - 1) - 0.5) * 2.0 * s.get("across", 0.5), rng.uniform(-0.2, 0.2))
-        tufts.add_hummock(plant, rng, s, at)
+        if s.get("spiny"):
+            _spiny_dome(plant, rng, s, at)
+        else:
+            tufts.add_hummock(plant, rng, s, at)
     flowers = s.get("flowers")
     if flowers:
         half = (plant.high[0] - plant.low[0]) * 0.5
@@ -105,6 +109,59 @@ def hummock(rng: np.random.Generator, spec: dict) -> Plant:
             colour = np.array(flowers[1], np.float64) * rng.uniform(0.75, 1.05)
             plant.disc(1.0 + rng.uniform(0.0, 0.1), (middle + x * half * 0.9, y), flowers[2] * rng.uniform(0.7, 1.2), colour, sides=7, squash=0.7)
     return plant
+
+
+def _spiny_dome(plant, rng, s, at) -> None:
+    """A neneo: a lumpy hemisphere of rigid forked twigs packed so close it looks solid, each twig end a tiny
+    three-pronged spiny leaf. Drawn as a dark, shaded body of overlapping lobes (the dense inside the eye sees
+    between the twigs) bristling all over its surface with short pale-tipped forks, lit as the dome is: so
+    from afar it reads as a spiky cushion, close up as a thicket of thorns, never as a tuft of grass."""
+    high = s["height"] * rng.uniform(0.85, 1.15)
+    half = s["wide"] * 0.5 * rng.uniform(0.85, 1.15)
+    deep = half * 0.8
+    dark, mid, bright = (np.array(c, np.float64) for c in s["colours"])
+    dry = np.array(s.get("dry", (170, 156, 100)), np.float64)
+    count = s.get("lumps", 6)
+    lumps = []
+    for k in range(count):
+        t = (k + rng.uniform(0.2, 0.8)) / count * 2.0 - 1.0
+        x = t * half * 0.62
+        r = half * rng.uniform(0.38, 0.55) * (1.0 - 0.2 * abs(t))
+        h = high * rng.uniform(0.7, 1.0) * np.sqrt(max(1.0 - 0.75 * t * t, 0.1))
+        lumps.append((x, rng.normal(0.0, deep * 0.2), r, h))
+    # the body: each lobe a half ellipse in bands, lit from the upper left, darkest low and inside
+    for x, z, r, h in lumps:
+        for band in range(6):
+            f = 1.0 - band / 6.0
+            a = np.linspace(0.0, np.pi, 24)
+            pts = np.stack([x + np.cos(a) * r * f - r * 0.12 * (1.0 - f), np.sin(a) * h * (0.35 + 0.65 * f)], axis=1) + np.array([at[0], 0.0])
+            pts[0, 1] = pts[-1, 1] = -0.01
+            tone = dark * (0.55 + 0.5 * (1.0 - f)) + (mid - dark) * 0.25 * (1.0 - f)
+            plant.polygon(z + at[1] - 0.2 + 1e-4 * band, pts, tone)
+    # the spines: little forks all over the lobes' skins, standing out from them
+    made, want = 0, s.get("needles", 6000)
+    while made < want:
+        x, z, r, h = lumps[rng.integers(len(lumps))]
+        a = rng.uniform(0.02, np.pi - 0.02)
+        b = rng.uniform(-1.0, 1.0)
+        out = np.array([np.cos(a), np.sin(a)])
+        place = np.array([x + out[0] * r * np.sqrt(1.0 - 0.6 * b * b), out[1] * h * np.sqrt(1.0 - 0.5 * b * b)]) * rng.uniform(0.9, 1.02)
+        if place[1] < 0.01:
+            continue
+        made += 1
+        normal = np.array([out[0] * h, out[1] * r, b * r])
+        normal /= np.linalg.norm(normal)
+        lit = float(np.clip(0.45 + 0.55 * (normal @ SUN) + rng.normal(0.0, 0.1), 0.0, 1.0)) * np.clip(0.4 + place[1] / high, 0.0, 1.0)
+        colour = dark + (mid - dark) * min(lit * 2.0, 1.0) + (bright - mid) * max(lit * 2.0 - 1.0, 0.0)
+        if rng.uniform() < s.get("dry_share", 0.2):
+            colour = dry * (0.5 + 0.5 * lit)
+        long = s.get("needle", 0.03) * rng.uniform(0.6, 1.2)
+        aim = np.arctan2(out[1], out[0]) + rng.normal(0.0, 0.35)
+        foot = place + np.array([at[0], 0.0])
+        zz = z + at[1] + b * r
+        for k, turn in enumerate((-0.45, 0.0, 0.45)):   # a three-pronged leaf
+            way = np.array([np.cos(aim + turn), np.sin(aim + turn)])
+            plant.line(zz + 1e-5 * k, [foot, foot + way * long * (1.0 if k == 1 else 0.8)], s.get("needle_wide", 0.004), colour * (1.0 if k == 1 else 0.9))
 
 
 # ---- yareta: a cushion as hard as the rock it grows over ----
@@ -184,7 +241,7 @@ def _gunnera_leaf(plant, rng, z, at, size, tilt, turn, colours, lit, lobes=7):
     tooth = 0.04 * np.sin(a * lobes * 6.0) + rng.normal(0.0, 0.015, k)
     r = size * 0.5 * (0.72 + 0.28 * lobe + tooth)
     x, depth = np.cos(a) * r, np.sin(a) * r
-    y = depth * tilt + (r / (size * 0.5)) ** 2 * size * 0.12 * (1.0 - tilt * 0.5) * -1.0   # the rim droops: cupped
+    y = depth * tilt - (r / (size * 0.5)) ** 2 * size * 0.16 * (1.0 - tilt * 0.4) * (0.6 + 0.4 * np.abs(np.cos(a)))   # the rim droops: cupped
     c, s_ = np.cos(turn), np.sin(turn)
     pts = np.stack([x * c - y * s_, x * s_ + y * c], axis=1) + np.asarray(at)
     under = tilt < 0.15
@@ -201,10 +258,10 @@ def _gunnera_leaf(plant, rng, z, at, size, tilt, turn, colours, lit, lobes=7):
             continue
         shade = rng.uniform(0.7, 1.2) * (1.0 + 0.25 * np.cos(mid_a + 2.3))
         plant.polygon(z + 1e-5, np.concatenate([[np.asarray(at)], pts[idx] * 0.94 + np.asarray(at) * 0.06]), np.clip(base * shade, 0, 255))
-    for j in range(60):   # the blade is puckered and crinkled between the veins
+    for j in range(140):   # the blade is puckered and crinkled between the veins
         i = int(rng.integers(0, k))
         spot = np.asarray(at) + (pts[i] - np.asarray(at)) * rng.uniform(0.2, 0.9)
-        plant.disc(z + 1.5e-5, spot, size * rng.uniform(0.02, 0.05), np.clip(base * rng.uniform(0.86, 1.14), 0, 255), sides=6, squash=max(tilt, 0.3))
+        plant.disc(z + 1.5e-5, spot, size * rng.uniform(0.02, 0.05), np.clip(base * rng.uniform(0.78, 1.18), 0, 255), sides=6, squash=max(tilt, 0.3))
     vein = np.minimum(base * 1.3 + 18.0, 255.0)
     for j in range(lobes):
         mid_a = (j + 0.5) / lobes * 2.0 * np.pi
@@ -236,8 +293,8 @@ def gunnera(rng: np.random.Generator, spec: dict) -> Plant:
             side = rng.choice([-1.0, 1.0])
             plant.line(z + 1e-4, [place, place + _way(heading + side * rng.uniform(0.8, 1.4)) * rng.uniform(0.01, 0.025)], 0.006, stalk[1] * rng.uniform(0.9, 1.2))
         top = spine[-1]
-        tilt = rng.uniform(0.05, 0.7)
-        turn = -lean * 0.4 + rng.normal(0.0, 0.18)
+        tilt = rng.uniform(0.3, 0.95)   # held up at a slant toward the light: most show their face, wrinkled and veined, few are seen edge on
+        turn = -lean * 1.1 + rng.normal(0.0, 0.3)
         _gunnera_leaf(plant, rng, z + 1e-3, top + np.array([0.0, size * 0.05]), size, tilt, turn, s["colours"], lit, lobes=int(rng.integers(5, 9)))
     spike = s.get("spike")   # [how many, height, colour]: the flower cones
     if spike:
@@ -317,13 +374,14 @@ def aninga(rng: np.random.Generator, spec: dict) -> Plant:
 
 @material(r=230.0, g=230.0, b=226.0, wear=0.2)
 def sa_ground_paint(p, own, n, s):
-    """House paint on render, tin or wood: a little uneven, sun-faded in patches, rust and dirt where it runs."""
-    colour = np.stack([s["r"], s["g"], s["b"]], axis=1) * (0.92 + 0.12 * dabs(p, 0.05, 1.0))[:, None]
-    run = ramp(cloud(p * np.array([1.0, 0.15, 1.0]), 0.04, 2.0, 2), 0.6, 0.72) * s["wear"]
-    colour = mix(colour, colour * np.array([0.72, 0.62, 0.52]), run * 0.8)
-    fade = ramp(cloud(p, 0.1, 3.0, 2), 0.5, 0.8) * s["wear"]
-    colour = mix(colour, np.minimum(colour * 0.9 + 40.0, 255.0), fade * 0.5)
-    return colour, cloud(p, 0.03, 4.0, 2) * 0.002
+    """House paint on render, tin or wood: flat colour a little uneven in broad soft patches, sun-faded on top,
+    and dirtier low down where rain splashes it, never streaked."""
+    colour = np.stack([s["r"], s["g"], s["b"]], axis=1) * (0.96 + 0.06 * cloud(p, 0.12, 1.0, 2))[:, None]
+    dirt = ramp(-p[:, 1], -0.25, 0.05) * s["wear"] * (0.6 + 0.4 * cloud(p, 0.06, 2.0, 2))
+    colour = mix(colour, colour * np.array([0.78, 0.7, 0.62]), dirt * 0.6)
+    fade = ramp(cloud(p, 0.15, 3.0, 2), 0.55, 0.85) * s["wear"]
+    colour = mix(colour, np.minimum(colour * 0.92 + 30.0, 255.0), fade * 0.4)
+    return colour, np.zeros(len(p))
 
 
 @material(r=200.0, g=220.0, b=230.0, clear=0.6)
@@ -357,17 +415,22 @@ def _paint_look(colour, wear):
 
 
 def _bottle(build, rng, at, lying=False, colour=None, z=0.0):
-    colour = colour or [(200, 222, 236), (196, 226, 214), (226, 230, 232), (140, 196, 150), (200, 150, 110)][int(rng.integers(0, 5))]
-    look = {"r": float(colour[0]), "g": float(colour[1]), "b": float(colour[2]), "clear": rng.uniform(0.3, 0.8)}
-    long, r = rng.uniform(0.24, 0.32), rng.uniform(0.035, 0.045)
+    """A plastic water bottle left for the Difunta Correa, mostly clear and part full, with a coloured cap."""
+    colour = colour or [(200, 222, 236), (196, 226, 214), (226, 230, 232), (170, 210, 236), (140, 196, 150)][int(rng.integers(0, 5))]
+    look = {"r": float(colour[0]), "g": float(colour[1]), "b": float(colour[2]), "clear": rng.uniform(0.2, 0.6)}
+    cap = [(30, 80, 200), (230, 230, 230), (40, 140, 60), (210, 40, 40)][int(rng.integers(0, 4))]
+    cap_look = {"r": float(cap[0]), "g": float(cap[1]), "b": float(cap[2]), "clear": 0.0}
+    long, r = rng.uniform(0.26, 0.34), rng.uniform(0.04, 0.05)
+    a = np.asarray(at, np.float64)
     if lying:
         way = rng.uniform(0.0, 2.0 * np.pi)
-        a = np.array([at[0], at[1] + r, at[2]])
-        b = a + np.array([np.cos(way), 0.0, np.sin(way)]) * long
-        build.rod([a, a + (b - a) * 0.72, a + (b - a) * 0.86, b], [r, r, r * 0.4, r * 0.35], sa_ground_plastic, look, grounded=False)
+        a = a + np.array([0.0, r, 0.0])
+        d = np.array([np.cos(way), 0.0, np.sin(way)])
     else:
-        a = np.asarray(at, np.float64)
-        build.rod([a, a + (0.0, long * 0.72, 0.0), a + (0.0, long * 0.86, 0.0), a + (0.0, long, 0.0)], [r, r, r * 0.4, r * 0.35], sa_ground_plastic, look, grounded=False)
+        d = np.array([rng.normal(0.0, 0.08), 1.0, rng.normal(0.0, 0.08)])
+        d /= np.linalg.norm(d)
+    build.rod([a, a + d * long * 0.72, a + d * long * 0.86, a + d * long], [r, r, r * 0.4, r * 0.35], sa_ground_plastic, look, grounded=False)
+    build.egg(a + d * long * 1.02, (r * 0.4, r * 0.3, r * 0.4), sa_ground_plastic, cap_look)
 
 
 def _flowers(build, rng, at, count, spread):
@@ -415,14 +478,22 @@ def shrine(rng: np.random.Generator, spec: dict) -> Solid:
         n = int(rng.integers(bottles[0], bottles[1] + 1))
         reach = s.get("heap", 0.8)
         pile = s.get("pile", 0.3)
-        # the heap itself: bottles on bottles, a low mound of grey-white plastic under the ones that show
-        build.egg((0.0, -pile * 0.25, 0.25), (reach * 0.85, pile * 1.05, reach * 0.5), sa_ground_plastic, {"r": 190.0, "g": 200.0, "b": 200.0, "clear": 0.9}, grounded=True)
-        for k in range(n):
-            r = reach * np.sqrt(rng.uniform(0.0, 1.0))
-            a = rng.uniform(0.0, np.pi)
-            x, z = np.cos(a) * r, np.sin(a) * r * 0.5 + 0.25
-            top = pile * max(0.0, 1.0 - (r / reach) ** 2) ** 0.5 * 0.8
-            _bottle(build, rng, (x, top * rng.uniform(0.6, 1.0), z), lying=rng.uniform() < 0.8)
+        # the heap itself: bottles on bottles, a low mound of pale plastic under the ones that show, and in
+        # front of it row on row of bottles standing shoulder to shoulder, climbing the mound to the shrine
+        build.egg((0.0, -pile * 0.3, 0.2), (reach * 0.8, pile * 0.95, reach * 0.45), sa_ground_plastic, {"r": 176.0, "g": 196.0, "b": 206.0, "clear": 0.7}, grounded=True)
+        placed = 0
+        rows = int(reach / 0.09)
+        for row in range(rows):
+            r = reach * (1.0 - row / rows)
+            ring = int(np.pi * r / 0.085)
+            for k in range(ring):
+                if placed >= n:
+                    break
+                a = (k + rng.uniform(0.2, 0.8)) / max(ring, 1) * np.pi
+                x, z = np.cos(a) * r, np.sin(a) * r * 0.5 + 0.2
+                top = pile * max(0.0, 1.0 - (r / reach) ** 2) ** 0.5 * 0.85
+                _bottle(build, rng, (x, top, z), lying=rng.uniform() < 0.15)
+                placed += 1
     return solid
 
 
@@ -482,7 +553,9 @@ def canes(rng: np.random.Generator, spec: dict) -> Plant:
     plant = Plant()
     count = int(rng.integers(s["canes"][0], s["canes"][1] + 1))
     across, deep = s["across"], s.get("deep", 0.6)
-    clumps = [rng.uniform(-0.8, 0.8) * across for _ in range(s.get("clumps", 3))]
+    many = s.get("clumps", 3)
+    # the clumps spread evenly along the thicket, each a little off its place, so no gap opens in the middle
+    clumps = [((k + 0.5) / many * 2.0 - 1.0 + rng.uniform(-0.25, 0.25) / many) * across * 0.75 for k in range(many)]
     places, ways, lengths, widths = [], [], [], []
     for n in range(count):
         middle = clumps[n % len(clumps)]
@@ -604,8 +677,8 @@ KINDS = {
     "tola": ("shrub", "M", 5, {
         "bushes": (2, 3), "across": 0.35, "deep": 0.2, "ends": 0.3, "vary": 0.35,
         "bush": {"height": 1.0, "wide": 0.6, "leaves": TOLA_LEAF, "wood": TOLA_WOOD, "stems": 9, "count": 9000, "leaf_long": 0.026, "shape": "lance", "habit": "up", "outline": "round",
-                 "leaf": {"wide": 0.012, "spread": 0.045}, "girth": 0.016, "splay": 0.75, "gnarl": 0.4, "wave": 0.12, "dense": 1.1, "dead": 0.35, "twig": 0.003, "leafy": 18.0, "up": 0.2,
-                 "crown": {"from": 1.2, "clumps": 18, "clump": 0.1, "shell": 0.55, "points": 1100}},
+                 "leaf": {"wide": 0.012, "spread": 0.045}, "girth": 0.016, "splay": 0.85, "gnarl": 0.55, "wave": 0.16, "dense": 1.1, "dead": 0.5, "twig": 0.003, "leafy": 14.0, "up": 0.25,
+                 "crown": {"from": 1.2, "clumps": 8, "clump": 0.15, "shell": 0.85, "points": 1100}},
         "looks": [
             {},
             {"bush": {"height": 0.7, "wide": 0.75, "count": 7000}, "across": 0.45},
@@ -630,9 +703,9 @@ KINDS = {
     # Berberis microphylla: a stiff, dense, spiny bush of tiny dark leaves; yellow flowers in spring, blue-black berries in summer
     "calafate": ("shrub", "M", 5, {
         "bushes": (2, 3), "across": 0.4, "deep": 0.25, "ends": 0.3, "vary": 0.35,
-        "bush": {"height": 1.3, "wide": 0.62, "leaves": CALAFATE_LEAF, "wood": CALAFATE_WOOD, "stems": 10, "count": 4200, "leaf_long": 0.018, "shape": "oval", "habit": "any", "outline": "round",
-                 "leaf": {"wide": 0.011, "spread": 0.03}, "girth": 0.03, "splay": 0.6, "gnarl": 0.4, "wave": 0.1, "dense": 1.3, "dead": 0.5, "twig": 0.004, "leafy": 14.0, "up": 0.2,
-                 "crown": {"from": 1.2, "clumps": 22, "clump": 0.1, "shell": 0.6, "points": 1200}},
+        "bush": {"height": 1.3, "wide": 0.62, "leaves": CALAFATE_LEAF, "wood": CALAFATE_WOOD, "stems": 8, "count": 4200, "leaf_long": 0.018, "shape": "oval", "habit": "any", "outline": "vee",
+                 "leaf": {"wide": 0.011, "spread": 0.03}, "girth": 0.03, "splay": 0.7, "gnarl": 0.55, "wave": 0.14, "dense": 1.3, "dead": 0.55, "twig": 0.004, "leafy": 12.0, "up": 0.35,
+                 "crown": {"from": 1.2, "clumps": 10, "clump": 0.13, "shell": 0.85, "points": 1200}},
         "looks": [
             {"blooms": [{"kind": "berry", "share": 0.35, "size": 0.012, "where": "twigs", "leafy": 12.0, "most": 3, "colours": [(255, 206, 40), (255, 232, 120)]}]},     # spring, yellow
             {"blooms": [{"kind": "berry", "share": 0.3, "size": 0.012, "where": "twigs", "leafy": 12.0, "most": 3, "colours": [(30, 30, 56), (96, 100, 140)]}]},       # summer, berries
@@ -669,13 +742,13 @@ KINDS = {
         ]}),
     # Mulinum spinosum: a loose, lumpy hemisphere of rigid spiny three-forked leaves, yellow-green, hollow-looking, yellow umbels in spring
     "neneo": ("sa_ground_hummock", "S", 5, {
-        "height": 0.55, "wide": 0.95, "needles": 6000, "needle": 0.045, "needle_wide": 0.0045, "lumps": 6, "ring": 0.25, "colours": NENEO, "dry": (170, 156, 100), "dry_share": 0.2,
+        "spiny": True, "height": 0.55, "wide": 1.0, "needles": 4500, "needle": 0.035, "needle_wide": 0.0045, "lumps": 6, "colours": NENEO, "dry": (170, 156, 100), "dry_share": 0.15,
         "looks": [
             {},
-            {"flowers": [260, (236, 204, 50), 0.01]},
-            {"height": 0.4, "wide": 1.2, "needles": 5000, "lumps": 5},
-            {"height": 0.7, "wide": 0.85, "needles": 6500, "colours": NENEO_DRY, "dry_share": 0.4, "ring": 0.45},
-            {"heaps": 2, "across": 0.45, "height": 0.45, "needles": 3500},
+            {"flowers": [130, (236, 204, 50), 0.009]},
+            {"height": 0.4, "wide": 1.2, "needles": 4000, "lumps": 7},
+            {"height": 0.7, "wide": 0.9, "needles": 5000, "colours": NENEO_DRY, "dry_share": 0.35},
+            {"heaps": 2, "across": 0.35, "height": 0.45, "wide": 0.7, "needles": 3000, "lumps": 4},
         ]}),
     # ---- cushions, giant herbs, bamboo ----
     # Azorella compacta: a hard, bright green cushion like a moss-covered boulder, lumpy, with dead brown patches, often moulded over rocks

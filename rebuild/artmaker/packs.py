@@ -58,7 +58,7 @@ SERVE_IN_SOUTH_AMERICA_FROM_AUSTRALIA = (
 SERVE_IN_SOUTH_AMERICA_FROM_NORTH_AMERICA = (
     "ceiba", "rainforest_canopy", "red_mangrove", "royal_palm", "coconut_palm", "tropical_dry_tree", "creosote", "prickly_pear",
     "lupine", "cattail", "cordgrass", "sawgrass", "corn", "cotton", "hay_meadow", "river_willow", "talus", "moraine_rubble",
-    "snow_patch", "glacial_erratic", "lava_aa", "conifer_snag", "log_conifer", "driftwood", "varnished_boulders", "ant_mound",
+    "snow_patch", "glacial_erratic", "lava_aa", "conifer_snag", "log_conifer", "driftwood", "varnished_boulders", "ant_mound", "beaver_lodge",
 )
 SERVE_IN_SOUTH_AMERICA_FROM_JAPAN = ("bamboo", "rice_paddy")
 SOUTH_AMERICA = (sa_trees, sa_palms, sa_ground)

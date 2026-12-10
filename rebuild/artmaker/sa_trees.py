@@ -68,7 +68,7 @@ CHANAR_BARK = {"colours": [(70, 76, 52), (118, 124, 88), (170, 172, 130)], "mark
 POLYLEPIS_BARK = {"colours": [(70, 30, 20), (138, 66, 42), (196, 112, 76)], "marks": ("fleck", [(96, 40, 26), (176, 100, 66)], 0.6)}
 POLYLEPIS_PEEL = [(214, 140, 96), (176, 92, 58), (120, 52, 34), (232, 176, 132)]
 # lenga and coihue: smooth grey bark, lichen-blotched; ñire darker and rougher
-LENGA_BARK = {"colours": [(58, 58, 56), (106, 106, 100), (150, 150, 142)], "marks": ("patch", [(166, 170, 158), (110, 112, 106), (150, 160, 140), (176, 176, 168)], 0.5)}
+LENGA_BARK = {"colours": [(40, 38, 36), (80, 76, 72), (124, 120, 112)], "marks": ("fleck", [(30, 28, 26), (110, 116, 100), (96, 92, 86)], 0.7)}
 NIRE_BARK = {"colours": [(56, 54, 50), (106, 102, 94), (154, 150, 140)], "marks": ("streak", [(38, 36, 34), (136, 136, 128), (120, 132, 112)], 1.3)}
 COIHUE_BARK = {"colours": [(64, 54, 46), (122, 106, 90), (172, 156, 136)], "marks": ("streak", [(44, 36, 30), (150, 134, 116), (96, 84, 72)], 1.0)}
 # ombú: soft pale grey-brown, smooth, lumpy
@@ -77,20 +77,20 @@ ESPINILLO_BARK = {"colours": [(40, 32, 26), (88, 72, 58), (136, 118, 98)], "mark
 QUEBRACHO_COLORADO_BARK = {"colours": [(46, 30, 22), (100, 68, 48), (150, 112, 84)], "marks": ("streak", [(28, 18, 12), (126, 90, 64), (70, 46, 32)], 1.8)}
 # quebracho blanco: pale ash-grey, thick and corky, deeply cracked
 QUEBRACHO_BLANCO_BARK = {"colours": [(96, 88, 76), (166, 154, 136), (214, 204, 186)], "marks": ("streak", [(70, 62, 52), (190, 180, 162), (120, 110, 96)], 2.0)}
-PALO_SANTO_BARK = {"colours": [(76, 68, 54), (138, 124, 98), (186, 174, 146)], "marks": ("fleck", [(100, 92, 72), (164, 152, 126)], 0.7)}
+PALO_SANTO_BARK = {"colours": [(66, 72, 58), (122, 130, 108), (176, 182, 158)], "marks": ("fleck", [(100, 92, 72), (164, 152, 126)], 0.7)}
 IPE_BARK = {"colours": [(40, 34, 28), (88, 76, 62), (136, 122, 102)], "marks": ("streak", [(26, 22, 18), (112, 100, 84)], 1.6)}
 # the cerrado's fire-proof trees: thick grey corky bark in deep blocky ridges
-CORK_BARK = {"colours": [(66, 58, 50), (128, 116, 100), (182, 170, 150)], "marks": ("streak", [(40, 34, 30), (164, 152, 132), (84, 74, 64)], 2.6)}
+CORK_BARK = {"colours": [(50, 44, 38), (106, 96, 84), (164, 152, 134)], "marks": ("fleck", [(24, 20, 18), (60, 52, 46), (150, 140, 124)], 9.0)}
 BARBATIMAO_BARK = {"colours": [(54, 32, 24), (110, 72, 52), (158, 116, 90)], "marks": ("streak", [(34, 20, 14), (132, 96, 74)], 1.8)}
 UMBU_BARK = {"colours": [(82, 76, 70), (148, 140, 128), (198, 190, 176)], "marks": ("fleck", [(110, 104, 96), (172, 166, 154)], 0.9)}
 JUREMA_BARK = {"colours": [(36, 28, 24), (80, 64, 54), (124, 106, 92)], "marks": ("streak", [(22, 18, 14), (104, 88, 76)], 1.5)}
 CATINGUEIRA_BARK = {"colours": [(74, 72, 66), (134, 130, 120), (184, 180, 168)], "marks": ("patch", [(160, 152, 136), (104, 100, 92), (176, 170, 156)], 0.6)}
-BRAZIL_NUT_BARK = {"colours": [(60, 52, 44), (118, 104, 88), (168, 154, 134)], "marks": ("streak", [(40, 34, 28), (146, 132, 114)], 1.0)}
-JEQUITIBA_BARK = {"colours": [(78, 70, 62), (148, 138, 124), (198, 188, 172)], "marks": ("streak", [(56, 50, 44), (172, 162, 148), (110, 102, 92)], 1.0)}
+BRAZIL_NUT_BARK = {"colours": [(56, 50, 44), (104, 96, 86), (150, 142, 128)], "marks": ("fleck", [(40, 34, 28), (146, 132, 114)], 1.2)}
+JEQUITIBA_BARK = {"colours": [(78, 70, 62), (148, 138, 124), (198, 188, 172)], "marks": ("fleck", [(56, 50, 44), (172, 162, 148), (110, 102, 92)], 1.4)}
 SAMAN_BARK = {"colours": [(48, 40, 32), (106, 90, 74), (156, 140, 120)], "marks": ("streak", [(30, 24, 20), (132, 116, 98)], 1.5)}
 ULMO_BARK = {"colours": [(66, 56, 48), (124, 110, 96), (172, 160, 144)], "marks": ("fleck", [(96, 84, 74), (150, 140, 126)], 0.6)}
 # arrayán: smooth cinnamon-orange, shedding in patches that leave cream and white
-ARRAYAN_BARK = {"colours": [(120, 52, 22), (196, 108, 54), (238, 164, 100)], "marks": ("patch", [(236, 214, 176), (246, 232, 206), (214, 136, 80), (226, 196, 150)], 1.2)}
+ARRAYAN_BARK = {"colours": [(120, 52, 22), (196, 108, 54), (238, 164, 100)], "marks": ("patch", [(222, 176, 120), (236, 206, 160), (214, 136, 80), (176, 90, 44)], 0.8)}
 CECROPIA_TRUNK = [(118, 116, 106), (184, 182, 170), (226, 224, 212)]
 # conifers (na_conifers bark: colours, then marks as (kind, colours, per square metre, long, wide)); on these
 # giants every mark is short and soft, or a picture drawn big shows them as long hard stripes
@@ -98,6 +98,9 @@ ARAUCARIA_BARK = con.plated([(60, 46, 36), (116, 90, 70), (166, 140, 114)], [(13
 PARANA_BARK = con.plated([(58, 42, 32), (114, 86, 66), (164, 134, 108)], [(130, 100, 78), (146, 118, 94), (98, 74, 58)], 0.8, deep=(34, 24, 18))
 ALERCE_BARK = con.bark([(78, 38, 24), (142, 78, 50), (192, 124, 88)],
                        ("line", [(52, 24, 16), (100, 52, 34)], 7.0, (0.25, 0.7), (0.02, 0.04)), ("line", [(176, 112, 80), (204, 150, 112)], 5.0, (0.2, 0.6), (0.02, 0.035)))
+
+# alerce as the broadleaf painter draws it: red-brown fibrous bark, its marks short and soft
+ALERCE_WOOD = {"colours": [(70, 34, 22), (136, 74, 48), (188, 122, 86)], "marks": ("fleck", [(48, 22, 14), (176, 112, 80), (110, 58, 38)], 1.6)}
 
 # ---- leaves: dark, middle, sunlit ----
 ALGARROBO = [(32, 48, 26), (90, 120, 66), (164, 186, 112)]
@@ -114,7 +117,7 @@ COIHUE = [(8, 24, 12), (30, 62, 30), (96, 130, 70)]
 OMBU = [(14, 38, 16), (52, 96, 40), (132, 172, 82)]
 ESPINILLO = [(34, 52, 28), (92, 124, 66), (166, 190, 112)]
 QUEBRACHO_COLORADO = [(22, 36, 22), (72, 98, 62), (144, 164, 112)]
-QUEBRACHO_BLANCO = [(40, 52, 34), (102, 122, 80), (172, 186, 132)]
+QUEBRACHO_BLANCO = [(28, 42, 26), (80, 102, 62), (156, 172, 114)]
 PALO_SANTO = [(16, 40, 16), (60, 112, 44), (146, 190, 92)]
 IPE_GREEN = [(18, 42, 18), (66, 110, 48), (146, 182, 90)]
 IPE_YELLOW = [(150, 100, 0), (232, 186, 22), (255, 236, 96)]
@@ -123,10 +126,10 @@ CERRADO = [(34, 50, 24), (96, 120, 62), (172, 186, 112)]
 PEQUI = [(22, 44, 20), (76, 110, 50), (154, 180, 96)]
 UMBU = [(30, 50, 24), (92, 128, 64), (168, 192, 112)]
 CAATINGA = [(36, 54, 28), (100, 132, 68), (174, 196, 118)]
-BRAZIL_NUT = [(14, 36, 18), (54, 96, 46), (130, 166, 90)]
+BRAZIL_NUT = [(8, 26, 14), (38, 74, 36), (104, 140, 72)]
 CECROPIA = [(32, 58, 30), (94, 134, 72), (170, 200, 130)]
 CECROPIA_UNDER = [(126, 136, 126), (196, 204, 192), (236, 240, 230)]
-JEQUITIBA = [(14, 38, 18), (52, 96, 44), (128, 166, 84)]
+JEQUITIBA = [(30, 50, 20), (88, 120, 50), (170, 190, 100)]
 SAMAN = [(16, 42, 18), (60, 112, 46), (140, 186, 92)]
 ULMO = [(8, 28, 14), (30, 70, 34), (104, 142, 76)]
 ARRAYAN = [(10, 28, 16), (36, 70, 36), (106, 140, 76)]
@@ -161,6 +164,8 @@ def tree(rng: np.random.Generator, spec: dict) -> Plant:
         y = np.clip(nodes[:, 1] / height, 0.0, 1.5)
         nodes[:, 0] += flag * height * y ** 1.4 * (1.0 + 0.4 * np.clip(nodes[:, 0] / height, -1.0, 1.0))
         nodes[:, 1] *= 1.0 - 0.25 * y ** 2
+    if spec.get("weep"):
+        nodes, parents = _weep(rng, nodes, parents, spec, height)
     radii, carried = wood._thickness(nodes, parents, spec, height)
     leaves = wood._leaves(rng, nodes, parents, radii, carried, spec, height)
     clear = spec.get("clear", 0.0)
@@ -170,6 +175,8 @@ def tree(rng: np.random.Generator, spec: dict) -> Plant:
         leaves["at"][low, 1] = floor + np.abs(leaves["at"][low, 1] - floor) * 0.6
     shade = wood._Shade(leaves["at"], spec.get("dense", 1.0)) if len(leaves["at"]) else None
     lit = na._SideLit(shade, spec.get("wood_light", 0.3)) if shade is not None else None
+    if spec.get("buttress"):  # na_broadleaf's plank buttresses
+        na._buttresses(plant, rng, spec, radii[0])
     if "twigs" in spec["bark"]:
         na._paint_wood(plant, rng, nodes, parents, radii, spec, height, lit)
     else:
@@ -178,11 +185,47 @@ def tree(rng: np.random.Generator, spec: dict) -> Plant:
         _caudex(plant, rng, spec, radii[0])
     if spec.get("peel"):
         _peel(plant, rng, nodes, parents, radii, spec, height, lit)
+    if spec.get("lianas"):  # na_broadleaf's woody climbers
+        na._lianas(plant, rng, nodes, radii, spec, height)
     if len(leaves["at"]):
         wood._paint_leaves(plant, rng, leaves, spec, shade, np.zeros(3), height)
         if spec.get("tufts"):
             na._tufts(plant, rng, leaves["at"], spec, shade)
     return plant
+
+
+def _weep(rng, nodes, parents, spec, height):
+    """Weeping twigs ("weep": [share of the twig ends that weep, how far they hang as a share of the height,
+    the lowest they may come as a share of the height]): from a twig's end a thin shoot runs on a little the
+    way it was going and then falls, curving, until it hangs straight down, so leaves set on it hang in
+    curtains, as a quebracho blanco's or a willow's do."""
+    share, long, floor = spec["weep"]
+    children = np.bincount(parents[parents >= 0], minlength=len(nodes))
+    tips = np.flatnonzero((children == 0) & (parents >= 0) & (nodes[:, 1] > spec["bole"] * height * 0.9))
+    step = height * spec.get("step", 0.014)
+    new_nodes, new_parents = [nodes], [parents]
+    count = len(nodes)
+    for tip in tips:
+        if rng.uniform() > share:
+            continue
+        way = nodes[tip] - nodes[parents[tip]]
+        way /= max(np.linalg.norm(way), 1e-9)
+        hang = long * height * rng.uniform(0.4, 1.2)
+        low = max(floor * height * rng.uniform(0.8, 1.3), 0.3)
+        at, before, run = nodes[tip].copy(), tip, 0.0
+        chain = []
+        while run < hang and at[1] > low:
+            way = way * 0.6 + np.array([0.0, -1.0, 0.0]) * 0.4 + rng.normal(0.0, 0.04, 3)
+            way /= np.linalg.norm(way)
+            at = at + way * step
+            chain.append(at.copy())
+            new_parents.append(np.array([before]))
+            before = count
+            count += 1
+            run += step
+        if chain:
+            new_nodes.append(np.array(chain))
+    return np.concatenate(new_nodes), np.concatenate(new_parents)
 
 
 def _shaded(colours, f):
@@ -312,12 +355,13 @@ def cecropia(rng: np.random.Generator, spec: dict) -> Plant:
     na._stem(plant, rng, trunk, half, CECROPIA_TRUNK, 0.0, spec.get("rings", 0.14))
     hands = [(trunk[-1], 0.0)]
     count, low, high = spec["arms"]
+    flip = int(rng.integers(0, 2))
     for k in range(count):
         share = low + (high - low) * (k + rng.uniform(0.0, 1.0)) / max(count, 1)
         foot = np.array([np.interp(share, t, x), share * top])
-        way = (-1.0 if k % 2 else 1.0) * rng.choice([1.0, 1.0, -1.0])
+        way = (-1.0 if (k + flip) % 2 else 1.0)   # the arms alternate side to side, so the candelabra stands balanced
         depth = rng.normal(0.0, 0.6)
-        reach = height * rng.uniform(0.3, 0.45) * (1.25 - share)
+        reach = height * rng.uniform(0.22, 0.34) * (1.25 - share)
         rise = (top - foot[1]) * rng.uniform(0.25, 0.6)
         s = np.linspace(0.0, 1.0, 12)
         # out at a low angle, then turning up like a candelabra's arm
@@ -429,7 +473,7 @@ def whorled(rng: np.random.Generator, spec: dict) -> Plant:
     spec = na._picture(spec)
     plant = Plant()
     height = spec["height"] * rng.uniform(0.96, 1.04)
-    t = np.linspace(0.0, 1.0, 40)
+    t = np.linspace(0.0, 1.0, 40) * spec.get("top", 1.0)   # "top": the stem stops this share of the way up, hidden in the crown
     lean = spec.get("lean", 0.0) + rng.normal(0.0, 0.01)
     x = lean * height * t + spec.get("wave", 0.006) * height * np.sin(t * rng.uniform(3.0, 7.0) + rng.uniform(0.0, 6.0)) * t
     stem = np.stack([x, t * height], 1)
@@ -633,13 +677,14 @@ KINDS = {
         dict(height=9, girth=0.5, wide=0.34, bole=0.38, trunks=2, fan=True, stems_spread=0.02, splay=0.15, clumps=14))),
     # ---- Patagonia and the southern Andes ----
     # lenga: a tall straight beech of the forest; red in autumn; at the treeline a low wind-flagged krummholz
-    "lenga": ("sa_tree_broadleaf", "W", 5, each(leafy, dict(bark=LENGA_BARK, leaves=LENGA, outline="tall", clumps=30, cover=5.0, up=0.25, dense=1.4, gnarl=0.14, wave=0.03, lean=0.03,
-                                                           pipe=2.6, wood_light=0.45, crown={"clump": 0.07, "shell": 0.85, "flat": 0.35, "from": 0.85}, dead=0.12,
-                                                           leaf={"long": 0.12, "wide": 0.07, "odd": [(0.02, DRY_LEAF, "any")]}),
-        dict(height=24, girth=1.0, wide=0.27, bole=0.36),
-        dict(height=28, girth=1.2, wide=0.25, bole=0.42, skew=0.15),
-        dict(height=20, girth=0.8, wide=0.3, bole=0.3, leaves=LENGA_RED, tilt=0.04, leaf={"odd": [(0.25, (236, 120, 40), "sun"), (0.06, DRY_LEAF, "any")]}),
-        dict(height=17, girth=0.55, wide=0.3, bole=0.3, leaves=LENGA_GOLD, leaf={"odd": [(0.3, (200, 50, 26), "any")]}, trunks=2, fan=True, stems_spread=0.02, splay=0.15),
+    "lenga": ("sa_tree_broadleaf", "W", 5, each(leafy, dict(bark=LENGA_BARK, leaves=LENGA, outline="round", clumps=20, cover=4.2, up=-0.02, dense=1.4, gnarl=0.22, wave=0.04, lean=0.04,
+                                                           pipe=2.5, wood_light=0.45, crown={"clump": 0.085, "shell": 0.85, "flat": 0.28, "from": 0.75, "points": 2600}, dead=0.2, kill=2.4,
+                                                           leaf={"long": 0.12, "wide": 0.07, "habit": "out", "odd": [(0.02, DRY_LEAF, "any")]}),
+        # a forest lenga: a tall dark trunk, a deep ragged crown of level sprays in layers, a dead limb or two
+        dict(height=24, girth=1.0, wide=0.34, bole=0.34, skew=0.2),
+        dict(height=28, girth=1.2, wide=0.3, bole=0.4, skew=-0.15, tilt=0.03),
+        dict(height=20, girth=0.8, wide=0.36, bole=0.3, leaves=LENGA_RED, tilt=0.04, leaf={"odd": [(0.25, (236, 120, 40), "sun"), (0.06, DRY_LEAF, "any")]}),
+        dict(height=17, girth=0.55, wide=0.38, bole=0.28, leaves=LENGA_GOLD, leaf={"odd": [(0.3, (200, 50, 26), "any")]}, trunks=2, fan=True, stems_spread=0.02, splay=0.2),
         # krummholz at the tree line: knee-high to head-high, stems crawling to leeward, crown shorn flat
         dict(height=2.2, girth=0.22, wide=1.1, bole=0.15, trunks=5, fan=True, stems_spread=0.15, splay=0.7, flag=0.6, gnarl=0.4, wave=0.2, up=-0.1, outline="dome",
              crown={"from": 0.4, "clump": 0.14, "flat": 0.35}, cover=5.0, leaf={"long": 0.08, "wide": 0.05}))),
@@ -661,21 +706,26 @@ KINDS = {
         dict(height=32, girth=1.8, wide=0.34, bole=0.42, skew=-0.2, clumps=34))),
     # pehuén: a tall straight trunk bare below, a stiff umbrella of whorled branches clothed all round in
     # scale leaves like ropes, curving up at their ends; young trees a cone to the ground
-    "araucaria": ("sa_tree_whorled", "T", 4, each(_plain, dict(girth=1.2, bark=ARAUCARIA_BARK["colours"], leaves=ARAUCARIA, bole=0.78, rope=[0.22, 0.1], twigs=[0.6, 1.3], stubs=[10, 0.3, 1.2],
-                                                                crown={"profile": [(0.0, 0.9), (0.4, 1.0), (0.85, 0.85), (1.0, 0.6)], "wide": 0.27, "tier": 0.7, "per": 5, "rise": (-18.0, 22.0, 0.0, 30.0), "bend": 2.4, "gaps": 0.15, "closer": 0.2}),
+    "araucaria": ("sa_tree_whorled", "T", 4, each(_plain, dict(girth=1.2, bark=ARAUCARIA_BARK["colours"], leaves=ARAUCARIA, bole=0.74, rope=[0.3, 0.06], twigs=[0.25, 1.1], stubs=[10, 0.3, 1.2], top=0.95,
+                                                                crown={"profile": [(0.0, 0.8), (0.4, 1.0), (1.0, 0.95)], "wide": 0.3, "tier": 0.6, "per": 6, "rise": (-28.0, 8.0, 2.0, 30.0), "bend": 2.4, "gaps": 0.2, "closer": 0.3}),
+        # an old tree: the bare column and the umbrella, flat-topped, the stem hidden in it
         dict(height=30),
-        dict(height=38, girth=1.5, bole=0.82, crown={"profile": [(0.0, 0.9), (0.5, 1.0), (1.0, 0.65)], "wide": 0.22, "tier": 0.75, "per": 5, "rise": (-18.0, 20.0, 0.0, 28.0), "bend": 2.4, "gaps": 0.25, "closer": 0.2}),
-        dict(height=22, girth=0.8, bole=0.62, crown={"profile": [(0.0, 1.0), (0.5, 0.95), (0.9, 0.7), (1.0, 0.45)], "wide": 0.28, "tier": 0.6, "per": 5, "rise": (-20.0, 28.0, 5.0, 40.0), "bend": 2.2, "gaps": 0.1}),
-        # a young tree: a cone of whorls to the ground
-        dict(height=8, girth=0.25, bole=0.04, rope=[0.08, 0.05], twigs=[2.0, 0.6], stubs=None,
-             crown={"profile": [(0.0, 1.0), (0.4, 0.7), (0.85, 0.25), (1.0, 0.08)], "wide": 0.38, "tier": 0.45, "per": 5, "rise": (-12.0, 25.0, 25.0, 50.0), "bend": 1.6, "gaps": 0.0}))),
+        dict(height=38, girth=1.5, bole=0.8, crown={"profile": [(0.0, 0.85), (0.4, 1.0), (1.0, 0.9)], "wide": 0.26, "tier": 0.65, "per": 6, "rise": (-25.0, 10.0, 5.0, 32.0), "bend": 2.4, "gaps": 0.3, "closer": 0.3}),
+        # middle-aged: a taller dome of whorls, lower limbs already shed
+        dict(height=22, girth=0.8, bole=0.55, crown={"profile": [(0.0, 0.9), (0.45, 1.0), (0.85, 0.8), (1.0, 0.5)], "wide": 0.27, "tier": 0.65, "per": 5, "rise": (-25.0, 22.0, 10.0, 50.0), "bend": 2.2, "gaps": 0.15}),
+        # a young tree: a cone of whorls to the ground, the branches thick green ropes curving up
+        dict(height=8, girth=0.25, bole=0.04, rope=[0.11, 0.04], twigs=[0.5, 0.6], stubs=None, top=1.0,
+             crown={"profile": [(0.0, 1.0), (0.4, 0.75), (0.85, 0.3), (1.0, 0.12)], "wide": 0.36, "tier": 0.5, "per": 5, "rise": (-15.0, 30.0, 25.0, 55.0), "bend": 1.6, "gaps": 0.0}))),
     # alerce: huge, straight and narrow, reddish fibrous bark, the crown high up, irregular, with dead spires
-    "alerce": ("conifer", "T", 3, con.tree(45, 2.4, ALERCE_BARK, ALERCE, bole=0.55, hold=0.7, taper=0.8, flare=(0.35, 0.03), stubs=[14, 0.25, 2.5],
-                                           crown={"whorled": False, "profile": [(0.0, 0.6), (0.25, 1.0), (0.7, 0.75), (0.92, 0.45), (1.0, 0.2)], "wide": 0.075, "tier": 0.5, "per": 4.0, "ragged": 0.5,
-                                                  "gaps": 0.08, "rise": (-25.0, -10.0, 0.0, 20.0), "limb": 0.025, "leader": 0.0, "dead": 0.8},
-                                           leaf={"inner": 0.12, "spread": 0.36, "sag": 0.3, "hang": 0.5, "habit": "droop", "flat": 0.5, "cover": 2.4, "count": 70000, "long": 0.26, "wide": 0.055, "size": 0.25},
-                                           each=[{"height": 45}, {"height": 55, "girth": 3.0, "bole": 0.6, "live_top": 0.92, "zones": [(0.92, 2.0, con.SILVER_WOOD)], "stubs": [16, 0.88, 2.0, 0.99]},
-                                                 {"height": 38, "girth": 1.8, "bole": 0.45, "crown": {"wide": 0.1}}])),
+    "alerce": ("sa_tree_broadleaf", "T", 3, each(leafy, dict(bark=ALERCE_WOOD, leaves=ALERCE, outline="column", clumps=26, cover=6.5, up=0.1, dense=2.0, gnarl=0.2, wave=0.008, lean=0.008,
+                                                            pipe=2.05, step=0.009, flare=0.45, wood_light=0.5, crown={"clump": 0.03, "shell": 0.8, "flat": 0.6, "from": 0.95, "points": 3000}, dead=0.25, kill=2.4,
+                                                            leaf={"shape": "sa_feather", "long": 0.4, "wide": 0.14, "habit": "hang", "spread": 0.004, "odd": [(0.03, (120, 96, 60), "any")]}),
+        # an old giant: a vast straight red-brown column, the crown only near the top, narrow and ragged, a
+        # few dense dark clumps on short crooked limbs, and bare dead spars where the top has died back
+        dict(height=45, girth=2.4, wide=0.1, bole=0.6),
+        dict(height=55, girth=3.0, wide=0.09, bole=0.68, skew=0.25, dead=0.45),
+        # a younger tree: the crown deeper and still a narrow spire
+        dict(height=38, girth=1.6, wide=0.11, bole=0.42, outline="tall", clumps=20))),
     # Paraná pine: a tall bare trunk with a flat candelabra of upturned branches, each holding a plate of
     # foliage at its end; younger trees taller-crowned
     "parana_pine": ("sa_tree_whorled", "T", 4, each(_plain, dict(girth=1.0, bark=PARANA_BARK["colours"], leaves=PARANA, bole=0.64, rope=[0.1, 0.5], tuft=[1.4, 0.28], stubs=[8, 0.3, 1.5],
@@ -687,12 +737,12 @@ KINDS = {
         dict(height=26, girth=0.85, bole=0.6, lean=0.02))),
     # ---- the pampas ----
     # ombú: a massive swollen, lobed foot with its roots over the ground, a short thick trunk, a wide dense crown
-    "ombu": ("sa_tree_broadleaf", "W", 3, each(leafy, dict(bark=OMBU_BARK, leaves=OMBU, outline="round", clumps=26, cover=7.0, up=0.05, dense=1.8, gnarl=0.2, wave=0.04, lean=0.04,
-                                                          pipe=3.0, flare=0.6, wood_light=0.45, crown={"clump": 0.12, "shell": 0.85, "flat": 0.6, "from": 0.9}, dead=0.04,
+    "ombu": ("sa_tree_broadleaf", "W", 3, each(leafy, dict(bark=OMBU_BARK, leaves=OMBU, outline="na_spread", clumps=18, cover=5.0, up=0.0, dense=1.7, gnarl=0.3, wave=0.05, lean=0.05,
+                                                          pipe=2.8, flare=0.6, wood_light=0.45, crown={"clump": 0.13, "shell": 0.9, "flat": 0.5, "from": 0.85, "points": 2600}, dead=0.06, kill=2.4,
                                                           leaf={"long": 0.24, "wide": 0.14, "odd": [(0.04, GLOSS, "sun")]}),
-        dict(height=14, girth=1.6, wide=0.5, bole=0.25, caudex=[2.0, 2.2, 6], trunks=2, fan=True, stems_spread=0.04, splay=0.25),
-        dict(height=12, girth=1.4, wide=0.55, bole=0.22, caudex=[1.6, 1.6, 5], skew=0.15),
-        dict(height=17, girth=2.0, wide=0.45, bole=0.25, caudex=[2.4, 2.8, 8], trunks=3, fan=True, stems_spread=0.04, splay=0.25))),
+        dict(height=14, girth=1.6, wide=0.62, bole=0.25, caudex=[2.0, 2.2, 6], trunks=2, fan=True, stems_spread=0.04, splay=0.3, skew=0.15, sag=0.4, clear=2.6, lift=0.08),
+        dict(height=12, girth=1.4, wide=0.66, bole=0.22, caudex=[1.6, 1.6, 5], skew=-0.2, tilt=0.04, sag=0.5, clear=2.0, lift=0.1),
+        dict(height=17, girth=2.0, wide=0.58, bole=0.25, caudex=[2.4, 2.8, 8], trunks=3, fan=True, stems_spread=0.04, splay=0.3, sag=0.35, clear=3.0, lift=0.08))),
     # ---- the Chaco ----
     # espinillo: a low flat-topped thorn tree, zigzag twigs, a cloud of golden puffballs in late winter
     "espinillo": ("sa_tree_broadleaf", "W", 4, each(leafy, dict(bark=ESPINILLO_BARK, leaves=ESPINILLO, outline="sa_table", clumps=16, cover=2.6, up=0.05, dense=0.9, gnarl=0.4, wave=0.12, lean=0.12,
@@ -704,29 +754,32 @@ KINDS = {
         dict(height=5.5, girth=0.32, wide=0.6, bole=0.3, cover=2.0, leaves=[(150, 110, 10), (226, 184, 30), (252, 224, 90)], leaf={"shape": "oval", "long": 0.05, "wide": 0.045, "odd": [(0.15, (100, 120, 64), "any")]}),
         dict(height=6, girth=0.36, wide=0.55, bole=0.34, tilt=0.08, skew=0.15))),
     # quebracho colorado: a heavy spreading crown on a short massive trunk; dark fissured bark
-    "quebracho_colorado": ("sa_tree_broadleaf", "W", 4, each(leafy, dict(bark=QUEBRACHO_COLORADO_BARK, leaves=QUEBRACHO_COLORADO, outline="round", clumps=22, cover=5.0, up=0.05, dense=1.4, gnarl=0.24, wave=0.06,
-                                                                        lean=0.06, pipe=2.9, flare=0.4, wood_light=0.45, crown={"clump": 0.11, "shell": 0.82, "flat": 0.55, "from": 0.9}, dead=0.12,
+    "quebracho_colorado": ("sa_tree_broadleaf", "W", 4, each(leafy, dict(bark=QUEBRACHO_COLORADO_BARK, leaves=QUEBRACHO_COLORADO, outline="round", clumps=13, cover=4.0, up=0.05, dense=1.4, gnarl=0.32, wave=0.08,
+                                                                        lean=0.08, pipe=2.7, flare=0.4, wood_light=0.45, crown={"clump": 0.13, "shell": 0.92, "flat": 0.5, "from": 0.95}, dead=0.18, kill=2.4,
                                                                         leaf={"shape": "lance", "long": 0.16, "wide": 0.05}),
         dict(height=18, girth=1.0, wide=0.5, bole=0.25),
         dict(height=22, girth=1.3, wide=0.46, bole=0.28, skew=0.15),
         dict(height=15, girth=0.9, wide=0.55, bole=0.22, trunks=2, fan=True, stems_spread=0.02, splay=0.22, tilt=0.05),
         dict(height=20, girth=1.2, wide=0.5, bole=0.24, outline="na_spread", sag=0.25, clear=4.0, lift=0.1))),
-    # quebracho blanco: a tall straight pale trunk, a sparse weeping crown of small stiff leaves
-    "quebracho_blanco": ("sa_tree_broadleaf", "T", 4, each(leafy, dict(bark=QUEBRACHO_BLANCO_BARK, leaves=QUEBRACHO_BLANCO, outline="round", clumps=12, cover=2.4, up=-0.25, dense=0.8, gnarl=0.2, wave=0.03,
-                                                                      lean=0.03, pipe=2.5, wood_light=0.6, crown={"clump": 0.1, "shell": 0.85, "from": 0.9, "flat": 0.8}, dead=0.15, leafy=7.0,
-                                                                      leaf={"shape": "lance", "habit": "hang", "long": 0.16, "wide": 0.035, "droop": 0.07, "spread": 0.012}),
-        dict(height=15, girth=0.6, wide=0.36, bole=0.45, sag=1.0, lift=0.18, clear=4.0),
-        dict(height=18, girth=0.75, wide=0.32, bole=0.5, sag=1.1, lift=0.15, clear=5.0, skew=0.15),
-        dict(height=12, girth=0.45, wide=0.38, bole=0.42, sag=1.0, lift=0.2, clear=3.5, tilt=0.05),
-        dict(height=20, girth=0.85, wide=0.3, bole=0.55, sag=1.1, lift=0.15, clear=6.0, skew=-0.15))),
-    # palo santo: a straight trunk, an open crown of small glossy bright-green leaves; white flowers in spring
-    "palo_santo": ("sa_tree_broadleaf", "T", 4, each(leafy, dict(bark=PALO_SANTO_BARK, leaves=PALO_SANTO, outline="na_spread", clumps=11, cover=2.6, up=0.35, dense=0.9, gnarl=0.26, wave=0.03, lean=0.03,
-                                                                pipe=2.6, wood_light=0.55, crown={"clump": 0.09, "shell": 0.8, "from": 0.9}, dead=0.1,
-                                                                leaf={"long": 0.1, "wide": 0.07, "odd": [(0.06, GLOSS, "sun")]}),
-        dict(height=12, girth=0.45, wide=0.4, bole=0.45),
-        dict(height=14, girth=0.55, wide=0.36, bole=0.5, skew=0.15),
-        dict(height=9, girth=0.35, wide=0.42, bole=0.4, leaf={"odd": [(0.35, WHITE_FLOWER, "sun"), (0.04, GLOSS, "sun")]}),
-        dict(height=16, girth=0.6, wide=0.34, bole=0.52, tilt=0.04))),
+    # quebracho blanco: a tall straight pale trunk, an open crown whose long thin twigs hang in curtains, a
+    # tree that weeps like a willow; small stiff grey-green leaves
+    "quebracho_blanco": ("sa_tree_broadleaf", "T", 4, each(leafy, dict(bark=QUEBRACHO_BLANCO_BARK, leaves=QUEBRACHO_BLANCO, outline="round", clumps=14, cover=2.6, up=0.05, dense=0.9, gnarl=0.22, wave=0.04,
+                                                                      lean=0.04, pipe=2.5, wood_light=0.55, crown={"clump": 0.1, "shell": 0.85, "from": 0.95, "flat": 0.6}, dead=0.1, leafy=14.0, kill=2.6,
+                                                                      leaf={"shape": "lance", "habit": "hang", "long": 0.14, "wide": 0.03, "droop": 0.004, "spread": 0.006}),
+        dict(height=15, girth=0.6, wide=0.36, bole=0.42, weep=[0.75, 0.22, 0.2]),
+        dict(height=18, girth=0.75, wide=0.32, bole=0.48, skew=0.15, weep=[0.8, 0.26, 0.22]),
+        dict(height=12, girth=0.45, wide=0.4, bole=0.4, tilt=0.05, weep=[0.7, 0.2, 0.18]),
+        dict(height=20, girth=0.85, wide=0.3, bole=0.52, skew=-0.15, weep=[0.85, 0.28, 0.25]))),
+    # palo santo (Bulnesia sarmientoi): a straight smooth greenish-grey trunk forking into a few steep limbs, a
+    # vase of crooked ascending branches whose small bright leaves sit in tight tufts on short spur shoots, so
+    # the crown is a loose spray of pompoms with the sky and the limbs between them; pale yellow-white in spring
+    "palo_santo": ("sa_tree_broadleaf", "T", 4, each(leafy, dict(bark=PALO_SANTO_BARK, leaves=PALO_SANTO, outline="vee", clumps=24, cover=3.6, up=0.3, dense=1.1, gnarl=0.3, wave=0.05, lean=0.04,
+                                                                pipe=2.15, twig=0.012, wood_light=0.6, crown={"clump": 0.055, "shell": 0.85, "from": 0.9, "flat": 0.7, "points": 2600}, dead=0.12, leafy=4.0, kill=2.4,
+                                                                leaf={"long": 0.08, "wide": 0.06, "spread": 0.004, "habit": "up", "odd": [(0.06, GLOSS, "sun")]}),
+        dict(height=12, girth=0.45, wide=0.42, bole=0.3, trunks=2, fan=True, stems_spread=0.01, splay=0.12),
+        dict(height=14, girth=0.55, wide=0.4, bole=0.36, skew=0.15),
+        dict(height=9, girth=0.35, wide=0.44, bole=0.28, trunks=3, fan=True, stems_spread=0.015, splay=0.16, leaf={"odd": [(0.35, (238, 232, 176), "sun"), (0.04, GLOSS, "sun")]}),
+        dict(height=16, girth=0.6, wide=0.38, bole=0.4, tilt=0.04, trunks=2, fan=True, stems_spread=0.01, splay=0.1))),
     # ---- the cerrado and the Atlantic forest ----
     # ipê amarelo: in the late dry season a leafless crown of solid yellow; green the rest of the year
     "ipe_amarelo": ("sa_tree_broadleaf", "W", 4, each(leafy, dict(bark=IPE_BARK, leaves=IPE_YELLOW, outline="round", clumps=18, cover=5.5, up=0.3, dense=1.2, gnarl=0.2, wave=0.04, lean=0.05,
@@ -746,18 +799,19 @@ KINDS = {
         dict(height=20, girth=0.9, wide=0.4, bole=0.34, leaves=IPE_GREEN, cover=5.0, tilt=0.04, leaf={"shape": "jp_hand", "long": 0.24, "wide": 0.24, "odd": None}))),
     # the cerrado's twisted trees (pequi, pau-terra, barbatimão, chaparro): a short twisted trunk of thick
     # corky bark, crooked limbs, an open crown of large stiff leathery leaves
-    "cerrado_tree": ("sa_tree_broadleaf", "M", 5, each(leafy, dict(bark=CORK_BARK, leaves=CERRADO, outline="round", clumps=8, cover=1.8, up=0.1, dense=0.8, gnarl=0.5, wave=0.24, lean=0.2,
-                                                                  pipe=2.4, flare=0.25, wood_light=0.6, crown={"clump": 0.12, "shell": 0.85, "from": 0.85, "flat": 0.6}, dead=0.2, kill=2.4,
-                                                                  leaf={"long": 0.26, "wide": 0.15, "spread": 0.02, "habit": "up", "odd": [(0.04, DRY_LEAF, "any")]}),
-        # pequi: dark green trifoliate leaves on a wide crooked crown
-        dict(height=8, girth=0.5, wide=0.55, bole=0.36, leaves=PEQUI, cover=2.4, tilt=0.06),
-        # pau-terra: twisted, sparse, with golden flowers
-        dict(height=9, girth=0.42, wide=0.45, bole=0.42, trunks=2, fan=True, stems_spread=0.02, splay=0.25, leaf={"odd": [(0.12, (236, 186, 40), "sun")]}),
-        # barbatimão: small, crooked, feathery leaves, red-brown bark
-        dict(height=5, girth=0.25, wide=0.48, bole=0.3, bark=BARBATIMAO_BARK, cover=2.4, leaf=dict(FEATHER, long=0.22, wide=0.08)),
-        # chaparro: low and gnarled, rough sandpaper leaves
-        dict(height=6, girth=0.32, wide=0.55, bole=0.25, trunks=3, fan=True, stems_spread=0.04, splay=0.4, tilt=0.1),
-        dict(height=7, girth=0.4, wide=0.45, bole=0.3, skew=-0.2, dead=0.4, cover=2.0))),
+    "cerrado_tree": ("sa_tree_broadleaf", "M", 5, each(leafy, dict(bark=CORK_BARK, leaves=CERRADO, outline="sa_table", clumps=9, cover=2.2, up=0.15, dense=0.9, gnarl=0.55, wave=0.3, lean=0.22,
+                                                                  pipe=2.2, flare=0.3, twig=0.03, wood_light=0.65, crown={"clump": 0.09, "shell": 0.9, "from": 0.95, "flat": 0.6}, dead=0.25, kill=2.6, leafy=2.0,
+                                                                  leaf={"long": 0.3, "wide": 0.17, "spread": 0.008, "habit": "up", "odd": [(0.05, DRY_LEAF, "any")]}),
+        # pequi: the tallest, a stout crooked trunk under a broad flat crown of big dark trifoliate leaves
+        dict(height=9, girth=0.55, wide=0.6, bole=0.38, leaves=PEQUI, cover=2.8, tilt=0.08, clumps=12),
+        # pau-terra: twisted stems, sparse leathery leaves in rosettes at the twig ends, golden flowers
+        dict(height=8, girth=0.4, wide=0.42, bole=0.42, trunks=2, fan=True, stems_spread=0.02, splay=0.3, outline="round", leaf={"long": 0.34, "odd": [(0.14, (236, 186, 40), "sun")]}),
+        # barbatimão: small and crooked, feathery leaves, red-brown bark
+        dict(height=5, girth=0.28, wide=0.5, bole=0.32, bark=BARBATIMAO_BARK, cover=2.6, leafy=4.0, leaf=dict(FEATHER, long=0.22, wide=0.08, spread=0.012)),
+        # chaparro (Curatella): low, leaning, many-stemmed from the fire scars, huge rough grey-green leaves
+        dict(height=5.5, girth=0.34, wide=0.6, bole=0.22, trunks=3, fan=True, stems_spread=0.04, splay=0.45, tilt=0.14, leaves=[(46, 58, 34), (112, 126, 82), (182, 190, 136)], leaf={"long": 0.38, "wide": 0.24}),
+        # a burnt-over one: blackened low on the trunk, half its crown dead
+        dict(height=7, girth=0.42, wide=0.5, bole=0.3, skew=-0.25, dead=0.5, cover=1.8, bark=dict(CORK_BARK, colours=[(30, 26, 22), (74, 66, 58), (140, 128, 110)])))),
     # ---- the Caatinga ----
     # umbuzeiro: a short trunk branching low under a wide umbrella crown, far wider than tall; leafless and grey
     # through the long dry season (its water is in tubers underground)
@@ -778,25 +832,31 @@ KINDS = {
         dict(height=7, girth=0.3, wide=0.45, bole=0.25, bark=CATINGUEIRA_BARK, trunks=2, fan=True, stems_spread=0.02, splay=0.3, cover=3.0, leaf={"shape": "oval", "long": 0.1, "wide": 0.06}),
         dict(height=6, girth=0.26, wide=0.45, bole=0.22, bark=CATINGUEIRA_BARK, tilt=0.06, count=0))),
     # ---- the Amazon and the Atlantic forest ----
-    # Brazil nut: a towering emergent; a straight clean trunk and a small crown only at the very top
-    "brazil_nut": ("sa_tree_broadleaf", "T", 3, each(leafy, dict(bark=BRAZIL_NUT_BARK, leaves=BRAZIL_NUT, outline="sa_cap", clumps=30, cover=5.0, up=0.1, dense=1.5, gnarl=0.16, wave=0.01, lean=0.01,
-                                                                pipe=2.9, step=0.01, flare=0.5, wood_light=0.6, crown={"clump": 0.06, "shell": 0.9, "flat": 0.35, "from": 1.0}, dead=0.1,
+    # Brazil nut: a towering emergent; a dead-straight clean grey column far above the canopy, then a few
+    # great limbs climbing steeply out of its top, each carrying its own dark billow of leaves, so the crown is
+    # a loose bunch of separate heads with sky and limbs between them, deeper than it is a cap
+    "brazil_nut": ("sa_tree_broadleaf", "T", 3, each(leafy, dict(bark=BRAZIL_NUT_BARK, leaves=BRAZIL_NUT, outline="round", clumps=11, cover=4.0, up=0.45, dense=1.6, gnarl=0.2, wave=0.008, lean=0.008,
+                                                                pipe=2.6, step=0.01, flare=0.5, wood_light=0.6, crown={"clump": 0.055, "shell": 0.95, "flat": 0.55, "from": 1.1, "points": 2400}, dead=0.12, kill=2.4,
                                                                 leaf={"long": 0.4, "wide": 0.18}),
-        dict(height=45, girth=1.8, wide=0.27, bole=0.74),
-        dict(height=52, girth=2.2, wide=0.24, bole=0.78, skew=0.2, lianas=3),
-        dict(height=40, girth=1.5, wide=0.29, bole=0.7, tilt=0.02, skew=-0.15))),
-    "cecropia": ("sa_tree_cecropia", "T", 4, each(_plain, dict(girth=0.28, blade=0.5, hand=9, dead=2, rings=0.14),
-        dict(height=12, arms=[3, 0.62, 0.8]),
-        dict(height=16, girth=0.36, arms=[4, 0.6, 0.84], lean=0.03, dead=3, blade=0.55),
-        dict(height=8, girth=0.2, arms=[2, 0.68, 0.82], hand=8, blade=0.45),
-        dict(height=20, girth=0.42, arms=[5, 0.62, 0.86], lean=-0.03, dead=3, blade=0.6))),
-    # jequitibá: an Atlantic forest giant, trunk clear for 20 m and more, a broad crown (stands for the others)
-    "jequitiba": ("sa_tree_broadleaf", "T", 3, each(leafy, dict(bark=JEQUITIBA_BARK, leaves=JEQUITIBA, outline="sa_cap", clumps=34, cover=5.5, up=0.05, dense=1.7, gnarl=0.2, wave=0.012, lean=0.012,
-                                                               pipe=3.0, step=0.01, flare=0.9, wood_light=0.6, crown={"clump": 0.065, "shell": 0.9, "flat": 0.35, "points": 3000, "from": 1.0}, dead=0.05,
-                                                               leaf={"long": 0.4, "wide": 0.2, "odd": [(0.02, (150, 80, 50), "sun")]}),
-        dict(height=42, girth=2.4, wide=0.38, bole=0.55, lianas=4),
-        dict(height=52, girth=3.0, wide=0.34, bole=0.6, skew=0.15, lianas=5),
-        dict(height=36, girth=1.9, wide=0.4, bole=0.52, skew=-0.15, lianas=3))),
+        dict(height=45, girth=1.8, wide=0.24, bole=0.62, clumps=14),
+        dict(height=52, girth=2.2, wide=0.21, bole=0.66, skew=0.2, lianas=3),
+        dict(height=40, girth=1.5, wide=0.25, bole=0.58, tilt=0.02, skew=-0.15, clumps=14))),
+    # embaúba: a thin pale ringed trunk, a few arms turning up like a candelabra's, each ending in a big
+    # umbrella of huge hand-shaped leaves, silver beneath
+    "cecropia": ("sa_tree_cecropia", "T", 4, each(_plain, dict(girth=0.28, blade=0.7, hand=15, dead=2, rings=0.14),
+        dict(height=12, arms=[4, 0.6, 0.8]),
+        dict(height=16, girth=0.36, arms=[5, 0.58, 0.84], lean=0.02, dead=3, blade=0.76),
+        dict(height=8, girth=0.2, arms=[3, 0.62, 0.82], hand=12, blade=0.6),
+        dict(height=20, girth=0.42, arms=[6, 0.6, 0.86], lean=-0.02, dead=3, blade=0.8))),
+    # jequitibá: an Atlantic forest giant; a vast pale trunk flaring into buttresses, then a few massive
+    # crooked limbs spreading wide and level into a broad flat-topped, uneven crown, pale and yellowish green,
+    # far wider than a Brazil nut's and hung with lianas
+    "jequitiba": ("sa_tree_broadleaf", "T", 3, each(leafy, dict(bark=JEQUITIBA_BARK, leaves=JEQUITIBA, outline="sa_table", clumps=22, cover=4.6, up=-0.08, dense=1.5, gnarl=0.3, wave=0.015, lean=0.012,
+                                                               pipe=2.7, step=0.01, flare=0.9, wood_light=0.6, crown={"clump": 0.06, "shell": 0.9, "flat": 0.3, "points": 3000, "from": 1.02}, dead=0.08, kill=2.4,
+                                                               leaf={"long": 0.4, "wide": 0.2, "odd": [(0.03, (176, 120, 60), "sun")]}),
+        dict(height=42, girth=3.0, wide=0.31, bole=0.55, lianas=5, buttress=[4.0, 3.0, 6], skew=0.1),
+        dict(height=50, girth=3.4, wide=0.29, bole=0.58, skew=0.2, lianas=6, buttress=[5.0, 3.6, 7]),
+        dict(height=36, girth=2.5, wide=0.32, bole=0.52, skew=-0.2, lianas=4, buttress=[3.0, 2.4, 5]))),
     # ---- the Llanos ----
     # samán (rain tree): a vast umbrella crown far wider than tall on a short massive trunk; pink puffs Jan-Apr
     "saman": ("sa_tree_broadleaf", "W", 4, each(leafy, dict(bark=SAMAN_BARK, leaves=SAMAN, outline="na_spread", clumps=34, cover=5.0, up=0.15, dense=1.5, gnarl=0.22, wave=0.04, lean=0.04,
@@ -808,13 +868,15 @@ KINDS = {
         dict(height=24, girth=2.0, wide=0.75, bole=0.28, trunks=2, fan=True, stems_spread=0.02, splay=0.3, sag=0.4, clear=4.0, lift=0.1))),
     # ---- the Valdivian rain forest ----
     # ulmo: a tall dense evergreen; in high summer smothered in white flowers (stands for olivillo too)
-    "ulmo": ("sa_tree_broadleaf", "T", 4, each(leafy, dict(bark=ULMO_BARK, leaves=ULMO, outline="na_egg", clumps=26, cover=7.0, up=0.3, dense=1.9, gnarl=0.16, wave=0.03, lean=0.02,
-                                                          pipe=2.8, step=0.011, wood_light=0.4, crown={"clump": 0.09, "shell": 0.8, "flat": 0.6}, dead=0.04,
+    "ulmo": ("sa_tree_broadleaf", "T", 4, each(leafy, dict(bark=ULMO_BARK, leaves=ULMO, outline="column", clumps=9, cover=5.0, up=0.3, dense=1.8, gnarl=0.26, wave=0.05, lean=0.03,
+                                                          pipe=2.6, step=0.011, wood_light=0.4, crown={"clump": 0.15, "shell": 0.95, "flat": 0.6, "from": 0.8, "points": 2400}, dead=0.08, kill=2.4,
                                                           leaf={"long": 0.2, "wide": 0.1, "odd": [(0.04, GLOSS, "sun")]}),
-        dict(height=30, girth=1.3, wide=0.22, bole=0.35),
-        dict(height=35, girth=1.6, wide=0.2, bole=0.4, skew=0.15),
-        dict(height=26, girth=1.1, wide=0.24, bole=0.32, leaf={"odd": [(0.65, WHITE_FLOWER, "sun"), (0.3, WHITE_FLOWER, "any")]}),
-        dict(height=38, girth=1.8, wide=0.2, bole=0.42, leaf={"odd": [(0.55, WHITE_FLOWER, "sun"), (0.25, WHITE_FLOWER, "any")]}))),
+        # a tall evergreen of the rain forest: a straight trunk, a deep crown of a few great billows, each a
+        # limb's load of leaves, with dark gaps between them and one leader often standing higher than the rest
+        dict(height=30, girth=1.3, wide=0.24, bole=0.32, skew=0.2, leaf={"odd": [(0.2, WHITE_FLOWER, "sun"), (0.06, WHITE_FLOWER, "any")]}),
+        dict(height=35, girth=1.6, wide=0.22, bole=0.38, skew=-0.25, tilt=0.03),
+        dict(height=26, girth=1.1, wide=0.27, bole=0.3, skew=0.15, leaf={"odd": [(0.6, WHITE_FLOWER, "sun"), (0.3, WHITE_FLOWER, "any")]}),
+        dict(height=38, girth=1.8, wide=0.22, bole=0.4, skew=0.25, clumps=8, leaf={"odd": [(0.5, WHITE_FLOWER, "sun"), (0.22, WHITE_FLOWER, "any")]}))),
     # arrayán: several twisted smooth cinnamon-orange stems with cream patches, a small dark crown
     "arrayan": ("sa_tree_broadleaf", "T", 4, each(leafy, dict(bark=ARRAYAN_BARK, leaves=ARRAYAN, outline="round", clumps=16, cover=5.0, up=0.25, dense=1.5, gnarl=0.3, wave=0.14, lean=0.08,
                                                              pipe=2.4, flare=0.25, wood_light=0.65, crown={"clump": 0.09, "shell": 0.82, "from": 0.85}, dead=0.08,

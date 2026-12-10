@@ -33,6 +33,7 @@ SOIL_ON_SLOPES = {"forest": 0.35, "forest_slope": 0.6, "grass": 0.6, "grass_slop
 SAND = "sand_guess"  # nothing measures the sand here either, so a guess (see the module)
 SAND_BIOMES = ("Deserts & Xeric Shrublands",)  # where bare, gently sloping ground is taken for sand
 SAND_UNDER_COVER = ()
+SALT_BIOMES = ("Montane Grasslands & Shrublands",)  # where the salares of the puna lie: dead flat bare ground there is a salt flat (crust over mud), not dirt
 DUNE_FIELDS = [  # name, longitude, latitude, half width (km east-west), half height (km north-south): ovals round
     # dune fields, from Muse's table of 2026-12-08 as the critics corrected it on 2026-12-10 (boxes turned into
     # ovals; only ground at least half bare inside one becomes dunes, so a box that takes in sea or farms does no harm)

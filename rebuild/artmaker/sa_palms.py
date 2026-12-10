@@ -117,7 +117,7 @@ def _arm_pitches(rng, style: str, reach: float, rise: float):
                 (rise, np.pi / 2 + rng.normal(0.0, 0.05))]
     if style == "steep":
         return [(0.0, rng.uniform(0.25, 0.6)), (reach, rng.uniform(0.8, 1.2)), (rng.uniform(0.6, 1.0), np.pi / 2 + rng.normal(0.0, 0.04)), (rise, np.pi / 2 + rng.normal(0.0, 0.04))]
-    return [(0.0, rng.uniform(0.55, 0.85)), (reach, rng.uniform(0.9, 1.15)), (rise * 0.6, rng.uniform(1.2, 1.4)), (rise * 0.4, np.pi / 2 + rng.normal(-0.05, 0.06))]
+    return [(0.0, rng.uniform(0.3, 0.6)), (reach, rng.uniform(0.6, 0.95)), (rise * 0.45, rng.uniform(1.1, 1.35)), (rise * 0.55, np.pi / 2 + rng.normal(-0.05, 0.06))]
 
 
 def candelabra(rng: np.random.Generator, spec: dict) -> Plant:
@@ -199,21 +199,21 @@ CARDONES = [
      "bloom": [0.6, 3, (248, 240, 236), (220, 160, 170), 0.06]},
     {"high": 8.8, "radius": 0.3, "ribs": (22, 18), "arms": [5, 0.1, 0.38], "style": "steep", "reach": 0.8, "tops": (0.55, 0.95), "thin": 0.74, "bark": 2.0, "lean": 0.07},
     {"high": 4.0, "radius": 0.24, "ribs": (19, 16), "arms": [1, 0.25, 0.4], "style": "steep", "reach": 0.6, "tops": (0.6, 0.8), "thin": 0.8, "bark": 0.6},
-    {"high": 7.2, "radius": 0.28, "ribs": (21, 17), "arms": [2, 0.2, 0.45], "style": "elbow", "reach": 0.5, "tops": (0.7, 0.95), "thin": 0.8, "bark": 1.6, "lean": -0.12,
+    {"high": 7.2, "radius": 0.3, "ribs": (21, 17), "arms": [3, 0.12, 0.3], "style": "steep", "reach": 0.55, "tops": (0.5, 0.85), "thin": 0.82, "bark": 1.6, "lean": -0.12,
      "fruit": [0.5, 3, (120, 140, 70), 0.05]},
     {"high": 5.4, "radius": 0.27, "ribs": (20, 17), "arms": [0, 0.0, 0.0], "bark": 0.8, "lean": 0.05},
 ]
 
 # the Chaco cardón: a short fat trunk and a broad crown of dozens of slanting, forking arms
 STETSONIAS = [
-    {"high": 1.5, "radius": 0.3, "stump": 1, "ribs": (11, 9), "deep": 0.16, "arms": [11, 0.75, 1.0], "style": "splay", "reach": 0.4, "tops": (2.6, 4.0), "thin": 0.44,
-     "forks": [10, 0.85], "bark": 1.6, "neck": 0.15, "step": 0.06},
-    {"high": 1.1, "radius": 0.34, "stump": 1, "ribs": (11, 9), "deep": 0.16, "arms": [14, 0.7, 1.0], "style": "splay", "reach": 0.5, "tops": (3.6, 5.4), "thin": 0.4,
-     "forks": [16, 0.85], "bark": 1.3, "neck": 0.15, "step": 0.07},
-    {"high": 1.2, "radius": 0.24, "stump": 1, "ribs": (10, 9), "deep": 0.16, "arms": [7, 0.7, 1.0], "style": "splay", "reach": 0.3, "tops": (2.0, 2.8), "thin": 0.45,
-     "forks": [4, 0.85], "bark": 0.8, "neck": 0.15, "step": 0.05},
-    {"high": 1.7, "radius": 0.36, "stump": 1, "ribs": (12, 9), "deep": 0.16, "arms": [12, 0.65, 1.0], "style": "splay", "reach": 0.55, "tops": (3.0, 4.6), "thin": 0.36,
-     "forks": [14, 0.85], "bark": 1.9, "neck": 0.15, "step": 0.07, "bloom": [0.3, 2, (250, 248, 240), (230, 220, 160), 0.07], "lean": 0.05},
+    {"high": 1.5, "radius": 0.34, "stump": 1, "ribs": (11, 9), "deep": 0.16, "arms": [18, 0.8, 1.0], "style": "splay", "reach": 0.9, "tops": (2.4, 3.6), "thin": 0.42,
+     "forks": [26, 0.9], "bark": 1.6, "neck": 0.15, "step": 0.06},
+    {"high": 1.2, "radius": 0.38, "stump": 1, "ribs": (11, 9), "deep": 0.16, "arms": [22, 0.75, 1.0], "style": "splay", "reach": 1.1, "tops": (3.2, 4.8), "thin": 0.38,
+     "forks": [34, 0.9], "bark": 1.3, "neck": 0.15, "step": 0.07},
+    {"high": 1.1, "radius": 0.28, "stump": 1, "ribs": (10, 9), "deep": 0.16, "arms": [11, 0.75, 1.0], "style": "splay", "reach": 0.6, "tops": (2.0, 2.8), "thin": 0.45,
+     "forks": [12, 0.9], "bark": 0.8, "neck": 0.15, "step": 0.05},
+    {"high": 1.7, "radius": 0.4, "stump": 1, "ribs": (12, 9), "deep": 0.16, "arms": [20, 0.7, 1.0], "style": "splay", "reach": 1.0, "tops": (2.6, 3.8), "thin": 0.34,
+     "forks": [30, 0.9], "bark": 1.9, "neck": 0.15, "step": 0.07, "bloom": [0.3, 2, (250, 248, 240), (230, 220, 160), 0.07], "lean": 0.05},
 ]
 
 # mandacaru: one woody trunk branching high into a candelabra of deep-ribbed blue-green arms
@@ -259,9 +259,9 @@ def sprawl(rng: np.random.Generator, spec: dict) -> Plant:
             thick = shape["radius"] * rng.uniform(0.85, 1.1)
             run = shape["run"] * rng.uniform(0.5, 1.2)
             rise = shape["rise"] * rng.uniform(0.35, 1.0)
-            pitches = [(0.0, rng.uniform(0.3, 0.7)), (0.25, rng.uniform(-0.05, 0.12)), (run, rng.uniform(-0.04, 0.15)), (rng.uniform(0.3, 0.5), np.pi / 2 - rng.uniform(0.05, 0.4)), (rise, np.pi / 2 - rng.uniform(-0.1, 0.3))]
+            pitches = [(0.0, rng.uniform(0.3, 0.7)), (0.25, rng.uniform(-0.05, 0.2)), (run, rng.uniform(-0.1, 0.3)), (rng.uniform(0.25, 0.6), np.pi / 2 - rng.uniform(0.25, 0.75)), (rise, np.pi / 2 - rng.uniform(0.0, 0.45))]
             start = heading * rng.uniform(0.0, 0.12) + np.array([0.0, thick * 0.6, 0.0])
-            line, line_s = _course(rng, start, heading, pitches, step=0.03, wander=0.05)
+            line, line_s = _course(rng, start, heading, pitches, step=0.03, wander=0.08)
             line[:, 1] = np.maximum(line[:, 1], thick * 0.75)   # it lies on the ground, it does not sink into it
             stem = stems.add(line, line_s, _girth(line_s, thick, cap=1.1, foot=0.8, top=0.9), skin, int(rng.integers(9, 12)), 0.14, spines, groove=1.0)
             tips.append(stem)
@@ -271,8 +271,15 @@ def sprawl(rng: np.random.Generator, spec: dict) -> Plant:
                     continue
                 side = _level(np.arctan2(heading[2], heading[0]) + rng.choice([-1.0, 1.0]) * rng.uniform(0.3, 1.2))
                 up = shape["rise"] * rng.uniform(0.3, 0.8)
-                twig, twig_s = _course(rng, line[n] + UP * thick * 0.4, side, [(0.0, rng.uniform(0.2, 0.6)), (rng.uniform(0.08, 0.3), np.pi / 2 + rng.normal(0.0, 0.1)), (up, np.pi / 2 + rng.normal(0.0, 0.12))], step=0.03, wander=0.04)
+                twig, twig_s = _course(rng, line[n] + UP * thick * 0.4, side, [(0.0, rng.uniform(0.2, 0.6)), (rng.uniform(0.08, 0.3), np.pi / 2 - rng.uniform(0.1, 0.5)), (up, np.pi / 2 - rng.uniform(0.0, 0.35))], step=0.03, wander=0.04)
                 tips.append(stems.add(twig, twig_s, _girth(twig_s, thick * 0.9, cap=1.1, neck=0.2), skin, int(rng.integers(9, 12)), 0.14, spines, groove=1.0))
+        for k in range(shape.get("middle", 0)):   # stems climbing straight out of the old crown at the clump's heart
+            heading = _level(rng.uniform(0.0, 2.0 * np.pi))
+            thick = shape["radius"] * rng.uniform(0.9, 1.15)
+            up = shape["rise"] * rng.uniform(0.4, 0.95)
+            line, line_s = _course(rng, np.array([0.0, thick * 0.5, 0.0]) + heading * rng.uniform(0.0, 0.1), heading,
+                                   [(0.0, rng.uniform(0.7, 1.2)), (rng.uniform(0.1, 0.4), np.pi / 2 - rng.uniform(0.1, 0.5)), (up, np.pi / 2 - rng.uniform(0.0, 0.3))], step=0.03, wander=0.04)
+            tips.append(stems.add(line, line_s, _girth(line_s, thick, cap=1.1, foot=0.9, top=0.9), skin, int(rng.integers(9, 12)), 0.14, spines, groove=1.0))
         for tip in tips:
             tip["marks"].append(lambda tip=tip: _wool(stems, tip, tip["s"][-1] * 0.7, WOOL, 0.022, int(tip["s"][-1] * 30)))
     else:
@@ -284,12 +291,12 @@ def sprawl(rng: np.random.Generator, spec: dict) -> Plant:
             tall = shape["high"] * (1.0 - 0.6 * out ** 1.3) * rng.uniform(0.65, 1.05)
             thick = shape["radius"] * rng.uniform(0.8, 1.15) * (1.0 - 0.25 * out)
             tall = max(tall, thick * 1.1)
-            lean = out * rng.uniform(0.25, 0.7)
+            lean = out * rng.uniform(0.08, 0.35)
             pitches = [(0.0, np.pi / 2 - lean), (tall, np.pi / 2 - lean * 0.6)]
             line, line_s = _course(rng, place + np.array([0.0, -0.04, 0.0]), heading, pitches, step=0.012)
-            stem = stems.add(line, line_s, _girth(line_s, thick, cap=1.1, foot=0.9, top=0.97), skin, int(rng.integers(13, 20)), 0.11, spines,
+            stem = stems.add(line, line_s, _girth(line_s, thick, cap=1.5, foot=0.92, top=0.9), skin, int(rng.integers(13, 20)), 0.11, spines,
                              (rng.uniform(0.0, 0.35) * tall, [(70, 66, 60), (120, 114, 104), (164, 158, 146)], 0.7), groove=1.2)
-            stem["marks"].append(lambda stem=stem, thick=thick: _wool(stems, stem, thick * 0.7, COPIAPOA_WOOL, thick * 0.4, 40))
+            stem["marks"].append(lambda stem=stem, thick=thick: _wool(stems, stem, thick * 0.6, COPIAPOA_WOOL, thick * 0.35, 70))
             tips.append(stem)
     stems.paint()
     bloom = shape.get("bloom")
@@ -301,18 +308,18 @@ def sprawl(rng: np.random.Generator, spec: dict) -> Plant:
 
 
 XIQUES = [
-    {"runners": 11, "radius": 0.048, "run": 0.9, "rise": 1.0, "ups": 3},
-    {"runners": 15, "radius": 0.05, "run": 1.1, "rise": 1.6, "ups": 3, "bloom": [0.3, 1, (250, 248, 240), (236, 230, 190), 0.045]},
-    {"runners": 7, "radius": 0.045, "run": 0.6, "rise": 0.7, "ups": 2},
-    {"runners": 13, "radius": 0.05, "run": 1.2, "rise": 1.3, "ups": 3},
+    {"runners": 9, "radius": 0.055, "run": 0.8, "rise": 1.0, "ups": 2, "middle": 4},
+    {"runners": 12, "radius": 0.058, "run": 1.0, "rise": 1.5, "ups": 2, "middle": 6, "bloom": [0.3, 1, (250, 248, 240), (236, 230, 190), 0.045]},
+    {"runners": 6, "radius": 0.05, "run": 0.55, "rise": 0.7, "ups": 2, "middle": 2},
+    {"runners": 11, "radius": 0.056, "run": 1.1, "rise": 1.3, "ups": 2, "middle": 5},
 ]
 
 COPIAPOAS = [
-    {"heads": 9, "high": 0.5, "radius": 0.09, "across": 1.0},
-    {"heads": 15, "high": 0.7, "radius": 0.085, "across": 1.4, "bloom": [0.6, 2, (240, 210, 40), (210, 150, 30), 0.03]},
-    {"heads": 4, "high": 0.32, "radius": 0.09, "across": 0.55},
-    {"heads": 7, "high": 1.0, "radius": 0.085, "across": 0.9},
-    {"heads": 22, "high": 0.55, "radius": 0.08, "across": 1.8},
+    {"heads": 7, "high": 0.42, "radius": 0.13, "across": 0.95},
+    {"heads": 12, "high": 0.55, "radius": 0.12, "across": 1.35, "bloom": [0.6, 2, (240, 210, 40), (210, 150, 30), 0.03]},
+    {"heads": 3, "high": 0.28, "radius": 0.13, "across": 0.45},
+    {"heads": 6, "high": 0.7, "radius": 0.12, "across": 0.85},
+    {"heads": 15, "high": 0.42, "radius": 0.11, "across": 1.6},
 ]
 
 
@@ -349,6 +356,22 @@ def _one_palm(plant, rng, spec, x: float, high: float, lean: float, girth: float
     na._stem(deep, rng, path, half, spec["bark"], 0.0, spec.get("rings", 0.0))
     if spec.get("boots", 0.0) > 0.0:
         na._boots(deep, rng, path, half, spec["boots"], spec.get("boot_colours", na.BOOT))
+    scars = spec.get("scars")   # [metres apart, how wide, colour]: bold leaf-scar rings that read from afar (the wax palm's)
+    if scars:
+        apart, wide, colour = scars
+        y = apart * rng.uniform(0.3, 1.0)
+        while y < high * 0.97:
+            n = min(int(y / high * pieces), pieces - 1)
+            f = y / high * pieces - n
+            centre = path[n] * (1.0 - f) + path[n + 1] * f
+            r = half[n] * (1.0 - f) + half[n + 1] * f
+            band = wide * rng.uniform(0.7, 1.2)
+            dark = np.array(colour, np.float64) * rng.uniform(0.85, 1.1)
+            # a ring round a column: darkest on the shaded right, paler where the sun is on it at the left
+            for k, (a, b) in enumerate([(-1.0, -0.5), (-0.5, 0.2), (0.2, 1.0)]):
+                tone = dark * (1.25, 1.0, 0.8)[k]
+                plant.line(dz + 0.002, [centre + np.array([a * r * 0.98, band * 0.15 * (1 - a * a)]), centre + np.array([b * r * 0.98, band * 0.15 * (1 - b * b)])], band, np.minimum(tone, 255.0))
+            y += apart * rng.uniform(0.8, 1.2)
     top, heading = path[-1], float(angle[-1])
     way = np.array([np.sin(heading), np.cos(heading)])
     hub = top
@@ -440,8 +463,8 @@ ACAI_SHAFT = [(54, 52, 34), (110, 112, 66), (164, 160, 110)]
 ACAI_FRUIT = [(20, 14, 22), (52, 32, 54), (100, 76, 104)]
 ACAI_STEM = [(70, 66, 58), (128, 122, 110), (180, 174, 160)]
 # the wax palm: a trunk white with wax, ringed in dark leaf scars; fronds dark above, grey-silver below
-WAX_TRUNK = [(140, 138, 130), (200, 198, 190), (238, 236, 230)]
-WAX = [(34, 54, 40), (86, 114, 84), (164, 180, 150)]
+WAX_TRUNK = [(150, 150, 144), (212, 212, 206), (244, 244, 240)]
+WAX = [(30, 46, 36), (104, 124, 106), (206, 214, 204)]   # dark green above; what the sun catches is the silver underside
 WAX_DEAD = [(90, 78, 60), (146, 130, 102), (192, 178, 150)]
 
 
@@ -523,7 +546,7 @@ PUYA_DEAD = [(70, 58, 44), (130, 112, 86), (182, 166, 136)]
 PUYA_GREY = [(80, 74, 66), (140, 132, 118), (188, 182, 168)]   # long-dead leaves, weathered grey
 PUYA_SPIKE = [(110, 116, 70), (192, 194, 140), (238, 236, 196)]
 PUYA_SPIKE_DEAD = [(44, 34, 26), (96, 78, 58), (148, 128, 100)]
-FRAILEJON_LEAF = [(84, 96, 78), (160, 172, 144), (220, 226, 204)]
+FRAILEJON_LEAF = [(92, 104, 86), (172, 182, 160), (232, 236, 222)]   # felted: silver-green, the sunlit side near white
 FRAILEJON_DEAD = [(72, 66, 56), (134, 124, 106), (190, 182, 164)]
 
 
@@ -583,23 +606,41 @@ def _puya_spike(plant, rng, centre, radius, high, dead) -> None:
     foot = centre + UP * radius * 0.2
     points, s = _course(rng, foot, _level(0.0), [(0.0, np.pi / 2 + rng.normal(0.0, 0.02)), (high, np.pi / 2 + rng.normal(0.0, 0.04))], step=0.08, wander=0.01)
     t = s / s[-1]
-    girth = radius * 0.36 * (0.8 + 0.3 * np.sin(np.pi * np.clip(t * 2.5, 0.0, 1.0) * 0.5)) * (1.0 - 0.72 * t ** 1.3)
+    girth = radius * 0.24 * (0.8 + 0.3 * np.sin(np.pi * np.clip(t * 2.5, 0.0, 1.0) * 0.5)) * (1.0 - 0.6 * t ** 1.3)
     girth = girth * np.sqrt(np.maximum(1.0 - np.clip((t - 0.93) / 0.07, 0.0, 1.0) ** 2, 0.02))
     colours = PUYA_SPIKE_DEAD if dead else PUYA_SPIKE
-    stem = stems.add(points, s, girth, {"colours": [np.asarray(c) * 0.75 for c in colours], "vary": 0.05}, ribs=0)
+    stem = stems.add(points, s, girth, {"colours": [np.asarray(c) * 0.5 for c in colours], "vary": 0.05}, ribs=0)
     stems.paint()
-    count = int(high * radius * 1100)
+    # the flowering branches: thousands of short side shoots crowded all over it, each a knob of flowers held
+    # out and up, so its outline bristles like a bottlebrush; dead, they are dry dark sticks
+    count = int(high * 80)
     for k in range(count):
         n = int(rng.integers(len(s) // 30, len(s)))
-        angle = rng.uniform(-1.75, 1.75)
+        angle = rng.uniform(-1.7, 1.7)
         place, z, out = stems.on(stem, n, angle, lift=1.0)
         lit = _light(out)
-        knob = girth[n] * rng.uniform(0.15, 0.45) + 0.03
-        end = place + out[:2] * knob * rng.uniform(0.5, 1.0) + np.array([0.0, knob * 0.3])
-        colour = _tone(colours, lit * rng.uniform(0.8, 1.1)) * rng.normal(1.0, 0.04)
-        if not dead and rng.uniform() < 0.18:
-            colour = _tone([(70, 90, 50), (130, 150, 80), (180, 196, 120)], lit)   # the green bracts between the flowers
-        plant.line(z + 0.002 + 1e-6 * k, [place, end], knob * 0.9, colour)
+        edge = abs(np.sin(angle))   # at the outline the branches stand out against the sky
+        long = (0.18 + girth[n] * rng.uniform(0.4, 0.9)) * (0.45 + 0.75 * edge) * (1.0 - 0.4 * t[n])
+        aim = out[:2] * rng.uniform(0.8, 1.2) + np.array([0.0, rng.uniform(0.15, 0.6)])
+        aim = aim / max(np.hypot(*aim), 1e-6)
+        end = place + aim * long
+        z = z + 0.002 + 1e-5 * k
+        base = _tone(colours, lit * rng.uniform(0.85, 1.1)) * rng.normal(1.0, 0.04)
+        plant.line(z, [place, end], long * (0.12 if dead else 0.18), base * 0.7)
+        if dead:   # the dry branch and its few dead capsules
+            for j in range(int(rng.integers(1, 4))):
+                at = place + aim * long * rng.uniform(0.4, 1.0)
+                plant.line(z + 1e-6 * (j + 1), [at, at + (aim + rng.normal(0.0, 0.5, 2)) * long * 0.3], long * 0.07, base * 0.9)
+            continue
+        for j in range(3):   # flowers packed on the face of the spike between the branches
+            at, z2, out2 = stems.on(stem, int(np.clip(n + rng.integers(-3, 4), 0, len(s) - 1)), rng.uniform(-1.5, 1.5), lift=1.0)
+            plant.disc(z2 + 0.0015 + 1e-6 * (k * 3 + j), at, girth[n] * rng.uniform(0.18, 0.3) + 0.03, _tone(colours, _light(out2) * rng.uniform(0.75, 1.05)), sides=7)
+        for j in range(5):   # the flowers crowded along the outer part of the branch
+            at = place + aim * long * (0.35 + 0.15 * j) + rng.normal(0.0, long * 0.06, 2)
+            colour = base * (0.85 + 0.06 * j)
+            if rng.uniform() < 0.15:
+                colour = _tone([(70, 90, 50), (130, 150, 80), (180, 196, 120)], lit)   # a green bract
+            plant.disc(z + 1e-6 * (j + 1), at, long * rng.uniform(0.13, 0.2), np.minimum(colour, 255.0), sides=7, squash=1.2)
 
 
 def _frailejon(plant, rng, shape) -> None:
@@ -621,17 +662,19 @@ def _frailejon(plant, rng, shape) -> None:
         _skirt(_Leaning(plant, lean), rng, 0.03, trunk + 0.02, half, FRAILEJON_DEAD, max(0.2, across * 0.25), z0=-half, rows=0.04, ragged=0.35)
     count = shape.get("leaves", 70)
     long = across * 0.55
+    for k in range(7):   # the shaded heart of the rosette, so what shows between the leaves is leaf, not sky
+        plant.disc(-across * 0.6 + 1e-4 * k, top[:2] + np.array([rng.normal(0.0, across * 0.05), across * (0.04 + 0.02 * k)]), across * rng.uniform(0.13, 0.18), _tone(FRAILEJON_LEAF, rng.uniform(0.05, 0.2)), sides=11, squash=1.2)
     for k in range(count):
         u = (k + 0.5) / count
         turn = k * 2.39996 + rng.normal(0.0, 0.1)
         dying = u > 0.84
-        tip_over = 0.08 + u ** 1.1 * shape.get("open", 1.0) + (rng.uniform(1.4, 2.0) if dying else 0.0)
+        tip_over = 0.05 + u ** 1.25 * shape.get("open", 1.7) + (rng.uniform(1.4, 2.0) if dying else 0.0)
         heading = _level(turn)
         first = UP * np.cos(tip_over * 0.75) + heading * np.sin(tip_over * 0.75)
         last = UP * np.cos(tip_over * 1.05) + heading * np.sin(tip_over * 1.05)
-        colours = FRAILEJON_DEAD if dying and rng.uniform() < 0.75 else FRAILEJON_LEAF
-        size = long * rng.uniform(0.85, 1.1) * (0.7 + 0.3 * u ** 0.4) * (0.75 if dying else 1.0)
-        _soft_leaf(plant, rng, top + heading * 0.02 * across, first, last, size, size * rng.uniform(0.2, 0.26), colours)
+        colours = FRAILEJON_DEAD if dying else FRAILEJON_LEAF
+        size = long * rng.uniform(0.8, 1.1) * (0.7 + 0.3 * u ** 0.4) * (0.75 if dying else 1.0)
+        _soft_leaf(plant, rng, top + heading * 0.02 * across, first, last, size, size * rng.uniform(0.12, 0.17) * (0.6 if dying else 1.0), colours, z_bias=-0.3 if dying else 0.0)
     flowers = shape.get("flowers", 0)
     for f in range(flowers):
         turn = rng.uniform(0.0, 2.0 * np.pi)
@@ -681,11 +724,11 @@ PUYAS = [
 ]
 
 FRAILEJONES = [
-    {"trunk": 1.2, "across": 1.1, "girth": 0.15, "leaves": 150},
-    {"trunk": 0.4, "across": 1.0, "girth": 0.13, "leaves": 140, "flowers": 6, "stalk": 0.6},
-    {"trunk": 2.2, "across": 1.15, "girth": 0.16, "leaves": 150, "flowers": 4, "stalk": 0.65, "lean": 0.06},
-    {"trunk": 4.5, "across": 1.0, "girth": 0.15, "leaves": 130, "lean": -0.05},
-    {"trunk": 1.6, "across": 1.2, "girth": 0.17, "leaves": 160, "flowers": 9, "stalk": 0.75},
+    {"trunk": 1.2, "across": 1.1, "girth": 0.17, "leaves": 380},
+    {"trunk": 0.4, "across": 1.0, "girth": 0.15, "leaves": 340, "flowers": 8, "stalk": 0.6},
+    {"trunk": 2.2, "across": 1.15, "girth": 0.18, "leaves": 380, "flowers": 5, "stalk": 0.65, "lean": 0.06},
+    {"trunk": 4.5, "across": 1.0, "girth": 0.17, "leaves": 320, "lean": -0.05},
+    {"trunk": 1.6, "across": 1.2, "girth": 0.19, "leaves": 400, "flowers": 12, "stalk": 0.75},
 ]
 
 
@@ -719,19 +762,22 @@ KINDS = {
                                                       "heart": 6, "stalk": 0.5, "ribs": 17, "open": 2.4}))),
     # acurí (Attalea phalerata): a stout trunk clad in old leaf bases; huge stiff fronds rising and arching
     "acuri_palm": ("broadleaf_palm", "W", 4, na.each(_plain, dict(girth=0.5, taper=0.9, bark=ACURI_BOOT, rings=0.0, lean_by=0.03, wave=0.02, boots=1.0, boot_colours=ACURI_BOOT,
-                                                             crown={"kind": "feather", "fronds": 20, "long": 7.0, "spread": 1.9, "fall": 0.9, "droop": 1.0, "colours": ACURI, "pairs": 60, "leaflet": 1.0,
-                                                                    "hang": 0.35, "wide": 0.06, "ruffle": 0.45, "rib": (126, 136, 80)}),
+                                                             crown={"kind": "feather", "fronds": 22, "long": 7.0, "spread": 1.05, "fall": 0.65, "droop": 0.5, "colours": ACURI, "pairs": 70, "leaflet": 0.95,
+                                                                    "hang": 0.18, "wide": 0.055, "ruffle": 0.85, "rib": (126, 136, 80)}),
+        # a stout trunk shaggy with old leaf bases, and a shuttlecock of huge stiff fronds climbing steeply out
+        # of its top and only arching over at their ends, their leaflets bristling every way along them
         dict(trunk=8),
-        dict(trunk=1.0, crown={"long": 6.2, "fronds": 16, "spread": 1.7}),
+        dict(trunk=1.0, crown={"long": 6.2, "fronds": 16, "spread": 1.0}),
         dict(trunk=11, girth=0.45, lean=0.06),
         dict(trunk=4.5, crown={"long": 7.4}))),
-    # moriche/buriti (Mauritia flexuosa): a towering smooth grey column and a great round head of fans
-    "moriche_palm": ("sa_palm_palm", "T", 4, na.each(_plain, dict(girth=0.48, taper=0.85, swell=0.25, bark=PALM_GREY, rings=0.3, lean_by=0.02, wave=0.015,
-                                                             crown={"kind": "fan", "fronds": 18, "long": 5.4, "spread": 2.3, "fall": 0.85, "droop": 0.75, "colours": MORICHE, "skirt": [5, na.FROND_DEAD],
-                                                                    "heart": 5, "stalk": 0.55, "ribs": 21, "open": 2.6}),
-        dict(trunk=26),
-        dict(trunk=31, bunches=[5, 2.4, MORICHE_FRUIT, 0.04]),
-        dict(trunk=20, girth=0.44, bunches=[4, 2.2, MORICHE_FRUIT, 0.04]),
+    # moriche/buriti (Mauritia flexuosa): a towering smooth grey column and a vast loose head of huge fans on
+    # long stalks, the low ones hanging, dead ones dangling beneath, and great bunches of scaly red-brown fruit
+    "moriche_palm": ("sa_palm_palm", "T", 4, na.each(_plain, dict(girth=0.5, taper=0.85, swell=0.25, bark=PALM_GREY, rings=0.3, lean_by=0.02, wave=0.015,
+                                                             crown={"kind": "fan", "fronds": 15, "long": 6.4, "spread": 2.25, "fall": 0.7, "droop": 1.3, "colours": MORICHE, "skirt": [6, na.FROND_DEAD],
+                                                                    "heart": 2, "stalk": 0.5, "ribs": 25, "open": 2.9, "fold": 0.9}),
+        dict(trunk=26, bunches=[3, 2.2, MORICHE_FRUIT, 0.045]),
+        dict(trunk=31, bunches=[5, 2.4, MORICHE_FRUIT, 0.045]),
+        dict(trunk=20, girth=0.46, bunches=[4, 2.2, MORICHE_FRUIT, 0.045]),
         dict(trunk=34, lean=0.04))),
     # açaí (Euterpe oleracea): a clump of pencil-thin stems, each with a small crownshaft and a crown of
     # drooping feathery fronds; juçara (E. edulis), the same on a single stem
@@ -742,10 +788,12 @@ KINDS = {
         dict(trunk=20, clump=[10, 1.4, 0.2], bunches=[2, 0.9, ACAI_FRUIT, 0.018]),
         dict(trunk=12, clump=[4, 0.7, 0.35]),
         dict(trunk=17, girth=0.17, lean=0.03, bunches=[2, 0.9, ACAI_FRUIT, 0.018]))),
-    # wax palm (Ceroxylon quindiuense): the tallest palm there is, a pale waxy ringed column and a small crown
-    "wax_palm": ("broadleaf_palm", "T", 4, na.each(_plain, dict(girth=0.46, taper=0.82, swell=0.2, bark=WAX_TRUNK, rings=0.5, lean_by=0.012, wave=0.01,
-                                                           crown={"kind": "feather", "fronds": 16, "long": 5.0, "spread": 2.2, "fall": 0.9, "droop": 0.9, "colours": WAX, "pairs": 50, "leaflet": 0.8,
-                                                                  "hang": 0.55, "wide": 0.05, "ruffle": 0.6, "skirt": [2, WAX_DEAD], "rib": (150, 156, 130)}),
+    # wax palm (Ceroxylon quindiuense): the tallest palm there is, a pale waxy column banded with dark leaf-scar
+    # rings, and a small round head of fronds dark above and silver-grey beneath, their leaflets hanging so the
+    # silver shows
+    "wax_palm": ("sa_palm_palm", "T", 4, na.each(_plain, dict(girth=0.46, taper=0.82, swell=0.2, bark=WAX_TRUNK, rings=0.0, lean_by=0.012, wave=0.01, scars=[0.7, 0.12, (128, 128, 120)],
+                                                           crown={"kind": "feather", "fronds": 22, "long": 5.6, "spread": 1.9, "fall": 0.8, "droop": 1.0, "colours": WAX, "pairs": 50, "leaflet": 0.8,
+                                                                  "hang": 0.85, "wide": 0.05, "ruffle": 0.5, "skirt": [2, WAX_DEAD], "rib": (176, 180, 164)}),
         dict(trunk=45),
         dict(trunk=52, girth=0.5),
         dict(trunk=36, girth=0.42, lean=0.03, rise=1.0),
