@@ -67,6 +67,8 @@ func show_rig(model: RigModel) -> void:
 		_trailer_views[k].setup(row[k]["rig"], _space)
 		_trailer_views[k].seat_driver(false)
 		_trailer_views[k].show_bodies(poses[k])
+		var front := PackedFloat64Array([0.0, 0.0, 0.0]) if k == 0 else poses[k - 1]
+		_trailer_views[k].aim_towbars(Vector2(front[0], front[1]) + (row[k]["hitch"]["at"] as Vector2).rotated(front[2]), poses[k])
 		_trailer_views[k].stow_jockey(true)   # on the ball, its jockey wheel is swung up
 	queue_redraw()
 

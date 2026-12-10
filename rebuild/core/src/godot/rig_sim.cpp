@@ -732,6 +732,7 @@ static bool trailer_from(const Dictionary &spec, const Dictionary &hitch, rr::Ri
 	h.strength = num(hitch, "strength", h.strength);
 	h.brakes = bool(hitch.get("brakes", h.brakes));
 	h.jockey = bool(hitch.get("jockey", h.jockey));
+	h.bar = std::max(0.0, num(hitch, "bar", h.bar));
 	return true;
 }
 

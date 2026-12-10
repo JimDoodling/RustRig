@@ -761,8 +761,14 @@ func _process(delta: float) -> void:
 	rig_view.show_track(sim.track_loop(), readings.get("track", {}).get("recoil", 0.0))
 	rig_view.pose_driver(jolts.lean, jolts.nod, jolts.bob)
 	for k in mini(trailer_views.size(), sim.trailer_count()):
-		trailer_views[k].show_bodies(sim.trailer_bodies(k))
+		var towed_bodies := sim.trailer_bodies(k)
+		trailer_views[k].show_bodies(towed_bodies)
 		trailer_views[k].stow_jockey(sim.hitched(k))
+		if sim.hitched(k):   # a towbar on its nose points at the ball it is coupled to
+			var front := bodies if k == 0 else sim.trailer_bodies(k - 1)
+			trailer_views[k].aim_towbars(Vector2(front[0], front[1]) + (train[k]["hitch"]["at"] as Vector2).rotated(front[2]), towed_bodies)
+		else:
+			trailer_views[k].rest_towbars()
 	var rope := winching.show_line(readings)
 	Prof.mark("rig drawn")
 	dash.set_winch(rope)

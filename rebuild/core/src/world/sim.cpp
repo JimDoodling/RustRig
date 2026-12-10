@@ -165,6 +165,30 @@ void Sim::place_link(int i) {
 		}
 		return worst;
 	};
+	if (h.bar > 0.0 && by_wheels) { // on a towbar: it stands on its own wheels, the bar's length behind the ball
+		const double c = std::cos(front_angle), sn = std::sin(front_angle);
+		Vec2 hung = { at.x - c * h.bar, at.y - sn * h.bar }; // where its coupling goes
+		for (int k = 0; k < 4; k++) {
+			double worst = -1e9, g = 0.0;
+			for (const StationSpec &st : l.spec.stations) {
+				const double dx = st.hub.x - h.coupling.x, dy = st.hub.y - h.coupling.y;
+				const double wx = hung.x + c * dx - sn * dy, wy = hung.y + sn * dx + c * dy;
+				if (ground.height(wx, g)) worst = std::max(worst, g + st.tyre.radius - wy);
+			}
+			if (worst < -1e8) break;
+			hung.y += worst + 0.02; // its wheels just clear of the ground
+			const double drop = std::clamp(hung.y - at.y, -0.9 * h.bar, 0.9 * h.bar);
+			hung.y = at.y + drop;
+			hung.x = at.x - std::sqrt(h.bar * h.bar - drop * drop) * (c >= 0.0 ? 1.0 : -1.0);
+		}
+		l.rig.build(world_, l.spec, hung.x - h.coupling.x, hung.y - h.coupling.y);
+		l.rig.turn(front_angle, hung);
+		l.torn = false;
+		l.jockey_height = -1.0;
+		l.strain = 0.0;
+		join_hitch(i);
+		return;
+	}
 	const double clear = -0.02, reach = h.swing > 0.0 ? h.swing : 1.2;
 	double lo = front_angle - reach, hi = front_angle + reach, angle;
 	if (into(lo) >= clear) {
@@ -189,6 +213,17 @@ void Sim::place_link(int i) {
 void Sim::join_hitch(int i) {
 	Link &l = *links_[size_t(i)];
 	const HitchSpec &h = l.hitch;
+	if (h.bar > 0.0) { // a towbar: pinned at the ball and at the coupling, free to swing at both
+		b2DistanceJointDef d = b2DefaultDistanceJointDef();
+		d.base.bodyIdA = front_of(i).chassis();
+		d.base.bodyIdB = l.rig.chassis();
+		d.base.localFrameA.p = { float(h.at.x), float(h.at.y) };
+		d.base.localFrameB.p = { float(h.coupling.x), float(h.coupling.y) };
+		d.length = float(h.bar);
+		d.enableSpring = false;
+		l.joint = b2CreateDistanceJoint(world_, &d);
+		return;
+	}
 	b2RevoluteJointDef j = b2DefaultRevoluteJointDef();
 	j.base.bodyIdA = front_of(i).chassis();
 	j.base.bodyIdB = l.rig.chassis();
@@ -217,7 +252,7 @@ double Sim::coupling_gap(int i) const {
 	const Link &l = *links_[size_t(i)];
 	const b2Pos a = b2Body_GetWorldPoint(front_of(i).chassis(), { float(l.hitch.at.x), float(l.hitch.at.y) });
 	const b2Pos b = b2Body_GetWorldPoint(l.rig.chassis(), { float(l.hitch.coupling.x), float(l.hitch.coupling.y) });
-	return std::hypot(double(a.x) - double(b.x), double(a.y) - double(b.y));
+	return std::abs(std::hypot(double(a.x) - double(b.x), double(a.y) - double(b.y)) - l.hitch.bar);
 }
 
 bool Sim::rehitch(double reach, int i) {

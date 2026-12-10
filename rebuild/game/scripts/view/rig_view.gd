@@ -39,6 +39,7 @@ var _pods := {}                      # station: its PodArt, for the stations wit
 var _pod_angles := {}                # station: the pod's angle the physics last gave (show_pods), radians, y up
 var _jockeys: Array[Dictionary] = [] # { art, position, rotation, about, turn }: jockey wheels, swung up when hitched
 var _jockeys_up := false
+var _towbars: Array[TowbarArt] = []  # towbars on its nose, pointed at the ball it is towed by
 var _swaying: Array[Sway] = []      # what moves of itself as the frame is thrown about (whip antennas, carried rigs)
 
 const JOCKEY_CLAMP := 0.07           # m above the jockey part's place: its clamp on the drawbar, which it swivels on
@@ -63,6 +64,7 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 	_pods.clear()
 	_pod_angles.clear()
 	_jockeys.clear()
+	_towbars.clear()
 	_jockeys_up = false
 	_model = model
 	_space = space
@@ -102,6 +104,8 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 		var picture := PartArt.of(piece)
 		if picture is Sway:
 			_swaying.append(picture)
+		if picture is TowbarArt:
+			_towbars.append(picture)
 		if picture is TrackWheelArt:
 			_track_wheels.append(picture)
 			picture.home = picture.position
@@ -272,6 +276,22 @@ func show_pods(stations: Array) -> void:
 			var reading: Dictionary = stations[i]["pod"]
 			_pod_angles[i] = reading["angle"]
 			_pods[i].show_travel(reading["travel"])
+
+
+## Point any towbar on this rig at the ball it is coupled to: `ball` in world metres, `bodies` this rig's pose
+## (its frame's x, y and angle first).
+func aim_towbars(ball: Vector2, bodies: PackedFloat64Array) -> void:
+	if _towbars.is_empty() or bodies.size() < 3:
+		return
+	var local := (ball - Vector2(bodies[0], bodies[1])).rotated(-bodies[2])
+	for bar in _towbars:
+		bar.aim(local)
+
+
+## Off the ball, a towbar's tip rests down on the ground in front of the vehicle.
+func rest_towbars() -> void:
+	for bar in _towbars:
+		bar.aim(bar.pin + Vector2(0.95, -0.31) * bar.long)
 
 
 ## bodies: what RigSim.rig_bodies() returns (or RigPhysics.design_pose()).

@@ -130,6 +130,9 @@ static func towed(model: RigModel) -> RigModel:
 
 ## Where a towed rig is hung by, in its own frame: its coupling, else the front-most end of its frame.
 static func coupling(trailer: RigModel) -> Vector2:
+	var bar := towbar(trailer)
+	if not bar.is_empty():
+		return bar["pin"]
 	for placed in trailer.parts:
 		var def := trailer.catalog.part(placed["part"])
 		if def.has("coupling"):
@@ -171,8 +174,69 @@ static func trailer_spec(trailer: RigModel) -> Dictionary:
 
 ## What RigSim.set_trailer is told of the hitch between the two.
 static func hitch_spec(hitch: Dictionary, trailer: RigModel) -> Dictionary:
-	return { "at": hitch["at"], "coupling": coupling(trailer), "swing": hitch["swing"], "strength": hitch["strength"],
+	var out := { "at": hitch["at"], "coupling": coupling(trailer), "swing": hitch["swing"], "strength": hitch["strength"],
 			"brakes": carries(trailer, "trailer_brakes"), "jockey": carries(trailer, "jockey") }
+	var bar := towbar(trailer)
+	if not bar.is_empty():   # pinned at both ends between the ball and the vehicle's nose
+		out["bar"] = bar["long"]
+		out["strength"] = minf(hitch["strength"], bar["strength"])
+	return out
+
+
+## The towbar a vehicle towed on its own wheels is coupled by, held on its frame: { pin (where it is pinned to
+## the vehicle, in its frame), long (m, pin to the ball), tow_kg, strength (N), name }. The front-most if it
+## has more than one; {} with none.
+static func towbar(trailer: RigModel) -> Dictionary:
+	var held: RigCheck = null
+	var out := {}
+	for i in trailer.parts.size():
+		var placed := trailer.parts[i]
+		var def := trailer.catalog.part(placed["part"])
+		if not def.has("towbar") or placed.get("broken", false):
+			continue
+		if held == null:
+			held = RigCheck.new(trailer)
+		if held.parts[i] != "":
+			continue
+		var bar: Dictionary = def["towbar"]
+		var pin: Vector2 = placed["at"] + RigModel.mirrored(JsonFile.vec(bar["pin"]), placed["flip"])
+		if out.is_empty() or pin.x > out["pin"].x:
+			out = { "pin": pin, "long": float(bar["long"]), "tow_kg": float(bar["tow_kg"]), "strength": float(bar["breaks_kn"]) * 1000.0, "name": def["name"], "mass": float(def["mass"]) }
+	return out
+
+
+## A vehicle (it has an engine) towed with nothing to couple it but the front of its frame: it wants a towbar.
+static func needs_towbar(trailer: RigModel) -> bool:
+	return not has_coupling(trailer) and not trailer.stations.is_empty() and not RigDriveline.new(trailer).engine.is_empty()
+
+
+## The height of the floor a rig stands on, in its own frame: under its lowest wheel or track (or tube).
+static func floor_of(rig: RigModel) -> float:
+	var lowest := INF
+	for i in rig.stations.size():
+		lowest = minf(lowest, rig.stations[i]["hub"].y - rig.tyre_of(i)["radius"])
+	for point in RigTrack.loop(rig):
+		lowest = minf(lowest, point.y)
+	if lowest == INF:
+		for key in rig.nodes:
+			lowest = minf(lowest, rig.nodes[key].y - rig.tube_radius())
+	return 0.0 if lowest == INF else lowest
+
+
+## m the towbar's pin on the towed vehicle stands above (+) or below (-) the ball, both rigs on a level floor.
+static func bar_rise(front: RigModel, hitch: Dictionary, trailer: RigModel) -> float:
+	var bar := towbar(trailer)
+	if bar.is_empty() or hitch.is_empty():
+		return 0.0
+	return (bar["pin"].y - floor_of(trailer)) - ((hitch["at"] as Vector2).y - floor_of(front))
+
+
+## A towbar placed on the rig but not held on its frame (put down in mid air).
+static func any_towbar(trailer: RigModel) -> bool:
+	for placed in trailer.parts:
+		if trailer.catalog.part(placed["part"]).has("towbar"):
+			return true
+	return false
 
 
 ## The towed rig's weight, kg.
@@ -210,6 +274,9 @@ static func train_poses(rig: RigModel, floor: float) -> Array[PackedFloat64Array
 static func on_ball(trailer: RigModel) -> float:
 	if trailer.stations.is_empty():
 		return 0.0
+	var bar := towbar(trailer)
+	if not bar.is_empty():   # pinned at both ends: the ball bears about half the bar, none of the vehicle
+		return 0.5 * bar["mass"]
 	var weights := RigWeights.new(trailer, RigDriveline.new(trailer))
 	var axles := 0.0
 	for station in trailer.stations:
@@ -221,6 +288,8 @@ static func on_ball(trailer: RigModel) -> float:
 
 ## True if the towed rig has a coupling part of its own.
 static func has_coupling(trailer: RigModel) -> bool:
+	if not towbar(trailer).is_empty():
+		return true
 	for placed in trailer.parts:
 		if trailer.catalog.part(placed["part"]).has("coupling"):
 			return true
@@ -233,6 +302,9 @@ static func has_coupling(trailer: RigModel) -> bool:
 static func pose(hitch: Dictionary, trailer: RigModel, floor: float) -> PackedFloat64Array:
 	var ball: Vector2 = hitch["at"]
 	var hung := coupling(trailer)
+	var bar := towbar(trailer)
+	if not bar.is_empty() and not trailer.stations.is_empty():
+		return _on_a_towbar(ball, hung, bar["long"], trailer, floor)
 	var low: Array[Vector3] = []   # points that must stay above the floor: x, y and how far below them it reaches
 	for i in trailer.stations.size():
 		var hub: Vector2 = trailer.stations[i]["hub"]
@@ -273,6 +345,25 @@ static func pose(hitch: Dictionary, trailer: RigModel, floor: float) -> PackedFl
 			out[p + 1] = at.y
 		out[k + 2] += angle
 		out[k + 5] += angle
+	return out
+
+
+# A vehicle on a towbar stands level on its own wheels on the floor, pinned the bar's length behind the ball.
+static func _on_a_towbar(ball: Vector2, pin: Vector2, long: float, trailer: RigModel, floor: float) -> PackedFloat64Array:
+	var lowest := INF   # of its wheels, from its frame
+	for i in trailer.stations.size():
+		lowest = minf(lowest, trailer.stations[i]["hub"].y - trailer.tyre_of(i)["radius"])
+	var drop := clampf(floor - lowest + pin.y - ball.y, -0.9 * long, 0.9 * long)   # how far the pin is below the ball
+	var at := Vector2(ball.x - sqrt(long * long - drop * drop), ball.y + drop)       # the pin
+	var out := RigPhysics.design_pose(trailer)
+	var shift := at - pin
+	out[0] = shift.x
+	out[1] = shift.y
+	out[2] = 0.0
+	for k in range(3, out.size(), 10):
+		for p in [k, k + 3, k + 6, k + 8]:
+			out[p] += shift.x
+			out[p + 1] += shift.y
 	return out
 
 
