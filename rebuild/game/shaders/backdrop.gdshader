@@ -216,7 +216,8 @@ vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float
 		return vec3(1.0);
 	}
 	// they gather in drifts a few of their own rooms across, and are thin between
-	lying *= mix(form == 1 ? 0.3 : 0.12, form == 1 ? 1.15 : 1.7, smoothstep(0.3, 0.75, 0.7 * lumps(ground / (size * 14.0) + seed, GRAIN_REPEAT / (size * 14.0))
+	bool leaf = form >= 6;   // fallen leaves and needles lie in deeper drifts, with bare ground between
+	lying *= mix(form == 1 ? 0.3 : (leaf ? 0.04 : 0.12), form == 1 ? 1.15 : (leaf ? 2.3 : 1.7), smoothstep(0.3, 0.75, 0.7 * lumps(ground / (size * 14.0) + seed, GRAIN_REPEAT / (size * 14.0))
 			+ 0.3 * lumps(ground / (size * 3.5) + seed + 5.0, GRAIN_REPEAT / (size * 3.5))));
 	// no more rows are looked through than FLOOR_ROWS: on ground squashed flatter than that reaches, a thing is
 	// drawn shorter rather than cut off, and blades and pegs, which would be left as flat dashes, are not drawn
@@ -243,6 +244,10 @@ vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float
 		float across = ground.x - aside * (ground.y - middle.y) + hash(vec2(r, seed + 87.0)) * size;   // each row begins at its own place along, so no lines of them run back from the eye
 		float column = floor(across / size);
 		vec2 own = vec2(mod(column, GRAIN_REPEAT / size), r) + seed;
+		if (leaf) {
+			// each leaf at its own depth in its row, not all at the row's, so they lie scattered and over one another, not in lines
+			middle.y += (hash(own + 19.3) - 0.5) * row_deep * 0.9;
+		}
 		if (hash(own + 3.7) > lying * FLOOR_ROW) {
 			continue;
 		}
@@ -283,8 +288,9 @@ vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float
 			shaded = max(shaded, 0.15 * shows * (1.0 - smoothstep(0.5, 1.1, length(vec2(x, up * 3.0 + 0.2)))));
 		} else if (form == 6 || form == 8) {
 			// a fallen leaf lying at its own slant, a pointed oval with a darker midrib and a curled-up rim catching the light
-			float thin = form == 8 ? 0.55 : 0.6;
-			float slant = (hash(own + 23.9) - 0.5) * 1.2;
+			// some lie flat, some are curled or propped on others and show more of their face
+			float thin = (form == 8 ? 0.55 : 0.6) * mix(0.55, 1.6, hash(own + 5.1) * hash(own + 9.7));
+			float slant = (hash(own + 23.9) - 0.5) * 2.2;
 			vec2 from = vec2(x, (up - 1.0 - slant * x) / thin);
 			float pointed = length(vec2(from.x, from.y / max(1.0 - 0.55 * from.x * from.x, 0.2)));
 			float soft = max(edge, rise / thin);
