@@ -8,7 +8,7 @@ extends CanvasGroup
 const ART := "res://art/driver_body/"
 const PIECES := "res://data/driver_body.json"
 const FAR := Color(0.84, 0.82, 0.8)   # how much light a far limb keeps
-const OUTLINE_M := 0.022               # metres of dark outline round the body
+const OUTLINE_M := 0.0                 # metres of dark outline round the body (Jim 2026-12-10: none)
 static var _outline: Shader
 ## [piece, from point, to point, far], drawn in this order (back to front): the piece below a joint goes under
 ## the one above it, whose rounded end covers the joint
@@ -31,9 +31,10 @@ const TOOL_BEFORE := 8           # the entry of ORDER the tool is drawn just beh
 func _init() -> void:
 	if _outline == null:
 		_outline = load("res://shaders/body_outline.gdshader")
-	var ink := ShaderMaterial.new()
-	ink.shader = _outline
-	material = ink
+	if OUTLINE_M > 0.0:
+		var ink := ShaderMaterial.new()
+		ink.shader = _outline
+		material = ink
 	if _pieces.is_empty():
 		var made: Dictionary = JsonFile.read(PIECES)
 		for name: String in made["parts"]:   # the body's pieces and the pick
@@ -79,7 +80,8 @@ func show_ragdoll(body: Ragdoll, space: ViewSpace) -> void:
 func show_points(points: Array[Vector2], facing: float, _size: float, to_pixels: Transform2D) -> void:
 	var on_screen := absf(get_global_transform_with_canvas().get_scale().x) * to_pixels.get_scale().x if is_inside_tree() else 0.0
 	var px := maxf(1.0, OUTLINE_M * on_screen * (_size if _size > 0.0 else 1.0))
-	(material as ShaderMaterial).set_shader_parameter("width", px)
+	if material != null:
+		(material as ShaderMaterial).set_shader_parameter("width", px)
 	fit_margin = px + 2.0
 	for i in ORDER.size():
 		var entry: Array = ORDER[i]
