@@ -27,8 +27,8 @@ Map data
 - CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 
 Pictures
-- The driver was made for the game with AI tools from a face chosen by Jim, then posed and painted for the game.
-  Its moves (idle, walk, run, jump) come from "Man" by Quaternius (quaternius.com), CC0 (public domain).
+- The driver is "Universal Base Characters" by Quaternius (quaternius.com), CC0 (public domain), dressed, posed and
+  painted for the game. Its moves come from Quaternius's "Universal Animation Library" 1 and 2, CC0 (public domain).
 
 Sound
 - Engine and door recordings from Pixabay (pixabay.com), used under the Pixabay Content License.
@@ -84,8 +84,9 @@ download date. The sounds here are cut, looped and mixed, which is the kind of c
 | Part paintings (engines, tanks, gearboxes, seat, lamps...) and the driver frames | carried over from the old game: Krea (AI) and Jim's own work | Krea's terms (paid plan) | ok: Jim confirmed 2026-12-08 he was on a paid Krea plan the whole time; declare as AI-made on Steam |
 | Winch and light bar | drawn by code over the lamp painting | ours + the painting's | as above |
 | Game icon | from the old game | unknown | CHECK the source |
-| Driver model (art/driver_body: walker_*.png and the body pieces, from 2026-12-10) | made by Muse (Jim's own helper) with local AI tools (Chroma image model, TRELLIS.2 3D, SkinTokens rig) from a face Jim chose; driver_rigged_apose.glb, kept on Jim's PC in E:\AI Projects\Muse\driver-muse; posed and painted by rebuild/artmaker/driver_body/muse_frames.py | Jim's own (AI-made) | to check: the licences of the AI tools Muse ran allow selling what they make; declare as AI-made on Steam |
-| Driver's moves | the joint movements of the idle, walk, run and jump animations of "Man" by Quaternius, https://poly.pizza/m/HMnuH5geEG (clip_points.py) | CC0 1.0 (public domain) | ok |
+| Driver model (art/driver_body: walker_*.png and the body pieces, from 2026-12-10 evening) | "Universal Base Characters" [Standard] by Quaternius, https://quaternius.itch.io/universal-base-characters (Superhero_Male_FullBody, Hair_Beard, Hair_Buzzed, Eyebrows_Regular), downloaded by Jim 2026-12-10; clothes painted on, hair greyed and posed by rebuild/artmaker/driver_body/ubc_dress.py and ubc_frames.py | CC0 1.0 (public domain) | ok: no credit needed, given anyway |
+| Driver model before that (2026-12-10, replaced) | made by Muse (Jim's own helper) with local AI tools from a face Jim chose; no longer in the game | Jim's own (AI-made) | not shipped |
+| Driver's moves | "Universal Animation Library" and "Universal Animation Library 2" [Standard] by Quaternius, https://quaternius.itch.io/universal-animation-library and https://quaternius.itch.io/universal-animation-library-2 (Idle_Loop, Walk_Loop, Jog_Fwd_Loop, Jump_Start, Jump_Land), downloaded by Jim 2026-12-10 | CC0 1.0 (public domain) | ok |
 | Driver's body pieces before 2026-12-10 (art/driver_body) | rendered from "Man" by Quaternius (Ultimate Modular Men pack), https://poly.pizza/m/HMnuH5geEG, downloaded 2026-12-09; recoloured, reshaped (tank, collar, belt, boots added) and painted by rebuild/artmaker/driver_body | CC0 1.0 (public domain) | ok: no credit needed, given anyway |
 
 ### Fonts (rebuild/game/art/fonts)
@@ -102,7 +103,7 @@ internal name the player never sees).
 ### Steam AI disclosure
 
 Steam asks about AI-made content that players see or hear. Answer "pre-generated content: yes" and say, in
-words like: "Some part pictures and the driver were first made with an AI image tool and then edited by hand.
+words like: "Some part pictures were first made with an AI image tool and then edited by hand.
 The land, plants, rocks and wheels are drawn by the game's own code from real map data." Code written with AI
 help does not need declaring.
 

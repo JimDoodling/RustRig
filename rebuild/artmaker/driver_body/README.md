@@ -42,3 +42,37 @@ rail). Each pose also renders `seat_near`: the near arm and leg alone. RigView d
 the cockpit's `over_driver` (steering wheel and column), `seat_near`, then `over_near` (cockpit_bar.png, the seat's
 near side bar), so the near hand and leg are in front of the wheel. Paint OUT on its own with `paint_frames.py ... 300
 --free` and copy the seat and seat_near clips into data/walker_frames.json.
+
+## The driver from Quaternius's Universal Base Characters (ubc_dress.py, ubc_frames.py), from 2026-12-10 evening
+
+Jim asked for a ready-rigged, animated person ("Try Quaternius and Kenney"). The driver is now Superhero_Male_FullBody
+from Quaternius's free **Universal Base Characters [Standard]** (CC0), with his free **Universal Animation Library**
+1 and 2 [Standard] (CC0, the same 65-bone rig, so every move plays on the body as it is). Jim downloaded the three
+zips to `E:\AI Projects\Claud\IRONROAD_project\character-packs`; unzip each into its own folder under PACKS
+(UniversalBaseCharactersStandard, UniversalAnimationLibraryStandard, UniversalAnimationLibrary2Standard).
+
+- `ubc_dress.py` (imported by ubc_frames.py): loads the body, beard, short hair and eyebrows (greyed), imports both
+  libraries' moves, paints on the khaki shirt (dark collar, cuffs, chest pockets), belt, olive cargo trousers with
+  side pockets and boots by which bone carries each part of the skin, smooths the muscles and toes under the cloth
+  and stands the cloth off the skin; scales to 1.78 m with the soles at z=0.
+- Moves (`--moves`): idle (Idle_Loop every 3rd frame, 10 a second), walk (Walk_Loop, 32 frames), run
+  (Jog_Fwd_Loop, 22 frames), jump (Jump_Start and Jump_Land, frames labelled with the old model's numbers that
+  WalkerFrames' JUMP_* constants name). The lowest boot is put on the ground in every frame. Each loop's stride
+  (metres per loop, measured from the root-motion files UAL1_Standard_RM.glb) goes into walker_frames.json as
+  "stride", which WalkerView uses so the feet do not slide: walk 1.157 m, run 4.371 m.
+- Poses with no move (pick, shovel, climb, hold, carry, the seat) and the thrown pieces: posed to the jointed
+  body's points as muse_frames.py did (two-bone reach for arms, and legs in the seat).
+
+```
+/tmp/bvenv/bin/python ubc_frames.py -- PACKS /tmp/r_moves 400 --moves
+/tmp/bvenv/bin/python pick.py -- /tmp/tools 400 --blend ; ... --shovel --blend
+godot --headless --path . -s tests/_export_poses.gd -- --out=/tmp/poses.json
+godot --headless --path . -s tests/_export_poses.gd -- --seat --out=/tmp/poses_seat.json   (add "hip": 0.832)
+/tmp/bvenv/bin/python ubc_frames.py -- PACKS /tmp/r_pose 400 /tmp/poses.json --tools=/tmp/tools
+/tmp/bvenv/bin/python ubc_frames.py -- PACKS /tmp/r_seat 400 /tmp/poses_seat.json --seat
+/tmp/bvenv/bin/python ubc_frames.py -- PACKS /tmp/r_pieces 400 --pieces
+```
+Then merge the frames.json files of moves, poses and seat into one folder and paint it with
+`paint_frames.py DIR ../../game/art/driver_body ../../game/data/walker_frames.json 300 --free`, add the strides,
+and paint the pieces on their own (`--free`) into head.png ... shin.png with their ends in data/driver_body.json.
+(Don't name a script inspect.py in the folder you run bpy from: it hides Python's own inspect module.)

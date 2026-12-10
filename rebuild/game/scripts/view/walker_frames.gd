@@ -67,6 +67,12 @@ static func nearest(clip: String, model_frame: float) -> int:
 	return best
 
 
+## Metres covered in one loop of a clip (its legs' two steps), if the pictures say; else `otherwise`.
+static func stride(clip: String, otherwise: float) -> float:
+	_load()
+	return float(_data["clips"][clip].get("stride", otherwise))
+
+
 ## Seconds a clip's frame lasts.
 static func frame_time(clip: String) -> float:
 	_load()
