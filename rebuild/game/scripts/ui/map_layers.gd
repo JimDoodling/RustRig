@@ -1,7 +1,7 @@
 class_name MapLayers
 extends RefCounted
-## Which names the maps show: one switch for each group of MapNames.GROUPS, and one for the lines of
-## latitude and longitude. Every map on screen shares these and is drawn again when one is changed; they
+## Which names the maps show: one switch for each group of MapNames.GROUPS, one for the lines of
+## latitude and longitude, and one for the contour lines (heights). Every map on screen shares these and is drawn again when one is changed; they
 ## are kept between runs.
 
 signal changed
@@ -10,6 +10,7 @@ static var save_path := "user://map_layers.json"   # a test keeps its own
 
 var groups: Array[bool] = []
 var grid := false
+var contours := true
 
 static var _only: MapLayers
 
@@ -25,6 +26,7 @@ static func shared() -> MapLayers:
 				for n in _only.groups.size():
 					_only.groups[n] = kept.get(MapNames.GROUPS[n], true)
 				_only.grid = kept.get("Grid", false)
+				_only.contours = kept.get("Contours", true)
 	return _only
 
 
@@ -38,8 +40,13 @@ func show_grid(on: bool) -> void:
 	_keep()
 
 
+func show_contours(on: bool) -> void:
+	contours = on
+	_keep()
+
+
 func _keep() -> void:
-	var kept := { "Grid": grid }
+	var kept := { "Grid": grid, "Contours": contours }
 	for n in groups.size():
 		kept[MapNames.GROUPS[n]] = groups[n]
 	var file := FileAccess.open(save_path, FileAccess.WRITE)

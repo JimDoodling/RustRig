@@ -54,6 +54,18 @@ func holding() -> bool:
 	return _held != NOTHING
 
 
+## Whether the mouse has hold of a part of the route (a waypoint, a knob or the line), not the land.
+func holds_route() -> bool:
+	return _held != NOTHING and _held != LAND
+
+
+## Let go of the land the mouse pressed on, leaving the map as it is: the press is the map's (to move it, or a click).
+func drop() -> void:
+	if _held == LAND:
+		_held = NOTHING
+		_change = {}
+
+
 ## The left button has gone down at a point of the view.
 func press(at: Vector2) -> void:
 	_held = NOTHING
@@ -176,27 +188,31 @@ func release(at: Vector2) -> void:
 	_let_go()
 
 
-## The right button has been clicked: the waypoint under it is taken out.
-func right_click(at: Vector2) -> void:
+## The right button has been clicked: the waypoint under it is taken out. Gives whether there was a
+## waypoint under it (taken out or not).
+func right_click(at: Vector2) -> bool:
 	if _held != NOTHING:
-		return
+		return false
 	var change: Dictionary = _change_from.call()
 	if change.is_empty():
-		return
+		return false
 	var route: Route = change["route"]
 	for n in range(route.waypoints() - 1, -1, -1):
 		if at.distance_to(_view.place_on_screen(route.lons[n], route.lats[n])) > GRAB:
 			continue
 		if n <= change["fixed"]:
 			told.emit(ONLY_AHEAD)
-		elif route.waypoints() > 2:
+		elif route.waypoints() <= 2:
+			return false   # (the map screen takes the last place back instead)
+		else:
 			route.remove(n)
 			_change = change
 			_lead = Vector2.ZERO
 			if _change_to.call(change):
 				chosen = -1
 			_change = {}
-		return
+		return true
+	return false
 
 
 ## The mouse is over a point of the view with no button down (far off the view: it has left).
