@@ -209,7 +209,7 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	winching.setup(rig, sim, space, ground, front, soils)
 	winching.told.connect(_tell)
 	diggings_view.setup(front, space, ground_view, soils)
-	roost.setup(sim, space, soils)
+	roost.setup(sim, space, soils, stream)
 	camera.setup(space)
 	var land := ground.beside()
 	if land != null:

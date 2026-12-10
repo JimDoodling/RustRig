@@ -93,6 +93,10 @@ const float SOIL_FROM = 0.25;      // metres down a hole's side from which the s
 const float SOIL_WHOLE = 1.0;      // and by which nothing else does (LAND_GONE)
 const float HOLE_SHADE = 0.35;     // how much darker bared soil is at the bottom of a hole
 const float HOLE_DARKEST = 1.0;    // metres deep by which it is that dark
+const float CHURN_DARK = 0.72;     // how much darker than the land on top ground the rig has churned is: turned over, damp
+const float CHURN_SMALL = 0.07;    // metres across the small clods of churned ground,
+const float CHURN_BIG = 0.28;      // the big lumps,
+const float CHURN_STREAK = 0.9;    // and the streaks the wheels drew along it
 
 uniform sampler2D stones : filter_nearest, repeat_disable;   // rows of stones, then of floors, then of the floors' colours
 uniform sampler2D bared : filter_nearest, repeat_disable;    // at each of the shapes' readings, the colour of the soil the rig has laid bare there (a 0: none)
@@ -632,6 +636,13 @@ void fragment() {
 			bare = soil.a * smoothstep(BARE_FROM, BARE_WHOLE, abs(sunk)) * (1.0 - water);
 			// (as the cut face of the driven ground has it: the land's own colour at the top, the soil's deeper down)
 			vec3 side = mix(colour, soil.rgb, smoothstep(SOIL_FROM, SOIL_WHOLE, -sunk));
+			// churned: darker than the land on top (damp, turned over), mottled with clods and their
+			// shadows at two sizes, and streaked along the way the wheels went
+			vec2 churn_at = vec2(ground.x, ground.y * 3.0 + sunk * 4.0);
+			float churn = lumps(churn_at / CHURN_SMALL, GRAIN_REPEAT / CHURN_SMALL) * 0.55 + lumps(churn_at / CHURN_BIG + 7.1, GRAIN_REPEAT / CHURN_BIG) * 0.45;
+			float streak = lumps(vec2(ground.x / CHURN_STREAK, ground.y * 9.0 + sunk * 12.0), GRAIN_REPEAT / CHURN_STREAK);
+			float clod_shadow = smoothstep(0.62, 0.8, churn) * 0.35 + smoothstep(0.7, 0.9, streak) * 0.2;
+			side *= CHURN_DARK * (0.82 + 0.36 * churn) * (1.0 - clod_shadow);
 			colour = mix(colour, side * (1.0 - HOLE_SHADE * smoothstep(0.0, HOLE_DARKEST, -sunk)), bare);
 		}
 	}

@@ -23,13 +23,17 @@ var _lands := PackedFloat32Array()   # the height at which it is gone once it is
 var _shape := PackedFloat32Array()   # how much shorter than wide a clod is (soft look only), 0.55 to 1
 var _soft := false                   # clods drawn as ragged lumps and drops as streaks; off on the low preset, square bits
 var _rng := RandomNumberGenerator.new()
+var _stream: GroundStream             # where the map gives the land a colour, the top of the ground is drawn in it: so are its clods
+var _middles: Array[Color] = []       # each soil's colour halfway from light to dark, which the ground shader tints the land against
 
 
-func setup(sim: RigSim, space: ViewSpace, soils: SoilTable) -> void:
+func setup(sim: RigSim, space: ViewSpace, soils: SoilTable, stream: GroundStream = null) -> void:
 	_sim = sim
 	_space = space
+	_stream = stream
 	for look in soils.looks:
 		_colours.append(Color(String(look["light"])).lerp(Color(String(look["dark"])), 0.35))
+		_middles.append(Color(String(look["light"])).lerp(Color(String(look["dark"])), 0.5))
 	_x.resize(MAX_CLODS)
 	_y.resize(MAX_CLODS)
 	_vx.resize(MAX_CLODS)
@@ -70,10 +74,24 @@ func add_throws(throws: Array) -> void:
 		_vy[_count] = pace * sin(angle)
 		_size[_count] = sqrt(thrown["area"]) * _rng.randf_range(1.5, 3.5)
 		_spin[_count] = _rng.randf_range(-12.0, 12.0)
-		_tint[_count] = _colours[thrown["soil"]].darkened(_rng.randf_range(0.0, 0.25))
+		_tint[_count] = clod_colour(thrown["soil"], thrown["x"]).darkened(_rng.randf_range(0.0, 0.25))
 		_lands[_count] = NAN
 		_shape[_count] = _rng.randf_range(0.55, 1.0)
 		_count += 1
+
+
+## The colour of a clod of `soil` thrown up at x: the colour the top of the ground is drawn in there. Where the
+## map gives the land a colour, the ground shader tints the soil by that colour against the soil's middle
+## colour (ground.gdshader), and so is a clod tinted.
+func clod_colour(soil: int, x: float) -> Color:
+	var colour := _colours[soil]
+	if _stream == null:
+		return colour
+	var land := _stream.land_colour(x)
+	if land.a <= 0.0:
+		return colour
+	var middle := _middles[soil]
+	return Color(colour.r * clampf(land.r / maxf(middle.r, 0.02), 0.25, 4.0), colour.g * clampf(land.g / maxf(middle.g, 0.02), 0.25, 4.0), colour.b * clampf(land.b / maxf(middle.b, 0.02), 0.25, 4.0))
 
 
 ## A wheel at x wading in water whose surface is at `level`: `under` is the share of its height under water,
