@@ -110,7 +110,7 @@ helper/play_log.txt has every command's answer and all that the game's own drivi
 const LOG_FILE := "play_log.txt"
 const ALIVE_FILE := "user://helper/alive.txt"   # the helper's own game writes this again every ALIVE_EVERY seconds while it runs
 const ALIVE_EVERY := 1.0
-const ALIVE_FOR := 5.0      # seconds since it was last written within which the helper's own game is taken to be open
+const ALIVE_FOR := 30.0     # seconds since it was last written within which the helper's own game is taken to be open (it writes nothing while it loads a map or lays a long route, which can take many seconds)
 const OWN_GAME: Array[String] = ["drive", "map", "cruise", "stop"]   # what a helper may do in the player's own game, besides look
 const ROAM_TRIES := 40      # directions tried for a route to roam before another place to start from is found
 
@@ -126,6 +126,7 @@ var _wait := 0.0            # and the seconds it is still waiting
 var _roam := {}             # roaming: what was asked for, and "routes", "km", "began" (ticks), "rig" (the rig file it began with)
 
 
+static var heard := false      # a helper has sent this game a command since it was started: the drive tells it the state
 static var _own := false       # this game is the helper's own
 static var _up := false        # the helper's own game is open beside this one, as last looked,
 static var _up_looked := -1e12  # and when that was (ticks, ms)
@@ -179,6 +180,7 @@ func _process(delta: float) -> void:
 		if order is Dictionary and order.has("id") and order["id"] != _last_id:
 			_last_id = order["id"]
 			if not helpers_game_up():   # (a command that came while the helper's own game was open is that game's, and is not run here later either)
+				heard = true
 				var result := _run(order)
 				result["id"] = _last_id
 				result.merge(where())

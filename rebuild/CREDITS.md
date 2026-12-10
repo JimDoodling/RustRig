@@ -4,7 +4,7 @@ This file is for the Steam release. Part 1 is what the players see (copy it to a
 the exe as CREDITS.txt). Part 2 records where every outside thing in the game came from and under what licence,
 so it can be shown if anyone ever asks. Part 3 is the licence text the engine and libraries require.
 
-Checked 2026-12-08 against rebuild/ at commit 8241075. Add a line to Part 2 every time a picture, sound, font or
+Checked 2026-12-08 against rebuild/ at commit 8241075; fonts and UI kit added 2026-12-09. Add a line to Part 2 every time a picture, sound, font or
 data set from outside comes into the game, with the page it came from and the date.
 
 ## Part 1: credits shown to players
@@ -27,11 +27,16 @@ Map data
 - CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 
 Pictures
-- The thrown driver's body is made from "Man" by Quaternius (quaternius.com), CC0 (public domain), dressed and
-  painted for the game.
+- The driver was made for the game with AI tools from a face chosen by Jim, then posed and painted for the game.
+  Its moves (idle, walk, run, jump) come from "Man" by Quaternius (quaternius.com), CC0 (public domain).
 
 Sound
 - Engine and door recordings from Pixabay (pixabay.com), used under the Pixabay Content License.
+
+Fonts
+- Barlow and Barlow Condensed, copyright 2017 The Barlow Project Authors (github.com/jpt/barlow).
+- Saira Stencil One, copyright 2019 The Saira Stencil Project Authors (github.com/Omnibus-Type/Saira).
+- Both under the SIL Open Font License 1.1 (text below, under Licences).
 
 Software
 - Made with the Godot Engine (godotengine.org), MIT licence.
@@ -79,7 +84,17 @@ download date. The sounds here are cut, looped and mixed, which is the kind of c
 | Part paintings (engines, tanks, gearboxes, seat, lamps...) and the driver frames | carried over from the old game: Krea (AI) and Jim's own work | Krea's terms (paid plan) | ok: Jim confirmed 2026-12-08 he was on a paid Krea plan the whole time; declare as AI-made on Steam |
 | Winch and light bar | drawn by code over the lamp painting | ours + the painting's | as above |
 | Game icon | from the old game | unknown | CHECK the source |
-| Driver's body pieces (art/driver_body) | rendered from "Man" by Quaternius (Ultimate Modular Men pack), https://poly.pizza/m/HMnuH5geEG, downloaded 2026-12-09; recoloured, reshaped (tank, collar, belt, boots added) and painted by rebuild/artmaker/driver_body | CC0 1.0 (public domain) | ok: no credit needed, given anyway |
+| Driver model (art/driver_body: walker_*.png and the body pieces, from 2026-12-10) | made by Muse (Jim's own helper) with local AI tools (Chroma image model, TRELLIS.2 3D, SkinTokens rig) from a face Jim chose; driver_rigged_apose.glb, kept on Jim's PC in E:\AI Projects\Muse\driver-muse; posed and painted by rebuild/artmaker/driver_body/muse_frames.py | Jim's own (AI-made) | to check: the licences of the AI tools Muse ran allow selling what they make; declare as AI-made on Steam |
+| Driver's moves | the joint movements of the idle, walk, run and jump animations of "Man" by Quaternius, https://poly.pizza/m/HMnuH5geEG (clip_points.py) | CC0 1.0 (public domain) | ok |
+| Driver's body pieces before 2026-12-10 (art/driver_body) | rendered from "Man" by Quaternius (Ultimate Modular Men pack), https://poly.pizza/m/HMnuH5geEG, downloaded 2026-12-09; recoloured, reshaped (tank, collar, belt, boots added) and painted by rebuild/artmaker/driver_body | CC0 1.0 (public domain) | ok: no credit needed, given anyway |
+
+### Fonts (rebuild/game/art/fonts)
+
+| Font | Source | Licence | Status |
+|---|---|---|---|
+| Barlow Regular, Medium, SemiBold; Barlow Condensed SemiBold, Bold | Google Fonts repository (github.com/google/fonts, ofl/barlow and ofl/barlowcondensed), downloaded 2026-12-09 | SIL OFL 1.1, licence files shipped beside them | ok: may be bundled in a sold game; the fonts must not be sold on their own |
+| Saira Stencil One | Google Fonts repository (ofl/sairastencilone), downloaded 2026-12-09 | SIL OFL 1.1, licence file shipped beside it | ok, as above |
+| UI kit (panels, buttons, tabs, sliders, tick boxes in art/ui) | drawn by code (rebuild/artmaker/make_ui_kit.py) | ours | ok |
 
 No brand names or logos are in the player-facing names or the pictures checked (the gearbox id "th400" is an
 internal name the player never sees).
@@ -172,3 +187,95 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+### Fonts: SIL Open Font License 1.1
+
+Barlow and Barlow Condensed: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow).
+Saira Stencil One: Copyright 2019 The Saira Stencil Project Authors (https://github.com/Omnibus-Type/Saira/SairaStencil).
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.

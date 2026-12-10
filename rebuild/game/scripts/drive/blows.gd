@@ -51,7 +51,7 @@ func _init(sim: RigSim, rigs: Array[RigModel]) -> void:
 func retune(to: DamageTuning) -> void:
 	tuning = to
 	var live := 1.0 if to.on else 0.0   # the physics breaks nothing whose strength is 0
-	_sim.set_break_strength(live * to.holds("tyres"), live * to.holds("coilovers"), live * to.holds("shafts"))
+	_sim.set_break_strength(live * to.holds("tyres"), live * to.holds("coilovers"), live * to.holds("shafts"), live * to.holds("tracks"))
 
 
 ## Call after every physics step. 0: nothing happened; 1: the rig was scraped; 2: its frame bent.
@@ -68,13 +68,13 @@ func take() -> int:
 		_bent()
 	var breaks := _sim.take_breaks()
 	for k in range(0, breaks.size(), 3):
-		_broke(int(breaks[k]), int(breaks[k + 1]))
+		_broke(int(breaks[k]), int(breaks[k + 1]), breaks[k + 2])
 		done = maxi(done, 1)
 	return done
 
 
 # The physics says something at a wheel station has broken: mark it on every copy of the rig.
-func _broke(station: int, kind: int) -> void:
+func _broke(station: int, kind: int, how_much := 0.0) -> void:
 	if kind == RigSim.BREAK_ANCHOR:   # nothing on the rig is the worse for it
 		news.append("The winch anchor pulled out of the ground")
 		return
@@ -86,6 +86,7 @@ func _broke(station: int, kind: int) -> void:
 		for rig in _rigs:
 			rig.track_off = "thrown" if kind == RigSim.BREAK_TRACK_THROWN else "snapped"
 		_note_broken()
+		news.append(RigTrack.why_off(_rigs[0], kind == RigSim.BREAK_TRACK_THROWN, how_much))
 		return
 	if kind == RigSim.BREAK_ROPE:
 		for rig in _rigs:

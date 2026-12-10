@@ -139,6 +139,22 @@ void Rig::build(b2WorldId world, const RigSpec &spec, double x, double y) {
 		st.axle = b2CreateRevoluteJoint(world, &axle);
 
 		mass_ += s.arm_mass + s.hub_mass + s.tyre.mass * s.tyre.count;
+		if (s.has_pod) { // a track pod turning about the hub on the arm, beside the sprocket
+			b2BodyDef pd = b2DefaultBodyDef();
+			pd.type = b2_dynamicBody;
+			pd.enableSleep = false;
+			pd.position = pos(x + s.hub.x, y + s.hub.y);
+			st.pod = b2CreateBody(world, &pd);
+			const int pods = std::max(1, s.pod.belt.count);
+			b2Body_SetMassData(st.pod, { float(s.pod.mass * pods), v2(0, 0), float(s.pod.inertia * pods) });
+			b2RevoluteJointDef hub = b2DefaultRevoluteJointDef();
+			hub.base.bodyIdA = st.arm;
+			hub.base.bodyIdB = st.pod;
+			hub.base.localFrameA.p = v2(ax, ay);
+			hub.base.localFrameB.p = v2(0, 0);
+			b2CreateRevoluteJoint(world, &hub);
+			mass_ += s.pod.mass * pods;
+		}
 		st.flats = std::max(0, std::min(s.tyre.count, s.flats));
 		st.blown = std::max(0, std::min(s.coilover.count, s.blown));
 		stations_.push_back(st);
@@ -148,6 +164,7 @@ void Rig::build(b2WorldId world, const RigSpec &spec, double x, double y) {
 	breaks_.clear();
 	line_ = Line();
 	build_track(world);
+	fit_pods();
 }
 
 Vec2 Rig::fairlead() const {
@@ -185,6 +202,7 @@ void Rig::set_fault(size_t station, BreakKind kind, int count) {
 void Rig::destroy() {
 	if (!exists()) return;
 	for (Station &s : stations_) {
+		if (B2_IS_NON_NULL(s.pod)) b2DestroyBody(s.pod);
 		b2DestroyBody(s.wheel);
 		b2DestroyBody(s.arm);
 	}
@@ -214,7 +232,8 @@ void Rig::carry(double dx, double dy, bool stop) {
 	for (Station &s : stations_) {
 		move(s.arm);
 		move(s.wheel);
-		if (stop) s.tyre_state.shear = 0.0;
+		if (B2_IS_NON_NULL(s.pod)) move(s.pod);
+		if (stop) s.tyre_state.shear = s.belt.state.shear = 0.0;
 	}
 	if (B2_IS_NON_NULL(track_.sprocket)) {
 		move(track_.sprocket);
@@ -237,6 +256,7 @@ void Rig::turn(double angle, Vec2 about) {
 	for (Station &s : stations_) {
 		spin(s.arm);
 		spin(s.wheel);
+		if (B2_IS_NON_NULL(s.pod)) spin(s.pod);
 	}
 	if (B2_IS_NON_NULL(track_.sprocket)) spin(track_.sprocket);
 }
@@ -321,6 +341,14 @@ void Rig::apply_forces(Ground &ground, double dt) {
 		const b2Pos c = b2Body_GetPosition(st.wheel);
 		const b2Vec2 v = b2Body_GetLinearVelocity(st.wheel);
 		const WheelMotion motion = { double(c.x), double(c.y), v.x, v.y, b2Body_GetAngularVelocity(st.wheel) };
+		if (B2_IS_NON_NULL(st.pod)) { // a track pod on the hub: its sprocket drives the belt round the pod, which is on the ground
+			st.tyre = TyreForces();
+			pod_forces(ground, dt, i);
+			double wx, wy;
+			wheel_water_forces(ground, ss.tyre, motion, wx, wy, st.submerged);
+			b2Body_ApplyForceToCenter(st.wheel, v2(wx, wy), true);
+			continue;
+		}
 		if (belted && !track_.off) { // a road wheel runs on the belt, and turns as fast as the belt runs under it
 			const double belt = -double(b2Body_GetAngularVelocity(track_.sprocket) - b2Body_GetAngularVelocity(chassis_)) * spec_.track.sprocket_radius;
 			b2Body_SetAngularVelocity(st.wheel, float(b2Body_GetAngularVelocity(st.arm) - belt / std::max(0.05, ss.tyre.radius)));

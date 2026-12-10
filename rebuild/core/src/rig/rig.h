@@ -36,10 +36,39 @@ struct TrackDisc {
 	Vec2 c, v;        // centre and its velocity, world
 	double r = 0.0;   // to the outside of the belt lying on it
 	int station = -1; // the road wheel's station; -1 for the sprocket, the idler and the rollers on the frame
+	b2BodyId body = b2_nullBodyId; // what a wheel not on a station is carried by: the rig's frame, or a track pod's
 };
 
 class Rig {
 public:
+	// The crawler track, as it ran in the last step.
+	struct Track {
+		b2BodyId sprocket = b2_nullBodyId; // the sprocket and the belt turning with it, on a hinge on the frame
+		b2JointId hinge = b2_nullJointId;  // its motor is the brake
+		double inertia = 0.0;      // kg m2 of the sprocket body: the belt's mass and every wheel it turns, brought to the sprocket
+		double fitted = 0.0;       // m round the outside of the loop with the rig standing as drawn
+		double length = 0.0;       // m round it now
+		double speed = 0.0;        // m/s the belt runs round, forward positive (the bottom run going back)
+		double travel = 0.0;       // m it has run round since the rig was set down
+		double tension = 0.0;      // N in each track, at rest: from the adjuster and the stretch of the loop
+		double pull = 0.0;         // N in the tight run, the drive's pull on top of that
+		double slack = 0.0;        // m of slack in the loop (0 while the adjuster keeps it tight)
+		double recoil = 0.0;       // m the idler's arm has been pushed back toward the sprocket against its recoil spring (less than 0: pushed out by the tensioner)
+		double loose_for = 0.0;    // s it has been loose enough to come off
+		double load = 0.0;         // N the ground carries on both tracks
+		double thrust = 0.0;       // N the ground pushes along them
+		double contact = 0.0;      // m of track on the ground
+		double sinkage = 0.0;      // m the track sits below the lie of the ground
+		double slip = 0.0;         // m/s the shoes slide over the ground
+		double drive = 0.0;        // N m the sprocket is driven with
+		int material = -1;
+		bool off = false;          // run off its wheels or broken: the road wheels roll on the ground by themselves
+		TyreState state;           // the shear in the soil under it, and the soil its shoes are carrying round
+		double thrown = 0.0, thrown_x = 0.0, thrown_speed = 0.0; // soil it flung out in the last step
+		std::vector<Vec2> loop;    // the outside of the belt, in the world, anticlockwise
+		std::vector<Vec2> drawn;   // the belt as it lies: the loop with its top run hanging on its own weight onto whatever holds it up
+	};
+
 	struct Station {
 		b2BodyId arm = b2_nullBodyId, wheel = b2_nullBodyId;
 		b2JointId axle = b2_nullJointId, pivot = b2_nullJointId;
@@ -54,6 +83,9 @@ public:
 		int flats = 0;             // tyres here that are flat
 		int blown = 0;             // coilovers here that have lost their oil
 		double since_flat = 10.0, since_blown = 10.0; // s
+		b2BodyId pod = b2_nullBodyId; // a track pod turning about the hub, if the station has one
+		Track belt;               // and its belt, as it ran in the last step
+		double pod_pitch = 0.0;   // rad the pod is tipped against the frame, nose up positive
 	};
 
 	// The winch rope, once its hook is made fast to something. A rope only pulls: slack, it does nothing.
@@ -64,32 +96,6 @@ public:
 		double tension = 0.0;    // N
 		double holds = 0.0;      // N the anchor holds before it lets go; 0 = whatever the rope can bear
 		int motor = 0;           // +1 reeling in, -1 paying out, 0 the drum braked
-	};
-
-	// The crawler track, as it ran in the last step.
-	struct Track {
-		b2BodyId sprocket = b2_nullBodyId; // the sprocket and the belt turning with it, on a hinge on the frame
-		b2JointId hinge = b2_nullJointId;  // its motor is the brake
-		double inertia = 0.0;      // kg m2 of the sprocket body: the belt's mass and every wheel it turns, brought to the sprocket
-		double fitted = 0.0;       // m round the outside of the loop with the rig standing as drawn
-		double length = 0.0;       // m round it now
-		double speed = 0.0;        // m/s the belt runs round, forward positive (the bottom run going back)
-		double travel = 0.0;       // m it has run round since the rig was set down
-		double tension = 0.0;      // N in each track, at rest: from the adjuster and the stretch of the loop
-		double pull = 0.0;         // N in the tight run, the drive's pull on top of that
-		double slack = 0.0;        // m of slack in the loop (0 while the adjuster keeps it tight)
-		double loose_for = 0.0;    // s it has been loose enough to come off
-		double load = 0.0;         // N the ground carries on both tracks
-		double thrust = 0.0;       // N the ground pushes along them
-		double contact = 0.0;      // m of track on the ground
-		double sinkage = 0.0;      // m the track sits below the lie of the ground
-		double slip = 0.0;         // m/s the shoes slide over the ground
-		double drive = 0.0;        // N m the sprocket is driven with
-		int material = -1;
-		bool off = false;          // run off its wheels or broken: the road wheels roll on the ground by themselves
-		TyreState state;           // the shear in the soil under it, and the soil its shoes are carrying round
-		double thrown = 0.0, thrown_x = 0.0, thrown_speed = 0.0; // soil it flung out in the last step
-		std::vector<Vec2> loop;    // the outside of the belt, in the world, anticlockwise
 	};
 
 	// A stiff bar of the rig that can run into the ground: a frame tube or a swinging arm.
@@ -119,6 +125,7 @@ public:
 	void run_winch(int motor) { line_.motor = motor > 0 ? 1 : motor < 0 ? -1 : 0; }
 	const Line &line() const { return line_; }
 	const Track &track() const { return track_; }
+	bool has_pod(size_t station) const { return station < stations_.size() && B2_IS_NON_NULL(stations_[station].pod); }
 	bool has_track() const { return spec_.has_track && B2_IS_NON_NULL(track_.sprocket); }
 	bool on_track(size_t station) const { return has_track() && !track_.off && station < tracked_.size() && tracked_[station]; }
 	// Put the track back on its wheels (mended), or take it off.
@@ -154,7 +161,7 @@ private:
 	std::vector<Bar> bars_;
 	std::vector<double> wheel_speeds_, torques_;
 	std::vector<Break> breaks_;
-	double strength_[4] = { 1.0, 1.0, 1.0, 1.0 }; // tyres, coilovers, shafts, track pins: see set_break_strength
+	double strength_[4] = { 1.0, 1.0, 1.0, 1.0 }; // tyres, coilovers, shafts, tracks (pins, and the slack it stays on through): see set_break_strength
 	Line line_;
 	b2ShapeId add_tube(const TubeSpec &tube);
 	Track track_;
@@ -162,7 +169,14 @@ private:
 	void build_track(b2WorldId world);
 	void track_discs(std::vector<TrackDisc> &out) const;
 	std::vector<Vec2> track_loop(const std::vector<TrackDisc> &discs, std::vector<int> *owner) const; // the outside of the belt, and which disc each corner came off
+	void track_drape(std::vector<Vec2> &loop, std::vector<int> &owner, const std::vector<TrackDisc> &discs, double tension) const; // the top run hung on its weight
 	void track_forces(Ground &ground, double dt, double drive_torque, double brake_force);
+	// What a belt does once its wheels are where they are: its tension, the wrap round its wheels, the ground under it.
+	// spin: the body its sprocket turns with; grip_body and axle: where the ground's pull along it comes in.
+	void belt_forces(Ground &ground, double dt, Track &tr, const TrackSpec &t, std::vector<TrackDisc> &discs, b2BodyId spin, b2BodyId grip_body, Vec2 axle, double drive_pull, bool can_break);
+	void pod_discs(size_t station, std::vector<TrackDisc> &out) const;
+	void pod_forces(Ground &ground, double dt, size_t station);
+	void fit_pods();
 	double mass_ = 0.0;
 	Vec2 com_;
 };

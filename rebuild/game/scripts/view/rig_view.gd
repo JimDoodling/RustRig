@@ -7,6 +7,13 @@ extends Node2D
 const FAR_SIDE_OFFSET := Vector2(0.05, 0.06)  # the far side of the frame peeks out up and ahead of the near side
 const ASKEW := deg_to_rad(5.0)   # how far an engine torn off its mounts hangs out of line,
 const DROPPED := 0.04            # and how far it has dropped, m
+# The seated driver is whole painted pictures (WalkerFrames clip "seat") rendered at these leans (radians, rows)
+# and nods, lifted SEAT_LIFT (in a 1.75 m body's metres) so the feet stay in the picture
+# (tests/_export_poses.gd --seat, then rebuild/artmaker/driver_body/frames.py --no-tank).
+const SEAT_LEANS: Array[float] = [-0.35, -0.233, -0.117, 0.0, 0.117, 0.233, 0.35]
+const SEAT_NODS: Array[float] = [-0.3, 0.0, 0.3]
+const SEAT_LIFT := 0.65
+const SEAT_BOB_SHOWN := 0.5     # share of the sink and lift into the cushion the picture moves by (the hands stay on the wheel)
 
 var _model: RigModel
 var _space: ViewSpace
@@ -19,10 +26,21 @@ var _driver: RagdollView            # the driver in the seat, a body with joints
 var _driver_at := Vector2.ZERO       # where the driver part is, in the rig's frame
 var _driver_body := {}               # how the driver sits (the driver part's "body")
 var _driver_faces := 1.0
+var _seat_pic: WalkerFrames = null   # the driver in the seat as a whole picture (in _driver), if there are seat pictures
+var _seat_at: Node2D = null
 var _track: TrackArt                 # the crawler track's belt; null on a rig with none
 var _track_loop := PackedVector2Array()   # its outside as it stands in the garage, rig frame
 var _track_wheels: Array[TrackWheelArt] = []   # the sprocket, idler and rollers, turned as the belt runs
 var _live_track := false             # the physics lays the belt (show_track), not the rig as drawn
+var _track_front: Node2D             # the track's wheels and the idler's arm, over the belt, moving with the frame
+var _idler_arm: IdlerArmArt
+var _track_info := {}                # RigTrack.of the rig
+var _pods := {}                      # station: its PodArt, for the stations with track pods in place of tyres
+var _pod_angles := {}                # station: the pod's angle the physics last gave (show_pods), radians, y up
+var _jockeys: Array[Dictionary] = [] # { art, position, rotation, about, turn }: jockey wheels, swung up when hitched
+var _jockeys_up := false
+
+const JOCKEY_CLAMP := 0.07           # m above the jockey part's place: its clamp on the drawbar, which it swivels on
 
 
 ## Build the picture of a rig. Call again after the rig has changed.
@@ -38,6 +56,12 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 	_track = null
 	_track_wheels.clear()
 	_live_track = false
+	_track_front = null
+	_idler_arm = null
+	_pods.clear()
+	_pod_angles.clear()
+	_jockeys.clear()
+	_jockeys_up = false
 	_model = model
 	_space = space
 
@@ -64,17 +88,41 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 			_driver_body = piece["def"]["body"]
 			_driver_faces = -1.0 if piece["flip"] else 1.0
 			_frame.add_child(_driver)
+			if WalkerFrames.has("seat"):   # the pieces stay for when they are thrown out; the seat shows a picture
+				for bone in _driver.get_children():
+					bone.visible = false
+				_seat_at = Node2D.new()
+				_seat_pic = WalkerFrames.new()
+				_seat_at.add_child(_seat_pic)
+				_driver.add_child(_seat_at)
 			pose_driver(0.0, 0.0, 0.0)
 			continue
 		var picture := PartArt.of(piece)
 		if picture is TrackWheelArt:
 			_track_wheels.append(picture)
+			picture.home = picture.position
 		if picture != null:
 			if model.parts[piece["of"]]["broken"]:   # torn off its mounts, it hangs askew
 				var about := ViewSpace.local(model.parts[piece["of"]]["at"])
 				picture.position = about + (picture.position - about).rotated(ASKEW) + ViewSpace.local(Vector2(0.0, -DROPPED))
 				picture.rotation += ASKEW
 			_frame.add_child(picture)
+			if piece["def"].get("jockey", false):
+				# it swings up about its clamp to lie along the drawbar, the wheel back, away from the coupling
+				var back := -1.0 if RigHitch.coupling(model).x > piece["at"].x else 1.0
+				_jockeys.append({ "art": picture, "position": picture.position, "rotation": picture.rotation,
+					"about": ViewSpace.local(piece["at"] + Vector2(0.0, JOCKEY_CLAMP)), "turn": -back * PI / 2.0 })
+	for piece in model.fitted():
+		if _driver != null and piece["def"].has("over_driver"):
+			# what is nearer than the driver (the steering wheel and the seat's near side bar) drawn again over them
+			var wheel_def: Dictionary = piece["def"].duplicate()
+			wheel_def["sprite"] = (wheel_def["sprite"] as Dictionary).duplicate()
+			wheel_def["sprite"]["file"] = wheel_def["over_driver"]
+			var over := piece.duplicate()
+			over["def"] = wheel_def
+			over["paint"] = ""
+			over["wear"] = 0.0
+			_frame.add_child(PartArt.of(over))
 	var near := FrameArt.new()
 	near.setup(model, model.paint)
 	_frame.add_child(near)
@@ -96,15 +144,32 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 		add_child(coilover)
 		_coilovers.append(coilover)
 	var track := RigTrack.of(model)
+	_track_info = track
 	if not track.is_empty():   # the belt goes over the frame and the arms, under the road wheels it runs round
 		_track = TrackArt.new()
-		_track.setup(track["link"])
+		_track.setup(track["link"], track["links"])
 		add_child(_track)
 		_track_loop = RigTrack.loop(model)
+		# the sprocket, idler and rollers go over the belt as the road wheels do, the idler on its arm
+		_track_front = Node2D.new()
+		add_child(_track_front)
+		_idler_arm = IdlerArmArt.new()
+		_idler_arm.show_arm(RigTrack.idler_arm(track))
+		_track_front.add_child(_idler_arm)
 		for wheel in _track_wheels:
-			wheel.setup(wheel.role, wheel.radius / ViewSpace.PIXELS_PER_METRE, track["link"]["pitch"])
+			wheel.setup(wheel.role, wheel.radius / ViewSpace.PIXELS_PER_METRE, track["link"]["pitch"], track["link"]["thickness"], track["links"])
+			wheel.get_parent().remove_child(wheel)
+			_track_front.add_child(wheel)
 	for i in model.stations.size():
 		var station := model.stations[i]
+		var pod := TrackPods.of(model, i)
+		if not pod.is_empty():   # track pods in place of the tyres, turning about the hub
+			var pod_art := PodArt.new()
+			pod_art.setup(station["pod"], pod)
+			add_child(pod_art)
+			_wheels.append(pod_art)
+			_pods[i] = pod_art
+			continue
 		var wheel := PartArt.wheel(station["tyre"], model.tyre_of(i), station["rim"], model.rim_paint(i), model.catalog.wheel_art(), station["rim_wear"])
 		add_child(wheel)
 		_wheels.append(wheel)
@@ -120,6 +185,18 @@ func _add_panels(model: RigModel, behind: bool) -> void:
 
 
 ## Show the driver in the seat, or the seat empty while they are out on foot.
+## A trailer's jockey wheels: swung up along the drawbar while it is on the hitch, down to stand on when let off.
+func stow_jockey(up: bool) -> void:
+	if up == _jockeys_up:
+		return
+	_jockeys_up = up
+	for jockey in _jockeys:
+		var art: Node2D = jockey["art"]
+		var turn: float = jockey["turn"] if up else 0.0
+		art.position = jockey["about"] + (jockey["position"] - jockey["about"]).rotated(turn)
+		art.rotation = jockey["rotation"] + turn
+
+
 func seat_driver(seated: bool) -> void:
 	if _driver != null:
 		_driver.visible = seated
@@ -131,7 +208,23 @@ func seat_driver(seated: bool) -> void:
 func pose_driver(lean: float, nod: float, bob: float) -> void:
 	if _driver == null:
 		return
+	if _seat_pic != null:
+		var size: float = _driver_body["size"]
+		var row := _nearest(SEAT_LEANS, lean)
+		var col := _nearest(SEAT_NODS, nod)
+		_seat_pic.show_frame("seat", row * SEAT_NODS.size() + col, _driver_faces, size / WalkerFrames.clip_scale("seat"))
+		var at := _driver_at + Vector2(0.0, (bob * SEAT_BOB_SHOWN - SEAT_LIFT * size))   # the picture's ground is SEAT_LIFT below the part
+		_seat_at.position = Vector2(at.x, -at.y) * ViewSpace.PIXELS_PER_METRE
+		return
 	_driver.show_points(driver_points(lean, nod, bob), _driver_faces, _driver_body["size"], Transform2D(0.0, Vector2(1.0, -1.0) * ViewSpace.PIXELS_PER_METRE, 0.0, Vector2.ZERO))
+
+
+static func _nearest(steps: Array[float], value: float) -> int:
+	var best := 0
+	for i in steps.size():
+		if absf(steps[i] - value) < absf(steps[best] - value):
+			best = i
+	return best
 
 
 ## The seated driver's points (Ragdoll's order) in the rig's frame, metres. Empty with no driver.
@@ -144,8 +237,9 @@ func driver_points(lean: float, nod: float, bob: float) -> Array[Vector2]:
 	return points
 
 
-## loop: what RigSim.track_loop() returns: the belt as the physics lays it (empty: the track is off its wheels).
-func show_track(loop: PackedFloat64Array) -> void:
+## loop: what RigSim.track_loop() returns: the belt as the physics lays it (empty: the track is off its wheels);
+## recoil: metres the idler's arm has been pushed back (the track readings' "recoil").
+func show_track(loop: PackedFloat64Array, recoil := 0.0) -> void:
 	if _track == null:
 		return
 	_live_track = true
@@ -158,6 +252,22 @@ func show_track(loop: PackedFloat64Array) -> void:
 	_track.show_loop(drawn, travel)
 	for wheel in _track_wheels:
 		wheel.turn_with(travel)
+	if _idler_arm != null:
+		var arm := RigTrack.idler_arm(_track_info, recoil)
+		_idler_arm.show_arm(arm)
+		for wheel in _track_wheels:
+			if wheel.role == "idler":
+				wheel.position = ViewSpace.local(arm["hub"])
+
+
+## stations: the rig readings' "stations"; each with track pods has a "pod" reading (its angle and how far
+## its band has run round). Call before show_bodies.
+func show_pods(stations: Array) -> void:
+	for i in _pods:
+		if i < stations.size() and stations[i].has("pod"):
+			var reading: Dictionary = stations[i]["pod"]
+			_pod_angles[i] = reading["angle"]
+			_pods[i].show_travel(reading["travel"])
 
 
 ## bodies: what RigSim.rig_bodies() returns (or RigPhysics.design_pose()).
@@ -166,6 +276,9 @@ func show_bodies(bodies: PackedFloat64Array) -> void:
 		return
 	_frame.position = _space.point(bodies[0], bodies[1])
 	_frame.rotation = -bodies[2]
+	if _track_front != null:
+		_track_front.position = _frame.position
+		_track_front.rotation = _frame.rotation
 	if _track != null and not _live_track:
 		var drawn := PackedVector2Array()
 		for point in _track_loop:
@@ -177,6 +290,8 @@ func show_bodies(bodies: PackedFloat64Array) -> void:
 		_arms[i].rotation = -bodies[at + 2]
 		_wheels[i].position = _space.point(bodies[at + 3], bodies[at + 4])
 		_wheels[i].rotation = -bodies[at + 5]
+		if _pods.has(i):   # a pod is not turned by the hub: it lies as the physics tips it, or level with the frame
+			_wheels[i].rotation = -_pod_angles[i] if _pod_angles.has(i) else _frame.rotation
 		_coilovers[i].show_between(_space.point(bodies[at + 8], bodies[at + 9]), _space.point(bodies[at + 6], bodies[at + 7]))
 	for shaft in _shafts:
 		# A shaft runs along the frame from bend to bend, then out to the axle's pinion, which rides on the
@@ -197,6 +312,8 @@ func show_bodies(bodies: PackedFloat64Array) -> void:
 
 # Where a station's pinion is on the screen now: on its arm, a little inboard of the hub.
 func _pinion_now(station: int) -> Vector2:
+	if not _track_info.is_empty() and _track_info["stations"].has(station):   # a track is driven at its sprocket, on the frame
+		return _frame.transform * ViewSpace.local(_track_info["sprocket"])
 	var saved := _model.stations[station]
 	return _wheels[station].position - Vector2.from_angle(_arms[station].rotation) \
 			* signf(saved["hub"].x - saved["arm_pivot"].x) * _model.axle_of(station)["pinion_reach"] * ViewSpace.PIXELS_PER_METRE

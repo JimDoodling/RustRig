@@ -21,6 +21,7 @@ const UPTURNED_PAST := deg_to_rad(110.0)   # a rig lying over further than this,
 const UPTURNED_FOR := 1.5     # for this many seconds, drops its driver out onto the ground (they unbuckle)
 const NO_SEAT_BODY := { "size": 1.0, "hips": [0.0, 0.0], "back_deg": 10, "hands": [0.45, 0.15], "feet": [0.6, -0.4] }   # how a driver sits on a rig with no seat
 const FLUNG := 2.5            # m/s a thrown driver is flung up out of the seat (the belt gives, and the body goes on out of the side)
+const SPIN_KEPT := 2.0        # m/s at most that the rig's spin adds to a thrown limb beyond the seat's own speed
 const JOLTS_FROM := 1.0       # seconds into a drive before a jolt can throw the driver out (the rig settles onto its wheels)
 const REDRAW_AFTER := 0.06    # seconds from a mark to the rig being drawn again (blows come in bursts)
 const WATER_TENDED_EVERY := 0.25   # seconds between looks at whether the water near the rig has new ground to lie over (GroundStream.tend_water),
@@ -56,6 +57,13 @@ var damage_panel := DamagePanel.new()   # shown and hidden with the tuning panel
 var jolts := SeatJolts.new()            # what the driver feels in the seat: the jolt that may throw them out, and the sway
 var thrown_at := 0.0                    # g of the jolt that last threw the driver out (0: never)
 var _upturned := 0.0                    # seconds the rig has lain upturned and still with the driver in it
+var bar := ScreenBar.new()   # the strip along the top: the menu, where the rig is and the time, the map, panels
+var tuning_box: FloatingPanel   # the drive's panels, each in a widget the player can move, size and fold
+var damage_box: FloatingPanel
+var day_box: FloatingPanel
+var numbers_box: FloatingPanel
+var help_box: FloatingPanel
+var dash_box: FloatingPanel
 var day_panel := SliderPanel.new()      # the land behind and the time of day: under the damage panel, shown with it
 var obstacle_panel := ObstaclePanel.new()   # the player's own obstacles: drawn and given their rules here (F3),
 var obstacle_box := FloatingPanel.new()     # in a panel put where the player likes
@@ -220,8 +228,7 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 		land_starts = day_panel.add_slider({ "label": "Land behind starts", "hint": "this far under the road's edge", "min": 0.0,
 				"max": Backdrop.STARTS_BELOW_MOST, "step": 0.25, "unit": " m lower", "value": backdrop.starts_below,
 				"book": backdrop.starts_below_shipped }, backdrop.start_below, backdrop.save_tuning.bind(land_path))
-		day_panel.add_slider({ "label": "Ground detail", "hint": "fine things painted on the land; 0 draws quickest", "min": 0.0, "max": 1.0, "step": 0.1, "unit": "",
-				"value": 1.0, "book": 1.0 }, func(to: float) -> void: RenderingServer.global_shader_parameter_set("floor_detail", to), func() -> void: pass)
+		# (the ground detail is in Settings, Detail, now: it is the player's, not the drive's)
 	day_panel.add_slider({ "label": "Time of day", "hint": "0 is midnight, 12 midday", "min": 0.0, "max": 23.75, "step": 0.25, "unit": " h",
 			"value": snappedf(clock.hour, 0.25), "book": DayClock.START_HOUR }, func(to: float) -> void: clock.hour = to, func() -> void: pass)
 	day_panel.add_slider({ "label": "A day lasts", "hint": "0 stops the clock", "min": 0.0, "max": 120.0, "step": 5.0, "unit": " min",
@@ -231,13 +238,7 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	blows.retune(damage)
 	damage_panel.setup(damage, damage_path)
 	damage_panel.changed.connect(func() -> void: blows.retune(damage))
-	var side := VBoxContainer.new()   # the panels down the right of the screen, one under the other
-	side.add_theme_constant_override("separation", 12)
-	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	side.add_child(damage_panel)
-	side.add_child(day_panel)
-	$Hud.add_child(side)
-	side.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 20)
+	_wrap_panels()
 	show_tuning(false)
 	tuning.ground_shape_changed.connect(relay_ground)
 	obstacle_panel.setup(Obstacles.shared(), soils, ground, position_x)
@@ -248,6 +249,7 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	obstacle_box.starts_size = Vector2(ObstaclePanel.WIDTH + 58.0, 990.0)
 	obstacle_box.starts_at = Vector2(0.0, 0.5)
 	obstacle_box.smallest = Vector2(ObstaclePanel.WIDTH + 58.0, 260.0)
+	obstacle_box.scrolls = false   # the panel scrolls itself: a second scroller round it squeezed it to nothing
 	obstacle_box.add_child(obstacle_panel)
 	$Hud.add_child(obstacle_box)
 	obstacle_box.setup(panels)
@@ -256,7 +258,11 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	top_map.setup(ground, soils)
 	top_map_panel.setup(panels)
 	_panels = panels
-	help.visible = panels == null or bool(panels.of(KEYS_PANEL).get("shown", true))
+	for box: FloatingPanel in [tuning_box, damage_box, day_box, numbers_box, help_box, dash_box]:
+		box.setup(panels)
+	show_tuning(false)   # the tuning panels are put away at the start of every drive
+	numbers_box.visible = false
+	help = help_box   # H shows and hides the panel of keys
 	mini_map_panel.visible = false  # until there is a map to show: see show_on_map
 	driver.reset_requested.connect(func() -> void: place_rig_at(position_x()))
 	_arrived = x >= ground.end_x
@@ -447,13 +453,20 @@ func throw_out(upturned := false) -> void:
 	thrown_at = jolts.belt
 	var flung := Vector2.ZERO if upturned else Vector2(0.0, FLUNG).rotated(bodies[2])
 	on_foot.go_limp(SeatedBody.pose(body, jolts.lean, jolts.nod, jolts.bob), at, bodies[2], faces,
-			func(point: Vector2) -> Vector2: return jolts.speed_before(point) + flung, get_physics_process_delta_time(), body["size"])
+			func(point: Vector2) -> Vector2: return _thrown_speed(point, at) + flung, get_physics_process_delta_time(), body["size"])
 	rig_view.seat_driver(false)
 	sim.set_ignition(false)
 	dash.visible = false
 	_drive_view = camera.view_height
 	camera.glide_to(THROWN_VIEW)
 	_say("Upside down: you unbuckle and drop out" if upturned else "Thrown from the rig by a %d g jolt" % roundi(thrown_at))
+
+
+## The speed a point of the driver leaves the seat with: the seat's own speed just before the jolt, and only
+## a little of the rig's spin about it (the seat and belt give, and a body is not bolted to a tumbling rig).
+func _thrown_speed(point: Vector2, seat: Vector2) -> Vector2:
+	var at_seat := jolts.speed_before(seat)
+	return at_seat + (jolts.speed_before(point) - at_seat).limit_length(SPIN_KEPT)
 
 
 ## The roadside job (RigHarm.jobs) the person on foot stands beside, the nearest if there are several; {} if none.
@@ -734,11 +747,13 @@ func _process(delta: float) -> void:
 	var readings := sim.rig_readings()
 	var focus := _focus()
 	space.follow(focus.x, focus.y)
+	rig_view.show_pods(readings.get("stations", []))
 	rig_view.show_bodies(bodies)
-	rig_view.show_track(sim.track_loop())
+	rig_view.show_track(sim.track_loop(), readings.get("track", {}).get("recoil", 0.0))
 	rig_view.pose_driver(jolts.lean, jolts.nod, jolts.bob)
 	if towed != null:
 		trailer_view.show_bodies(sim.trailer_bodies())
+		trailer_view.stow_jockey(sim.hitched())
 	var rope := winching.show_line(readings)
 	Prof.mark("rig drawn")
 	dash.set_winch(rope)
@@ -891,11 +906,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	match event.physical_keycode:
 		KEY_F1:
-			telemetry.visible = not telemetry.visible
+			numbers_box.turn(not numbers_box.visible)
 		KEY_H:
-			help.visible = not help.visible
-			if _panels != null:
-				_panels.keep(KEYS_PANEL, { "shown": help.visible })   # put away, the keys stay away: on the next drive too
+			help_box.turn(not help_box.visible)   # put away, the keys stay away: on the next drive too
+			if help_box.visible:
+				help_box.fold_to(false)
 		KEY_T:
 			show_tuning(not tuning.visible)
 		KEY_F3:
@@ -1080,6 +1095,91 @@ func show_tuning(on: bool) -> void:
 	tuning.visible = on
 	damage_panel.visible = on
 	day_panel.visible = on
+	for box: FloatingPanel in [tuning_box, damage_box, day_box]:
+		if box.visible != on:
+			box.turn(on)
+		if on:
+			box.fold_to(false, false)
+
+
+# Every panel of the drive in a widget of its own, so each moves, sizes, folds and fades; and the top bar.
+func _wrap_panels() -> void:
+	tuning_box = _wrap(tuning, "drive_tuning", "Surface tuning", Vector2(TuningPanel.WIDTH + 70.0, 0.0), Vector2(0.0, 0.0))
+	damage_box = _wrap(damage_panel, "drive_damage", "Damage", Vector2(520.0, 0.0), Vector2(1.0, 0.0))
+	day_box = _wrap(day_panel, "drive_day", "Land and day", Vector2(520.0, 0.0), Vector2(1.0, 0.52))
+	numbers_box = _wrap(telemetry, "drive_numbers", "Numbers (F1)", Vector2(560.0, 0.0), Vector2(0.32, 0.0))
+	help_box = _wrap($Hud/Help, KEYS_PANEL, "Keys (H)", Vector2(560.0, 0.0), Vector2(0.0, 1.0))
+	help_box.fold_to(true, false)   # just its bar, until the player opens it
+	dash_box = _wrap(dash, "drive_dash", "Dash", dash.size, Vector2(0.5, 1.0), { "bar_always": false, "scrolls": false, "can_close": false, "smallest": dash.size })
+	$Hud.add_child(bar)
+	bar.set_title("On the road")
+	progress.get_parent().remove_child(progress)
+	progress.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	progress.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	progress.label_settings = null
+	progress.add_theme_font_override("font", UiTheme.FONT_STRONG)
+	progress.add_theme_font_size_override("font_size", 19)
+	progress.clip_text = true
+	bar.middle.add_child(progress)
+	bar.right.add_child(PanelKit.button("Map (M)", func() -> void: map_requested.emit()))
+	bar.right.move_child(bar.right.get_child(0), bar.right.get_child_count() - 1)   # Panels last
+
+
+func _wrap(held: Control, box_id: String, words: String, starts: Vector2, at: Vector2, more := {}) -> FloatingPanel:
+	var box := FloatingPanel.new()
+	box.id = box_id
+	box.title = words
+	box.starts_size = starts
+	box.starts_at = at
+	box.smallest = Vector2(minf(starts.x, 300.0), 90.0)
+	for key: String in more:
+		box.set(key, more[key])
+	if held.get_parent() != null:
+		held.get_parent().remove_child(held)
+	held.mouse_filter = Control.MOUSE_FILTER_PASS
+	held.position = Vector2.ZERO
+	held.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	box.add_child(held)
+	$Hud.add_child(box)
+	return box
+
+
+## The top bar's menu and the player's widgets, once the drive has begun.
+func bar_setup(menu: GameMenu, widgets: CustomWidgets) -> void:
+	bar.setup("drive", "On the road", menu, widgets, _panels, ui_elements, $Hud)
+
+
+## The pieces of the drive a widget of the player's can hold.
+func ui_elements() -> Array[Dictionary]:
+	var shown := func(key: String) -> Variant: return dash._shown.get(key)
+	return [
+		UiElements.element("speed", "Speed", "Dash", func() -> Control: return UiElements.readout("km/h", func() -> String: return str(shown.call("kmh")), true)),
+		UiElements.element("revs", "Engine revs", "Dash", func() -> Control: return UiElements.readout("Revs", func() -> String: return "%d rpm" % int(shown.call("rpm")) if shown.call("rpm") != null else "-")),
+		UiElements.element("gear", "Gear", "Dash", func() -> Control: return UiElements.readout("Gear", func() -> String: return str(shown.call("gear")))),
+		UiElements.element("range", "Range (high, low, crawl)", "Dash", func() -> Control: return UiElements.readout("Range", func() -> String:
+			return "crawl" if shown.call("crawl") else "low" if shown.call("low") else "high")),
+		UiElements.element("ground", "Ground under the wheels", "Dash", func() -> Control: return UiElements.readout("Under the wheels", func() -> String:
+			var lines := PackedStringArray()
+			for row: Array in (shown.call("ground") if shown.call("ground") != null else []):
+				lines.append("%s %d cm" % [row[0], row[1]])
+			return ", ".join(lines))),
+		UiElements.element("where", "Where you are and the time", "The drive", func() -> Control: return UiElements.readout("", func() -> String: return progress.text)),
+		UiElements.element("time", "Time of day", "The drive", func() -> Control: return UiElements.readout("Time", func() -> String: return clock.words())),
+		UiElements.element("four", "Four wheel drive", "Switches", func() -> Control: return UiElements.toggle("Four wheel drive (F)",
+				func() -> bool: return driver.four_wheel_drive, func(on: bool) -> void: driver.four_wheel_drive = on)),
+		UiElements.element("lamps", "Lamps", "Switches", func() -> Control: return UiElements.toggle("Lamps (K)",
+				func() -> bool: return driver.lamps_on, func(on: bool) -> void: driver.lamps_on = on and driver.has_lamps)),
+		UiElements.element("tuning", "Surface tuning panels", "Panels", func() -> Control: return UiElements.action("Tuning (T)", func() -> void: show_tuning(not tuning.visible))),
+		UiElements.element("obstacles", "Obstacles panel", "Panels", func() -> Control: return UiElements.action("Obstacles (F3)", func() -> void: obstacle_box.turn(not obstacle_box.visible))),
+		UiElements.element("mini_map", "Mini map", "Panels", func() -> Control: return UiElements.action("Mini map (N)", func() -> void:
+			if _on_a_map:
+				mini_map_panel.turn(not mini_map_panel.visible))),
+		UiElements.element("top_map", "Top map", "Panels", func() -> Control: return UiElements.action("Top map (B)", func() -> void: top_map_panel.turn(not top_map_panel.visible))),
+		UiElements.element("to_map", "Back to the map", "The drive", func() -> Control: return UiElements.action("Back to the map (M)", func() -> void: map_requested.emit())),
+		UiElements.element("day_slider", "Time of day slider", "The drive", func() -> Control: return UiElements.slider("Time of day", 0.0, 23.75, 0.25,
+				func() -> float: return clock.hour, func(to: float) -> void: clock.hour = to, func(to: float) -> String: return "%d:%02d" % [int(to), int(fmod(to, 1.0) * 60.0)])),
+	]
 
 
 ## Lay the ground again from its source, whose shape has been retuned, and set the rig down where it was.

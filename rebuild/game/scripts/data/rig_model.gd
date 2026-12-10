@@ -47,6 +47,8 @@ var trailer := {}
 var track_links := ""          # what the crawler track is made of (track_links shelf); "": the first there
 var track_tension_kn := 20.0   # how tight its adjuster is set, kN each side
 var track_off := ""            # "": the track is on its wheels; "thrown": it ran off them; "snapped": a pin sheared
+var track_arm_pivot := Vector2.INF   # where the idler's arm hangs from, from the idler (metres); INF: where RigTrack puts it
+var track_adjuster := Vector2.INF    # where the track adjuster is mounted on the frame, from the idler; INF: RigTrack's place
 var _next_node := 1
 
 
@@ -97,6 +99,8 @@ func read(data: Dictionary) -> void:
 	if track_links != "" and not catalog.has("track_links", track_links):
 		track_links = ""
 	track_tension_kn = clampf(track_data.get("tension_kn", 20.0), 0.0, RigTrack.MOST_TENSION_KN)
+	track_arm_pivot = _point(track_data["arm_pivot"]) if track_data.has("arm_pivot") else Vector2.INF
+	track_adjuster = _point(track_data["adjuster"]) if track_data.has("adjuster") else Vector2.INF
 	width = data.get("width", 1.4)
 	drag_area = data.get("drag_area", 1.6)
 	tube_stock = data.get("tube_stock", "dom_175_120")
@@ -116,6 +120,12 @@ func read(data: Dictionary) -> void:
 		if not catalog.has("parts", placed["part"]):
 			push_warning("Rig '%s': no part '%s' in the catalogue any more; left off" % [name, placed["part"]])
 			continue
+		if catalog.part(placed["part"]).has("transfer"):
+			# a transfer case bolts to the back of the gearbox, never loose in the frame: one written into the
+			# parts (by hand, or by a helper) is taken as the rig's choice of case, fitted where the gearbox has it
+			if transfer_case == "":
+				transfer_case = placed["part"]
+			continue
 		parts.append({ "part": placed["part"], "at": JsonFile.vec(placed["at"]), "flip": placed.get("flip", false), "upgrades": placed.get("upgrades", []).duplicate(),
 				"paint": placed.get("paint", ""), "wear": clampf(placed.get("wear", 0.0), 0.0, 1.0), "broken": false, "lashed": 0.0, "used": 0 })
 	for saved: Dictionary in data.get("stations", []):
@@ -129,6 +139,8 @@ func read(data: Dictionary) -> void:
 			"rim": saved["rim"] if catalog.has("rims", saved.get("rim", "")) else catalog.ids("rims")[0],
 			"rim_paint": saved.get("rim_paint", ""),
 			"rim_wear": clampf(saved.get("rim_wear", 0.0), 0.0, 1.0),
+			# track pods on the hub in place of the tyres (TrackPods), "" for none or a pod no longer made
+			"pod": saved["pod"] if catalog.has(TrackPods.SHELF, saved.get("pod", "")) else "",
 			"coilover": saved["coilover"],
 			"final_drive": saved.get("final_drive", catalog.axle(saved["axle"])["final_drive"]),
 			# a rig saved before the handbrake had a strength says only whether these wheels have one
@@ -206,8 +218,12 @@ func to_data(without_load := false) -> Dictionary:
 	}
 	if transfer_case != "":
 		out["transfer_case"] = transfer_case
-	if track_links != "" or track_tension_kn != 20.0:
+	if track_links != "" or track_tension_kn != 20.0 or track_arm_pivot != Vector2.INF or track_adjuster != Vector2.INF:
 		out["track"] = { "links": track_links, "tension_kn": track_tension_kn }
+		if track_arm_pivot != Vector2.INF:
+			out["track"]["arm_pivot"] = _pair(track_arm_pivot)
+		if track_adjuster != Vector2.INF:
+			out["track"]["adjuster"] = _pair(track_adjuster)
 	if not trailer.is_empty():
 		out["trailer"] = trailer.duplicate(true)
 	for key in nodes:
@@ -235,6 +251,8 @@ func to_data(without_load := false) -> Dictionary:
 			saved["rim_paint"] = station["rim_paint"]
 		if station["rim_wear"] > 0.0:
 			saved["rim_wear"] = station["rim_wear"]
+		if station.get("pod", "") != "":
+			saved["pod"] = station["pod"]
 		for key: String in ["hub", "arm_pivot", "shock_top"]:
 			saved[key] = _pair(station[key])
 		if station["shaft"] != null:
@@ -309,7 +327,8 @@ func tube_kg_per_m() -> float:
 
 
 func tyre_of(station: int) -> Dictionary:
-	return catalog.tyre(stations[station]["tyre"])
+	var pod := TrackPods.of(self, station)
+	return TrackPods.as_tyre(pod) if not pod.is_empty() else catalog.tyre(stations[station]["tyre"])
 
 
 func rim_of(station: int) -> Dictionary:
@@ -326,11 +345,16 @@ func rim_paint(station: int) -> String:
 ## kg of one wheel at a station: its tyre and its rim. A rim's weight is its metal's for each square metre
 ## of disc and barrel, on a barrel RIM_WIDTH_SHARE of the tyre's width.
 func wheel_mass(station: int) -> float:
+	var pod := TrackPods.of(self, station)
+	if not pod.is_empty():   # a pod and its sprocket in place of a wheel
+		return TrackPods.side_mass(pod)
 	return tyre_of(station)["mass"] + _rim_mass(station)
 
 
 ## kg m2 of one wheel about its axle. A rim's weight sits RIM_GYRATION of the way out to its edge.
 func wheel_inertia(station: int) -> float:
+	if not TrackPods.of(self, station).is_empty():   # the sprocket (the pod turns on its own)
+		return tyre_of(station)["inertia_kg_m2"]
 	var out: float = tyre_of(station)["rim_radius"] * RIM_GYRATION
 	return tyre_of(station)["inertia_kg_m2"] + _rim_mass(station) * out * out
 
@@ -986,7 +1010,7 @@ static func _signed_area(outline: PackedVector2Array) -> float:
 func add_station(hub: Vector2, arm_pivot: Vector2, shock_top: Vector2, tyre: String = "", coilover: String = "", rim: String = "") -> int:
 	var axle := "solid_rear" if catalog.ids("axles").has("solid_rear") else catalog.ids("axles")[0]
 	stations.append({
-		"axle": axle, "tyre": tyre if tyre != "" else catalog.ids("tyres")[0], "rim": rim if rim != "" else catalog.ids("rims")[0], "rim_paint": "", "rim_wear": 0.0, "coilover": coilover if coilover != "" else catalog.ids("coilovers")[0],
+		"axle": axle, "tyre": tyre if tyre != "" else catalog.ids("tyres")[0], "rim": rim if rim != "" else catalog.ids("rims")[0], "rim_paint": "", "rim_wear": 0.0, "pod": "", "coilover": coilover if coilover != "" else catalog.ids("coilovers")[0],
 		"final_drive": catalog.axle(axle)["final_drive"], "handbrake_nm": catalog.axle(axle)["handbrake_nm"] if stations.is_empty() else 0.0,
 		"hub": hub, "arm_pivot": arm_pivot, "shock_top": shock_top, "shock_on_arm": 0.78,
 		"ride_hz": RIDE_HZ, "shaft": null, "shaft_out": false, "refit": 0.0, "flats": 0, "blown": 0, "snapped": false,

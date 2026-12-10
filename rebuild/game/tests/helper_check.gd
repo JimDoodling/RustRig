@@ -138,6 +138,9 @@ func _initialize() -> void:
 		[{ "do": "place", "km": 2.0 }, func(a: Dictionary) -> void:
 			var at: float = (_main.driving.ground as RouteGround).km_at(_main.driving.position_x())
 			_check(a["ok"] and absf(at - 2.0) < 0.3, "the rig is set down 2 km along the route: at km %.2f, '%s'" % [at, a["said"]])
+			var told: Variant = JSON.parse_string(FileAccess.get_file_as_string(RemoteDrive.STATE_FILE))
+			_check(not FileAccess.file_exists(RemoteDrive.DRIVE_FILE) and told is Dictionary and told.get("screen") == "drive",
+					"a helper that only sends commands (no pedals' file) is told the state on the drive too")
 			_pedals = true],
 		[{ "do": "state" }, func(a: Dictionary) -> void:   # a good second later
 			var state: Variant = JSON.parse_string(FileAccess.get_file_as_string(RemoteDrive.STATE_FILE))

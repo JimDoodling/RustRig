@@ -80,7 +80,8 @@ func _a_seated_body() -> void:
 		_check(p[Ragdoll.HIP].distance_to(JsonFile.vec(body["hips"]) + Vector2(0.0, sway.z)) < 1e-6, "  and the hips on the seat")
 	var still := SeatedBody.pose(body, 0.0, 0.0, 0.0)
 	var forward := SeatedBody.pose(body, 0.3, 0.0, 0.0)
-	_check(forward[Ragdoll.SHOULDER].x > still[Ragdoll.SHOULDER].x + 0.05 and forward[Ragdoll.ELBOW].distance_to(still[Ragdoll.ELBOW]) > 0.02,
+	var bend := func(p: Array[Vector2]) -> float: return absf((p[Ragdoll.ELBOW] - p[Ragdoll.SHOULDER]).angle_to(p[Ragdoll.HAND] - p[Ragdoll.ELBOW]))
+	_check(forward[Ragdoll.SHOULDER].x > still[Ragdoll.SHOULDER].x + 0.05 and bend.call(forward) > bend.call(still) + deg_to_rad(5.0),
 			"leaning forward, the shoulders come forward and the elbows bend to keep the hands on the wheel")
 
 

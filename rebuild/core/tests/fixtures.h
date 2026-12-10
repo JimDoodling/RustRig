@@ -162,6 +162,36 @@ inline rr::RigSpec crawler() {
 	return r;
 }
 
+// The buggy on four track pods in place of its tyres: a triangle under each hub, the hub's sprocket at its top
+// driving a rubber belt round two corner idlers and three bogie wheels, held level by an anti-torque arm.
+inline rr::RigSpec podded() {
+	rr::RigSpec r = buggy();
+	for (rr::StationSpec &st : r.stations) {
+		st.has_pod = true;
+		rr::PodSpec &p = st.pod;
+		p.sprocket_radius = 0.25;
+		p.wheels = { { -0.62, -0.40 }, { 0.62, -0.40 }, { -0.28, -0.47 }, { 0.0, -0.47 }, { 0.28, -0.47 } };
+		p.radii = { 0.17, 0.17, 0.11, 0.11, 0.11 };
+		p.belt.width = 0.38;
+		p.belt.thickness = 0.05;
+		p.belt.pitch = 0.1;
+		p.belt.kg_per_m = 18.0;
+		p.belt.rubber = 1.0;
+		p.belt.grouser = 0.025;
+		p.belt.pad_stiffness = 8e6;
+		p.belt.tension = 6e3;
+		p.belt.give = 300e3;
+		p.belt.recoil = 0.0;
+		p.belt.take_up = 0.0;
+		p.belt.strength = 0.0;
+		st.tyre.radius = 0.47 + 0.11 + 0.05;   // the hub stands as high as the bottom of the pod lies below it
+		st.tyre.mass = 30.0;
+		st.tyre.inertia = 1.2;
+	}
+	r.driveline.axles[1].part_time = false;
+	return r;
+}
+
 // A box trailer on one axle: a 2.4 m deck, a drawbar out to its coupling, 500 kg of load just ahead of the axle.
 inline rr::RigSpec box_trailer() {
 	rr::RigSpec r;

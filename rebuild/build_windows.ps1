@@ -78,4 +78,10 @@ if ($LASTEXITCODE -ne 0) { throw "CREDITS.txt was not written" }
 # trip, rig, money, settings and reports: this starts it. The player's own game is RustRig-New.exe as ever.
 $bat = "@echo off`r`nrem The helper's own game: see remote_command_README.txt in %APPDATA%\Godot\app_userdata\RustRig`r`nstart `"`" `"%~dp0RustRig-New.exe`" -- --helper`r`n"
 [System.IO.File]::WriteAllText((Join-Path $Out "Play as helper.bat"), $bat, [System.Text.Encoding]::ASCII)
+# The same as a program, so it can be pinned to the taskbar: built with the C# compiler Windows comes with.
+$csc = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+if (Test-Path $csc) {
+    & $csc /nologo /target:winexe /optimize+ "/win32icon:$(Join-Path $game 'icon.ico')" "/out:$(Join-Path $Out 'RustRig Helper.exe')" (Join-Path $root "helper_launcher.cs")
+    if ($LASTEXITCODE -ne 0) { throw "RustRig Helper.exe was not built" }
+} else { Write-Host "No C# compiler found: RustRig Helper.exe not built (Play as helper.bat does the same)" }
 Write-Host "Built $exe"

@@ -30,8 +30,7 @@ var _list := VBoxContainer.new()
 func _init() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP   # nothing under it is clicked through it
-	var box: StyleBoxFlat = PanelKit.BOX.duplicate()
-	box.bg_color.a = 1.0
+	var box := UiTheme.panel_box()
 	add_theme_stylebox_override("panel", box)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var whole := VBoxContainer.new()
@@ -132,7 +131,8 @@ func look() -> void:
 	for one in all:
 		var on := mods.found.has(one)
 		var row := PanelKit.row()
-		var tick := PanelKit.button("[x] On" if on else "[  ] Off", turn.bind(one["id"], not on))
+		var tick := PanelKit.button("On" if on else "Off", turn.bind(one["id"], not on))
+		tick.icon = load(UiTheme.UI + ("tick_on.png" if on else "tick_off.png"))
 		tick.tooltip_text = "Turn this mod off: nothing in it is used until it is turned on again." if on else "Turn this mod on again."
 		tick.custom_minimum_size.x = 90.0
 		row.add_child(tick)

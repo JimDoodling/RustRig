@@ -31,6 +31,29 @@ rr::Curve curve(const Dictionary &d, const char *key) {
 	return c;
 }
 
+// The belt of a crawler track or a track pod: what it is made of and how tight it runs.
+void belt_spec(const Dictionary &t, rr::TrackSpec &k) {
+	k.count = int(num(t, "count", k.count));
+	k.width = num(t, "width", k.width);
+	k.thickness = num(t, "thickness", k.thickness);
+	k.pitch = num(t, "pitch", k.pitch);
+	k.kg_per_m = num(t, "kg_per_m", k.kg_per_m);
+	k.grouser = num(t, "grouser", k.grouser);
+	k.grouser_void = num(t, "grouser_void", k.grouser_void);
+	k.pad_stiffness = num(t, "pad_stiffness", k.pad_stiffness);
+	k.rubber = num(t, "rubber", k.rubber);
+	k.tension = num(t, "tension", k.tension);
+	k.give = num(t, "give", k.give);
+	k.recoil = num(t, "recoil", k.recoil);
+	k.recoil_give = num(t, "recoil_give", k.recoil_give);
+	k.recoil_travel = num(t, "recoil_travel", k.recoil_travel);
+	k.take_up = num(t, "take_up", k.take_up);
+	k.loose_limit = num(t, "loose_limit", k.loose_limit);
+	k.strength = num(t, "strength", k.strength);
+	k.loss = num(t, "loss", k.loss);
+	k.loss_per_tension = num(t, "loss_per_tension", k.loss_per_tension);
+}
+
 rr::TyreSpec tyre_spec(const Dictionary &d) {
 	rr::TyreSpec t;
 	t.radius = num(d, "radius", t.radius);
@@ -145,6 +168,34 @@ rr::RigSpec rig_spec(const Dictionary &d) {
 		st.handbrake_torque = num(s, "handbrake_torque", st.handbrake_torque);
 		st.tyre = tyre_spec(s.get("tyre", Dictionary()));
 		st.coilover = coilover_spec(s.get("coilover", Dictionary()));
+		if (s.has("pod")) { // a track pod on the hub in place of tyres
+			const Dictionary p = s["pod"];
+			st.has_pod = true;
+			st.pod.sprocket_radius = num(p, "sprocket_radius", st.pod.sprocket_radius);
+			const Array wheels = p.get("wheels", Array());
+			const Array radii = p.get("radii", Array());
+			for (int j = 0; j < wheels.size(); j++) {
+				const Variant w = wheels[j];
+				if (w.get_type() == Variant::VECTOR2) {
+					const godot::Vector2 v = w;
+					st.pod.wheels.push_back({ double(v.x), double(v.y) });
+				} else if (w.get_type() == Variant::ARRAY && Array(w).size() >= 2) {
+					st.pod.wheels.push_back({ double(Array(w)[0]), double(Array(w)[1]) });
+				} else {
+					continue;
+				}
+				st.pod.radii.push_back(j < radii.size() ? double(radii[j]) : 0.1);
+			}
+			st.pod.mass = num(p, "mass", st.pod.mass);
+			st.pod.inertia = num(p, "inertia", st.pod.inertia);
+			st.pod.hold = num(p, "hold", st.pod.hold);
+			st.pod.hold_damping = num(p, "hold_damping", st.pod.hold_damping);
+			st.pod.swing = num(p, "swing", st.pod.swing);
+			st.pod.belt.recoil = 0.0;   // no recoil arm, no tensioner: the pod's idler is set by its screw
+			st.pod.belt.take_up = 0.0;
+			st.pod.belt.strength = 0.0;
+			belt_spec(p.get("belt", Dictionary()), st.pod.belt);
+		}
 		st.flats = int(num(s, "flats", 0.0));
 		st.blown = int(num(s, "blown", 0.0));
 		out.stations.push_back(st);
@@ -167,6 +218,7 @@ rr::RigSpec rig_spec(const Dictionary &d) {
 		const Array on = t.get("stations", Array());
 		for (int j = 0; j < on.size(); j++) k.stations.push_back(int(on[j]));
 		k.sprocket = vec(t, "sprocket");
+		if (t.has("idler_way")) k.idler_way = vec(t, "idler_way");
 		k.sprocket_radius = num(t, "sprocket_radius", k.sprocket_radius);
 		k.idler = vec(t, "idler");
 		k.idler_radius = num(t, "idler_radius", k.idler_radius);
@@ -182,23 +234,7 @@ rr::RigSpec rig_spec(const Dictionary &d) {
 			}
 		}
 		k.roller_radius = num(t, "roller_radius", k.roller_radius);
-		k.count = int(num(t, "count", k.count));
-		k.width = num(t, "width", k.width);
-		k.thickness = num(t, "thickness", k.thickness);
-		k.pitch = num(t, "pitch", k.pitch);
-		k.kg_per_m = num(t, "kg_per_m", k.kg_per_m);
-		k.grouser = num(t, "grouser", k.grouser);
-		k.grouser_void = num(t, "grouser_void", k.grouser_void);
-		k.pad_stiffness = num(t, "pad_stiffness", k.pad_stiffness);
-		k.rubber = num(t, "rubber", k.rubber);
-		k.tension = num(t, "tension", k.tension);
-		k.give = num(t, "give", k.give);
-		k.recoil = num(t, "recoil", k.recoil);
-		k.recoil_give = num(t, "recoil_give", k.recoil_give);
-		k.loose_limit = num(t, "loose_limit", k.loose_limit);
-		k.strength = num(t, "strength", k.strength);
-		k.loss = num(t, "loss", k.loss);
-		k.loss_per_tension = num(t, "loss_per_tension", k.loss_per_tension);
+		belt_spec(t, k);
 		k.off = bool(t.get("off", false));
 	}
 	out.drag_area = num(d, "drag_area", out.drag_area);
@@ -253,6 +289,31 @@ Array stations_of(const rr::Rig &rig) {
 		s["rim_load"] = st.tyre.rim_load;
 		s["flats"] = st.flats;
 		s["blown"] = st.blown;
+		if (rig.has_pod(i)) { // a track pod: the ground it is over is its belt's, and the pod turns about the hub
+			const rr::Rig::Track &t = st.belt;
+			s["soil"] = t.load > 0.0 ? t.material : -1;
+			s["load"] = t.load;
+			s["sinkage"] = t.sinkage;
+			s["slip_speed"] = t.slip;
+			s["contact_length"] = t.contact;
+			s["thrust"] = t.thrust;
+			Dictionary pod;
+			const b2Pos at = b2Body_GetPosition(st.pod);
+			pod["x"] = double(at.x);
+			pod["y"] = double(at.y);
+			pod["angle"] = double(b2Rot_GetAngle(b2Body_GetRotation(st.pod)));
+			pod["pitch"] = st.pod_pitch;
+			pod["speed"] = t.speed;
+			pod["travel"] = t.travel;
+			pod["tension"] = t.tension;
+			PackedFloat64Array loop;
+			for (const rr::Vec2 &p : t.drawn) {
+				loop.push_back(p.x);
+				loop.push_back(p.y);
+			}
+			pod["loop"] = loop;
+			s["pod"] = pod;
+		}
 		if (rig.on_track(i)) { // a road wheel under the track: the ground it is over is the track's
 			const rr::Rig::Track &t = rig.track();
 			s["tracked"] = true;
@@ -500,8 +561,8 @@ PackedFloat64Array RigSim::take_breaks() {
 
 // The driver's damage settings: how much tyres, coilovers and shafts take before they break, as a share of
 // what their parts say (1 = as built, 0 = never). Kept when the rig is set down again.
-void RigSim::set_break_strength(double tyres, double coilovers, double shafts) {
-	sim_->rig.set_break_strength(tyres, coilovers, shafts);
+void RigSim::set_break_strength(double tyres, double coilovers, double shafts, double tracks) {
+	sim_->rig.set_break_strength(tyres, coilovers, shafts, tracks);
 }
 
 // Mend or break by hand: how many tyres are flat (BREAK_TYRE) or coilovers blown (BREAK_COILOVER) at a
@@ -525,14 +586,14 @@ void RigSim::set_winch(int motor) {
 	sim_->rig.run_winch(motor);
 }
 
-// The outside of the crawler track's belt as it lies now, anticlockwise, in the world: the metres it has run
+// The outside of the crawler track's belt as it lies now (its top run hanging), anticlockwise, in the world: the metres it has run
 // round since the rig was set down, then x, y of each corner. Empty with no track (or with it off).
 PackedFloat64Array RigSim::track_loop() const {
 	PackedFloat64Array out;
 	const rr::Rig &rig = sim_->rig;
 	if (!rig.has_track() || rig.track().off) return out;
 	out.push_back(rig.track().travel);
-	for (const rr::Vec2 &p : rig.track().loop) {
+	for (const rr::Vec2 &p : rig.track().drawn) {
 		out.push_back(p.x);
 		out.push_back(p.y);
 	}
@@ -619,6 +680,7 @@ Dictionary RigSim::rig_readings() const {
 		k["tension"] = t.tension;
 		k["pull"] = t.pull;
 		k["slack"] = t.slack;
+		k["recoil"] = t.recoil;
 		k["length"] = t.length;
 		k["fitted"] = t.fitted;
 		k["load"] = t.load;
@@ -797,7 +859,7 @@ void RigSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("take_hits"), &RigSim::take_hits);
 	ClassDB::bind_method(D_METHOD("take_breaks"), &RigSim::take_breaks);
 	ClassDB::bind_method(D_METHOD("set_fault", "station", "kind", "count"), &RigSim::set_fault);
-	ClassDB::bind_method(D_METHOD("set_break_strength", "tyres", "coilovers", "shafts"), &RigSim::set_break_strength);
+	ClassDB::bind_method(D_METHOD("set_break_strength", "tyres", "coilovers", "shafts", "tracks"), &RigSim::set_break_strength, DEFVAL(-1.0));
 	ClassDB::bind_method(D_METHOD("track_loop"), &RigSim::track_loop);
 	ClassDB::bind_method(D_METHOD("set_track_off", "off"), &RigSim::set_track_off);
 	BIND_ENUM_CONSTANT(BREAK_TYRE);
