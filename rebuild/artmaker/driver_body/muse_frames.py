@@ -121,6 +121,8 @@ def reset():
     bpy.context.view_layer.update()
 reset()
 HIP_H = legs_mid().z
+ARM_LEN = ((at(NEAR_ARM[1]) - at(NEAR_ARM[0])).length, (((at(NEAR_ARM[2]) + at('bone_12')) / 2) - at(NEAR_ARM[1])).length)
+print('arm', [round(x, 3) for x in ARM_LEN])
 rest_feet = {s[2]: (AW @ arm.pose.bones[s[2]].matrix).to_3x3() for s in (NEAR_LEG, FAR_LEG)}
 print('hips at', round(HIP_H, 3), 'shoulders', round(shoulders().z, 3))
 
@@ -146,8 +148,21 @@ def pose_to(p, scale, keep_feet):
     bend = max(-0.25, min(0.25, body.angle_signed(hd)))
     turn_about('bone_4', Matrix.Rotation(bend, 4, 'X'))   # the neck keeps its own set from the body, nodding by bend
     for (u, l, h), (e, w), out in ((NEAR_ARM, (ELBOW, HAND), 0.18), (FAR_ARM, (ELBOW_FAR, HAND_FAR), -0.18)):
-        aim(u, l, side(*(P[e] - P[SHOULDER]), out))
-        aim(l, h, side(*(P[w] - P[e]), -out * 0.5))
+        # the hand where the points put it from the shoulder (two-bone reach with this model's own arm lengths),
+        # the elbow bent the way the points bend it
+        sh2 = Vector((-at(u).y, at(u).z))
+        want = sh2 + (P[w] - P[SHOULDER])
+        a_len, b_len = ARM_LEN
+        to = want - sh2; dist = max(min(to.length, a_len + b_len - 1e-3), abs(a_len - b_len) + 1e-3)
+        way = to.normalized() if to.length > 1e-6 else Vector((0, -1))
+        along = (a_len * a_len - b_len * b_len + dist * dist) / (2 * dist)
+        up = math.sqrt(max(a_len * a_len - along * along, 0.0))
+        across2 = Vector((-way.y, way.x))
+        bend = 1.0 if (P[e] - P[SHOULDER]).cross(P[w] - P[SHOULDER]) < 0 else -1.0   # which side of the line the elbow is
+        elbow = sh2 + way * along + across2 * up * bend
+        hand = sh2 + way * dist
+        aim(u, l, side(*(elbow - sh2), out))
+        aim(l, h, side(*(hand - elbow), -out * 0.5))
     for (t, s, f, toe), (k, a) in ((NEAR_LEG, (KNEE, FOOT)), (FAR_LEG, (KNEE_FAR, FOOT_FAR))):
         aim(t, s, d(HIP, k)); aim(s, f, d(k, a))
         bpy.context.view_layer.update()
