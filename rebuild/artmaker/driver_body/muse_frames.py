@@ -16,8 +16,10 @@ ONLY = next((a[7:].split(',') for a in args if a.startswith('--only=')), None)
 SEAT = '--seat' in args
 PIECES = '--pieces' in args   # the jointed pieces for the thrown driver (RagdollView), not frames
 HEIGHT = 1.78
+CURL = math.radians(float(next((a[7:] for a in args if a.startswith('--curl=')), 35)))   # each finger joint
+TWIST = math.radians(float(next((a[8:] for a in args if a.startswith('--twist=')), 90)))   # forearm turn, palm up to palm in
 ARM_STRETCH = 1.35   # the model's arms are short (0.39 m shoulder to wrist for 1.78 m): drawn this much longer
-FAR_DARK = 0.8       # the far arm and leg darker, as frames.py does
+FAR_DARK = 0.86       # the far arm and leg darker, as frames.py does
 HEAD, SHOULDER, HIP, ELBOW, HAND, KNEE, FOOT, ELBOW_FAR, HAND_FAR, KNEE_FAR, FOOT_FAR = range(11)
 os.makedirs(OUT, exist_ok=True)
 
@@ -70,7 +72,7 @@ def flat(on):
         e, b = flats[m.name]; out = m.node_tree.nodes['Material Output']
         m.node_tree.links.new((e.outputs['Emission'] if on else b.outputs['BSDF']), out.inputs['Surface'])
     scene.world.color = (0, 0, 0) if on else (0.55, 0.55, 0.55)
-    light.hide_render = on
+    light.hide_render = on; fill.hide_render = on
 
 # longer arms: the arm bones stretched along their length, the hands kept their own size
 bpy.context.view_layer.objects.active = arm
@@ -153,6 +155,16 @@ def pose_to(p, scale, keep_feet):
         Mw = AW @ pb.matrix
         pb.matrix = AW.inverted() @ Matrix.Translation(Mw.to_translation()) @ rest_feet[f].to_4x4()
     bpy.context.view_layer.update()
+    # the hands turned palm in, toward the body (the model's rest pose has them palm up): about the forearm
+    for fore, hand, sign in ((NEAR_ARM[1], NEAR_ARM[2], 1.0), (FAR_ARM[1], FAR_ARM[2], -1.0)):
+        axis = (at(hand) - at(fore)).normalized()
+        turn_about(fore, Matrix.Rotation(sign * TWIST, 4, axis))
+    for chain in (('bone_10', 'bone_11', 'bone_12'), ('bone_20', 'bone_21', 'bone_22')):   # the fingers half curled
+        for b in chain:
+            pb = arm.pose.bones[b]; R = (AW @ pb.matrix).to_3x3()
+            axis = R.col[0].normalized()
+            turn_about(b, Matrix.Rotation(CURL, 4, axis))
+    bpy.context.view_layer.update()
     if keep_feet:   # on the ground: the lower ankle where the points have it
         low = min(at(NEAR_LEG[2]).z - P[FOOT].y, at(FAR_LEG[2]).z - P[FOOT_FAR].y)
         pb = arm.pose.bones['bone_0']
@@ -197,6 +209,9 @@ L = bpy.data.lights.new('sun', 'SUN'); L.energy = 3.2; L.angle = 0.3
 L.use_shadow = False   # no cast shadows: the far arm and leg behind the body would go near black
 light = bpy.data.objects.new('sun', L); scene.collection.objects.link(light)
 light.rotation_euler = (math.radians(35), 0, math.radians(70))   # from up front, on the camera's side
+F = bpy.data.lights.new('fill', 'SUN'); F.energy = 1.4; F.use_shadow = False
+fill = bpy.data.objects.new('fill', F); scene.collection.objects.link(fill)
+fill.rotation_euler = (math.radians(60), 0, math.radians(-110))  # from behind the far side, so the far arm and leg are not lost
 cam_data = bpy.data.cameras.new('cam'); cam_data.type = 'ORTHO'
 cam = bpy.data.objects.new('cam', cam_data); scene.collection.objects.link(cam); scene.camera = cam
 cam.rotation_euler = (math.pi / 2, 0, math.pi / 2)   # looking along -x

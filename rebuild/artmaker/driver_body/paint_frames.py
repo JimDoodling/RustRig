@@ -10,7 +10,7 @@ from scipy.ndimage import gaussian_filter, zoom
 from PIL import Image, ImageFilter
 src, art, out_json, final_pxm = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4])
 FREE = '--free' in sys.argv
-BARE = '--no-outline' in sys.argv   # pieces of a jointed body: the game draws one outline round the whole body   # a textured model (muse_frames.py): its own colours, not the walker's palette
+BARE = True   # Jim 2026-12-10: no dark outline round the driver (--no-outline kept for old commands)
 info = json.load(open(os.path.join(src, 'frames.json')))
 k = final_pxm / info['px_per_m']
 OUTLINE = np.array([0x2e, 0x20, 0x15], float) / 255
