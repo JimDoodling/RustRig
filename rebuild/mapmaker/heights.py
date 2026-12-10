@@ -2,6 +2,7 @@
 SRTM, GA and other sources, see https://github.com/tilezen/joerd/blob/master/docs/attribution.md)."""
 import math
 import os
+import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
@@ -29,8 +30,15 @@ def _tile_y(lat, zoom):
 def _fetch(job):
     url, path = job
     if not os.path.exists(path) or os.path.getsize(path) == 0:
-        with urllib.request.urlopen(url, timeout=60) as reply:
-            data = reply.read()
+        for attempt in range(5):  # the network drops a connection now and then over thousands of tiles
+            try:
+                with urllib.request.urlopen(url, timeout=60) as reply:
+                    data = reply.read()
+                break
+            except OSError:
+                if attempt == 4:
+                    raise
+                time.sleep(2 + 3 * attempt)
         with open(path + ".part", "wb") as out:
             out.write(data)
         os.replace(path + ".part", path)

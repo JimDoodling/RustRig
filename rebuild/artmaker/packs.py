@@ -13,6 +13,9 @@ import na_dryland
 import na_ground
 import na_things
 import plants
+import sa_ground
+import sa_palms
+import sa_trees
 import stone
 import timber
 import tufts
@@ -41,6 +44,24 @@ SERVE_IN_JAPAN_FROM_NORTH_AMERICA = (
     "driftwood", "glacial_erratic",
 )
 JAPAN = (jp_conifers, jp_broadleaf, jp_ground)
+# South America's own kinds are in the sa_ modules; these painted for the other packs serve there as they are:
+# stone, logs, reeds and fields everywhere; the kapok (ceiba), the rain forest canopy, red mangrove, the tree fern,
+# royal and coconut palms and the dry tropical trees of the north; creosote (Larrea: the jarilla of the Monte is
+# the same genus), prickly pear and the lupine of the high country; the glaciers' rubble and snow in the south
+SERVE_IN_SOUTH_AMERICA_FROM_AUSTRALIA = (
+    "granite_boulder", "granite_mossy", "granite_tor", "granite_sheet", "sandstone_rock", "sandstone_ledge", "sandstone_red_rock",
+    "sandstone_red_ledge", "sandstone_buff_rock", "sandstone_buff_ledge", "limestone_pavement", "limestone_karren", "basalt_rock",
+    "basalt_heap", "quartz_blow", "log_wet", "log_dry", "log_arid", "log_river", "log_savanna", "dead_tree", "reeds", "bracken",
+    "blackberry", "pasture", "dry_grass", "green_tussock", "wheat", "sugar_cane", "tree_fern", "mangrove", "termite_cone",
+    "termite_dome", "saltbush", "samphire",
+)
+SERVE_IN_SOUTH_AMERICA_FROM_NORTH_AMERICA = (
+    "ceiba", "rainforest_canopy", "red_mangrove", "royal_palm", "coconut_palm", "tropical_dry_tree", "creosote", "prickly_pear",
+    "lupine", "cattail", "cordgrass", "sawgrass", "corn", "cotton", "hay_meadow", "river_willow", "talus", "moraine_rubble",
+    "snow_patch", "glacial_erratic", "lava_aa", "conifer_snag", "log_conifer", "driftwood", "varnished_boulders", "ant_mound",
+)
+SERVE_IN_SOUTH_AMERICA_FROM_JAPAN = ("bamboo", "rice_paddy")
+SOUTH_AMERICA = (sa_trees, sa_palms, sa_ground)
 _NORTH_AMERICA_KINDS = {kind: spec for module in NORTH_AMERICA for kind, spec in module.KINDS.items()}
 
 KINDS = {
@@ -49,6 +70,10 @@ KINDS = {
     "japan": {**{kind: plants.KINDS[kind] for kind in SERVE_IN_JAPAN_FROM_AUSTRALIA},
               **{kind: _NORTH_AMERICA_KINDS[kind] for kind in SERVE_IN_JAPAN_FROM_NORTH_AMERICA},
               **{kind: spec for module in JAPAN for kind, spec in module.KINDS.items()}},
+    "south_america": {**{kind: plants.KINDS[kind] for kind in SERVE_IN_SOUTH_AMERICA_FROM_AUSTRALIA},
+                      **{kind: _NORTH_AMERICA_KINDS[kind] for kind in SERVE_IN_SOUTH_AMERICA_FROM_NORTH_AMERICA},
+                      **{kind: spec for module in JAPAN for kind, spec in module.KINDS.items() if kind in SERVE_IN_SOUTH_AMERICA_FROM_JAPAN},
+                      **{kind: spec for module in SOUTH_AMERICA for kind, spec in module.KINDS.items()}},
 }
 
 # name -> how it grows a plant from (rng, spec), how far its top leans in a steady breeze as a share of its
@@ -63,5 +88,5 @@ PAINTERS = {
     "rocks": {"grow": stone.rocks, "sway": 0.0, "lies": True},
     "mound": {"grow": mounds.mound, "sway": 0.0, "lies": True},
     "log": {"grow": timber.logs, "sway": 0.0, "lies": True},
-    **{name: painter for module in NORTH_AMERICA + JAPAN for name, painter in module.PAINTERS.items()},
+    **{name: painter for module in NORTH_AMERICA + JAPAN + SOUTH_AMERICA for name, painter in module.PAINTERS.items()},
 }
