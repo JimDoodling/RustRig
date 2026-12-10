@@ -20,8 +20,8 @@
 				1024
 			],
 			"across": 8,
-			"down": 16,
-			"pictures": 123,
+			"down": 15,
+			"pictures": 117,
 			"margin": 62
 		},
 		"M": {
@@ -12627,103 +12627,6 @@
 					"foot": [
 						32,
 						222
-					]
-				}
-			]
-		},
-		"vineyard": {
-			"sway": 0.008,
-			"lies": 0,
-			"forms": 0,
-			"pictures": [
-				{
-					"sheet": "W",
-					"layer": 117,
-					"per_m": 153.4537,
-					"x": 478.56,
-					"ground": 950.6,
-					"top": 657,
-					"bottom": 955,
-					"left": 64,
-					"right": 961,
-					"foot": [
-						74,
-						852
-					]
-				},
-				{
-					"sheet": "W",
-					"layer": 118,
-					"per_m": 153.8928,
-					"x": 545.82,
-					"ground": 950.67,
-					"top": 665,
-					"bottom": 955,
-					"left": 64,
-					"right": 961,
-					"foot": [
-						140,
-						921
-					]
-				},
-				{
-					"sheet": "W",
-					"layer": 119,
-					"per_m": 160.4012,
-					"x": 498.24,
-					"ground": 950.62,
-					"top": 647,
-					"bottom": 955,
-					"left": 64,
-					"right": 961,
-					"foot": [
-						75,
-						890
-					]
-				},
-				{
-					"sheet": "W",
-					"layer": 120,
-					"per_m": 160.4938,
-					"x": 486.9,
-					"ground": 950.91,
-					"top": 662,
-					"bottom": 956,
-					"left": 64,
-					"right": 961,
-					"foot": [
-						64,
-						878
-					]
-				},
-				{
-					"sheet": "W",
-					"layer": 121,
-					"per_m": 224.8941,
-					"x": 485.36,
-					"ground": 947.54,
-					"top": 628,
-					"bottom": 955,
-					"left": 63,
-					"right": 961,
-					"foot": [
-						177,
-						780
-					]
-				},
-				{
-					"sheet": "W",
-					"layer": 122,
-					"per_m": 285.8453,
-					"x": 526.79,
-					"ground": 940.07,
-					"top": 734,
-					"bottom": 950,
-					"left": 66,
-					"right": 960,
-					"foot": [
-						116,
-						939
 					]
 				}
 			]

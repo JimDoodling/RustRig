@@ -122,7 +122,7 @@ st("arabian_juniper", "some", "Juniper woodland of the Arabian and Somali highla
    [200, {"african_juniper": 6, "olive": 1.2, "dragon_tree": 0.6, "tropical_dry_tree": 0.3, "candelabra_euphorbia": 0.4}, 0.05],
    [400, {"commiphora": 1, "boscia_shrub": 1}, 0.05],
    [9000, {"dry_grass": 3, "green_tussock": 1}, 0.1],
-   [40, {"basalt_rock": 1.5, "talus": 1.5, "granite_boulder": 1, "log_dry": 0.6}], ["litter", 0.6, "6a5a46"], [0.25, "5e5248"])
+   [40, {"basalt_rock": 1.5, "talus": 1.5, "granite_boulder": 1, "log_dry": 0.6}], ["needles", 0.6, "6a5a46"], [0.25, "5e5248"])
 st("arabian_terrace_farm", "some", "Farms of the Yemen and Asir highlands and of the Hadramawt's wadis: terraced fields of sorghum, wheat and barley on the mountain sides, alfalfa, qat and coffee (no pictures), date palms in the wadis below.",
    [25, {"date_palm": 3, "umbrella_thorn": 1, "african_juniper": 0.5}, 0.03],
    [30, {"agave": 1, "prickly_pear": 1}, 0.03],
@@ -137,7 +137,7 @@ st("middle_east_woodland", "some", "Oak and pine woodland of the Levant's and th
    [320, {"cork_oak": 5, "aleppo_pine": 2, "olive": 1.5, "african_juniper": 1}, 0.05],
    [500, {"cork_oak": 1, "karoo_bush": 0.6}, 0.06],
    [12000, {"dry_grass": 3, "green_tussock": 1.5}, 0.15],
-   [24, {"limestone_pavement": 1.5, "limestone_karren": 1, "log_dry": 1}], ["litter", 0.6, "7a6248"], [0.25, "8a8070"])
+   [24, {"limestone_pavement": 1.5, "limestone_karren": 1, "log_dry": 1}], ["leaves", 0.6, "7a6248"], [0.25, "8a8070"])
 st("middle_east_farm", "some", "Farmland of the Fertile Crescent, Mesopotamia and the Zagros valleys: winter wheat and barley to the horizon, cotton and maize under irrigation on the Euphrates and the Tigris, date-palm groves along the rivers of southern Iraq and the Gulf, olive groves in the Levant, the Syrian west and the Jazira's edge, poplar windbreaks (shown by the willow).",
    [40, {"date_palm": 3, "olive": 2, "river_willow": 1.5, "eucalyptus": 0.5}, 0.03],
    [20, {"tamarisk": 1}, 0.02],
@@ -255,19 +255,19 @@ st("fouta_forest", "wet", "Forest of the Guinea highlands (the Fouta Djallon's r
    [520, {"rainforest_canopy": 6, "tropical_dry_tree": 2, "oil_palm": 0.4, "congo_giant": 0.1}],
    [500, {"tropical_dry_tree": 1, "tree_fern": 0.5, "oil_palm": 0.3}, 0.15],
    [6000, {"green_tussock": 2, "bracken": 0.6}],
-   [40, {"log_wet": 3, "granite_mossy": 1.5, "banded_iron": 0.6, "laterite_block": 0.6}], ["litter", 0.9, "5a4030"])
+   [40, {"log_wet": 3, "granite_mossy": 1.5, "banded_iron": 0.6, "laterite_block": 0.6}], ["jungle", 0.9, "5a4030"])
 
 # ---------------- the West African and Congo rain forests ----------------
 st("guinea_rainforest", "wet", "The Upper Guinea and Nigerian rain forests (Liberia, Sierra Leone's east, Côte d'Ivoire's Taï, Ghana's Ashanti, southern Nigeria): closed evergreen and semi-deciduous forest 30-45 m high, its emergents sapele, iroko and African mahogany (shown by the Congo giant) one or two to the hectare, a kapok above them now and then, umbrella trees (Musanga) in every gap, oil palms, a shaded, open floor of saplings and litter.",
    [560, {"rainforest_canopy": 8, "congo_giant": 0.028, "ceiba": 0.006, "musanga": 0.1, "oil_palm": 0.06}],
    [450, {"tropical_dry_tree": 1, "oil_palm": 0.3, "musanga": 0.15}, 0.2],
    [2500, {"green_tussock": 2, "bracken": 0.4}],
-   [30, {"log_wet": 5, "granite_mossy": 0.3}], ["litter", 1.0, "5a4630"])
+   [30, {"log_wet": 5, "granite_mossy": 0.3}], ["jungle", 1.0, "5a4630"])
 st("forest_farmbush", "wet", "Farm bush of the West and Central African forest zone, the country a driver actually sees there: a patchwork of cassava, plantain and maize plots, fallows thick with Chromolaena and elephant grass, groves of semi-wild oil palms, umbrella trees springing up in every clearing, a few great forest trees left standing; cocoa under shade (no picture).",
    [120, {"oil_palm": 3, "musanga": 2.5, "rainforest_canopy": 1.5, "ceiba": 0.2, "tropical_dry_tree": 1}, 0.06],
    [400, {"musanga": 1, "banana": 1, "tropical_dry_tree": 1}, 0.08],
    [24000, {"elephant_grass": 3, "cassava": 1.5, "green_tussock": 2, "bracken": 0.5}, 0.3],
-   [8, {"log_wet": 2, "termite_dome": 0.4}], ["litter", 0.6, "6a4a32"])
+   [8, {"log_wet": 2, "termite_dome": 0.4}], ["jungle", 0.6, "6a4a32"])
 st("forest_farm", "wet", "Farmland of the forest zone: cassava, plantain and banana, maize and cocoyam (no picture), oil palm and rubber (no picture) plantations, umbrella trees and forest relics at the edges.",
    [60, {"oil_palm": 4, "musanga": 1, "rainforest_canopy": 0.5, "ceiba": 0.2}, 0.06],
    [80, {"banana": 1, "musanga": 0.5}, 0.05],
@@ -282,12 +282,12 @@ st("congo_rainforest", "wet", "The rain forest of the Congo basin and the Gulf o
    [580, {"rainforest_canopy": 8, "limbali": 1.0, "congo_giant": 0.03, "ceiba": 0.006, "musanga": 0.08, "oil_palm": 0.03}],
    [420, {"tropical_dry_tree": 1, "oil_palm": 0.3, "musanga": 0.15}, 0.2],
    [2200, {"green_tussock": 2, "bracken": 0.3}],
-   [30, {"log_wet": 5}], ["litter", 1.0, "5a4630"])
+   [30, {"log_wet": 5}], ["jungle", 1.0, "5a4630"])
 st("ituri_limbali", "wet", "The Ituri and the north-east of the Congo forest: vast near-pure stands of limbali (Gilbertiodendron dewevrei), dark and quiet, a closed canopy at about 35 m with emergents to 45 m and almost nothing beneath but litter, broken by mixed forest along the streams and by Mbuti camps and road clearings full of umbrella trees.",
    [600, {"limbali": 5, "rainforest_canopy": 4, "congo_giant": 0.03, "ceiba": 0.005, "musanga": 0.06}],
    [250, {"tropical_dry_tree": 1, "oil_palm": 0.2}, 0.1],
    [1200, {"green_tussock": 2}],
-   [30, {"log_wet": 5}], ["litter", 1.0, "4a3a28"])
+   [30, {"log_wet": 5}], ["jungle", 1.0, "4a3a28"])
 st("congo_swamp_forest", "wet", "The swamp forest of the Cuvette Centrale and the Congo's flooded banks: trees on stilt and knee roots standing in black water for months, raffia palms crowding the wettest ground (shown by the oil palm), Uapaca and Mitragyna (the rain forest canopy), a lower, more broken canopy than the terra firme, Vossia grass and reeds in the openings, mud and floating litter.",
    [480, {"rainforest_canopy": 5, "oil_palm": 2.5, "musanga": 0.3, "congo_giant": 0.02}],
    [400, {"oil_palm": 1, "tropical_dry_tree": 1}, 0.15],
@@ -334,7 +334,7 @@ st("swahili_coastal_forest", "some", "Coastal forest and woodland of the Swahili
    [300, {"tropical_dry_tree": 5, "rainforest_canopy": 1, "baobab": 0.4, "doum_palm": 0.6, "coconut_palm": 0.4, "candelabra_euphorbia": 0.2}],
    [700, {"tropical_dry_tree": 2.5, "commiphora": 0.5}, 0.08],
    [16000, {"green_tussock": 2, "dry_grass": 1.5, "gamba_grass": 1}],
-   [14, {"log_dry": 2, "limestone_karren": 0.6, "termite_dome": 0.4}], ["litter", 0.7, "8a5a3a"])
+   [14, {"log_dry": 2, "limestone_karren": 0.6, "termite_dome": 0.4}], ["leaves", 0.7, "8a5a3a"])
 st("swahili_thicket", "some", "Coastal bushland and thicket of the Swahili hinterland: a dense grey-green scrub of Commiphora, acacias and evergreen shrubs with baobabs standing out of it, doum palms in the hollows, red sand tracks.",
    [60, {"baobab": 1, "tropical_dry_tree": 2, "umbrella_thorn": 1, "doum_palm": 0.6}, 0.03],
    [900, {"commiphora": 2.5, "tropical_dry_tree": 2, "gum_arabic": 1}, 0.15],
@@ -418,17 +418,17 @@ st("afromontane_forest", "wet", "Afromontane forest of East Africa and the Alber
    [520, {"rainforest_canopy": 5, "african_juniper": 2, "tree_fern": 0.4, "tropical_dry_tree": 1}],
    [600, {"tree_fern": 1, "tropical_dry_tree": 1.5, "bamboo": 0.2}, 0.2],
    [6000, {"green_tussock": 2.5, "bracken": 1}],
-   [40, {"log_wet": 4, "granite_mossy": 0.6, "basalt_rock": 0.6}], ["litter", 1.0, "4a3a28"])
+   [40, {"log_wet": 4, "granite_mossy": 0.6, "basalt_rock": 0.6}], ["jungle", 1.0, "4a3a28"])
 st("afromontane_lower_forest", "wet", "The lower montane and submontane forest of the Albertine Rift, the Eastern Arc and Cameroon (about 900-1600 m): tall closed forest between the lowland rain forest and the montane belt, a mixed canopy with emergents, tree ferns in the wet ravines, umbrella trees in the gaps.",
    [540, {"rainforest_canopy": 7, "congo_giant": 0.02, "musanga": 0.1, "african_juniper": 0.4, "tree_fern": 0.2}],
    [500, {"tropical_dry_tree": 1, "tree_fern": 0.5}, 0.2],
    [4000, {"green_tussock": 2, "bracken": 0.6}],
-   [35, {"log_wet": 5, "granite_mossy": 0.4}], ["litter", 1.0, "4a3a28"])
+   [35, {"log_wet": 5, "granite_mossy": 0.4}], ["jungle", 1.0, "4a3a28"])
 st("bamboo_belt", "wet", "The bamboo belt of the East African and Ethiopian mountains (about 2400-3000 m: the Aberdares, Mount Kenya, Elgon, the Virungas, Mau, Bale's Harenna): dense thickets of mountain bamboo (Yushania alpina) 10-15 m high, a Podocarpus or Hagenia standing out of them, mud and elephant trails.",
    [140, {"african_juniper": 2, "rainforest_canopy": 1.5, "tree_heath": 0.4}, 0.06],
    [2500, {"bamboo": 8, "tree_fern": 0.2}, 0.4],
    [3000, {"green_tussock": 2, "bracken": 0.6}, 0.1],
-   [30, {"log_wet": 3}], ["litter", 1.0, "4a4230"])
+   [30, {"log_wet": 3}], ["leaves", 1.0, "4a4230"])
 st("heath_forest", "wet", "The Ericaceous belt of the East African mountains (about 3000-3600 m: Kilimanjaro, Mount Kenya, Elgon, the Aberdares, the Rwenzori, the Virungas): tree heaths 5-10 m high, gnarled and draped in grey beard lichen and moss, Hagenia and Hypericum in the valleys, giant groundsels in the wet hollows, tussock and moss on the ground.",
    [400, {"tree_heath": 8, "african_juniper": 0.4}],
    [700, {"tree_heath": 3, "giant_groundsel": 0.3}, 0.15],
@@ -485,12 +485,12 @@ st("ethiopian_juniper_forest", "some", "Dry Afromontane forest of the Ethiopian 
    [380, {"african_juniper": 5, "olive": 1.5, "tropical_dry_tree": 1, "umbrella_thorn": 0.6}],
    [500, {"tropical_dry_tree": 1, "tree_heath": 0.3}, 0.1],
    [10000, {"green_tussock": 3, "dry_grass": 1}],
-   [24, {"basalt_rock": 2, "log_dry": 2}], ["litter", 0.9, "4a3a28"], [0.15, BASALT])
+   [24, {"basalt_rock": 2, "log_dry": 2}], ["needles", 0.9, "4a3a28"], [0.15, BASALT])
 st("ethiopian_moist_forest", "wet", "The moist montane forest of south-western Ethiopia (Kaffa, Jimma, Illubabor, Sheka, Bale's Harenna): tall Pouteria, Ocotea, Podocarpus and Cordia over a shrub layer of wild coffee (no picture), Croton and Albizia, tree ferns in the ravines, enset gardens and bamboo at the edges.",
    [520, {"rainforest_canopy": 6, "african_juniper": 1.5, "tropical_dry_tree": 1, "ceiba": 0.02}],
    [600, {"tropical_dry_tree": 2, "tree_fern": 0.3, "enset": 0.3}, 0.15],
    [6000, {"green_tussock": 2, "bracken": 0.8}],
-   [30, {"log_wet": 4, "basalt_rock": 0.6}], ["litter", 1.0, "4a3a28"])
+   [30, {"log_wet": 4, "basalt_rock": 0.6}], ["jungle", 1.0, "4a3a28"])
 st("ethiopian_south_farm", "some", "Farms of south-western and southern Ethiopia (Kaffa, Jimma, Sidama, Gurage, Wolaita): enset groves around every homestead, maize and sorghum, coffee under shade trees (no picture), teff on the drier ridges (shown by the wheat), bananas lower down, eucalyptus.",
    [60, {"eucalyptus": 3, "rainforest_canopy": 1, "african_juniper": 0.5}, 0.05],
    [400, {"enset": 4, "banana": 1}, 0.08],
@@ -544,12 +544,12 @@ st("wet_miombo", "some", "Wet miombo woodland (northern Zambia, Katanga, the Ang
    [450, {"miombo": 8, "tropical_dry_tree": 2, "guinea_woodland": 0.6, "kigelia": 0.05}],
    [700, {"miombo": 1.5, "tropical_dry_tree": 1.5}, 0.08],
    [14000, {"dry_grass": 2, "gamba_grass": 2, "green_tussock": 1.5, "red_oat_grass": 1}],
-   [14, {"termite_dome": 1.5, "termite_cathedral": 1, "termite_cone": 1, "log_savanna": 1.5, "laterite_block": 0.4, "granite_sheet": 0.2}], ["litter", 0.8, "8a6a44"])
+   [14, {"termite_dome": 1.5, "termite_cathedral": 1, "termite_cone": 1, "log_savanna": 1.5, "laterite_block": 0.4, "granite_sheet": 0.2}], ["leaves", 0.8, "8a6a44"])
 st("dry_miombo", "some", "Dry miombo woodland (southern and central Tanzania, Mozambique, Zimbabwe, Malawi's south, Zambia's Luangwa escarpments): lower and more open than the wet miombo, Brachystegia and Julbernardia 10-15 m with Pterocarpus, Combretum and Terminalia (the dry tropical tree), a baobab and a candelabra euphorbia on the rocky ground below about 1000 m, grey-pink granite kopjes and whalebacks, termite mounds, the grass burnt in the dry season.",
    [380, {"miombo": 6, "tropical_dry_tree": 2.5, "baobab": 0.08, "candelabra_euphorbia": 0.1, "kigelia": 0.03}],
    [700, {"miombo": 1, "tropical_dry_tree": 2, "commiphora": 0.3}, 0.08],
    [16000, {"dry_grass": 3, "red_oat_grass": 2, "gamba_grass": 1}],
-   [14, {"termite_cathedral": 1, "termite_dome": 1, "termite_cone": 1, "log_savanna": 1.5, "granite_tor": 0.6, "granite_sheet": 0.6, "granite_boulder": 0.6}], ["litter", 0.8, "8a6a44"])
+   [14, {"termite_cathedral": 1, "termite_dome": 1, "termite_cone": 1, "log_savanna": 1.5, "granite_tor": 0.6, "granite_sheet": 0.6, "granite_boulder": 0.6}], ["leaves", 0.8, "8a6a44"])
 st("miombo_farm", "some", "Farms of the miombo country: maize before all else, cassava in the north and in Malawi, sorghum and finger millet (shown by the pearl millet), groundnuts and tobacco (no picture), cotton in the dry valleys, the old miombo cut to stumps and regrowth round the fields, a mango tree (no picture) at every homestead; termite mounds in the fields.",
    [40, {"miombo": 2, "tropical_dry_tree": 2, "baobab": 0.1, "eucalyptus": 0.5}, 0.03],
    [200, {"miombo": 1, "tropical_dry_tree": 1}, 0.04],
@@ -569,12 +569,12 @@ st("evergreen_dry_forest", "some", "The Zambezian evergreen dry forest of the up
    [600, {"rainforest_canopy": 4, "miombo": 3, "tropical_dry_tree": 2}],
    [900, {"tropical_dry_tree": 2}, 0.15],
    [3000, {"green_tussock": 2, "dry_grass": 1}],
-   [20, {"log_dry": 3, "termite_dome": 0.6}], ["litter", 0.9, "6a4a30"])
+   [20, {"log_dry": 3, "termite_dome": 0.6}], ["leaves", 0.9, "6a4a30"])
 st("itigi_thicket", "dry", "The Itigi and Sumbu thicket: an impenetrable deciduous thicket 3-5 m high of many-stemmed shrubs on sandy soils, grey and leafless in the dry season, a few emergent miombo and Combretum trees, almost no grass.",
    [80, {"miombo": 2, "tropical_dry_tree": 2, "baobab": 0.1}, 0.03],
    [2500, {"tropical_dry_tree": 3, "commiphora": 2, "boscia_shrub": 1}, 0.3],
    [3000, {"dry_grass": 2}, 0.05],
-   [10, {"log_dry": 2, "termite_dome": 0.6}], ["litter", 0.7, "8a6a44"])
+   [10, {"log_dry": 2, "termite_dome": 0.6}], ["leaves", 0.7, "8a6a44"])
 st("baikiaea_woodland", "some", "Zambezi teak woodland on the Kalahari sand of western Zambia, the Caprivi and north-eastern Namibia and the Hwange country: a tall dry forest of Zambezi teak (Baikiaea, shown by the dry tropical tree) with Pterocarpus and Burkea (the miombo tree), silver cluster-leaf on the open sand, a dense thicket of deciduous shrubs (the mutemwa) beneath, deep white and grey sand.",
    [360, {"tropical_dry_tree": 5, "miombo": 2, "silver_terminalia": 1.5, "kigelia": 0.05}],
    [1200, {"tropical_dry_tree": 2, "silver_terminalia": 1, "rhigozum": 0.4}, 0.12],
@@ -767,12 +767,12 @@ st("knysna_forest", "wet", "The southern Cape and Amatole forests (Knysna, Tsits
    [520, {"rainforest_canopy": 5, "african_juniper": 2, "tree_fern": 0.4}],
    [600, {"tree_fern": 1, "tropical_dry_tree": 1.5}, 0.2],
    [6000, {"green_tussock": 2, "bracken": 1, "restio": 0.3}],
-   [36, {"log_wet": 4, "sandstone_rock": 1}], ["litter", 1.0, "4a3a28"])
+   [36, {"log_wet": 4, "sandstone_rock": 1}], ["leaves", 1.0, "4a3a28"])
 st("natal_coastal_forest", "some", "The coastal forest and grassland of KwaZulu-Natal and the Pondoland and Transkei coast: dune forest of milkwood and coast silver oak 12-16 m high (the dry tropical tree and the rain forest canopy), Natal wild bananas (Strelitzia nicolai) in clumps, wild date palms, coastal grassland on the hills, sandstone gorges in Pondoland.",
    [380, {"tropical_dry_tree": 4, "rainforest_canopy": 2, "strelitzia": 1, "wild_date_palm": 0.6}, 0.05],
    [800, {"strelitzia": 1, "tropical_dry_tree": 2}, 0.1],
    [16000, {"green_tussock": 3, "red_oat_grass": 1.5}, 0.2],
-   [12, {"log_dry": 1.5, "sandstone_rock": 1}], ["litter", 0.7, "6a4a30"])
+   [12, {"log_dry": 1.5, "sandstone_rock": 1}], ["jungle", 0.7, "6a4a30"])
 st("natal_coastal_grassland", "some", "The open hills of the Natal and Pondoland coast: coastal grassland with clumps of Strelitzia and wild date palm, forest in the valleys, round huts and cattle, eucalyptus woodlots.",
    [40, {"tropical_dry_tree": 2, "strelitzia": 1.5, "wild_date_palm": 1, "eucalyptus": 1}, 0.02],
    [300, {"tropical_dry_tree": 1, "strelitzia": 0.5}, 0.04],
@@ -804,7 +804,7 @@ st("mulanje_cedar_forest", "wet", "The montane forest of Mulanje and the souther
    [420, {"african_juniper": 4, "rainforest_canopy": 3, "tree_fern": 0.5}],
    [500, {"tree_fern": 1, "tree_heath": 0.5, "tropical_dry_tree": 1}, 0.15],
    [8000, {"green_tussock": 2, "bracken": 1}],
-   [40, {"granite_sheet": 1.5, "granite_mossy": 1, "log_wet": 2}], ["litter", 0.9, "4a3a28"])
+   [40, {"granite_sheet": 1.5, "granite_mossy": 1, "log_wet": 2}], ["needles", 0.9, "4a3a28"])
 st("plantation_hills", "some", "The plantation country of the eastern highlands (Nyanga, Chimanimani, the Viphya, Mpumalanga's escarpment, the KwaZulu-Natal midlands): blocks of pine (Pinus patula and elliottii, shown by the Aleppo pine) and blue gum and wattle (the eucalyptus) on the hills, firebreaks of grass, remnant forest in the gorges, quartzite crags.",
    [400, {"aleppo_pine": 3.5, "eucalyptus": 3, "rainforest_canopy": 0.5}, 0.05],
    [300, {"bracken": 1, "tree_fern": 0.2}, 0.05],
@@ -819,7 +819,7 @@ st("angolan_highland_forest", "wet", "The Afromontane forest patches of the Ango
    [480, {"rainforest_canopy": 5, "african_juniper": 1.5, "tree_fern": 0.5}],
    [500, {"tree_fern": 0.6, "tropical_dry_tree": 1.5}, 0.15],
    [8000, {"green_tussock": 2, "bracken": 1}],
-   [30, {"log_wet": 3, "granite_mossy": 1}], ["litter", 1.0, "4a3a28"])
+   [30, {"log_wet": 3, "granite_mossy": 1}], ["jungle", 1.0, "4a3a28"])
 
 # ---------------- the highlands of Cameroon and Nigeria ----------------
 st("grassfields", "some", "The Bamenda and Adamawa grassfields and the Mambilla and Obudu plateaus: rolling grass of Sporobolus and Hyparrhenia grazed by Fulani cattle, raffia palms in every valley (shown by the oil palm), eucalyptus woodlots and hedges of planted trees round compounds, forest only in the ravines, basalt and granite outcrops.",
@@ -858,7 +858,7 @@ st("madagascar_rainforest", "wet", "The eastern rain forest of Madagascar (Masoa
    [560, {"rainforest_canopy": 8, "travellers_palm": 0.4, "tree_fern": 0.3, "tropical_dry_tree": 0.6}],
    [600, {"tree_fern": 1, "tropical_dry_tree": 1, "bamboo": 0.4, "travellers_palm": 0.3}, 0.2],
    [4000, {"green_tussock": 2, "bracken": 0.6}],
-   [30, {"log_wet": 4, "granite_mossy": 1}], ["litter", 1.0, "4a3a28"])
+   [30, {"log_wet": 4, "granite_mossy": 1}], ["jungle", 1.0, "4a3a28"])
 st("savoka", "wet", "The savoka of eastern Madagascar: the regrowth after tavy slash-and-burn, a scrub of traveller's palms, Harungana and guava, bracken and Aframomum, rice paddies in every valley and steep hill rice; the forest gone to the ridges.",
    [120, {"travellers_palm": 5, "tropical_dry_tree": 2, "rainforest_canopy": 0.6}, 0.06],
    [800, {"travellers_palm": 2, "tropical_dry_tree": 2, "bamboo": 0.4}, 0.12],
@@ -878,7 +878,7 @@ st("tapia_woodland", "some", "The tapia woodland and forest remnants of the plat
    [260, {"miombo": 4, "rainforest_canopy": 1, "tropical_dry_tree": 1}],
    [500, {"tropical_dry_tree": 1, "fynbos_heath": 0.4}, 0.08],
    [20000, {"dry_grass": 2, "red_oat_grass": 2}],
-   [20, {"sandstone_red_rock": 1.5, "granite_boulder": 1, "log_dry": 1}], ["litter", 0.6, "8a5a3a"])
+   [20, {"sandstone_red_rock": 1.5, "granite_boulder": 1, "log_dry": 1}], ["leaves", 0.6, "8a5a3a"])
 st("ericoid_thicket", "some", "The ericoid thickets of Madagascar's high mountains (Ankaratra, Andringitra, Tsaratanana, about 2000 m and up): a dense heath of Philippia and Erica (the tree heath and the fynbos heath), Helichrysum and Vaccinium on granite, grass on the plateaus, bare domes of grey rock.",
    [60, {"tree_heath": 3}, 0.03],
    [2500, {"tree_heath": 3, "fynbos_heath": 3}, 0.2],
@@ -888,7 +888,7 @@ st("madagascar_dry_forest", "some", "The dry deciduous forest of western Madagas
    [340, {"tropical_dry_tree": 6, "grandidier_baobab": 0.12, "baobab": 0.15, "rainforest_canopy": 0.6}],
    [900, {"tropical_dry_tree": 2, "commiphora": 1}, 0.1],
    [6000, {"dry_grass": 2, "green_tussock": 1}],
-   [20, {"log_dry": 3, "limestone_karren": 0.4}], ["litter", 0.7, "8a6a48"])
+   [20, {"log_dry": 3, "limestone_karren": 0.4}], ["leaves", 0.7, "8a6a48"])
 st("menabe_savanna", "some", "The burnt grass country of western Madagascar (the Menabe's paddies and meadows, the Betsiboka and Mahavavy plains, the Sambirano's edge): Heteropogon grass burnt every year, satrana fan palms (Bismarckia and Hyphaene, shown by the doum palm), Ziziphus and Tamarind (the dry tropical tree), and Grandidier's baobabs standing alone, the survivors of the cleared forest round Morondava.",
    [40, {"doum_palm": 3, "tropical_dry_tree": 2, "grandidier_baobab": 0.4, "baobab": 0.3}, 0.015],
    [200, {"tropical_dry_tree": 1}, 0.02],
@@ -920,12 +920,12 @@ st("canary_laurisilva", "wet", "The laurel forest and the heath of the Canaries'
    [520, {"rainforest_canopy": 5, "tree_heath": 3}],
    [700, {"tree_heath": 3, "tree_fern": 0.4}, 0.2],
    [6000, {"green_tussock": 2, "bracken": 1.5}],
-   [30, {"basalt_rock": 2, "log_wet": 2}], ["litter", 1.0, "3e3a28"])
+   [30, {"basalt_rock": 2, "log_wet": 2}], ["leaves", 1.0, "3e3a28"])
 st("canary_pine", "dry", "The pine forest of the Canaries (Tenerife's and La Palma's crowns, Gran Canaria's Tamadaba): open forest of Canary pine (shown by the Aleppo pine) over a bed of long needles, on black lava and ash, a few junipers (Juniperus cedrus, the African juniper) and tree heaths.",
    [260, {"aleppo_pine": 6, "african_juniper": 0.3, "tree_heath": 0.5}],
    [300, {"tree_heath": 1, "fynbos_heath": 1}, 0.05],
    [4000, {"dry_grass": 2, "green_tussock": 1}],
-   [60, {"basalt_rock": 2, "lava_aa": 1.5, "talus": 1, "log_dry": 1}], ["litter", 0.8, "6a5040"], [0.3, BASALT])
+   [60, {"basalt_rock": 2, "lava_aa": 1.5, "talus": 1, "log_dry": 1}], ["needles", 0.8, "6a5040"], [0.3, BASALT])
 st("canary_scrub", "dry", "The dry lowlands of the Canaries (the south of Tenerife and Gran Canaria, Fuerteventura and Lanzarote): the cardonal and tabaibal, tall candelabra spurges (Euphorbia canariensis, shown by the candelabra euphorbia) and grey balsam spurge bushes on black and red lava, dragon trees on the cliffs, prickly pear and agave run wild, palm groves (Phoenix canariensis, shown by the date palm) in the barrancos.",
    [40, {"date_palm": 2, "dragon_tree": 1, "african_juniper": 0.5}, 0.01],
    [900, {"candelabra_euphorbia": 2, "boscia_shrub": 2, "prickly_pear": 1, "agave": 0.5}, 0.08],
@@ -945,7 +945,7 @@ st("island_rainforest", "wet", "The rain forest of the tropical islands (São To
    [520, {"rainforest_canopy": 7, "tree_fern": 0.4, "oil_palm": 0.4, "coconut_palm": 0.2}],
    [600, {"tree_fern": 1, "tropical_dry_tree": 1, "banana": 0.3}, 0.2],
    [5000, {"green_tussock": 2, "bracken": 0.8}],
-   [30, {"log_wet": 3, "basalt_rock": 1, "granite_mossy": 0.6}], ["litter", 1.0, "4a3a28"])
+   [30, {"log_wet": 3, "basalt_rock": 1, "granite_mossy": 0.6}], ["jungle", 1.0, "4a3a28"])
 st("island_farm", "wet", "Farms of the tropical islands: coconut groves, bananas and cassava, cacao and vanilla under shade (no pictures), oil palms.",
    [80, {"coconut_palm": 4, "oil_palm": 1.5, "tropical_dry_tree": 1}, 0.05],
    [100, {"banana": 2}, 0.04],
@@ -982,7 +982,7 @@ st("maquis", "dry", "Mediterranean woodland and maquis of the Maghreb's coast an
    [300, {"cork_oak": 5, "olive": 2, "aleppo_pine": 2, "african_juniper": 1, "tropical_dry_tree": 0.5}],
    [1200, {"boscia_shrub": 1.5, "cork_oak": 1, "olive": 0.5, "fynbos_heath": 1, "karoo_bush": 0.5}, 0.08],
    [12000, {"dry_grass": 3, "green_tussock": 2}],
-   [20, {"limestone_pavement": 1, "sandstone_rock": 1, "log_dry": 1, "prickly_pear": 0.5}], ["litter", 0.7, "7a5a40"], [0.2, "8a7a68"])
+   [20, {"limestone_pavement": 1, "sandstone_rock": 1, "log_dry": 1, "prickly_pear": 0.5}], ["leaves", 0.7, "7a5a40"], [0.2, "8a7a68"])
 st("maghreb_open_hills", "dry", "The cleared hills of the Maghreb: grazed grass and thyme garrigue, dwarf palm, old olives and the odd holm oak or Aleppo pine in the fields, prickly pear and agave hedges by the villages, eucalyptus planted along the roads, limestone and marl showing through.",
    [40, {"olive": 4, "cork_oak": 1, "eucalyptus": 1, "aleppo_pine": 0.6, "african_juniper": 0.3}, 0.02],
    [300, {"karoo_bush": 2, "boscia_shrub": 1, "olive": 0.5, "prickly_pear": 0.4, "agave": 0.2}, 0.05],
@@ -1002,7 +1002,7 @@ st("atlas_cedar_forest", "some", "The Atlas cedar forest of the Middle Atlas, th
    [320, {"atlas_cedar": 7, "african_juniper": 1, "cork_oak": 1.5}],
    [400, {"cork_oak": 1, "karoo_bush": 0.5}, 0.05],
    [8000, {"green_tussock": 2, "dry_grass": 2}],
-   [30, {"limestone_pavement": 1.5, "limestone_karren": 1, "log_dry": 1.5, "talus": 0.6}], ["litter", 0.8, "5a4a38"], [0.2, "8a8478"])
+   [30, {"limestone_pavement": 1.5, "limestone_karren": 1, "log_dry": 1.5, "talus": 0.6}], ["needles", 0.8, "5a4a38"], [0.2, "8a8478"])
 st("atlas_juniper_steppe", "dry", "The High Atlas' juniper steppe (about 2400-3200 m, Toubkal, M'Goun, the Ayachi): old, wide-spaced thuriferous junipers (shown by the African juniper), broken and hollow, on stony slopes of thorny cushion plants (shown by Cornulaca), grass in the folds, snow half the year.",
    [80, {"african_juniper": 5}, 0.03],
    [900, {"cornulaca": 4, "karoo_bush": 1}, 0.08],
@@ -1032,7 +1032,7 @@ st("aleppo_pine_forest", "dry", "Aleppo pine forest of the Maghreb's dry side (t
    [260, {"aleppo_pine": 6, "african_juniper": 1.5, "cork_oak": 1.5, "olive": 0.3}],
    [600, {"karoo_bush": 2, "cork_oak": 0.6, "boscia_shrub": 0.6, "fynbos_heath": 0.4}, 0.06],
    [9000, {"dry_grass": 4, "green_tussock": 1}],
-   [30, {"limestone_pavement": 1.5, "limestone_karren": 0.6, "log_dry": 1.2, "talus": 0.6}], ["litter", 0.7, "8a6a4c"], [0.3, "9a8670"])
+   [30, {"limestone_pavement": 1.5, "limestone_karren": 0.6, "log_dry": 1.2, "talus": 0.6}], ["needles", 0.7, "8a6a4c"], [0.3, "9a8670"])
 st("saharan_atlas", "dry", "The Saharan Atlas and the Aurès, the Dahra and the Jebel Nafusa (about 1200-2000 m): bare red and grey limestone ridges with Aleppo pine (the Senalba and the Aurès are Aleppo pine forest) and Phoenician juniper (the African juniper) scattered on the north faces, holm oak higher up, alfa tussocks and wormwood on the slopes.",
    [100, {"aleppo_pine": 4, "african_juniper": 2, "cork_oak": 1}, 0.01],
    [400, {"karoo_bush": 2, "cornulaca": 1}, 0.03],
@@ -1073,7 +1073,7 @@ st("cocoa_forest", "wet", "The forest zone as it is farmed (Ghana's Ashanti and 
    [420, {"rainforest_canopy": 4, "oil_palm": 2, "musanga": 1, "tropical_dry_tree": 1, "congo_giant": 0.03, "ceiba": 0.03}, 0.1],
    [600, {"tropical_dry_tree": 2, "banana": 1.5, "oil_palm": 0.5, "musanga": 0.5}, 0.1],
    [12000, {"green_tussock": 2, "elephant_grass": 1.5, "cassava": 1, "bracken": 0.3}, 0.2],
-   [12, {"log_wet": 2, "termite_dome": 0.3}], ["litter", 0.8, "5a4430"])
+   [12, {"log_wet": 2, "termite_dome": 0.3}], ["jungle", 0.8, "5a4430"])
 st("ethiopian_high_pasture", "some", "The grazing land of the Ethiopian plateaus above about 3000 m (the Simien's and Guna's shoulders, the Bale and Arsi uplands, the Choke and Abune Yosef): short tussock grass and everlastings grazed by sheep and horses, patches of Erica and Hypericum scrub, a giant lobelia standing alone, eucalyptus round the villages, barley fields and stone walls, basalt everywhere.",
    [20, {"eucalyptus": 2, "tree_heath": 2}, 0.01],
    [400, {"tree_heath": 3, "giant_lobelia": 0.4, "fynbos_heath": 0.6}, 0.04],
@@ -1369,7 +1369,7 @@ tell["about"] = NA["telling"]["about"].replace(
 tell["high_not"] = ["swamp"]
 tell["high_not_under_m"] = 7000
 data["telling"] = tell
-data["floors"] = {"about": "A stand's `floor` is the fine detail painted into its ground near the eye (backdrop.gdshader): [kind, how strongly 0 to 1, the colour of its things]. Kinds: sand (wind ripples and a few dark bits), clay (cracked into plates), salt (a crust in wide polygons with pale rims), litter (leaves, bark and sticks), grit (small stones), grass (short tufts), crop (stubble in drill rows), mud (standing water and peg roots), rock (jointed sheets), snow (wind-packed snow in low ridges, with blue shadows), moss (a soft mat of moss and lichen in cushions), lava (smooth lava: billows with a silver sheen, ropes and dark cracks), clinker (rubble lava: sharp blocks and cinders of the colour, close packed). Jim, 2026-12-06: 'paint more fine texture detail into the terrain, region appropriate and critic checked'."}
+data["floors"] = {"about": "A stand's `floor` is the fine detail painted into its ground near the eye (backdrop.gdshader): [kind, how strongly 0 to 1, the colour of its things]. Kinds: sand (wind ripples and a few dark bits), clay (cracked into plates), salt (a crust in wide polygons with pale rims), litter (leaves, bark and sticks), grit (small stones), grass (short tufts), crop (stubble in drill rows), mud (standing water and peg roots), rock (jointed sheets), snow (wind-packed snow in low ridges, with blue shadows), moss (a soft mat of moss and lichen in cushions), lava (smooth lava: billows with a silver sheen, ropes and dark cracks), clinker (rubble lava: sharp blocks and cinders of the colour, close packed), needles (conifer forest: a rusty mat of fallen needles, twigs, a few cones), leaves (broadleaf forest: fallen leaves of many colours, brown, tan, rust and yellow, with sticks), jungle (tropical forest: big fallen leaves, brown and dark with a few fresh ones, and sticks). A forest floor (litter, needles, leaves, jungle) also gives far ground its leaves' colour. Jim, 2026-12-10: \"need dropped leaves as ground texture, like you did with the pebbles. use the right version of this everywhere in the world it applies\".  Jim, 2026-12-06: 'paint more fine texture detail into the terrain, region appropriate and critic checked'."}
 data["scarce"] = dict(NA["scarce"])
 data["patchiness"] = NA["patchiness"]
 data["limits"] = LIMITS

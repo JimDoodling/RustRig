@@ -61,7 +61,13 @@ const int ROCK = 9;      // bare sheets, jointed
 const int SNOW = 10;     // wind-packed snow in long ridges
 const int MOSS = 11;     // a mat of moss and lichen
 const int LAVA = 12;     // smooth lava (pahoehoe): billows with a glassy sheen, ropes, cracks with a sprig in them
+const int NEEDLES = 14;  // conifer forest: fallen needles in a rusty mat, twigs and a few cones
+const int LEAVES = 15;   // broadleaf forest: fallen leaves of many colours, brown, tan, rust and yellow, and sticks
+const int JUNGLE = 16;   // tropical forest: big fallen leaves, brown and dark, a few fresh yellow-green ones, sticks
 const int CLINKER = 13;  // rubble lava (a'a): sharp blocks and cinders, close packed
+const float LEAF_WASH_TO = 40.0;   // metres of ground across a pixel out to which a forest floor takes its leaves' colour
+const float LEAF_WASH = 0.8;      // how much of it, where the leaves lie thickest
+const float LEAF_WASH_LIGHT = 1.15; // the leaves' colour as they lie in the open (a stand's floor colour is a share of the land's colour, the leaves' in shade)
 const float FLOOR_PATCH = 3.0;     // metres across the ragged edge where one floor gives way to another
 const int FLOOR_ROWS = 22;         // rows of small things nearer the eye looked through for one standing before a piece of ground
 const float FLOOR_ROW = 0.75;      // their rows are this many of their own widths apart
@@ -199,10 +205,12 @@ vec3 strewn(vec2 ground, float aside, float thick, vec3 tint, float along, float
 // Small things standing on the ground, each with a fixed place, drawn upright as strewn() draws stones:
 // what the land's colour is multiplied by. size: metres across the room each has. tall: how high one
 // stands for its width. lying: 0 to 1, how thick they stand. form: 0 a pebble, 1 a tuft of blades, 2 a
-// leaf lying nearly flat (some pale, some dark), 3 a peg, 4 a stick, 5 a sharp broken block (one in six rusted).
+// leaf lying nearly flat (some pale, some dark), 3 a peg, 4 a stick, 5 a sharp broken block (one in six rusted),
+// 6 a fallen broadleaf leaf of its own colour (brown, tan, rust, yellow, a few red), curled a little, its
+// midrib showing, 7 a fallen pine needle, 8 a big tropical leaf (brown or dark, a few fresh yellow-green).
 vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float squash, float size, float tall, int form, float seed) {
 	// blades and pegs are thin: they need about three times the pixels a pebble does before they are more than blocks
-	float needs = (form == 1 || form == 3) ? 0.35 : 1.0;
+	float needs = (form == 1 || form == 3 || form == 7) ? 0.35 : 1.0;
 	float shows = 1.0 - smoothstep(0.3 * needs, 0.7 * needs, along / size);
 	if (shows <= 0.0 || lying <= 0.0) {
 		return vec3(1.0);
@@ -273,6 +281,31 @@ vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float
 			inside = smoothstep(-rise, rise, top - up) * (1.0 - smoothstep(1.0 - edge, 1.0 + edge, abs(x)));
 			light = (0.7 + 0.6 * fair) * mix(0.72, 1.25, clamp(up * 0.5, 0.0, 1.0));
 			shaded = max(shaded, 0.15 * shows * (1.0 - smoothstep(0.5, 1.1, length(vec2(x, up * 3.0 + 0.2)))));
+		} else if (form == 6 || form == 8) {
+			// a fallen leaf lying at its own slant, a pointed oval with a darker midrib and a curled-up rim catching the light
+			float thin = form == 8 ? 0.55 : 0.6;
+			float slant = (hash(own + 23.9) - 0.5) * 1.2;
+			vec2 from = vec2(x, (up - 1.0 - slant * x) / thin);
+			float pointed = length(vec2(from.x, from.y / max(1.0 - 0.55 * from.x * from.x, 0.2)));
+			float soft = max(edge, rise / thin);
+			inside = (1.0 - smoothstep(1.0 - soft, 1.0 + soft, pointed)) * clamp(2.0 * thin / rise, 0.0, 1.0);
+			float rib = 1.0 - smoothstep(0.0, max(0.09, 1.5 * soft), abs(from.y));
+			float rim = smoothstep(0.55, 0.95, from.y);
+			light = (0.72 + 0.45 * fair) * (1.0 - 0.25 * rib) * (1.0 + 0.3 * rim);
+			float pick = hash(own + 77.7);
+			if (form == 6) {
+				hue = pick < 0.34 ? vec3(1.0) : pick < 0.56 ? vec3(1.2, 1.08, 0.85) : pick < 0.76 ? vec3(1.28, 0.98, 0.72) : pick < 0.9 ? vec3(1.4, 1.26, 0.72) : vec3(1.2, 0.8, 0.68);
+			} else {
+				hue = pick < 0.5 ? vec3(1.0) : pick < 0.78 ? vec3(0.72, 0.7, 0.66) : pick < 0.92 ? vec3(1.3, 1.1, 0.78) : vec3(1.05, 1.35, 0.72);
+			}
+		} else if (form == 7) {
+			// a needle: a fine straight dash at its own slant, rust to straw
+			float slant = (hash(own + 23.9) - 0.5) * 2.4;
+			float off = up - 1.0 - slant * x;
+			float soft = max(rise, 0.5 * edge);
+			inside = (1.0 - smoothstep(0.16 - soft, 0.16 + soft, abs(off))) * (1.0 - smoothstep(1.0 - edge, 1.0 + edge, abs(x))) * clamp(0.3 / max(rise, 1e-4), 0.0, 1.0);
+			light = 0.85 + 0.5 * fair;
+			hue = mix(vec3(1.3, 1.08, 0.82), vec3(1.65, 1.35, 0.9), hash(own + 77.7));   // fresh-fallen rust to old straw
 		} else if (form == 2 || form == 4) {
 			// a leaf (2), or a stick or strip of bark (4): long and thin, lying at its own slant
 			float thin = form == 2 ? 0.5 : 0.1;
@@ -390,7 +423,26 @@ vec3 floored(int kind, float much, vec3 tint, vec2 ground, float aside, float al
 		// dark and damp where it lies thick, then sticks and strips of bark, then the leaves
 		look *= 1.0 - 0.2 * much * smoothstep(0.35, 0.7, lumps(ground * vec2(1.0, 0.45) / 2.2 + 33.1, GRAIN_REPEAT / 2.2));
 		look *= dotted(ground, aside, 0.22 * much, tint * 0.72, along, squash, 0.3, 0.45, 4, 43.0);
-		look *= dotted(ground, aside, 0.8 * much, tint, along, squash, 0.11, 0.7, 2, 47.0);
+		look *= dotted(ground, aside, 0.8 * much, tint, along, squash, 0.13, 0.7, 2, 47.0);
+	} else if (kind == NEEDLES) {
+		// a rusty mat of needles, darker where it lies deep, twigs and a few cones (pebble-shaped) on it
+		look *= 1.0 - 0.18 * much * smoothstep(0.35, 0.7, lumps(ground * vec2(1.0, 0.45) / 1.6 + 13.1, GRAIN_REPEAT / 1.6));
+		look *= dotted(ground, aside, 0.12 * much, tint * 0.7, along, squash, 0.35, 0.4, 4, 43.0);
+		look *= dotted(ground, aside, 0.05 * much, tint * 0.85, along, squash, 0.12, 0.9, 0, 37.0);
+		look *= dotted(ground, aside, 0.95 * much, tint, along, squash, 0.09, 0.5, 7, 47.0);
+		look *= dotted(ground, aside, 0.9 * much, tint * 1.1, along, squash, 0.065, 0.5, 7, 41.0);
+	} else if (kind == LEAVES) {
+		// fallen leaves of every colour in drifts, over darker damp ones, and sticks
+		look *= 1.0 - 0.2 * much * smoothstep(0.35, 0.7, lumps(ground * vec2(1.0, 0.45) / 2.2 + 33.1, GRAIN_REPEAT / 2.2));
+		look *= dotted(ground, aside, 0.18 * much, tint * 0.72, along, squash, 0.35, 0.4, 4, 43.0);
+		look *= dotted(ground, aside, 0.9 * much, tint * 0.85, along, squash, 0.13, 0.6, 6, 49.0);
+		look *= dotted(ground, aside, 0.9 * much, tint, along, squash, 0.09, 0.6, 6, 47.0);
+	} else if (kind == JUNGLE) {
+		// big leaves, brown and near black, and fallen sticks; under them the dark damp soil
+		look *= 1.0 - 0.25 * much * smoothstep(0.3, 0.7, lumps(ground * vec2(1.0, 0.45) / 2.6 + 3.1, GRAIN_REPEAT / 2.6));
+		look *= dotted(ground, aside, 0.22 * much, tint * 0.65, along, squash, 0.5, 0.4, 4, 43.0);
+		look *= dotted(ground, aside, 0.85 * much, tint, along, squash, 0.24, 0.55, 8, 53.0);
+		look *= dotted(ground, aside, 0.8 * much, tint * 0.9, along, squash, 0.13, 0.6, 8, 47.0);
 	} else if (kind == GRIT) {
 		vec3 stone = mix(vec3(1.0), tint, 0.7);
 		look *= dotted(ground, aside, 0.14 * much, stone, along, squash, 0.1, 0.7, 0, 53.0);
@@ -689,7 +741,7 @@ void fragment() {
 	// the floor of whichever kind of country is nearest, the edge between two kinds ragged
 	// (not where the eye's line misses the ground between two strips and the pixel is a strip's own face:
 	// there every pixel is the same place on the ground, and nothing can be laid out on it)
-	if (along < 0.3 && floor_detail > 0.0 && share > 0.002 && share < 0.998 && deep > 0.0 && water <= 0.0 && bare < 1.0) {
+	if (along < LEAF_WASH_TO && floor_detail > 0.0 && share > 0.002 && share < 0.998 && deep > 0.0 && water <= 0.0 && bare < 1.0) {
 		float ragged = lumps(ground / FLOOR_PATCH + 23.9, GRAIN_REPEAT / FLOOR_PATCH);
 		bool nearer_one = nearer.w >= 0.0 && share > 0.25 + 0.5 * ragged;
 		float place = nearer.w >= 0.0 ? ((nearer_one ? nearer.z : strip.z) + aside * away) / (nearer_one ? nearer.y : strip.y) : at.x / strip.y;
@@ -698,7 +750,21 @@ void fragment() {
 		vec4 floor_here = texelFetch(stones, reading_at + ivec2(0, room.y / 3), 0);
 		if (floor_here.r > 0.5 && floor_here.g > 0.0) {
 			vec3 floor_tint = texelFetch(stones, reading_at + ivec2(0, 2 * (room.y / 3)), 0).rgb;
+			int floor_kind = int(floor_here.r + 0.5);
+			if (floor_kind == LITTER || floor_kind >= NEEDLES) {
+				// A forest's floor is its fallen leaves as far as the eye can see, not the map's green: the
+				// ground takes the leaves' colour in drifts, more of it the thicker they lie. Near the eye the
+				// leaves themselves are drawn over it (floored()).
+				// The leaves drawn near the eye are then given as shares of this washed colour, so they come out
+				// their own colour and not twice as dark and red.
+				float drifts = 0.55 + 0.45 * lumps(ground / 5.0 + 71.3, GRAIN_REPEAT / 5.0);
+				vec3 washed = mix(vec3(1.0), floor_tint * LEAF_WASH_LIGHT * (floor_kind == NEEDLES ? 1.3 : 1.0), clamp(LEAF_WASH * floor_here.g * floor_detail * drifts, 0.0, 1.0) * clear * (1.0 - bare));
+				colour *= washed;
+				floor_tint /= max(washed, vec3(0.05));
+			}
+			if (along < 0.3) {
 			colour *= mix(vec3(1.0), floored(int(floor_here.r + 0.5), floor_here.g * floor_detail * (1.0 - smoothstep(0.18, 0.3, along)), floor_tint, ground, aside, along, deep), clear * (1.0 - bare));
+			}
 		}
 	}
 	vec3 light = mix(haze_light, lamplit(daylight, vec3(aside * away, eye.x - down * away, away - eye.y)), clear);   // lamplit: the rig's lamps, on the ground where the eye's line meets it

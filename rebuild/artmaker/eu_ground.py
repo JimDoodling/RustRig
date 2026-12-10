@@ -1176,18 +1176,8 @@ KINDS = {
             {"height": 0.7, "stems": (5, 8), "plants": (3, 4), "flowers": (240, 236, 240)},
             {"ridge": [0.1, (80, 64, 50)], "flowers": (186, 150, 214)},                           # on dark wet soil
         ]}),
-    # Vitis vinifera as the crop: a row of old gnarled stocks on posts and wires, the shoots tied up into a green curtain ~1.7 m,
-    # bunches hanging under it; bare stocks and wires in winter; and the unwired bush vines (gobelet) of Spain and the south
-    "vineyard": ("eu_ground_vines", "W", 6, {
-        "across": 2.6, "apart": 1.0, "height": 1.7, "wire": 0.65, "posts": 5.0, "colours": [(30, 62, 26), (74, 118, 50), (150, 184, 96)], "grapes": (66, 40, 76), "leaf": 0.08,
-        "looks": [
-            {},
-            {"grapes": (176, 176, 86), "colours": [(36, 66, 28), (86, 126, 52), (164, 190, 100)]},
-            {"colours": [(110, 76, 20), (190, 140, 40), (236, 196, 90)], "odd": [(100, 26, 20), (170, 50, 30), (214, 96, 56)], "odd_share": 0.3, "grapes": None},     # autumn
-            {"bare": True, "canes": 0.5},                                                                                                                      # winter, before pruning
-            {"trained": False, "across": 2.0, "apart": 1.3, "head": 0.4, "shoot": 0.8, "shoots": (2, 3), "grapes": (60, 36, 70), "bunches": 0.5},                                # bush vines, gobelet
-            {"trained": False, "across": 2.0, "apart": 1.3, "head": 0.35, "bare": True, "canes": 0.0, "girth": 0.09},                                           # bush vines in winter
-        ]}),
+    # No vineyard: rows of pruned vines on posts and wires are not wild (Jim, 2026-12-10, on a Tuscany drive:
+    # "this is not wild"). The painter eu_ground_vines is kept for now but no kind uses it.
     # Lavandula x intermedia, the Provence and Brihuega crop: rows of shaggy grey-green bushes 0.9 m by 1 m, a fan of long purple wands
     "lavender_field": ("eu_ground_lavender", "S", 6, {
         "bushes": (2, 3), "across": 0.75, "wide": 0.95, "height": 0.85, "leafy": 0.45, "leaves_count": 3600, "base": 0.8, "fan": 0.85, "stalks": 600, "spike": 0.1, "spike_wide": 0.024, "stalk": (110, 124, 96),

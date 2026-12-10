@@ -21,22 +21,22 @@ st("laurel_forest", "wet", "Warm evergreen laurel forest (shoyojurin) as it stil
    [650, {"evergreen_oak": 6, "camphor_tree": 0.6, "momi_fir": 0.4, "western_hemlock": 0.15, "sugi": 0.7, "hinoki": 0.3}],
    [1300, {"rhododendron": 3, "tree_fern": 0.6, "sasa": 0.3, "azalea": 0.5}],
    [8000, {"sword_fern": 6, "bracken": 0.8, "green_tussock": 0.5}],
-   [60, {"log_wet": 4, "granite_mossy": 3, "sandstone_rock": 0.8}], ["litter", 1.0, "4a3a28"])
+   [60, {"log_wet": 4, "granite_mossy": 3, "sandstone_rock": 0.8}], ["leaves", 1.0, "4a3a28"])
 st("satoyama_warm", "some", "Satoyama of the warm lowlands: the farm woods on the low hills behind the villages, once cut every twenty years for firewood and charcoal and now grown up: konara and kunugi coppice rising in several stems from old stools, evergreen oaks coming back, red pines on the dry ridges (many standing dead from pine wilt), a few sugi and hinoki planted in the hollows, groves of moso bamboo spreading from the village edge, a wild cherry here and there; azalea, dwarf bamboo and kudzu at the margins, susuki and bracken in the gaps.",
    [450, {"konara_oak": 4, "evergreen_oak": 2, "japanese_red_pine": 1.5, "dead_tree": 0.3, "sugi": 1.5, "hinoki": 0.8, "bamboo": 1.2, "camphor_tree": 0.5, "mountain_cherry": 0.5, "zelkova": 0.3}],
    [1800, {"azalea": 3, "sasa": 3, "kudzu": 1.5, "rhododendron": 0.8}],
    [12000, {"susuki": 3, "bracken": 2.5, "sword_fern": 2, "green_tussock": 1}],
-   [30, {"log_wet": 2, "granite_boulder": 1.5}], ["litter", 0.8, "7a5230"])
+   [30, {"log_wet": 2, "granite_boulder": 1.5}], ["leaves", 0.8, "7a5230"])
 st("warm_forest_mosaic", "wet", "The planted forest of the warm hills, the commonest forest of Shikoku, Kyushu and southern Honshu: compartment after compartment of dark sugi in the hollows and on the lower slopes and hinoki on the drier ridges, close-set, even-aged and uniform, with thinned logs left lying, and between them patches of the laurel forest that was there before (evergreen oaks, camphor, momi fir) and of konara coppice, and bamboo creeping in from below.",
    [900, {"sugi": 4.6, "hinoki": 3.2, "evergreen_oak": 2.4, "konara_oak": 1.0, "momi_fir": 0.4, "camphor_tree": 0.3, "japanese_red_pine": 0.6, "bamboo": 0.4}],
    [1200, {"sasa": 2, "rhododendron": 1.5, "azalea": 1, "kudzu": 0.4}],
    [7000, {"sword_fern": 5, "bracken": 1.5, "green_tussock": 0.5}],
-   [70, {"log_conifer": 5, "log_wet": 1, "granite_mossy": 1.5, "sandstone_rock": 0.8}], ["litter", 0.9, "6a4a30"])
+   [70, {"log_conifer": 5, "log_wet": 1, "granite_mossy": 1.5, "sandstone_rock": 0.8}], ["needles", 0.9, "6a4a30"])
 st("momi_tsuga_forest", "wet", "The intermediate-temperate forest of the south-western mountains, between the laurel forest and the beech (about 800 to 1200 m): momi fir and tsuga with natural hinoki on the rocky ridges and planted sugi in the valleys, the last evergreen oaks below and the first beech and mizunara above, dwarf bamboo, shakunage and azalea beneath.",
    [600, {"momi_fir": 3.5, "western_hemlock": 3, "hinoki": 1.5, "sugi": 1.5, "evergreen_oak": 1, "japanese_beech": 0.8, "mongolian_oak": 0.6, "japanese_maple": 0.5, "conifer_snag": 0.2}],
    [1500, {"sasa": 3, "rhododendron": 1.5, "azalea": 1.2}],
    [7000, {"sword_fern": 4, "blueberry_heath": 1, "bracken": 0.8}],
-   [80, {"log_conifer": 4, "granite_mossy": 3, "talus": 0.8}], ["litter", 0.9, "5a4630"])
+   [80, {"log_conifer": 4, "granite_mossy": 3, "talus": 0.8}], ["needles", 0.9, "5a4630"])
 st("village_fringe", "some", "Open ground in the lowlands of Honshu, Shikoku and Kyushu: the edges of towns and villages, abandoned paddies and fields gone to susuki, embankments and roadsides smothered in kudzu, groves of bamboo, a planted cherry by the school, a zelkova by the shrine, and now and then the shrine's red gate or a stone lantern or a roadside jizo.",
    [90, {"bamboo": 2.5, "konara_oak": 1.5, "japanese_red_pine": 0.8, "sugi": 1, "camphor_tree": 0.6, "zelkova": 0.8, "mountain_cherry": 1, "evergreen_oak": 0.5, "japanese_alder": 0.5, "dead_tree": 0.1}, 0.03],
    [600, {"kudzu": 4, "azalea": 1.5, "sasa": 1.5}, 0.1],
@@ -76,22 +76,22 @@ st("cool_forest_mosaic", "wet", "Forest of the lower mountain slopes, Pacific si
    [800, {"sugi": 3.5, "hinoki": 2.5, "japanese_larch": 1.2, "konara_oak": 1.5, "mongolian_oak": 1.2, "japanese_beech": 1, "japanese_maple": 0.6, "momi_fir": 0.4, "japanese_red_pine": 0.5, "mountain_cherry": 0.3, "zelkova": 0.2}],
    [2200, {"sasa": 4, "azalea": 1.2, "rhododendron": 0.6}],
    [8000, {"sword_fern": 3, "bracken": 2, "susuki": 0.6, "green_tussock": 0.5}],
-   [70, {"log_conifer": 4, "granite_mossy": 2, "talus": 0.8, "granite_boulder": 0.8}], ["litter", 0.9, "6a4a30"])
+   [70, {"log_conifer": 4, "granite_mossy": 2, "talus": 0.8, "granite_boulder": 0.8}], ["needles", 0.9, "6a4a30"])
 st("cool_forest_mosaic_north", "wet", "Forest of the lower mountain slopes of Pacific Tohoku (the Kitakami and Abukuma uplands, the eastern foot of the Ou range): planted sugi in the valleys, larch plantations on the uplands and the Nanbu red pine on the dry ridges, and between them konara and mizunara coppice, chestnut, beech higher up, maples and a little momi fir in the south; hinoki is rarely planted this far north. Dwarf bamboo, azalea and ferns beneath.",
    [800, {"sugi": 4, "japanese_larch": 1.8, "japanese_red_pine": 1.2, "konara_oak": 1.8, "mongolian_oak": 1.5, "japanese_beech": 1, "japanese_maple": 0.6, "paper_birch": 0.3, "hinoki": 0.2, "momi_fir": 0.3, "mountain_cherry": 0.3, "zelkova": 0.2}],
    [2200, {"sasa": 4, "azalea": 1.2, "rhododendron": 0.4}],
    [8000, {"sword_fern": 3, "bracken": 2, "susuki": 0.6, "green_tussock": 0.5}],
-   [70, {"log_conifer": 4, "granite_mossy": 2, "talus": 0.8, "granite_boulder": 0.8}], ["litter", 0.9, "6a4a30"])
+   [70, {"log_conifer": 4, "granite_mossy": 2, "talus": 0.8, "granite_boulder": 0.8}], ["leaves", 0.9, "6a4a30"])
 st("snow_forest_mosaic", "wet", "Forest of the snow country (the Sea of Japan side, where two to four metres of snow lie all winter): great plantations of Akita and Tateyama sugi, konara and mizunara coppice, beech, hiba and asunaro (shown by the hinoki's pictures) and maples, the stems of the broadleaves bowed at the foot by creeping snow, a dense mat of dwarf bamboo beneath.",
    [800, {"sugi": 5, "konara_oak": 1.5, "mongolian_oak": 1.5, "japanese_beech": 1.5, "hinoki": 0.6, "japanese_maple": 0.5, "japanese_red_pine": 0.4, "mountain_cherry": 0.3, "japanese_alder": 0.3}],
    [3500, {"sasa": 5, "azalea": 0.8, "rhododendron": 0.5}, 0.15],
    [7000, {"sword_fern": 3, "bracken": 1.5, "susuki": 0.5}],
-   [60, {"log_conifer": 3, "log_wet": 1.5, "granite_mossy": 2}], ["litter", 0.9, "6a4a30"])
+   [60, {"log_conifer": 3, "log_wet": 1.5, "granite_mossy": 2}], ["leaves", 0.9, "6a4a30"])
 st("snow_country_satoyama", "some", "The farm woods of the Sea of Japan lowlands (Hokuriku, Niigata, the San'in, the Shonai and Akita plains): konara coppice and sugi plantations on the hills behind the villages, red pine on the dry ridges, tabunoki and evergreen oak near the coast in the south, alder in the wet hollows, bamboo by the farmhouses, dwarf bamboo, azalea and kudzu at the edges.",
    [450, {"konara_oak": 3.5, "sugi": 3, "japanese_red_pine": 1, "evergreen_oak": 0.8, "bamboo": 0.8, "japanese_alder": 0.6, "zelkova": 0.4, "mountain_cherry": 0.4, "dead_tree": 0.2}],
    [2000, {"sasa": 3, "azalea": 1.5, "kudzu": 1.2, "rhododendron": 0.6}],
    [12000, {"susuki": 3, "bracken": 2.5, "sword_fern": 2, "green_tussock": 1}],
-   [25, {"granite_boulder": 1.5, "log_wet": 1.5}], ["litter", 0.8, "7a5230"])
+   [25, {"granite_boulder": 1.5, "log_wet": 1.5}], ["leaves", 0.8, "7a5230"])
 st("snow_country_paddy", "some", "Rice country of the snow belt and the north (Niigata, Toyama, the Shonai, Akita and the Tohoku basins): paddies almost to the exclusion of all else, a few hay and buckwheat fields, rows of alder (hasa-gi) along the levees, sugi windbreak groves (igune) round the farmhouses, drying racks hung with sheaves after the harvest, a shrine gate and a stone lantern at the edge of the village.",
    [25, {"japanese_alder": 3, "sugi": 2.5, "zelkova": 0.6, "konara_oak": 0.5, "bamboo": 0.4, "river_willow": 0.4, "hinoki": 0.3}, 0.03],
    [30, {"kudzu": 1, "sasa": 0.5}, 0.05],
@@ -106,17 +106,17 @@ st("larch_highland", "wet", "The volcanic highlands of central Honshu below the 
    [700, {"japanese_larch": 5, "mongolian_oak": 2, "paper_birch": 1.5, "japanese_red_pine": 1, "konara_oak": 1, "japanese_beech": 0.6, "hinoki": 0.8, "western_hemlock": 0.3, "sugi": 0.5, "japanese_maple": 0.5}],
    [2500, {"sasa": 3, "azalea": 1.5, "rhododendron": 0.3}],
    [10000, {"susuki": 2, "bracken": 2, "sword_fern": 1.5, "green_tussock": 1}],
-   [50, {"log_conifer": 3, "basalt_rock": 1.5, "granite_boulder": 1, "lava_aa": 0.3}], ["litter", 0.8, "8a6a3a"])
+   [50, {"log_conifer": 3, "basalt_rock": 1.5, "granite_boulder": 1, "lava_aa": 0.3}], ["leaves", 0.8, "8a6a3a"])
 st("pacific_beech_forest", "wet", "Beech forest of the Pacific side, where the winters are dry and the snow light: tall straight buna with inubuna, mizunara and maples, tsuga and momi fir on the ridges, a wild cherry, and a waist-high understory of suzutake dwarf bamboo.",
    [450, {"japanese_beech": 5, "mongolian_oak": 2, "japanese_maple": 1.2, "western_hemlock": 1, "momi_fir": 0.5, "hinoki": 0.4, "mountain_cherry": 0.3, "conifer_snag": 0.2}],
    [4000, {"sasa": 6, "rhododendron": 0.6, "azalea": 0.8}, 0.3],
    [6000, {"sword_fern": 2.5, "blueberry_heath": 0.6, "bracken": 0.5}],
-   [70, {"log_wet": 3, "granite_mossy": 3, "talus": 0.6}], ["litter", 1.0, "8a5a34"])
+   [70, {"log_wet": 3, "granite_mossy": 3, "talus": 0.6}], ["leaves", 1.0, "8a5a34"])
 st("snow_beech_forest", "wet", "Beech forest of the snowy Sea of Japan side (Shirakami, the Hakusan and Tateyama foothills, the Ou mountains): almost pure buna, the trunks smooth and pale grey, bowed at the foot by creeping snow, over a dense wall of chishima-zasa and chimaki-zasa; a little mizunara, maples, Ohyama cherry and natural sugi on the ridges.",
    [480, {"japanese_beech": 8, "mongolian_oak": 1.5, "japanese_maple": 0.8, "sugi": 0.3, "mountain_cherry": 0.3}],
    [5500, {"sasa": 8, "rhododendron": 0.4, "azalea": 0.3}, 0.35],
    [5000, {"sword_fern": 2, "blueberry_heath": 0.5}],
-   [60, {"log_wet": 3, "granite_mossy": 2, "talus": 0.5}], ["litter", 1.0, "8a5a34"])
+   [60, {"log_wet": 3, "granite_mossy": 2, "talus": 0.5}], ["leaves", 1.0, "8a5a34"])
 st("subalpine_fir_forest", "wet", "Subalpine conifer forest of Honshu and Shikoku (about 1500 to 2500 m in the centre, lower to the north): shirabiso and oshirabiso firs (in Tohoku the Aomori fir) with tohi spruce and kometsuga, Ermans birch in the gaps, grey waves of standing dead firs where the wind opens the canopy and young ones come up beneath, shakunage, dwarf bamboo, bilberry and deep moss.",
    [950, {"veitch_fir": 5, "yezo_spruce": 1.8, "western_hemlock": 1.2, "ermans_birch": 1.6, "conifer_snag": 0.8, "japanese_larch": 0.3}],
    [1800, {"rhododendron": 2.5, "sasa": 2.5, "azalea": 0.4}],
@@ -162,7 +162,7 @@ st("hokkaido_lowland_forest", "wet", "The lowland forest of Hokkaido: mizunara a
    [550, {"mongolian_oak": 3.5, "sakhalin_fir": 1.8, "paper_birch": 2, "japanese_larch": 1.5, "conifer_snag": 0.2, "japanese_maple": 1, "japanese_alder": 0.8, "konara_oak": 0.4}],
    [4800, {"sasa": 8, "azalea": 0.2}, 0.3],
    [6000, {"sword_fern": 2.5, "bracken": 1, "green_tussock": 1}],
-   [70, {"log_conifer": 2, "log_wet": 2, "granite_mossy": 1}], ["litter", 0.9, "7a5230"])
+   [70, {"log_conifer": 2, "log_wet": 2, "granite_mossy": 1}], ["leaves", 0.9, "7a5230"])
 st("hokkaido_conifer_mixed", "wet", "The pan-mixed forest of Hokkaido's hills and mountains: todomatsu fir and Yezo spruce with mizunara, maples and birch, larch and fir planted on the cut-over, fallen trunks rotting on the forest floor with young spruce growing in lines along them, and a sea of chishima-zasa head high beneath.",
    [700, {"sakhalin_fir": 4, "yezo_spruce": 2.5, "mongolian_oak": 1.5, "japanese_maple": 1, "ermans_birch": 0.8, "paper_birch": 0.6, "japanese_larch": 0.8, "conifer_snag": 0.4}],
    [5000, {"sasa": 8, "rhododendron": 0.2}, 0.3],
@@ -214,7 +214,7 @@ st("ryukyu_evergreen_forest", "wet", "Subtropical evergreen forest of the Ryukyu
    [700, {"evergreen_oak": 6, "ryukyu_pine": 1.5, "camphor_tree": 0.4, "banyan": 0.3}],
    [1500, {"tree_fern": 2, "rhododendron": 1.5, "pandanus": 0.4, "azalea": 0.4}],
    [9000, {"sword_fern": 6, "green_tussock": 0.6}],
-   [50, {"log_wet": 4, "sandstone_rock": 1.5, "limestone_karren": 0.4}], ["litter", 0.9, "5a4228"])
+   [50, {"log_wet": 4, "sandstone_rock": 1.5, "limestone_karren": 0.4}], ["jungle", 0.9, "5a4228"])
 st("ryukyu_open", "some", "Open ground and villages of the southern islands: fukugi trees in dark rows round the houses and along the lanes, banyans by the sacred groves (utaki), Ryukyu pines, pandanus and sotetsu, and grassland of susuki and cogon on the old fields and hills.",
    [120, {"ryukyu_pine": 2, "evergreen_oak": 0.6, "fukugi": 2, "banyan": 1.5, "pandanus": 0.6, "japanese_black_pine": 0.4}, 0.03],
    [500, {"cycad": 1, "pandanus": 1, "kudzu": 0.5, "azalea": 0.3}, 0.1],
@@ -265,12 +265,12 @@ st("ogasawara_scrub", "dry", "The dry evergreen scrub of the Bonin Islands (Chic
    [300, {"evergreen_oak": 3, "pandanus": 2, "japanese_black_pine": 1.5, "ryukyu_pine": 0.5, "banyan": 0.6}],
    [1500, {"rhododendron": 3, "pandanus": 1, "tree_fern": 0.3}],
    [8000, {"susuki": 2, "green_tussock": 2, "sword_fern": 1}],
-   [80, {"basalt_rock": 4, "basalt_heap": 1, "talus": 0.5}], ["litter", 0.6, "6a5a40"], [0.15, "4a4440"])
+   [80, {"basalt_rock": 4, "basalt_heap": 1, "talus": 0.5}], ["leaves", 0.6, "6a5a40"], [0.15, "4a4440"])
 st("ogasawara_wet_forest", "wet", "The moist forest of the Bonin valleys and of Hahajima's heights: akagi (Bischofia, an invader that now dominates) and figs (shown by the banyan's pictures), munin-hime-tsubaki and other evergreens, Bonin tree ferns (marumi-heigoh) thick in the gullies, takonoki, ferns.",
    [550, {"evergreen_oak": 3, "banyan": 2.5, "pandanus": 1}],
    [1800, {"tree_fern": 3, "rhododendron": 1.5, "pandanus": 1}],
    [9000, {"sword_fern": 5, "green_tussock": 0.5}],
-   [60, {"log_wet": 3, "basalt_rock": 2}], ["litter", 0.9, "4a3a28"])
+   [60, {"log_wet": 3, "basalt_rock": 2}], ["jungle", 0.9, "4a3a28"])
 st("ogasawara_coast", "some", "The shores of the Bonin Islands: takonoki (Bonin pandanus) and casuarina (shown by the black pine's pictures) on the beaches, hamabo and evergreen scrub behind, white coral sand, dark volcanic rock and the limestone of Minamijima.",
    [150, {"pandanus": 4, "japanese_black_pine": 3, "banyan": 0.5}, 0.1],
    [500, {"pandanus": 2, "rhododendron": 0.8}, 0.15],
@@ -282,17 +282,17 @@ st("korean_pine_oak", "some", "The hill forest of central and northern Korea: Ko
    [600, {"japanese_red_pine": 5, "mongolian_oak": 2.5, "konara_oak": 2, "japanese_larch": 0.7, "zelkova": 0.3, "japanese_alder": 0.4, "dead_tree": 0.15}],
    [1500, {"azalea": 4, "sasa": 0.8}],
    [10000, {"green_tussock": 3, "bracken": 1.5, "susuki": 1.5, "sword_fern": 0.5}],
-   [60, {"granite_boulder": 3, "granite_tor": 0.6, "log_wet": 1}], ["litter", 0.8, "8a6a40"], [0.12, "a09888"])
+   [60, {"granite_boulder": 3, "granite_tor": 0.6, "log_wet": 1}], ["leaves", 0.8, "8a6a40"], [0.12, "a09888"])
 st("korean_warm_forest", "some", "The hill forest of southern Korea and Jeju: red pine and, near the sea, black pine, with the evergreen oaks and camellia of the old warm forest in the valleys and on the islands, konara and sawtooth oak, sugi and hinoki planted (on Jeju above all), bamboo groves by the villages (Damyang), azalea and dwarf bamboo beneath.",
    [600, {"japanese_red_pine": 3, "japanese_black_pine": 1.2, "evergreen_oak": 1.5, "konara_oak": 1.5, "sugi": 0.8, "hinoki": 0.4, "bamboo": 0.6}],
    [1500, {"azalea": 2, "sasa": 1.5, "rhododendron": 0.8, "kudzu": 0.6}],
    [9000, {"green_tussock": 2.5, "susuki": 2, "sword_fern": 1.5, "bracken": 1}],
-   [50, {"granite_boulder": 2.5, "basalt_rock": 1, "log_wet": 1}], ["litter", 0.8, "7a5a38"])
+   [50, {"granite_boulder": 2.5, "basalt_rock": 1, "log_wet": 1}], ["needles", 0.8, "7a5a38"])
 st("korean_mountain_hardwoods", "wet", "The upper slopes of Korea's mountains (Seoraksan, Odaesan, Jirisan, the middle of Hallasan): mongolian oak above all, with maples, birches (Betula costata and schmidtii, shown by the Ermans birch's pictures), a little red pine and Manchurian fir on the ridges, and Sasa borealis and azaleas beneath, among granite.",
    [550, {"mongolian_oak": 5, "japanese_maple": 1.2, "ermans_birch": 0.8, "japanese_red_pine": 1, "konara_oak": 0.5, "sakhalin_fir": 0.3, "zelkova": 0.3}],
    [2500, {"sasa": 3, "azalea": 2, "rhododendron": 0.5}],
    [8000, {"sword_fern": 2, "green_tussock": 2, "bracken": 1}],
-   [90, {"granite_boulder": 3, "granite_mossy": 2, "granite_tor": 0.5, "log_wet": 2}], ["litter", 0.9, "8a5a34"])
+   [90, {"granite_boulder": 3, "granite_mossy": 2, "granite_tor": 0.5, "log_wet": 2}], ["leaves", 0.9, "8a5a34"])
 st("korean_fir_subalpine", "wet", "The tops of Korea's high mountains (Hallasan, Jirisan, Deogyusan; in the north Kwanmobong and the Rangrim range): Korean fir (gusang-namu, shown by the Sakhalin fir's pictures) with Ermans birch, spruce and wind-stunted mongolian oak, grey ranks of dead firs, dwarf bamboo, azalea and rhododendron, alpine grassland on the summits.",
    [450, {"sakhalin_fir": 4, "ermans_birch": 2, "yezo_spruce": 1, "mongolian_oak": 1, "conifer_snag": 0.8}],
    [2500, {"sasa": 3, "rhododendron": 1.5, "azalea": 1}],
@@ -329,7 +329,7 @@ st("manchurian_mixed_forest", "wet", "The Korean pine and broadleaf forest of Ma
    [650, {"japanese_red_pine": 1.4, "mongolian_oak": 3.5, "japanese_maple": 1.2, "paper_birch": 1.2, "zelkova": 0.8, "japanese_larch": 1, "sakhalin_fir": 0.8, "yezo_spruce": 0.5, "japanese_alder": 0.3, "conifer_snag": 0.2}],
    [900, {"azalea": 2, "rhododendron": 0.6}],
    [9000, {"sword_fern": 2.5, "green_tussock": 2.5, "bracken": 1, "alpine_meadow": 0.3}],
-   [80, {"log_conifer": 2.5, "log_wet": 2, "granite_mossy": 1.5, "granite_boulder": 1}], ["litter", 0.9, "7a5230"])
+   [80, {"log_conifer": 2.5, "log_wet": 2, "granite_mossy": 1.5, "granite_boulder": 1}], ["leaves", 0.9, "7a5230"])
 st("manchurian_spruce_fir", "wet", "Dark spruce-fir taiga of the Changbai and Sikhote-Alin uplands: Yezo (Ayan) spruce and white-barked fir (shown by the Sakhalin fir's pictures), Ermans birch and Olga larch, a few Korean pines lower down, a deep carpet of moss, bilberry and ferns, and fallen trunks everywhere.",
    [800, {"yezo_spruce": 4.5, "sakhalin_fir": 3, "ermans_birch": 1.5, "japanese_larch": 0.8, "japanese_red_pine": 0.4, "conifer_snag": 0.6}],
    [500, {"rhododendron": 1, "azalea": 0.5}],
@@ -457,7 +457,7 @@ tell["about"] = NA["telling"]["about"].replace("ice: the surface is ice, or at l
 tell["high_not"] = ["rock", "swamp"]
 tell["high_not_under_m"] = 2850
 data["telling"] = tell
-data["floors"] = {"about": "A stand's `floor` is the fine detail painted into its ground near the eye (backdrop.gdshader): [kind, how strongly 0 to 1, the colour of its things]. Kinds: sand (wind ripples and a few dark bits), clay (cracked into plates), salt (a crust in wide polygons with pale rims), litter (leaves, bark and sticks), grit (small stones), grass (short tufts), crop (stubble in drill rows), mud (standing water and peg roots), rock (jointed sheets), snow (wind-packed snow in low ridges, with blue shadows), moss (a soft mat of moss and lichen in cushions), lava (smooth lava: billows with a silver sheen, ropes and dark cracks), clinker (rubble lava: sharp blocks and cinders of the colour, close packed). Jim, 2026-12-06: 'paint more fine texture detail into the terrain, region appropriate and critic checked'."}
+data["floors"] = {"about": "A stand's `floor` is the fine detail painted into its ground near the eye (backdrop.gdshader): [kind, how strongly 0 to 1, the colour of its things]. Kinds: sand (wind ripples and a few dark bits), clay (cracked into plates), salt (a crust in wide polygons with pale rims), litter (leaves, bark and sticks), grit (small stones), grass (short tufts), crop (stubble in drill rows), mud (standing water and peg roots), rock (jointed sheets), snow (wind-packed snow in low ridges, with blue shadows), moss (a soft mat of moss and lichen in cushions), lava (smooth lava: billows with a silver sheen, ropes and dark cracks), clinker (rubble lava: sharp blocks and cinders of the colour, close packed), needles (conifer forest: a rusty mat of fallen needles, twigs, a few cones), leaves (broadleaf forest: fallen leaves of many colours, brown, tan, rust and yellow, with sticks), jungle (tropical forest: big fallen leaves, brown and dark with a few fresh ones, and sticks). A forest floor (litter, needles, leaves, jungle) also gives far ground its leaves' colour. Jim, 2026-12-10: \"need dropped leaves as ground texture, like you did with the pebbles. use the right version of this everywhere in the world it applies\".  Jim, 2026-12-06: 'paint more fine texture detail into the terrain, region appropriate and critic checked'."}
 data["scarce"] = {"about": NA["scarce"]["about"], "sandstone_ledge": 0.05}
 data["patchiness"] = NA["patchiness"]
 data["limits"] = LIMITS

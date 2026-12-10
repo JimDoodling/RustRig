@@ -391,11 +391,82 @@ def musanga(rng: np.random.Generator, spec: dict) -> Plant:
     down from the foot of its trunk ("stilts": [how many, how high up the trunk they leave it, how far out
     they reach], metres)."""
     plant = tree(rng, spec)
-    roots = na._picture(spec).get("stilts")
+    picture = na._picture(spec)
+    roots = picture.get("stilts")
     if roots:
         count, up, reach = roots
-        forms.prop_roots(plant, rng, 0.0, up, reach, count, na._picture(spec)["girth"] * 0.22, MUSANGA_TRUNK)
+        _stilts(plant, rng, count, up, reach, picture["girth"], MUSANGA_TRUNK)
+    _scar_rings(plant, rng, picture["girth"], up if roots else 0.0, picture["height"] * picture.get("bole", 0.5), MUSANGA_TRUNK)
     return plant
+
+
+def _stilts(plant: Plant, rng, count: int, up: float, reach: float, girth: float, colours) -> None:
+    """Musanga's stilt roots, as they stand: stout grey props, each leaving the trunk at its own height (the
+    highest near `up`), running nearly straight and a little bowed down and out to the ground `reach` out,
+    thick where they leave the trunk and thinner below, a small swelling where each enters the soil, some
+    forked near the ground. Roots behind the trunk are darker and those in front lighter and over it; each
+    is lit along its left edge and shaded along its right. (The bent wire hoops that were here before read
+    as a cage, not as roots.)"""
+    dark, mid, bright = (np.array(c, np.float64) for c in colours)
+    trunk = girth * 0.5
+    order = sorted(rng.uniform(-1.0, 1.0, count))   # depth: behind the trunk first
+    for depth in order:
+        side = rng.choice([-1.0, 1.0])
+        high = up * rng.uniform(0.3, 1.0)
+        out = reach * rng.uniform(0.45, 1.0) * (0.6 + 0.4 * high / up)
+        start = np.array([side * trunk * rng.uniform(0.2, 0.8), high])
+        end = np.array([side * (trunk + out), -0.03])
+        bow = rng.uniform(0.04, 0.12) * out
+        t = np.linspace(0.0, 1.0, 12)
+        line = start + np.outer(t, end - start)
+        # nearly straight props, not hoops: a slight sag one way or the other, and a few small kinks
+        line[:, 1] += rng.uniform(-0.6, 0.35) * bow * np.sin(np.pi * t)
+        kinks = np.cumsum(rng.normal(0.0, 0.012 * out, len(t)))
+        line[:, 0] += kinks - kinks[-1] * t
+        line[:, 1] += np.cumsum(rng.normal(0.0, 0.008 * out, len(t))) * (1.0 - t)
+        width = trunk * rng.uniform(0.6, 0.85) * (1.0 - 0.45 * t) + trunk * 0.25 * np.clip((t - 0.85) / 0.15, 0.0, 1.0)
+        way = np.gradient(line, axis=0)
+        normal = np.stack([-way[:, 1], way[:, 0]], 1)
+        normal /= np.linalg.norm(normal, axis=1, keepdims=True) + 1e-9
+        left_edge = line + normal * (width * 0.5)[:, None]
+        right_edge = line - normal * (width * 0.5)[:, None]
+        z = depth * trunk * 3.0 + (0.02 if depth > 0 else -0.02)
+        near = 0.5 + 0.5 * depth
+        body = (dark * (1.0 - near) + mid * near) * rng.normal(1.0, 0.05)
+        plant.polygon(z, np.concatenate([left_edge, right_edge[::-1]]), body)
+        # the lit and the shaded side: which edge faces the sun (up and left) depends on the way it runs
+        lit_side = left_edge if normal[3][1] - normal[3][0] > 0 else right_edge
+        lit_line = line + (lit_side - line) * 0.55
+        plant.line(z + 1e-4, lit_line, float(width.mean()) * 0.28, (mid * 0.4 + bright * 0.6) * (0.85 + 0.2 * near))
+        dim_side = right_edge if lit_side is left_edge else left_edge
+        plant.line(z + 1e-4, line + (dim_side - line) * 0.7, float(width.mean()) * 0.22, dark * 0.85)
+        # pale rings of old leaf scars and lenticels along it
+        for k in range(int(rng.integers(2, 5))):
+            j = int(rng.integers(2, 10))
+            a, b = left_edge[j], right_edge[j]
+            plant.line(z + 2e-4, [a, b], float(width[j]) * 0.08, bright * 0.95)
+        if rng.uniform() < 0.35:   # a fork near the ground
+            j = int(rng.integers(7, 10))
+            fork_end = np.array([line[j][0] + side * out * rng.uniform(0.1, 0.25) * rng.choice([-1.0, 1.0]), -0.03])
+            fork = np.stack([np.linspace(line[j][0], fork_end[0], 5), np.linspace(line[j][1], fork_end[1], 5)], 1)
+            plant.line(z - 1e-4, fork, float(width[j]) * 0.6, body * 0.92)
+        # the swelling where it goes into the soil
+        plant.disc(z + 3e-4, (end[0], 0.0), float(width[-1]) * 0.55, body * 0.95, sides=10, squash=0.45)
+
+
+def _scar_rings(plant: Plant, rng, girth: float, low: float, high: float, colours) -> None:
+    """The faint rings of old stipule scars round a musanga's smooth grey trunk, closer together low down,
+    and a few dark lichen blotches."""
+    dark, mid, bright = (np.array(c, np.float64) for c in colours)
+    half = girth * 0.5 * 0.9
+    y = max(low, 0.3)
+    while y < high:
+        y += rng.uniform(0.25, 0.6) * (1.0 + y / max(high, 1.0))
+        tone = dark * 1.05 if rng.uniform() < 0.6 else bright
+        plant.line(0.05, [(-half, y), (-half * 0.3, y + 0.02), (half * 0.4, y + 0.015), (half, y - 0.01)], 0.025, tone)
+    for k in range(int(rng.integers(3, 8))):
+        y = rng.uniform(low, high)
+        plant.disc(0.051, (rng.uniform(-0.5, 0.5) * half, y), girth * rng.uniform(0.06, 0.14), dark * rng.uniform(0.9, 1.1), sides=7, squash=1.6)
 
 
 PAINTERS = {
@@ -579,10 +650,10 @@ KINDS = {
                                                               outline="af_parasol", clumps=22, cover=6.5, up=-0.06, dense=1.8, gnarl=0.16, wave=0.006, lean=0.01,
                                                               pipe=2.6, flare=0.05, step=0.014, wood_light=0.6, crown={"clump": 0.07, "shell": 0.92, "flat": 0.45, "from": 1.0, "points": 3000}, dead=0.04,
                                                               leaf={"shape": "jp_hand", "long": 0.7, "wide": 0.7, "spread": 0.006, "habit": "any", "odd": [(0.05, MUSANGA_UNDER[1], "any")]}),
-        dict(height=17, girth=0.5, wide=0.46, bole=0.6, stilts=[9, 2.2, 1.6]),
-        dict(height=20, girth=0.55, wide=0.48, bole=0.62, stilts=[11, 2.6, 1.9], skew=0.12),
-        dict(height=13, girth=0.36, wide=0.44, bole=0.56, stilts=[7, 1.8, 1.3], leaf={"long": 0.6, "wide": 0.6}),
-        dict(height=22, girth=0.6, wide=0.5, bole=0.64, stilts=[12, 2.8, 2.0], tilt=-0.02))),
+        dict(height=17, girth=0.5, wide=0.46, bole=0.6, stilts=[9, 2.8, 2.4]),
+        dict(height=20, girth=0.55, wide=0.48, bole=0.62, stilts=[11, 3.2, 2.8], skew=0.12),
+        dict(height=13, girth=0.36, wide=0.44, bole=0.56, stilts=[7, 2.2, 1.9], leaf={"long": 0.6, "wide": 0.6}),
+        dict(height=22, girth=0.6, wide=0.5, bole=0.64, stilts=[12, 3.4, 3.0], tilt=-0.02))),
 
     # ---- rivers and open woodland ----
     # sausage tree: a dense, wide, rounded crown with sausages a half-metre long hanging below it on cords;

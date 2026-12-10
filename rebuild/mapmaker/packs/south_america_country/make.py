@@ -24,17 +24,17 @@ st("amazon_terra_firme", "wet", "Terra firme rain forest of the Amazon, the fore
    [580, {"rainforest_canopy": 8, "brazil_nut": 0.016, "ceiba": 0.008, "cecropia": 0.4, "acai_palm": 0.5, "tropical_dry_tree": 0.3}],
    [400, {"tropical_dry_tree": 1, "acai_palm": 0.6, "cecropia": 0.4}, 0.2],
    [2000, {"green_tussock": 2, "bracken": 0.4}],
-   [30, {"log_wet": 5}], ["litter", 1.0, "5a4630"])
+   [30, {"log_wet": 5}], ["jungle", 1.0, "5a4630"])
 st("amazon_bamboo_forest", "wet", "The bamboo forest of the south-western Amazon (Acre, Madre de Dios, Pando and the upper Purus and Juruá): the terra firme broken and smothered by thickets of Guadua bamboo (the paca, shown by the bamboo's pictures) that climb into the canopy and die back together every thirty years, Brazil nut trees and kapoks standing over it, embaúba everywhere in the gaps.",
    [420, {"rainforest_canopy": 6, "brazil_nut": 0.03, "ceiba": 0.01, "cecropia": 1.2, "acai_palm": 0.3}],
    [900, {"bamboo": 5, "tropical_dry_tree": 0.8, "cecropia": 0.4}, 0.2],
    [2000, {"green_tussock": 2, "bracken": 0.4}],
-   [35, {"log_wet": 5}], ["litter", 1.0, "5a4630"])
+   [35, {"log_wet": 5}], ["jungle", 1.0, "5a4630"])
 st("guiana_shield_forest", "wet", "Rain forest of the Guiana Shield and the Precambrian uplands north and south of the Amazon (Guyana, Suriname, French Guiana, Amapá, the Venezuelan and Colombian piedmont): tall closed forest of greenheart, wallaba and the like (the rainforest canopy), kapoks and a few Brazil nut trees, embaúba in the gaps, palms in the swales, and the shield showing through as mossy granite boulders and the odd bare granite dome.",
    [560, {"rainforest_canopy": 8, "ceiba": 0.008, "brazil_nut": 0.008, "cecropia": 0.6, "acai_palm": 0.5}],
    [380, {"tropical_dry_tree": 1, "acai_palm": 0.5, "tree_fern": 0.2}, 0.2],
    [2000, {"green_tussock": 2, "bracken": 0.3}],
-   [40, {"log_wet": 4, "granite_mossy": 2, "granite_boulder": 0.6, "granite_tor": 0.3}], ["litter", 1.0, "5a4630"])
+   [40, {"log_wet": 4, "granite_mossy": 2, "granite_boulder": 0.6, "granite_tor": 0.3}], ["jungle", 1.0, "5a4630"])
 st("tepui_slope_forest", "wet", "Forest of the tepui slopes and the higher Guiana uplands (about 900-1500 m): lower and mossier than the lowland forest, tree ferns and climbing bamboo beneath, waterfalls off sandstone ledges, boulders of buff sandstone and granite.",
    [520, {"rainforest_canopy": 8, "cecropia": 0.4}],
    [1000, {"tree_fern": 3, "chusquea": 2, "tropical_dry_tree": 0.5}, 0.25],
@@ -94,7 +94,7 @@ st("babacu_forest", "some", "The babaçu country of Maranhão, Piauí and Tocant
    [300, {"acuri_palm": 6, "tropical_dry_tree": 2, "rainforest_canopy": 1.5, "cecropia": 0.6, "ipe_amarelo": 0.2}, 0.1],
    [300, {"acuri_palm": 1.5, "tropical_dry_tree": 1, "caatinga_thorn": 0.3}, 0.1],
    [20000, {"pasture": 3, "green_tussock": 2, "llanos_grass": 1}, 0.4],
-   [10, {"log_dry": 2, "termite_cone": 1}], ["litter", 0.7, "8a6a44"])
+   [10, {"log_dry": 2, "termite_cone": 1}], ["jungle", 0.7, "8a6a44"])
 
 # ---------------- the Llanos, the Beni, the Pantanal and the northern savannas ----------------
 st("llanos_savanna", "some", "The Llanos of the Orinoco: level grassland of Trachypogon bunchgrass, green and half flooded in the rains and burnt gold in the dry months, chaparro and other fire-proof twisted trees (the cerrado tree's pictures) standing alone, palma llanera in the low wet ground (shown by the carandá, of the same genus), the odd samán, termite mounds and leafcutter nests on the higher ground.",
@@ -116,7 +116,7 @@ st("llanos_dry_forest", "some", "Dry forest of the Llanos piedmont and the edges
    [320, {"tropical_dry_tree": 5, "saman": 1, "ceiba": 0.6, "ipe_roxo": 0.5, "ipe_amarelo": 0.5, "royal_palm": 0.5, "rainforest_canopy": 1, "acuri_palm": 0.3}, 0.1],
    [450, {"tropical_dry_tree": 1.5, "cerrado_tree": 0.5}, 0.15],
    [12000, {"llanos_grass": 2, "green_tussock": 2, "pasture": 1}, 0.4],
-   [12, {"log_dry": 2, "termite_cone": 0.6}], ["litter", 0.8, "8a6a44"])
+   [12, {"log_dry": 2, "termite_cone": 0.6}], ["leaves", 0.8, "8a6a44"])
 st("llanos_farm", "some", "Farmland of the Llanos and the Orinoco plains (Casanare, Meta, Portuguesa, Guárico): irrigated rice before all else, maize and sorghum, oil palm plantations (no picture: not shown), and improved cattle pasture, with samán and kapok left for shade and moriche palms in the drains.",
    [25, {"saman": 1.5, "ceiba": 0.6, "moriche_palm": 1, "royal_palm": 0.6, "tropical_dry_tree": 1}, 0.03],
    [30, {"tropical_dry_tree": 1}, 0.05],
@@ -136,7 +136,7 @@ st("palm_forest_island", "some", "A forest island of the flooded savannas (the B
    [480, {"tropical_dry_tree": 4, "rainforest_canopy": 2, "acuri_palm": 2.5, "ipe_roxo": 0.5, "ipe_amarelo": 0.5, "caranda_palm": 0.5}],
    [500, {"tropical_dry_tree": 1.5, "acuri_palm": 0.6}, 0.15],
    [6000, {"green_tussock": 2, "pasture": 0.5}],
-   [25, {"log_dry": 2, "termite_dome": 0.6}], ["litter", 0.9, "6a4a30"])
+   [25, {"log_dry": 2, "termite_dome": 0.6}], ["jungle", 0.9, "6a4a30"])
 st("pantanal_mosaic", "some", "The Pantanal in the dry season: level grassland between lagoons, groves of carandá palms and stands of acurí, cambará trees in flower (shown by the dry-forest tree), piúva and ipê in flower, forest islands on every rise, termite mounds standing out of the grass, cattle trails.",
    [40, {"caranda_palm": 3, "acuri_palm": 2, "tropical_dry_tree": 2, "ipe_roxo": 0.6, "ipe_amarelo": 0.5}, 0.03],
    [80, {"tropical_dry_tree": 1, "cerrado_tree": 0.6}, 0.05],
@@ -156,12 +156,12 @@ st("chiquitano_dry_forest", "some", "Chiquitano dry forest of eastern Bolivia an
    [420, {"tropical_dry_tree": 6, "ipe_amarelo": 0.8, "ipe_roxo": 0.8, "ceiba": 0.25, "quebracho_colorado": 0.6, "acuri_palm": 0.8, "cerrado_tree": 0.6}],
    [500, {"tropical_dry_tree": 1.5, "caatinga_thorn": 0.6, "mandacaru": 0.2}, 0.15],
    [9000, {"dry_grass": 2, "green_tussock": 2, "llanos_grass": 1}],
-   [30, {"log_dry": 3, "granite_boulder": 1, "granite_tor": 0.6, "granite_sheet": 0.4}], ["litter", 0.8, "8a6a44"])
+   [30, {"log_dry": 3, "granite_boulder": 1, "granite_tor": 0.6, "granite_sheet": 0.4}], ["leaves", 0.8, "8a6a44"])
 st("transition_forest", "some", "The forest between the Amazon and the cerrado in Mato Grosso, Rondônia and Pará: lower and more open than the rain forest, semi-deciduous, with Brazil nut trees and kapok over it, ipês, babaçu (shown by the acurí) and embaúba, cerrado trees on the poorer ground.",
    [450, {"rainforest_canopy": 5, "tropical_dry_tree": 2.5, "brazil_nut": 0.02, "ceiba": 0.006, "ipe_amarelo": 0.4, "acuri_palm": 0.6, "cecropia": 0.5, "cerrado_tree": 0.4}],
    [450, {"tropical_dry_tree": 1.5, "bamboo": 0.4}, 0.15],
    [6000, {"green_tussock": 2, "llanos_grass": 1, "bracken": 0.3}],
-   [30, {"log_dry": 2, "log_wet": 2}], ["litter", 0.9, "6a4a30"])
+   [30, {"log_dry": 2, "log_wet": 2}], ["jungle", 0.9, "6a4a30"])
 st("soy_frontier_farm", "some", "The farm frontier of Mato Grosso, western Bahia, the Matopiba and eastern Bolivia: fields of soy to the horizon followed by a second crop of maize or cotton the same year (soy and the beans have no pictures: shown by the wheat), Brachiaria pasture, the legal reserve of forest left in blocks, and nothing else; termite mounds in the pastures.",
    [12, {"cerrado_tree": 2, "tropical_dry_tree": 1.5, "acuri_palm": 0.6, "brazil_nut": 0.3}, 0.02],
    [20, {"cerrado_tree": 1}, 0.03],
@@ -178,7 +178,7 @@ st("cerradao", "some", "Cerradão and dry forest of the cerrado: where the soil 
    [420, {"cerrado_tree": 4, "tropical_dry_tree": 4, "ipe_amarelo": 0.5, "ipe_roxo": 0.3, "acuri_palm": 0.3}],
    [500, {"cerrado_tree": 1.5, "tropical_dry_tree": 1}, 0.15],
    [9000, {"llanos_grass": 2, "dry_grass": 1.5, "green_tussock": 1}],
-   [24, {"log_dry": 3, "termite_cone": 1.5, "termite_dome": 0.5}], ["litter", 0.8, "8a5a3a"])
+   [24, {"log_dry": 3, "termite_cone": 1.5, "termite_dome": 0.5}], ["leaves", 0.8, "8a5a3a"])
 st("campo_limpo", "some", "Open land of the northern cerrado: campo limpo and campo sujo on the chapadões (Jalapão, the Mangabeiras, the Piauí tablelands), grass to every horizon with a few shrubby cerrado trees, and as much again cleared to Brachiaria cattle pasture in Tocantins, Maranhão and Piauí (the two lie in patches side by side); thousands of termite mounds standing out of it, the rheas and the maned wolf.",
    [6, {"cerrado_tree": 3}, 0.0],
    [120, {"cerrado_tree": 1}, 0.05],
@@ -225,7 +225,7 @@ st("caatinga_arborea", "dry", "Tall caatinga (caatinga arbórea) and the dry for
    [320, {"tropical_dry_tree": 4, "caatinga_thorn": 2, "umbuzeiro": 1.2, "ceiba": 0.4, "ipe_amarelo": 0.4, "mandacaru": 0.8, "facheiro": 0.4}],
    [1000, {"caatinga_thorn": 4, "xique_xique": 0.5, "mandacaru": 0.4}, 0.3],
    [5000, {"dry_grass": 3, "green_tussock": 1}],
-   [50, {"log_arid": 3, "granite_boulder": 1, "limestone_karren": 0.3}], ["litter", 0.7, "9a8060"])
+   [50, {"log_arid": 3, "granite_boulder": 1, "limestone_karren": 0.3}], ["leaves", 0.7, "9a8060"])
 st("caatinga_serra", "dry", "The higher ground of the Caatinga (the Borborema, the Araripe and Ibiapaba edges, the serras of Bahia): denser scrub with cerrado trees mixed in, thorn, bromeliads and cacti on sandstone and granite, cooler and greener.",
    [200, {"caatinga_thorn": 3, "cerrado_tree": 2, "tropical_dry_tree": 2, "mandacaru": 0.5, "facheiro": 0.5}, 0.1],
    [900, {"caatinga_thorn": 3, "cerrado_tree": 1, "xique_xique": 0.4}, 0.3],
@@ -250,7 +250,7 @@ st("atlantic_dry_forest", "dry", "Mata seca of northern Minas and south-western 
    [380, {"tropical_dry_tree": 5, "ceiba": 0.8, "ipe_roxo": 0.6, "ipe_amarelo": 0.6, "umbuzeiro": 0.6, "mandacaru": 0.4}],
    [700, {"caatinga_thorn": 3, "tropical_dry_tree": 1, "facheiro": 0.4}, 0.2],
    [6000, {"dry_grass": 3, "green_tussock": 1}],
-   [45, {"log_arid": 3, "limestone_karren": 1, "limestone_pavement": 0.4}], ["litter", 0.7, "9a8060"])
+   [45, {"log_arid": 3, "limestone_karren": 1, "limestone_pavement": 0.4}], ["leaves", 0.7, "9a8060"])
 st("limestone_outcrop", "dry", "Limestone outcrops of the São Francisco basin and the Bahia karst: fluted grey pavements, pinnacles and cliffs with mandacaru, facheiro and bottle trees in the cracks.",
    [40, {"tropical_dry_tree": 2, "ceiba": 0.5, "mandacaru": 0.6}, 0.02],
    [300, {"caatinga_thorn": 2, "facheiro": 0.8, "xique_xique": 0.4}, 0.15],
@@ -262,7 +262,7 @@ st("atlantic_rainforest", "wet", "Mata Atlântica, the Atlantic rain forest of t
    [560, {"rainforest_canopy": 7, "jequitiba": 0.008, "cecropia": 0.8, "acai_palm": 0.8, "ipe_roxo": 0.3}],
    [700, {"tree_fern": 2, "acai_palm": 0.8, "bamboo": 0.6, "tropical_dry_tree": 0.6}, 0.2],
    [4000, {"bracken": 1.5, "green_tussock": 1.5}],
-   [45, {"log_wet": 4, "granite_mossy": 2, "granite_boulder": 1}], ["litter", 1.0, "5a4630"])
+   [45, {"log_wet": 4, "granite_mossy": 2, "granite_boulder": 1}], ["jungle", 1.0, "5a4630"])
 st("atlantic_montane_forest", "wet", "Upper montane Atlantic forest of the Serra do Mar, the Mantiqueira and the Bahia highlands (above about 900 m): lower cloud forest dripping with moss and bromeliads, tree ferns (xaxim), bamboo, a few Paraná pines in the south and the Mantiqueira, rocky granite tops with grass.",
    [520, {"rainforest_canopy": 6, "parana_pine": 0.6, "cecropia": 0.4, "jequitiba": 0.004}],
    [1100, {"tree_fern": 3, "bamboo": 1.5, "chusquea": 1}, 0.25],
@@ -272,7 +272,7 @@ st("atlantic_semideciduous", "some", "Semi-deciduous Atlantic forest of the inte
    [480, {"rainforest_canopy": 5, "tropical_dry_tree": 2, "jequitiba": 0.009, "ipe_roxo": 0.7, "ipe_amarelo": 0.3, "acai_palm": 0.5, "cecropia": 0.5}],
    [600, {"tropical_dry_tree": 1, "bamboo": 1, "tree_fern": 0.3}, 0.2],
    [5000, {"green_tussock": 2, "bracken": 1}],
-   [35, {"log_wet": 3, "log_dry": 1, "basalt_rock": 0.6}], ["litter", 1.0, "6a4a30"])
+   [35, {"log_wet": 3, "log_dry": 1, "basalt_rock": 0.6}], ["jungle", 1.0, "6a4a30"])
 st("atlantic_pasture", "some", "Old cleared land of the Atlantic forest: hilly cattle pasture (the 'mar de morros'), eroded red slopes, embaúba and a few forest trees left, eucalyptus woodlots and coffee rows on the hills (no pictures of their own: not shown), bracken and grass on the poor ground, granite boulders.",
    [35, {"cecropia": 2, "rainforest_canopy": 1, "tropical_dry_tree": 1.5, "ipe_roxo": 0.3, "dead_tree": 0.2}, 0.03],
    [80, {"tropical_dry_tree": 1, "bamboo": 0.4}, 0.05],
@@ -297,12 +297,12 @@ st("brejo_forest", "wet", "Brejos de altitude: islands of humid forest on the ri
    [500, {"rainforest_canopy": 5, "tropical_dry_tree": 2, "cecropia": 0.6, "acai_palm": 0.3}],
    [600, {"tree_fern": 0.8, "tropical_dry_tree": 1, "bamboo": 0.4}, 0.2],
    [5000, {"green_tussock": 2, "bracken": 1}],
-   [40, {"log_wet": 3, "granite_mossy": 1.5, "sandstone_rock": 1}], ["litter", 0.9, "6a4a30"])
+   [40, {"log_wet": 3, "granite_mossy": 1.5, "sandstone_rock": 1}], ["jungle", 0.9, "6a4a30"])
 st("araucaria_forest", "wet", "Mata de araucária of the southern Brazilian plateau (Paraná, Santa Catarina, Rio Grande do Sul) and the high ground of Misiones: Paraná pines standing over the forest in their candelabra crowns, imbuia, canela and erva-mate beneath (the rainforest canopy), tree ferns (xaxim) and taquara bamboo, the trunks of fallen pines; dark basalt boulders. Little of the old pine forest is left: most of what the map calls forest here is secondary forest with scattered Paraná pines, and Pinus taeda and eucalyptus plantations (no pictures: drawn as this forest), so the pines are about a third of the trees, not half.",
    [500, {"parana_pine": 2.5, "rainforest_canopy": 5, "tropical_dry_tree": 0.6, "ipe_roxo": 0.2}],
    [900, {"tree_fern": 2.5, "bamboo": 2, "chusquea": 0.6}, 0.2],
    [6000, {"bracken": 2, "green_tussock": 2}],
-   [50, {"log_conifer": 3, "log_wet": 2, "basalt_rock": 1.5}], ["litter", 0.9, "5a4630"])
+   [50, {"log_conifer": 3, "log_wet": 2, "basalt_rock": 1.5}], ["jungle", 0.9, "5a4630"])
 st("campos_de_cima", "some", "The campos of the southern plateau (Campos de Cima da Serra, the Campos Gerais, São Joaquim): rolling grassland with groves of Paraná pine in the hollows (capões), tussocks and pampas grass, cattle, black basalt boulders, frost in winter.",
    [25, {"parana_pine": 4, "rainforest_canopy": 1}, 0.03],
    [80, {"tree_fern": 0.6, "bamboo": 0.6}, 0.05],
@@ -363,12 +363,12 @@ st("caribbean_dry_forest", "some", "Dry forest of northern Colombia and Venezuel
    [320, {"tropical_dry_tree": 6, "saman": 0.5, "ceiba": 0.15, "ipe_amarelo": 0.5, "ipe_roxo": 0.4, "royal_palm": 0.4, "algarrobo": 0.4}],
    [700, {"tropical_dry_tree": 2, "mandacaru": 0.4, "prickly_pear": 0.4}, 0.2],
    [9000, {"dry_grass": 3, "green_tussock": 2}],
-   [30, {"log_dry": 3, "limestone_karren": 0.5, "sandstone_rock": 0.5}], ["litter", 0.7, "9a7a50"])
+   [30, {"log_dry": 3, "limestone_karren": 0.5, "sandstone_rock": 0.5}], ["leaves", 0.7, "9a7a50"])
 st("northern_lowland_rainforest", "wet", "Lowland rain forest of the far north (Catatumbo, the middle Magdalena and Urabá, Trinidad, the Darién): tall closed forest with kapoks and the royal palm, embaúba in the gaps, tree ferns and palms beneath.",
    [560, {"rainforest_canopy": 8, "ceiba": 0.01, "royal_palm": 0.4, "cecropia": 0.6, "acai_palm": 0.3}],
    [450, {"tree_fern": 1, "tropical_dry_tree": 1}, 0.2],
    [2500, {"green_tussock": 2, "bracken": 0.6}],
-   [30, {"log_wet": 5, "granite_mossy": 0.6}], ["litter", 1.0, "5a4630"])
+   [30, {"log_wet": 5, "granite_mossy": 0.6}], ["jungle", 1.0, "5a4630"])
 st("tropical_pasture_north", "some", "Cattle country of the northern lowlands (the Caribbean plains of Colombia, the Magdalena and Sinú valleys, the Maracaibo basin, Urabá): rank green pasture with samán and kapok left for shade, royal and other palms, living fences of dry-forest trees, a few maize and plantain plots.",
    [35, {"saman": 1.5, "ceiba": 0.8, "tropical_dry_tree": 2, "royal_palm": 0.6, "cecropia": 0.4}, 0.03],
    [30, {"tropical_dry_tree": 1}, 0.05],
@@ -415,17 +415,17 @@ st("andean_foothill_forest", "wet", "Rain forest of the Andean foothills (about 
    [560, {"rainforest_canopy": 8, "ceiba": 0.01, "cecropia": 1, "acai_palm": 0.4}],
    [600, {"tree_fern": 1.5, "tropical_dry_tree": 0.8, "bamboo": 0.6}, 0.2],
    [3000, {"green_tussock": 2, "bracken": 1}],
-   [40, {"log_wet": 5, "granite_mossy": 1, "sandstone_rock": 0.6}], ["litter", 1.0, "5a4630"])
+   [40, {"log_wet": 5, "granite_mossy": 1, "sandstone_rock": 0.6}], ["jungle", 1.0, "5a4630"])
 st("choco_rainforest", "wet", "The Chocó of Colombia and north-western Ecuador, one of the wettest places on earth: tall dense rain forest, naidí palms (Euterpe oleracea, the açaí) in the swamps, kapoks, embaúba, tree ferns and palms beneath, everything dripping.",
    [600, {"rainforest_canopy": 8, "acai_palm": 1, "cecropia": 0.8, "ceiba": 0.01}],
    [600, {"tree_fern": 2, "tropical_dry_tree": 0.6, "acai_palm": 0.4}, 0.2],
    [3000, {"green_tussock": 2, "bracken": 0.6}],
-   [35, {"log_wet": 5, "basalt_rock": 0.6}], ["litter", 1.0, "4a3a28"])
+   [35, {"log_wet": 5, "basalt_rock": 0.6}], ["jungle", 1.0, "4a3a28"])
 st("andean_montane_forest", "wet", "Lower montane forest of the tropical Andes (about 1000-2000 m, the selva subandina and the yungas): tall evergreen forest on steep slopes, laurels, cedro and nogal (the rainforest canopy), embaúba on every landslip, tree ferns, guadua and chusquea bamboo, bromeliads and moss, the cloud starting to come down to it.",
    [540, {"rainforest_canopy": 8, "cecropia": 1, "tropical_dry_tree": 0.4}],
    [900, {"tree_fern": 3, "bamboo": 1, "chusquea": 1, "fuchsia": 0.3}, 0.25],
    [5000, {"bracken": 2, "green_tussock": 2}],
-   [60, {"log_wet": 5, "granite_mossy": 2, "talus": 0.5}], ["litter", 1.0, "4a3a28"])
+   [60, {"log_wet": 5, "granite_mossy": 2, "talus": 0.5}], ["jungle", 1.0, "4a3a28"])
 st("coffee_country", "some", "The cleared middle slopes of the tropical Andes (about 1000-2000 m): the coffee belt of Colombia and Venezuela under its shade trees, the coca and citrus terraces of the Yungas, sugar cane for panela, maize and pasture on slopes too steep to stand on, guadua bamboo groves in the ravines, embaúba and forest trees left standing (coffee has no picture: not shown).",
    [40, {"tropical_dry_tree": 2, "cecropia": 1.5, "bamboo": 1.5, "rainforest_canopy": 1}, 0.04],
    [80, {"tree_fern": 0.5, "fuchsia": 0.3, "tropical_dry_tree": 0.5}, 0.05],
@@ -484,7 +484,7 @@ st("yungas_piedmont_forest", "some", "The selva pedemontana, the foot of the sou
    [440, {"tropical_dry_tree": 4, "rainforest_canopy": 3, "ipe_roxo": 0.6, "ipe_amarelo": 0.2, "ceiba": 0.2, "quebracho_colorado": 0.4}],
    [600, {"tropical_dry_tree": 1.5, "espinillo": 0.6, "bamboo": 0.3}, 0.2],
    [6000, {"green_tussock": 2, "dry_grass": 1.5}],
-   [35, {"log_dry": 3, "log_wet": 1}], ["litter", 0.9, "6a4a30"])
+   [35, {"log_dry": 3, "log_wet": 1}], ["leaves", 0.9, "6a4a30"])
 st("andean_dry_forest", "dry", "Dry forest of the Bolivian and Argentine inter-Andean valleys (Cochabamba, Chuquisaca, Tarija): soto and other quebrachos (the quebracho colorado), molle, algarrobo and acacias, bottle trees, Cleistocactus and Neoraimondia columns (shown by the cardón and the mandacaru), prickly pear, bromeliads, red soil.",
    [220, {"quebracho_colorado": 2, "tropical_dry_tree": 3, "algarrobo": 1, "espinillo": 1, "ceiba": 0.3}, 0.05],
    [600, {"leucostele_cardon": 0.6, "mandacaru": 0.8, "prickly_pear": 1, "espinillo": 1.5, "caatinga_thorn": 0.6}, 0.2],
@@ -593,7 +593,7 @@ st("chaco_thorn_forest", "dry", "Dry Chaco forest: quebracho blanco and quebrach
    [380, {"quebracho_blanco": 3, "quebracho_colorado": 2.5, "algarrobo": 2, "palo_santo": 1, "tropical_dry_tree": 2, "chanar": 0.6, "ceiba": 0.4}],
    [1200, {"caatinga_thorn": 0.6, "espinillo": 2, "stetsonia": 0.3, "mandacaru": 0.2, "prickly_pear": 1, "tropical_dry_tree": 1.5}, 0.3],
    [6000, {"dry_grass": 4, "green_tussock": 0.6}],
-   [45, {"log_arid": 3, "log_dry": 1, "ant_mound": 1, "termite_cone": 0.3}], ["litter", 0.7, "9a8060"])
+   [45, {"log_arid": 3, "log_dry": 1, "ant_mound": 1, "termite_cone": 0.3}], ["leaves", 0.7, "9a8060"])
 st("chaco_open", "dry", "Opened Chaco: the forest thinned by fire, cattle and the axe to a park of scattered quebracho and algarrobo, Stetsonia cardones and chañar over grass or bare dust, buffel and gatton grass sown in the Paraguayan and Argentine ranches.",
    [40, {"quebracho_blanco": 2, "algarrobo": 2, "quebracho_colorado": 1, "chanar": 1, "dead_tree": 0.3}, 0.03],
    [300, {"stetsonia": 1, "espinillo": 2, "prickly_pear": 1, "tropical_dry_tree": 1}, 0.1],
@@ -633,7 +633,7 @@ st("humid_chaco_forest", "some", "Forest of the humid Chaco and the Paraguay riv
    [420, {"quebracho_colorado": 4, "quebracho_blanco": 1.5, "tropical_dry_tree": 2, "ipe_roxo": 0.6, "saman": 0.4, "ceiba": 0.3, "caranda_palm": 0.6, "algarrobo": 0.6}],
    [700, {"espinillo": 2, "tropical_dry_tree": 1.5, "prickly_pear": 0.3}, 0.2],
    [8000, {"dry_grass": 2, "green_tussock": 2}],
-   [30, {"log_dry": 3, "termite_dome": 1}], ["litter", 0.8, "7a5a3a"])
+   [30, {"log_dry": 3, "termite_dome": 1}], ["leaves", 0.8, "7a5a3a"])
 st("caranda_savanna", "some", "A carandá palmar: a flat grass savanna of the humid Chaco, the Pantanal's south and Corrientes with grey-green fan palms standing in their thousands, waterlogged in summer, tacurú mounds between.",
    [70, {"caranda_palm": 8, "algarrobo": 0.5, "espinillo": 0.5}, 0.05],
    [80, {"espinillo": 1}, 0.03],
@@ -756,7 +756,7 @@ st("maule_forest", "some", "Forest of south-central Chile between the matorral a
    [450, {"coihue": 4, "tropical_dry_tree": 3, "arrayan": 0.4, "espinillo": 0.5}],
    [800, {"chusquea": 2, "blackberry": 0.8, "fuchsia": 0.4}, 0.2],
    [8000, {"dry_grass": 2, "green_tussock": 2, "bracken": 1}],
-   [40, {"log_wet": 2, "log_dry": 1, "granite_boulder": 1}], ["litter", 0.8, "6a4a30"])
+   [40, {"log_wet": 2, "log_dry": 1, "granite_boulder": 1}], ["leaves", 0.8, "6a4a30"])
 st("chile_central_farm", "some", "The Central Valley of Chile (Santiago to the Biobío): vineyards and fruit orchards (no pictures: not shown), wheat and maize, rice in Maule and Ñuble, alfalfa, poplar rows (shown by the willows) along the canals, espinos left in the fields, blackberry hedges; eucalyptus and radiata pine plantations on the coast range (no pictures); animitas at the road's edge.",
    [20, {"river_willow": 3, "espinillo": 2, "tropical_dry_tree": 0.6}, 0.02],
    [40, {"blackberry": 2, "espinillo": 1}, 0.04],
@@ -800,12 +800,12 @@ st("araucaria_lenga_forest", "some", "Mid-mountain forest of the Andes and the N
    [480, {"araucaria": 3, "coihue": 3, "lenga": 2, "nire": 0.6}],
    [800, {"chusquea": 3, "calafate": 0.6, "fuchsia": 0.4}, 0.2],
    [8000, {"coiron": 1.5, "green_tussock": 2, "bracken": 1}],
-   [90, {"log_conifer": 2, "log_wet": 2, "basalt_rock": 2, "lava_aa": 0.4}], ["litter", 0.8, "5a4630"])
+   [90, {"log_conifer": 2, "log_wet": 2, "basalt_rock": 2, "lava_aa": 0.4}], ["leaves", 0.8, "5a4630"])
 st("lenga_forest", "some", "Lenga forest of the Patagonian Andes and Tierra del Fuego: tall straight southern beeches in pure stands, gold and red in autumn, fallen trunks bleaching on a clean floor, ñire on the drier edges, calafate and a few chilco; snow lies here half the year.",
    [600, {"lenga": 8, "nire": 1, "coihue": 0.6, "dead_tree": 0.2}],
    [600, {"calafate": 2, "fuchsia": 0.4, "chusquea": 0.6}, 0.15],
    [6000, {"green_tussock": 2, "coiron": 1}],
-   [100, {"log_wet": 4, "log_dry": 1, "granite_mossy": 1, "glacial_erratic": 0.5}], ["litter", 0.8, "6a4a30"])
+   [100, {"log_wet": 4, "log_dry": 1, "granite_mossy": 1, "glacial_erratic": 0.5}], ["leaves", 0.8, "6a4a30"])
 st("lenga_krummholz", "some", "The tree line of the southern Andes: lenga bent and flattened into a dense knee-high thicket by snow and wind, a last ñire, cushions and tussocks above, moraine and scree.",
    [120, {"lenga": 6, "nire": 1}, 0.05],
    [1500, {"lenga": 3, "calafate": 1, "chuquiraga": 0.3}, 0.3],
@@ -1196,7 +1196,7 @@ tell["about"] = NA["telling"]["about"].replace(
 tell["high_not"] = ["swamp"]
 tell["high_not_under_m"] = 7000
 data["telling"] = tell
-data["floors"] = {"about": "A stand's `floor` is the fine detail painted into its ground near the eye (backdrop.gdshader): [kind, how strongly 0 to 1, the colour of its things]. Kinds: sand (wind ripples and a few dark bits), clay (cracked into plates), salt (a crust in wide polygons with pale rims), litter (leaves, bark and sticks), grit (small stones), grass (short tufts), crop (stubble in drill rows), mud (standing water and peg roots), rock (jointed sheets), snow (wind-packed snow in low ridges, with blue shadows), moss (a soft mat of moss and lichen in cushions), lava (smooth lava: billows with a silver sheen, ropes and dark cracks), clinker (rubble lava: sharp blocks and cinders of the colour, close packed). Jim, 2026-12-06: 'paint more fine texture detail into the terrain, region appropriate and critic checked'."}
+data["floors"] = {"about": "A stand's `floor` is the fine detail painted into its ground near the eye (backdrop.gdshader): [kind, how strongly 0 to 1, the colour of its things]. Kinds: sand (wind ripples and a few dark bits), clay (cracked into plates), salt (a crust in wide polygons with pale rims), litter (leaves, bark and sticks), grit (small stones), grass (short tufts), crop (stubble in drill rows), mud (standing water and peg roots), rock (jointed sheets), snow (wind-packed snow in low ridges, with blue shadows), moss (a soft mat of moss and lichen in cushions), lava (smooth lava: billows with a silver sheen, ropes and dark cracks), clinker (rubble lava: sharp blocks and cinders of the colour, close packed), needles (conifer forest: a rusty mat of fallen needles, twigs, a few cones), leaves (broadleaf forest: fallen leaves of many colours, brown, tan, rust and yellow, with sticks), jungle (tropical forest: big fallen leaves, brown and dark with a few fresh ones, and sticks). A forest floor (litter, needles, leaves, jungle) also gives far ground its leaves' colour. Jim, 2026-12-10: \"need dropped leaves as ground texture, like you did with the pebbles. use the right version of this everywhere in the world it applies\".  Jim, 2026-12-06: 'paint more fine texture detail into the terrain, region appropriate and critic checked'."}
 data["scarce"] = dict(NA["scarce"])
 data["patchiness"] = NA["patchiness"]
 data["limits"] = LIMITS
