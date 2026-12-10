@@ -15,6 +15,9 @@ import na_things
 import af_ground
 import af_succulents
 import af_trees
+import as_ground
+import as_shrubs
+import as_trees
 import eu_ground
 import eu_shrubs
 import eu_trees
@@ -109,6 +112,7 @@ SERVE_IN_EUROPE_FROM_NORTH_AMERICA = (
 SERVE_IN_EUROPE_FROM_JAPAN = ("rice_paddy", "alpine_meadow")
 SERVE_IN_EUROPE_FROM_AFRICA = ("olive", "aleppo_pine", "cork_oak", "tamarisk", "eucalyptus")
 EUROPE = (eu_trees, eu_shrubs, eu_ground)
+ASIA = (as_trees, as_shrubs, as_ground)
 _NORTH_AMERICA_KINDS = {kind: spec for module in NORTH_AMERICA for kind, spec in module.KINDS.items()}
 
 KINDS = {
@@ -131,6 +135,41 @@ KINDS = {
                **{kind: spec for module in AFRICA for kind, spec in module.KINDS.items() if kind in SERVE_IN_EUROPE_FROM_AFRICA},
                **{kind: spec for module in EUROPE for kind, spec in module.KINDS.items()}},
 }
+# Asia's five map packs share one set of pictures to choose from: every kind painted for the other packs (Japan's,
+# Europe's, Africa's and the rest: Asia has most of their plants or near kin), then Asia's own (the as_ modules).
+# Each Asia pack takes its own list of kinds out of this set (ASIA_PACKS below, filled in as each is made)
+KINDS["asia_art"] = {**{kind: spec for pack in ("australia", "north_america", "south_america", "japan", "europe", "africa") for kind, spec in KINDS[pack].items()},
+                     **{kind: spec for module in ASIA for kind, spec in module.KINDS.items()}}
+# the Middle East and Central Asia's pack (middle_east): the kinds its stands use (mapmaker/packs/middle_east_country)
+MIDDLE_EAST = (
+    "achnatherum", "african_juniper", "agave", "alder_thicket", "aleppo_pine", "alhagi", "almond", "alpenrose", "alpine_meadow", "ant_mound",
+    "arctic_willow", "areca_palm", "arolla_pine", "ash", "aspen", "balanites", "bamboo", "banana", "banyan", "baobab", "basalt_heap", "basalt_rock",
+    "beaver_lodge", "beech", "bilberry", "black_alder", "black_poplar", "blackberry", "blackthorn", "boscia_shrub", "bottle_tree", "bracken", "broom",
+    "calligonum", "calotropis", "candelabra_euphorbia", "caragana", "carob", "cassava", "casuarina", "cattail", "ceiba", "chir_pine", "chorten", "cistus",
+    "coconut_palm", "commiphora", "conifer_snag", "cordgrass", "cork_oak", "corn", "cornulaca", "cotton", "cottongrass_tussock", "creeping_willow",
+    "crowberry", "cushion_plant", "date_palm", "dead_tree", "deodar", "desert_panicum", "dipterocarp", "dog_rose", "doum_palm", "dragon_tree",
+    "driftwood", "dry_grass", "dune_grass", "dwarf_birch", "dwarf_juniper", "eastern_white_pine", "elder", "elephant_grass", "ephedra", "esparto",
+    "eucalyptus", "european_larch", "evergreen_oak", "faidherbia", "feather_grass", "field_maple", "fireweed", "french_lavender", "fynbos_heath",
+    "gamba_grass", "giant_lobelia", "glacial_erratic", "granary", "granite_boulder", "granite_mossy", "granite_red_boulder", "granite_red_tor",
+    "granite_sheet", "granite_tor", "green_tussock", "guinea_woodland", "gum_arabic", "hawthorn", "hay_bales", "hay_meadow", "haystack", "hazel",
+    "heather", "himalayan_birch", "holm_oak", "hoodoo", "hornbeam", "italian_cypress", "juniper_scrub", "kans_grass", "karoo_bush", "kermes_oak",
+    "khejri", "kigelia", "lantana", "laterite_block", "lava_aa", "lavender_field", "limestone_floaters", "limestone_karren", "limestone_pavement",
+    "lingonberry", "log_arid", "log_boreal", "log_conifer", "log_dry", "log_river", "log_savanna", "log_wet", "lombardy_poplar", "lupine", "lyme_grass",
+    "mango_tree", "mangrove", "marram", "mastic", "meadow_flowers", "mesquite", "moraine_rubble", "moss_carpet", "mountain_birch", "mountain_pine",
+    "mustard", "neem", "nere", "nipa_palm", "nitraria", "noble_rhubarb", "norway_spruce", "oil_palm", "oleander", "olive", "ovoo", "palmyra_palm",
+    "papyrus", "pasture", "pearl_millet", "pedunculate_oak", "peepal", "persian_oak", "phoenician_juniper", "pinyon_pine", "pistachio_wild", "potato",
+    "prayer_flags", "prickly_pear", "purple_moor_grass", "quartz_blow", "rainforest_canopy", "rapeseed", "rattan", "red_mangrove", "red_oat_grass",
+    "reeds", "reindeer_lichen", "retama", "rhododendron_scrub", "rhododendron_tree", "rice_paddy", "rice_terraces", "river_willow", "road_cairn",
+    "road_marker", "roadside_shrine", "robinia", "rosemary", "rowan", "russian_olive", "sahel_grass", "sal", "saltbush", "samphire",
+    "sandstone_buff_ledge", "sandstone_buff_rock", "sandstone_ledge", "sandstone_red_ledge", "sandstone_red_rock", "sandstone_rock", "saxaul",
+    "schrenk_spruce", "scots_pine", "sea_buckthorn", "sea_lavender", "sessile_oak", "shea", "siberian_fir", "siberian_larch", "siberian_pine",
+    "silver_birch", "silver_fir", "small_leaved_lime", "snow_patch", "sorghum", "spanish_juniper", "sphagnum_bog", "steppe_fescue", "stone_pine",
+    "strawberry_tree", "sugar_beet", "sugar_cane", "sundari", "sunflower", "sweet_chestnut", "sword_fern", "sycamore", "talus", "tamarisk",
+    "tamarisk_shrub", "teak", "termite_cathedral", "termite_cathedral_red", "termite_cone", "termite_small", "thyme", "tibetan_sedge", "tree_fern",
+    "tree_heath", "tropical_dry_tree", "tundra_heath", "turanga_poplar", "umbrella_thorn", "varnished_boulders", "wayside_cross", "wheat", "wild_apple",
+    "wild_cherry", "wild_date_palm", "wild_ginger", "wormwood", "yurt",
+)
+KINDS["middle_east"] = {kind: KINDS["asia_art"][kind] for kind in MIDDLE_EAST}
 
 # name -> how it grows a plant from (rng, spec), how far its top leans in a steady breeze as a share of its
 # height (stone does not move), and whether it lies on the ground and takes its slope (a plant stands upright)
@@ -144,5 +183,5 @@ PAINTERS = {
     "rocks": {"grow": stone.rocks, "sway": 0.0, "lies": True},
     "mound": {"grow": mounds.mound, "sway": 0.0, "lies": True},
     "log": {"grow": timber.logs, "sway": 0.0, "lies": True},
-    **{name: painter for module in NORTH_AMERICA + JAPAN + SOUTH_AMERICA + AFRICA + EUROPE for name, painter in module.PAINTERS.items()},
+    **{name: painter for module in NORTH_AMERICA + JAPAN + SOUTH_AMERICA + AFRICA + EUROPE + ASIA for name, painter in module.PAINTERS.items()},
 }

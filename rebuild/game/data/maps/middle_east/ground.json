@@ -1,0 +1,184 @@
+{
+	"format": 1,
+	"about": "The Middle East's and Central Asia's own ground, laid over data/route_ground.json surface by surface (a surface not named here is as it is there). Its ordinary dirt is loam drawn a pale grey-buff brown: the loess and grey desert soils (sierozem) of the Turan and the Tian Shan's foothills, the Iranian plateau's and Anatolia's dry brown soils and Arabia's gravel plains are paler and yellower than Europe's dark brown and less red than Africa's rust; the black earth of the Kazakh and Pontic north and the Deccan's black cotton soil are darker, India's laterite redder, but one dirt colour has to serve the whole box (the soils are eight, the shaders' limit), so it is a middle buff-brown near the colour of sunlit loess. It lies under the water, the mud, the sand and the dunes too.",
+	"scales_about": "The box holds the Pamir, the Karakoram, the Hindu Kush, the Tian Shan and the Himalaya as well as the lowest deserts, so its heights are stretched like the other packs': at 150 m to the km, 0.2 leaves slopes a third steeper than real. Both can be changed on the map screen, and are kept apart from the other packs' (route_scale_middle_east.json).",
+	"looks_about": "How this pack draws soils that look different here (see SoilTable.use_looks): each names only what differs from the soil's look in data/soils.json. Loam is a pale grey-buff brown, after Muse's reviewed sunlit loess (#BA9A75, Shanxi) and Gobi gravel (#C1A27C), drawn a little darker to stand for the whole box. Sand is the warm tan of the Arabian and Turan sand seas, after Muse's reviewed Rub' al Khali sample (#A07A66, sunlit dune faces east of Liwa; #8B644E for the whole dune field) and Taklamakan sample (#B0A470, near Yarkand, hazy): less orange than the Sahara's, brightened as Africa's and Europe's are so that sunlit sand reads as sand beside the photos' dull medians (Muse, 2026-12-10-asia-ground-beaches-and-names-v2). Not measured beyond those samples.",
+	"looks": {
+		"dry_sand": {
+			"light": "d4b08a",
+			"dark": "a8845f"
+		},
+		"loam": {
+			"light": "a48a68",
+			"dark": "6c5842"
+		}
+	},
+	"height_scale": 0.2,
+	"surfaces": [
+		{
+			"id": "water",
+			"name": "Water",
+			"ford": true,
+			"layers": [
+				{
+					"soil": "creek_bed",
+					"thickness": 0.6
+				},
+				{
+					"soil": "loam",
+					"thickness": 1.5
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "roll",
+					"height": 0.03,
+					"length": 0.8
+				}
+			]
+		},
+		{
+			"id": "mud",
+			"name": "Mud",
+			"layers": [
+				{
+					"soil": "mud",
+					"thickness": 0.6
+				},
+				{
+					"soil": "loam",
+					"thickness": 1.5
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "roll",
+					"height": 0.1,
+					"length": 12
+				},
+				{
+					"kind": "roll",
+					"height": 0.02,
+					"length": 1.2
+				}
+			]
+		},
+		{
+			"id": "sand",
+			"name": "Sand",
+			"layers": [
+				{
+					"soil": "dry_sand",
+					"thickness": 2.0
+				},
+				{
+					"soil": "loam",
+					"thickness": 1.5
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "roll",
+					"height": 1.4,
+					"length": 45
+				},
+				{
+					"kind": "roll",
+					"height": 0.3,
+					"length": 9
+				},
+				{
+					"kind": "roll",
+					"height": 0.04,
+					"length": 2
+				}
+			]
+		},
+		{
+			"id": "dunes",
+			"name": "Dunes",
+			"layers": [
+				{
+					"soil": "dry_sand",
+					"thickness": 15.0
+				},
+				{
+					"soil": "loam",
+					"thickness": 1.5
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "dunes",
+					"height": 9,
+					"least": 4,
+					"lowest": 1.5,
+					"spacing": 90,
+					"chance": 0.85,
+					"windward_deg": 12,
+					"slip_deg": 30,
+					"crest": 1.0,
+					"foot": 1.5
+				},
+				{
+					"kind": "roll",
+					"height": 0.15,
+					"length": 9
+				},
+				{
+					"kind": "roll",
+					"height": 0.03,
+					"length": 2
+				}
+			]
+		},
+		{
+			"id": "dirt",
+			"name": "Dirt",
+			"layers": [
+				{
+					"soil": "loam",
+					"thickness": 1.5
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "roll",
+					"height": 0.25,
+					"length": 18
+				},
+				{
+					"kind": "roll",
+					"height": 0.05,
+					"length": 1.6
+				},
+				{
+					"kind": "washouts",
+					"depth": 0.5,
+					"width": 5,
+					"every": 300,
+					"steepest_deg": 30,
+					"bed": {
+						"soil": "creek_bed",
+						"thickness": 0.25
+					}
+				}
+			]
+		}
+	]
+}
