@@ -9,6 +9,8 @@ import numpy as np
 from scipy.ndimage import gaussian_filter, zoom
 from PIL import Image, ImageFilter
 src, art, out_json, final_pxm = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4])
+FREE = '--free' in sys.argv
+BARE = '--no-outline' in sys.argv   # pieces of a jointed body: the game draws one outline round the whole body   # a textured model (muse_frames.py): its own colours, not the walker's palette
 info = json.load(open(os.path.join(src, 'frames.json')))
 k = final_pxm / info['px_per_m']
 OUTLINE = np.array([0x2e, 0x20, 0x15], float) / 255
@@ -20,6 +22,15 @@ FAR = 0.8
 pal = np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in COLS], float) / 255
 pal = np.vstack([pal, pal * FAR])   # frames.py paints the far arm and leg darker
 rng = np.random.default_rng(7)
+if FREE:   # lines where the colour changes between the texture's main colours, found once for every frame
+    from scipy.cluster.vq import kmeans2
+    names = sorted(f for f in os.listdir(src) if f.endswith('_flat.png'))[::max(1, len(os.listdir(src)) // 40)]
+    samples = []
+    for n in names:
+        a = np.array(Image.open(os.path.join(src, n)).convert('RGBA'), float) / 255
+        px = a[a[..., 3] > 0.9][:, :3]
+        samples.append(px[rng.choice(len(px), min(4000, len(px)), replace=False)])
+    pal, _ = kmeans2(np.vstack(samples), 6, seed=7, minit='++')
 def grain(h, w):
     g = np.zeros((h, w))
     for s0, a in ((3, 0.5), (9, 0.35), (25, 0.25)):
@@ -44,6 +55,12 @@ def paint(name):
     rgb = sh[..., :3]
     key = np.argmin(((fl[..., None, :3] - pal[None, None]) ** 2).sum(-1), axis=-1)
     base = pal[key]
+    if FREE:   # the texture's own colour, softened a little so the paint reads as areas, not photo detail
+        base = np.dstack([gaussian_filter(fl[..., i], 1.0 * final_pxm / 213) for i in range(3)])
+        a = gaussian_filter(fl[..., 3], 1.0 * final_pxm / 213)
+        base = np.where(a[..., None] > 0.05, base / np.maximum(a[..., None], 0.05), 0)
+        unlit = (lum(base) < 0.03) & (sh[..., 3] > 0.5)   # things that are not the model (a tool) keep their rendered colour
+        base = np.where(unlit[..., None], np.clip(sh[..., :3] * 1.15, 0, 1), base)
     light = np.clip(lum(rgb) / np.maximum(lum(base), 0.03), 0, 2.0)
     light = gaussian_filter(light, 1.2 * final_pxm / 213)
     steps = np.array([0.6, 0.84, 1.04])
@@ -51,16 +68,24 @@ def paint(name):
     shade = 0.95 * q + 0.05 * np.clip(light, 0.5, 1.15)
     g = grain(H, W)
     col = base * shade[..., None] * (1 + 0.09 * g[..., None])
+    if FREE:   # the render's own light, eased into soft bands, over the texture's colours
+        soft = np.dstack([gaussian_filter(rgb[..., i], 0.8 * final_pxm / 213) for i in range(3)])
+        light = np.clip(lum(soft) / np.maximum(lum(base), 0.03), 0, 2.0)
+        bands = np.array([0.7, 0.9, 1.08]); q = bands[np.argmin(np.abs(light[..., None] - bands), axis=-1)]
+        shade = 0.6 * q + 0.4 * np.clip(light, 0.5, 1.2)
+        col = base * shade[..., None] * (1 + 0.06 * g[..., None])
     # dark lines where the clothes change, and where a near limb passes over the body or the far limb
     edge = np.zeros((H, W), bool)
     solid = fl[..., 3] > 0.5
     for dy, dx in ((0, 1), (1, 0)):
         diff = key != np.roll(np.roll(key, dy, 0), dx, 1)
+        if FREE:   # a texture's colours run into each other: only the outline is drawn
+            diff &= False
         edge |= diff & solid & np.roll(np.roll(solid, dy, 0), dx, 1)
     edge = dilate(edge.astype(float), LINE_PX // 2) if LINE_PX > 1 else edge.astype(float)
     col = col * (1 - edge[..., None] * 0.85) + OUTLINE * edge[..., None] * 0.85
     ring = gaussian_filter(dilate((alpha > 0.5).astype(float), OUTLINE_PX), 0.5)
-    rim = np.clip(ring - alpha, 0, 1)
+    rim = np.clip(ring - alpha, 0, 1) * (0.0 if BARE else 1.0)
     ink = OUTLINE * (1 + 0.08 * g[..., None])
     rgbo = col * alpha[..., None] + ink * rim[..., None]
     ao = np.clip(alpha + rim, 0, 1)
@@ -70,9 +95,10 @@ def paint(name):
     box = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
     return Image.fromarray((img * 255).astype(np.uint8)).crop(box), box, W0, pad
 
-result = {'about': 'Whole-body pictures of the driver on foot, rendered from Quaternius "Man" (CC0, poly.pizza/m/HMnuH5geEG) and its own animations by rebuild/artmaker/driver_body/frames.py and paint_frames.py. Each frame: region [x, y, w, h] of the clip\'s sheet, and ground [x, y], the point on the ground under the hips, in that region\'s pixels; frame, the frame of the model\'s clip it shows (24 a second). The pictures face right.',
+result = {'about': 'Whole-body pictures of the driver, rendered from ' + info.get('source', 'the 3D model') + ' by rebuild/artmaker/driver_body (frames.py or muse_frames.py, then paint_frames.py). Each frame: region [x, y, w, h] of the clip\'s sheet, and ground [x, y], the point on the ground under the hips, in that region\'s pixels; frame, the frame of the model\'s clip it shows (24 a second). scale: how much larger than the points it was posed to the clip was drawn (the seat is drawn that much smaller to fit the cockpit). The pictures face right.',
           'px_per_m': final_pxm, 'clips': {}}
 os.makedirs(art, exist_ok=True)
+ends = {}
 for clip, c in info['clips'].items():
     pics = []
     for f in c['frames']:
@@ -80,6 +106,8 @@ for clip, c in info['clips'].items():
         gx = (W0 - f['ground'][0]) * k + pad - box[0]   # flipped to face right
         gy = f['ground'][1] * k + pad - box[1]
         pics.append((im, [round(gx, 1), round(gy, 1)], f['frame']))
+        if 'to' in f:   # a piece's far bone end, carried the same way
+            ends[f['name']] = [round((W0 - f['to'][0]) * k + pad - box[0], 1), round(f['to'][1] * k + pad - box[1], 1)]
     # pack in rows no wider than 2048
     x = y = row_h = 0; regions = []
     for im, _, _ in pics:
@@ -88,6 +116,7 @@ for clip, c in info['clips'].items():
     sheet = Image.new('RGBA', (min(2048, max(r[0] + r[2] for r in regions)), y + row_h))
     for (im, _, _), r in zip(pics, regions): sheet.paste(im, (r[0], r[1]))
     sheet.save(os.path.join(art, 'walker_%s.png' % clip))
-    result['clips'][clip] = {'fps': c['fps'], 'frames': [{'region': r, 'ground': gr, 'frame': fn} for r, (_, gr, fn) in zip(regions, pics)]}
+    result['clips'][clip] = {'fps': c['fps'], 'scale': c.get('scale', 1.0), 'frames': [{'region': r, 'ground': gr, 'frame': fn} for r, (_, gr, fn) in zip(regions, pics)]}
     print(clip, len(pics), sheet.size)
+result['ends'] = ends
 json.dump(result, open(out_json, 'w'), indent=1)

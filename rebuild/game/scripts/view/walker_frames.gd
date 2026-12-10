@@ -44,6 +44,12 @@ static func has(clip: String) -> bool:
 	return _data["clips"].has(clip)
 
 
+## How much larger than the posed points a clip was drawn (the model's own size against the jointed body's).
+static func clip_scale(clip: String) -> float:
+	_load()
+	return float(_data["clips"][clip].get("scale", 1.0))
+
+
 ## How many frames a clip has.
 static func count(clip: String) -> int:
 	_load()

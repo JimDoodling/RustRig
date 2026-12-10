@@ -177,8 +177,8 @@ func pose_driver(lean: float, nod: float, bob: float) -> void:
 		var size: float = _driver_body["size"]
 		var row := _nearest(SEAT_LEANS, lean)
 		var col := _nearest(SEAT_NODS, nod)
-		_seat_pic.show_frame("seat", row * SEAT_NODS.size() + col, _driver_faces, size)
-		var at := _driver_at + Vector2(0.0, (bob * SEAT_BOB_SHOWN - SEAT_LIFT * size))
+		_seat_pic.show_frame("seat", row * SEAT_NODS.size() + col, _driver_faces, size / WalkerFrames.clip_scale("seat"))
+		var at := _driver_at + Vector2(0.0, (bob * SEAT_BOB_SHOWN - SEAT_LIFT * size))   # the picture's ground is SEAT_LIFT below the part
 		_seat_at.position = Vector2(at.x, -at.y) * ViewSpace.PIXELS_PER_METRE
 		return
 	_driver.show_points(driver_points(lean, nod, bob), _driver_faces, _driver_body["size"], Transform2D(0.0, Vector2(1.0, -1.0) * ViewSpace.PIXELS_PER_METRE, 0.0, Vector2.ZERO))

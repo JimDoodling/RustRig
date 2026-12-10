@@ -1,66 +1,66 @@
 {
- "about": "The driver as a body with joints: one painted picture for each piece (art/driver_body), made from Quaternius \"Man\" (CC0) dressed and painted to match the walker, drawn facing right. Each piece is laid along a bone of Ragdoll: \"from\" and \"to\" are the pixels of the bone's two ends in its picture (from the shoulder to the hips for the torso, from the shoulder to the middle of the head for the head, the elbow to the middle of the hand for the forearm, the knee to the sole for the shin). \"pick\" and \"shovel\" are the tools in their hands, from the end of the handle to the head (0.8 m) or to where the blade starts (1.0 m), made in Blender too (rebuild/artmaker/driver_body/pick.py).",
+ "about": "The driver as a body with joints: one painted picture for each piece (art/driver_body), rendered from Muse's driver model (rebuild/artmaker/driver_body/muse_frames.py --pieces, painted by paint_frames.py --free --no-outline), drawn facing right. Each piece is laid along a bone of Ragdoll: \"from\" and \"to\" are the pixels of the bone's two ends in its picture (from the shoulder to the hips for the torso, from the shoulder to the middle of the head for the head, the elbow to the middle of the hand for the forearm, the knee to the sole for the shin). \"pick\" and \"shovel\" are the tools in their hands, from the end of the handle to the head (0.8 m) or to where the blade starts (1.0 m), made in Blender too (rebuild/artmaker/driver_body/pick.py).",
  "px_per_m": 400,
  "source": "Quaternius \"Man\" (CC0), poly.pizza/m/HMnuH5geEG",
  "parts": {
   "head": {
    "from": [
-    112.4,
-    202.4
+    10.7,
+    161.2
    ],
    "to": [
-    101.2,
-    97.7
+    24.1,
+    28.5
    ]
   },
   "torso": {
    "from": [
-    153.5,
-    102.6
+    52.7,
+    61.2
    ],
    "to": [
-    162.1,
-    326.7
+    69.0,
+    257.3
    ]
   },
   "upper_arm": {
    "from": [
-    102.5,
-    88.8
+    34.7,
+    22.2
    ],
    "to": [
-    94.5,
-    195.8
+    40.5,
+    106.2
    ]
   },
   "forearm": {
    "from": [
-    74.1,
-    103.8
+    31.5,
+    13.2
    ],
    "to": [
-    74.1,
-    250.6
+    67.9,
+    137.9
    ]
   },
   "thigh": {
    "from": [
-    89.0,
-    125.4
+    57.0,
+    7.3
    ],
    "to": [
-    106.8,
-    275.7
+    60.9,
+    166.2
    ]
   },
   "shin": {
    "from": [
-    107.0,
-    68.9
+    52.9,
+    1.2
    ],
    "to": [
-    99.0,
-    250.4
+    49.8,
+    147.0
    ]
   },
   "pick": {

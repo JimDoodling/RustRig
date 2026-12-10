@@ -27,8 +27,8 @@ Map data
 - CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 
 Pictures
-- The thrown driver's body is made from "Man" by Quaternius (quaternius.com), CC0 (public domain), dressed and
-  painted for the game.
+- The driver was made for the game with AI tools from a face chosen by Jim, then posed and painted for the game.
+  Its moves (idle, walk, run, jump) come from "Man" by Quaternius (quaternius.com), CC0 (public domain).
 
 Sound
 - Engine and door recordings from Pixabay (pixabay.com), used under the Pixabay Content License.
@@ -79,7 +79,9 @@ download date. The sounds here are cut, looped and mixed, which is the kind of c
 | Part paintings (engines, tanks, gearboxes, seat, lamps...) and the driver frames | carried over from the old game: Krea (AI) and Jim's own work | Krea's terms (paid plan) | ok: Jim confirmed 2026-12-08 he was on a paid Krea plan the whole time; declare as AI-made on Steam |
 | Winch and light bar | drawn by code over the lamp painting | ours + the painting's | as above |
 | Game icon | from the old game | unknown | CHECK the source |
-| Driver's body pieces (art/driver_body) | rendered from "Man" by Quaternius (Ultimate Modular Men pack), https://poly.pizza/m/HMnuH5geEG, downloaded 2026-12-09; recoloured, reshaped (tank, collar, belt, boots added) and painted by rebuild/artmaker/driver_body | CC0 1.0 (public domain) | ok: no credit needed, given anyway |
+| Driver model (art/driver_body: walker_*.png and the body pieces, from 2026-12-10) | made by Muse (Jim's own helper) with local AI tools (Chroma image model, TRELLIS.2 3D, SkinTokens rig) from a face Jim chose; driver_rigged_apose.glb, kept on Jim's PC in E:\AI Projects\Muse\driver-muse; posed and painted by rebuild/artmaker/driver_body/muse_frames.py | Jim's own (AI-made) | to check: the licences of the AI tools Muse ran allow selling what they make; declare as AI-made on Steam |
+| Driver's moves | the joint movements of the idle, walk, run and jump animations of "Man" by Quaternius, https://poly.pizza/m/HMnuH5geEG (clip_points.py) | CC0 1.0 (public domain) | ok |
+| Driver's body pieces before 2026-12-10 (art/driver_body) | rendered from "Man" by Quaternius (Ultimate Modular Men pack), https://poly.pizza/m/HMnuH5geEG, downloaded 2026-12-09; recoloured, reshaped (tank, collar, belt, boots added) and painted by rebuild/artmaker/driver_body | CC0 1.0 (public domain) | ok: no credit needed, given anyway |
 
 No brand names or logos are in the player-facing names or the pictures checked (the gearbox id "th400" is an
 internal name the player never sees).
