@@ -551,8 +551,8 @@ PackedFloat64Array RigSim::take_breaks() {
 		out.push_back(double(int(b.kind)));
 		out.push_back(b.load);
 	}
-	for (const rr::Break &b : sim_->take_hitch_breaks()) {
-		out.push_back(-1.0);
+	for (const rr::Break &b : sim_->take_hitch_breaks()) { // station -1 - i for trailer i's hitch
+		out.push_back(double(b.station));
 		out.push_back(double(int(b.kind)));
 		out.push_back(b.load);
 	}
@@ -720,73 +720,101 @@ Dictionary RigSim::rig_readings() const {
 // its own frame), swing: rad it may pitch against the rig either way, strength: N that tears the hitch off
 // (0: never), brakes: its brakes work with the rig's pedal, jockey: it has a jockey wheel }. It is set down on
 // the hitch now, and again each time the rig is placed.
-void RigSim::set_trailer(const Dictionary &spec, const Dictionary &hitch) {
-	const rr::RigSpec r = rig_spec(spec);
+static bool trailer_from(const Dictionary &spec, const Dictionary &hitch, rr::RigSpec &r, rr::HitchSpec &h) {
+	r = rig_spec(spec);
 	if (r.tubes.empty() || r.driveline.axles.size() != r.stations.size()) {
 		UtilityFunctions::push_error("RigSim.set_trailer: the trailer needs at least one tube and one driveline axle entry per station");
-		return;
+		return false;
 	}
-	rr::HitchSpec h;
 	h.at = vec(hitch, "at");
 	h.coupling = vec(hitch, "coupling");
 	h.swing = num(hitch, "swing", h.swing);
 	h.strength = num(hitch, "strength", h.strength);
 	h.brakes = bool(hitch.get("brakes", h.brakes));
 	h.jockey = bool(hitch.get("jockey", h.jockey));
-	sim_->set_trailer(r, h);
+	return true;
+}
+
+void RigSim::set_trailer(const Dictionary &spec, const Dictionary &hitch) {
+	rr::RigSpec r;
+	rr::HitchSpec h;
+	if (trailer_from(spec, hitch, r, h)) sim_->set_trailer(r, h);
+}
+
+// One more trailer at the back of the chain, on a hitch on the last one (`at` in that one's frame).
+void RigSim::add_trailer(const Dictionary &spec, const Dictionary &hitch) {
+	rr::RigSpec r;
+	rr::HitchSpec h;
+	if (trailer_from(spec, hitch, r, h)) sim_->add_trailer(r, h);
 }
 
 void RigSim::drop_trailer() {
 	sim_->drop_trailer();
 }
 
+// Trailer i and every one behind it go from the drive.
+void RigSim::drop_trailers_from(int i) {
+	sim_->drop_trailers_from(i);
+}
+
 bool RigSim::has_trailer() const {
 	return sim_->has_trailer();
 }
 
-bool RigSim::hitched() const {
-	return sim_->hitched();
+int RigSim::trailer_count() const {
+	return sim_->trailers();
 }
 
-// Let the trailer off the hitch where it stands: its handbrake on, its jockey wheel (if any) down.
-void RigSim::unhitch() {
-	sim_->unhitch();
+// Trailer i is on its hitch (on the one in front of it).
+bool RigSim::hitched(int i) const {
+	return sim_->hitched(i);
 }
 
-// Put the trailer back on the hitch if its coupling is within reach (m) of the ball.
-bool RigSim::rehitch(double reach) {
-	return sim_->rehitch(reach);
+// Trailer i is joined to the rig by hitches all the way: it goes where the rig goes.
+bool RigSim::towing(int i) const {
+	return sim_->towing(i);
 }
 
-double RigSim::coupling_gap() const {
-	return sim_->coupling_gap();
+// Let trailer i off its hitch where it stands: its handbrake on, its jockey wheel (if any) down.
+void RigSim::unhitch(int i) {
+	sim_->unhitch(i);
 }
 
-// Where everything of the trailer is, as rig_bodies gives it for the rig. Empty with no trailer.
-PackedFloat64Array RigSim::trailer_bodies() const {
-	return bodies_of(sim_->trailer);
+// Put trailer i back on its hitch if its coupling is within reach (m) of the ball.
+bool RigSim::rehitch(double reach, int i) {
+	return sim_->rehitch(reach, i);
 }
 
-// The trailer's wheels as rig_readings gives the rig's, and its hitch: hitched, torn (it tore off), pull and
-// down (N the hitch pulls the rig back with, and presses it down with, in the rig's frame), swing (rad it is
-// pitched against the rig, nose up +), swing_limit, gap (m from ball to coupling), strain (N it has felt
-// lately: it tears off past strength), strength, mass, speed.
-Dictionary RigSim::trailer_readings() const {
+double RigSim::coupling_gap(int i) const {
+	return sim_->coupling_gap(i);
+}
+
+// Where everything of trailer i is, as rig_bodies gives it for the rig. Empty with no such trailer.
+PackedFloat64Array RigSim::trailer_bodies(int i) const {
+	return bodies_of(sim_->trailer(i));
+}
+
+// Trailer i's wheels as rig_readings gives the rig's, and its hitch: hitched, towing (joined to the rig all the
+// way), torn (it tore off), pull and down (N the hitch pulls the one in front back with, and presses it down
+// with, in that one's frame), swing (rad it is pitched against the one in front, nose up +), swing_limit, gap
+// (m from ball to coupling), strain (N it has felt lately: it tears off past strength), strength, mass, speed.
+Dictionary RigSim::trailer_readings(int i) const {
 	Dictionary out;
-	const rr::Rig &t = sim_->trailer;
+	const rr::Rig &t = sim_->trailer(i);
 	if (!t.exists()) return out;
 	out["mass"] = t.mass();
 	out["speed"] = t.forward_speed();
 	out["stations"] = stations_of(t);
-	out["hitched"] = sim_->hitched();
-	out["torn"] = sim_->torn_off();
-	out["pull"] = -sim_->hitch_force().x;
-	out["down"] = -sim_->hitch_force().y;
-	out["swing"] = sim_->hitch_swing();
-	out["swing_limit"] = sim_->hitch_spec().swing;
-	out["gap"] = sim_->coupling_gap();
-	out["strain"] = sim_->hitch_strain();
-	out["strength"] = sim_->hitch_spec().strength;
+	out["hitched"] = sim_->hitched(i);
+	out["towing"] = sim_->towing(i);
+	out["torn"] = sim_->torn_off(i);
+	out["pull"] = -sim_->hitch_force(i).x;
+	out["down"] = -sim_->hitch_force(i).y;
+	out["swing"] = sim_->hitch_swing(i);
+	out["swing_limit"] = sim_->hitch_spec(i).swing;
+	out["gap"] = sim_->coupling_gap(i);
+	out["strain"] = sim_->hitch_strain(i);
+	out["strength"] = sim_->hitch_spec(i).strength;
 	return out;
 }
 
@@ -871,14 +899,18 @@ void RigSim::_bind_methods() {
 	BIND_ENUM_CONSTANT(BREAK_TRACK_THROWN);
 	BIND_ENUM_CONSTANT(BREAK_TRACK_SNAPPED);
 	ClassDB::bind_method(D_METHOD("set_trailer", "spec", "hitch"), &RigSim::set_trailer);
+	ClassDB::bind_method(D_METHOD("add_trailer", "spec", "hitch"), &RigSim::add_trailer);
 	ClassDB::bind_method(D_METHOD("drop_trailer"), &RigSim::drop_trailer);
+	ClassDB::bind_method(D_METHOD("drop_trailers_from", "i"), &RigSim::drop_trailers_from);
 	ClassDB::bind_method(D_METHOD("has_trailer"), &RigSim::has_trailer);
-	ClassDB::bind_method(D_METHOD("hitched"), &RigSim::hitched);
-	ClassDB::bind_method(D_METHOD("unhitch"), &RigSim::unhitch);
-	ClassDB::bind_method(D_METHOD("rehitch", "reach"), &RigSim::rehitch);
-	ClassDB::bind_method(D_METHOD("coupling_gap"), &RigSim::coupling_gap);
-	ClassDB::bind_method(D_METHOD("trailer_bodies"), &RigSim::trailer_bodies);
-	ClassDB::bind_method(D_METHOD("trailer_readings"), &RigSim::trailer_readings);
+	ClassDB::bind_method(D_METHOD("trailer_count"), &RigSim::trailer_count);
+	ClassDB::bind_method(D_METHOD("hitched", "i"), &RigSim::hitched, DEFVAL(0));
+	ClassDB::bind_method(D_METHOD("towing", "i"), &RigSim::towing, DEFVAL(0));
+	ClassDB::bind_method(D_METHOD("unhitch", "i"), &RigSim::unhitch, DEFVAL(0));
+	ClassDB::bind_method(D_METHOD("rehitch", "reach", "i"), &RigSim::rehitch, DEFVAL(0));
+	ClassDB::bind_method(D_METHOD("coupling_gap", "i"), &RigSim::coupling_gap, DEFVAL(0));
+	ClassDB::bind_method(D_METHOD("trailer_bodies", "i"), &RigSim::trailer_bodies, DEFVAL(0));
+	ClassDB::bind_method(D_METHOD("trailer_readings", "i"), &RigSim::trailer_readings, DEFVAL(0));
 	ClassDB::bind_method(D_METHOD("winch_hook", "x", "y", "holds"), &RigSim::winch_hook);
 	ClassDB::bind_method(D_METHOD("winch_unhook"), &RigSim::winch_unhook);
 	ClassDB::bind_method(D_METHOD("set_winch", "motor"), &RigSim::set_winch);

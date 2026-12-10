@@ -1,6 +1,6 @@
 extends SceneTree
 ## Test: what moves of itself on a rig, and rigs carried on a trailer. A trailer may carry a rig strapped
-## down (but a carried rig carries none, and a trailer tows none). On the proving ground the buggy, with a
+## down (but a carried rig carries none, and a trailer tows others only so far in a row). On the proving ground the buggy, with a
 ## tall whip antenna on its roll cage, tows the tandem flat-deck with another buggy strapped on it: the
 ## carried buggy rides with the trailer and its weight is the trailer's; the whip stands up straight when
 ## the rig stands still, bends back as it pulls away and swings forward as it brakes; the carried buggy's
@@ -50,8 +50,8 @@ func _process(delta: float) -> bool:
 		nested["parts"][-1]["rig"]["parts"].append({ "part": "carried", "at": [0.0, 1.0], "flip": false, "rig": buggy.duplicate(true) })
 		var towing: Dictionary = trailer.duplicate(true)
 		towing["trailer"] = buggy.duplicate(true)
-		_check(not RigFile.faults(nested, catalog, false, true).is_empty() and not RigFile.faults(towing, catalog, false, true).is_empty(),
-				"but the rig on it carries none, and a trailer tows none (%s; %s)" % [", ".join(RigFile.faults(nested, catalog, false, true)), ", ".join(RigFile.faults(towing, catalog, false, true))])
+		_check(not RigFile.faults(nested, catalog, false, 1).is_empty() and RigFile.faults(towing, catalog, false, 1).is_empty() and not RigFile.faults(towing, catalog, false, RigHitch.MOST_TOWED).is_empty(),
+				"but the rig on it carries none, and a trailer tows another only so far in a row (%s; %s)" % [", ".join(RigFile.faults(nested, catalog, false, 1)), ", ".join(RigFile.faults(towing, catalog, false, RigHitch.MOST_TOWED))])
 		_main.rig.read(rig)
 		var towed := RigHitch.towed(_main.rig)
 		var carried_kg := 0.0

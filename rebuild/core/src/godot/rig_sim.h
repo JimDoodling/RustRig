@@ -63,16 +63,20 @@ public:
 	godot::PackedFloat64Array track_loop() const;
 	void set_track_off(bool off);
 
-	// trailer
+	// trailers, a chain of them: trailer i hangs on a hitch on the one in front (the rig, for i = 0)
 	void set_trailer(const godot::Dictionary &spec, const godot::Dictionary &hitch);
+	void add_trailer(const godot::Dictionary &spec, const godot::Dictionary &hitch);
 	void drop_trailer();
+	void drop_trailers_from(int i);
 	bool has_trailer() const;
-	bool hitched() const;
-	void unhitch();
-	bool rehitch(double reach);
-	double coupling_gap() const;
-	godot::PackedFloat64Array trailer_bodies() const;
-	godot::Dictionary trailer_readings() const;
+	int trailer_count() const;
+	bool hitched(int i = 0) const;
+	bool towing(int i = 0) const;
+	void unhitch(int i = 0);
+	bool rehitch(double reach, int i = 0);
+	double coupling_gap(int i = 0) const;
+	godot::PackedFloat64Array trailer_bodies(int i = 0) const;
+	godot::Dictionary trailer_readings(int i = 0) const;
 
 	// time
 	void step(double delta);
