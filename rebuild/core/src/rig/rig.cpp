@@ -239,6 +239,19 @@ void Rig::carry(double dx, double dy, bool stop) {
 		move(track_.sprocket);
 		if (stop) track_.state.shear = 0.0;
 	}
+	// the belts as they were last laid go with it (carried, the physics is not stepped to lay them again)
+	const auto shift = [&](std::vector<Vec2> &points) {
+		for (Vec2 &p : points) {
+			p.x += dx;
+			p.y += dy;
+		}
+	};
+	shift(track_.loop);
+	shift(track_.drawn);
+	for (Station &s : stations_) {
+		shift(s.belt.loop);
+		shift(s.belt.drawn);
+	}
 	line_ = Line();
 }
 
@@ -259,6 +272,19 @@ void Rig::turn(double angle, Vec2 about) {
 		if (B2_IS_NON_NULL(s.pod)) spin(s.pod);
 	}
 	if (B2_IS_NON_NULL(track_.sprocket)) spin(track_.sprocket);
+	const auto swing = [&](std::vector<Vec2> &points) {
+		for (Vec2 &p : points) {
+			const double dx = p.x - about.x, dy = p.y - about.y;
+			p.x = about.x + c * dx - sn * dy;
+			p.y = about.y + sn * dx + c * dy;
+		}
+	};
+	swing(track_.loop);
+	swing(track_.drawn);
+	for (Station &s : stations_) {
+		swing(s.belt.loop);
+		swing(s.belt.drawn);
+	}
 }
 
 double Rig::forward_speed() const {

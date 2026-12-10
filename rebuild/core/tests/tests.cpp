@@ -1278,6 +1278,23 @@ static void test_a_crawler_stands_on_its_track() {
 	CHECK(s.rig.track().loop.size() > 20, "the loop has %zu corners", s.rig.track().loop.size());
 }
 
+// carried (a barge has it, the physics waits), the belt goes with the rig as it was last laid
+static void test_a_carried_crawler_takes_its_track() {
+	Sim s;
+	make_world(s, 0);
+	s.place_rig(fixtures::crawler(), 5.0);
+	s.step_fixed(120);
+	const std::vector<Vec2> was = s.rig.track().drawn;
+	const double x0 = chassis_x(s);
+	s.carry_rig(3.0, 0.5, false);
+	const std::vector<Vec2> &now = s.rig.track().drawn;
+	double worst = 0.0;
+	for (size_t k = 0; k < was.size() && k < now.size(); k++)
+		worst = std::max(worst, std::hypot(now[k].x - was[k].x - 3.0, now[k].y - was[k].y - 0.5));
+	CHECK(!was.empty() && now.size() == was.size() && worst < 1e-9 && std::fabs(chassis_x(s) - x0 - 3.0) < 1e-6,
+			"the belt was left %.3f m off the carried rig", worst);
+}
+
 static void test_a_crawler_drives_and_brakes() {
 	Sim s;
 	make_world(s, 2, 0.0, -2, 120);
@@ -1622,6 +1639,7 @@ int main(int argc, char **argv) {
 		{ "let off the hitch a trailer stands on its jockey wheel, and goes back on only at the ball", test_unhitched_and_hitched_again },
 		{ "over a ledge the trailer pitches no further than the hitch lets it", test_the_hitch_binds_past_its_swing },
 		{ "a crawler stands on its track, the belt carrying its weight", test_a_crawler_stands_on_its_track },
+		{ "a carried crawler takes its track with it", test_a_carried_crawler_takes_its_track },
 		{ "a crawler drives, brakes and backs up", test_a_crawler_drives_and_brakes },
 		{ "a crawler holds on a slope with its brakes", test_a_crawler_holds_on_a_slope },
 		{ "a crawler sinks less than tyres in soft ground and gets through", test_a_crawler_floats_over_soft_ground },
