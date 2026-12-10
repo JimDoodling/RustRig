@@ -35,6 +35,20 @@ me = [o for o in bpy.data.objects if o.type == 'MESH'][0]
 lowest = min((me.matrix_world @ v.co).z for v in me.data.vertices)
 top = max((me.matrix_world @ v.co).z for v in me.data.vertices)
 K = HEIGHT / (top - lowest)
+# the trouser knees stand well out in front of the leg's line (the model's baggy knee pads) and read as huge knees
+# side-on: what stands out past a line from the thigh's front to the shin's is pulled most of the way back to it
+KNEE_KEPT = 0.35
+_g = {g.index: g.name for g in me.vertex_groups}
+_inv = me.matrix_world.inverted()
+for v in me.data.vertices:
+    if not v.groups or _g[max(v.groups, key=lambda g: g.weight).group] not in ('bone_26', 'bone_27', 'bone_30', 'bone_31'):
+        continue
+    w = me.matrix_world @ v.co; z = (w.z - lowest) * K
+    if not 0.36 < z < 0.60: continue
+    front = (-0.01 + (z - 0.36) / 0.24 * (-0.095 + 0.01)) / K   # -y is ahead
+    if w.y < front:
+        w.y = front + (w.y - front) * KNEE_KEPT
+        v.co = _inv @ w
 arm.scale = arm.scale * K; arm.location.z -= lowest * K
 bpy.context.view_layer.update()
 
@@ -42,6 +56,21 @@ bpy.context.view_layer.update()
 NEAR_ARM, FAR_ARM = ('bone_7', 'bone_8', 'bone_9'), ('bone_17', 'bone_18', 'bone_19')
 NEAR_LEG, FAR_LEG = ('bone_26', 'bone_27', 'bone_28', 'bone_29'), ('bone_30', 'bone_31', 'bone_32', 'bone_33')
 FAR_BONES = {'bone_%d' % i for i in list(range(16, 26)) + list(range(30, 34))}
+
+# knees and elbows: the model's weights blend thigh into shin (and upper arm into forearm) over 15 cm, which swells
+# a bent knee into a ball; the blend is narrowed about the joint (SHARP times steeper)
+SHARP = 3.0
+def sharpen(a, b):
+    ga, gb = me.vertex_groups[a], me.vertex_groups[b]
+    for v in me.data.vertices:
+        w = {x.group: x.weight for x in v.groups}
+        wa, wb = w.get(ga.index, 0.0), w.get(gb.index, 0.0)
+        t = wa + wb
+        if wa <= 0.0 or wb <= 0.0: continue
+        share = min(max((wb / t - 0.5) * SHARP + 0.5, 0.0), 1.0)
+        ga.add([v.index], t * (1.0 - share), 'REPLACE'); gb.add([v.index], t * share, 'REPLACE')
+for a, b in (('bone_26', 'bone_27'), ('bone_30', 'bone_31'), ('bone_7', 'bone_8'), ('bone_17', 'bone_18')):
+    sharpen(a, b)
 
 # the far side darker: faces mostly weighted to far bones get a darkened copy of the material
 mat = me.data.materials[0]
@@ -131,6 +160,14 @@ print('leg', [round(x, 3) for x in LEG_LEN], 'ankle', round(ANKLE_H, 3))
 rest_feet = {s[2]: (AW @ arm.pose.bones[s[2]].matrix).to_3x3() for s in (NEAR_LEG, FAR_LEG)}
 print('hips at', round(HIP_H, 3), 'shoulders', round(shoulders().z, 3))
 
+SOLE_VERTS = [v.index for v in me.data.vertices
+              if v.groups and gname[max(v.groups, key=lambda g: g.weight).group] in (NEAR_LEG[2], NEAR_LEG[3], FAR_LEG[2], FAR_LEG[3])]
+def sole():   # the lowest point of the boots as posed, m
+    dg = bpy.context.evaluated_depsgraph_get(); ev = me.evaluated_get(dg); m = ev.to_mesh()
+    z = min((ev.matrix_world @ m.vertices[i].co).z for i in SOLE_VERTS)
+    ev.to_mesh_clear()
+    return z
+
 def pose_to(p, scale, keep_feet):
     reset()
     P = [Vector((x * scale, y * scale)) for x, y in p]
@@ -187,6 +224,9 @@ def pose_to(p, scale, keep_feet):
         Mw = AW @ pb.matrix
         pb.matrix = AW.inverted() @ Matrix.Translation(Mw.to_translation()) @ rest_feet[f].to_4x4()
     bpy.context.view_layer.update()
+    # the hands straight on from the forearms (the model's rest pose has them cocked up at the wrist)
+    for fore, hand, finger in ((NEAR_ARM[1], NEAR_ARM[2], 'bone_10'), (FAR_ARM[1], FAR_ARM[2], 'bone_20')):
+        aim(hand, finger, at(hand) - at(fore))
     # the hands turned palm in, toward the body (the model's rest pose has them palm up): about the forearm
     for fore, hand, sign in ((NEAR_ARM[1], NEAR_ARM[2], 1.0), (FAR_ARM[1], FAR_ARM[2], -1.0)):
         axis = (at(hand) - at(fore)).normalized()
@@ -197,8 +237,8 @@ def pose_to(p, scale, keep_feet):
             axis = R.col[0].normalized()
             turn_about(b, Matrix.Rotation(CURL, 4, axis))
     bpy.context.view_layer.update()
-    if keep_feet:   # on the ground: the lower ankle where the points have it
-        low = min(at(NEAR_LEG[2]).z - P[FOOT].y, at(FAR_LEG[2]).z - P[FOOT_FAR].y)
+    if keep_feet:   # on the ground: the lowest sole on it (the points' own foot heights are another body's ankles)
+        low = sole()
         pb = arm.pose.bones['bone_0']
         pb.matrix = AW.inverted() @ Matrix.Translation(Vector((0, 0, -low))) @ AW @ pb.matrix
         bpy.context.view_layer.update()
@@ -310,7 +350,7 @@ for path in SOURCES:
         scale = HIP_H / stand
         frames = []; near_frames = []
         for n, p in enumerate(c['frames']):
-            pose_to(p[:11], scale, not SEAT)
+            pose_to(p[:11], scale, not SEAT and clip != 'climb')
             hold(c.get('tool', ''), p[11] if len(p) > 12 else None, p[12] if len(p) > 12 else None, scale, p[HAND], clip in ('carry', 'hold'))
             cz = -BELOW + TALL / 2
             cam.location = (5.0, 0.0, cz)
