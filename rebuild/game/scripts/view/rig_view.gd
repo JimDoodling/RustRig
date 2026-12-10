@@ -28,6 +28,8 @@ var _driver_body := {}               # how the driver sits (the driver part's "b
 var _driver_faces := 1.0
 var _seat_pic: WalkerFrames = null   # the driver in the seat as a whole picture (in _driver), if there are seat pictures
 var _seat_at: Node2D = null
+var _near_pic: WalkerFrames = null  # the near arm and leg again, over the steering wheel and column (seat_near)
+var _near_at: Node2D = null
 var _track: TrackArt                 # the crawler track's belt; null on a rig with none
 var _track_loop := PackedVector2Array()   # its outside as it stands in the garage, rig frame
 var _track_wheels: Array[TrackWheelArt] = []   # the sprocket, idler and rollers, turned as the belt runs
@@ -127,6 +129,19 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 			over["paint"] = ""
 			over["wear"] = 0.0
 			_frame.add_child(PartArt.of(over))
+			if _seat_pic != null and WalkerFrames.has("seat_near") and wheel_def.has("over_near"):
+				# the near arm and leg are nearer than the wheel and its column; the seat's near side bar nearer still
+				_near_at = Node2D.new()
+				_near_pic = WalkerFrames.new()
+				_near_at.add_child(_near_pic)
+				_near_at.visible = _driver.visible
+				_frame.add_child(_near_at)
+				var bar := over.duplicate()
+				bar["def"] = wheel_def.duplicate()
+				bar["def"]["sprite"] = (wheel_def["sprite"] as Dictionary).duplicate()
+				bar["def"]["sprite"]["file"] = wheel_def["over_near"]
+				_frame.add_child(PartArt.of(bar))
+				pose_driver(0.0, 0.0, 0.0)
 	var near := FrameArt.new()
 	near.setup(model, model.paint)
 	_frame.add_child(near)
@@ -204,6 +219,8 @@ func stow_jockey(up: bool) -> void:
 func seat_driver(seated: bool) -> void:
 	if _driver != null:
 		_driver.visible = seated
+	if _near_at != null:
+		_near_at.visible = seated
 
 
 ## The driver moves in the seat (see SeatedBody.pose): leans forward (radians, positive) or back from the
@@ -219,6 +236,9 @@ func pose_driver(lean: float, nod: float, bob: float) -> void:
 		_seat_pic.show_frame("seat", row * SEAT_NODS.size() + col, _driver_faces, size / WalkerFrames.clip_scale("seat"))
 		var at := _driver_at + Vector2(0.0, (bob * SEAT_BOB_SHOWN - SEAT_LIFT * size))   # the picture's ground is SEAT_LIFT below the part
 		_seat_at.position = Vector2(at.x, -at.y) * ViewSpace.PIXELS_PER_METRE
+		if _near_pic != null:
+			_near_pic.show_frame("seat_near", row * SEAT_NODS.size() + col, _driver_faces, size / WalkerFrames.clip_scale("seat"))
+			_near_at.position = _seat_at.position
 		return
 	_driver.show_points(driver_points(lean, nod, bob), _driver_faces, _driver_body["size"], Transform2D(0.0, Vector2(1.0, -1.0) * ViewSpace.PIXELS_PER_METRE, 0.0, Vector2.ZERO))
 

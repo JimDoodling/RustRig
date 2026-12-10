@@ -32,3 +32,13 @@ On foot the driver is whole rendered pictures, not jointed pieces (the seat and 
 3. Put both renders in one folder with one frames.json, then
    `python paint_frames.py OUT ../../game/art/driver_body ../../game/data/walker_frames.json 300`.
 4. Run Godot with `--import`.
+
+### The driver in the seat (Muse's model, muse_frames.py)
+
+`godot -s tests/_export_poses.gd -- --seat --out=/tmp/poses_seat.json` (add `"hip": 0.832` to the file), then
+`python muse_frames.py -- driver_rigged_apose.glb OUT 400 /tmp/poses_seat.json --seat --only=seat`. In the seat the
+legs reach with the model's own leg lengths so the soles land on the "feet" point of parts.json (the cockpit's floor
+rail). Each pose also renders `seat_near`: the near arm and leg alone. RigView draws, in order: the whole seat picture,
+the cockpit's `over_driver` (steering wheel and column), `seat_near`, then `over_near` (cockpit_bar.png, the seat's
+near side bar), so the near hand and leg are in front of the wheel. Paint OUT on its own with `paint_frames.py ... 300
+--free` and copy the seat and seat_near clips into data/walker_frames.json.

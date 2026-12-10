@@ -4,6 +4,8 @@
 # side-on, shaded and flat (the texture's own colours, no light), for paint_frames.py --free.
 #   /tmp/bvenv/bin/python muse_frames.py -- MODEL.glb OUT PX_PER_M POINTS.json [POINTS.json ...] [--tools=DIR]
 #       [--seat] [--only=clip,clip]
+# --seat: the seat's poses (no feet kept on the ground; legs reach the floor), each with a <clip>_near picture of the
+# near arm and leg alone, drawn in the game over the steering wheel and column.
 # Each POINTS.json: {"clips": {name: {"frames": [[11 or 13 points]], "fps"?, "tool"?, "model_frames"?}},
 # "hip"?: standing hip height of those points, m}. Points are scaled so that standing hips match this model's.
 import bpy, bmesh, sys, os, json, math
@@ -123,6 +125,9 @@ reset()
 HIP_H = legs_mid().z
 ARM_LEN = ((at(NEAR_ARM[1]) - at(NEAR_ARM[0])).length, (((at(NEAR_ARM[2]) + at('bone_12')) / 2) - at(NEAR_ARM[1])).length)
 print('arm', [round(x, 3) for x in ARM_LEN])
+LEG_LEN = ((at(NEAR_LEG[1]) - at(NEAR_LEG[0])).length, (at(NEAR_LEG[2]) - at(NEAR_LEG[1])).length)
+ANKLE_H = at(NEAR_LEG[2]).z   # the ankle above the sole, standing
+print('leg', [round(x, 3) for x in LEG_LEN], 'ankle', round(ANKLE_H, 3))
 rest_feet = {s[2]: (AW @ arm.pose.bones[s[2]].matrix).to_3x3() for s in (NEAR_LEG, FAR_LEG)}
 print('hips at', round(HIP_H, 3), 'shoulders', round(shoulders().z, 3))
 
@@ -164,7 +169,19 @@ def pose_to(p, scale, keep_feet):
         aim(u, l, side(*(elbow - sh2), out))
         aim(l, h, side(*(hand - elbow), -out * 0.5))
     for (t, s, f, toe), (k, a) in ((NEAR_LEG, (KNEE, FOOT)), (FAR_LEG, (KNEE_FAR, FOOT_FAR))):
-        aim(t, s, d(HIP, k)); aim(s, f, d(k, a))
+        if not SEAT:
+            aim(t, s, d(HIP, k)); aim(s, f, d(k, a))
+        else:   # in the seat the sole goes where the points put the foot (on the floor): two-bone reach, the knee
+            hip2 = Vector((-at(t).y, at(t).z))   # bent up the way the points bend it
+            want = P[a] + Vector((0.0, ANKLE_H))
+            a_len, b_len = LEG_LEN
+            to = want - hip2; dist = max(min(to.length, a_len + b_len - 1e-3), abs(a_len - b_len) + 1e-3)
+            way = to.normalized()
+            along = (a_len * a_len - b_len * b_len + dist * dist) / (2 * dist)
+            up = math.sqrt(max(a_len * a_len - along * along, 0.0))
+            bend = 1.0 if (P[k] - P[HIP]).cross(P[a] - P[HIP]) < 0 else -1.0
+            knee = hip2 + way * along + Vector((-way.y, way.x)) * up * bend
+            aim(t, s, side(*(knee - hip2))); aim(s, f, side(*(hip2 + way * dist - knee)))
         bpy.context.view_layer.update()
         pb = arm.pose.bones[f]   # the boot flat, as at rest
         Mw = AW @ pb.matrix
@@ -237,11 +254,7 @@ scene.render.resolution_x = W; scene.render.resolution_y = H; cam_data.ortho_sca
 def px(q, cz):   # a world point in the picture's pixels (the camera looks along -x: +y is the picture's right)
     return [round(q.y * PXM + W / 2, 1), round(H / 2 - (q.z - cz) * PXM, 1)]
 
-if PIECES:
-    # pieces by the bones that weigh most on each face; near side only (the far limbs are the same pictures)
-    OF = {'head': ('bone_4', 'bone_5'), 'torso': ('bone_0', 'bone_1', 'bone_2', 'bone_3', 'bone_6', 'bone_16'),
-          'upper_arm': ('bone_7',), 'forearm': tuple('bone_%d' % i for i in range(8, 16)),
-          'thigh': ('bone_26',), 'shin': ('bone_27', 'bone_28', 'bone_29')}
+if PIECES or SEAT:   # parts of the body alone: the rest of the faces see-through (a third material)
     hidden = bpy.data.materials.new('hidden'); hidden.use_nodes = True
     hn = hidden.node_tree; hn.nodes.remove(hn.nodes['Principled BSDF'])
     hn.links.new(hn.nodes.new('ShaderNodeBsdfTransparent').outputs[0], hn.nodes['Material Output'].inputs['Surface'])
@@ -252,6 +265,17 @@ if PIECES:
     vb = [top_bone(v) for v in me.data.vertices]
     face_bone = [max(set(vb[i] for i in p.vertices), key=lambda b: sum(1 for i in p.vertices if vb[i] == b)) for p in me.data.polygons]
     first = [p.material_index for p in me.data.polygons]
+    def only(bones):   # show only the faces of these bones (None: all)
+        for p, b, m in zip(me.data.polygons, face_bone, first):
+            p.material_index = m if bones is None or b in bones else 2
+# in the seat, the near arm and leg again on their own (seat_near): drawn over the steering wheel and column
+NEAR_LIMBS = {'bone_%d' % i for i in list(range(7, 16)) + list(range(26, 30))}
+
+if PIECES:
+    # pieces by the bones that weigh most on each face; near side only (the far limbs are the same pictures)
+    OF = {'head': ('bone_4', 'bone_5'), 'torso': ('bone_0', 'bone_1', 'bone_2', 'bone_3', 'bone_6', 'bone_16'),
+          'upper_arm': ('bone_7',), 'forearm': tuple('bone_%d' % i for i in range(8, 16)),
+          'thigh': ('bone_26',), 'shin': ('bone_27', 'bone_28', 'bone_29')}
     # standing straight, arms hanging a little ahead
     st = [[0, 1.62], [0, 1.37], [0, 0.88], [0.02, 1.08], [0.06, 0.78], [0.01, 0.47], [0, 0.0], [0.02, 1.08], [0.06, 0.78], [0.01, 0.47], [0, 0.0]]
     pose_to(st, 1.0, True)
@@ -265,8 +289,7 @@ if PIECES:
     info = {'px_per_m': PXM, 'source': 'Muse driver (Jim\'s chosen face), driver_rigged_apose.glb', 'clips': {}}
     cz = -BELOW + TALL / 2; cam.location = (5.0, 0.0, cz)
     for name, bones in OF.items():
-        for p, b, m in zip(me.data.polygons, face_bone, first):
-            p.material_index = m if b in bones else 2
+        only(bones)
         scene.render.filepath = os.path.join(OUT, name + '.png'); bpy.ops.render.render(write_still=True)
         flat(True); scene.cycles.samples = 4
         scene.render.filepath = os.path.join(OUT, name + '_flat.png'); bpy.ops.render.render(write_still=True)
@@ -285,7 +308,7 @@ for path in SOURCES:
         # scale the points so their standing hips meet this model's
         stand = src.get('hip') or c['frames'][0][HIP][1]
         scale = HIP_H / stand
-        frames = []
+        frames = []; near_frames = []
         for n, p in enumerate(c['frames']):
             pose_to(p[:11], scale, not SEAT)
             hold(c.get('tool', ''), p[11] if len(p) > 12 else None, p[12] if len(p) > 12 else None, scale, p[HAND], clip in ('carry', 'hold'))
@@ -299,6 +322,17 @@ for path in SOURCES:
             ground = Vector((0, 0, 0))
             px = lambda q: [round((0.0 - q.y) * PXM + W / 2, 1), round(H / 2 - (q.z - cz) * PXM, 1)]
             frames.append({'name': name, 'ground': px(ground), 'frame': (c.get('model_frames') or list(range(len(c['frames']))))[n]})
+            if SEAT:
+                only(NEAR_LIMBS)
+                near = '%s_near_%d' % (clip, n)
+                scene.render.filepath = os.path.join(OUT, near + '.png'); bpy.ops.render.render(write_still=True)
+                flat(True); scene.cycles.samples = 4
+                scene.render.filepath = os.path.join(OUT, near + '_flat.png'); bpy.ops.render.render(write_still=True)
+                flat(False); scene.cycles.samples = 32
+                only(None)
+                near_frames.append(dict(frames[-1], name=near))
         info['clips'][clip] = {'fps': c.get('fps') or (len(c['frames']) / c['seconds'] if c.get('seconds') else 1.0), 'frames': frames, 'scale': scale}
+        if near_frames:
+            info['clips'][clip + '_near'] = dict(info['clips'][clip], frames=near_frames)
         print(clip, len(frames))
 json.dump(info, open(os.path.join(OUT, 'frames.json'), 'w'), indent=1)
