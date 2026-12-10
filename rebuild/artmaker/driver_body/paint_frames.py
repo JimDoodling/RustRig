@@ -30,7 +30,7 @@ if FREE:   # lines where the colour changes between the texture's main colours, 
         a = np.array(Image.open(os.path.join(src, n)).convert('RGBA'), float) / 255
         px = a[a[..., 3] > 0.9][:, :3]
         samples.append(px[rng.choice(len(px), min(4000, len(px)), replace=False)])
-    pal, _ = kmeans2(np.vstack(samples), 6, seed=7, minit='++')
+    pal, _ = kmeans2(np.vstack(samples), 7, seed=7, minit='++')
 def grain(h, w):
     g = np.zeros((h, w))
     for s0, a in ((3, 0.5), (9, 0.35), (25, 0.25)):
@@ -59,7 +59,11 @@ def paint(name):
         base = np.dstack([gaussian_filter(fl[..., i], 1.0 * final_pxm / 213) for i in range(3)])
         a = gaussian_filter(fl[..., 3], 1.0 * final_pxm / 213)
         base = np.where(a[..., None] > 0.05, base / np.maximum(a[..., None], 0.05), 0)
-        unlit = (lum(base) < 0.03) & (sh[..., 3] > 0.5)   # things that are not the model (a tool) keep their rendered colour
+        # the texture's red glow round the eyes and nose eased back toward the skin's own tan
+        red = np.clip((base[..., 0] - np.maximum(base[..., 1], base[..., 2]) * 1.45) / 0.2, 0, 1)[..., None]
+        tan = np.array([0.66, 0.47, 0.36]) * np.maximum(lum(base), 0.05)[..., None] / 0.5
+        base = base * (1 - red * 0.8) + np.clip(tan, 0, 1) * red * 0.8
+        unlit = (lum(fl[..., :3]) < 0.03) & (sh[..., 3] > 0.5)   # things that are not the model (a tool) keep their rendered colour
         base = np.where(unlit[..., None], np.clip(sh[..., :3] * 1.15, 0, 1), base)
     light = np.clip(lum(rgb) / np.maximum(lum(base), 0.03), 0, 2.0)
     light = gaussian_filter(light, 1.2 * final_pxm / 213)
@@ -71,9 +75,9 @@ def paint(name):
     if FREE:   # the render's own light, eased into soft bands, over the texture's colours
         soft = np.dstack([gaussian_filter(rgb[..., i], 0.8 * final_pxm / 213) for i in range(3)])
         light = np.clip(lum(soft) / np.maximum(lum(base), 0.03), 0, 2.0)
-        bands = np.array([0.7, 0.9, 1.08]); q = bands[np.argmin(np.abs(light[..., None] - bands), axis=-1)]
-        shade = 0.6 * q + 0.4 * np.clip(light, 0.5, 1.2)
-        col = base * shade[..., None] * (1 + 0.06 * g[..., None])
+        bands = np.array([0.82, 0.96, 1.08]); q = bands[np.argmin(np.abs(light[..., None] - bands), axis=-1)]
+        shade = 0.85 * q + 0.15 * np.clip(light, 0.75, 1.2)
+        col = base * shade[..., None] * (1 + 0.08 * g[..., None])
     # dark lines where the clothes change, and where a near limb passes over the body or the far limb
     edge = np.zeros((H, W), bool)
     solid = fl[..., 3] > 0.5

@@ -29,6 +29,19 @@ for clip, every in CLIPS:
                W('LowerArm.R'), W('MiddleHand.R'), W('LowerLeg.R'), W('Foot.R')]
         hip = pts[2]; lift = (W('Hips').z - rest_hip) if clip == 'Jump' else 0.0
         frames.append([[round(-(p.y - hip.y), 4), round(p.z - lift, 4)] for p in pts]); numbers.append(f)
+    if clip == 'Walk':   # the model walks crouched with its forearms held out: knees straighter, arms hanging
+        for fr in frames:
+            P = [Vector(q) for q in fr]
+            for hip_i, knee, foot in ((2, 5, 6), (2, 9, 10)):
+                th, sh_ = (P[knee] - P[hip_i]).length, (P[foot] - P[knee]).length
+                mid = P[hip_i] + (P[foot] - P[hip_i]) * (th / (th + sh_))
+                P[knee] = P[knee] + (mid - P[knee]) * 0.6
+            for elbow, hand in ((3, 4), (7, 8)):
+                fa = (P[hand] - P[elbow]).length
+                up = (P[elbow] - P[1]).normalized()
+                hang = Vector((up.x * 0.94 - up.y * 0.34, up.x * 0.34 + up.y * 0.94))   # 20 degrees ahead of the upper arm's line
+                P[hand] = P[elbow] + hang.normalized() * fa
+            fr[:] = [[round(q.x, 4), round(q.y, 4)] for q in P]
     out[clip.lower()] = {'frames': frames, 'model_frames': numbers, 'fps': 24.0 / every, 'tool': '', 'seconds': 0.0}
     print(clip, len(frames))
-json.dump({'clips': out}, open(OUT, 'w'))
+json.dump({'clips': out, 'hip': 0.759}, open(OUT, 'w'))   # the hips' height standing at rest

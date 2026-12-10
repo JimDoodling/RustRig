@@ -65,7 +65,7 @@ static func climbing(climbed: float, stride: float) -> Array[Vector2]:
 	var pose := _body(hip, 0.2, 0.05, [0, 0], [0, 0], [0, 0], [0, 0], 0.0)
 	# going up turn about: one hand reaches a rung above the head while the other pulls at the chin, the foot
 	# on the other side steps high while the other stands low
-	pose = _arms_to(pose, Vector2(0.32, 1.6 + 0.32 * sin(a)), Vector2(0.3, 1.6 - 0.32 * sin(a)))
+	pose = _arms_to(pose, Vector2(0.24, 1.68 + 0.38 * sin(a)), Vector2(0.22, 1.68 - 0.38 * sin(a)))
 	return _legs_to(pose, Vector2(0.22, 0.25 - rungs * sin(a)), Vector2(0.2, 0.25 + rungs * sin(a)))
 
 

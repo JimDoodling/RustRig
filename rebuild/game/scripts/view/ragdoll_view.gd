@@ -86,6 +86,10 @@ func show_points(points: Array[Vector2], facing: float, _size: float, to_pixels:
 		var piece: Dictionary = _pieces[entry[0]]
 		var a: Vector2 = to_pixels * points[entry[1]]
 		var b: Vector2 = to_pixels * points[entry[2]]
+		if entry[0] == "head":   # the head keeps the size the torso is drawn at (the neck bone is shorter than the model's)
+			var torso: Dictionary = _pieces["torso"]
+			var grown := (to_pixels * points[Ragdoll.SHOULDER]).distance_to(to_pixels * points[Ragdoll.HIP]) / maxf((torso["to"] - torso["from"]).length(), 1e-3)
+			b = a + (b - a).normalized() * (piece["to"] - piece["from"]).length() * grown
 		_lay(_bones[i], piece, a, b, facing)
 	# the tool, if held: points [11] and [12] are the end of its handle and its head
 	for name: String in _tools:

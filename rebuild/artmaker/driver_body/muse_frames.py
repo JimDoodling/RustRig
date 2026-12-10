@@ -175,13 +175,15 @@ if TOOLS:
         e.inputs['Color'].default_value = b.inputs['Base Color'].default_value
         flats[m.name] = (e, b)
     tool_mats[:] = [m for m in bpy.data.materials if m.name in flats and m.name not in me.data.materials]
-def hold(tool, end, head, scale, hand=None):   # the tool's handle through the near hand (as pick.py made it:
+def hold(tool, end, head, scale, hand=None, level=False):   # the tool's handle through the near hand (as pick.py made it:
     for t, h in tools.items():                    # grip end at its origin, the head along -y, the side along x)
         for c in h.children: c.hide_render = t != tool
     if tool not in tools: return
     w = Vector((0, -(head[0] - end[0]), head[1] - end[1])).normalized()
     X = Vector((1, 0, 0)); Y = -w; Z = X.cross(Y)
     R = Matrix((X, Y, Z)).transposed().to_4x4()
+    if level:   # a shovelful carried: the blade's face turned up, so the load sits on it
+        R = Matrix.Rotation(math.pi / 2, 4, w) @ R
     grip = (at(NEAR_ARM[2]) + at('bone_12')) / 2   # the middle of the near hand
     along = (Vector(hand) - Vector(end)).dot(Vector((head[0] - end[0], head[1] - end[1])).normalized()) * scale
     o = tools[tool]; o.matrix_world = Matrix.Translation(Vector((grip.x + 0.03, grip.y, grip.z)) - w * along) @ R
@@ -192,6 +194,7 @@ scene.render.film_transparent = True
 scene.view_settings.view_transform = 'Standard'
 scene.world = bpy.data.worlds.new('w')
 L = bpy.data.lights.new('sun', 'SUN'); L.energy = 3.2; L.angle = 0.3
+L.use_shadow = False   # no cast shadows: the far arm and leg behind the body would go near black
 light = bpy.data.objects.new('sun', L); scene.collection.objects.link(light)
 light.rotation_euler = (math.radians(35), 0, math.radians(70))   # from up front, on the camera's side
 cam_data = bpy.data.cameras.new('cam'); cam_data.type = 'ORTHO'
@@ -255,7 +258,7 @@ for path in SOURCES:
         frames = []
         for n, p in enumerate(c['frames']):
             pose_to(p[:11], scale, not SEAT)
-            hold(c.get('tool', ''), p[11] if len(p) > 12 else None, p[12] if len(p) > 12 else None, scale, p[HAND])
+            hold(c.get('tool', ''), p[11] if len(p) > 12 else None, p[12] if len(p) > 12 else None, scale, p[HAND], clip in ('carry', 'hold'))
             cz = -BELOW + TALL / 2
             cam.location = (5.0, 0.0, cz)
             name = '%s_%d' % (clip, n)
