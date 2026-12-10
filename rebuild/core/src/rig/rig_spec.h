@@ -139,6 +139,8 @@ struct HitchSpec {
 	double strength = 70e3;  // N on the hitch that tears it off; 0 = it never lets go
 	bool brakes = true;      // the trailer's brakes work with the rig's pedal (electric brakes and a controller)
 	bool jockey = true;      // a jockey wheel to hold its nose up when it is let off the hitch
+	double bar = 0.0;        // m: a towbar pinned at both ends from the ball to the coupling (a vehicle towed on its
+	                         // own wheels); 0: the coupling sits on the ball
 };
 
 struct RigSpec {

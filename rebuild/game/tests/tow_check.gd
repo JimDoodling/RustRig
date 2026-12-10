@@ -40,6 +40,9 @@ func _init() -> void:
 	_towing(towing)
 	print("trailers in a row")
 	_in_a_row(towing)
+	print("vehicles towed on a towbar")
+	_on_a_towbar(towing, "long_travel_buggy", "towbar")
+	_on_a_towbar(towing, "crawler", "towbar_heavy")
 	print("in the garage")
 	_in_the_garage(towing)
 	print("the jockey wheel")
@@ -235,6 +238,50 @@ func _in_a_row(towing: RigModel) -> void:
 	var hung_at := Vector2(poses[1][0], poses[1][1]) + RigHitch.coupling(deck).rotated(poses[1][2])
 	_check(poses.size() == 2 and hung_at.distance_to(ball) < 0.001 and poses[1][0] < box_pose[0],
 			"in the garage the flat-deck stands behind the box trailer, its coupling on the box trailer's ball")
+
+
+# Jim's 10:37 PM report: a vehicle hung straight on the ball lifted it by 1348 kg. On a towbar pinned at both
+# ends it stands on its own wheels (or tracks) and the ball bears next to nothing.
+func _on_a_towbar(towing: RigModel, id: String, bar_id: String) -> void:
+	var vehicle := RigModel.load_file("res://data/rigs/%s.json" % id, _catalog)
+	_check(RigHitch.needs_towbar(vehicle), "%s, a vehicle with nothing to couple it by, wants a towbar" % vehicle.name)
+	var nose := Vector2(-INF, 0.0)
+	for key in vehicle.nodes:
+		nose = vehicle.nodes[key] if vehicle.nodes[key].x > nose.x else nose
+	vehicle.add_part(bar_id, nose + Vector2(0.03, 0.0), false)
+	var bar := RigHitch.towbar(vehicle)
+	_check(not bar.is_empty() and not RigHitch.needs_towbar(vehicle) and RigHitch.on_ball(vehicle) < 30.0,
+			"pinned to its nose, the %s couples it: %.0f kg on the ball" % [_catalog.part(bar_id)["name"].to_lower(), RigHitch.on_ball(vehicle)])
+	var rig := towing.copy()
+	rig.trailer = RigHitch.readable(vehicle.to_data(true), _catalog)
+	var row := RigHitch.train(rig)
+	var sim := RigSim.new()
+	sim.set_soils(_soils.physics_rows())
+	var stream := GroundStream.new(sim, _track)
+	stream.load_all_around(_track.start_x)
+	sim.place_rig(RigPhysics.spec(RigCheck.new(rig).held_copy()), _track.start_x)
+	sim.set_trailer(RigHitch.trailer_spec(row[0]["rig"]), RigHitch.hitch_spec(row[0]["hitch"], row[0]["rig"]))
+	sim.set_selector(RigSim.SELECT_DRIVE)
+	sim.set_drive(0.0, 1.0, false)
+	sim.step_fixed(120 * 4)
+	var read := sim.trailer_readings()
+	var weight: float = read["mass"] * 9.81
+	_check(read["hitched"] and read["gap"] < 0.02 and absf(read["down"]) < 0.03 * weight,
+			"standing, %s is on its own %s: the ball bears %.0f kg of its %d kg (straight on the ball it was lifted by 1348 kg)" % [vehicle.name, "tracks" if id == "crawler" else "wheels", read["down"] / 9.81, roundi(read["mass"])])
+	var x0: float = sim.trailer_bodies()[0]
+	sim.set_drive(0.6, 0.0, false)
+	for step in 5:
+		sim.step_fixed(120)
+		stream.load_all_around(sim.rig_bodies()[0])
+	var went: float = sim.trailer_bodies()[0] - x0
+	_check(went > 8.0 and sim.hitched() and absf(sim.rig_bodies()[2]) < 0.3, "towed off, it follows %.1f m in 5 s, the bar holding" % went)
+	var pose := RigHitch.pose(row[0]["hitch"], row[0]["rig"], RigHitch.floor_of(rig))
+	var pin: Vector2 = Vector2(pose[0], pose[1]) + bar["pin"]
+	var lowest := INF
+	for i in vehicle.stations.size():
+		lowest = minf(lowest, pose[3 + i * 10 + 4] - vehicle.tyre_of(i)["radius"])
+	_check(absf(pin.distance_to(row[0]["hitch"]["at"]) - bar["long"]) < 0.001 and pin.x < row[0]["hitch"]["at"].x and pose[2] == 0.0,
+			"in the garage it stands level, the bar's length behind the ball")
 
 
 func _in_the_garage(towing: RigModel) -> void:

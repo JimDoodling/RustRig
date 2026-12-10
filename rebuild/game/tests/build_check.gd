@@ -596,7 +596,7 @@ func _bolt_ons_and_gearing(buggy: RigModel) -> void:
 		var def := _catalog.part(id)
 		if def.has("group"):
 			grouped.append(id)
-			var pictured: bool = def.has("track") or def.has("whip") or ResourceLoader.exists(PartArt.ART + String(def["sprite"]["file"])) # a track's wheels are drawn by TrackWheelArt, a whip by WhipAntenna
+			var pictured: bool = def.has("track") or def.has("whip") or def.has("towbar") or ResourceLoader.exists(PartArt.ART + String(def["sprite"]["file"])) # a track's wheels are drawn by TrackWheelArt, a whip by WhipAntenna, a towbar by TowbarArt
 			drawn = drawn and pictured and def["mass"] > 0.0 and def["size"][0] > 0.0
 	_check(grouped.size() >= 17 and drawn, "the %d bolt-on parts each have a picture, a size and a weight" % grouped.size())
 	var before := RigWeights.new(buggy, RigDriveline.new(buggy))

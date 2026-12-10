@@ -1148,6 +1148,40 @@ static void test_a_chain_of_trailers() {
 	CHECK(on && s.towing(1), "hitched the pair again (%.2f m off)", s.coupling_gap(0));
 }
 
+// A vehicle towed on its own wheels on a towbar pinned at both ends: its weight stays on its own wheels (the
+// ball bears next to nothing up or down), and it is pulled along the bar's length behind.
+static void test_a_vehicle_on_a_towbar() {
+	Sim s;
+	make_world(s, 0);
+	s.place_rig(fixtures::buggy(), 8.0);
+	rr::HitchSpec bar = fixtures::ball_hitch();
+	bar.coupling = { 1.9, 0.25 }; // on the towed buggy's nose, level with the ball
+	bar.bar = 1.2;
+	bar.jockey = false;
+	rr::RigSpec towed = fixtures::buggy(); // in neutral with its drives let off, as the game tows one
+	towed.driveline.has_engine = false;
+	for (auto &axle : towed.driveline.axles) axle.connected = false;
+	s.set_trailer(towed, bar);
+	CHECK(s.hitched(0) && s.coupling_gap(0) < 0.01, "set down on its towbar (%.3f m off the bar's length)", s.coupling_gap(0));
+	s.rig.controls.brake = 1.0;
+	s.step_fixed(120 * 3);
+	const double weight = 9.81 * s.trailer(0).mass();
+	const double down = std::fabs(s.hitch_force(0).y);
+	CHECK(down < 0.03 * weight, "standing, the ball bears %.0f N up or down of the towed vehicle's %.0f N", down, weight);
+	const auto x_of = [&]() { return double(b2Body_GetPosition(s.trailer(0).chassis()).x); };
+	const double behind = chassis_x(s) - x_of();
+	NOTE("rig at %.2f, towed at %.2f, %.2f behind; rig speed %.2f", chassis_x(s), x_of(), behind, s.rig.forward_speed());
+	s.rig.controls.brake = 0.0;
+	s.rig.controls.drive.selector = Selector::Drive;
+	s.rig.controls.drive.throttle = 1.0;
+	while (s.rig.forward_speed() < 8.0 && s.time() < 30.0) {
+		s.step_fixed(12);
+		if (g_verbose && int(s.time() * 10) % 5 == 0) NOTE("t %.1f rig %.2f (%.2f m/s, angle %.2f) towed %.2f gap %.3f hitched %d", s.time(), chassis_x(s), s.rig.forward_speed(), b2Rot_GetAngle(b2Body_GetRotation(s.rig.chassis())), x_of(), s.coupling_gap(0), int(s.hitched(0)));
+	}
+	CHECK(s.hitched(0) && std::fabs(s.trailer(0).forward_speed() - s.rig.forward_speed()) < 1.0 && std::fabs(chassis_x(s) - x_of() - behind) < 0.1,
+			"pulled along at %.1f m/s, still %.2f m behind", s.trailer(0).forward_speed(), chassis_x(s) - x_of());
+}
+
 static void test_towing_and_trailer_brakes() {
 	double pushed_braked = 0.0, pushed_unbraked = 0.0;
 	const double braked = stop_from_speed(true, &pushed_braked);
@@ -1635,6 +1669,7 @@ int main(int argc, char **argv) {
 		{ "a trailer stands on its own wheels with some of its weight on the ball", test_a_trailer_stands_on_its_hitch },
 		{ "towing: the hitch pulls, a braked trailer helps stop, an unbraked one pushes", test_towing_and_trailer_brakes },
 		{ "two trailers in a chain: pulled together, the pair let off and hitched again", test_a_chain_of_trailers },
+		{ "a vehicle towed on a towbar carries its own weight and follows", test_a_vehicle_on_a_towbar },
 		{ "a hitch pulled too hard tears off; the breakaway brake stops a braked trailer", test_a_hitch_tears_off },
 		{ "let off the hitch a trailer stands on its jockey wheel, and goes back on only at the ball", test_unhitched_and_hitched_again },
 		{ "over a ledge the trailer pitches no further than the hitch lets it", test_the_hitch_binds_past_its_swing },
