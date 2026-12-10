@@ -10,8 +10,6 @@ const PART := "carried_"           # what the id of a carried rig's part begins 
 const STRAP := Color("d9a521")     # webbing
 const STRAP_WIDE := 0.035          # m
 const STRAP_FOOT := 1.12           # a strap comes down to the deck this many tyre radii either side of the hub
-const RATCHET := Color("2b2b2e")
-const RATCHET_SIZE := Vector2(0.09, 0.05)   # m
 
 static var _rigs := {}   # the rig behind each part made, by the part's id
 
@@ -117,9 +115,13 @@ static func picture(piece: Dictionary) -> Node2D:
 			strap.add_point(ViewSpace.local(hub + Vector2.from_angle(lerpf(PI * 0.86, PI * 0.14, step / 12.0)) * over))
 		strap.add_point(ViewSpace.local(hub + Vector2(STRAP_FOOT * tyre, -tyre)))
 		stands.add_child(strap)
-		var ratchet := ColorRect.new()   # the ratchet that pulls it tight, a hand up from the deck
-		ratchet.color = RATCHET
-		ratchet.size = RATCHET_SIZE * ViewSpace.PIXELS_PER_METRE
-		ratchet.position = ViewSpace.local(hub + Vector2(STRAP_FOOT * tyre, -tyre).lerp(Vector2.from_angle(PI * 0.14) * over, 0.3)) - ratchet.size / 2.0
-		stands.add_child(ratchet)
+		for side in [1.0, -1.0]:   # the ratchet buckle on one side, a plain hook on the other, each on the deck
+			var foot := ViewSpace.local(hub + Vector2(side * STRAP_FOOT * tyre, -tyre))
+			var leaves := ViewSpace.local(hub + Vector2.from_angle(PI * 0.14 if side > 0.0 else PI * 0.86) * over)
+			var buckle := StrapRatchet.new()
+			buckle.hook_only = side < 0.0
+			buckle.position = foot
+			buckle.rotation = (leaves - foot).angle()
+			buckle.scale = Vector2.ONE * 1.3   # a big one, as for a vehicle: a 25 cm handle
+			stands.add_child(buckle)
 	return made
