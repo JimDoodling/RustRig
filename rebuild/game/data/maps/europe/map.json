@@ -1,0 +1,8623 @@
+{
+	"format": 2,
+	"name": "Europe",
+	"about": "The Europe maps. They share one grid in plain longitude and latitude: pixel (i, j) has its centre at west + (i + 0.5) * (east - west) / width, north - (j + 0.5) * (north - south) / height. The land map covers the same ground with fewer, larger pixels. All but the picture are cut into sheets: <folder>/<row>_<column>.sheet is a PNG or a JPEG (`as`), `sheet` pixels square but in the last column and the last row, which hold what is left over; row 0, column 0 is the north-west corner. Built by rebuild/mapmaker/build_maps.py; do not edit by hand.",
+	"west": -25.0,
+	"east": 60.0,
+	"north": 71.5,
+	"south": 34.5,
+	"width": 16384,
+	"height": 7132,
+	"heights": {
+		"folder": "heights",
+		"as": "png",
+		"sheet": 2048,
+		"metres_per_step": 0.1,
+		"offset_m": -10000.0
+	},
+	"surfaces": {
+		"folder": "surfaces",
+		"as": "png",
+		"sheet": 2048,
+		"values": [
+			"sea",
+			"water",
+			"mud",
+			"sand",
+			"dirt",
+			"rock",
+			"ice",
+			"dunes"
+		]
+	},
+	"picture": "picture.jpg",
+	"land": {
+		"folder": "land",
+		"as": "jpg",
+		"sheet": 1024,
+		"width": 8192,
+		"height": 3566
+	},
+	"country": {
+		"about": "On the land map's grid. country: red is the ecoregion (a place in `ecoregions`; 0 is the sea), green the creek lines (0 none, 255 the biggest rivers: worked out from the heights, with the rivers Natural Earth maps laid over them), blue how near the sea is (255 at the shore and on the sea, 0 by coast_km inland). cover: the share of the ground under trees, shrubs and grass; cover2: under crops, swamp or mangrove, and bare; cover3: under snow and ice the year round, moss and lichen, and buildings. 255 is all of it.",
+		"folder": "country",
+		"as": "png",
+		"cover": "cover",
+		"cover2": "cover2",
+		"cover3": "cover3",
+		"covers_as": "jpg",
+		"sheet": 1024,
+		"coast_km": 12.0,
+		"ecoregions": [
+			"none",
+			"Aegean and Western Turkey sclerophyllous and mixed forests",
+			"Aleutian Islands tundra",
+			"Alps conifer and mixed forests",
+			"Anatolian conifer and deciduous mixed forests",
+			"Appenine deciduous montane forests",
+			"Azerbaijan shrub desert and steppe",
+			"Balkan mixed forests",
+			"Baltic mixed forests",
+			"Caledon conifer forests",
+			"Cantabrian mixed forests",
+			"Carpathian montane forests",
+			"Caspian Hyrcanian mixed forests",
+			"Caspian lowland desert",
+			"Caucasus mixed forests",
+			"Celtic broadleaf forests",
+			"Central Anatolian steppe",
+			"Central Anatolian steppe and woodlands",
+			"Central Asian northern desert",
+			"Central Asian riparian woodlands",
+			"Central Asian southern desert",
+			"Central European mixed forests",
+			"Central Persian desert basins",
+			"Chukchi Peninsula tundra",
+			"Corsican montane broadleaf and mixed forests",
+			"Crete Mediterranean forests",
+			"Crimean Submediterranean forest complex",
+			"Cyprus Mediterranean forests",
+			"Dinaric Mountains mixed forests",
+			"East European forest steppe",
+			"Eastern Anatolian deciduous forests",
+			"Eastern Anatolian montane steppe",
+			"Eastern Mediterranean conifer-broadleaf forests",
+			"Elburz Range forest steppe",
+			"English Lowlands beech forests",
+			"European Atlantic mixed forests",
+			"Euxine-Colchic broadleaf forests",
+			"Faroe Islands boreal grasslands",
+			"Iberian conifer forests",
+			"Iberian sclerophyllous and semi-deciduous forests",
+			"Iceland boreal birch forests and alpine tundra",
+			"Illyrian deciduous forests",
+			"Italian sclerophyllous and semi-deciduous forests",
+			"Kalaallit Nunaat Arctic steppe",
+			"Kazakh forest steppe",
+			"Kazakh semi-desert",
+			"Kazakh steppe",
+			"Kola Peninsula tundra",
+			"Kopet Dag semi-desert",
+			"Kopet Dag woodlands and forest steppe",
+			"Kuh Rud and Eastern Iran montane woodlands",
+			"Mediterranean conifer and mixed forests",
+			"Mediterranean dry woodlands and steppe",
+			"Mediterranean woodlands and forests",
+			"Mesopotamian shrub desert",
+			"North Atlantic moist mixed forests",
+			"North Saharan Xeric Steppe and Woodland",
+			"Northeast Spain and Southern France Mediterranean forests",
+			"Northern Anatolian conifer and deciduous forests",
+			"Northwest Iberian montane forests",
+			"Northwest Russian-Novaya Zemlya tundra",
+			"Pannonian mixed forests",
+			"Pindus Mountains mixed forests",
+			"Po Basin mixed forests",
+			"Pontic steppe",
+			"Pyrenees conifer and mixed forests",
+			"Rock and Ice",
+			"Rodope montane mixed forests",
+			"Russian Arctic desert",
+			"Russian Bering tundra",
+			"Saharan halophytics",
+			"Sarmatic mixed forests",
+			"Scandinavian Montane Birch forest and grasslands",
+			"Scandinavian and Russian taiga",
+			"Scandinavian coastal conifer forests",
+			"South Apennine mixed montane forests",
+			"Southeast Iberian shrubs and woodlands",
+			"Southern Anatolian montane conifer and deciduous forests",
+			"Southwest Iberian Mediterranean sclerophyllous and mixed forests",
+			"Syrian xeric grasslands and shrublands",
+			"Tyrrhenian-Adriatic sclerophyllous and mixed forests",
+			"Urals montane forest and taiga",
+			"West Siberian taiga",
+			"Western European broadleaf forests",
+			"Wrangel Island Arctic desert",
+			"Zagros Mountains forest steppe"
+		]
+	},
+	"flood": {
+		"about": "On the land map's grid, built by rebuild/mapmaker/floods.py. Each pixel has the water that floods it (a river, a lake, a creek, a basin's floor). red * 256 + green: how high that water normally stands, in steps above base_from_m; blue: how far it rises in the worst flood, in steps (0: the place never floods); 255 less alpha, over 255: the strength of flood from which the water reaches the place at all. In a flood of strength w (0 to 1) that has reached it, the water about a place stands at base + w * rise, and the place is under it if its ground is lower.",
+		"folder": "flood",
+		"as": "png",
+		"sheet": 1024,
+		"width": 8192,
+		"height": 3566,
+		"base_m_per_step": 0.125,
+		"base_from_m": -500.0,
+		"rise_m_per_step": 0.05
+	},
+	"credits": [
+		"Heights: Terrain Tiles (Mapzen/Tilezen on AWS). SRTM and GMTED2010 data courtesy of the U.S. Geological Survey. Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration.",
+		"Land cover: (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0.",
+		"Sand: not measured. A guess from land cover, slope and ecoregion, with the known dune fields put in by hand.",
+		"Place names and rivers: Natural Earth, public domain. Towns: GeoNames (via the cities.json list), CC BY 4.0.",
+		"Ecoregions: Ecoregions 2017 (Dinerstein et al.), (c) Resolve, CC BY 4.0."
+	],
+	"places": [
+		{
+			"name": "Moscow",
+			"lon": 37.6136,
+			"lat": 55.7541,
+			"people": 10452000,
+			"rank": 0
+		},
+		{
+			"name": "Istanbul",
+			"lon": 29.0081,
+			"lat": 41.1069,
+			"people": 10061000,
+			"rank": 0
+		},
+		{
+			"name": "Paris",
+			"lon": 2.3314,
+			"lat": 48.8686,
+			"people": 9904000,
+			"rank": 0
+		},
+		{
+			"name": "London",
+			"lon": -0.1187,
+			"lat": 51.5019,
+			"people": 8567000,
+			"rank": 0
+		},
+		{
+			"name": "Madrid",
+			"lon": -3.6853,
+			"lat": 40.402,
+			"people": 5567000,
+			"rank": 1
+		},
+		{
+			"name": "Barcelona",
+			"lon": 2.1814,
+			"lat": 41.3852,
+			"people": 4920000,
+			"rank": 2
+		},
+		{
+			"name": "St.  Petersburg",
+			"lon": 30.3141,
+			"lat": 59.941,
+			"people": 4553000,
+			"rank": 2
+		},
+		{
+			"name": "Ankara",
+			"lon": 32.8624,
+			"lat": 39.9292,
+			"people": 3716000,
+			"rank": 2
+		},
+		{
+			"name": "Berlin",
+			"lon": 13.3996,
+			"lat": 52.5238,
+			"people": 3406000,
+			"rank": 1
+		},
+		{
+			"name": "Rome",
+			"lon": 12.4813,
+			"lat": 41.8979,
+			"people": 3339000,
+			"rank": 0
+		},
+		{
+			"name": "Athens",
+			"lon": 23.7314,
+			"lat": 37.9853,
+			"people": 3242000,
+			"rank": 1
+		},
+		{
+			"name": "Milan",
+			"lon": 9.2031,
+			"lat": 45.4719,
+			"people": 2945000,
+			"rank": 2
+		},
+		{
+			"name": "Stuttgart",
+			"lon": 9.2,
+			"lat": 48.78,
+			"people": 2944700,
+			"rank": 6
+		},
+		{
+			"name": "Frankfurt",
+			"lon": 8.675,
+			"lat": 50.1,
+			"people": 2895000,
+			"rank": 2
+		},
+		{
+			"name": "Lisbon",
+			"lon": -9.1468,
+			"lat": 38.7247,
+			"people": 2812000,
+			"rank": 2
+		},
+		{
+			"name": "Katowice",
+			"lon": 19.02,
+			"lat": 50.2604,
+			"people": 2746000,
+			"rank": 7
+		},
+		{
+			"name": "Kyiv",
+			"lon": 30.5147,
+			"lat": 50.4353,
+			"people": 2709000,
+			"rank": 1
+		},
+		{
+			"name": "İzmir",
+			"lon": 27.1498,
+			"lat": 38.4381,
+			"people": 2587000,
+			"rank": 4
+		},
+		{
+			"name": "Vienna",
+			"lon": 16.3647,
+			"lat": 48.202,
+			"people": 2400000,
+			"rank": 1
+		},
+		{
+			"name": "Mannheim",
+			"lon": 8.47,
+			"lat": 49.5004,
+			"people": 2362000,
+			"rank": 7
+		},
+		{
+			"name": "Birmingham",
+			"lon": -1.9219,
+			"lat": 52.4769,
+			"people": 2285000,
+			"rank": 4
+		},
+		{
+			"name": "Naples",
+			"lon": 14.2431,
+			"lat": 40.842,
+			"people": 2250000,
+			"rank": 2
+		},
+		{
+			"name": "Manchester",
+			"lon": -2.2499,
+			"lat": 53.5024,
+			"people": 2230000,
+			"rank": 4
+		},
+		{
+			"name": "Baku",
+			"lon": 49.8603,
+			"lat": 40.3972,
+			"people": 2122300,
+			"rank": 3
+		},
+		{
+			"name": "Bucharest",
+			"lon": 26.098,
+			"lat": 44.4353,
+			"people": 1942000,
+			"rank": 2
+		},
+		{
+			"name": "Minsk",
+			"lon": 27.5647,
+			"lat": 53.9019,
+			"people": 1805000,
+			"rank": 3
+		},
+		{
+			"name": "Hamburg",
+			"lon": 9.9981,
+			"lat": 53.552,
+			"people": 1757000,
+			"rank": 2
+		},
+		{
+			"name": "Brussels",
+			"lon": 4.3314,
+			"lat": 50.8353,
+			"people": 1743000,
+			"rank": 2
+		},
+		{
+			"name": "Essen",
+			"lon": 7.0166,
+			"lat": 51.45,
+			"people": 1742135,
+			"rank": 8
+		},
+		{
+			"name": "Warsaw",
+			"lon": 20.9981,
+			"lat": 52.2519,
+			"people": 1707000,
+			"rank": 2
+		},
+		{
+			"name": "Budapest",
+			"lon": 19.0814,
+			"lat": 47.502,
+			"people": 1679000,
+			"rank": 2
+		},
+		{
+			"name": "Turin",
+			"lon": 7.668,
+			"lat": 45.0723,
+			"people": 1652000,
+			"rank": 6
+		},
+		{
+			"name": "Leeds",
+			"lon": -1.582,
+			"lat": 53.832,
+			"people": 1529000,
+			"rank": 6
+		},
+		{
+			"name": "Florence",
+			"lon": 11.25,
+			"lat": 43.78,
+			"people": 1500000,
+			"rank": 4
+		},
+		{
+			"name": "Bursa",
+			"lon": 29.0681,
+			"lat": 40.2019,
+			"people": 1492000,
+			"rank": 4
+		},
+		{
+			"name": "Kharkiv",
+			"lon": 36.2481,
+			"lat": 50.0019,
+			"people": 1461000,
+			"rank": 4
+		},
+		{
+			"name": "Lyon",
+			"lon": 4.8281,
+			"lat": 45.772,
+			"people": 1423000,
+			"rank": 3
+		},
+		{
+			"name": "The Hague",
+			"lon": 4.27,
+			"lat": 52.08,
+			"people": 1406000,
+			"rank": 4
+		},
+		{
+			"name": "Marseille",
+			"lon": 5.3731,
+			"lat": 43.2919,
+			"people": 1400000,
+			"rank": 4
+		},
+		{
+			"name": "Porto",
+			"lon": -8.6219,
+			"lat": 41.152,
+			"people": 1337000,
+			"rank": 6
+		},
+		{
+			"name": "Adana",
+			"lon": 35.3181,
+			"lat": 36.9969,
+			"people": 1293000,
+			"rank": 4
+		},
+		{
+			"name": "Sheffield",
+			"lon": -1.5,
+			"lat": 53.3667,
+			"people": 1292900,
+			"rank": 8
+		},
+		{
+			"name": "Nizhny Novgorod",
+			"lon": 43.9981,
+			"lat": 56.335,
+			"people": 1278000,
+			"rank": 3
+		},
+		{
+			"name": "Duisburg",
+			"lon": 6.75,
+			"lat": 51.43,
+			"people": 1276757,
+			"rank": 8
+		},
+		{
+			"name": "Munich",
+			"lon": 11.573,
+			"lat": 48.1319,
+			"people": 1275000,
+			"rank": 2
+		},
+		{
+			"name": "Stockholm",
+			"lon": 18.0954,
+			"lat": 59.3527,
+			"people": 1264000,
+			"rank": 1
+		},
+		{
+			"name": "Geneva",
+			"lon": 6.14,
+			"lat": 46.21,
+			"people": 1240000,
+			"rank": 1
+		},
+		{
+			"name": "Düsseldorf",
+			"lon": 6.78,
+			"lat": 51.2204,
+			"people": 1220000,
+			"rank": 7
+		},
+		{
+			"name": "Seville",
+			"lon": -5.98,
+			"lat": 37.405,
+			"people": 1212045,
+			"rank": 3
+		},
+		{
+			"name": "Sofia",
+			"lon": 23.3147,
+			"lat": 42.6853,
+			"people": 1185000,
+			"rank": 3
+		},
+		{
+			"name": "Prague",
+			"lon": 14.464,
+			"lat": 50.0853,
+			"people": 1162000,
+			"rank": 2
+		},
+		{
+			"name": "Glasgow",
+			"lon": -4.2527,
+			"lat": 55.8764,
+			"people": 1160000,
+			"rank": 3
+		},
+		{
+			"name": "Samara",
+			"lon": 50.1493,
+			"lat": 53.197,
+			"people": 1137000,
+			"rank": 3
+		},
+		{
+			"name": "Kazan",
+			"lon": 49.1244,
+			"lat": 55.7519,
+			"people": 1115000,
+			"rank": 3
+		},
+		{
+			"name": "Helsinki",
+			"lon": 24.9322,
+			"lat": 60.1775,
+			"people": 1115000,
+			"rank": 2
+		},
+		{
+			"name": "Zürich",
+			"lon": 8.5481,
+			"lat": 47.3819,
+			"people": 1108000,
+			"rank": 2
+		},
+		{
+			"name": "Yerevan",
+			"lon": 44.5116,
+			"lat": 40.1831,
+			"people": 1102000,
+			"rank": 3
+		},
+		{
+			"name": "Tbilisi",
+			"lon": 44.7888,
+			"lat": 41.727,
+			"people": 1100000,
+			"rank": 3
+		},
+		{
+			"name": "Belgrade",
+			"lon": 20.466,
+			"lat": 44.8206,
+			"people": 1099000,
+			"rank": 3
+		},
+		{
+			"name": "København",
+			"lon": 12.5615,
+			"lat": 55.6805,
+			"people": 1085000,
+			"rank": 2
+		},
+		{
+			"name": "Dublin",
+			"lon": -6.2509,
+			"lat": 53.335,
+			"people": 1059000,
+			"rank": 2
+		},
+		{
+			"name": "Rostov",
+			"lon": 39.7107,
+			"lat": 47.2366,
+			"people": 1052000,
+			"rank": 4
+		},
+		{
+			"name": "Dnipro",
+			"lon": 34.9981,
+			"lat": 48.4819,
+			"people": 1050000,
+			"rank": 4
+		},
+		{
+			"name": "Lille",
+			"lon": 3.0781,
+			"lat": 50.6519,
+			"people": 1044000,
+			"rank": 6
+		},
+		{
+			"name": "Gaziantep",
+			"lon": 37.383,
+			"lat": 37.0769,
+			"people": 1044000,
+			"rank": 6
+		},
+		{
+			"name": "Amsterdam",
+			"lon": 4.9147,
+			"lat": 52.3519,
+			"people": 1031000,
+			"rank": 1
+		},
+		{
+			"name": "Ufa",
+			"lon": 56.0381,
+			"lat": 54.7919,
+			"people": 1018000,
+			"rank": 3
+		},
+		{
+			"name": "Rotterdam",
+			"lon": 4.478,
+			"lat": 51.9219,
+			"people": 1005000,
+			"rank": 6
+		},
+		{
+			"name": "Cologne",
+			"lon": 6.9481,
+			"lat": 50.932,
+			"people": 1004000,
+			"rank": 6
+		},
+		{
+			"name": "Perm",
+			"lon": 56.248,
+			"lat": 58.0019,
+			"people": 997000,
+			"rank": 3
+		},
+		{
+			"name": "Odessa",
+			"lon": 30.7081,
+			"lat": 46.492,
+			"people": 991000,
+			"rank": 4
+		},
+		{
+			"name": "Donetsk",
+			"lon": 37.828,
+			"lat": 48.0019,
+			"people": 988000,
+			"rank": 4
+		},
+		{
+			"name": "Volgograd",
+			"lon": 44.498,
+			"lat": 48.712,
+			"people": 984000,
+			"rank": 3
+		},
+		{
+			"name": "Salerno",
+			"lon": 14.7699,
+			"lat": 40.6804,
+			"people": 954265,
+			"rank": 7
+		},
+		{
+			"name": "Nice",
+			"lon": 7.2631,
+			"lat": 43.717,
+			"people": 927000,
+			"rank": 6
+		},
+		{
+			"name": "Antwerpen",
+			"lon": 4.4131,
+			"lat": 51.2223,
+			"people": 920000,
+			"rank": 6
+		},
+		{
+			"name": "Konya",
+			"lon": 32.4731,
+			"lat": 37.877,
+			"people": 919000,
+			"rank": 4
+		},
+		{
+			"name": "Tirana",
+			"lon": 19.8189,
+			"lat": 41.3275,
+			"people": 895350,
+			"rank": 3
+		},
+		{
+			"name": "Tarsus",
+			"lon": 34.88,
+			"lat": 36.9204,
+			"people": 894318,
+			"rank": 7
+		},
+		{
+			"name": "Newcastle",
+			"lon": -1.6019,
+			"lat": 55.0023,
+			"people": 882000,
+			"rank": 6
+		},
+		{
+			"name": "Bilbao",
+			"lon": -2.93,
+			"lat": 43.25,
+			"people": 875552,
+			"rank": 4
+		},
+		{
+			"name": "Palermo",
+			"lon": 13.3481,
+			"lat": 38.127,
+			"people": 863000,
+			"rank": 3
+		},
+		{
+			"name": "Cardiff",
+			"lon": -3.225,
+			"lat": 51.5,
+			"people": 861400,
+			"rank": 6
+		},
+		{
+			"name": "Toulouse",
+			"lon": 1.448,
+			"lat": 43.6219,
+			"people": 847000,
+			"rank": 6
+		},
+		{
+			"name": "Voronezh",
+			"lon": 39.2681,
+			"lat": 51.7319,
+			"people": 844000,
+			"rank": 4
+		},
+		{
+			"name": "Saratov",
+			"lon": 46.0281,
+			"lat": 51.5819,
+			"people": 843000,
+			"rank": 4
+		},
+		{
+			"name": "Oslo",
+			"lon": 10.748,
+			"lat": 59.9186,
+			"people": 835000,
+			"rank": 2
+		},
+		{
+			"name": "Basel",
+			"lon": 7.59,
+			"lat": 47.5804,
+			"people": 830000,
+			"rank": 7
+		},
+		{
+			"name": "Thessaloniki",
+			"lon": 22.8831,
+			"lat": 40.6981,
+			"people": 828000,
+			"rank": 3
+		},
+		{
+			"name": "Braga",
+			"lon": -8.4213,
+			"lat": 41.555,
+			"people": 826833,
+			"rank": 8
+		},
+		{
+			"name": "Nottingham",
+			"lon": -1.17,
+			"lat": 52.9703,
+			"people": 825600,
+			"rank": 7
+		},
+		{
+			"name": "Liverpool",
+			"lon": -2.9199,
+			"lat": 53.4179,
+			"people": 811000,
+			"rank": 6
+		},
+		{
+			"name": "Valencia",
+			"lon": -0.402,
+			"lat": 39.487,
+			"people": 808000,
+			"rank": 3
+		},
+		{
+			"name": "Lviv",
+			"lon": 24.03,
+			"lat": 49.835,
+			"people": 803880,
+			"rank": 4
+		},
+		{
+			"name": "Bordeaux",
+			"lon": -0.597,
+			"lat": 44.852,
+			"people": 803000,
+			"rank": 4
+		},
+		{
+			"name": "Zaporizhzhya",
+			"lon": 35.1749,
+			"lat": 47.8592,
+			"people": 788000,
+			"rank": 6
+		},
+		{
+			"name": "Antalya",
+			"lon": 30.698,
+			"lat": 36.8919,
+			"people": 783000,
+			"rank": 6
+		},
+		{
+			"name": "Wuppertal",
+			"lon": 7.17,
+			"lat": 51.25,
+			"people": 776525,
+			"rank": 8
+		},
+		{
+			"name": "Saarbrücken",
+			"lon": 6.97,
+			"lat": 49.2504,
+			"people": 770001,
+			"rank": 7
+		},
+		{
+			"name": "Trabzon",
+			"lon": 39.72,
+			"lat": 40.98,
+			"people": 764714,
+			"rank": 6
+		},
+		{
+			"name": "Łódź",
+			"lon": 19.4494,
+			"lat": 51.7769,
+			"people": 758000,
+			"rank": 6
+		},
+		{
+			"name": "Kraków",
+			"lon": 19.9581,
+			"lat": 50.0619,
+			"people": 756000,
+			"rank": 4
+		},
+		{
+			"name": "Liège",
+			"lon": 5.58,
+			"lat": 50.63,
+			"people": 749110,
+			"rank": 8
+		},
+		{
+			"name": "Riga",
+			"lon": 24.1,
+			"lat": 56.95,
+			"people": 742572,
+			"rank": 3
+		},
+		{
+			"name": "Gdańsk",
+			"lon": 18.64,
+			"lat": 54.36,
+			"people": 740000,
+			"rank": 4
+		},
+		{
+			"name": "Nürnberg",
+			"lon": 11.08,
+			"lat": 49.45,
+			"people": 737304,
+			"rank": 6
+		},
+		{
+			"name": "Bremen",
+			"lon": 8.8,
+			"lat": 53.08,
+			"people": 724909,
+			"rank": 6
+		},
+		{
+			"name": "Zagreb",
+			"lon": 16.0,
+			"lat": 45.8,
+			"people": 722526,
+			"rank": 3
+		},
+		{
+			"name": "Hanover",
+			"lon": 9.7167,
+			"lat": 52.367,
+			"people": 722490,
+			"rank": 7
+		},
+		{
+			"name": "Tolyatti",
+			"lon": 49.53,
+			"lat": 53.4804,
+			"people": 702879,
+			"rank": 7
+		},
+		{
+			"name": "Sarajevo",
+			"lon": 18.383,
+			"lat": 43.85,
+			"people": 696731,
+			"rank": 3
+		},
+		{
+			"name": "Chișinău",
+			"lon": 28.8577,
+			"lat": 47.005,
+			"people": 688134,
+			"rank": 3
+		},
+		{
+			"name": "Bonn",
+			"lon": 7.08,
+			"lat": 50.7205,
+			"people": 680543,
+			"rank": 7
+		},
+		{
+			"name": "Catania",
+			"lon": 15.08,
+			"lat": 37.5,
+			"people": 674542,
+			"rank": 4
+		},
+		{
+			"name": "Bytom",
+			"lon": 18.91,
+			"lat": 50.35,
+			"people": 662247,
+			"rank": 8
+		},
+		{
+			"name": "Kryvyy Rih",
+			"lon": 33.345,
+			"lat": 47.9283,
+			"people": 652380,
+			"rank": 8
+		},
+		{
+			"name": "Krasnodar",
+			"lon": 39.0,
+			"lat": 45.02,
+			"people": 649851,
+			"rank": 4
+		},
+		{
+			"name": "Zaragoza",
+			"lon": -0.89,
+			"lat": 41.65,
+			"people": 649404,
+			"rank": 6
+		},
+		{
+			"name": "Genoa",
+			"lon": 8.93,
+			"lat": 44.41,
+			"people": 647497,
+			"rank": 6
+		},
+		{
+			"name": "Diyarbakır",
+			"lon": 40.23,
+			"lat": 37.9204,
+			"people": 644763,
+			"rank": 7
+		},
+		{
+			"name": "Ulyanovsk",
+			"lon": 48.41,
+			"lat": 54.33,
+			"people": 640680,
+			"rank": 4
+		},
+		{
+			"name": "Utrecht",
+			"lon": 5.12,
+			"lat": 52.1003,
+			"people": 640000,
+			"rank": 7
+		},
+		{
+			"name": "Wrocław",
+			"lon": 17.03,
+			"lat": 51.1104,
+			"people": 634893,
+			"rank": 7
+		},
+		{
+			"name": "Izhevsk",
+			"lon": 53.23,
+			"lat": 56.85,
+			"people": 631038,
+			"rank": 6
+		},
+		{
+			"name": "Poznań",
+			"lon": 16.8999,
+			"lat": 52.4058,
+			"people": 623997,
+			"rank": 7
+		},
+		{
+			"name": "Southend-on-Sea",
+			"lon": 0.72,
+			"lat": 51.55,
+			"people": 618386,
+			"rank": 8
+		},
+		{
+			"name": "Dresden",
+			"lon": 13.75,
+			"lat": 51.05,
+			"people": 617515,
+			"rank": 4
+		},
+		{
+			"name": "Wiesbaden",
+			"lon": 8.25,
+			"lat": 50.0804,
+			"people": 617126,
+			"rank": 7
+		},
+		{
+			"name": "Icel",
+			"lon": 34.62,
+			"lat": 36.8,
+			"people": 616990,
+			"rank": 8
+		},
+		{
+			"name": "Samsun",
+			"lon": 36.3437,
+			"lat": 41.28,
+			"people": 609339,
+			"rank": 4
+		},
+		{
+			"name": "Yaroslavl",
+			"lon": 39.87,
+			"lat": 57.62,
+			"people": 606730,
+			"rank": 4
+		},
+		{
+			"name": "Kayseri",
+			"lon": 35.49,
+			"lat": 38.735,
+			"people": 592840,
+			"rank": 6
+		},
+		{
+			"name": "Dortmund",
+			"lon": 7.45,
+			"lat": 51.53,
+			"people": 588462,
+			"rank": 8
+		},
+		{
+			"name": "Makhachkala",
+			"lon": 47.5,
+			"lat": 42.98,
+			"people": 554981,
+			"rank": 6
+		},
+		{
+			"name": "Bristol",
+			"lon": -2.5833,
+			"lat": 51.45,
+			"people": 553528,
+			"rank": 8
+		},
+		{
+			"name": "Orenburg",
+			"lon": 55.11,
+			"lat": 51.78,
+			"people": 550204,
+			"rank": 4
+		},
+		{
+			"name": "Málaga",
+			"lon": -4.42,
+			"lat": 36.7204,
+			"people": 550058,
+			"rank": 7
+		},
+		{
+			"name": "Leipzig",
+			"lon": 12.41,
+			"lat": 51.3354,
+			"people": 542529,
+			"rank": 7
+		},
+		{
+			"name": "Vilnius",
+			"lon": 25.3166,
+			"lat": 54.6834,
+			"people": 542366,
+			"rank": 3
+		},
+		{
+			"name": "Göteborg",
+			"lon": 12.0,
+			"lat": 57.75,
+			"people": 537797,
+			"rank": 6
+		},
+		{
+			"name": "Rouen",
+			"lon": 1.08,
+			"lat": 49.4304,
+			"people": 532559,
+			"rank": 7
+		},
+		{
+			"name": "Ryazan",
+			"lon": 39.72,
+			"lat": 54.62,
+			"people": 520173,
+			"rank": 4
+		},
+		{
+			"name": "Lipetsk",
+			"lon": 39.64,
+			"lat": 52.62,
+			"people": 515655,
+			"rank": 6
+		},
+		{
+			"name": "Eskişehir",
+			"lon": 30.53,
+			"lat": 39.795,
+			"people": 514869,
+			"rank": 6
+		},
+		{
+			"name": "Penza",
+			"lon": 45.0,
+			"lat": 53.18,
+			"people": 512602,
+			"rank": 4
+		},
+		{
+			"name": "Mykolayiv",
+			"lon": 31.9843,
+			"lat": 46.9677,
+			"people": 510840,
+			"rank": 8
+		},
+		{
+			"name": "Gliwice",
+			"lon": 18.67,
+			"lat": 50.3304,
+			"people": 507670,
+			"rank": 7
+		},
+		{
+			"name": "Edinburgh",
+			"lon": -3.2191,
+			"lat": 55.9483,
+			"people": 504966,
+			"rank": 6
+		},
+		{
+			"name": "Brighton",
+			"lon": -0.17,
+			"lat": 50.8303,
+			"people": 503008,
+			"rank": 7
+		},
+		{
+			"name": "Astrakhan",
+			"lon": 48.055,
+			"lat": 46.3487,
+			"people": 502533,
+			"rank": 4
+		},
+		{
+			"name": "Bradford",
+			"lon": -1.75,
+			"lat": 53.8,
+			"people": 501700,
+			"rank": 8
+		},
+		{
+			"name": "Bari",
+			"lon": 16.8728,
+			"lat": 41.1142,
+			"people": 500577,
+			"rank": 7
+		},
+		{
+			"name": "Skopje",
+			"lon": 21.4335,
+			"lat": 42.0,
+			"people": 494087,
+			"rank": 4
+		},
+		{
+			"name": "Tula",
+			"lon": 37.6299,
+			"lat": 54.2,
+			"people": 489486,
+			"rank": 6
+		},
+		{
+			"name": "Bologna",
+			"lon": 11.34,
+			"lat": 44.5004,
+			"people": 488172,
+			"rank": 7
+		},
+		{
+			"name": "Mariupol",
+			"lon": 37.5562,
+			"lat": 47.0962,
+			"people": 481626,
+			"rank": 6
+		},
+		{
+			"name": "Homyel",
+			"lon": 31.0,
+			"lat": 52.43,
+			"people": 480951,
+			"rank": 6
+		},
+		{
+			"name": "Ostrava",
+			"lon": 18.25,
+			"lat": 49.8304,
+			"people": 478963,
+			"rank": 7
+		},
+		{
+			"name": "İzmit",
+			"lon": 29.9306,
+			"lat": 40.776,
+			"people": 466504,
+			"rank": 7
+		},
+		{
+			"name": "Piraeus",
+			"lon": 23.7,
+			"lat": 37.95,
+			"people": 466065,
+			"rank": 8
+		},
+		{
+			"name": "Pristina",
+			"lon": 21.166,
+			"lat": 42.6667,
+			"people": 465186,
+			"rank": 4
+		},
+		{
+			"name": "Malatya",
+			"lon": 38.3,
+			"lat": 38.3704,
+			"people": 461574,
+			"rank": 7
+		},
+		{
+			"name": "Naberezhnyye Chelny",
+			"lon": 52.3199,
+			"lat": 55.7,
+			"people": 461086,
+			"rank": 8
+		},
+		{
+			"name": "Leicester",
+			"lon": -1.1332,
+			"lat": 52.63,
+			"people": 457983,
+			"rank": 8
+		},
+		{
+			"name": "Kirov",
+			"lon": 49.67,
+			"lat": 58.5901,
+			"people": 457437,
+			"rank": 4
+		},
+		{
+			"name": "Sunderland",
+			"lon": -1.38,
+			"lat": 54.92,
+			"people": 452934,
+			"rank": 8
+		},
+		{
+			"name": "Luhansk",
+			"lon": 39.3344,
+			"lat": 48.5698,
+			"people": 452000,
+			"rank": 7
+		},
+		{
+			"name": "Belfast",
+			"lon": -5.96,
+			"lat": 54.6,
+			"people": 450406,
+			"rank": 4
+		},
+		{
+			"name": "Şanlıurfa",
+			"lon": 38.795,
+			"lat": 37.17,
+			"people": 449549,
+			"rank": 6
+		},
+		{
+			"name": "Cheboksary",
+			"lon": 47.25,
+			"lat": 56.13,
+			"people": 446781,
+			"rank": 6
+		},
+		{
+			"name": "Gent",
+			"lon": 3.7,
+			"lat": 51.03,
+			"people": 444336,
+			"rank": 8
+		},
+		{
+			"name": "Portsmouth",
+			"lon": -1.08,
+			"lat": 50.8003,
+			"people": 442252,
+			"rank": 7
+		},
+		{
+			"name": "Strasbourg",
+			"lon": 7.75,
+			"lat": 48.58,
+			"people": 439972,
+			"rank": 6
+		},
+		{
+			"name": "Nantes",
+			"lon": -1.59,
+			"lat": 47.2104,
+			"people": 438537,
+			"rank": 7
+		},
+		{
+			"name": "Kaliningrad",
+			"lon": 20.4973,
+			"lat": 54.7,
+			"people": 434954,
+			"rank": 4
+		},
+		{
+			"name": "Bryansk",
+			"lon": 34.43,
+			"lat": 53.26,
+			"people": 427236,
+			"rank": 4
+		},
+		{
+			"name": "Bournemouth",
+			"lon": -1.9001,
+			"lat": 50.73,
+			"people": 426945,
+			"rank": 8
+		},
+		{
+			"name": "Heidelberg",
+			"lon": 8.7,
+			"lat": 49.42,
+			"people": 426590,
+			"rank": 8
+		},
+		{
+			"name": "Bratislava",
+			"lon": 17.117,
+			"lat": 48.15,
+			"people": 423737,
+			"rank": 4
+		},
+		{
+			"name": "Ivanovo",
+			"lon": 41.01,
+			"lat": 57.01,
+			"people": 420839,
+			"rank": 6
+		},
+		{
+			"name": "Erzurum",
+			"lon": 41.29,
+			"lat": 39.9204,
+			"people": 420691,
+			"rank": 7
+		},
+		{
+			"name": "Middlesbrough",
+			"lon": -1.23,
+			"lat": 54.5804,
+			"people": 416042,
+			"rank": 7
+		},
+		{
+			"name": "Magnitogorsk",
+			"lon": 58.98,
+			"lat": 53.4227,
+			"people": 413351,
+			"rank": 4
+		},
+		{
+			"name": "Kursk",
+			"lon": 36.19,
+			"lat": 51.74,
+			"people": 409431,
+			"rank": 6
+		},
+		{
+			"name": "Metz",
+			"lon": 6.18,
+			"lat": 49.1203,
+			"people": 409186,
+			"rank": 7
+		},
+		{
+			"name": "Szczecin",
+			"lon": 14.53,
+			"lat": 53.4204,
+			"people": 407811,
+			"rank": 7
+		},
+		{
+			"name": "Murcia",
+			"lon": -1.13,
+			"lat": 37.98,
+			"people": 406807,
+			"rank": 6
+		},
+		{
+			"name": "Tver",
+			"lon": 35.89,
+			"lat": 56.86,
+			"people": 400212,
+			"rank": 4
+		},
+		{
+			"name": "Khmelnytskyy",
+			"lon": 27.0015,
+			"lat": 49.4249,
+			"people": 398346,
+			"rank": 8
+		},
+		{
+			"name": "Eindhoven",
+			"lon": 5.5,
+			"lat": 51.43,
+			"people": 398053,
+			"rank": 8
+		},
+		{
+			"name": "Horlivka",
+			"lon": 38.0547,
+			"lat": 48.2996,
+			"people": 396885,
+			"rank": 8
+		},
+		{
+			"name": "Tallinn",
+			"lon": 24.728,
+			"lat": 59.4339,
+			"people": 394024,
+			"rank": 3
+		},
+		{
+			"name": "Stoke",
+			"lon": -2.18,
+			"lat": 53.0004,
+			"people": 390801,
+			"rank": 7
+		},
+		{
+			"name": "Grenoble",
+			"lon": 5.72,
+			"lat": 45.1804,
+			"people": 388574,
+			"rank": 7
+		},
+		{
+			"name": "Granada‎",
+			"lon": -3.585,
+			"lat": 37.165,
+			"people": 388290,
+			"rank": 6
+		},
+		{
+			"name": "Brno",
+			"lon": 16.61,
+			"lat": 49.2004,
+			"people": 388277,
+			"rank": 7
+		},
+		{
+			"name": "Coventry",
+			"lon": -1.5,
+			"lat": 52.4204,
+			"people": 388271,
+			"rank": 7
+		},
+		{
+			"name": "Southampton",
+			"lon": -1.4,
+			"lat": 50.9,
+			"people": 384417,
+			"rank": 8
+		},
+		{
+			"name": "Nizhny Tagil",
+			"lon": 59.975,
+			"lat": 57.92,
+			"people": 381116,
+			"rank": 4
+		},
+		{
+			"name": "Sevastopol",
+			"lon": 33.465,
+			"lat": 44.6,
+			"people": 379200,
+			"rank": 3
+		},
+		{
+			"name": "Vigo",
+			"lon": -8.73,
+			"lat": 42.22,
+			"people": 378952,
+			"rank": 4
+		},
+		{
+			"name": "Karlsruhe",
+			"lon": 8.4,
+			"lat": 49.0,
+			"people": 377487,
+			"rank": 8
+		},
+		{
+			"name": "Makiyivka",
+			"lon": 37.9746,
+			"lat": 48.0297,
+			"people": 376610,
+			"rank": 8
+		},
+		{
+			"name": "Kahramanmaraş",
+			"lon": 36.945,
+			"lat": 37.61,
+			"people": 376045,
+			"rank": 8
+		},
+		{
+			"name": "Palma",
+			"lon": 2.6542,
+			"lat": 39.5743,
+			"people": 375773,
+			"rank": 6
+		},
+		{
+			"name": "Kaunas",
+			"lon": 23.88,
+			"lat": 54.9504,
+			"people": 374643,
+			"rank": 7
+		},
+		{
+			"name": "Denizli",
+			"lon": 29.08,
+			"lat": 37.7704,
+			"people": 372344,
+			"rank": 7
+		},
+		{
+			"name": "Van",
+			"lon": 43.4,
+			"lat": 38.4954,
+			"people": 371713,
+			"rank": 7
+		},
+		{
+			"name": "La Coruña",
+			"lon": -8.42,
+			"lat": 43.33,
+			"people": 370610,
+			"rank": 6
+		},
+		{
+			"name": "Reading",
+			"lon": -0.98,
+			"lat": 51.47,
+			"people": 369804,
+			"rank": 8
+		},
+		{
+			"name": "Mahilyow",
+			"lon": 30.3246,
+			"lat": 53.8985,
+			"people": 369200,
+			"rank": 7
+		},
+		{
+			"name": "Valletta",
+			"lon": 14.5147,
+			"lat": 35.8997,
+			"people": 368250,
+			"rank": 3
+		},
+		{
+			"name": "Bydgoszcz",
+			"lon": 18.01,
+			"lat": 53.1204,
+			"people": 366452,
+			"rank": 7
+		},
+		{
+			"name": "Vladikavkaz",
+			"lon": 44.67,
+			"lat": 43.0504,
+			"people": 364630,
+			"rank": 7
+		},
+		{
+			"name": "Stavropol",
+			"lon": 41.98,
+			"lat": 45.05,
+			"people": 363064,
+			"rank": 4
+		},
+		{
+			"name": "Lublin",
+			"lon": 22.5727,
+			"lat": 51.2504,
+			"people": 360044,
+			"rank": 7
+		},
+		{
+			"name": "Augsburg",
+			"lon": 10.9,
+			"lat": 48.35,
+			"people": 358989,
+			"rank": 8
+		},
+		{
+			"name": "Simferopol",
+			"lon": 34.0987,
+			"lat": 44.9492,
+			"people": 358108,
+			"rank": 7
+		},
+		{
+			"name": "Toulon",
+			"lon": 5.9188,
+			"lat": 43.1342,
+			"people": 357693,
+			"rank": 7
+		},
+		{
+			"name": "San Sebastián",
+			"lon": -1.98,
+			"lat": 43.3204,
+			"people": 357468,
+			"rank": 7
+		},
+		{
+			"name": "Archangel",
+			"lon": 40.545,
+			"lat": 64.575,
+			"people": 356051,
+			"rank": 3
+		},
+		{
+			"name": "Vinnytsya",
+			"lon": 28.4816,
+			"lat": 49.2254,
+			"people": 352115,
+			"rank": 7
+		},
+		{
+			"name": "Haarlem",
+			"lon": 4.63,
+			"lat": 52.3804,
+			"people": 349957,
+			"rank": 7
+		},
+		{
+			"name": "Linz",
+			"lon": 14.2888,
+			"lat": 48.3192,
+			"people": 349161,
+			"rank": 7
+		},
+		{
+			"name": "Verona",
+			"lon": 10.99,
+			"lat": 45.4404,
+			"people": 347459,
+			"rank": 7
+		},
+		{
+			"name": "Charleroi",
+			"lon": 4.45,
+			"lat": 50.4204,
+			"people": 345367,
+			"rank": 7
+		},
+		{
+			"name": "Belgorod",
+			"lon": 36.5999,
+			"lat": 50.63,
+			"people": 345289,
+			"rank": 6
+		},
+		{
+			"name": "Vitsyebsk",
+			"lon": 30.1853,
+			"lat": 55.1887,
+			"people": 342700,
+			"rank": 6
+		},
+		{
+			"name": "Plovdiv",
+			"lon": 24.754,
+			"lat": 42.154,
+			"people": 340494,
+			"rank": 8
+		},
+		{
+			"name": "Kaluga",
+			"lon": 36.27,
+			"lat": 54.5204,
+			"people": 338978,
+			"rank": 7
+		},
+		{
+			"name": "Gijón",
+			"lon": -5.67,
+			"lat": 43.53,
+			"people": 335972,
+			"rank": 8
+		},
+		{
+			"name": "Orel",
+			"lon": 36.07,
+			"lat": 52.97,
+			"people": 334552,
+			"rank": 6
+		},
+		{
+			"name": "Bielefeld",
+			"lon": 8.53,
+			"lat": 52.03,
+			"people": 331906,
+			"rank": 8
+		},
+		{
+			"name": "Sochi",
+			"lon": 39.73,
+			"lat": 43.59,
+			"people": 327608,
+			"rank": 4
+		},
+		{
+			"name": "Montpellier",
+			"lon": 3.87,
+			"lat": 43.6104,
+			"people": 327254,
+			"rank": 7
+		},
+		{
+			"name": "Iași",
+			"lon": 27.5749,
+			"lat": 47.1683,
+			"people": 325914,
+			"rank": 4
+		},
+		{
+			"name": "Yoshkar Ola",
+			"lon": 47.8749,
+			"lat": 56.6354,
+			"people": 324406,
+			"rank": 7
+		},
+		{
+			"name": "Volzhskiy",
+			"lon": 44.7744,
+			"lat": 48.7948,
+			"people": 323293,
+			"rank": 7
+		},
+		{
+			"name": "Valladolid",
+			"lon": -4.75,
+			"lat": 41.65,
+			"people": 322304,
+			"rank": 6
+		},
+		{
+			"name": "Córdoba",
+			"lon": -4.77,
+			"lat": 37.88,
+			"people": 321376,
+			"rank": 4
+		},
+		{
+			"name": "Smolensk",
+			"lon": 32.0473,
+			"lat": 54.7827,
+			"people": 320991,
+			"rank": 4
+		},
+		{
+			"name": "Podolsk",
+			"lon": 37.5299,
+			"lat": 55.3804,
+			"people": 320635,
+			"rank": 7
+		},
+		{
+			"name": "Kherson",
+			"lon": 32.6007,
+			"lat": 46.6325,
+			"people": 320477,
+			"rank": 7
+		},
+		{
+			"name": "Murmansk",
+			"lon": 33.1,
+			"lat": 68.97,
+			"people": 319263,
+			"rank": 3
+		},
+		{
+			"name": "Vladimir",
+			"lon": 40.4099,
+			"lat": 56.13,
+			"people": 318648,
+			"rank": 6
+		},
+		{
+			"name": "Poltava",
+			"lon": 34.5703,
+			"lat": 49.574,
+			"people": 317847,
+			"rank": 7
+		},
+		{
+			"name": "Hrodna",
+			"lon": 23.8341,
+			"lat": 53.6779,
+			"people": 317365,
+			"rank": 7
+		},
+		{
+			"name": "Cluj-Napoca",
+			"lon": 23.5984,
+			"lat": 46.7884,
+			"people": 316748,
+			"rank": 6
+		},
+		{
+			"name": "Alicante",
+			"lon": -0.4836,
+			"lat": 38.3512,
+			"people": 315863,
+			"rank": 7
+		},
+		{
+			"name": "Timișoara",
+			"lon": 21.2234,
+			"lat": 45.7588,
+			"people": 315053,
+			"rank": 7
+		},
+		{
+			"name": "Ljubljana",
+			"lon": 14.515,
+			"lat": 46.0553,
+			"people": 314807,
+			"rank": 4
+		},
+		{
+			"name": "Pescara",
+			"lon": 14.2187,
+			"lat": 42.4554,
+			"people": 314789,
+			"rank": 7
+		},
+		{
+			"name": "Gdynia",
+			"lon": 18.53,
+			"lat": 54.5204,
+			"people": 314664,
+			"rank": 7
+		},
+		{
+			"name": "Varna",
+			"lon": 27.8953,
+			"lat": 43.2156,
+			"people": 312770,
+			"rank": 7
+		},
+		{
+			"name": "Koblenz",
+			"lon": 7.6,
+			"lat": 50.3505,
+			"people": 312633,
+			"rank": 7
+		},
+		{
+			"name": "Cherepovets",
+			"lon": 37.91,
+			"lat": 59.1404,
+			"people": 311850,
+			"rank": 7
+		},
+		{
+			"name": "Galați",
+			"lon": 28.0459,
+			"lat": 45.4559,
+			"people": 311156,
+			"rank": 8
+		},
+		{
+			"name": "Brașov",
+			"lon": 25.6072,
+			"lat": 45.6475,
+			"people": 311044,
+			"rank": 7
+		},
+		{
+			"name": "Nalchik",
+			"lon": 43.6179,
+			"lat": 43.4981,
+			"people": 307866,
+			"rank": 4
+		},
+		{
+			"name": "Chernihiv",
+			"lon": 31.3015,
+			"lat": 51.5049,
+			"people": 307684,
+			"rank": 8
+		},
+		{
+			"name": "Craiova",
+			"lon": 23.8259,
+			"lat": 44.3263,
+			"people": 304142,
+			"rank": 7
+		},
+		{
+			"name": "Constanța",
+			"lon": 28.61,
+			"lat": 44.2027,
+			"people": 303399,
+			"rank": 4
+		},
+		{
+			"name": "Saransk",
+			"lon": 45.18,
+			"lat": 54.1704,
+			"people": 303394,
+			"rank": 7
+		},
+		{
+			"name": "Ganca",
+			"lon": 46.35,
+			"lat": 40.685,
+			"people": 303268,
+			"rank": 8
+		},
+		{
+			"name": "Chemnitz",
+			"lon": 12.92,
+			"lat": 50.83,
+			"people": 302643,
+			"rank": 8
+		},
+		{
+			"name": "Kingston upon Hull",
+			"lon": -0.33,
+			"lat": 53.7504,
+			"people": 302296,
+			"rank": 7
+		},
+		{
+			"name": "Batman",
+			"lon": 41.14,
+			"lat": 37.8904,
+			"people": 302074,
+			"rank": 7
+		},
+		{
+			"name": "Tambov",
+			"lon": 41.43,
+			"lat": 52.73,
+			"people": 301482,
+			"rank": 6
+		},
+		{
+			"name": "Brest",
+			"lon": 23.7,
+			"lat": 52.1,
+			"people": 300715,
+			"rank": 4
+		},
+		{
+			"name": "Chernivtsi",
+			"lon": 25.9216,
+			"lat": 48.3053,
+			"people": 298251,
+			"rank": 7
+		},
+		{
+			"name": "İskenderun",
+			"lon": 36.17,
+			"lat": 36.5804,
+			"people": 297943,
+			"rank": 7
+		},
+		{
+			"name": "Cherkasy",
+			"lon": 32.0709,
+			"lat": 49.4347,
+			"people": 297568,
+			"rank": 7
+		},
+		{
+			"name": "Vologda",
+			"lon": 39.92,
+			"lat": 59.21,
+			"people": 294889,
+			"rank": 4
+		},
+		{
+			"name": "Sumy",
+			"lon": 34.7809,
+			"lat": 50.9243,
+			"people": 294456,
+			"rank": 6
+		},
+		{
+			"name": "Swansea",
+			"lon": -3.95,
+			"lat": 51.63,
+			"people": 294339,
+			"rank": 8
+		},
+		{
+			"name": "Białystok",
+			"lon": 23.17,
+			"lat": 53.1504,
+			"people": 291855,
+			"rank": 7
+		},
+		{
+			"name": "Cagliari",
+			"lon": 9.104,
+			"lat": 39.2224,
+			"people": 291511,
+			"rank": 7
+		},
+		{
+			"name": "Kassel",
+			"lon": 9.5,
+			"lat": 51.3,
+			"people": 289924,
+			"rank": 8
+		},
+		{
+			"name": "Sakarya",
+			"lon": 30.4,
+			"lat": 40.7667,
+			"people": 286787,
+			"rank": 10
+		},
+		{
+			"name": "Cádiz",
+			"lon": -6.225,
+			"lat": 36.535,
+			"people": 283157,
+			"rank": 6
+		},
+		{
+			"name": "Zhytomyr",
+			"lon": 28.6622,
+			"lat": 50.2456,
+			"people": 282192,
+			"rank": 4
+		},
+		{
+			"name": "Rize",
+			"lon": 40.5219,
+			"lat": 41.0208,
+			"people": 279450,
+			"rank": 8
+		},
+		{
+			"name": "Sumqayt",
+			"lon": 49.63,
+			"lat": 40.58,
+			"people": 279159,
+			"rank": 8
+		},
+		{
+			"name": "Taganrog",
+			"lon": 38.92,
+			"lat": 47.23,
+			"people": 279056,
+			"rank": 8
+		},
+		{
+			"name": "Kostroma",
+			"lon": 40.94,
+			"lat": 57.77,
+			"people": 277656,
+			"rank": 6
+		},
+		{
+			"name": "Bern",
+			"lon": 7.467,
+			"lat": 46.9167,
+			"people": 275329,
+			"rank": 4
+		},
+		{
+			"name": "Pamplona",
+			"lon": -1.65,
+			"lat": 42.82,
+			"people": 274545,
+			"rank": 6
+		},
+		{
+			"name": "Blackpool",
+			"lon": -3.05,
+			"lat": 53.8304,
+			"people": 272792,
+			"rank": 7
+		},
+		{
+			"name": "Elâzığ",
+			"lon": 39.23,
+			"lat": 38.68,
+			"people": 271492,
+			"rank": 8
+		},
+		{
+			"name": "Venice",
+			"lon": 12.335,
+			"lat": 45.4387,
+			"people": 270816,
+			"rank": 4
+		},
+		{
+			"name": "Münster",
+			"lon": 7.62,
+			"lat": 51.9704,
+			"people": 270184,
+			"rank": 7
+		},
+		{
+			"name": "Kiel",
+			"lon": 10.13,
+			"lat": 54.3304,
+			"people": 269427,
+			"rank": 7
+		},
+		{
+			"name": "Malmö",
+			"lon": 13.0333,
+			"lat": 55.5833,
+			"people": 269349,
+			"rank": 4
+		},
+		{
+			"name": "Nancy",
+			"lon": 6.2,
+			"lat": 48.6837,
+			"people": 268976,
+			"rank": 7
+		},
+		{
+			"name": "Sterlitamak",
+			"lon": 55.96,
+			"lat": 53.63,
+			"people": 267231,
+			"rank": 6
+		},
+		{
+			"name": "Lausanne",
+			"lon": 6.65,
+			"lat": 46.5304,
+			"people": 265702,
+			"rank": 7
+		},
+		{
+			"name": "Saint-Étienne",
+			"lon": 4.38,
+			"lat": 45.4304,
+			"people": 265684,
+			"rank": 7
+		},
+		{
+			"name": "Petrozavodsk",
+			"lon": 34.28,
+			"lat": 61.85,
+			"people": 265025,
+			"rank": 4
+		},
+		{
+			"name": "Sivas",
+			"lon": 37.035,
+			"lat": 39.7454,
+			"people": 264022,
+			"rank": 7
+		},
+		{
+			"name": "Graz",
+			"lon": 15.41,
+			"lat": 47.0778,
+			"people": 263234,
+			"rank": 7
+		},
+		{
+			"name": "Aqtobe",
+			"lon": 57.17,
+			"lat": 50.28,
+			"people": 262457,
+			"rank": 4
+		},
+		{
+			"name": "Balıkesir",
+			"lon": 27.89,
+			"lat": 39.6504,
+			"people": 261516,
+			"rank": 7
+		},
+		{
+			"name": "Adapazarı",
+			"lon": 30.415,
+			"lat": 40.8,
+			"people": 260109,
+			"rank": 6
+		},
+		{
+			"name": "Tampere",
+			"lon": 23.75,
+			"lat": 61.5,
+			"people": 259279,
+			"rank": 4
+		},
+		{
+			"name": "Dzerzhinsk",
+			"lon": 43.46,
+			"lat": 56.2504,
+			"people": 256537,
+			"rank": 7
+		},
+		{
+			"name": "Rivne",
+			"lon": 26.2528,
+			"lat": 50.6166,
+			"people": 255106,
+			"rank": 7
+		},
+		{
+			"name": "Freiburg",
+			"lon": 7.8699,
+			"lat": 48.0004,
+			"people": 254889,
+			"rank": 7
+		},
+		{
+			"name": "Messina",
+			"lon": 15.55,
+			"lat": 38.2005,
+			"people": 252026,
+			"rank": 7
+		},
+		{
+			"name": "Caserta",
+			"lon": 14.3374,
+			"lat": 41.06,
+			"people": 250000,
+			"rank": 8
+		},
+		{
+			"name": "Como",
+			"lon": 9.08,
+			"lat": 45.81,
+			"people": 250000,
+			"rank": 8
+		},
+		{
+			"name": "Luzern",
+			"lon": 8.28,
+			"lat": 47.0504,
+			"people": 250000,
+			"rank": 7
+		},
+		{
+			"name": "Niš",
+			"lon": 21.9,
+			"lat": 43.3304,
+			"people": 250000,
+			"rank": 7
+		},
+		{
+			"name": "Kirovohrad",
+			"lon": 32.2603,
+			"lat": 48.5041,
+			"people": 249454,
+			"rank": 7
+		},
+		{
+			"name": "Melun",
+			"lon": 2.6666,
+			"lat": 48.5333,
+			"people": 249432,
+			"rank": 8
+		},
+		{
+			"name": "Miskolc",
+			"lon": 20.78,
+			"lat": 48.1004,
+			"people": 247757,
+			"rank": 7
+		},
+		{
+			"name": "Plymouth",
+			"lon": -4.16,
+			"lat": 50.3854,
+			"people": 247297,
+			"rank": 7
+		},
+		{
+			"name": "Orsk",
+			"lon": 58.6273,
+			"lat": 51.21,
+			"people": 246836,
+			"rank": 6
+		},
+		{
+			"name": "Rzeszów",
+			"lon": 22.0,
+			"lat": 50.0705,
+			"people": 245686,
+			"rank": 7
+		},
+		{
+			"name": "Ternopil",
+			"lon": 25.5821,
+			"lat": 49.536,
+			"people": 244768,
+			"rank": 7
+		},
+		{
+			"name": "Braunschweig",
+			"lon": 10.5,
+			"lat": 52.25,
+			"people": 244715,
+			"rank": 8
+		},
+		{
+			"name": "Manisa",
+			"lon": 27.44,
+			"lat": 38.6304,
+			"people": 243971,
+			"rank": 7
+		},
+		{
+			"name": "Le Havre",
+			"lon": 0.105,
+			"lat": 49.505,
+			"people": 242124,
+			"rank": 4
+		},
+		{
+			"name": "Novorossiysk",
+			"lon": 37.7699,
+			"lat": 44.73,
+			"people": 241856,
+			"rank": 6
+		},
+		{
+			"name": "Ivano-Frankivsk",
+			"lon": 24.7094,
+			"lat": 48.9348,
+			"people": 241239,
+			"rank": 7
+		},
+		{
+			"name": "Fürth",
+			"lon": 11.0,
+			"lat": 49.47,
+			"people": 237844,
+			"rank": 8
+		},
+		{
+			"name": "Århus",
+			"lon": 10.2107,
+			"lat": 56.1572,
+			"people": 237551,
+			"rank": 6
+		},
+		{
+			"name": "Košice",
+			"lon": 21.25,
+			"lat": 48.7304,
+			"people": 236563,
+			"rank": 7
+		},
+		{
+			"name": "Tours",
+			"lon": 0.6999,
+			"lat": 47.3804,
+			"people": 236096,
+			"rank": 7
+		},
+		{
+			"name": "Luton",
+			"lon": -0.42,
+			"lat": 51.8804,
+			"people": 235958,
+			"rank": 7
+		},
+		{
+			"name": "Oviedo",
+			"lon": -5.83,
+			"lat": 43.3505,
+			"people": 235651,
+			"rank": 7
+		},
+		{
+			"name": "Lübeck",
+			"lon": 10.67,
+			"lat": 53.8704,
+			"people": 235390,
+			"rank": 7
+		},
+		{
+			"name": "Nizhnekamsk",
+			"lon": 51.82,
+			"lat": 55.6404,
+			"people": 234297,
+			"rank": 7
+		},
+		{
+			"name": "Clermont-Ferrand",
+			"lon": 3.08,
+			"lat": 45.78,
+			"people": 233050,
+			"rank": 8
+		},
+		{
+			"name": "Kremenchuk",
+			"lon": 33.4296,
+			"lat": 49.0835,
+			"people": 232742,
+			"rank": 7
+		},
+		{
+			"name": "Ploiești",
+			"lon": 26.0365,
+			"lat": 44.9469,
+			"people": 232542,
+			"rank": 7
+		},
+		{
+			"name": "Debrecen",
+			"lon": 21.63,
+			"lat": 47.5305,
+			"people": 231286,
+			"rank": 7
+		},
+		{
+			"name": "Osnabrück",
+			"lon": 8.05,
+			"lat": 52.2804,
+			"people": 231268,
+			"rank": 7
+		},
+		{
+			"name": "Syktyvkar",
+			"lon": 50.82,
+			"lat": 61.66,
+			"people": 230910,
+			"rank": 6
+		},
+		{
+			"name": "Magdeburg",
+			"lon": 11.62,
+			"lat": 52.1304,
+			"people": 229826,
+			"rank": 7
+		},
+		{
+			"name": "Noginsk",
+			"lon": 38.48,
+			"lat": 55.8704,
+			"people": 229731,
+			"rank": 7
+		},
+		{
+			"name": "Starsy Oskol",
+			"lon": 37.84,
+			"lat": 51.3004,
+			"people": 226977,
+			"rank": 7
+		},
+		{
+			"name": "Grozny",
+			"lon": 45.6987,
+			"lat": 43.3187,
+			"people": 226100,
+			"rank": 4
+		},
+		{
+			"name": "Kolpino",
+			"lon": 30.65,
+			"lat": 59.73,
+			"people": 225801,
+			"rank": 8
+		},
+		{
+			"name": "Novi Sad",
+			"lon": 19.8499,
+			"lat": 45.2504,
+			"people": 225457,
+			"rank": 7
+		},
+		{
+			"name": "Vitoria",
+			"lon": -2.67,
+			"lat": 42.85,
+			"people": 224578,
+			"rank": 8
+		},
+		{
+			"name": "Nicosia",
+			"lon": 33.3666,
+			"lat": 35.1667,
+			"people": 224300,
+			"rank": 3
+		},
+		{
+			"name": "Adıyaman",
+			"lon": 38.2799,
+			"lat": 37.7704,
+			"people": 223744,
+			"rank": 7
+		},
+		{
+			"name": "Banja Luka",
+			"lon": 17.18,
+			"lat": 44.7804,
+			"people": 221738,
+			"rank": 7
+		},
+		{
+			"name": "Shakhty",
+			"lon": 40.27,
+			"lat": 47.7204,
+			"people": 221312,
+			"rank": 7
+		},
+		{
+			"name": "Babruysk",
+			"lon": 29.1928,
+			"lat": 53.1266,
+			"people": 220517,
+			"rank": 7
+		},
+		{
+			"name": "Velikiy Novgorod",
+			"lon": 31.33,
+			"lat": 58.5,
+			"people": 218717,
+			"rank": 6
+		},
+		{
+			"name": "Potsdam",
+			"lon": 13.07,
+			"lat": 52.4004,
+			"people": 218095,
+			"rank": 7
+		},
+		{
+			"name": "Orléans",
+			"lon": 1.9,
+			"lat": 47.9004,
+			"people": 217301,
+			"rank": 7
+		},
+		{
+			"name": "Rybinsk",
+			"lon": 38.82,
+			"lat": 58.0503,
+			"people": 216724,
+			"rank": 7
+		},
+		{
+			"name": "Groningen",
+			"lon": 6.58,
+			"lat": 53.2204,
+			"people": 216688,
+			"rank": 7
+		},
+		{
+			"name": "Trieste",
+			"lon": 13.8,
+			"lat": 45.6504,
+			"people": 216035,
+			"rank": 7
+		},
+		{
+			"name": "Kielce",
+			"lon": 20.66,
+			"lat": 50.8904,
+			"people": 215733,
+			"rank": 7
+		},
+		{
+			"name": "Mulhouse",
+			"lon": 7.35,
+			"lat": 47.7504,
+			"people": 215454,
+			"rank": 7
+		},
+		{
+			"name": "Split",
+			"lon": 16.47,
+			"lat": 43.5204,
+			"people": 214741,
+			"rank": 7
+		},
+		{
+			"name": "Oradea",
+			"lon": 21.92,
+			"lat": 47.05,
+			"people": 213830,
+			"rank": 8
+		},
+		{
+			"name": "Lutsk",
+			"lon": 25.3334,
+			"lat": 50.7472,
+			"people": 213661,
+			"rank": 7
+		},
+		{
+			"name": "Bergen",
+			"lon": 5.3245,
+			"lat": 60.391,
+			"people": 213585,
+			"rank": 3
+		},
+		{
+			"name": "Brăila",
+			"lon": 27.969,
+			"lat": 45.292,
+			"people": 213569,
+			"rank": 10
+		},
+		{
+			"name": "Kırıkkale",
+			"lon": 33.53,
+			"lat": 39.8504,
+			"people": 211138,
+			"rank": 7
+		},
+		{
+			"name": "Oral",
+			"lon": 51.335,
+			"lat": 51.2711,
+			"people": 209788,
+			"rank": 6
+		},
+		{
+			"name": "Rennes",
+			"lon": -1.67,
+			"lat": 48.1,
+			"people": 209375,
+			"rank": 6
+		},
+		{
+			"name": "Santander",
+			"lon": -3.8,
+			"lat": 43.3805,
+			"people": 208763,
+			"rank": 7
+		},
+		{
+			"name": "Salzburg",
+			"lon": 13.04,
+			"lat": 47.8105,
+			"people": 206279,
+			"rank": 7
+		},
+		{
+			"name": "Pisa",
+			"lon": 10.4,
+			"lat": 43.7205,
+			"people": 203336,
+			"rank": 7
+		},
+		{
+			"name": "Erfurt",
+			"lon": 11.03,
+			"lat": 50.9701,
+			"people": 203254,
+			"rank": 8
+		},
+		{
+			"name": "Rostock",
+			"lon": 12.15,
+			"lat": 54.0704,
+			"people": 203080,
+			"rank": 7
+		},
+		{
+			"name": "Taranto",
+			"lon": 17.23,
+			"lat": 40.5084,
+			"people": 202033,
+			"rank": 7
+		},
+		{
+			"name": "Pskov",
+			"lon": 28.3299,
+			"lat": 57.83,
+			"people": 201990,
+			"rank": 4
+		},
+		{
+			"name": "Cartagena",
+			"lon": -0.98,
+			"lat": 37.6004,
+			"people": 201274,
+			"rank": 7
+		},
+		{
+			"name": "Bergamo",
+			"lon": 9.67,
+			"lat": 45.7004,
+			"people": 200000,
+			"rank": 7
+		},
+		{
+			"name": "Bacău",
+			"lon": 26.9196,
+			"lat": 46.5784,
+			"people": 199668,
+			"rank": 7
+		},
+		{
+			"name": "Balakovo",
+			"lon": 47.8,
+			"lat": 52.03,
+			"people": 199572,
+			"rank": 6
+		},
+		{
+			"name": "Armavir",
+			"lon": 41.13,
+			"lat": 45.0004,
+			"people": 199548,
+			"rank": 7
+		},
+		{
+			"name": "Bila Tserkva",
+			"lon": 30.1309,
+			"lat": 49.7743,
+			"people": 199163,
+			"rank": 8
+		},
+		{
+			"name": "Aydın",
+			"lon": 27.85,
+			"lat": 37.85,
+			"people": 198857,
+			"rank": 8
+		},
+		{
+			"name": "Reims",
+			"lon": 4.03,
+			"lat": 49.2504,
+			"people": 196565,
+			"rank": 7
+		},
+		{
+			"name": "Engels",
+			"lon": 46.12,
+			"lat": 51.5004,
+			"people": 196011,
+			"rank": 7
+		},
+		{
+			"name": "Burgas",
+			"lon": 27.4746,
+			"lat": 42.5146,
+			"people": 195966,
+			"rank": 6
+		},
+		{
+			"name": "Severodvinsk",
+			"lon": 39.83,
+			"lat": 64.57,
+			"people": 194292,
+			"rank": 6
+		},
+		{
+			"name": "Oxford",
+			"lon": -1.25,
+			"lat": 51.7704,
+			"people": 192796,
+			"rank": 7
+		},
+		{
+			"name": "Klaipėda",
+			"lon": 21.1199,
+			"lat": 55.7204,
+			"people": 192307,
+			"rank": 7
+		},
+		{
+			"name": "Zlatoust",
+			"lon": 59.65,
+			"lat": 55.175,
+			"people": 191366,
+			"rank": 6
+		},
+		{
+			"name": "Norwich",
+			"lon": 1.3,
+			"lat": 52.6304,
+			"people": 190756,
+			"rank": 7
+		},
+		{
+			"name": "Caen",
+			"lon": -0.35,
+			"lat": 49.1838,
+			"people": 190099,
+			"rank": 7
+		},
+		{
+			"name": "Aberdeen",
+			"lon": -2.08,
+			"lat": 57.1704,
+			"people": 189364,
+			"rank": 7
+		},
+		{
+			"name": "Syzran",
+			"lon": 48.48,
+			"lat": 53.17,
+			"people": 189338,
+			"rank": 8
+		},
+		{
+			"name": "Cork",
+			"lon": -8.4958,
+			"lat": 51.8986,
+			"people": 188907,
+			"rank": 6
+		},
+		{
+			"name": "Angers",
+			"lon": -0.53,
+			"lat": 47.48,
+			"people": 188380,
+			"rank": 8
+		},
+		{
+			"name": "Szeged",
+			"lon": 20.15,
+			"lat": 46.2504,
+			"people": 187765,
+			"rank": 7
+		},
+		{
+			"name": "Gibraltar",
+			"lon": -5.3781,
+			"lat": 36.1324,
+			"people": 187083,
+			"rank": 6
+		},
+		{
+			"name": "Olsztyn",
+			"lon": 20.48,
+			"lat": 53.8,
+			"people": 186670,
+			"rank": 8
+		},
+		{
+			"name": "Pécs",
+			"lon": 18.22,
+			"lat": 46.0804,
+			"people": 186262,
+			"rank": 7
+		},
+		{
+			"name": "Marbella",
+			"lon": -4.8833,
+			"lat": 36.5166,
+			"people": 186131,
+			"rank": 8
+		},
+		{
+			"name": "Kütahya",
+			"lon": 29.93,
+			"lat": 39.42,
+			"people": 185008,
+			"rank": 8
+		},
+		{
+			"name": "Mainz",
+			"lon": 8.2732,
+			"lat": 49.9825,
+			"people": 184997,
+			"rank": 9
+		},
+		{
+			"name": "Ruse",
+			"lon": 25.9733,
+			"lat": 43.8537,
+			"people": 184270,
+			"rank": 7
+		},
+		{
+			"name": "Kramatorsk",
+			"lon": 37.5344,
+			"lat": 48.7194,
+			"people": 184105,
+			"rank": 8
+		},
+		{
+			"name": "Kutaisi",
+			"lon": 42.73,
+			"lat": 42.25,
+			"people": 183945,
+			"rank": 8
+		},
+		{
+			"name": "Corum",
+			"lon": 34.95,
+			"lat": 40.52,
+			"people": 183418,
+			"rank": 8
+		},
+		{
+			"name": "Mataró",
+			"lon": 2.45,
+			"lat": 41.54,
+			"people": 183293,
+			"rank": 8
+		},
+		{
+			"name": "Atyrau",
+			"lon": 51.92,
+			"lat": 47.1127,
+			"people": 182753,
+			"rank": 4
+		},
+		{
+			"name": "Castello",
+			"lon": -0.05,
+			"lat": 39.9704,
+			"people": 180610,
+			"rank": 7
+		},
+		{
+			"name": "Reggio di Calabria",
+			"lon": 15.6414,
+			"lat": 38.115,
+			"people": 180353,
+			"rank": 8
+		},
+		{
+			"name": "Almería",
+			"lon": -2.43,
+			"lat": 36.8303,
+			"people": 179405,
+			"rank": 7
+		},
+		{
+			"name": "Treviso",
+			"lon": 12.24,
+			"lat": 45.67,
+			"people": 177309,
+			"rank": 8
+		},
+		{
+			"name": "Nyíregyháza",
+			"lon": 21.7187,
+			"lat": 47.9653,
+			"people": 176880,
+			"rank": 8
+		},
+		{
+			"name": "Turku",
+			"lon": 22.255,
+			"lat": 60.4539,
+			"people": 175945,
+			"rank": 6
+		},
+		{
+			"name": "Modena",
+			"lon": 10.92,
+			"lat": 44.65,
+			"people": 175502,
+			"rank": 8
+		},
+		{
+			"name": "Stavanger",
+			"lon": 5.68,
+			"lat": 58.97,
+			"people": 173132,
+			"rank": 6
+		},
+		{
+			"name": "Ulm",
+			"lon": 10.0,
+			"lat": 48.4004,
+			"people": 172955,
+			"rank": 7
+		},
+		{
+			"name": "Isparta",
+			"lon": 30.53,
+			"lat": 37.77,
+			"people": 172334,
+			"rank": 8
+		},
+		{
+			"name": "Prizren",
+			"lon": 20.7501,
+			"lat": 42.2293,
+			"people": 171464,
+			"rank": 8
+		},
+		{
+			"name": "Kragujevac",
+			"lon": 20.92,
+			"lat": 44.02,
+			"people": 171197,
+			"rank": 8
+		},
+		{
+			"name": "Pitești",
+			"lon": 24.8758,
+			"lat": 44.8563,
+			"people": 171021,
+			"rank": 7
+		},
+		{
+			"name": "Rijeka",
+			"lon": 14.45,
+			"lat": 45.33,
+			"people": 170992,
+			"rank": 8
+		},
+		{
+			"name": "Burgos",
+			"lon": -3.68,
+			"lat": 42.3504,
+			"people": 170183,
+			"rank": 7
+		},
+		{
+			"name": "Čačak",
+			"lon": 20.3301,
+			"lat": 43.8897,
+			"people": 170000,
+			"rank": 7
+		},
+		{
+			"name": "Dijon",
+			"lon": 5.03,
+			"lat": 47.3304,
+			"people": 169946,
+			"rank": 7
+		},
+		{
+			"name": "Nîmes",
+			"lon": 4.35,
+			"lat": 43.8304,
+			"people": 169547,
+			"rank": 7
+		},
+		{
+			"name": "Arad",
+			"lon": 21.32,
+			"lat": 46.17,
+			"people": 169065,
+			"rank": 8
+		},
+		{
+			"name": "Baranavichy",
+			"lon": 26.0134,
+			"lat": 53.1368,
+			"people": 168772,
+			"rank": 8
+		},
+		{
+			"name": "Würzburg",
+			"lon": 9.95,
+			"lat": 49.8004,
+			"people": 168561,
+			"rank": 7
+		},
+		{
+			"name": "Berezniki",
+			"lon": 56.76,
+			"lat": 59.42,
+			"people": 167748,
+			"rank": 6
+		},
+		{
+			"name": "Volgodonsk",
+			"lon": 42.1599,
+			"lat": 47.51,
+			"people": 167731,
+			"rank": 6
+		},
+		{
+			"name": "Oldenburg",
+			"lon": 8.22,
+			"lat": 53.13,
+			"people": 167458,
+			"rank": 8
+		},
+		{
+			"name": "Novocherkassk",
+			"lon": 40.08,
+			"lat": 47.42,
+			"people": 166974,
+			"rank": 8
+		},
+		{
+			"name": "Reykjavík",
+			"lon": -21.95,
+			"lat": 64.15,
+			"people": 166212,
+			"rank": 3
+		},
+		{
+			"name": "Parma",
+			"lon": 10.32,
+			"lat": 44.8104,
+			"people": 166011,
+			"rank": 7
+		},
+		{
+			"name": "Elbasan",
+			"lon": 20.0838,
+			"lat": 41.1215,
+			"people": 165010,
+			"rank": 8
+		},
+		{
+			"name": "Zenica",
+			"lon": 17.92,
+			"lat": 44.22,
+			"people": 164423,
+			"rank": 8
+		},
+		{
+			"name": "Regensburg",
+			"lon": 12.12,
+			"lat": 49.0204,
+			"people": 164359,
+			"rank": 7
+		},
+		{
+			"name": "Pizen",
+			"lon": 13.36,
+			"lat": 49.7404,
+			"people": 164180,
+			"rank": 7
+		},
+		{
+			"name": "Patra",
+			"lon": 21.73,
+			"lat": 38.23,
+			"people": 163360,
+			"rank": 6
+		},
+		{
+			"name": "Ingolstadt",
+			"lon": 11.45,
+			"lat": 48.7704,
+			"people": 163325,
+			"rank": 7
+		},
+		{
+			"name": "Mostar",
+			"lon": 17.82,
+			"lat": 43.3505,
+			"people": 163067,
+			"rank": 7
+		},
+		{
+			"name": "Lecce",
+			"lon": 18.15,
+			"lat": 40.3604,
+			"people": 162582,
+			"rank": 7
+		},
+		{
+			"name": "Salamanca",
+			"lon": -5.67,
+			"lat": 40.9704,
+			"people": 162353,
+			"rank": 7
+		},
+		{
+			"name": "Salavat",
+			"lon": 55.93,
+			"lat": 53.3703,
+			"people": 159893,
+			"rank": 7
+		},
+		{
+			"name": "York",
+			"lon": -1.08,
+			"lat": 53.9704,
+			"people": 158947,
+			"rank": 7
+		},
+		{
+			"name": "Maykop",
+			"lon": 40.12,
+			"lat": 44.61,
+			"people": 158451,
+			"rank": 8
+		},
+		{
+			"name": "Odense",
+			"lon": 10.3833,
+			"lat": 55.4004,
+			"people": 158222,
+			"rank": 7
+		},
+		{
+			"name": "Albacete",
+			"lon": -1.87,
+			"lat": 39.0003,
+			"people": 158094,
+			"rank": 7
+		},
+		{
+			"name": "Melitopol",
+			"lon": 35.3775,
+			"lat": 46.8378,
+			"people": 158000,
+			"rank": 7
+		},
+		{
+			"name": "Rustavi",
+			"lon": 45.05,
+			"lat": 41.5704,
+			"people": 157063,
+			"rank": 7
+		},
+		{
+			"name": "Tiraspol",
+			"lon": 29.64,
+			"lat": 46.8531,
+			"people": 157000,
+			"rank": 7
+		},
+		{
+			"name": "Afyon",
+			"lon": 30.55,
+			"lat": 38.7504,
+			"people": 156992,
+			"rank": 7
+		},
+		{
+			"name": "Zonguldak",
+			"lon": 31.78,
+			"lat": 41.4304,
+			"people": 156918,
+			"rank": 7
+		},
+		{
+			"name": "Livorno",
+			"lon": 10.3023,
+			"lat": 43.5511,
+			"people": 156274,
+			"rank": 7
+		},
+		{
+			"name": "Shkodër",
+			"lon": 19.5189,
+			"lat": 42.0685,
+			"people": 155767,
+			"rank": 7
+		},
+		{
+			"name": "Sibiu",
+			"lon": 24.1371,
+			"lat": 45.7971,
+			"people": 155565,
+			"rank": 8
+		},
+		{
+			"name": "Batumi",
+			"lon": 41.63,
+			"lat": 41.6,
+			"people": 155542,
+			"rank": 6
+		},
+		{
+			"name": "Barysaw",
+			"lon": 28.4922,
+			"lat": 54.226,
+			"people": 155389,
+			"rank": 7
+		},
+		{
+			"name": "Innsbruck",
+			"lon": 11.41,
+			"lat": 47.2804,
+			"people": 155214,
+			"rank": 7
+		},
+		{
+			"name": "Foggia",
+			"lon": 15.56,
+			"lat": 41.4605,
+			"people": 155203,
+			"rank": 7
+		},
+		{
+			"name": "Ordu",
+			"lon": 37.8699,
+			"lat": 41.0004,
+			"people": 155117,
+			"rank": 7
+		},
+		{
+			"name": "Antakya",
+			"lon": 36.1167,
+			"lat": 36.2333,
+			"people": 154803,
+			"rank": 10
+		},
+		{
+			"name": "Kovrov",
+			"lon": 41.33,
+			"lat": 56.3604,
+			"people": 154224,
+			"rank": 7
+		},
+		{
+			"name": "Lemosos",
+			"lon": 33.0333,
+			"lat": 34.6754,
+			"people": 154000,
+			"rank": 7
+		},
+		{
+			"name": "Uşak",
+			"lon": 29.42,
+			"lat": 38.6804,
+			"people": 152862,
+			"rank": 7
+		},
+		{
+			"name": "Nusaybin",
+			"lon": 41.2184,
+			"lat": 37.075,
+			"people": 152668,
+			"rank": 8
+		},
+		{
+			"name": "Novokuybishevsk",
+			"lon": 49.9199,
+			"lat": 53.12,
+			"people": 152334,
+			"rank": 8
+		},
+		{
+			"name": "Limoges",
+			"lon": 1.25,
+			"lat": 45.83,
+			"people": 152199,
+			"rank": 6
+		},
+		{
+			"name": "Kerch",
+			"lon": 36.4881,
+			"lat": 45.3685,
+			"people": 152195,
+			"rank": 7
+		},
+		{
+			"name": "Dundee",
+			"lon": -3.0,
+			"lat": 56.4704,
+			"people": 151592,
+			"rank": 7
+		},
+		{
+			"name": "Bălți",
+			"lon": 27.9053,
+			"lat": 47.7591,
+			"people": 151355,
+			"rank": 7
+		},
+		{
+			"name": "Uzhgorod",
+			"lon": 22.25,
+			"lat": 48.63,
+			"people": 150832,
+			"rank": 8
+		},
+		{
+			"name": "Tirgu Mures",
+			"lon": 24.5578,
+			"lat": 46.5582,
+			"people": 149433,
+			"rank": 7
+		},
+		{
+			"name": "Perugia",
+			"lon": 12.39,
+			"lat": 43.1104,
+			"people": 149125,
+			"rank": 7
+		},
+		{
+			"name": "Gyumri",
+			"lon": 43.8475,
+			"lat": 40.7894,
+			"people": 148381,
+			"rank": 8
+		},
+		{
+			"name": "Kolomna",
+			"lon": 38.785,
+			"lat": 55.08,
+			"people": 147690,
+			"rank": 8
+		},
+		{
+			"name": "Mangyshlak",
+			"lon": 51.1417,
+			"lat": 43.6905,
+			"people": 147443,
+			"rank": 9
+		},
+		{
+			"name": "Trondheim",
+			"lon": 10.4167,
+			"lat": 63.4167,
+			"people": 147139,
+			"rank": 3
+		},
+		{
+			"name": "Aix-en-Provence",
+			"lon": 5.45,
+			"lat": 43.52,
+			"people": 146821,
+			"rank": 8
+		},
+		{
+			"name": "Perpignan",
+			"lon": 2.9,
+			"lat": 42.7,
+			"people": 146620,
+			"rank": 8
+		},
+		{
+			"name": "Brugge",
+			"lon": 3.23,
+			"lat": 51.2204,
+			"people": 146469,
+			"rank": 7
+		},
+		{
+			"name": "Podgorica",
+			"lon": 19.2663,
+			"lat": 42.466,
+			"people": 145850,
+			"rank": 4
+		},
+		{
+			"name": "Biarritz",
+			"lon": -1.5616,
+			"lat": 43.4733,
+			"people": 145348,
+			"rank": 8
+		},
+		{
+			"name": "Brest",
+			"lon": -4.495,
+			"lat": 48.3904,
+			"people": 144899,
+			"rank": 7
+		},
+		{
+			"name": "Le Mans",
+			"lon": 0.1,
+			"lat": 48.0004,
+			"people": 144515,
+			"rank": 7
+		},
+		{
+			"name": "Tuzla",
+			"lon": 18.68,
+			"lat": 44.5505,
+			"people": 144334,
+			"rank": 7
+		},
+		{
+			"name": "Székesfehérvár",
+			"lon": 18.4081,
+			"lat": 47.1947,
+			"people": 144319,
+			"rank": 8
+		},
+		{
+			"name": "Huelva",
+			"lon": -6.9299,
+			"lat": 37.2504,
+			"people": 144174,
+			"rank": 7
+		},
+		{
+			"name": "Ipswich",
+			"lon": 1.17,
+			"lat": 52.0703,
+			"people": 143767,
+			"rank": 7
+		},
+		{
+			"name": "Logroño",
+			"lon": -2.43,
+			"lat": 42.4704,
+			"people": 143698,
+			"rank": 7
+		},
+		{
+			"name": "Stara Zagora",
+			"lon": 25.6227,
+			"lat": 42.4231,
+			"people": 143431,
+			"rank": 7
+		},
+		{
+			"name": "Amiens",
+			"lon": 2.3,
+			"lat": 49.9004,
+			"people": 143086,
+			"rank": 7
+		},
+		{
+			"name": "Pyatigorsk",
+			"lon": 43.09,
+			"lat": 44.08,
+			"people": 142865,
+			"rank": 8
+		},
+		{
+			"name": "Arzamas",
+			"lon": 43.8,
+			"lat": 55.4,
+			"people": 142597,
+			"rank": 8
+		},
+		{
+			"name": "Durrës",
+			"lon": 19.4482,
+			"lat": 41.3178,
+			"people": 142432,
+			"rank": 7
+		},
+		{
+			"name": "Arnhem",
+			"lon": 5.923,
+			"lat": 51.988,
+			"people": 141674,
+			"rank": 10
+		},
+		{
+			"name": "Melilla",
+			"lon": -2.95,
+			"lat": 35.3,
+			"people": 141308,
+			"rank": 6
+		},
+		{
+			"name": "Almetyevsk",
+			"lon": 52.3199,
+			"lat": 54.9004,
+			"people": 140437,
+			"rank": 7
+		},
+		{
+			"name": "Orekhovo-Zuevo",
+			"lon": 38.98,
+			"lat": 55.82,
+			"people": 140247,
+			"rank": 8
+		},
+		{
+			"name": "Peterborough",
+			"lon": -0.25,
+			"lat": 52.5804,
+			"people": 140141,
+			"rank": 7
+		},
+		{
+			"name": "Badajoz",
+			"lon": -6.97,
+			"lat": 38.8804,
+			"people": 140133,
+			"rank": 7
+		},
+		{
+			"name": "Göttingen",
+			"lon": 9.92,
+			"lat": 51.5204,
+			"people": 139419,
+			"rank": 7
+		},
+		{
+			"name": "Bremerhaven",
+			"lon": 8.58,
+			"lat": 53.5504,
+			"people": 137751,
+			"rank": 7
+		},
+		{
+			"name": "Iraklio",
+			"lon": 25.1305,
+			"lat": 35.325,
+			"people": 137154,
+			"rank": 6
+		},
+		{
+			"name": "Oulu",
+			"lon": 25.47,
+			"lat": 65.0,
+			"people": 136752,
+			"rank": 6
+		},
+		{
+			"name": "Baia Mare",
+			"lon": 23.5791,
+			"lat": 47.6595,
+			"people": 136553,
+			"rank": 7
+		},
+		{
+			"name": "León",
+			"lon": -5.57,
+			"lat": 42.58,
+			"people": 136227,
+			"rank": 8
+		},
+		{
+			"name": "Győr",
+			"lon": 17.63,
+			"lat": 47.7004,
+			"people": 136081,
+			"rank": 7
+		},
+		{
+			"name": "Serpukhov",
+			"lon": 37.43,
+			"lat": 54.9304,
+			"people": 135584,
+			"rank": 7
+		},
+		{
+			"name": "Orsha",
+			"lon": 30.4215,
+			"lat": 54.5153,
+			"people": 135206,
+			"rank": 7
+		},
+		{
+			"name": "Ravenna",
+			"lon": 12.22,
+			"lat": 44.4204,
+			"people": 134631,
+			"rank": 7
+		},
+		{
+			"name": "'s-Hertogenbosch",
+			"lon": 5.3167,
+			"lat": 51.6833,
+			"people": 134520,
+			"rank": 10
+		},
+		{
+			"name": "Nevinnomyssk",
+			"lon": 41.95,
+			"lat": 44.6201,
+			"people": 134380,
+			"rank": 8
+		},
+		{
+			"name": "Pervouralsk",
+			"lon": 59.955,
+			"lat": 56.91,
+			"people": 133600,
+			"rank": 6
+		},
+		{
+			"name": "Šiauliai",
+			"lon": 23.325,
+			"lat": 55.9386,
+			"people": 133528,
+			"rank": 8
+		},
+		{
+			"name": "Uppsala",
+			"lon": 17.64,
+			"lat": 59.8601,
+			"people": 133117,
+			"rank": 6
+		},
+		{
+			"name": "Kislovodsk",
+			"lon": 42.72,
+			"lat": 43.91,
+			"people": 132771,
+			"rank": 8
+		},
+		{
+			"name": "Dimitrovgrad",
+			"lon": 49.56,
+			"lat": 54.2504,
+			"people": 132226,
+			"rank": 7
+		},
+		{
+			"name": "Opole",
+			"lon": 17.9313,
+			"lat": 50.685,
+			"people": 131412,
+			"rank": 8
+		},
+		{
+			"name": "Murom",
+			"lon": 42.04,
+			"lat": 55.5704,
+			"people": 131287,
+			"rank": 7
+		},
+		{
+			"name": "Ferrara",
+			"lon": 11.6099,
+			"lat": 44.8504,
+			"people": 130992,
+			"rank": 7
+		},
+		{
+			"name": "Novomoskovsk",
+			"lon": 38.22,
+			"lat": 54.09,
+			"people": 130982,
+			"rank": 8
+		},
+		{
+			"name": "Buzău",
+			"lon": 26.8065,
+			"lat": 45.1565,
+			"people": 130954,
+			"rank": 8
+		},
+		{
+			"name": "Pinsk",
+			"lon": 26.0941,
+			"lat": 52.1279,
+			"people": 130777,
+			"rank": 7
+		},
+		{
+			"name": "Nikopol",
+			"lon": 34.4062,
+			"lat": 47.5666,
+			"people": 130500,
+			"rank": 7
+		},
+		{
+			"name": "Tokat",
+			"lon": 36.563,
+			"lat": 40.306,
+			"people": 129702,
+			"rank": 10
+		},
+		{
+			"name": "Erzincan",
+			"lon": 39.4928,
+			"lat": 39.7527,
+			"people": 129407,
+			"rank": 7
+		},
+		{
+			"name": "Larissa",
+			"lon": 22.42,
+			"lat": 39.6304,
+			"people": 128758,
+			"rank": 7
+		},
+		{
+			"name": "Kamyshin",
+			"lon": 45.4,
+			"lat": 50.0804,
+			"people": 128626,
+			"rank": 7
+		},
+		{
+			"name": "Karabük",
+			"lon": 32.6,
+			"lat": 41.2,
+			"people": 128564,
+			"rank": 8
+		},
+		{
+			"name": "Cambridge",
+			"lon": 0.1166,
+			"lat": 52.2004,
+			"people": 128488,
+			"rank": 7
+		},
+		{
+			"name": "Besançon",
+			"lon": 6.03,
+			"lat": 47.23,
+			"people": 128426,
+			"rank": 8
+		},
+		{
+			"name": "Elbląg",
+			"lon": 19.4027,
+			"lat": 54.19,
+			"people": 127558,
+			"rank": 8
+		},
+		{
+			"name": "Panevežys",
+			"lon": 24.37,
+			"lat": 55.74,
+			"people": 127405,
+			"rank": 8
+		},
+		{
+			"name": "Neftekamsk",
+			"lon": 54.2631,
+			"lat": 56.0835,
+			"people": 126805,
+			"rank": 7
+		},
+		{
+			"name": "Edirne",
+			"lon": 26.57,
+			"lat": 41.6704,
+			"people": 126470,
+			"rank": 7
+		},
+		{
+			"name": "Tarragona",
+			"lon": 1.25,
+			"lat": 41.1204,
+			"people": 126291,
+			"rank": 7
+		},
+		{
+			"name": "Leeuwarden",
+			"lon": 5.7834,
+			"lat": 53.2504,
+			"people": 125778,
+			"rank": 7
+		},
+		{
+			"name": "Zlín",
+			"lon": 17.65,
+			"lat": 49.2304,
+			"people": 124610,
+			"rank": 7
+		},
+		{
+			"name": "Lysychansk",
+			"lon": 38.4274,
+			"lat": 48.9204,
+			"people": 124421,
+			"rank": 7
+		},
+		{
+			"name": "Drohobych",
+			"lon": 23.4994,
+			"lat": 49.3444,
+			"people": 124269,
+			"rank": 8
+		},
+		{
+			"name": "Siracusa",
+			"lon": 15.29,
+			"lat": 37.0704,
+			"people": 123657,
+			"rank": 7
+		},
+		{
+			"name": "Maastricht",
+			"lon": 5.677,
+			"lat": 50.853,
+			"people": 122378,
+			"rank": 10
+		},
+		{
+			"name": "Tekirdağ",
+			"lon": 27.51,
+			"lat": 40.9909,
+			"people": 122287,
+			"rank": 7
+		},
+		{
+			"name": "Aalborg",
+			"lon": 9.9166,
+			"lat": 57.0337,
+			"people": 122219,
+			"rank": 7
+		},
+		{
+			"name": "Sassari",
+			"lon": 8.57,
+			"lat": 40.73,
+			"people": 120729,
+			"rank": 6
+		},
+		{
+			"name": "Karaman",
+			"lon": 33.215,
+			"lat": 37.1815,
+			"people": 120399,
+			"rank": 7
+		},
+		{
+			"name": "Tetovo",
+			"lon": 20.9701,
+			"lat": 42.0092,
+			"people": 119132,
+			"rank": 8
+		},
+		{
+			"name": "Udine",
+			"lon": 13.24,
+			"lat": 46.07,
+			"people": 119009,
+			"rank": 8
+		},
+		{
+			"name": "Pleven",
+			"lon": 24.6134,
+			"lat": 43.4238,
+			"people": 118675,
+			"rank": 7
+		},
+		{
+			"name": "Zielona Góra",
+			"lon": 15.5,
+			"lat": 51.9504,
+			"people": 118433,
+			"rank": 7
+		},
+		{
+			"name": "Berdyansk",
+			"lon": 36.7868,
+			"lat": 46.7568,
+			"people": 118284,
+			"rank": 8
+		},
+		{
+			"name": "Ourense",
+			"lon": -7.87,
+			"lat": 42.33,
+			"people": 118107,
+			"rank": 6
+		},
+		{
+			"name": "Setúbal",
+			"lon": -8.9,
+			"lat": 38.53,
+			"people": 117974,
+			"rank": 6
+		},
+		{
+			"name": "Vyborg",
+			"lon": 28.7549,
+			"lat": 60.7039,
+			"people": 117201,
+			"rank": 6
+		},
+		{
+			"name": "Jaén",
+			"lon": -3.8,
+			"lat": 37.7704,
+			"people": 116400,
+			"rank": 7
+		},
+		{
+			"name": "Nizhyn",
+			"lon": 31.8903,
+			"lat": 51.0541,
+			"people": 116288,
+			"rank": 7
+		},
+		{
+			"name": "Cherkessk",
+			"lon": 42.06,
+			"lat": 44.2904,
+			"people": 116224,
+			"rank": 7
+		},
+		{
+			"name": "Yelets",
+			"lon": 38.5,
+			"lat": 52.58,
+			"people": 115919,
+			"rank": 8
+		},
+		{
+			"name": "Botoșani",
+			"lon": 26.6597,
+			"lat": 47.7484,
+			"people": 114783,
+			"rank": 7
+		},
+		{
+			"name": "Kamyanets-Podilskyy",
+			"lon": 26.5809,
+			"lat": 48.6843,
+			"people": 114658,
+			"rank": 8
+		},
+		{
+			"name": "Maribor",
+			"lon": 15.65,
+			"lat": 46.5405,
+			"people": 114228,
+			"rank": 7
+		},
+		{
+			"name": "Siirt",
+			"lon": 41.933,
+			"lat": 37.944,
+			"people": 114034,
+			"rank": 10
+		},
+		{
+			"name": "Kecskemét",
+			"lon": 19.7,
+			"lat": 46.9,
+			"people": 113895,
+			"rank": 8
+		},
+		{
+			"name": "Bærum",
+			"lon": 11.3472,
+			"lat": 59.9135,
+			"people": 113659,
+			"rank": 10
+		},
+		{
+			"name": "Exeter",
+			"lon": -3.5299,
+			"lat": 50.7004,
+			"people": 113118,
+			"rank": 7
+		},
+		{
+			"name": "Satu Mare",
+			"lon": 22.885,
+			"lat": 47.792,
+			"people": 112490,
+			"rank": 10
+		},
+		{
+			"name": "Mazyr",
+			"lon": 29.2722,
+			"lat": 52.046,
+			"people": 112137,
+			"rank": 7
+		},
+		{
+			"name": "Zwolle",
+			"lon": 6.097,
+			"lat": 52.524,
+			"people": 111805,
+			"rank": 10
+		},
+		{
+			"name": "Daugavpils",
+			"lon": 26.51,
+			"lat": 55.88,
+			"people": 111564,
+			"rank": 6
+		},
+		{
+			"name": "Algeciras",
+			"lon": -5.4665,
+			"lat": 36.1267,
+			"people": 111027,
+			"rank": 8
+		},
+		{
+			"name": "Volos",
+			"lon": 22.95,
+			"lat": 39.37,
+			"people": 110632,
+			"rank": 8
+		},
+		{
+			"name": "Bataysk",
+			"lon": 39.7448,
+			"lat": 47.1368,
+			"people": 109962,
+			"rank": 8
+		},
+		{
+			"name": "Szombathely",
+			"lon": 16.6287,
+			"lat": 47.2253,
+			"people": 109518,
+			"rank": 8
+		},
+		{
+			"name": "Szolnok",
+			"lon": 20.1794,
+			"lat": 47.1864,
+			"people": 109261,
+			"rank": 7
+		},
+		{
+			"name": "Sergiyev Posad",
+			"lon": 38.17,
+			"lat": 56.33,
+			"people": 109252,
+			"rank": 8
+		},
+		{
+			"name": "Kaposvár",
+			"lon": 17.8,
+			"lat": 46.367,
+			"people": 108528,
+			"rank": 7
+		},
+		{
+			"name": "Oktyabrskiy",
+			"lon": 53.46,
+			"lat": 54.46,
+			"people": 108200,
+			"rank": 8
+		},
+		{
+			"name": "Barletta",
+			"lon": 16.27,
+			"lat": 41.32,
+			"people": 107830,
+			"rank": 8
+		},
+		{
+			"name": "Trento",
+			"lon": 11.12,
+			"lat": 46.0804,
+			"people": 107808,
+			"rank": 7
+		},
+		{
+			"name": "Rimnicu Vilcea",
+			"lon": 24.383,
+			"lat": 45.11,
+			"people": 107558,
+			"rank": 10
+		},
+		{
+			"name": "Koszalin",
+			"lon": 16.1833,
+			"lat": 54.2,
+			"people": 107450,
+			"rank": 8
+		},
+		{
+			"name": "Obninsk",
+			"lon": 36.62,
+			"lat": 55.0804,
+			"people": 107392,
+			"rank": 7
+		},
+		{
+			"name": "Luxembourg",
+			"lon": 6.13,
+			"lat": 49.6117,
+			"people": 107260,
+			"rank": 6
+		},
+		{
+			"name": "Västerås",
+			"lon": 16.54,
+			"lat": 59.63,
+			"people": 107194,
+			"rank": 8
+		},
+		{
+			"name": "Chapayevsk",
+			"lon": 49.7243,
+			"lat": 52.9743,
+			"people": 107164,
+			"rank": 8
+		},
+		{
+			"name": "Pardubice",
+			"lon": 15.76,
+			"lat": 50.0404,
+			"people": 107064,
+			"rank": 7
+		},
+		{
+			"name": "Elista",
+			"lon": 44.2087,
+			"lat": 46.3287,
+			"people": 106971,
+			"rank": 6
+		},
+		{
+			"name": "Coimbra",
+			"lon": -8.4167,
+			"lat": 40.2004,
+			"people": 106582,
+			"rank": 7
+		},
+		{
+			"name": "Drobeta-Turnu Severin",
+			"lon": 22.6659,
+			"lat": 44.6459,
+			"people": 106578,
+			"rank": 8
+		},
+		{
+			"name": "Namur",
+			"lon": 4.87,
+			"lat": 50.4704,
+			"people": 106284,
+			"rank": 7
+		},
+		{
+			"name": "Novotroitsk",
+			"lon": 58.33,
+			"lat": 51.2,
+			"people": 106186,
+			"rank": 8
+		},
+		{
+			"name": "Derbent",
+			"lon": 48.2774,
+			"lat": 42.0578,
+			"people": 105965,
+			"rank": 7
+		},
+		{
+			"name": "Suceava",
+			"lon": 26.2593,
+			"lat": 47.6377,
+			"people": 105796,
+			"rank": 8
+		},
+		{
+			"name": "Annecy",
+			"lon": 6.1167,
+			"lat": 45.9,
+			"people": 105749,
+			"rank": 8
+		},
+		{
+			"name": "Lugano",
+			"lon": 8.9667,
+			"lat": 46.0004,
+			"people": 105388,
+			"rank": 7
+		},
+		{
+			"name": "Yevpatoriya",
+			"lon": 33.3631,
+			"lat": 45.1969,
+			"people": 105223,
+			"rank": 7
+		},
+		{
+			"name": "Pec",
+			"lon": 20.3107,
+			"lat": 42.6603,
+			"people": 105163,
+			"rank": 7
+		},
+		{
+			"name": "Focșani",
+			"lon": 27.1865,
+			"lat": 45.6966,
+			"people": 105112,
+			"rank": 8
+		},
+		{
+			"name": "Cottbus",
+			"lon": 14.33,
+			"lat": 51.7704,
+			"people": 105067,
+			"rank": 7
+		},
+		{
+			"name": "Prijedor",
+			"lon": 16.7,
+			"lat": 44.9804,
+			"people": 104858,
+			"rank": 7
+		},
+		{
+			"name": "Jena",
+			"lon": 11.58,
+			"lat": 50.9304,
+			"people": 104712,
+			"rank": 7
+		},
+		{
+			"name": "Gera",
+			"lon": 12.07,
+			"lat": 50.8704,
+			"people": 104659,
+			"rank": 7
+		},
+		{
+			"name": "Brindisi",
+			"lon": 17.93,
+			"lat": 40.6403,
+			"people": 104437,
+			"rank": 7
+		},
+		{
+			"name": "Konotop",
+			"lon": 33.209,
+			"lat": 51.2424,
+			"people": 103547,
+			"rank": 8
+		},
+		{
+			"name": "Velikiye Luki",
+			"lon": 30.52,
+			"lat": 56.32,
+			"people": 103149,
+			"rank": 6
+		},
+		{
+			"name": "Piatra-Neamt",
+			"lon": 26.383,
+			"lat": 46.94,
+			"people": 102688,
+			"rank": 10
+		},
+		{
+			"name": "Grudziądz",
+			"lon": 18.75,
+			"lat": 53.4804,
+			"people": 102443,
+			"rank": 7
+		},
+		{
+			"name": "Ukhta",
+			"lon": 53.69,
+			"lat": 63.56,
+			"people": 102187,
+			"rank": 6
+		},
+		{
+			"name": "Liberec",
+			"lon": 15.08,
+			"lat": 50.8,
+			"people": 102175,
+			"rank": 8
+		},
+		{
+			"name": "Sarapul",
+			"lon": 53.7987,
+			"lat": 56.4791,
+			"people": 101344,
+			"rank": 7
+		},
+		{
+			"name": "Maladzyechna",
+			"lon": 26.8653,
+			"lat": 54.3188,
+			"people": 101300,
+			"rank": 8
+		},
+		{
+			"name": "Olomouc",
+			"lon": 17.25,
+			"lat": 49.63,
+			"people": 101268,
+			"rank": 8
+		},
+		{
+			"name": "Vanadzor",
+			"lon": 44.4883,
+			"lat": 40.8128,
+			"people": 101098,
+			"rank": 8
+		},
+		{
+			"name": "Tartu",
+			"lon": 26.7099,
+			"lat": 58.3839,
+			"people": 101092,
+			"rank": 6
+		},
+		{
+			"name": "Novara",
+			"lon": 8.62,
+			"lat": 45.45,
+			"people": 100910,
+			"rank": 8
+		},
+		{
+			"name": "Solikamsk",
+			"lon": 56.75,
+			"lat": 59.67,
+			"people": 100812,
+			"rank": 8
+		},
+		{
+			"name": "Glazov",
+			"lon": 52.6288,
+			"lat": 58.1232,
+			"people": 100676,
+			"rank": 7
+		},
+		{
+			"name": "Ancona",
+			"lon": 13.4999,
+			"lat": 43.6004,
+			"people": 100507,
+			"rank": 7
+		},
+		{
+			"name": "Lida",
+			"lon": 25.2846,
+			"lat": 53.8885,
+			"people": 100216,
+			"rank": 7
+		},
+		{
+			"name": "Subotica",
+			"lon": 19.68,
+			"lat": 46.07,
+			"people": 100000,
+			"rank": 8
+		},
+		{
+			"name": "Zelenodolsk",
+			"lon": 48.655,
+			"lat": 55.8406,
+			"people": 99600,
+			"rank": 8
+		},
+		{
+			"name": "Novoshakhtinsk",
+			"lon": 39.92,
+			"lat": 47.77,
+			"people": 99478,
+			"rank": 8
+		},
+		{
+			"name": "Tuapse",
+			"lon": 39.0644,
+			"lat": 44.1148,
+			"people": 99145,
+			"rank": 7
+		},
+		{
+			"name": "Giresun",
+			"lon": 38.39,
+			"lat": 40.913,
+			"people": 98864,
+			"rank": 10
+		},
+		{
+			"name": "České Budějovice",
+			"lon": 14.46,
+			"lat": 48.98,
+			"people": 98851,
+			"rank": 8
+		},
+		{
+			"name": "Lahti",
+			"lon": 25.6649,
+			"lat": 60.9939,
+			"people": 98826,
+			"rank": 6
+		},
+		{
+			"name": "Votkinsk",
+			"lon": 53.99,
+			"lat": 57.0304,
+			"people": 98633,
+			"rank": 7
+		},
+		{
+			"name": "Örebro",
+			"lon": 15.22,
+			"lat": 59.2803,
+			"people": 98573,
+			"rank": 7
+		},
+		{
+			"name": "Jyväskylä",
+			"lon": 25.75,
+			"lat": 62.2603,
+			"people": 98136,
+			"rank": 7
+		},
+		{
+			"name": "Balashov",
+			"lon": 43.1631,
+			"lat": 51.5535,
+			"people": 98107,
+			"rank": 7
+		},
+		{
+			"name": "Flensburg",
+			"lon": 9.4333,
+			"lat": 54.7837,
+			"people": 97930,
+			"rank": 7
+		},
+		{
+			"name": "Zheleznogorsk",
+			"lon": 35.4044,
+			"lat": 52.3548,
+			"people": 97900,
+			"rank": 7
+		},
+		{
+			"name": "Slavonski Brod",
+			"lon": 18.0156,
+			"lat": 45.1603,
+			"people": 97718,
+			"rank": 8
+		},
+		{
+			"name": "Bafra",
+			"lon": 35.9069,
+			"lat": 41.5682,
+			"people": 97452,
+			"rank": 7
+		},
+		{
+			"name": "Târgu Jiu",
+			"lon": 23.274,
+			"lat": 45.045,
+			"people": 97179,
+			"rank": 10
+		},
+		{
+			"name": "Shostka",
+			"lon": 33.4797,
+			"lat": 51.8734,
+			"people": 96825,
+			"rank": 7
+		},
+		{
+			"name": "Linköping",
+			"lon": 15.6299,
+			"lat": 58.41,
+			"people": 96732,
+			"rank": 6
+		},
+		{
+			"name": "Schwerin",
+			"lon": 11.4167,
+			"lat": 53.6333,
+			"people": 96641,
+			"rank": 9
+		},
+		{
+			"name": "Bolu",
+			"lon": 31.6061,
+			"lat": 40.7363,
+			"people": 96629,
+			"rank": 7
+		},
+		{
+			"name": "Sliven",
+			"lon": 26.33,
+			"lat": 42.6794,
+			"people": 96368,
+			"rank": 8
+		},
+		{
+			"name": "Bolzano",
+			"lon": 11.36,
+			"lat": 46.5004,
+			"people": 95895,
+			"rank": 7
+		},
+		{
+			"name": "Kuznetsk",
+			"lon": 46.6,
+			"lat": 53.1204,
+			"people": 95574,
+			"rank": 7
+		},
+		{
+			"name": "Catanzaro",
+			"lon": 16.6,
+			"lat": 38.9004,
+			"people": 95251,
+			"rank": 7
+		},
+		{
+			"name": "Hradec Králové",
+			"lon": 15.812,
+			"lat": 50.206,
+			"people": 95195,
+			"rank": 9
+		},
+		{
+			"name": "Osijek",
+			"lon": 18.68,
+			"lat": 45.5504,
+			"people": 95077,
+			"rank": 7
+		},
+		{
+			"name": "Dobrich",
+			"lon": 27.84,
+			"lat": 43.5851,
+			"people": 94831,
+			"rank": 7
+		},
+		{
+			"name": "Naxcivan",
+			"lon": 45.4122,
+			"lat": 39.2092,
+			"people": 94788,
+			"rank": 7
+		},
+		{
+			"name": "Prešov",
+			"lon": 21.2394,
+			"lat": 48.9997,
+			"people": 94718,
+			"rank": 7
+		},
+		{
+			"name": "Kırşehir",
+			"lon": 34.171,
+			"lat": 39.142,
+			"people": 94336,
+			"rank": 10
+		},
+		{
+			"name": "Usti Nad Labem",
+			"lon": 14.081,
+			"lat": 50.663,
+			"people": 94105,
+			"rank": 9
+		},
+		{
+			"name": "Samandagi",
+			"lon": 35.9333,
+			"lat": 36.1171,
+			"people": 93638,
+			"rank": 7
+		},
+		{
+			"name": "Michurinsk",
+			"lon": 40.5,
+			"lat": 52.9,
+			"people": 93499,
+			"rank": 8
+		},
+		{
+			"name": "Nazran",
+			"lon": 44.783,
+			"lat": 43.233,
+			"people": 93357,
+			"rank": 9
+		},
+		{
+			"name": "Polatlı",
+			"lon": 32.1472,
+			"lat": 39.5842,
+			"people": 93262,
+			"rank": 8
+		},
+		{
+			"name": "Bath",
+			"lon": -2.35,
+			"lat": 51.3837,
+			"people": 93238,
+			"rank": 7
+		},
+		{
+			"name": "Kineshma",
+			"lon": 42.13,
+			"lat": 57.47,
+			"people": 92983,
+			"rank": 8
+		},
+		{
+			"name": "Rosenheim",
+			"lon": 12.1333,
+			"lat": 47.8503,
+			"people": 92809,
+			"rank": 7
+		},
+		{
+			"name": "Tulcea",
+			"lon": 28.7967,
+			"lat": 45.1993,
+			"people": 92475,
+			"rank": 8
+		},
+		{
+			"name": "Santiago de Compostela",
+			"lon": -8.5411,
+			"lat": 42.8829,
+			"people": 92430,
+			"rank": 7
+		},
+		{
+			"name": "Calais",
+			"lon": 1.8333,
+			"lat": 50.9504,
+			"people": 92201,
+			"rank": 7
+		},
+		{
+			"name": "Ereğli",
+			"lon": 34.0517,
+			"lat": 37.5063,
+			"people": 92117,
+			"rank": 7
+		},
+		{
+			"name": "Bugulma",
+			"lon": 52.7943,
+			"lat": 54.5543,
+			"people": 91900,
+			"rank": 8
+		},
+		{
+			"name": "Kuopio",
+			"lon": 27.6949,
+			"lat": 62.8943,
+			"people": 91900,
+			"rank": 7
+		},
+		{
+			"name": "Arezzo",
+			"lon": 11.875,
+			"lat": 43.4617,
+			"people": 91589,
+			"rank": 7
+		},
+		{
+			"name": "Helsingborg",
+			"lon": 12.7,
+			"lat": 56.0505,
+			"people": 91304,
+			"rank": 7
+		},
+		{
+			"name": "Mons",
+			"lon": 3.939,
+			"lat": 50.446,
+			"people": 91277,
+			"rank": 10
+		},
+		{
+			"name": "Niğde",
+			"lon": 34.694,
+			"lat": 37.976,
+			"people": 91039,
+			"rank": 10
+		},
+		{
+			"name": "Lüleburgaz",
+			"lon": 27.3552,
+			"lat": 41.4067,
+			"people": 90899,
+			"rank": 8
+		},
+		{
+			"name": "Drammen",
+			"lon": 10.1907,
+			"lat": 59.7572,
+			"people": 90722,
+			"rank": 7
+		},
+		{
+			"name": "Klagenfurt",
+			"lon": 14.31,
+			"lat": 46.6203,
+			"people": 90610,
+			"rank": 7
+		},
+		{
+			"name": "Gatchina",
+			"lon": 30.1333,
+			"lat": 59.5707,
+			"people": 90486,
+			"rank": 7
+		},
+		{
+			"name": "Kirovo-Chepetsk",
+			"lon": 50.0444,
+			"lat": 58.5544,
+			"people": 90252,
+			"rank": 8
+		},
+		{
+			"name": "Limerick",
+			"lon": -8.623,
+			"lat": 52.6647,
+			"people": 90054,
+			"rank": 6
+		},
+		{
+			"name": "Yegoryevsk",
+			"lon": 39.0294,
+			"lat": 55.3848,
+			"people": 89795,
+			"rank": 7
+		},
+		{
+			"name": "Jönköping",
+			"lon": 14.165,
+			"lat": 57.7713,
+			"people": 89780,
+			"rank": 6
+		},
+		{
+			"name": "Vlorë",
+			"lon": 19.4982,
+			"lat": 40.4774,
+			"people": 89546,
+			"rank": 8
+		},
+		{
+			"name": "Chester",
+			"lon": -2.92,
+			"lat": 53.2,
+			"people": 89531,
+			"rank": 8
+		},
+		{
+			"name": "Norrköping",
+			"lon": 16.1787,
+			"lat": 58.5954,
+			"people": 88639,
+			"rank": 7
+		},
+		{
+			"name": "Brovary",
+			"lon": 30.7809,
+			"lat": 50.4943,
+			"people": 88506,
+			"rank": 8
+		},
+		{
+			"name": "Târgoviște",
+			"lon": 25.459,
+			"lat": 44.938,
+			"people": 88435,
+			"rank": 10
+		},
+		{
+			"name": "Yozgat",
+			"lon": 34.815,
+			"lat": 39.818,
+			"people": 87881,
+			"rank": 10
+		},
+		{
+			"name": "Ağrı",
+			"lon": 43.0513,
+			"lat": 39.7198,
+			"people": 87854,
+			"rank": 7
+		},
+		{
+			"name": "Yeysk",
+			"lon": 38.2634,
+			"lat": 46.6988,
+			"people": 87814,
+			"rank": 7
+		},
+		{
+			"name": "Çanakkale",
+			"lon": 26.4064,
+			"lat": 40.1459,
+			"people": 87791,
+			"rank": 7
+		},
+		{
+			"name": "Buzuluk",
+			"lon": 52.2618,
+			"lat": 52.7821,
+			"people": 87714,
+			"rank": 7
+		},
+		{
+			"name": "Uman",
+			"lon": 30.2109,
+			"lat": 48.7543,
+			"people": 87658,
+			"rank": 8
+		},
+		{
+			"name": "Žilina",
+			"lon": 18.7494,
+			"lat": 49.2198,
+			"people": 87625,
+			"rank": 7
+		},
+		{
+			"name": "Shumen",
+			"lon": 26.9294,
+			"lat": 43.27,
+			"people": 87283,
+			"rank": 8
+		},
+		{
+			"name": "Bitola",
+			"lon": 21.3395,
+			"lat": 41.0391,
+			"people": 86528,
+			"rank": 7
+		},
+		{
+			"name": "Ioanina",
+			"lon": 20.8509,
+			"lat": 39.6679,
+			"people": 86304,
+			"rank": 7
+		},
+		{
+			"name": "Lorca",
+			"lon": -1.6985,
+			"lat": 37.6886,
+			"people": 86119,
+			"rank": 7
+		},
+		{
+			"name": "Shchekino",
+			"lon": 37.5143,
+			"lat": 54.0143,
+			"people": 86088,
+			"rank": 8
+		},
+		{
+			"name": "Poitier",
+			"lon": 0.3333,
+			"lat": 46.5833,
+			"people": 85960,
+			"rank": 8
+		},
+		{
+			"name": "Versailles",
+			"lon": 2.1333,
+			"lat": 48.8005,
+			"people": 85416,
+			"rank": 7
+		},
+		{
+			"name": "Liepaga",
+			"lon": 21.01,
+			"lat": 56.51,
+			"people": 85132,
+			"rank": 6
+		},
+		{
+			"name": "Lorient",
+			"lon": -3.3666,
+			"lat": 47.7504,
+			"people": 84952,
+			"rank": 7
+		},
+		{
+			"name": "Londonderry/Derry",
+			"lon": -7.3333,
+			"lat": 55.0004,
+			"people": 83652,
+			"rank": 7
+		},
+		{
+			"name": "Reșița",
+			"lon": 21.8865,
+			"lat": 45.297,
+			"people": 83324,
+			"rank": 7
+		},
+		{
+			"name": "Izmayil",
+			"lon": 28.8374,
+			"lat": 45.3503,
+			"people": 83194,
+			"rank": 7
+		},
+		{
+			"name": "Amasya",
+			"lon": 35.833,
+			"lat": 40.6537,
+			"people": 82896,
+			"rank": 7
+		},
+		{
+			"name": "Wiener Neustadt",
+			"lon": 16.25,
+			"lat": 47.816,
+			"people": 82762,
+			"rank": 8
+		},
+		{
+			"name": "Muş",
+			"lon": 41.4969,
+			"lat": 38.749,
+			"people": 82536,
+			"rank": 7
+		},
+		{
+			"name": "Pernik",
+			"lon": 23.0227,
+			"lat": 42.61,
+			"people": 82467,
+			"rank": 8
+		},
+		{
+			"name": "Gießen",
+			"lon": 8.65,
+			"lat": 50.5837,
+			"people": 82358,
+			"rank": 7
+		},
+		{
+			"name": "Banská Bystrica",
+			"lon": 19.15,
+			"lat": 48.7333,
+			"people": 82336,
+			"rank": 8
+		},
+		{
+			"name": "Kilis",
+			"lon": 37.12,
+			"lat": 36.7204,
+			"people": 82301,
+			"rank": 7
+		},
+		{
+			"name": "Fier",
+			"lon": 19.573,
+			"lat": 40.73,
+			"people": 82297,
+			"rank": 10
+		},
+		{
+			"name": "Polatsk",
+			"lon": 28.786,
+			"lat": 55.4894,
+			"people": 82258,
+			"rank": 8
+		},
+		{
+			"name": "Kaspiysk",
+			"lon": 47.6244,
+			"lat": 42.8747,
+			"people": 81752,
+			"rank": 7
+		},
+		{
+			"name": "Sukhumi",
+			"lon": 41.02,
+			"lat": 43.02,
+			"people": 81546,
+			"rank": 6
+		},
+		{
+			"name": "Béziers",
+			"lon": 3.21,
+			"lat": 43.3505,
+			"people": 81438,
+			"rank": 7
+		},
+		{
+			"name": "Bistrița",
+			"lon": 24.513,
+			"lat": 47.138,
+			"people": 81318,
+			"rank": 10
+		},
+		{
+			"name": "Klin",
+			"lon": 36.6987,
+			"lat": 56.3431,
+			"people": 80778,
+			"rank": 8
+		},
+		{
+			"name": "Bingöl",
+			"lon": 40.498,
+			"lat": 38.885,
+			"people": 80568,
+			"rank": 10
+		},
+		{
+			"name": "Khaskovo",
+			"lon": 25.5633,
+			"lat": 41.9438,
+			"people": 79699,
+			"rank": 7
+		},
+		{
+			"name": "Kropotkin",
+			"lon": 40.5821,
+			"lat": 45.4471,
+			"people": 79599,
+			"rank": 8
+		},
+		{
+			"name": "Yalta",
+			"lon": 34.1594,
+			"lat": 44.4993,
+			"people": 79509,
+			"rank": 6
+		},
+		{
+			"name": "Inowrocław",
+			"lon": 18.25,
+			"lat": 52.7799,
+			"people": 79007,
+			"rank": 8
+		},
+		{
+			"name": "Slatina",
+			"lon": 24.371,
+			"lat": 44.435,
+			"people": 78988,
+			"rank": 10
+		},
+		{
+			"name": "Kupyansk",
+			"lon": 37.5981,
+			"lat": 49.7218,
+			"people": 78870,
+			"rank": 7
+		},
+		{
+			"name": "Hania",
+			"lon": 24.0156,
+			"lat": 35.5122,
+			"people": 78728,
+			"rank": 8
+		},
+		{
+			"name": "Biel",
+			"lon": 7.25,
+			"lat": 47.1666,
+			"people": 78708,
+			"rank": 8
+		},
+		{
+			"name": "Ceuta",
+			"lon": -5.307,
+			"lat": 35.889,
+			"people": 78674,
+			"rank": 6
+		},
+		{
+			"name": "Umeå",
+			"lon": 20.24,
+			"lat": 63.83,
+			"people": 78197,
+			"rank": 6
+		},
+		{
+			"name": "Marsala",
+			"lon": 12.4387,
+			"lat": 37.8054,
+			"people": 77784,
+			"rank": 7
+		},
+		{
+			"name": "Hakkâri",
+			"lon": 43.7408,
+			"lat": 37.5744,
+			"people": 77699,
+			"rank": 8
+		},
+		{
+			"name": "Kars",
+			"lon": 43.0975,
+			"lat": 40.6085,
+			"people": 77486,
+			"rank": 7
+		},
+		{
+			"name": "Söke",
+			"lon": 27.4103,
+			"lat": 37.7512,
+			"people": 77341,
+			"rank": 7
+		},
+		{
+			"name": "La Rochelle",
+			"lon": -1.15,
+			"lat": 46.1667,
+			"people": 76997,
+			"rank": 6
+		},
+		{
+			"name": "Pori",
+			"lon": 21.7749,
+			"lat": 61.4789,
+			"people": 76772,
+			"rank": 8
+		},
+		{
+			"name": "Kamensk Shakhtinskiy",
+			"lon": 40.2518,
+			"lat": 48.3318,
+			"people": 75814,
+			"rank": 8
+		},
+		{
+			"name": "Buynaksk",
+			"lon": 47.113,
+			"lat": 42.8335,
+			"people": 75800,
+			"rank": 7
+		},
+		{
+			"name": "Galway",
+			"lon": -9.0488,
+			"lat": 53.2724,
+			"people": 75594,
+			"rank": 7
+		},
+		{
+			"name": "Nevşehir",
+			"lon": 34.724,
+			"lat": 38.624,
+			"people": 75527,
+			"rank": 10
+		},
+		{
+			"name": "Agrinio",
+			"lon": 21.4077,
+			"lat": 38.6218,
+			"people": 75233,
+			"rank": 7
+		},
+		{
+			"name": "Greenock",
+			"lon": -4.75,
+			"lat": 55.9333,
+			"people": 74635,
+			"rank": 8
+		},
+		{
+			"name": "Toledo",
+			"lon": -4.0167,
+			"lat": 39.867,
+			"people": 74632,
+			"rank": 7
+		},
+		{
+			"name": "Karlstad",
+			"lon": 13.4999,
+			"lat": 59.3671,
+			"people": 74141,
+			"rank": 7
+		},
+		{
+			"name": "Sundsvall",
+			"lon": 17.3167,
+			"lat": 62.4001,
+			"people": 73389,
+			"rank": 4
+		},
+		{
+			"name": "Skien",
+			"lon": 9.6,
+			"lat": 59.2,
+			"people": 73330,
+			"rank": 6
+		},
+		{
+			"name": "Roanne",
+			"lon": 4.0667,
+			"lat": 46.0333,
+			"people": 73315,
+			"rank": 8
+		},
+		{
+			"name": "Călărași",
+			"lon": 27.3259,
+			"lat": 44.2063,
+			"people": 73224,
+			"rank": 7
+		},
+		{
+			"name": "Tatvan",
+			"lon": 42.2816,
+			"lat": 38.5066,
+			"people": 73222,
+			"rank": 8
+		},
+		{
+			"name": "Korosten",
+			"lon": 28.65,
+			"lat": 50.9504,
+			"people": 72984,
+			"rank": 7
+		},
+		{
+			"name": "Guadalajara",
+			"lon": -3.1666,
+			"lat": 40.6337,
+			"people": 72850,
+			"rank": 7
+		},
+		{
+			"name": "Georgievsk",
+			"lon": 43.4699,
+			"lat": 44.1599,
+			"people": 72649,
+			"rank": 8
+		},
+		{
+			"name": "Carlisle",
+			"lon": -2.93,
+			"lat": 54.88,
+			"people": 72633,
+			"rank": 8
+		},
+		{
+			"name": "Bourges",
+			"lon": 2.4,
+			"lat": 47.0837,
+			"people": 72340,
+			"rank": 7
+		},
+		{
+			"name": "Esbjerg",
+			"lon": 8.45,
+			"lat": 55.467,
+			"people": 72205,
+			"rank": 7
+		},
+		{
+			"name": "Chusovoy",
+			"lon": 57.813,
+			"lat": 58.2934,
+			"people": 72113,
+			"rank": 7
+		},
+		{
+			"name": "Chalkida",
+			"lon": 23.6124,
+			"lat": 38.464,
+			"people": 71842,
+			"rank": 7
+		},
+		{
+			"name": "Kalamata",
+			"lon": 22.1142,
+			"lat": 37.0389,
+			"people": 71823,
+			"rank": 6
+		},
+		{
+			"name": "Vratsa",
+			"lon": 23.5625,
+			"lat": 43.21,
+			"people": 71633,
+			"rank": 8
+		},
+		{
+			"name": "Çankırı",
+			"lon": 33.621,
+			"lat": 40.607,
+			"people": 71379,
+			"rank": 10
+		},
+		{
+			"name": "Mardin",
+			"lon": 40.7427,
+			"lat": 37.3115,
+			"people": 71373,
+			"rank": 7
+		},
+		{
+			"name": "Kovel",
+			"lon": 24.7166,
+			"lat": 51.2171,
+			"people": 71301,
+			"rank": 7
+		},
+		{
+			"name": "Asti",
+			"lon": 8.21,
+			"lat": 44.93,
+			"people": 71276,
+			"rank": 8
+		},
+		{
+			"name": "Zadar",
+			"lon": 15.2623,
+			"lat": 44.1201,
+			"people": 71258,
+			"rank": 7
+		},
+		{
+			"name": "Şirvan",
+			"lon": 48.9203,
+			"lat": 39.9323,
+			"people": 70684,
+			"rank": 7
+		},
+		{
+			"name": "Saint Gallen",
+			"lon": 9.362,
+			"lat": 47.423,
+			"people": 70572,
+			"rank": 10
+		},
+		{
+			"name": "Scarborough",
+			"lon": -0.43,
+			"lat": 54.2804,
+			"people": 70571,
+			"rank": 7
+		},
+		{
+			"name": "Tatabánya",
+			"lon": 18.433,
+			"lat": 47.55,
+			"people": 70541,
+			"rank": 10
+		},
+		{
+			"name": "Volsk",
+			"lon": 47.3743,
+			"lat": 52.0347,
+			"people": 70500,
+			"rank": 7
+		},
+		{
+			"name": "Kastamonu",
+			"lon": 33.783,
+			"lat": 41.389,
+			"people": 70402,
+			"rank": 10
+		},
+		{
+			"name": "Trnava",
+			"lon": 17.6,
+			"lat": 48.3666,
+			"people": 69785,
+			"rank": 8
+		},
+		{
+			"name": "Vaslui",
+			"lon": 27.7333,
+			"lat": 46.6333,
+			"people": 69225,
+			"rank": 10
+		},
+		{
+			"name": "Hasselt",
+			"lon": 5.484,
+			"lat": 50.964,
+			"people": 69222,
+			"rank": 10
+		},
+		{
+			"name": "Giurgiu",
+			"lon": 25.84,
+			"lat": 43.93,
+			"people": 69067,
+			"rank": 10
+		},
+		{
+			"name": "Potenza",
+			"lon": 15.799,
+			"lat": 40.642,
+			"people": 69060,
+			"rank": 10
+		},
+		{
+			"name": "Ayr",
+			"lon": -4.6167,
+			"lat": 55.4504,
+			"people": 69042,
+			"rank": 7
+		},
+		{
+			"name": "Ragusa",
+			"lon": 14.73,
+			"lat": 36.93,
+			"people": 68956,
+			"rank": 8
+		},
+		{
+			"name": "Tuymazy",
+			"lon": 53.6943,
+			"lat": 54.6048,
+			"people": 68829,
+			"rank": 7
+		},
+		{
+			"name": "Gävle",
+			"lon": 17.1666,
+			"lat": 60.667,
+			"people": 68635,
+			"rank": 7
+		},
+		{
+			"name": "Borisoglebsk",
+			"lon": 42.0887,
+			"lat": 51.3687,
+			"people": 68597,
+			"rank": 8
+		},
+		{
+			"name": "L'Aquila",
+			"lon": 13.39,
+			"lat": 42.3504,
+			"people": 68503,
+			"rank": 7
+		},
+		{
+			"name": "Deva",
+			"lon": 22.9167,
+			"lat": 45.8833,
+			"people": 67802,
+			"rank": 10
+		},
+		{
+			"name": "Jelgava",
+			"lon": 23.7128,
+			"lat": 56.6527,
+			"people": 67207,
+			"rank": 7
+		},
+		{
+			"name": "Narva",
+			"lon": 28.1603,
+			"lat": 59.3776,
+			"people": 66980,
+			"rank": 7
+		},
+		{
+			"name": "Apatity",
+			"lon": 33.393,
+			"lat": 67.5731,
+			"people": 66907,
+			"rank": 8
+		},
+		{
+			"name": "Aleksin",
+			"lon": 37.0944,
+			"lat": 54.5143,
+			"people": 66885,
+			"rank": 8
+		},
+		{
+			"name": "Kungur",
+			"lon": 56.9543,
+			"lat": 57.4348,
+			"people": 66389,
+			"rank": 7
+		},
+		{
+			"name": "Klintsy",
+			"lon": 32.2448,
+			"lat": 52.7652,
+			"people": 66336,
+			"rank": 7
+		},
+		{
+			"name": "Leninogorsk",
+			"lon": 52.4487,
+			"lat": 54.5987,
+			"people": 66263,
+			"rank": 8
+		},
+		{
+			"name": "Burdur",
+			"lon": 30.2833,
+			"lat": 37.7167,
+			"people": 66158,
+			"rank": 10
+		},
+		{
+			"name": "Alba Lulia",
+			"lon": 23.58,
+			"lat": 46.077,
+			"people": 66085,
+			"rank": 10
+		},
+		{
+			"name": "Kumertau",
+			"lon": 55.7843,
+			"lat": 52.7748,
+			"people": 65321,
+			"rank": 7
+		},
+		{
+			"name": "Békéscsaba",
+			"lon": 21.101,
+			"lat": 46.672,
+			"people": 65206,
+			"rank": 10
+		},
+		{
+			"name": "Borås",
+			"lon": 12.92,
+			"lat": 57.7304,
+			"people": 65008,
+			"rank": 7
+		},
+		{
+			"name": "Saki",
+			"lon": 47.1705,
+			"lat": 41.1923,
+			"people": 64968,
+			"rank": 7
+		},
+		{
+			"name": "Tikhoretsk",
+			"lon": 40.1377,
+			"lat": 45.8531,
+			"people": 64387,
+			"rank": 7
+		},
+		{
+			"name": "Arras",
+			"lon": 2.7833,
+			"lat": 50.2833,
+			"people": 64165,
+			"rank": 8
+		},
+		{
+			"name": "Zrenjanin",
+			"lon": 20.3995,
+			"lat": 45.3786,
+			"people": 64053,
+			"rank": 8
+		},
+		{
+			"name": "Kristiansand",
+			"lon": 8.0,
+			"lat": 58.1666,
+			"people": 63814,
+			"rank": 4
+		},
+		{
+			"name": "Rzhev",
+			"lon": 34.3275,
+			"lat": 56.2574,
+			"people": 63414,
+			"rank": 8
+		},
+		{
+			"name": "Cahul",
+			"lon": 28.1944,
+			"lat": 45.9079,
+			"people": 63407,
+			"rank": 7
+		},
+		{
+			"name": "Zalău",
+			"lon": 23.063,
+			"lat": 47.175,
+			"people": 63232,
+			"rank": 10
+		},
+		{
+			"name": "Balakhna",
+			"lon": 43.5944,
+			"lat": 56.4943,
+			"people": 63083,
+			"rank": 8
+		},
+		{
+			"name": "Bitlis",
+			"lon": 42.123,
+			"lat": 38.394,
+			"people": 62811,
+			"rank": 10
+		},
+		{
+			"name": "Belebey",
+			"lon": 54.1187,
+			"lat": 54.1291,
+			"people": 62582,
+			"rank": 7
+		},
+		{
+			"name": "Assen",
+			"lon": 6.55,
+			"lat": 53.0,
+			"people": 62237,
+			"rank": 10
+		},
+		{
+			"name": "Chistopol",
+			"lon": 50.6407,
+			"lat": 55.3648,
+			"people": 62200,
+			"rank": 7
+		},
+		{
+			"name": "Tikhvin",
+			"lon": 33.5144,
+			"lat": 59.6448,
+			"people": 62075,
+			"rank": 7
+		},
+		{
+			"name": "Veszprém",
+			"lon": 17.911,
+			"lat": 47.091,
+			"people": 62023,
+			"rank": 10
+		},
+		{
+			"name": "Labinsk",
+			"lon": 40.7443,
+			"lat": 44.6348,
+			"people": 61945,
+			"rank": 7
+		},
+		{
+			"name": "Zalaegerszeg",
+			"lon": 16.84,
+			"lat": 46.844,
+			"people": 61898,
+			"rank": 10
+		},
+		{
+			"name": "Benevento",
+			"lon": 14.75,
+			"lat": 41.1337,
+			"people": 61791,
+			"rank": 7
+		},
+		{
+			"name": "Troyes",
+			"lon": 4.0834,
+			"lat": 48.3404,
+			"people": 61703,
+			"rank": 7
+		},
+		{
+			"name": "Vyska",
+			"lon": 42.1644,
+			"lat": 55.3247,
+			"people": 61664,
+			"rank": 7
+		},
+		{
+			"name": "Pula",
+			"lon": 13.8481,
+			"lat": 44.8687,
+			"people": 61599,
+			"rank": 7
+		},
+		{
+			"name": "Sibay",
+			"lon": 58.6387,
+			"lat": 52.7091,
+			"people": 61590,
+			"rank": 7
+		},
+		{
+			"name": "Stralsund",
+			"lon": 13.1,
+			"lat": 54.3004,
+			"people": 61368,
+			"rank": 7
+		},
+		{
+			"name": "Civitavecchia",
+			"lon": 11.8,
+			"lat": 42.1004,
+			"people": 61316,
+			"rank": 7
+		},
+		{
+			"name": "Portimão",
+			"lon": -8.5333,
+			"lat": 37.1337,
+			"people": 61226,
+			"rank": 7
+		},
+		{
+			"name": "Coburg",
+			"lon": 10.9666,
+			"lat": 50.2666,
+			"people": 61054,
+			"rank": 8
+		},
+		{
+			"name": "Salsk",
+			"lon": 41.542,
+			"lat": 46.4775,
+			"people": 61000,
+			"rank": 7
+		},
+		{
+			"name": "Cherbourg",
+			"lon": -1.65,
+			"lat": 49.6504,
+			"people": 60991,
+			"rank": 7
+		},
+		{
+			"name": "Shuya",
+			"lon": 41.3643,
+			"lat": 56.8543,
+			"people": 60705,
+			"rank": 8
+		},
+		{
+			"name": "Sfintu-Gheorghe",
+			"lon": 25.793,
+			"lat": 45.868,
+			"people": 60677,
+			"rank": 10
+		},
+		{
+			"name": "Lankaran",
+			"lon": 48.8511,
+			"lat": 38.754,
+			"people": 60180,
+			"rank": 7
+		},
+		{
+			"name": "Crotone",
+			"lon": 17.1233,
+			"lat": 39.0833,
+			"people": 60010,
+			"rank": 8
+		},
+		{
+			"name": "Kotlas",
+			"lon": 46.6631,
+			"lat": 61.2631,
+			"people": 59879,
+			"rank": 6
+		},
+		{
+			"name": "Linares",
+			"lon": -3.6334,
+			"lat": 38.0833,
+			"people": 59761,
+			"rank": 8
+		},
+		{
+			"name": "Växjö",
+			"lon": 14.8167,
+			"lat": 56.8837,
+			"people": 59600,
+			"rank": 7
+		},
+		{
+			"name": "Lappeenranta",
+			"lon": 28.1833,
+			"lat": 61.0671,
+			"people": 59276,
+			"rank": 7
+		},
+		{
+			"name": "Kavala",
+			"lon": 24.4018,
+			"lat": 40.9412,
+			"people": 59240,
+			"rank": 8
+		},
+		{
+			"name": "Mikhaylovka",
+			"lon": 43.2175,
+			"lat": 50.0679,
+			"people": 58898,
+			"rank": 7
+		},
+		{
+			"name": "Solnechnogorsk",
+			"lon": 36.9809,
+			"lat": 56.1807,
+			"people": 58891,
+			"rank": 7
+		},
+		{
+			"name": "Korçë",
+			"lon": 20.7667,
+			"lat": 40.6167,
+			"people": 58259,
+			"rank": 10
+		},
+		{
+			"name": "Kırklareli",
+			"lon": 27.226,
+			"lat": 41.743,
+			"people": 58223,
+			"rank": 10
+		},
+		{
+			"name": "Agen",
+			"lon": 0.6333,
+			"lat": 44.2004,
+			"people": 58223,
+			"rank": 7
+		},
+		{
+			"name": "Borovichi",
+			"lon": 33.8974,
+			"lat": 58.3978,
+			"people": 57887,
+			"rank": 7
+		},
+		{
+			"name": "Stepanakert",
+			"lon": 46.752,
+			"lat": 39.8156,
+			"people": 57473,
+			"rank": 7
+		},
+		{
+			"name": "Vaasa",
+			"lon": 21.6,
+			"lat": 63.1,
+			"people": 57014,
+			"rank": 4
+		},
+		{
+			"name": "Roslavl",
+			"lon": 32.8604,
+			"lat": 53.9509,
+			"people": 56971,
+			"rank": 7
+		},
+		{
+			"name": "Rodos",
+			"lon": 28.2225,
+			"lat": 36.4412,
+			"people": 56969,
+			"rank": 7
+		},
+		{
+			"name": "Eger",
+			"lon": 20.383,
+			"lat": 47.895,
+			"people": 56647,
+			"rank": 10
+		},
+		{
+			"name": "Hof",
+			"lon": 11.9167,
+			"lat": 50.317,
+			"people": 56153,
+			"rank": 7
+		},
+		{
+			"name": "Nizhnyaya Tura",
+			"lon": 59.7983,
+			"lat": 58.6436,
+			"people": 56084,
+			"rank": 7
+		},
+		{
+			"name": "Seres",
+			"lon": 23.5497,
+			"lat": 41.086,
+			"people": 55886,
+			"rank": 7
+		},
+		{
+			"name": "Ełk",
+			"lon": 22.35,
+			"lat": 53.8337,
+			"people": 55769,
+			"rank": 7
+		},
+		{
+			"name": "Halmstad",
+			"lon": 12.8556,
+			"lat": 56.6718,
+			"people": 55657,
+			"rank": 7
+		},
+		{
+			"name": "Évora",
+			"lon": -7.906,
+			"lat": 38.56,
+			"people": 55620,
+			"rank": 10
+		},
+		{
+			"name": "Gelendzhik",
+			"lon": 38.0644,
+			"lat": 44.5748,
+			"people": 55508,
+			"rank": 7
+		},
+		{
+			"name": "Vyazma",
+			"lon": 34.2918,
+			"lat": 55.2122,
+			"people": 55500,
+			"rank": 7
+		},
+		{
+			"name": "Brive",
+			"lon": 1.5333,
+			"lat": 45.1504,
+			"people": 55448,
+			"rank": 7
+		},
+		{
+			"name": "Karlovac",
+			"lon": 15.5478,
+			"lat": 45.4872,
+			"people": 55063,
+			"rank": 8
+		},
+		{
+			"name": "Tarbes",
+			"lon": 0.0833,
+			"lat": 43.2333,
+			"people": 54854,
+			"rank": 8
+		},
+		{
+			"name": "Ajaccio",
+			"lon": 8.7283,
+			"lat": 41.9271,
+			"people": 54364,
+			"rank": 7
+		},
+		{
+			"name": "Aveiro",
+			"lon": -8.651,
+			"lat": 40.641,
+			"people": 54162,
+			"rank": 10
+		},
+		{
+			"name": "Illichivsk",
+			"lon": 30.6666,
+			"lat": 46.3,
+			"people": 54102,
+			"rank": 8
+		},
+		{
+			"name": "Andorra",
+			"lon": 1.5165,
+			"lat": 42.5,
+			"people": 53998,
+			"rank": 6
+		},
+		{
+			"name": "Severomorsk",
+			"lon": 33.4231,
+			"lat": 69.0731,
+			"people": 53921,
+			"rank": 8
+		},
+		{
+			"name": "Jihlava",
+			"lon": 15.5833,
+			"lat": 49.4004,
+			"people": 53921,
+			"rank": 7
+		},
+		{
+			"name": "Vyshnniy Volochek",
+			"lon": 34.5631,
+			"lat": 57.583,
+			"people": 53800,
+			"rank": 8
+		},
+		{
+			"name": "Yevlax",
+			"lon": 47.15,
+			"lat": 40.6172,
+			"people": 53716,
+			"rank": 8
+		},
+		{
+			"name": "Buguruslan",
+			"lon": 52.433,
+			"lat": 53.663,
+			"people": 53511,
+			"rank": 8
+		},
+		{
+			"name": "Joensuu",
+			"lon": 29.7666,
+			"lat": 62.6,
+			"people": 53388,
+			"rank": 6
+		},
+		{
+			"name": "Katerini",
+			"lon": 22.5025,
+			"lat": 40.2723,
+			"people": 53293,
+			"rank": 7
+		},
+		{
+			"name": "St.-Brieuc",
+			"lon": -2.7833,
+			"lat": 48.5167,
+			"people": 53223,
+			"rank": 8
+		},
+		{
+			"name": "Turnovo",
+			"lon": 25.6555,
+			"lat": 43.0862,
+			"people": 53115,
+			"rank": 7
+		},
+		{
+			"name": "Alexandroupoli",
+			"lon": 25.8744,
+			"lat": 40.8486,
+			"people": 52979,
+			"rank": 8
+		},
+		{
+			"name": "Livny",
+			"lon": 37.6044,
+			"lat": 52.4248,
+			"people": 52915,
+			"rank": 7
+		},
+		{
+			"name": "Slobozia",
+			"lon": 27.382,
+			"lat": 44.57,
+			"people": 52693,
+			"rank": 10
+		},
+		{
+			"name": "Krasnokamsk",
+			"lon": 55.7443,
+			"lat": 58.0747,
+			"people": 52689,
+			"rank": 7
+		},
+		{
+			"name": "Siena",
+			"lon": 11.35,
+			"lat": 43.317,
+			"people": 52625,
+			"rank": 7
+		},
+		{
+			"name": "Tromsø",
+			"lon": 18.992,
+			"lat": 69.6351,
+			"people": 52436,
+			"rank": 3
+		},
+		{
+			"name": "Mérida",
+			"lon": -6.338,
+			"lat": 38.912,
+			"people": 52423,
+			"rank": 10
+		},
+		{
+			"name": "Kimry",
+			"lon": 37.3444,
+			"lat": 56.8691,
+			"people": 52070,
+			"rank": 7
+		},
+		{
+			"name": "Emden",
+			"lon": 7.2167,
+			"lat": 53.3667,
+			"people": 51526,
+			"rank": 8
+		},
+		{
+			"name": "Vejle",
+			"lon": 9.535,
+			"lat": 55.709,
+			"people": 51177,
+			"rank": 10
+		},
+		{
+			"name": "Kyustendil",
+			"lon": 22.6911,
+			"lat": 42.2843,
+			"people": 51067,
+			"rank": 7
+		},
+		{
+			"name": "Campobasso",
+			"lon": 14.656,
+			"lat": 41.563,
+			"people": 50762,
+			"rank": 10
+		},
+		{
+			"name": "Xanthi",
+			"lon": 24.8836,
+			"lat": 41.1418,
+			"people": 50570,
+			"rank": 7
+		},
+		{
+			"name": "Passau",
+			"lon": 13.4412,
+			"lat": 48.5755,
+			"people": 50560,
+			"rank": 7
+		},
+		{
+			"name": "Otradnyy",
+			"lon": 51.3474,
+			"lat": 53.3778,
+			"people": 50127,
+			"rank": 7
+		},
+		{
+			"name": "Kanash",
+			"lon": 47.4687,
+			"lat": 55.5091,
+			"people": 49886,
+			"rank": 7
+		},
+		{
+			"name": "Monchegorsk",
+			"lon": 32.8287,
+			"lat": 67.9291,
+			"people": 49868,
+			"rank": 7
+		},
+		{
+			"name": "Morshansk",
+			"lon": 41.8044,
+			"lat": 53.4547,
+			"people": 49350,
+			"rank": 7
+		},
+		{
+			"name": "Alexandria",
+			"lon": 25.2867,
+			"lat": 43.9016,
+			"people": 49346,
+			"rank": 10
+		},
+		{
+			"name": "Ruzayevka",
+			"lon": 44.9244,
+			"lat": 54.0643,
+			"people": 49311,
+			"rank": 8
+		},
+		{
+			"name": "Waterford",
+			"lon": -7.1119,
+			"lat": 52.2583,
+			"people": 49275,
+			"rank": 8
+		},
+		{
+			"name": "Slobodskoy",
+			"lon": 50.188,
+			"lat": 58.7185,
+			"people": 48962,
+			"rank": 7
+		},
+		{
+			"name": "Larnaka",
+			"lon": 33.636,
+			"lat": 34.917,
+			"people": 48947,
+			"rank": 10
+		},
+		{
+			"name": "Luleå",
+			"lon": 22.1584,
+			"lat": 65.5966,
+			"people": 48638,
+			"rank": 4
+		},
+		{
+			"name": "Torzhok",
+			"lon": 34.9787,
+			"lat": 57.0291,
+			"people": 48546,
+			"rank": 7
+		},
+		{
+			"name": "Muğla",
+			"lon": 28.3639,
+			"lat": 37.2164,
+			"people": 48183,
+			"rank": 8
+		},
+		{
+			"name": "Belaya Kalitva",
+			"lon": 40.7861,
+			"lat": 48.1865,
+			"people": 48098,
+			"rank": 7
+		},
+		{
+			"name": "Ålesund",
+			"lon": 6.388,
+			"lat": 62.5454,
+			"people": 47772,
+			"rank": 7
+		},
+		{
+			"name": "Mtsensk",
+			"lon": 36.5472,
+			"lat": 53.2647,
+			"people": 47609,
+			"rank": 7
+		},
+		{
+			"name": "Montana",
+			"lon": 23.237,
+			"lat": 43.414,
+			"people": 47445,
+			"rank": 10
+		},
+		{
+			"name": "Gryazi",
+			"lon": 39.9343,
+			"lat": 52.4948,
+			"people": 47413,
+			"rank": 7
+		},
+		{
+			"name": "Mozhga",
+			"lon": 52.1843,
+			"lat": 56.4548,
+			"people": 47270,
+			"rank": 7
+		},
+		{
+			"name": "Hämeenlinna",
+			"lon": 24.472,
+			"lat": 60.997,
+			"people": 47261,
+			"rank": 10
+		},
+		{
+			"name": "Lamia",
+			"lon": 22.434,
+			"lat": 38.899,
+			"people": 47246,
+			"rank": 10
+		},
+		{
+			"name": "Poti",
+			"lon": 41.6716,
+			"lat": 42.1557,
+			"people": 47149,
+			"rank": 7
+		},
+		{
+			"name": "Sandnes",
+			"lon": 5.69,
+			"lat": 58.8454,
+			"people": 46911,
+			"rank": 7
+		},
+		{
+			"name": "Berat",
+			"lon": 19.972,
+			"lat": 40.71,
+			"people": 46866,
+			"rank": 10
+		},
+		{
+			"name": "Kokkola",
+			"lon": 23.1167,
+			"lat": 63.8333,
+			"people": 46714,
+			"rank": 6
+		},
+		{
+			"name": "Safonovo",
+			"lon": 33.2161,
+			"lat": 55.1465,
+			"people": 46637,
+			"rank": 7
+		},
+		{
+			"name": "Mikkeli",
+			"lon": 27.285,
+			"lat": 61.69,
+			"people": 46550,
+			"rank": 10
+		},
+		{
+			"name": "Middelburg",
+			"lon": 3.61,
+			"lat": 51.502,
+			"people": 46485,
+			"rank": 10
+		},
+		{
+			"name": "Alatyr",
+			"lon": 46.6,
+			"lat": 54.8504,
+			"people": 46427,
+			"rank": 7
+		},
+		{
+			"name": "Östersund",
+			"lon": 14.65,
+			"lat": 63.1833,
+			"people": 46178,
+			"rank": 6
+		},
+		{
+			"name": "Pechora",
+			"lon": 57.2087,
+			"lat": 65.1587,
+			"people": 46113,
+			"rank": 6
+		},
+		{
+			"name": "Kohtla-Järve",
+			"lon": 27.2833,
+			"lat": 59.4,
+			"people": 46060,
+			"rank": 8
+		},
+		{
+			"name": "Nevers",
+			"lon": 3.1667,
+			"lat": 46.9837,
+			"people": 45929,
+			"rank": 7
+		},
+		{
+			"name": "Apsheronsk",
+			"lon": 39.7287,
+			"lat": 44.4687,
+			"people": 45876,
+			"rank": 8
+		},
+		{
+			"name": "Mozdok",
+			"lon": 44.6544,
+			"lat": 43.7543,
+			"people": 45702,
+			"rank": 8
+		},
+		{
+			"name": "Volkhov",
+			"lon": 32.3387,
+			"lat": 59.9291,
+			"people": 45673,
+			"rank": 7
+		},
+		{
+			"name": "Komatini",
+			"lon": 25.4167,
+			"lat": 41.1333,
+			"people": 45631,
+			"rank": 10
+		},
+		{
+			"name": "Yefremov",
+			"lon": 38.1215,
+			"lat": 53.1491,
+			"people": 45497,
+			"rank": 7
+		},
+		{
+			"name": "Olbia",
+			"lon": 9.5151,
+			"lat": 40.9143,
+			"people": 45366,
+			"rank": 7
+		},
+		{
+			"name": "Shebekino",
+			"lon": 36.8944,
+			"lat": 50.4143,
+			"people": 45194,
+			"rank": 8
+		},
+		{
+			"name": "Chernyakhovsk",
+			"lon": 21.8109,
+			"lat": 54.6316,
+			"people": 45187,
+			"rank": 8
+		},
+		{
+			"name": "Inverness",
+			"lon": -4.2333,
+			"lat": 57.4671,
+			"people": 45158,
+			"rank": 7
+		},
+		{
+			"name": "Leiria",
+			"lon": -8.805,
+			"lat": 39.739,
+			"people": 45112,
+			"rank": 10
+		},
+		{
+			"name": "Usinsk",
+			"lon": 57.403,
+			"lat": 65.923,
+			"people": 45000,
+			"rank": 6
+		},
+		{
+			"name": "Akhtubinsk",
+			"lon": 46.1687,
+			"lat": 48.2787,
+			"people": 44551,
+			"rank": 6
+		},
+		{
+			"name": "Trollhättan",
+			"lon": 12.3,
+			"lat": 58.2671,
+			"people": 44543,
+			"rank": 7
+		},
+		{
+			"name": "Zvolen",
+			"lon": 19.1332,
+			"lat": 48.5837,
+			"people": 44502,
+			"rank": 7
+		},
+		{
+			"name": "Roskilde",
+			"lon": 12.0833,
+			"lat": 55.65,
+			"people": 44285,
+			"rank": 8
+		},
+		{
+			"name": "Pärnu",
+			"lon": 24.5136,
+			"lat": 58.3747,
+			"people": 44192,
+			"rank": 6
+		},
+		{
+			"name": "Timashevsk",
+			"lon": 38.9444,
+			"lat": 45.6247,
+			"people": 44024,
+			"rank": 7
+		},
+		{
+			"name": "Voznesensk",
+			"lon": 31.3333,
+			"lat": 47.5504,
+			"people": 43996,
+			"rank": 7
+		},
+		{
+			"name": "Dzhankoy",
+			"lon": 34.4,
+			"lat": 45.717,
+			"people": 43879,
+			"rank": 7
+		},
+		{
+			"name": "Novozybkov",
+			"lon": 31.9449,
+			"lat": 52.5348,
+			"people": 43534,
+			"rank": 8
+		},
+		{
+			"name": "Sovetsk",
+			"lon": 21.882,
+			"lat": 55.0718,
+			"people": 43309,
+			"rank": 7
+		},
+		{
+			"name": "Vichy",
+			"lon": 3.4167,
+			"lat": 46.1171,
+			"people": 43158,
+			"rank": 7
+		},
+		{
+			"name": "Krasnoufimsk",
+			"lon": 57.7586,
+			"lat": 56.5991,
+			"people": 43121,
+			"rank": 7
+		},
+		{
+			"name": "Ventspils",
+			"lon": 21.5606,
+			"lat": 57.3899,
+			"people": 42884,
+			"rank": 7
+		},
+		{
+			"name": "Famagusta",
+			"lon": 33.95,
+			"lat": 35.125,
+			"people": 42526,
+			"rank": 8
+		},
+		{
+			"name": "Dieppe",
+			"lon": 1.0833,
+			"lat": 49.9337,
+			"people": 42461,
+			"rank": 7
+		},
+		{
+			"name": "Kapan",
+			"lon": 46.415,
+			"lat": 39.2015,
+			"people": 42288,
+			"rank": 7
+		},
+		{
+			"name": "Lovec",
+			"lon": 24.719,
+			"lat": 43.138,
+			"people": 42211,
+			"rank": 10
+		},
+		{
+			"name": "Sokol",
+			"lon": 40.1144,
+			"lat": 59.4648,
+			"people": 42174,
+			"rank": 7
+		},
+		{
+			"name": "Miercurea Cuic",
+			"lon": 25.524,
+			"lat": 46.361,
+			"people": 42029,
+			"rank": 10
+		},
+		{
+			"name": "Uryupinsk",
+			"lon": 42.0031,
+			"lat": 50.7734,
+			"people": 41644,
+			"rank": 7
+		},
+		{
+			"name": "Gay",
+			"lon": 58.4543,
+			"lat": 51.4747,
+			"people": 41619,
+			"rank": 7
+		},
+		{
+			"name": "Auxerre",
+			"lon": 3.5666,
+			"lat": 47.8004,
+			"people": 41516,
+			"rank": 7
+		},
+		{
+			"name": "Lushnjë",
+			"lon": 19.716,
+			"lat": 40.94,
+			"people": 41469,
+			"rank": 10
+		},
+		{
+			"name": "Faro",
+			"lon": -7.9333,
+			"lat": 37.0171,
+			"people": 41355,
+			"rank": 7
+		},
+		{
+			"name": "Zelenokumsk",
+			"lon": 43.8787,
+			"lat": 44.4091,
+			"people": 41306,
+			"rank": 7
+		},
+		{
+			"name": "Birsk",
+			"lon": 55.5444,
+			"lat": 55.4244,
+			"people": 41014,
+			"rank": 6
+		},
+		{
+			"name": "Bastia",
+			"lon": 9.45,
+			"lat": 42.7032,
+			"people": 41001,
+			"rank": 7
+		},
+		{
+			"name": "Frolovo",
+			"lon": 43.6518,
+			"lat": 49.7722,
+			"people": 40882,
+			"rank": 7
+		},
+		{
+			"name": "Haugesund",
+			"lon": 5.2775,
+			"lat": 59.4119,
+			"people": 40321,
+			"rank": 6
+		},
+		{
+			"name": "Bilecik",
+			"lon": 29.983,
+			"lat": 40.15,
+			"people": 40285,
+			"rank": 10
+		},
+		{
+			"name": "Luga",
+			"lon": 29.839,
+			"lat": 58.7363,
+			"people": 40114,
+			"rank": 7
+		},
+		{
+			"name": "Pogradec",
+			"lon": 20.664,
+			"lat": 40.9,
+			"people": 40000,
+			"rank": 10
+		},
+		{
+			"name": "Alekseyevka",
+			"lon": 38.6931,
+			"lat": 50.6535,
+			"people": 39848,
+			"rank": 7
+		},
+		{
+			"name": "Perth",
+			"lon": -3.47,
+			"lat": 56.4003,
+			"people": 39654,
+			"rank": 7
+		},
+		{
+			"name": "Salgótarján",
+			"lon": 19.826,
+			"lat": 48.105,
+			"people": 39640,
+			"rank": 10
+		},
+		{
+			"name": "Bogoroditsk",
+			"lon": 38.1144,
+			"lat": 53.7747,
+			"people": 39553,
+			"rank": 7
+		},
+		{
+			"name": "Borlänge",
+			"lon": 15.4167,
+			"lat": 60.4833,
+			"people": 39422,
+			"rank": 8
+		},
+		{
+			"name": "Kirov",
+			"lon": 34.3048,
+			"lat": 54.0852,
+			"people": 39319,
+			"rank": 7
+		},
+		{
+			"name": "Vichuga",
+			"lon": 41.9287,
+			"lat": 57.2191,
+			"people": 39071,
+			"rank": 7
+		},
+		{
+			"name": "Tønsberg",
+			"lon": 10.421,
+			"lat": 59.264,
+			"people": 38914,
+			"rank": 10
+		},
+		{
+			"name": "Dundalk",
+			"lon": -6.4167,
+			"lat": 54.0004,
+			"people": 38884,
+			"rank": 7
+		},
+		{
+			"name": "Asha",
+			"lon": 57.2726,
+			"lat": 54.998,
+			"people": 38883,
+			"rank": 7
+		},
+		{
+			"name": "Millerovo",
+			"lon": 40.3974,
+			"lat": 48.9379,
+			"people": 38527,
+			"rank": 7
+		},
+		{
+			"name": "Kerkira",
+			"lon": 19.9147,
+			"lat": 39.6154,
+			"people": 38517,
+			"rank": 7
+		},
+		{
+			"name": "Tskhinvali",
+			"lon": 43.975,
+			"lat": 42.2325,
+			"people": 38502,
+			"rank": 8
+		},
+		{
+			"name": "Rēzekne",
+			"lon": 27.3166,
+			"lat": 56.5,
+			"people": 38340,
+			"rank": 8
+		},
+		{
+			"name": "Chur",
+			"lon": 9.5,
+			"lat": 46.85,
+			"people": 38293,
+			"rank": 8
+		},
+		{
+			"name": "Razgrad",
+			"lon": 26.536,
+			"lat": 43.534,
+			"people": 38285,
+			"rank": 10
+		},
+		{
+			"name": "Kandalaksha",
+			"lon": 32.4144,
+			"lat": 67.1643,
+			"people": 38126,
+			"rank": 6
+		},
+		{
+			"name": "Uglich",
+			"lon": 38.33,
+			"lat": 57.5244,
+			"people": 37732,
+			"rank": 8
+		},
+		{
+			"name": "Šibenik",
+			"lon": 15.9058,
+			"lat": 43.7272,
+			"people": 37112,
+			"rank": 10
+		},
+		{
+			"name": "Qulsary",
+			"lon": 54.0165,
+			"lat": 46.9833,
+			"people": 37103,
+			"rank": 6
+		},
+		{
+			"name": "Dubrovnik",
+			"lon": 18.0914,
+			"lat": 42.6609,
+			"people": 36994,
+			"rank": 7
+		},
+		{
+			"name": "Moss",
+			"lon": 10.6692,
+			"lat": 59.437,
+			"people": 36901,
+			"rank": 7
+		},
+		{
+			"name": "Kasimov",
+			"lon": 41.3931,
+			"lat": 54.9435,
+			"people": 36663,
+			"rank": 7
+		},
+		{
+			"name": "Serdobsk",
+			"lon": 44.2218,
+			"lat": 52.4622,
+			"people": 36652,
+			"rank": 7
+		},
+		{
+			"name": "Drogheda",
+			"lon": -6.3478,
+			"lat": 53.7193,
+			"people": 36533,
+			"rank": 7
+		},
+		{
+			"name": "Falun",
+			"lon": 15.647,
+			"lat": 60.613,
+			"people": 36477,
+			"rank": 10
+		},
+		{
+			"name": "Dover",
+			"lon": 1.3,
+			"lat": 51.1337,
+			"people": 36384,
+			"rank": 7
+		},
+		{
+			"name": "Monaco",
+			"lon": 7.4069,
+			"lat": 43.7396,
+			"people": 36371,
+			"rank": 6
+		},
+		{
+			"name": "Vaduz",
+			"lon": 9.5167,
+			"lat": 47.1337,
+			"people": 36281,
+			"rank": 7
+		},
+		{
+			"name": "Slantsy",
+			"lon": 28.0747,
+			"lat": 59.1116,
+			"people": 36209,
+			"rank": 8
+		},
+		{
+			"name": "Severouralsk",
+			"lon": 59.9615,
+			"lat": 60.1565,
+			"people": 36138,
+			"rank": 8
+		},
+		{
+			"name": "Blagodarnyy",
+			"lon": 43.4344,
+			"lat": 45.1047,
+			"people": 35995,
+			"rank": 7
+		},
+		{
+			"name": "Paphos",
+			"lon": 32.4225,
+			"lat": 34.7559,
+			"people": 35961,
+			"rank": 10
+		},
+		{
+			"name": "Valuyki",
+			"lon": 38.0987,
+			"lat": 50.2091,
+			"people": 35887,
+			"rank": 7
+		},
+		{
+			"name": "Beja",
+			"lon": -7.863,
+			"lat": 38.014,
+			"people": 35854,
+			"rank": 10
+		},
+		{
+			"name": "Douglas",
+			"lon": -4.48,
+			"lat": 54.1504,
+			"people": 35854,
+			"rank": 7
+		},
+		{
+			"name": "Sharya",
+			"lon": 45.5094,
+			"lat": 58.3798,
+			"people": 35532,
+			"rank": 7
+		},
+		{
+			"name": "Goycay",
+			"lon": 47.7406,
+			"lat": 40.6534,
+			"people": 35348,
+			"rank": 7
+		},
+		{
+			"name": "Vác",
+			"lon": 19.1332,
+			"lat": 47.7837,
+			"people": 35293,
+			"rank": 7
+		},
+		{
+			"name": "Shumerlya",
+			"lon": 46.4244,
+			"lat": 55.4848,
+			"people": 35230,
+			"rank": 7
+		},
+		{
+			"name": "Karlskrona",
+			"lon": 15.296,
+			"lat": 56.203,
+			"people": 35212,
+			"rank": 10
+		},
+		{
+			"name": "Kalmar",
+			"lon": 16.3666,
+			"lat": 56.667,
+			"people": 35024,
+			"rank": 7
+		},
+		{
+			"name": "Sinop",
+			"lon": 35.153,
+			"lat": 42.023,
+			"people": 34834,
+			"rank": 10
+		},
+		{
+			"name": "Viborg",
+			"lon": 9.4,
+			"lat": 56.4333,
+			"people": 34831,
+			"rank": 8
+		},
+		{
+			"name": "Aqsay",
+			"lon": 53.0349,
+			"lat": 51.1714,
+			"people": 34799,
+			"rank": 7
+		},
+		{
+			"name": "Rovaniemi",
+			"lon": 25.7159,
+			"lat": 66.5,
+			"people": 34781,
+			"rank": 4
+		},
+		{
+			"name": "Bezhetsk",
+			"lon": 36.69,
+			"lat": 57.7647,
+			"people": 34736,
+			"rank": 7
+		},
+		{
+			"name": "Bragança",
+			"lon": -6.755,
+			"lat": 41.808,
+			"people": 34375,
+			"rank": 10
+		},
+		{
+			"name": "Kondopoga",
+			"lon": 34.2887,
+			"lat": 62.2087,
+			"people": 34360,
+			"rank": 6
+		},
+		{
+			"name": "Staraya Russa",
+			"lon": 31.3544,
+			"lat": 57.9948,
+			"people": 34303,
+			"rank": 7
+		},
+		{
+			"name": "Szekszárd",
+			"lon": 18.713,
+			"lat": 46.344,
+			"people": 34174,
+			"rank": 10
+		},
+		{
+			"name": "Bodø",
+			"lon": 14.4293,
+			"lat": 67.2764,
+			"people": 34073,
+			"rank": 6
+		},
+		{
+			"name": "Aosta",
+			"lon": 7.315,
+			"lat": 45.737,
+			"people": 34062,
+			"rank": 10
+		},
+		{
+			"name": "Vibo Valentia",
+			"lon": 16.1,
+			"lat": 38.6666,
+			"people": 33957,
+			"rank": 8
+		},
+		{
+			"name": "Schaffhausen",
+			"lon": 8.633,
+			"lat": 47.706,
+			"people": 33863,
+			"rank": 10
+		},
+		{
+			"name": "Rostov",
+			"lon": 39.4043,
+			"lat": 57.1892,
+			"people": 33803,
+			"rank": 7
+		},
+		{
+			"name": "Dyatkovo",
+			"lon": 34.3392,
+			"lat": 53.5891,
+			"people": 33527,
+			"rank": 8
+		},
+		{
+			"name": "Castelo Branco",
+			"lon": -7.488,
+			"lat": 39.811,
+			"people": 33479,
+			"rank": 10
+		},
+		{
+			"name": "Segezha",
+			"lon": 34.3243,
+			"lat": 63.7548,
+			"people": 33354,
+			"rank": 7
+		},
+		{
+			"name": "Velikiy Ustyug",
+			"lon": 46.2987,
+			"lat": 60.7687,
+			"people": 33237,
+			"rank": 6
+		},
+		{
+			"name": "Kotovsk",
+			"lon": 41.5044,
+			"lat": 52.5947,
+			"people": 33077,
+			"rank": 7
+		},
+		{
+			"name": "Fribourg",
+			"lon": 7.15,
+			"lat": 46.8,
+			"people": 32827,
+			"rank": 10
+		},
+		{
+			"name": "Omutninsk",
+			"lon": 52.1592,
+			"lat": 58.6589,
+			"people": 32800,
+			"rank": 7
+		},
+		{
+			"name": "Beyneu",
+			"lon": 55.1,
+			"lat": 45.1834,
+			"people": 32452,
+			"rank": 6
+		},
+		{
+			"name": "Kudymkar",
+			"lon": 54.633,
+			"lat": 59.0162,
+			"people": 32423,
+			"rank": 7
+		},
+		{
+			"name": "Artvin",
+			"lon": 41.818,
+			"lat": 41.183,
+			"people": 32272,
+			"rank": 10
+		},
+		{
+			"name": "Gümüşhane",
+			"lon": 39.484,
+			"lat": 40.464,
+			"people": 32250,
+			"rank": 10
+		},
+		{
+			"name": "Kristianstad",
+			"lon": 14.1333,
+			"lat": 56.0337,
+			"people": 32188,
+			"rank": 7
+		},
+		{
+			"name": "Guarda",
+			"lon": -7.262,
+			"lat": 40.541,
+			"people": 32111,
+			"rank": 10
+		},
+		{
+			"name": "Balyqshy",
+			"lon": 51.8666,
+			"lat": 47.0666,
+			"people": 31624,
+			"rank": 6
+		},
+		{
+			"name": "Gubakha",
+			"lon": 57.5887,
+			"lat": 58.8691,
+			"people": 31424,
+			"rank": 7
+		},
+		{
+			"name": "Sasovo",
+			"lon": 41.9087,
+			"lat": 54.3491,
+			"people": 31325,
+			"rank": 7
+		},
+		{
+			"name": "Skellefteå",
+			"lon": 20.95,
+			"lat": 64.7721,
+			"people": 31311,
+			"rank": 7
+		},
+		{
+			"name": "Neuchâtel",
+			"lon": 6.923,
+			"lat": 46.999,
+			"people": 31270,
+			"rank": 10
+		},
+		{
+			"name": "Kouvola",
+			"lon": 26.709,
+			"lat": 60.876,
+			"people": 31133,
+			"rank": 10
+		},
+		{
+			"name": "Dumfries",
+			"lon": -3.55,
+			"lat": 55.0671,
+			"people": 31044,
+			"rank": 7
+		},
+		{
+			"name": "Arendal",
+			"lon": 8.766,
+			"lat": 58.4648,
+			"people": 30916,
+			"rank": 10
+		},
+		{
+			"name": "Mednogorsk",
+			"lon": 57.5787,
+			"lat": 51.4191,
+			"people": 30676,
+			"rank": 7
+		},
+		{
+			"name": "Svetogorsk",
+			"lon": 28.9177,
+			"lat": 61.1013,
+			"people": 30115,
+			"rank": 7
+		},
+		{
+			"name": "Kirovsk",
+			"lon": 33.6687,
+			"lat": 67.6091,
+			"people": 29605,
+			"rank": 7
+		},
+		{
+			"name": "San Marino",
+			"lon": 12.4418,
+			"lat": 43.9361,
+			"people": 29579,
+			"rank": 7
+		},
+		{
+			"name": "Hamar",
+			"lon": 11.069,
+			"lat": 60.82,
+			"people": 29479,
+			"rank": 10
+		},
+		{
+			"name": "Santarém",
+			"lon": -8.682,
+			"lat": 39.231,
+			"people": 29385,
+			"rank": 10
+		},
+		{
+			"name": "Sosnogorsk",
+			"lon": 53.8943,
+			"lat": 63.5948,
+			"people": 29343,
+			"rank": 7
+		},
+		{
+			"name": "Mitilini",
+			"lon": 26.5546,
+			"lat": 39.1104,
+			"people": 29328,
+			"rank": 7
+		},
+		{
+			"name": "Svendborg",
+			"lon": 10.6167,
+			"lat": 55.0704,
+			"people": 29180,
+			"rank": 7
+		},
+		{
+			"name": "Tunceli",
+			"lon": 39.5333,
+			"lat": 39.1167,
+			"people": 29062,
+			"rank": 10
+		},
+		{
+			"name": "Tripoli",
+			"lon": 22.3794,
+			"lat": 37.5091,
+			"people": 28970,
+			"rank": 7
+		},
+		{
+			"name": "Kotelnich",
+			"lon": 48.3137,
+			"lat": 58.3041,
+			"people": 28431,
+			"rank": 7
+		},
+		{
+			"name": "Hillerød",
+			"lon": 12.3167,
+			"lat": 55.9333,
+			"people": 28313,
+			"rank": 10
+		},
+		{
+			"name": "Algha",
+			"lon": 57.335,
+			"lat": 49.9032,
+			"people": 28267,
+			"rank": 7
+		},
+		{
+			"name": "Oktyabrsk",
+			"lon": 57.4449,
+			"lat": 49.4731,
+			"people": 28196,
+			"rank": 7
+		},
+		{
+			"name": "Sion",
+			"lon": 7.354,
+			"lat": 46.239,
+			"people": 28045,
+			"rank": 10
+		},
+		{
+			"name": "Örnsköldsvik",
+			"lon": 18.7167,
+			"lat": 63.318,
+			"people": 27749,
+			"rank": 6
+		},
+		{
+			"name": "Nyköping",
+			"lon": 17.015,
+			"lat": 58.764,
+			"people": 27582,
+			"rank": 10
+		},
+		{
+			"name": "Atkarsk",
+			"lon": 44.9961,
+			"lat": 51.8765,
+			"people": 27554,
+			"rank": 7
+		},
+		{
+			"name": "Sol-lletsk",
+			"lon": 54.9999,
+			"lat": 51.1603,
+			"people": 27419,
+			"rank": 7
+		},
+		{
+			"name": "Savonlinna",
+			"lon": 28.8833,
+			"lat": 61.8666,
+			"people": 27353,
+			"rank": 8
+		},
+		{
+			"name": "Shalqar",
+			"lon": 59.6141,
+			"lat": 47.8363,
+			"people": 27256,
+			"rank": 6
+		},
+		{
+			"name": "Bregenz",
+			"lon": 9.7667,
+			"lat": 47.5167,
+			"people": 26928,
+			"rank": 10
+		},
+		{
+			"name": "Hios",
+			"lon": 26.1358,
+			"lat": 38.3681,
+			"people": 26891,
+			"rank": 7
+		},
+		{
+			"name": "Kyrenia",
+			"lon": 33.333,
+			"lat": 35.326,
+			"people": 26701,
+			"rank": 10
+		},
+		{
+			"name": "Pugachev",
+			"lon": 48.7944,
+			"lat": 52.0148,
+			"people": 26690,
+			"rank": 7
+		},
+		{
+			"name": "Bakal",
+			"lon": 58.7959,
+			"lat": 54.9459,
+			"people": 26559,
+			"rank": 8
+		},
+		{
+			"name": "Buy",
+			"lon": 41.5244,
+			"lat": 58.4847,
+			"people": 26486,
+			"rank": 7
+		},
+		{
+			"name": "Tralee",
+			"lon": -9.7167,
+			"lat": 52.2667,
+			"people": 26384,
+			"rank": 8
+		},
+		{
+			"name": "Viseu",
+			"lon": -7.91,
+			"lat": 40.657,
+			"people": 26364,
+			"rank": 10
+		},
+		{
+			"name": "Velsk",
+			"lon": 42.0974,
+			"lat": 61.0674,
+			"people": 26300,
+			"rank": 6
+		},
+		{
+			"name": "Arlon",
+			"lon": 5.8167,
+			"lat": 49.6833,
+			"people": 26179,
+			"rank": 10
+		},
+		{
+			"name": "Krasnoarmeysk",
+			"lon": 45.6974,
+			"lat": 51.0174,
+			"people": 25841,
+			"rank": 6
+		},
+		{
+			"name": "Nelidovo",
+			"lon": 32.7731,
+			"lat": 56.2235,
+			"people": 25349,
+			"rank": 7
+		},
+		{
+			"name": "Bologoye",
+			"lon": 34.0518,
+			"lat": 57.8722,
+			"people": 25142,
+			"rank": 7
+		},
+		{
+			"name": "Covilhã",
+			"lon": -7.5,
+			"lat": 40.2833,
+			"people": 24828,
+			"rank": 8
+		},
+		{
+			"name": "Frederikshavn",
+			"lon": 10.5333,
+			"lat": 57.4337,
+			"people": 24103,
+			"rank": 7
+		},
+		{
+			"name": "Khromtau",
+			"lon": 58.45,
+			"lat": 50.2699,
+			"people": 23715,
+			"rank": 6
+		},
+		{
+			"name": "Lgov",
+			"lon": 35.2744,
+			"lat": 51.6948,
+			"people": 23500,
+			"rank": 7
+		},
+		{
+			"name": "Gjirokastër",
+			"lon": 20.149,
+			"lat": 40.079,
+			"people": 23437,
+			"rank": 10
+		},
+		{
+			"name": "Zug",
+			"lon": 8.487,
+			"lat": 47.179,
+			"people": 23435,
+			"rank": 10
+		},
+		{
+			"name": "Dubăsari",
+			"lon": 29.1608,
+			"lat": 47.2631,
+			"people": 23254,
+			"rank": 10
+		},
+		{
+			"name": "Gjøvik",
+			"lon": 10.7,
+			"lat": 60.8,
+			"people": 22719,
+			"rank": 8
+		},
+		{
+			"name": "Onega",
+			"lon": 38.0771,
+			"lat": 63.9271,
+			"people": 22693,
+			"rank": 6
+		},
+		{
+			"name": "Kemi",
+			"lon": 24.5817,
+			"lat": 65.7333,
+			"people": 22641,
+			"rank": 6
+		},
+		{
+			"name": "Visby",
+			"lon": 18.3,
+			"lat": 57.6337,
+			"people": 22593,
+			"rank": 7
+		},
+		{
+			"name": "Pirgos",
+			"lon": 21.45,
+			"lat": 37.6837,
+			"people": 22399,
+			"rank": 7
+		},
+		{
+			"name": "Kizel",
+			"lon": 57.6343,
+			"lat": 59.0644,
+			"people": 22135,
+			"rank": 8
+		},
+		{
+			"name": "Frauenfeld",
+			"lon": 9.108,
+			"lat": 47.568,
+			"people": 21979,
+			"rank": 10
+		},
+		{
+			"name": "Vannersborg",
+			"lon": 12.33,
+			"lat": 58.363,
+			"people": 21835,
+			"rank": 10
+		},
+		{
+			"name": "Gavarr",
+			"lon": 45.1267,
+			"lat": 40.3589,
+			"people": 21680,
+			"rank": 10
+		},
+		{
+			"name": "Naryan Mar",
+			"lon": 53.0574,
+			"lat": 67.6474,
+			"people": 21658,
+			"rank": 6
+		},
+		{
+			"name": "Kilkenny",
+			"lon": -7.2523,
+			"lat": 52.6546,
+			"people": 21589,
+			"rank": 7
+		},
+		{
+			"name": "Krujë",
+			"lon": 19.797,
+			"lat": 41.519,
+			"people": 21286,
+			"rank": 10
+		},
+		{
+			"name": "Omagh",
+			"lon": -7.3,
+			"lat": 54.6,
+			"people": 21056,
+			"rank": 8
+		},
+		{
+			"name": "Penzance",
+			"lon": -5.55,
+			"lat": 50.1337,
+			"people": 20812,
+			"rank": 7
+		},
+		{
+			"name": "Artashat",
+			"lon": 44.5506,
+			"lat": 39.9539,
+			"people": 20562,
+			"rank": 10
+		},
+		{
+			"name": "Mo i Rana",
+			"lon": 14.1667,
+			"lat": 66.3166,
+			"people": 20409,
+			"rank": 6
+		},
+		{
+			"name": "Viljandi",
+			"lon": 25.59,
+			"lat": 58.3639,
+			"people": 20309,
+			"rank": 10
+		},
+		{
+			"name": "Sligo",
+			"lon": -8.4833,
+			"lat": 54.2671,
+			"people": 20228,
+			"rank": 7
+		},
+		{
+			"name": "Rayevskiy",
+			"lon": 54.9269,
+			"lat": 54.0674,
+			"people": 20060,
+			"rank": 7
+		},
+		{
+			"name": "Narvik",
+			"lon": 17.29,
+			"lat": 68.3832,
+			"people": 20000,
+			"rank": 6
+		},
+		{
+			"name": "Lillehammer",
+			"lon": 10.5,
+			"lat": 61.1333,
+			"people": 19542,
+			"rank": 6
+		},
+		{
+			"name": "Harstad",
+			"lon": 16.5156,
+			"lat": 68.7879,
+			"people": 19433,
+			"rank": 7
+		},
+		{
+			"name": "Kos",
+			"lon": 27.2888,
+			"lat": 36.8937,
+			"people": 19244,
+			"rank": 7
+		},
+		{
+			"name": "Polyarnyy",
+			"lon": 33.4502,
+			"lat": 69.2052,
+			"people": 19200,
+			"rank": 8
+		},
+		{
+			"name": "Ashtarak",
+			"lon": 44.3592,
+			"lat": 40.3017,
+			"people": 18779,
+			"rank": 10
+		},
+		{
+			"name": "Embi",
+			"lon": 58.1442,
+			"lat": 48.8268,
+			"people": 18760,
+			"rank": 7
+		},
+		{
+			"name": "Lezhë",
+			"lon": 19.654,
+			"lat": 41.788,
+			"people": 18695,
+			"rank": 10
+		},
+		{
+			"name": "Molde",
+			"lon": 7.1833,
+			"lat": 62.7483,
+			"people": 18594,
+			"rank": 6
+		},
+		{
+			"name": "Kiruna",
+			"lon": 20.2166,
+			"lat": 67.85,
+			"people": 18154,
+			"rank": 6
+		},
+		{
+			"name": "Kirsanov",
+			"lon": 42.7174,
+			"lat": 52.6574,
+			"people": 17975,
+			"rank": 8
+		},
+		{
+			"name": "Sovetsk",
+			"lon": 48.9581,
+			"lat": 57.5785,
+			"people": 17869,
+			"rank": 7
+		},
+		{
+			"name": "Kukës",
+			"lon": 20.434,
+			"lat": 42.083,
+			"people": 17832,
+			"rank": 10
+		},
+		{
+			"name": "Pallasovka",
+			"lon": 46.8773,
+			"lat": 50.0477,
+			"people": 17139,
+			"rank": 7
+		},
+		{
+			"name": "Härnösand",
+			"lon": 17.934,
+			"lat": 62.634,
+			"people": 17016,
+			"rank": 10
+		},
+		{
+			"name": "Vila Real",
+			"lon": -7.737,
+			"lat": 41.294,
+			"people": 17001,
+			"rank": 10
+		},
+		{
+			"name": "Bellinzona",
+			"lon": 9.02,
+			"lat": 46.197,
+			"people": 16572,
+			"rank": 10
+		},
+		{
+			"name": "Akureyri",
+			"lon": -18.1,
+			"lat": 65.6666,
+			"people": 16563,
+			"rank": 6
+		},
+		{
+			"name": "Kamenka",
+			"lon": 44.0444,
+			"lat": 53.1947,
+			"people": 16560,
+			"rank": 7
+		},
+		{
+			"name": "Sparti",
+			"lon": 22.4297,
+			"lat": 37.0737,
+			"people": 16187,
+			"rank": 7
+		},
+		{
+			"name": "Nikolayevsk",
+			"lon": 45.4261,
+			"lat": 50.0161,
+			"people": 16044,
+			"rank": 8
+		},
+		{
+			"name": "Nikel",
+			"lon": 30.2188,
+			"lat": 69.4126,
+			"people": 15866,
+			"rank": 7
+		},
+		{
+			"name": "Portalegre",
+			"lon": -7.423,
+			"lat": 39.29,
+			"people": 15581,
+			"rank": 10
+		},
+		{
+			"name": "Viana Do Castelo",
+			"lon": -8.8441,
+			"lat": 41.6962,
+			"people": 15555,
+			"rank": 10
+		},
+		{
+			"name": "Aarau",
+			"lon": 8.034,
+			"lat": 47.39,
+			"people": 15501,
+			"rank": 10
+		},
+		{
+			"name": "Herisau",
+			"lon": 9.2833,
+			"lat": 47.3833,
+			"people": 15438,
+			"rank": 10
+		},
+		{
+			"name": "Burrel",
+			"lon": 20.016,
+			"lat": 41.626,
+			"people": 15405,
+			"rank": 10
+		},
+		{
+			"name": "Sarandë",
+			"lon": 20.0,
+			"lat": 39.877,
+			"people": 15147,
+			"rank": 10
+		},
+		{
+			"name": "Mariestad",
+			"lon": 13.828,
+			"lat": 58.705,
+			"people": 14891,
+			"rank": 10
+		},
+		{
+			"name": "Solothurn",
+			"lon": 7.537,
+			"lat": 47.212,
+			"people": 14853,
+			"rank": 10
+		},
+		{
+			"name": "Peshkopi",
+			"lon": 20.4333,
+			"lat": 41.6833,
+			"people": 14848,
+			"rank": 10
+		},
+		{
+			"name": "Ijevan",
+			"lon": 45.1492,
+			"lat": 40.8756,
+			"people": 14737,
+			"rank": 10
+		},
+		{
+			"name": "Tórshavn",
+			"lon": -6.82,
+			"lat": 62.03,
+			"people": 14398,
+			"rank": 6
+		},
+		{
+			"name": "Schwyz",
+			"lon": 8.648,
+			"lat": 47.02,
+			"people": 14177,
+			"rank": 10
+		},
+		{
+			"name": "Maqat",
+			"lon": 53.3265,
+			"lat": 47.6482,
+			"people": 14082,
+			"rank": 8
+		},
+		{
+			"name": "Çorovodë",
+			"lon": 20.2333,
+			"lat": 40.5167,
+			"people": 14046,
+			"rank": 10
+		},
+		{
+			"name": "Kem",
+			"lon": 34.5684,
+			"lat": 64.9536,
+			"people": 13829,
+			"rank": 6
+		},
+		{
+			"name": "Bollnäs",
+			"lon": 16.3666,
+			"lat": 61.352,
+			"people": 13398,
+			"rank": 7
+		},
+		{
+			"name": "Eisenstadt",
+			"lon": 16.5333,
+			"lat": 47.8333,
+			"people": 13165,
+			"rank": 10
+		},
+		{
+			"name": "Lisburn",
+			"lon": -6.67,
+			"lat": 54.5204,
+			"people": 12899,
+			"rank": 7
+		},
+		{
+			"name": "Liestal",
+			"lon": 7.737,
+			"lat": 47.483,
+			"people": 12832,
+			"rank": 10
+		},
+		{
+			"name": "Librazhd",
+			"lon": 20.3667,
+			"lat": 41.2,
+			"people": 12691,
+			"rank": 10
+		},
+		{
+			"name": "Tovuz",
+			"lon": 45.6289,
+			"lat": 40.9922,
+			"people": 12626,
+			"rank": 10
+		},
+		{
+			"name": "Ermoupoli",
+			"lon": 24.9333,
+			"lat": 37.4504,
+			"people": 12260,
+			"rank": 7
+		},
+		{
+			"name": "Porvoo",
+			"lon": 25.666,
+			"lat": 60.4004,
+			"people": 12242,
+			"rank": 7
+		},
+		{
+			"name": "Belomorsk",
+			"lon": 34.7658,
+			"lat": 64.5252,
+			"people": 12165,
+			"rank": 6
+		},
+		{
+			"name": "Alta",
+			"lon": 23.2417,
+			"lat": 69.9666,
+			"people": 12077,
+			"rank": 6
+		},
+		{
+			"name": "Tepelenë",
+			"lon": 20.0333,
+			"lat": 40.2833,
+			"people": 11955,
+			"rank": 10
+		},
+		{
+			"name": "Killarney",
+			"lon": -9.5167,
+			"lat": 52.0504,
+			"people": 11902,
+			"rank": 7
+		},
+		{
+			"name": "Qabala",
+			"lon": 47.8458,
+			"lat": 40.9814,
+			"people": 11867,
+			"rank": 10
+		},
+		{
+			"name": "Haapsalu",
+			"lon": 23.5414,
+			"lat": 58.9431,
+			"people": 11805,
+			"rank": 10
+		},
+		{
+			"name": "Gramsh",
+			"lon": 20.2,
+			"lat": 40.8667,
+			"people": 11556,
+			"rank": 10
+		},
+		{
+			"name": "Kirs",
+			"lon": 52.2452,
+			"lat": 59.3138,
+			"people": 11385,
+			"rank": 7
+		},
+		{
+			"name": "Delémont",
+			"lon": 7.345,
+			"lat": 47.37,
+			"people": 11315,
+			"rank": 10
+		},
+		{
+			"name": "Steinkjer",
+			"lon": 11.5,
+			"lat": 64.0171,
+			"people": 11274,
+			"rank": 7
+		},
+		{
+			"name": "Përmet",
+			"lon": 20.352,
+			"lat": 40.234,
+			"people": 10686,
+			"rank": 10
+		},
+		{
+			"name": "Mariehamn",
+			"lon": 19.949,
+			"lat": 60.097,
+			"people": 10682,
+			"rank": 10
+		},
+		{
+			"name": "Rrëshen",
+			"lon": 19.8167,
+			"lat": 41.7833,
+			"people": 10064,
+			"rank": 10
+		},
+		{
+			"name": "Hammerfest",
+			"lon": 23.688,
+			"lat": 70.6613,
+			"people": 10000,
+			"rank": 4
+		},
+		{
+			"name": "Fort William",
+			"lon": -5.1121,
+			"lat": 56.8165,
+			"people": 9652,
+			"rank": 8
+		},
+		{
+			"name": "Dombarovskiy",
+			"lon": 59.54,
+			"lat": 50.7546,
+			"people": 9556,
+			"rank": 7
+		},
+		{
+			"name": "Sarnen",
+			"lon": 8.243,
+			"lat": 46.899,
+			"people": 9410,
+			"rank": 10
+		},
+		{
+			"name": "Namsos",
+			"lon": 11.5,
+			"lat": 64.4833,
+			"people": 9035,
+			"rank": 6
+		},
+		{
+			"name": "Sodankylä",
+			"lon": 26.6,
+			"lat": 67.4171,
+			"people": 8942,
+			"rank": 7
+		},
+		{
+			"name": "Makhambet",
+			"lon": 51.5798,
+			"lat": 47.6714,
+			"people": 8905,
+			"rank": 7
+		},
+		{
+			"name": "Zhangaozen",
+			"lon": 52.8,
+			"lat": 43.3004,
+			"people": 8895,
+			"rank": 7
+		},
+		{
+			"name": "Kemijärvi",
+			"lon": 27.4167,
+			"lat": 66.6667,
+			"people": 8883,
+			"rank": 6
+		},
+		{
+			"name": "Sitia",
+			"lon": 26.0986,
+			"lat": 35.2004,
+			"people": 8833,
+			"rank": 7
+		},
+		{
+			"name": "Shannon",
+			"lon": -8.8641,
+			"lat": 52.7038,
+			"people": 8781,
+			"rank": 8
+		},
+		{
+			"name": "Altdorf",
+			"lon": 8.638,
+			"lat": 46.879,
+			"people": 8678,
+			"rank": 10
+		},
+		{
+			"name": "Gadabay",
+			"lon": 45.8161,
+			"lat": 40.5656,
+			"people": 8657,
+			"rank": 10
+		},
+		{
+			"name": "Kirkwall",
+			"lon": -2.95,
+			"lat": 58.967,
+			"people": 8500,
+			"rank": 7
+		},
+		{
+			"name": "Zhanibek",
+			"lon": 46.8772,
+			"lat": 49.4276,
+			"people": 8212,
+			"rank": 7
+		},
+		{
+			"name": "Yeghegnadzor",
+			"lon": 45.3333,
+			"lat": 39.7611,
+			"people": 8200,
+			"rank": 10
+		},
+		{
+			"name": "Bajram Curri",
+			"lon": 20.0833,
+			"lat": 42.3333,
+			"people": 7967,
+			"rank": 10
+		},
+		{
+			"name": "Keflavík",
+			"lon": -22.5666,
+			"lat": 64.0166,
+			"people": 7930,
+			"rank": 6
+		},
+		{
+			"name": "Ersekë",
+			"lon": 20.6833,
+			"lat": 40.3333,
+			"people": 7890,
+			"rank": 10
+		},
+		{
+			"name": "Bayghanin",
+			"lon": 55.874,
+			"lat": 48.6917,
+			"people": 7657,
+			"rank": 7
+		},
+		{
+			"name": "Stans",
+			"lon": 8.3833,
+			"lat": 46.95,
+			"people": 7475,
+			"rank": 10
+		},
+		{
+			"name": "Goranboy",
+			"lon": 46.7897,
+			"lat": 40.6103,
+			"people": 7333,
+			"rank": 10
+		},
+		{
+			"name": "Sorø",
+			"lon": 11.5667,
+			"lat": 55.433,
+			"people": 7167,
+			"rank": 10
+		},
+		{
+			"name": "Wick",
+			"lon": -3.0834,
+			"lat": 58.4333,
+			"people": 7147,
+			"rank": 6
+		},
+		{
+			"name": "Oğuz",
+			"lon": 47.4583,
+			"lat": 41.0708,
+			"people": 6876,
+			"rank": 10
+		},
+		{
+			"name": "Lerwick",
+			"lon": -1.15,
+			"lat": 60.15,
+			"people": 6594,
+			"rank": 6
+		},
+		{
+			"name": "Pukë",
+			"lon": 19.8833,
+			"lat": 42.0333,
+			"people": 6495,
+			"rank": 10
+		},
+		{
+			"name": "Selfoss",
+			"lon": -20.9969,
+			"lat": 63.9334,
+			"people": 6275,
+			"rank": 7
+		},
+		{
+			"name": "Diekirch",
+			"lon": 6.1667,
+			"lat": 49.8833,
+			"people": 6242,
+			"rank": 10
+		},
+		{
+			"name": "Umba",
+			"lon": 34.3455,
+			"lat": 66.6814,
+			"people": 6128,
+			"rank": 6
+		},
+		{
+			"name": "Chapaev",
+			"lon": 51.1449,
+			"lat": 50.1915,
+			"people": 6000,
+			"rank": 7
+		},
+		{
+			"name": "Muineachan",
+			"lon": -6.9667,
+			"lat": 54.25,
+			"people": 5937,
+			"rank": 10
+		},
+		{
+			"name": "Glarus",
+			"lon": 9.0667,
+			"lat": 47.05,
+			"people": 5681,
+			"rank": 10
+		},
+		{
+			"name": "Appenzell",
+			"lon": 9.4167,
+			"lat": 47.3333,
+			"people": 5649,
+			"rank": 10
+		},
+		{
+			"name": "Vossavangen",
+			"lon": 6.441,
+			"lat": 60.63,
+			"people": 5571,
+			"rank": 10
+		},
+		{
+			"name": "Polygyros",
+			"lon": 23.453,
+			"lat": 40.381,
+			"people": 5258,
+			"rank": 10
+		},
+		{
+			"name": "Fort Shevchenko",
+			"lon": 50.2666,
+			"lat": 44.5171,
+			"people": 5213,
+			"rank": 7
+		},
+		{
+			"name": "Vadsø",
+			"lon": 29.7657,
+			"lat": 70.0966,
+			"people": 5139,
+			"rank": 6
+		},
+		{
+			"name": "Ros Comain",
+			"lon": -8.1833,
+			"lat": 53.6333,
+			"people": 4860,
+			"rank": 10
+		},
+		{
+			"name": "Klaksvík",
+			"lon": -6.539,
+			"lat": 62.2375,
+			"people": 4664,
+			"rank": 9
+		},
+		{
+			"name": "Aqtau",
+			"lon": 51.2365,
+			"lat": 43.6232,
+			"people": 4479,
+			"rank": 6
+		},
+		{
+			"name": "Svolvær",
+			"lon": 14.5667,
+			"lat": 68.2333,
+			"people": 4197,
+			"rank": 6
+		},
+		{
+			"name": "Grevenmacher",
+			"lon": 6.3333,
+			"lat": 49.7,
+			"people": 3958,
+			"rank": 10
+		},
+		{
+			"name": "Finnsnes",
+			"lon": 18.0086,
+			"lat": 69.2406,
+			"people": 3907,
+			"rank": 8
+		},
+		{
+			"name": "Mezen",
+			"lon": 44.24,
+			"lat": 65.8522,
+			"people": 3672,
+			"rank": 6
+		},
+		{
+			"name": "Kirkenes",
+			"lon": 30.0516,
+			"lat": 69.725,
+			"people": 3282,
+			"rank": 6
+		},
+		{
+			"name": "Sauðárkrókur",
+			"lon": -19.639,
+			"lat": 65.7464,
+			"people": 2682,
+			"rank": 7
+		},
+		{
+			"name": "Rørvik",
+			"lon": 11.2053,
+			"lat": 64.868,
+			"people": 2615,
+			"rank": 8
+		},
+		{
+			"name": "Ísafjörður",
+			"lon": -23.15,
+			"lat": 66.0833,
+			"people": 2534,
+			"rank": 6
+		},
+		{
+			"name": "Donegal",
+			"lon": -8.1167,
+			"lat": 54.65,
+			"people": 2513,
+			"rank": 8
+		},
+		{
+			"name": "Egilsstaðir",
+			"lon": -14.395,
+			"lat": 65.2674,
+			"people": 2265,
+			"rank": 7
+		},
+		{
+			"name": "Leikanger",
+			"lon": 6.85,
+			"lat": 61.1833,
+			"people": 1965,
+			"rank": 10
+		},
+		{
+			"name": "Borgarnes",
+			"lon": -21.8623,
+			"lat": 64.5695,
+			"people": 1783,
+			"rank": 9
+		},
+		{
+			"name": "Höfn",
+			"lon": -15.2139,
+			"lat": 64.2723,
+			"people": 1695,
+			"rank": 6
+		},
+		{
+			"name": "Vatican City",
+			"lon": 12.4534,
+			"lat": 41.9033,
+			"people": 832,
+			"rank": 8
+		},
+		{
+			"name": "Bugrino",
+			"lon": 49.3042,
+			"lat": 68.8079,
+			"people": 300,
+			"rank": 7
+		},
+		{
+			"name": "Shoyna",
+			"lon": 44.1334,
+			"lat": 67.8666,
+			"people": 300,
+			"rank": 6
+		},
+		{
+			"name": "Gubkin",
+			"lon": 37.3843,
+			"lat": 51.2743,
+			"people": 272,
+			"rank": 8
+		},
+		{
+			"name": "Kovda",
+			"lon": 32.8702,
+			"lat": 66.6903,
+			"people": 20,
+			"rank": 6
+		},
+		{
+			"name": "Krasino",
+			"lon": 54.4208,
+			"lat": 70.7314,
+			"people": 10,
+			"rank": 6
+		},
+		{
+			"name": "Indiga",
+			"lon": 49.0166,
+			"lat": 67.6898,
+			"people": 10,
+			"rank": 6
+		},
+		{
+			"name": "Rusanovo",
+			"lon": 56.3723,
+			"lat": 70.5981,
+			"people": 10,
+			"rank": 6
+		},
+		{
+			"name": "Agdam",
+			"lon": 45.5564,
+			"lat": 40.9053,
+			"people": 0,
+			"rank": 10
+		},
+		{
+			"name": "Chernobyl",
+			"lon": 30.0989,
+			"lat": 51.3894,
+			"people": 0,
+			"rank": 6
+		}
+	]
+}

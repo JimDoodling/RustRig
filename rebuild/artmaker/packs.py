@@ -15,6 +15,9 @@ import na_things
 import af_ground
 import af_succulents
 import af_trees
+import eu_ground
+import eu_shrubs
+import eu_trees
 import plants
 import sa_ground
 import sa_palms
@@ -85,6 +88,27 @@ SERVE_IN_AFRICA_FROM_NORTH_AMERICA = (
 )
 SERVE_IN_AFRICA_FROM_JAPAN = ("bamboo", "rice_paddy")
 AFRICA = (af_trees, af_succulents, af_ground)
+# Europe's own kinds are in the eu_ modules; these painted for the other packs serve there as they are: stone,
+# logs, reeds, bracken, bramble and fields from Australia (Rubus and Pteridium are European plants anyway); the
+# tundra, bog, mountain and Iceland kinds of North America (dwarf birch, arctic willow, reindeer lichen,
+# cottongrass, Nootka lupine, fireweed, green alder, Sitka spruce and lodgepole pine planted in Iceland and
+# Scotland, lava); rice for the Po and the Albufera; and from Africa the olive, Aleppo pine, cork oak,
+# tamarisk and eucalyptus (Iberia's plantations), with prickly pear and agave naturalised round the Mediterranean
+SERVE_IN_EUROPE_FROM_AUSTRALIA = (
+    "granite_boulder", "granite_mossy", "granite_tor", "granite_sheet", "sandstone_rock", "sandstone_ledge", "sandstone_red_rock",
+    "sandstone_red_ledge", "sandstone_buff_rock", "sandstone_buff_ledge", "limestone_pavement", "limestone_karren", "basalt_rock",
+    "basalt_heap", "log_wet", "log_dry", "log_river", "dead_tree", "reeds", "bracken", "blackberry", "pasture", "dry_grass",
+    "green_tussock", "wheat", "samphire", "saltbush", "limestone_floaters",
+)
+SERVE_IN_EUROPE_FROM_NORTH_AMERICA = (
+    "dwarf_birch", "arctic_willow", "reindeer_lichen", "cottongrass_tussock", "tundra_heath", "lupine", "fireweed", "alder_thicket",
+    "sitka_spruce", "lodgepole_pine", "krummholz", "conifer_snag", "log_conifer", "log_boreal", "talus", "moraine_rubble",
+    "snow_patch", "glacial_erratic", "lava_aa", "lava_pahoehoe", "driftwood", "cattail", "cordgrass", "corn",
+    "hay_meadow", "river_willow", "beaver_lodge", "prickly_pear", "agave", "ant_mound",
+)
+SERVE_IN_EUROPE_FROM_JAPAN = ("rice_paddy", "alpine_meadow")
+SERVE_IN_EUROPE_FROM_AFRICA = ("olive", "aleppo_pine", "cork_oak", "tamarisk", "eucalyptus")
+EUROPE = (eu_trees, eu_shrubs, eu_ground)
 _NORTH_AMERICA_KINDS = {kind: spec for module in NORTH_AMERICA for kind, spec in module.KINDS.items()}
 
 KINDS = {
@@ -101,6 +125,11 @@ KINDS = {
                **{kind: _NORTH_AMERICA_KINDS[kind] for kind in SERVE_IN_AFRICA_FROM_NORTH_AMERICA},
                **{kind: spec for module in JAPAN for kind, spec in module.KINDS.items() if kind in SERVE_IN_AFRICA_FROM_JAPAN},
                **{kind: spec for module in AFRICA for kind, spec in module.KINDS.items()}},
+    "europe": {**{kind: plants.KINDS[kind] for kind in SERVE_IN_EUROPE_FROM_AUSTRALIA},
+               **{kind: _NORTH_AMERICA_KINDS[kind] for kind in SERVE_IN_EUROPE_FROM_NORTH_AMERICA},
+               **{kind: spec for module in JAPAN for kind, spec in module.KINDS.items() if kind in SERVE_IN_EUROPE_FROM_JAPAN},
+               **{kind: spec for module in AFRICA for kind, spec in module.KINDS.items() if kind in SERVE_IN_EUROPE_FROM_AFRICA},
+               **{kind: spec for module in EUROPE for kind, spec in module.KINDS.items()}},
 }
 
 # name -> how it grows a plant from (rng, spec), how far its top leans in a steady breeze as a share of its
@@ -115,5 +144,5 @@ PAINTERS = {
     "rocks": {"grow": stone.rocks, "sway": 0.0, "lies": True},
     "mound": {"grow": mounds.mound, "sway": 0.0, "lies": True},
     "log": {"grow": timber.logs, "sway": 0.0, "lies": True},
-    **{name: painter for module in NORTH_AMERICA + JAPAN + SOUTH_AMERICA + AFRICA for name, painter in module.PAINTERS.items()},
+    **{name: painter for module in NORTH_AMERICA + JAPAN + SOUTH_AMERICA + AFRICA + EUROPE for name, painter in module.PAINTERS.items()},
 }
