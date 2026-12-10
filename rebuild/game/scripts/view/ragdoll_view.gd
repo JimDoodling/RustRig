@@ -8,7 +8,7 @@ extends CanvasGroup
 const ART := "res://art/driver_body/"
 const PIECES := "res://data/driver_body.json"
 const FAR := Color(0.84, 0.82, 0.8)   # how much light a far limb keeps
-const OUTLINE_M := 0.016               # metres of dark outline round the body
+const OUTLINE_M := 0.022               # metres of dark outline round the body
 static var _outline: Shader
 ## [piece, from point, to point, far], drawn in this order (back to front): the piece below a joint goes under
 ## the one above it, whose rounded end covers the joint

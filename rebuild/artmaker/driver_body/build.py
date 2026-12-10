@@ -152,7 +152,7 @@ def make(part):
         for v in boot:
             d = v.co - ax
             toe = 0.0
-            v.co = Vector((ax.x + d.x * 1.15, ax.y + d.y * (0.95 if d.y < 0 else 1.1) - toe, max(0.0, v.co.z + (0.025 if v.co.z > 0.04 else 0.0))))
+            v.co = Vector((ax.x + d.x * 1.3, ax.y + d.y * (1.12 if d.y < 0 else 1.15) - toe, max(0.0, ax.z + (v.co.z - ax.z) * 1.1 + (0.02 if v.co.z > 0.04 else 0.0))))
     bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
     mesh = bpy.data.meshes.new(part); bm.to_mesh(mesh); bm.free()
     for c in COL: mesh.materials.append(mat(c))
@@ -190,21 +190,25 @@ back = min((v for v in ws), key=lambda v: 0)  # unused
 tor = parts['torso']
 back_y = max(v.co.y for v in tor.data.vertices if v.co.z > hipj.z + 0.2 and v.co.z < sh.z - 0.05)
 tank_mid = Vector((0.0, back_y + 0.035, (sh.z + hipj.z) / 2 + 0.11))
-t1 = cyl('tank1', 0.07, 0.42, tank_mid + Vector((0.07, 0, 0)), 'tank', None)
-t2 = cyl('tank2', 0.07, 0.42, tank_mid + Vector((-0.07, 0, 0)), 'tank', None)
-bands = [cyl('band%d' % i, 0.074, 0.045, tank_mid + Vector((dx, 0, dz)), 'band', None) for i, (dx, dz) in enumerate([(0.07, 0.13), (0.07, -0.13), (-0.07, 0.13), (-0.07, -0.13)])]
-caps = [cyl('cap%d' % i, 0.022, 0.06, tank_mid + Vector((dx, 0, 0.235)), 'steel', None) for i, dx in enumerate([0.07, -0.07])]
+t1 = cyl('tank1', 0.058, 0.36, tank_mid + Vector((0.06, -0.01, 0)), 'tank', None)
+t2 = cyl('tank2', 0.058, 0.36, tank_mid + Vector((-0.06, -0.01, 0)), 'tank', None)
+bands = [cyl('band%d' % i, 0.062, 0.04, tank_mid + Vector((dx, -0.01, dz)), 'band', None) for i, (dx, dz) in enumerate([(0.06, 0.11), (0.06, -0.11), (-0.06, 0.11), (-0.06, -0.11)])]
+caps = [cyl('cap%d' % i, 0.02, 0.05, tank_mid + Vector((dx, -0.01, 0.2)), 'steel', None) for i, dx in enumerate([0.06, -0.06])]
 neck = J('Neck')
-bpy.ops.mesh.primitive_torus_add(major_radius=0.078, minor_radius=0.02, location=(0, neck.y + 0.005, neck.z - 0.008))
+bpy.ops.mesh.primitive_torus_add(major_radius=0.08, minor_radius=0.03, location=(0, neck.y + 0.005, neck.z + 0.004))
 col = bpy.context.active_object; col.name = 'collar'; col.data.materials.append(mat('collar'))
 col.scale = (1.0, 1.1, 1.0); col.rotation_euler = (math.radians(-12), 0, 0)
 bpy.ops.mesh.primitive_torus_add(major_radius=0.13, minor_radius=0.014, location=(0.11, (back_y + J('Neck').y) / 2 - 0.03, sh.z - 0.05))
 strap = bpy.context.active_object; strap.rotation_euler = (0, math.pi / 2, 0); strap.scale = (1.4, 1.0, 1.0); strap.data.materials.append(mat('band'))
 front_y = min(v.co.y for v in tor.data.vertices if abs(v.co.z - (hip_z + 0.157)) < 0.03 and abs(v.co.x) < 0.05)
-bpy.ops.mesh.primitive_cube_add(size=1, location=(0.0, front_y - 0.006, hip_z + 0.157)); buckle = bpy.context.active_object
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0.0, front_y + 0.01, hip_z + 0.157)); buckle = bpy.context.active_object
 buckle.scale = (0.07, 0.02, 0.05); buckle.data.materials.append(mat('brass'))
 bpy.data.objects.remove(strap)
-torso_extras = [t1, t2, col, buckle] + bands + caps
+straps = []
+for dx in (0.11, -0.11):   # the tank's straps over the shoulders
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.11, minor_radius=0.012, location=(dx, (back_y + J('Neck').y) / 2, sh.z - 0.06))
+    o = bpy.context.active_object; o.rotation_euler = (0, math.pi / 2, 0); o.scale = (1.5, 1.0, 1.0); o.data.materials.append(mat('belt')); straps.append(o)
+torso_extras = [t1, t2, col, buckle] + bands + caps + straps
 # camera: looking from +x at the left side, the front (-y) on the image's right
 scene = bpy.context.scene
 cam_data = bpy.data.cameras.new('cam'); cam_data.type = 'ORTHO'
@@ -271,7 +275,7 @@ squash([parts['torso']] + torso_extras, hipj, BODY_X)
 knee_t = Vector((knee.x, knee.y, hipj.z - (hipj.z - knee.z) * THIGH_X))
 knee_s = Vector((knee.x, knee.y, knee.z * SHIN_X))
 sh_t = Vector((sh.x, sh.y, hipj.z + (sh.z - hipj.z) * BODY_X))
-bpy.ops.mesh.primitive_torus_add(major_radius=0.066, minor_radius=0.022, location=(0, neck.y + 0.008, neck.z + 0.005))
+bpy.ops.mesh.primitive_torus_add(major_radius=0.07, minor_radius=0.03, location=(0, neck.y + 0.008, neck.z + 0.02))
 scarf = bpy.context.active_object; scarf.scale = (1.0, 1.1, 1.35); scarf.rotation_euler = (math.radians(-15), 0, 0); scarf.data.materials.append(mat('collar'))
 render('head', [parts['head'], scarf], sh, head_mid)
 render('torso', [parts['torso']] + torso_extras, sh_t, hipj)

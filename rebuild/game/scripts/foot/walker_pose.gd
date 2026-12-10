@@ -60,15 +60,12 @@ static func landing(share: float) -> Array[Vector2]:
 ## On a ladder in front of them: climbed is metres climbed (two rungs a turn of CLIMB_STRIDE).
 static func climbing(climbed: float, stride: float) -> Array[Vector2]:
 	var a := climbed / stride * TAU
-	var hip := Vector2(-0.08, Ragdoll.THIGH + Ragdoll.SHIN - 0.06)
-	var pose := _body(hip, 0.12, -0.2, [0, 0], [0, 0], [0, 0], [0, 0], 0.0)
 	var rungs := 0.15   # half a rung's rise: hands and feet a rung apart, going up turn about
-	var hand_near := Vector2(0.2, 1.72 + rungs * sin(a))
-	var hand_far := Vector2(0.19, 1.72 - rungs * sin(a))
-	var foot_near := Vector2(0.14, 0.2 - rungs * sin(a))
-	var foot_far := Vector2(0.13, 0.2 + rungs * sin(a))
-	pose = _arms_to(pose, hand_near, hand_far)
-	return _legs_to(pose, foot_near, foot_far)
+	var hip := Vector2(-0.02, 0.92 + 0.03 * sin(a * 2.0))
+	var pose := _body(hip, 0.12, 0.05, [0, 0], [0, 0], [0, 0], [0, 0], 0.0)
+	# hands on rungs a rung apart, at head and chest height in turn; a foot high, the other low
+	pose = _arms_to(pose, Vector2(0.3, 1.45 + 0.2 + 0.2 * sin(a)), Vector2(0.28, 1.45 + 0.2 - 0.2 * sin(a)))
+	return _legs_to(pose, Vector2(0.2, 0.2 - rungs * sin(a)), Vector2(0.18, 0.2 + rungs * sin(a)))
 
 
 ## Swinging the pick: swing is the share of a swing (0 to 1), lift the share of it spent lifting. The points,
@@ -127,12 +124,12 @@ static func holding(load: Vector2, t: float) -> Array[Vector2]:
 ## levered up. The points, then the handle end and blade.
 static func shovelling(swing: float) -> Array[Vector2]:
 	var push := sin(swing * PI)                    # 0 drawn back, 1 driven in
-	var hip := Vector2(-0.08, Ragdoll.THIGH + Ragdoll.SHIN - 0.08 - 0.06 * push)
-	var pose := _body(hip, 0.25 + 0.4 * push, 0.15, [0, 0], [0, 0], [0, 0], [0, 0], 0.0)
+	var hip := Vector2(-0.08 + 0.06 * push, Ragdoll.THIGH + Ragdoll.SHIN - 0.06 - 0.12 * push)
+	var pose := _body(hip, 0.2 + 0.5 * push, 0.1, [0, 0], [0, 0], [0, 0], [0, 0], 0.0)
 	pose = _legs_to(pose, Vector2(0.22, 0.0), Vector2(-0.2, 0.0))
-	var angle := deg_to_rad(lerpf(-48.0, -60.0, push))
+	var angle := deg_to_rad(lerpf(-25.0, -55.0, push))
 	var way := Vector2(cos(angle), sin(angle))
-	var tip := Vector2(lerpf(0.5, 0.85, push), lerpf(0.22, -0.04, push))   # the blade's middle at the ground ahead
+	var tip := Vector2(lerpf(0.55, 0.95, push), lerpf(0.5, -0.06, push))   # the blade's middle at the ground ahead
 	var start := tip - way * BLADE
 	var end := start - way * SHOVEL
 	pose = _arms_to(pose, end + way * 0.5, end + way * 0.08)

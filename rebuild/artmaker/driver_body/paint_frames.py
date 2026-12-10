@@ -12,8 +12,8 @@ src, art, out_json, final_pxm = sys.argv[1], sys.argv[2], sys.argv[3], float(sys
 info = json.load(open(os.path.join(src, 'frames.json')))
 k = final_pxm / info['px_per_m']
 OUTLINE = np.array([0x2e, 0x20, 0x15], float) / 255
-OUTLINE_PX = max(2, round(0.016 * final_pxm))   # the thick line round the whole body (RagdollView.OUTLINE_M)
-LINE_PX = max(1, round(0.008 * final_pxm))      # lines where the clothes change
+OUTLINE_PX = max(2, round(0.022 * final_pxm))   # the thick line round the whole body (RagdollView.OUTLINE_M)
+LINE_PX = max(1, round(0.011 * final_pxm))      # lines where the clothes change
 COLS = ['5c4330', '543d2b', '8f7f5a', '463224', 'c08a6c', '3a2a1e', '2a1c14', '4a3320', '9c3a22', '8a8580', 'a0582c', 'b08060',
         '33241a', '5d6268', 'b08a3c']
 FAR = 0.8
@@ -50,7 +50,7 @@ def paint(name):
     q = steps[np.argmin(np.abs(light[..., None] - steps), axis=-1)]
     shade = 0.95 * q + 0.05 * np.clip(light, 0.5, 1.15)
     g = grain(H, W)
-    col = base * shade[..., None] * (1 + 0.055 * g[..., None])
+    col = base * shade[..., None] * (1 + 0.09 * g[..., None])
     # dark lines where the clothes change, and where a near limb passes over the body or the far limb
     edge = np.zeros((H, W), bool)
     solid = fl[..., 3] > 0.5

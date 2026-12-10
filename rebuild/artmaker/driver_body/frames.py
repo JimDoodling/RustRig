@@ -9,7 +9,10 @@ from mathutils import Vector, Matrix
 
 args = sys.argv[sys.argv.index('--') + 1:]
 MODEL, OUT, PXM = args[0], args[1], float(args[2])
-CLIPS = [(a.split(':')[0], int(a.split(':')[1])) for a in args[3:]] or [('Idle', 5), ('Walk', 1), ('Run', 1), ('Jump', 1)]
+POSES = next((a[8:] for a in args if a.startswith('--poses=')), '')    # points from tests/_export_poses.gd
+TOOLS = next((a[8:] for a in args if a.startswith('--tools=')), '')    # pick.blend, shovel.blend (pick.py --blend)
+CLIPS = [(a.split(':')[0], int(a.split(':')[1])) for a in args[3:] if not a.startswith('--')]
+if not CLIPS and not POSES: CLIPS = [('Idle', 5), ('Walk', 1), ('Run', 1), ('Jump', 1)]
 os.makedirs(OUT, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=MODEL)
@@ -121,7 +124,7 @@ for v in bm.verts:
     if p.z < 0.25 and (w.get('shin.L', 0) + w.get('shin.R', 0)) > 0.5:   # big work boots
         s = 'L' if p.x > 0 else 'R'; ax = J('Foot.' + s) * 1.0; ax.z = 0.12
         d = p - ax
-        p = Vector((ax.x + d.x * 1.15, ax.y + d.y * (0.95 if d.y < 0 else 1.1), max(0.0, p.z + (0.025 if p.z > 0.04 else 0.0))))
+        p = Vector((ax.x + d.x * 1.3, ax.y + d.y * (1.12 if d.y < 0 else 1.15), max(0.0, ax.z + (p.z - ax.z) * 1.1 + (0.02 if p.z > 0.04 else 0.0))))
     moved[v] = p
 # the walker's proportions: longer thighs, a shorter shin and body (as build.py squashes the pieces)
 THIGH_X, SHIN_X, BODY_X = 1.27, 0.94, 0.93
@@ -173,15 +176,19 @@ me.evaluated_get(dg).to_mesh_clear()
 tank_mid = Vector((0.0, back_y + 0.035, (sh.z + hipj.z) / 2 + 0.11 * BODY_X))
 worn = []
 for dx in (0.07, -0.07):
-    worn.append((cyl(0.07, 0.42 * BODY_X, tank_mid + Vector((dx, 0, 0)), 'tank'), 'Torso'))
-    for dz in (0.13, -0.13): worn.append((cyl(0.074, 0.045, tank_mid + Vector((dx, 0, dz * BODY_X)), 'band'), 'Torso'))
-    worn.append((cyl(0.022, 0.06, tank_mid + Vector((dx, 0, 0.235 * BODY_X)), 'steel'), 'Torso'))
-bpy.ops.mesh.primitive_torus_add(major_radius=0.078, minor_radius=0.02, location=(0, neck.y + 0.005, neck.z - 0.008))
+    worn.append((cyl(0.058, 0.36 * BODY_X, tank_mid + Vector((dx * 0.85, -0.01, 0)), 'tank'), 'Torso'))
+    for dz in (0.11, -0.11): worn.append((cyl(0.062, 0.04, tank_mid + Vector((dx * 0.85, -0.01, dz * BODY_X)), 'band'), 'Torso'))
+    worn.append((cyl(0.02, 0.05, tank_mid + Vector((dx * 0.85, -0.01, 0.2 * BODY_X)), 'steel'), 'Torso'))
+bpy.ops.mesh.primitive_torus_add(major_radius=0.08, minor_radius=0.03, location=(0, neck.y + 0.005, neck.z + 0.004))
 o = bpy.context.active_object; o.data.materials.append(mat('collar')); o.scale = (1.0, 1.1, 1.0); o.rotation_euler = (math.radians(-12), 0, 0); worn.append((o, 'Torso'))
-bpy.ops.mesh.primitive_torus_add(major_radius=0.066, minor_radius=0.022, location=(0, neck.y + 0.008, neck.z + 0.005))
+bpy.ops.mesh.primitive_torus_add(major_radius=0.07, minor_radius=0.03, location=(0, neck.y + 0.008, neck.z + 0.02))
 o = bpy.context.active_object; o.data.materials.append(mat('collar')); o.scale = (1.0, 1.1, 1.35); o.rotation_euler = (math.radians(-15), 0, 0); worn.append((o, 'Neck'))
-bpy.ops.mesh.primitive_cube_add(size=1, location=(0.0, front_y - 0.006, hipj.z + 0.157 * BODY_X)); o = bpy.context.active_object
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0.0, front_y + 0.01, hipj.z + 0.157 * BODY_X)); o = bpy.context.active_object
 o.scale = (0.07, 0.02, 0.05); o.data.materials.append(mat('brass')); worn.append((o, 'Hips'))
+for dx in (0.11, -0.11):   # the tank's straps over the shoulders
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.11, minor_radius=0.012, location=(dx, (back_y + neck.y) / 2, sh.z - 0.06))
+    o = bpy.context.active_object; o.rotation_euler = (0, math.pi / 2, 0); o.scale = (1.5, 1.0, 1.0)
+    o.data.materials.append(mat('belt')); worn.append((o, 'Torso'))
 for o, bone in worn:   # into the model's own units, then onto the bone
     o.location = o.location / S; o.scale = o.scale / S; ride(o, bone)
 sub = me.modifiers.new('sub', 'SUBSURF'); sub.levels = 1; sub.render_levels = 2
@@ -227,6 +234,8 @@ for clip, every in CLIPS:
         hips = (arm.matrix_world @ arm.pose.bones['Hips'].head) * S
         feet = [(arm.matrix_world @ arm.pose.bones['Foot.' + s].head) * S for s in 'LR']
         ground = Vector((0, hips.y, 0))   # straight under the hips, on the ground the feet walk on
+        if clip == 'Jump':   # in the air the game moves the person: the picture keeps the hips where standing has them
+            ground.z = hips.z - ((arm.matrix_world @ arm.data.bones['Hips'].head_local) * S).z
         cy, cz = ground.y, ground.z - BELOW + TALL / 2
         cam.location = (5 / S, cy / S, cz / S)
         name = '%s_%d' % (clip.lower(), n)
@@ -239,5 +248,110 @@ for clip, every in CLIPS:
         frames.append({'name': name, 'ground': px(ground), 'feet': [px(p) for p in feet], 'frame': f})
     info['clips'][clip.lower()] = {'fps': 24.0 / every, 'frames': frames}
     print(clip, len(frames))
+
+# --- poses the model has no animation for: the bones turned in the side view to the jointed body's points ---
+HEAD, SHOULDER, HIP, ELBOW, HAND, KNEE, FOOT, ELBOW_FAR, HAND_FAR, KNEE_FAR, FOOT_FAR = range(11)
+AWi = arm.matrix_world.inverted()
+def to_arm(dx, dy, across=0.0):   # a direction in the side view (x ahead, y up) in the armature's own axes,
+    v = AWi.to_3x3() @ Vector((0, -dx, dy)); v.x = 0; v = v.normalized()   # leaning out to the side by `across`
+    v.x = across; return v.normalized()
+def joint(name):      # where a bone's head is now, armature space
+    return arm.pose.bones[name].head.copy()
+def turn(bone, frm, to, want, side_only=False):   # turn `bone` about its head so frm->to points along want
+    bpy.context.view_layer.update()
+    pb = arm.pose.bones[bone]
+    now = joint(to) - joint(frm)
+    if side_only: now.x = 0
+    if now.length < 1e-6: return
+    q = now.normalized().rotation_difference(want)
+    h = pb.head.copy()
+    pb.matrix = Matrix.Translation(h) @ q.to_matrix().to_4x4() @ Matrix.Translation(-h) @ pb.matrix
+def pose_to(p):
+    for pb in arm.pose.bones: pb.matrix_basis = Matrix.Identity(4)
+    bpy.context.view_layer.update()
+    rest_foot = {s: (arm.data.bones['LowerLeg.' + s].matrix_local.inverted() @ arm.data.bones['Foot.' + s].matrix_local) for s in 'LR'}
+    d = lambda a, b: to_arm(p[b][0] - p[a][0], p[b][1] - p[a][1])
+    # hips where the points have them (the picture is centred on them), the body leaning, the head
+    hip_now = (joint('UpperLeg.L') + joint('UpperLeg.R')) / 2
+    want_hip = AWi @ (Vector((0, -p[HIP][0], p[HIP][1])) / S)
+    want_hip.x = hip_now.x
+    pb = arm.pose.bones['Hips']; pb.matrix = Matrix.Translation(want_hip - hip_now) @ pb.matrix
+    bpy.context.view_layer.update()
+    sh_now = lambda: (joint('UpperArm.L') + joint('UpperArm.R')) / 2
+    pb = arm.pose.bones['Abdomen']; now = sh_now() - (joint('UpperLeg.L') + joint('UpperLeg.R')) / 2; now.x = 0
+    q = now.normalized().rotation_difference(d(HIP, SHOULDER)); h = pb.head.copy()
+    pb.matrix = Matrix.Translation(h) @ q.to_matrix().to_4x4() @ Matrix.Translation(-h) @ pb.matrix
+    bpy.context.view_layer.update()
+    body_dir = Vector((p[SHOULDER][0] - p[HIP][0], p[SHOULDER][1] - p[HIP][1])).normalized()
+    head_dir = Vector((p[HEAD][0] - p[SHOULDER][0], p[HEAD][1] - p[SHOULDER][1])).normalized()
+    bend = max(-0.25, min(0.25, body_dir.angle_signed(head_dir)))   # the head nods at most 15 degrees off the body
+    hd = Matrix.Rotation(-bend, 2) @ body_dir
+    turn('Neck', 'Neck', 'Head', to_arm(hd.x, hd.y), True)
+    dd = lambda a, b, out: to_arm(p[b][0] - p[a][0], p[b][1] - p[a][1], out)
+    for s, (el, ha, kn, fo) in (('L', (ELBOW, HAND, KNEE, FOOT)), ('R', (ELBOW_FAR, HAND_FAR, KNEE_FAR, FOOT_FAR))):
+        turn('UpperArm.' + s, 'UpperArm.' + s, 'LowerArm.' + s, dd(SHOULDER, el, 0.18 * (1 if s == 'L' else -1)))
+        turn('LowerArm.' + s, 'LowerArm.' + s, 'MiddleHand.' + s, dd(el, ha, -0.1 * (1 if s == 'L' else -1)))
+        turn('UpperLeg.' + s, 'UpperLeg.' + s, 'LowerLeg.' + s, d(HIP, kn))
+        bpy.context.view_layer.update()
+        # the shin: from the knee to the foot bone, which the model keeps apart from the leg
+        pb = arm.pose.bones['LowerLeg.' + s]; fb = arm.pose.bones['Foot.' + s]
+        fb.matrix = pb.matrix @ rest_foot[s]
+        turn('LowerLeg.' + s, 'LowerLeg.' + s, 'Foot.' + s, d(kn, fo))
+        bpy.context.view_layer.update()
+        end = (pb.matrix @ rest_foot[s]).to_translation()   # the boot flat on the ground, at the shin's end
+        fb.matrix = Matrix.Translation(end) @ arm.data.bones['Foot.' + s].matrix_local.to_3x3().to_4x4()
+    bpy.context.view_layer.update()
+tools = {}
+if TOOLS:
+    for t in ('pick', 'shovel'):
+        with bpy.data.libraries.load(os.path.join(TOOLS, t + '.blend')) as (src, dst):
+            dst.objects = [n for n in src.objects if n not in ('c', 's')]
+        holder = bpy.data.objects.new(t, None); scene.collection.objects.link(holder)
+        for o in dst.objects:
+            if o is None or o.type != 'MESH': continue
+            scene.collection.objects.link(o); o.parent = holder
+            for m in o.data.materials:
+                if m and not m.name.startswith('rd_'): m.name = 'rd_' + m.name
+        holder.scale = (1 / S, 1 / S, 1 / S); tools[t] = holder
+def grip():   # fingers and thumbs curled round a handle or a rung
+    for s in 'LR':
+        for b, a in (('Fingers.', 1.5), ('MiddleHand.', 0.5), ('Thumb2.', 0.8)):
+            pb = arm.pose.bones.get(b + s)
+            if pb: pb.rotation_mode = 'XYZ'; pb.rotation_euler = (a, 0, 0)
+    bpy.context.view_layer.update()
+def hold(tool, end, head, hand=None):
+    for t, o in tools.items():
+        for c in o.children: c.hide_render = t != tool
+    if tool not in tools: return
+    w = Vector((0, -(head[0] - end[0]), head[1] - end[1])).normalized()   # handle, grip end to head, world
+    X = Vector((1, 0, 0)); Y = -w; Z = X.cross(Y)
+    R = Matrix((X, Y, Z)).transposed().to_4x4()
+    at = Vector((0, -end[0], end[1])) / S
+    if hand is not None:   # the handle through the near hand as the model's arm put it (its arms are not quite ours)
+        hw = arm.matrix_world @ arm.pose.bones['MiddleHand.L'].head
+        along = (Vector(hand) - Vector(end)).dot(Vector((head[0] - end[0], head[1] - end[1])).normalized())
+        at = Vector((0, hw.y, hw.z)) - w * along / S
+    o = tools[tool]; o.matrix_world = Matrix.Translation(at) @ R @ Matrix.Scale(1 / S, 4)
+if POSES:
+    data = json.load(open(POSES))
+    arm.animation_data_create(); arm.animation_data.action = None
+    WIDE, TALL = 2.8, 3.0; W, H = int(WIDE * PXM) // 2 * 2, int(TALL * PXM) // 2 * 2   # room for a tool held out and up
+    scene.render.resolution_x = W; scene.render.resolution_y = H; cam_data.ortho_scale = max(WIDE, TALL) / S
+    for clip, c in data['clips'].items():
+        frames = []
+        for n, p in enumerate(c['frames']):
+            pose_to(p)
+            grip()
+            hold(c['tool'], p[11], p[12], p[HAND]) if len(p) > 12 else hold('', None, None)
+            cy, cz = 0.0, -BELOW + TALL / 2
+            cam.location = (5 / S, cy / S, cz / S)
+            name = '%s_%d' % (clip, n)
+            scene.render.filepath = os.path.join(OUT, name + '.png'); bpy.ops.render.render(write_still=True)
+            flat(True); scene.cycles.samples = 4
+            scene.render.filepath = os.path.join(OUT, name + '_flat.png'); bpy.ops.render.render(write_still=True)
+            flat(False); scene.cycles.samples = 32
+            frames.append({'name': name, 'ground': [W / 2, round(H / 2 + cz * PXM, 1)], 'frame': n})
+        info['clips'][clip] = {'fps': len(c['frames']) / c['seconds'] if c['seconds'] > 0 else 1.0, 'frames': frames}
+        print(clip, len(frames))
 info['size'] = [W, H]
 json.dump(info, open(os.path.join(OUT, 'frames.json'), 'w'), indent=1)
