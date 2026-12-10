@@ -6,6 +6,7 @@ extends Control
 
 signal done
 signal test_drive_requested
+signal menu_wanted   # Esc with nothing in hand: the game's menu
 
 const PICTURE_WIDEST := 1024   # pixels across the picture kept with a shared rig
 const PANEL_WIDTH := 430.0
@@ -40,7 +41,10 @@ var _starting_rig := ""
 var _undo: Array[Dictionary] = []
 var _went_out := {}      # the rig as it left for a test drive (RigModel.to_data)
 var _save_in := -1.0
-var _side := PanelContainer.new()
+var bar := ScreenBar.new()   # the strip along the top: menu, undo, start again, back to the map, test drive, panels
+var _tools_box := FloatingPanel.new()   # the tools and the tool in hand's own rows
+var _rig_box := FloatingPanel.new()     # the rig's paint and numbers, and what is wrong with it
+var _shelf_box := FloatingPanel.new()   # rigs saved by name, rigs from mods, sharing
 var _tool_buttons: Array[Button] = []
 var _hint := Label.new()
 var _tool_panel := VBoxContainer.new()
@@ -123,7 +127,7 @@ func build_trailer(new := false) -> void:
 	changed()
 	(_tools[2] as PartTool)._open["Trailer parts"] = true   # the coupling, jockey wheel and brakes to hand
 	take_up(0 if not bent() else REPAIRS)
-	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
+	view.look_at_rig(model, _clear_left(), _clear_right(), ScreenBar.HEIGHT)
 	say("The trailer is on the floor. Build it like a rig: it needs no engine. Its coupling, jockey wheel and brakes are under Trailer parts; the coupling is where it hangs on the ball. \"Back to the rig\" when it is done.")
 
 
@@ -143,7 +147,7 @@ func back_to_rig() -> void:
 	_trailer_bar.visible = false
 	changed()
 	take_up(2)
-	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
+	view.look_at_rig(model, _clear_left(), _clear_right(), ScreenBar.HEIGHT)
 	if tower.trailer.is_empty():
 		say("That trailer is not one the rig can tow: it is left in the yard.")
 	elif RigHitch.of(tower).is_empty():
@@ -167,7 +171,7 @@ func open() -> void:
 			var kept_maker: Variant = JsonFile.read(maker_file)
 			if kept_maker is Dictionary and kept_maker.get("maker") is String:
 				_maker.text = kept_maker["maker"]
-	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
+	view.look_at_rig(model, _clear_left(), _clear_right(), ScreenBar.HEIGHT)
 	changed(false)
 	if model.is_damaged():   # nothing is mended unasked: the workshop's counter comes up with what there is to do
 		take_up(REPAIRS)
@@ -365,12 +369,9 @@ func _panel_laid_out() -> void:
 		_keep_in_place()
 
 
-# Give the tool's panel the height it asks for, or what the screen has left for it.
+# The tool's rows fill the tools panel, however the player has sized it; it scrolls when they are taller.
 func _fit_tool_panel() -> void:
-	var wanted := _tool_panel.get_combined_minimum_size().y
-	var rest := _side.get_combined_minimum_size().y - _tool_scroll.custom_minimum_size.y
-	_tool_scroll.custom_minimum_size.y = maxf(120.0, minf(wanted, get_viewport_rect().size.y - 2.0 * EDGE - rest))
-	_side.reset_size()
+	pass
 
 
 func redraw() -> void:
@@ -398,6 +399,34 @@ func _process(delta: float) -> void:
 			save()
 
 
+# Pixels the panels cover at the left and the right of the floor, where they stand at the sides.
+func _clear_left() -> float:
+	var most := EDGE
+	for box: FloatingPanel in [_tools_box]:
+		if box.visible and box.position.x < 300.0:
+			most = maxf(most, box.position.x + box.size.x + EDGE)
+	return most
+
+
+func _clear_right() -> float:
+	var most := EDGE
+	var wide := get_viewport_rect().size.x
+	for box: FloatingPanel in [_rig_box, _shelf_box]:
+		if box.visible and box.position.x + box.size.x > wide - 300.0:
+			most = maxf(most, wide - box.position.x + EDGE)
+	return most
+
+
+# True where a panel or the top bar is under the point, not the floor.
+func _over_panels(at: Vector2) -> bool:
+	if bar.get_global_rect().has_point(at):
+		return true
+	for child in get_children():
+		if child is FloatingPanel and child.visible and child.get_global_rect().has_point(at):
+			return true
+	return false
+
+
 # The view only hears the mouse while it is over the rig. A tool that has something on the mouse needs it
 # all the way from the panel: where it is, and where the button comes up.
 func _input(event: InputEvent) -> void:
@@ -405,7 +434,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if not event is InputEventMouse:
 		return
-	var over_rig := not _side.get_global_rect().has_point(event.position)
+	var over_rig := not _over_panels(event.position)
 	if over_rig and event is InputEventMouseButton and event.pressed:
 		_rig_name.release_focus()   # or the keys would go on typing the rig's name
 	var at := view.to_metres(event.position - view.global_position)
@@ -433,7 +462,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			elif in_hand.busy():
 				in_hand.cancel()
 			else:
-				_leave(done)
+				menu_wanted.emit()
 		_:
 			used = not event.echo and in_hand.key(event.physical_keycode)
 	if used:
@@ -455,7 +484,7 @@ func _start_again() -> void:
 	model.read(data)
 	changed()
 	refresh_panel()
-	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
+	view.look_at_rig(model, _clear_left(), _clear_right(), ScreenBar.HEIGHT)
 	say("Back to the rig as it came." if not building_trailer() else "Back to a bare trailer.")
 
 
@@ -468,8 +497,8 @@ func _start_crawler() -> void:
 	model.read(data)
 	changed()
 	refresh_panel()
-	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
-	say("A crawler on steel tracks. Click a road wheel (Wheels) or the sprocket (Parts) to change its track.")
+	view.look_at_rig(model, _clear_left(), _clear_right(), ScreenBar.HEIGHT)
+	say("A crawler on steel tracks. Its track, wheels and track parts are in the Wheels & tracks tab.")
 
 
 # The rig on the floor takes the name typed for it.
@@ -503,7 +532,7 @@ func take_rig(rig_name: String) -> void:
 	model.put_right()   # a rig put by bent comes off the shelf straight
 	changed()
 	refresh_panel()
-	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
+	view.look_at_rig(model, _clear_left(), _clear_right(), ScreenBar.HEIGHT)
 	_list_kept(rig_name)
 	say("\"%s\" is on the floor. Ctrl+Z brings back the rig that was." % rig_name)
 
@@ -564,7 +593,7 @@ func take_shared(index: int) -> void:
 	model.read(data)
 	changed()
 	refresh_panel()
-	view.look_at_rig(model, EDGE + PANEL_WIDTH + EDGE)
+	view.look_at_rig(model, _clear_left(), _clear_right(), ScreenBar.HEIGHT)
 	_shared.select(index + 1)
 	var missing := "" if rig["left_off"] == 0 else " %d of its parts are not in this game and were left off." % rig["left_off"]
 	say("\"%s\" by %s is on the floor.%s Ctrl+Z brings back the rig that was." % [rig["name"], rig["by"], missing])
@@ -600,7 +629,7 @@ func _picture() -> Image:
 	var shown := get_viewport().get_texture().get_image()
 	if shown == null or shown.is_empty():
 		return null
-	var floor_from := int(_side.global_position.x + _side.size.x + EDGE)   # the floor is what lies right of the side panel
+	var floor_from := int(_tools_box.global_position.x + _tools_box.size.x + EDGE) if _tools_box.visible and _tools_box.position.x < 200.0 else 0   # the floor is what lies right of the tools
 	if floor_from > 0 and shown.get_width() - floor_from > 200:
 		shown = shown.get_region(Rect2i(floor_from, 0, shown.get_width() - floor_from, shown.get_height()))
 	if shown.get_width() > PICTURE_WIDEST:   # a small file: a mod's page takes a picture of under 1 MB
@@ -728,66 +757,87 @@ func _build() -> void:
 	marks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	view.add_child(marks)
 
-	_side.add_theme_stylebox_override("panel", PanelKit.BOX)
-	_side.position = Vector2(EDGE, EDGE)
-	_side.custom_minimum_size.x = PANEL_WIDTH
-	add_child(_side)
+	# The tools: down the left, as tall as the screen
+	_tools_box.id = "garage_tools"
+	_tools_box.title = "Tools"
+	_tools_box.starts_size = Vector2(520.0, 2000.0)   # wide enough for the tool tabs on one row
+	_tools_box.starts_at = Vector2(0.0, 0.0)
+	_tools_box.smallest = Vector2(380.0, 260.0)
+	_tools_box.scrolls = false
+	_tools_box.can_close = false
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
-	_side.add_child(column)
-	column.add_child(PanelKit.text(Label.new(), "The garage", 24, PanelKit.INK))
+	_tools_box.add_child(column)
 	column.add_child(_trailer_bar)
 	_trailer_bar.visible = false
 	_trailer_says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_trailer_bar.add_child(PanelKit.text(_trailer_says, "", 16, PanelKit.AMBER))
 	_trailer_bar.add_child(PanelKit.button("Back to the rig", back_to_rig))
-
-	var tools := PanelKit.row()
+	var tools := HFlowContainer.new()
+	tools.add_theme_constant_override("h_separation", 3)
+	tools.add_theme_constant_override("v_separation", 3)
 	column.add_child(tools)
 	for i in _tools.size():
-		var pick := PanelKit.button(_tools[i].title(), take_up.bind(i))
+		var pick := PanelKit.button(("%d  " % (i + 1)) + _tools[i].title(), take_up.bind(i), "Tab")
 		pick.toggle_mode = true
-		pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pick.tooltip_text = "%s (key %d)" % [_tools[i].title(), i + 1]
+		if i == REPAIRS:   # the workshop's counter is not a building tool: it stands apart
+			var apart := Control.new()
+			apart.custom_minimum_size.x = 10.0
+			tools.add_child(apart)
 		tools.add_child(pick)
 		_tool_buttons.append(pick)
 	column.add_child(PanelKit.text(_hint, "", 14, PanelKit.DIM))
+	_hint.visible = _hints_shown()
 	_tool_panel.add_theme_constant_override("separation", 6)
 	_tool_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tool_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_tool_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_tool_scroll.custom_minimum_size.y = 120.0
 	_tool_scroll.add_child(_tool_panel)
 	column.add_child(_tool_scroll)
-	_tool_panel.minimum_size_changed.connect(_fit_tool_panel)
 	_tool_panel.sort_children.connect(_panel_laid_out)
-	get_viewport().size_changed.connect(_fit_tool_panel)
-	column.add_child(PanelKit.text(_notice, "", 16, PanelKit.AMBER))
+	add_child(_tools_box)
 
-	column.add_child(HSeparator.new())
+	# The rig: its frame's paint, the numbers, what is wrong. Top right.
+	_rig_box.id = "garage_rig"
+	_rig_box.title = "The rig"
+	_rig_box.starts_size = Vector2(400.0, 0.0)
+	_rig_box.starts_at = Vector2(1.0, 0.0)
+	_rig_box.smallest = Vector2(300.0, 120.0)
+	var about := VBoxContainer.new()
+	about.add_theme_constant_override("separation", 6)
+	_rig_box.add_child(about)
+	about.add_child(PanelKit.text(_notice, "", 16, PanelKit.AMBER))
+	about.add_child(PanelKit.text(_numbers, "", 17, PanelKit.INK))
+	about.add_child(PanelKit.text(_problems, "", 15, PanelKit.AMBER))
+	about.add_child(HSeparator.new())
 	var paint_row := PanelKit.row()
-	column.add_child(paint_row)
-	paint_row.add_child(PanelKit.line("Paint", 15, PanelKit.INK))
-	_paint.custom_minimum_size = Vector2(120.0, 32.0)
+	about.add_child(paint_row)
+	paint_row.add_child(PanelKit.line("Frame paint", 15, PanelKit.INK))
+	_paint.custom_minimum_size = Vector2(120.0, 34.0)
 	_paint.focus_mode = Control.FOCUS_NONE
 	_paint.edit_alpha = false
 	_paint.pressed.connect(remember)
 	_paint.color_changed.connect(_paint_changed)
 	paint_row.add_child(_paint)
-	paint_row.add_child(PanelKit.line("the frame", 13, PanelKit.DIM))
-	_frame_rust = PaintRows.rust(column, self, model.rust, _rust_changed, 44.0)
-	column.add_child(PanelKit.text(_numbers, "", 17, PanelKit.INK))
-	column.add_child(PanelKit.text(_problems, "", 15, PanelKit.AMBER))
-	column.add_child(PanelKit.text(Label.new(), "The ringed cross is where the rig's weight is centred. Mouse wheel zooms, right-drag moves the view.", 13, PanelKit.DIM))
+	_frame_rust = PaintRows.rust(about, self, model.rust, _rust_changed, 44.0)
+	var legend := PanelKit.hint("The ringed cross is where the weight is centred. Wheel: zoom. Right-drag: move the view.")
+	legend.visible = _hints_shown()
+	about.add_child(legend)
+	add_child(_rig_box)
 
-	column.add_child(HSeparator.new())
-	var go := PanelKit.row()
-	column.add_child(go)
-	_test_drive = PanelKit.button("Test drive", _leave.bind(test_drive_requested))
-	_test_drive.custom_minimum_size = Vector2(150.0, 44.0)
-	_test_drive.add_theme_font_size_override("font_size", 20)
-	go.add_child(_test_drive)
-	go.add_child(PanelKit.button("Back to the map", _leave.bind(done)))
+	# Rigs kept by name, and sharing. Under the rig's panel.
+	_shelf_box.id = "garage_shelf"
+	_shelf_box.title = "Saved rigs and sharing"
+	_shelf_box.starts_size = Vector2(400.0, 0.0)
+	_shelf_box.starts_at = Vector2(1.0, 1.0)   # under the rig box, at the bottom right
+	_shelf_box.smallest = Vector2(300.0, 100.0)
+	var shelf_rows := VBoxContainer.new()
+	shelf_rows.add_theme_constant_override("separation", 8)
+	_shelf_box.add_child(shelf_rows)
 	var named := PanelKit.row()
-	column.add_child(named)
-	named.add_child(PanelKit.line("Name", 15, PanelKit.INK))
+	shelf_rows.add_child(named)
 	_rig_name.text = model.name
 	_rig_name.placeholder_text = "The rig's name"
 	_rig_name.max_length = 40
@@ -798,25 +848,25 @@ func _build() -> void:
 	named.add_child(_rig_name)
 	named.add_child(PanelKit.button("Save rig", keep_rig))
 	var kept := PanelKit.row()
-	column.add_child(kept)
+	shelf_rows.add_child(kept)
 	_kept = PanelKit.chooser(PackedStringArray(), -1, func(index: int) -> void:
 		if index > 0:
 			take_rig(_kept.get_item_text(index)))
 	kept.add_child(_kept)
-	kept.add_child(PanelKit.button("Delete", drop_rig))
+	kept.add_child(PanelKit.danger("Delete", drop_rig))
 	_list_kept("")
 	if mods_folder != "":
+		shelf_rows.add_child(HSeparator.new())
 		var shared := PanelKit.row()
-		column.add_child(shared)
+		shelf_rows.add_child(shared)
 		_shared = PanelKit.chooser(PackedStringArray(), -1, func(index: int) -> void: take_shared(index - 1))
 		shared.add_child(_shared)
 		shared.add_child(PanelKit.button("Mods folder", _open_mods_folder))
 		var sharing := PanelKit.row()
-		column.add_child(sharing)
-		sharing.add_child(PanelKit.line("Made by", 15, PanelKit.INK))
+		shelf_rows.add_child(sharing)
 		var kept_maker: Variant = JsonFile.read(maker_file) if maker_file != "" and FileAccess.file_exists(maker_file) else null
 		_maker.text = String(kept_maker.get("maker", "")) if kept_maker is Dictionary and kept_maker.get("maker") is String else ""
-		_maker.placeholder_text = "Your name"
+		_maker.placeholder_text = "Made by: your name"
 		_maker.max_length = 40
 		_maker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_maker.custom_minimum_size.y = 36.0
@@ -824,11 +874,81 @@ func _build() -> void:
 		sharing.add_child(_maker)
 		sharing.add_child(PanelKit.button("Share rig", share_rig))
 		look_for_mods()
-	var more := PanelKit.row()
-	column.add_child(more)
-	_undo_button = PanelKit.button("Undo (Ctrl+Z)", undo)
+	add_child(_shelf_box)
+
+	# The top bar: undo and starting again in the middle, leaving on the right
+	add_child(bar)
+	_undo_button = PanelKit.button("Undo", undo)
+	_undo_button.tooltip_text = "Undo (Ctrl+Z)"
 	_undo_button.disabled = true
-	more.add_child(_undo_button)
-	more.add_child(PanelKit.button("Start again", _start_again))
-	more.add_child(PanelKit.button("A crawler", _start_crawler))
-	more.add_child(PanelKit.button("Clear", _clear))
+	bar.middle.add_child(_undo_button)
+	var fresh := MenuButton.new()
+	fresh.text = "Start again"
+	fresh.flat = false
+	fresh.focus_mode = Control.FOCUS_NONE
+	fresh.tooltip_text = "A fresh rig on the floor (Undo brings this one back)"
+	fresh.get_popup().add_item("The long-travel buggy", 0)
+	fresh.get_popup().add_item("A crawler on tracks", 1)
+	fresh.get_popup().add_separator()
+	fresh.get_popup().add_item("An empty floor", 2)
+	fresh.get_popup().id_pressed.connect(func(picked: int) -> void:
+		if picked == 0:
+			_start_again()
+		elif picked == 1:
+			_start_crawler()
+		else:
+			_clear())
+	bar.middle.add_child(fresh)
+	bar.right.add_child(PanelKit.button("Back to the map", _leave.bind(done)))
+	_test_drive = PanelKit.primary("Test drive", _leave.bind(test_drive_requested))
+	_test_drive.custom_minimum_size = Vector2(170.0, 38.0)
+	bar.right.add_child(_test_drive)
+	bar.right.move_child(bar.right.get_child(0), bar.right.get_child_count() - 1)   # Panels last
+	bar.set_title("The garage")
+	if _save_in >= 0.0:
+		_save_in = -1.0
+		tower.save_file(save_path)
+
+
+## The top bar's menu, the player's widgets and where the panels were left, once the game has them.
+func bar_setup(menu: GameMenu, widgets: CustomWidgets, places: PanelPlaces) -> void:
+	bar.setup("garage", "The garage", menu, widgets, places, ui_elements, self)
+	for box: FloatingPanel in [_tools_box, _rig_box, _shelf_box]:
+		box.setup(places)
+
+
+## The pieces of the garage a widget of the player's can hold.
+func ui_elements() -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	for i in _tools.size():
+		list.append(UiElements.element("tool_%d" % i, "Tool: %s" % _tools[i].title(), "Garage tools", func() -> Control: return UiElements.action(_tools[i].title(), take_up.bind(i), "Tab")))
+	list.append(UiElements.element("test_drive", "Test drive", "Garage", func() -> Control: return UiElements.action("Test drive", _leave.bind(test_drive_requested), "Primary")))
+	list.append(UiElements.element("to_map", "Back to the map", "Garage", func() -> Control: return UiElements.action("Back to the map", _leave.bind(done))))
+	list.append(UiElements.element("undo", "Undo", "Garage", func() -> Control: return UiElements.action("Undo", undo)))
+	list.append(UiElements.element("save_rig", "Save rig", "Garage", func() -> Control: return UiElements.action("Save rig", keep_rig)))
+	list.append(UiElements.element("weight", "Weight", "The rig", func() -> Control: return UiElements.readout("Weighs", func() -> String:
+		return _numbers.text.get_slice("\n", 0).trim_prefix("Weighs ").trim_suffix("."))))
+	list.append(UiElements.element("numbers", "The rig's numbers", "The rig", func() -> Control:
+		var copy := PanelKit.text(Label.new(), _numbers.text, 16, PanelKit.INK)
+		var timer := Timer.new()
+		timer.wait_time = 0.3
+		timer.autostart = true
+		timer.timeout.connect(func() -> void: copy.text = _numbers.text)
+		copy.add_child(timer)
+		return copy))
+	list.append(UiElements.element("problems", "What is wrong with it", "The rig", func() -> Control:
+		var copy := PanelKit.text(Label.new(), _problems.text, 15, PanelKit.AMBER)
+		var timer := Timer.new()
+		timer.wait_time = 0.3
+		timer.autostart = true
+		timer.timeout.connect(func() -> void: copy.text = _problems.text)
+		copy.add_child(timer)
+		return copy))
+	return list
+
+
+func _hints_shown() -> bool:
+	var settings: GameSettings = GameSettings._shared
+	return settings == null or bool(settings.get_value("hints"))
+
+

@@ -252,6 +252,33 @@
 		}
 	},
 
+	"track_pods": {
+		"about": "Track pods bolted to a wheel station's hub in place of its tyres (one each side): a triangle of steel frame turning about the hub, the hub's own sprocket at its top driving a rubber band round two corner idlers and the bogie wheels under it. An anti-torque arm from each pod to the frame holds it level against the drive and lets it tip so far either way ('swing_deg') to lie over what it climbs. 'wheels' are the idlers and bogie wheels: x and y from the hub with the pod level (x toward the nose) and the radius where the band runs on each. 'sprocket_radius' is where the band's drive lugs sit on the sprocket, so a pod gears the hub down against a tyre of its height. 'pod_kg' is one pod with its band, 'sprocket_kg' its sprocket on the hub. 'hold_nm_rad' is how stiff the anti-torque arms hold both pods. 'belt' is its band, as track_links. Sizes and weights are from general knowledge of such conversion pods for side-by-sides, pickups and heavy trucks, not a maker's sheet.",
+		"pod_utv": {
+			"name": "Track pods, side-by-side size",
+			"about": "Pods for a side-by-side or a light rig: 1.2 m long on a 340 mm band, three bogie wheels. They float it over snow, sand and bog. The sprocket is two thirds of the tyre it replaces: a third less top speed, a third more pull.",
+			"sprocket_radius": 0.2, "sprocket_kg": 8, "pod_kg": 42, "inertia_kg_m2": 8,
+			"wheels": [[-0.47, -0.23, 0.13], [0.47, -0.23, 0.13], [-0.22, -0.3, 0.08], [0.0, -0.3, 0.08], [0.22, -0.3, 0.08]],
+			"hold_nm_rad": 9000, "hold_damping": 900, "swing_deg": 22,
+			"belt": { "width": 0.34, "pitch": 0.08, "thickness": 0.04, "kg_per_m": 9, "grouser": 0.022, "grouser_void": 0.5, "rubber": 1.0, "guide": 0.05, "tension_kn": 3, "give_kn_m": 200, "loss": 0.07, "loss_per_tension": 0.03 }
+		},
+		"pod_truck": {
+			"name": "Track pods, pickup size",
+			"about": "Pods for a pickup or a mid-size rig: 1.7 m long on a 406 mm band, four bogie wheels on rockers. They bear on 1.04 m of band on hard ground, 1.5 m in soft. The sprocket is two thirds of a pickup's tyre: a third less top speed (about 64 km/h), a third more pull.",
+			"sprocket_radius": 0.235, "sprocket_kg": 20, "pod_kg": 159, "inertia_kg_m2": 40,
+			"wheels": [[-0.72, -0.3, 0.17], [0.72, -0.3, 0.17], [-0.45, -0.395, 0.1], [-0.15, -0.395, 0.1], [0.15, -0.395, 0.1], [0.45, -0.395, 0.1]],
+			"hold_nm_rad": 20000, "hold_damping": 2200, "swing_deg": 20,
+			"belt": { "width": 0.406, "pitch": 0.1, "thickness": 0.025, "kg_per_m": 16, "grouser": 0.025, "grouser_void": 0.5, "rubber": 1.0, "guide": 0.06, "tension_kn": 6, "give_kn_m": 300, "loss": 0.07, "loss_per_tension": 0.03 }
+		},
+		"pod_heavy": {
+			"name": "Track pods, heavy truck size",
+			"about": "Big pods for a heavy truck: 2.2 m long on a 457 mm band, four bogie wheels on rockers. They bear on 1.55 m of band on hard ground, 2 m in soft, carrying a loaded truck over muskeg and deep snow. A third less top speed, a third more pull.",
+			"sprocket_radius": 0.28, "sprocket_kg": 40, "pod_kg": 440, "inertia_kg_m2": 160,
+			"wheels": [[-0.88, -0.36, 0.2], [0.88, -0.36, 0.2], [-0.66, -0.47, 0.12], [-0.22, -0.47, 0.12], [0.22, -0.47, 0.12], [0.66, -0.47, 0.12]],
+			"hold_nm_rad": 45000, "hold_damping": 5000, "swing_deg": 18,
+			"belt": { "width": 0.457, "pitch": 0.12, "thickness": 0.03, "kg_per_m": 30, "grouser": 0.03, "grouser_void": 0.5, "rubber": 1.0, "guide": 0.07, "tension_kn": 10, "give_kn_m": 450, "loss": 0.07, "loss_per_tension": 0.03 }
+		}
+	},
 	"track_links": {
 		"steel_400": {
 			"name": "Steel shoes, 400 mm",

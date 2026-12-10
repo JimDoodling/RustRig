@@ -62,12 +62,12 @@ func setup(all: Obstacles, soils: SoilTable, ground: GroundSource, rig_x: Callab
 	_soils = soils
 	_ground = ground
 	_rig_x = rig_x
-	var box: StyleBoxFlat = PanelKit.BOX.duplicate()
-	box.bg_color.a = SOLID   # a drawing wants a steadier ground under it than the drive showing through
+	var box := UiTheme.panel_box()
 	add_theme_stylebox_override("panel", box)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
+	scroll.custom_minimum_size.y = 200.0   # never squeezed to nothing, whatever holds it
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 4)
 	column.custom_minimum_size.x = WIDTH

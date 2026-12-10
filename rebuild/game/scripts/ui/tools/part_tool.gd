@@ -18,6 +18,10 @@ var _pointer := Vector2.ZERO
 var _engine := ""           # the engine showing in the list
 var _open := {}             # the headings of bolt-on parts the player has opened: their lists stay open until closed again
 var several := false        # as if Shift were held (for the checks)
+var _handle := ""           # with the idler picked: "pivot" or "adjuster" while one of its arm's points is dragged
+## True for the one the Wheels & tracks tab keeps: it lists, picks up and moves only the crawler track's own parts
+## (sprocket, idler, rollers), which the Parts tab leaves to it.
+var tracks := false
 
 const CARRY := "Carry another rig"   # the heading the saved rigs are listed under, to put one on this rig
 const TOWING := "Tow hitches"           # the heading of the hitches, for the rig that pulls
@@ -53,6 +57,12 @@ func press(at: Vector2) -> void:
 		elif another:
 			garage.say("Click where the next one goes. Let go of Shift to put down the last.")
 		return
+	var handle := _arm_handle_at(at)
+	if handle != "":   # the idler's arm: its pivot or its adjuster's mount, dragged like a wheel's points
+		_handle = handle
+		_press_at = at
+		_moved = false
+		return
 	selected = _part_at(at)
 	if selected >= 0:
 		_grabbed = true
@@ -65,6 +75,17 @@ func press(at: Vector2) -> void:
 
 func drag(at: Vector2) -> void:
 	_pointer = at
+	if _handle != "":
+		if not _moved:
+			_moved = true
+			garage.remember()
+		var from: Vector2 = garage.model.parts[selected]["at"]
+		if _handle == "pivot":
+			garage.model.track_arm_pivot = at - from
+		else:
+			garage.model.track_adjuster = at - from
+		garage.changed()
+		return
 	if not _grabbed:
 		return
 	if not _moved:
@@ -81,6 +102,7 @@ func release(_at: Vector2) -> void:
 	if _moved:
 		garage.refresh_panel()
 	_grabbed = false
+	_handle = ""
 	_moved = false
 
 
@@ -165,6 +187,9 @@ func fill_panel(into: VBoxContainer) -> void:
 	var model := garage.model
 	if selected >= model.parts.size():
 		selected = -1
+	if tracks:
+		_fill_tracks(into)
+		return
 	if selected >= 0:
 		var why := garage.check.parts[selected]
 		var weight := 0.0
@@ -182,8 +207,6 @@ func fill_panel(into: VBoxContainer) -> void:
 		var art: Dictionary = model.catalog.part(model.parts[selected]["part"]).get("sprite", {})
 		if art.has("file") and Finish.has(PartArt.ART + String(art["file"]).get_basename()) and not _is_load(selected):
 			PaintRows.add(into, garage, "Paint", model.parts[selected]["paint"], "As it came", model.parts[selected]["wear"], _set_paint, _set_wear)
-		if model.catalog.part(model.parts[selected]["part"]).has("track"):
-			TrackRows.add(into, garage)
 		var row := PanelKit.row()
 		into.add_child(row)
 		row.add_child(PanelKit.button("Turn it round (F)", turn_round))
@@ -198,7 +221,7 @@ func fill_panel(into: VBoxContainer) -> void:
 	var groups := {}   # the bolt-on parts, by the heading they are listed under
 	for id in model.catalog.placeable():
 		var def := model.catalog.part(id)
-		if def.has("engine"):
+		if def.has("engine") or def.has("track"):   # the track's parts are in the Wheels & tracks tab
 			continue
 		if def.has("group"):
 			if not groups.has(def["group"]):
@@ -218,7 +241,8 @@ func fill_panel(into: VBoxContainer) -> void:
 			continue
 		var ids: PackedStringArray = groups[group]
 		var open: bool = _open.get(group, false)
-		var heading := PanelKit.button("%s %s (%d)" % ["[-]" if open else "[+]", group, ids.size()], open_list.bind(group, not open))
+		var heading := PanelKit.button("%s (%d)" % [group, ids.size()], open_list.bind(group, not open))
+		heading.icon = load(UiTheme.UI + ("chevron.png" if open else "chevron_right.png"))   # open or folded
 		heading.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		heading.custom_minimum_size.y = 36.0
 		into.add_child(heading)
@@ -241,7 +265,8 @@ func fill_panel(into: VBoxContainer) -> void:
 		shared = []
 	if not kept.is_empty() or not shared.is_empty():
 		var carrying: bool = _open.get(CARRY, false)
-		var heading := PanelKit.button("%s %s (%d)" % ["[-]" if carrying else "[+]", CARRY, kept.size() + shared.size()], open_list.bind(CARRY, not carrying))
+		var heading := PanelKit.button("%s (%d)" % [CARRY, kept.size() + shared.size()], open_list.bind(CARRY, not carrying))
+		heading.icon = load(UiTheme.UI + ("chevron.png" if carrying else "chevron_right.png"))   # open or folded
 		heading.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		heading.custom_minimum_size.y = 36.0
 		into.add_child(heading)
@@ -265,6 +290,47 @@ func fill_panel(into: VBoxContainer) -> void:
 		into.add_child(PanelKit.text(Label.new(), "These add their weight where you put them. The lamps shine on a drive (K switches them), the winch pulls (drag its hook with the mouse), and spares and tools mend what breaks; the rest do nothing else yet.", 13, PanelKit.DIM))
 
 
+# The Wheels & tracks tab's track section: the part picked out (if one of the track's), the track's own
+# settings, and its parts to put on.
+func _fill_tracks(into: VBoxContainer) -> void:
+	var model := garage.model
+	if selected >= 0:
+		var def := model.catalog.part(model.parts[selected]["part"])
+		var weight := 0.0
+		for piece in model.fitted():
+			if piece["of"] == selected:
+				weight += piece["def"]["mass"]
+		into.add_child(PanelKit.text(Label.new(), "%s, %d kg" % [def["name"], roundi(weight)], 17, PanelKit.INK))
+		if garage.check.parts[selected] != "":
+			into.add_child(PanelKit.text(Label.new(), "Not held on: it %s." % garage.check.parts[selected], 15, PanelKit.AMBER))
+		if def.get("about", "") != "":
+			into.add_child(PanelKit.text(Label.new(), def["about"], 13, PanelKit.DIM))
+		var art: Dictionary = def.get("sprite", {})
+		if art.has("file") and Finish.has(PartArt.ART + String(art["file"]).get_basename()):
+			PaintRows.add(into, garage, "Paint", model.parts[selected]["paint"], "As it came", model.parts[selected]["wear"], _set_paint, _set_wear)
+		var row := PanelKit.row()
+		into.add_child(row)
+		row.add_child(PanelKit.button("Turn it round (F)", turn_round))
+		row.add_child(PanelKit.button("Take it off (Delete)", delete))
+		into.add_child(HSeparator.new())
+	TrackRows.add(into, garage)
+	var lists := HSeparator.new()
+	lists.set_meta("stays", true)   # the list keeps its place on the screen while parts are taken from it
+	into.add_child(lists)
+	into.add_child(PanelKit.line("Track parts to put on", 15, PanelKit.INK))
+	for id in model.catalog.placeable():
+		var def := model.catalog.part(id)
+		if not def.has("track"):
+			continue
+		var pick := PanelKit.button("   %s   %d kg" % [def["name"], roundi(_weight(id))], func() -> void: pass)
+		pick.button_down.connect(pick_up.bind(id))
+		pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		pick.custom_minimum_size.y = 32.0
+		pick.disabled = id == _carrying
+		into.add_child(pick)
+	into.add_child(PanelKit.text(Label.new(), "A track needs a drive sprocket at one end of the frame and an idler at the other, with wheels hung between them (click under the frame to hang them) and return rollers to carry the top run. Shift puts down another of the same. Click a track part on the rig to drag it.", 13, PanelKit.DIM))
+
+
 # The trailer towed, if any, and the list to choose one from: the ready-made trailers and the rigs put by.
 func _fill_towing(into: VBoxContainer, kept: PackedStringArray) -> void:
 	var model := garage.model
@@ -284,7 +350,8 @@ func _fill_towing(into: VBoxContainer, kept: PackedStringArray) -> void:
 	into.add_child(PanelKit.button("Build a new trailer", func() -> void: garage.build_trailer.call_deferred(true)))
 	var ready := RigHitch.ready_made()
 	var open: bool = _open.get(TOW, false)
-	var heading := PanelKit.button("%s %s (%d)" % ["[-]" if open else "[+]", TOW, ready.size() + kept.size()], open_list.bind(TOW, not open))
+	var heading := PanelKit.button("%s (%d)" % [TOW, ready.size() + kept.size()], open_list.bind(TOW, not open))
+	heading.icon = load(UiTheme.UI + ("chevron.png" if open else "chevron_right.png"))   # open or folded
 	heading.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	heading.custom_minimum_size.y = 36.0
 	into.add_child(heading)
@@ -395,7 +462,9 @@ func _fill_engines(into: VBoxContainer) -> void:
 	grid.columns = 1
 	for id in EngineBuild.choices(def, model.catalog):
 		var upgrade := model.catalog.entry("engine_upgrades", id)
-		var tick := PanelKit.button(("[x] " if on.has(id) else "[  ] ") + String(upgrade["name"]), fit_upgrade.bind(id, not on.has(id)))
+		var tick := PanelKit.button(String(upgrade["name"]), fit_upgrade.bind(id, not on.has(id)))
+		tick.icon = load(UiTheme.UI + ("tick_on.png" if on.has(id) else "tick_off.png"))
+		tick.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		tick.tooltip_text = upgrade.get("about", "")
 		tick.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		tick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -482,7 +551,7 @@ func _weight(id: String) -> float:
 
 func draw(marks: GarageMarks) -> void:
 	var model := garage.model
-	if not garage.load.is_empty():   # the pieces of the load are ringed, to be told from the rig's own parts
+	if not garage.load.is_empty() and not tracks:   # the pieces of the load are ringed, to be told from the rig's own parts
 		var named := false
 		for piece in model.fitted():
 			if piece["def"].get("freight", false) and piece["of"] != selected:
@@ -496,6 +565,14 @@ func draw(marks: GarageMarks) -> void:
 		for piece in model.fitted():
 			if piece["of"] == selected:
 				marks.box(RigModel.rect_of(piece), colour)
+		if _is_idler(selected):   # its arm's two points, to be dragged where they belong
+			var arm := RigTrack.idler_arm(RigTrack.of(model))
+			marks.line(arm["pivot"], arm["hub"], GarageMarks.WARN)
+			marks.line(arm["bracket"], arm["pushes"], GarageMarks.WARN)
+			marks.ring(arm["pivot"], 8.0, GarageMarks.WARN)
+			marks.ring(arm["bracket"], 8.0, GarageMarks.WARN)
+			marks.label(arm["pivot"], "the arm's pivot: drag it", GarageMarks.WARN)
+			marks.label(arm["bracket"], "the adjuster's mount: drag it", GarageMarks.WARN, Vector2(12.0, 18.0))
 	if _carrying != "":
 		var touching := false
 		var boxes: Array[Rect2] = []
@@ -524,6 +601,25 @@ func _put_down() -> void:
 func _part_at(at: Vector2) -> int:
 	var fitted := garage.model.fitted()
 	for k in range(fitted.size() - 1, -1, -1):
+		if garage.model.catalog.part(garage.model.parts[fitted[k]["of"]]["part"]).has("track") != tracks:
+			continue   # the track's parts are moved in the Wheels & tracks tab, the rest here
 		if RigModel.rect_of(fitted[k]).grow(garage.reach() * 0.5).has_point(at):
 			return fitted[k]["of"]
 	return -1
+
+
+# Is this part the idler of a whole track (one with an arm to show)?
+func _is_idler(index: int) -> bool:
+	var def := garage.model.catalog.part(garage.model.parts[index]["part"])
+	return def.has("track") and def["track"]["role"] == "idler" and not RigTrack.of(garage.model).is_empty()
+
+
+# With the idler picked: which of its arm's points is under the mouse ("pivot", "adjuster" or "").
+func _arm_handle_at(at: Vector2) -> String:
+	if selected < 0 or selected >= garage.model.parts.size() or not _is_idler(selected):
+		return ""
+	var handles := RigTrack.arm_handles(RigTrack.of(garage.model))
+	for name: String in ["pivot", "adjuster"]:
+		if at.distance_to(handles[name]) <= garage.reach() * 0.6:
+			return name
+	return ""

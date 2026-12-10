@@ -47,6 +47,10 @@ var book: HaulageBook      # the driver's haulage book
 var beside := ""           # a folder to keep in what is kept beside the game ("" = beside the game): a test's own
 var helper_game := false   # a helper program's own game: its trip, rig, money, settings and reports are not the player's
 var commands: RemoteCommands
+var settings: GameSettings    # how the game is drawn and heard: the player's own when this is the game, defaults in a test
+var menu := GameMenu.new()    # the title page, and the menu Esc brings up on any screen
+var slots: SaveSlots          # named saves
+var widgets: CustomWidgets    # the widgets the player has made, on every screen
 var _hand_over_in := 0.0
 var _fuel_low_told := false   # the driver has been told the tank is low, since it was last filled
 var _pump_waits := 0.0        # seconds before a rig pulled up in a town is filled: what was just told is read first
@@ -63,6 +67,7 @@ var _rig_marked := false   # the rig was bent or scraped on the drive since it w
 
 
 func _ready() -> void:
+	UiTheme.use()   # every panel, button and slider on every screen takes the one look
 	get_tree().auto_accept_quit = false  # the trip is saved first: see _notification
 	if HELPER in OS.get_cmdline_user_args():
 		_begin_helpers_game()
@@ -120,6 +125,7 @@ func _ready() -> void:
 	add_child(report)
 	commands = RemoteCommands.new(self, helper_game)
 	add_child(commands)
+	_begin_menu()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--perf"):   # a measuring run of the trip as it was left: see PerfRun
 			add_child(PerfRun.new(self, float(arg.get_slice("=", 1)) if arg.contains("=") else 8.0))
@@ -243,6 +249,8 @@ func _drive(ground: GroundSource, x: float, freight := {}) -> void:
 	driving = DRIVING.instantiate()
 	add_child(driving)
 	driving.begin(soils, _beside_game(TUNING_FILE), ground, x, rig, panels, dug, trip.clock, freight)
+	driving.bar_setup(menu, widgets)
+	settings.apply_to_backdrop(driving.backdrop)
 	driving.also_told = { "screen": "drive", "helper_game": helper_game, "pack": map.pack if ground is RouteGround else "", "rig": rig.name }
 	driving.driver.lamps_on = trip.lamps_on and driving.driver.has_lamps   # the light switch is as it was left
 	driving.map_requested.connect(back_to_map)
@@ -282,15 +290,118 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			var full := get_window().mode == Window.MODE_FULLSCREEN
 			get_window().mode = Window.MODE_WINDOWED if full else Window.MODE_FULLSCREEN
 		KEY_ESCAPE:
-			if driving != null:
-				back_to_map()
-			elif not garage_layer.visible:  # the garage deals with its own Esc
-				_quit()
+			if not garage_layer.visible and not menu.visible:  # the garage deals with its own Esc first
+				menu.open("title", true)
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_quit()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and settings != null:
+		settings.focus_changed(false)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN and settings != null:
+		settings.focus_changed(true)
+
+
+# --- The menu ---------------------------------------------------------------------------------------------
+
+# The settings put to use, and the menu made. The game opens on its title page; a test, which puts the game
+# in the tree itself, opens on the map with the settings as the game comes (and keeps them nowhere).
+func _begin_menu() -> void:
+	var is_the_game := get_tree().current_scene == self
+	settings = GameSettings.shared() if is_the_game and not helper_game else GameSettings.load_saved("")
+	if is_the_game and not FileAccess.file_exists(GameSettings.FILE) and not helper_game:
+		settings.use_preset(GameSettings.suggested_preset())   # the first start: a preset for this computer
+	settings.apply_all(get_window())
+	slots = SaveSlots.new("user://" if not helper_game else HELPER_FOLDER, SaveSlots.FOLDER if not helper_game else HELPER_FOLDER.path_join("saves"))
+	menu.main = self
+	menu.settings = settings
+	menu.slots = slots
+	add_child(menu)
+	widgets = CustomWidgets.load_saved(CustomWidgets.FILE if is_the_game and not helper_game else "")
+	garage.bar_setup(menu, widgets, panels)
+	planner.bar_setup(menu, widgets, panels)
+	settings.changed.connect(func(key: String) -> void:
+		if key in ["plants", "land_behind", "preset"] and driving != null:
+			settings.apply_to_backdrop(driving.backdrop))
+	garage.menu_wanted.connect(func() -> void: menu.open("title", true))
+	if is_the_game and bool(settings.get_value("title_at_start")) and not OS.get_cmdline_user_args().has("--no-title"):
+		menu.open("title", false)
+
+
+## Which screen is up: map, garage or drive.
+func screen_name() -> String:
+	return "drive" if driving != null else "garage" if garage_layer.visible else "map"
+
+
+func trip_under_way() -> bool:
+	return trip != null and trip.route.legs() > 0
+
+
+## What a button on the menu asks for.
+func menu_asks(what: String) -> void:
+	match what:
+		"back_to_map":
+			back_to_map()
+		"close_garage":
+			garage._leave(garage.done)
+		"open_garage":
+			if driving == null and not garage_layer.visible:
+				open_garage()
+		"drive_track":
+			if driving == null and not garage_layer.visible:
+				drive_track()
+		"open_mods":
+			if driving == null and not garage_layer.visible:
+				planner.mods_screen.bring_up()
+			else:
+				planner.tell("Mods and sharing is on the map screen")
+		"open_credits":
+			if driving == null and not garage_layer.visible:
+				planner.credits.bring_up()
+		"quit":
+			_quit()
+
+
+## Saving and loading wait until the rig is off the drive.
+func can_save() -> bool:
+	return driving == null and not helper_game
+
+
+func save_suggestion() -> String:
+	return "%s, %s" % [rig.name if rig != null else "Rig", Time.get_date_string_from_system()]
+
+
+## Keep the game as it stands under a name. Gives "" or what went wrong.
+func save_game(save_name: String) -> String:
+	if not can_save():
+		return "End the drive first"
+	_stow_load()
+	garage.save()
+	trip.save(_trip_path())
+	book.save(_book_path())
+	if dug != null and dug.has_method("save"):
+		dug.save()
+	var about := "%s at km %.0f, %s, $%d" % [map.pack.capitalize().replace("_", " "), trip.at_km, rig.name, book.money] if trip_under_way() else "%s, %s, $%d" % [map.pack.capitalize().replace("_", " "), rig.name, book.money]
+	return slots.save(save_name, about)
+
+
+## Load a save: its files become the game's own and the game starts again from them.
+func load_save(save_folder: String) -> String:
+	if not can_save():
+		return "End the drive first"
+	var said := slots.take(save_folder)
+	if said != "":
+		return said
+	if get_tree().current_scene == self:
+		get_tree().reload_current_scene.call_deferred()
+	return ""
+
+
+## Every panel on every screen back where it began.
+func panels_put_back() -> void:
+	for panel in get_tree().get_nodes_in_group(FloatingPanel.GROUP):
+		(panel as FloatingPanel).put_back()
 
 
 func _quit() -> void:
