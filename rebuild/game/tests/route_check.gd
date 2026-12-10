@@ -45,6 +45,10 @@ func _init() -> void:
 	_the_players_obstacles()
 	_hawaiis_two_lavas()
 	_routes_that_bend()
+	_check(RouteGround.looks_like_water(Color(0.24, 0.42, 0.55)) and RouteGround.looks_like_water(Color(0.45, 0.6, 0.66))
+			and not RouteGround.looks_like_water(Color(0.71, 0.33, 0.18)) and not RouteGround.looks_like_water(Color(0.37, 0.27, 0.2))
+			and not RouteGround.looks_like_water(Color(0.33, 0.42, 0.22)) and not RouteGround.looks_like_water(Color(0.8, 0.72, 0.55)),
+			"the map's water blue is not taken as the ground's colour, and red dirt, mud, scrub and dry grass are (Jim's 8:23 PM report)")
 	print("route_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
 
