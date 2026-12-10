@@ -800,7 +800,7 @@
 			"mass": 42, "size": [0.95, 0.9],
 			"with": [{ "part": "driver", "at": [0.0, 0.2] }],
 			"sprite": { "file": "cockpit.png", "px_per_m": 135, "pivot": [56, 70] },
-			"over_driver": "cockpit_over.png"
+			"over_driver": "cockpit_over.png", "over_near": "cockpit_bar.png"
 		},
 		"driver": {
 			"name": "Driver",
@@ -808,7 +808,7 @@
 			"fitted_only": true,
 			"mass": 80, "size": [0.5, 1.0],
 			"sprite": { "file": "driver_sit.png", "px_per_m": 140, "pivot": [140, 125] },
-			"body": { "size": 0.78, "hips": [-0.07, -0.24], "back_deg": 8, "hands": [0.26, -0.01], "feet": [0.36, -0.45] }
+			"body": { "size": 0.78, "hips": [-0.07, -0.24], "back_deg": 8, "hands": [0.26, -0.01], "feet": [0.29, -0.54] }
 		},
 		"fuel_cell_60": {
 			"name": "60 litre fuel cell, full",
