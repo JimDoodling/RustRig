@@ -322,6 +322,8 @@ func _begin_menu() -> void:
 	garage.bar_setup(menu, widgets, panels)
 	planner.bar_setup(menu, widgets, panels)
 	settings.changed.connect(func(key: String) -> void:
+		if key == "camera_height" and driving != null:
+			driving.camera.rise = float(settings.get_value("camera_height"))
 		if key in ["plants", "land_behind", "preset"] and driving != null:
 			settings.apply_to_backdrop(driving.backdrop))
 	garage.menu_wanted.connect(func() -> void: menu.open("title", true))

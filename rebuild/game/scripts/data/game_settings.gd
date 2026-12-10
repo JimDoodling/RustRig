@@ -38,11 +38,14 @@ const DEFAULTS := {
 	"mute_in_background": true,
 	"ui_size": 1.0,              # panels and words, 0.75 to 1.5
 	"hints": true,               # lines of help under tools and panels
+	"camera_height": 1.2,        # metres the drive's view is centred above the rig (ChaseCamera.rise)
 	"title_at_start": true,      # the game opens on its title page
 	"player_name": "",
 	"port": 24670,
 	"join_address": "",
 }
+const CAMERA_LOWEST := -2.0    # metres: the rig high on the screen, more ground under it
+const CAMERA_HIGHEST := 8.0    # the rig low on the screen, more sky and land behind over it
 const RENDER_SCALES := [0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
 const FPS_CAPS := [0, 30, 45, 60, 75, 90, 120, 144, 165, 240]
 const MSAA := [0, 2, 4, 8]
@@ -245,6 +248,7 @@ func _clean() -> void:
 	values["fps_cap"] = _nearest(maxi(int(values["fps_cap"]), 0), FPS_CAPS)   # one the menu offers
 	values["render_scale"] = _nearest(values["render_scale"], RENDER_SCALES)
 	values["port"] = clampi(int(values["port"]), 1024, 65535)
+	values["camera_height"] = clampf(float(values["camera_height"]), CAMERA_LOWEST, CAMERA_HIGHEST)
 	if values["plants"] not in ["all", "near", "none"]:
 		values["plants"] = "all"
 	if values["window"] not in ["fullscreen", "windowed", "exclusive"]:

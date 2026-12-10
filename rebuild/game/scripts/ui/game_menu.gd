@@ -362,6 +362,8 @@ func _sound(rows: VBoxContainer) -> void:
 func _interface(rows: VBoxContainer) -> void:
 	_setting(rows, "Interface size", _slide("ui_size", 0.75, 1.5, 0.05, func(to: float) -> String: return "%d%%" % roundi(to * 100.0)),
 			"Bigger for a big screen or across a room, smaller for more room on a laptop.")
+	_setting(rows, "Camera height", _slide("camera_height", GameSettings.CAMERA_LOWEST, GameSettings.CAMERA_HIGHEST, 0.1, func(to: float) -> String: return "%.1f m" % to),
+			"How far above the rig the drive's view is centred. Higher shows more sky and land behind; lower, more ground. Also on a drive: T, Land and day.")
 	_setting(rows, "Lines of help", _tick("hints", "Shown under tools and panels"))
 	_setting(rows, "When the game opens", _tick("title_at_start", "Show this menu first"))
 	var back := PanelKit.button("Every panel on every screen back where it began", func() -> void:

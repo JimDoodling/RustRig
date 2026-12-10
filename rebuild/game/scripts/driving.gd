@@ -66,6 +66,7 @@ var day_box: FloatingPanel
 var numbers_box: FloatingPanel
 var help_box: FloatingPanel
 var dash_box: FloatingPanel
+var _settings: GameSettings   # the player's settings (the camera height is kept there)
 var day_panel := SliderPanel.new()      # the land behind and the time of day: under the damage panel, shown with it
 var obstacle_panel := ObstaclePanel.new()   # the player's own obstacles: drawn and given their rules here (F3),
 var obstacle_box := FloatingPanel.new()     # in a panel put where the player likes
@@ -1190,6 +1191,12 @@ func _wrap(held: Control, box_id: String, words: String, starts: Vector2, at: Ve
 
 ## The top bar's menu and the player's widgets, once the drive has begun.
 func bar_setup(menu: GameMenu, widgets: CustomWidgets) -> void:
+	_settings = menu.settings
+	camera.rise = float(_settings.get_value("camera_height"))
+	# Jim, F2 on 2026-12-09: "I want to try a tuning slider for camera height"
+	day_panel.add_slider({ "label": "Camera height", "hint": "how far above the rig the view is centred", "min": GameSettings.CAMERA_LOWEST,
+			"max": GameSettings.CAMERA_HIGHEST, "step": 0.1, "unit": " m", "value": camera.rise, "book": ChaseCamera.RISE },
+			func(to: float) -> void: camera.rise = to, func() -> void: _settings.set_value("camera_height", camera.rise))
 	bar.setup("drive", "On the road", menu, widgets, _panels, ui_elements, $Hud)
 
 
@@ -1220,6 +1227,10 @@ func ui_elements() -> Array[Dictionary]:
 				mini_map_panel.turn(not mini_map_panel.visible))),
 		UiElements.element("top_map", "Top map", "Panels", func() -> Control: return UiElements.action("Top map (B)", func() -> void: top_map_panel.turn(not top_map_panel.visible))),
 		UiElements.element("to_map", "Back to the map", "The drive", func() -> Control: return UiElements.action("Back to the map (M)", func() -> void: map_requested.emit())),
+		UiElements.element("camera_height", "Camera height slider", "The drive", func() -> Control: return UiElements.slider("Camera height", GameSettings.CAMERA_LOWEST, GameSettings.CAMERA_HIGHEST, 0.1,
+				func() -> float: return camera.rise, func(to: float) -> void:
+					camera.rise = to
+					_settings.set_value("camera_height", to), func(to: float) -> String: return "%.1f m" % to)),
 		UiElements.element("day_slider", "Time of day slider", "The drive", func() -> Control: return UiElements.slider("Time of day", 0.0, 23.75, 0.25,
 				func() -> float: return clock.hour, func(to: float) -> void: clock.hour = to, func(to: float) -> String: return "%d:%02d" % [int(to), int(fmod(to, 1.0) * 60.0)])),
 	]

@@ -12,6 +12,7 @@ const PULL_BACK_MOST := 4.0       # metres more in view at speed
 const GLIDE := 3.0                # how briskly the view eases when told to glide (per second)
 
 var view_height := 10.0
+var rise := RISE   # metres the view is centred above the rig: the player's "Camera height" (Settings, Interface)
 var _space: ViewSpace
 var _x := 0.0
 var _y := 0.0
@@ -55,7 +56,7 @@ func track(x: float, y: float, speed: float, delta: float) -> void:
 	_pull_back = lerpf(_pull_back, minf(absf(speed) * 0.12, PULL_BACK_MOST), 1.0 - exp(-1.5 * delta))
 	_x = x  # never lags along the road: the rig stays put on screen and the look-ahead does the easing
 	_y = lerpf(_y, y, 1.0 - exp(-6.0 * delta))
-	position = _space.point(_x + _ahead, _y + RISE)
+	position = _space.point(_x + _ahead, _y + rise)
 	var pixels := (view_height + _pull_back) * ViewSpace.PIXELS_PER_METRE
 	zoom = Vector2.ONE * get_viewport_rect().size.y / pixels
 
@@ -66,7 +67,7 @@ func centre_x() -> float:
 
 
 func centre_y() -> float:
-	return _y + RISE
+	return _y + rise
 
 
 ## Metres of the drive the screen shows from top to bottom.
