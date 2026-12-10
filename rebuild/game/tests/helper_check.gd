@@ -236,6 +236,51 @@ func _initialize() -> void:
 			_check(a["ok"] and a["screen"] == "map" and _main.driving == null and a["at_km"] > 0.2, "back on the map, the place on the route is kept: km %s" % a.get("at_km"))],
 		[{ "do": "proving_ground" }, func(a: Dictionary) -> void:
 			_check(a["ok"] and _main.driving != null and not (_main.driving.ground is RouteGround), "the proving ground is driven by command too")],
+		# Muse's playtest of 2026-12-10: stop and map while a cruise runs; the driver back in the seat after a stop
+		[{ "do": "cruise", "kmh": 20, "for_m": 400 }, func(a: Dictionary) -> void:
+			_check(a["ok"] and _main.driving.remote.cruise.on, "cruising again"),
+			func() -> bool: return _main.driving.remote.cruise.on and absf(_main.driving.sim.rig_readings()["speed"]) > 3.0],
+		[{ "do": "stop" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and not _main.driving.remote.cruise.on and _main.driving.remote.cruise.ended == "stopped" and absf(_main.driving.sim.rig_readings()["speed"]) < 1.0,
+					"stop while it cruises pulls the rig up and ends it: ended '%s', %.1f m/s" % [_main.driving.remote.cruise.ended, _main.driving.sim.rig_readings()["speed"]]),
+			func() -> bool: return not _main.driving.remote.cruise.on],
+		[{ "do": "state" }, func(_a: Dictionary) -> void:
+			_main.driving.throw_out()   # as a hard knock throws the driver out
+			_check(_main.driving.on_foot.out, "the driver is thrown out of the seat")],
+		[{ "do": "mend" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and not _main.driving.on_foot.out and a["said"].contains("back in the seat"), "mend puts the driver back in the seat: '%s'" % a["said"])],
+		[{ "do": "state" }, func(_a: Dictionary) -> void:
+			_main.driving.throw_out()],
+		[{ "do": "cruise", "kmh": 20, "for_m": 400 }, func(a: Dictionary) -> void:
+			_check(a["ok"] and not _main.driving.on_foot.out and _main.driving.remote.cruise.on, "and so does cruise, which then drives: '%s'" % a["said"]),
+			func() -> bool: return absf(_main.driving.sim.rig_readings()["speed"]) > 0.0],
+		[{ "do": "map" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and _main.driving == null, "map while it cruises ends the drive")],
+		[{ "do": "tow", "ready": "box_trailer", "hitch": "rear_bar" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and RigHitch.towed(_main.rig) != null and a["ball_kg"] > 20 and a["towed_kg"] > 500 and not a["needs_towbar"],
+					"tow puts a tow ball on the helper's rig and a box trailer on it: %s" % a)],
+		[{ "do": "tow", "data": JsonFile.read("res://data/rigs/long_travel_buggy.json") }, func(a: Dictionary) -> void:
+			_check(a["ok"] and a["needs_towbar"] and a["towbar"] == "", "a vehicle towed with no towbar is said to need one: %s" % a)],
+		[{ "do": "tow", "data": JsonFile.read("res://data/rigs/long_travel_buggy.json"), "towbar": "towbar" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and not a["needs_towbar"] and a["towbar"] == "A-frame towbar" and a["ball_kg"] < 20 and absf(a["bar_rise_m"]) < 0.3,
+					"and with a towbar pinned to its nose it is coupled by that: %s" % a)],
+		[{ "do": "proving_ground" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and _main.driving.towed != null, "the next drive takes it along")],
+		[{ "do": "state" }, func(_a: Dictionary) -> void:
+			var state: Variant = JSON.parse_string(FileAccess.get_file_as_string(RemoteDrive.STATE_FILE))
+			var row: Array = state.get("towing", []) if state is Dictionary else []
+			_check(row.size() == 1 and row[0]["hitched"] and row[0]["towbar"] and absf(row[0]["ball_kg"]) < 40, "the state tells the towed rig, hitched on its towbar, and the ball's load: %s" % [row])],
+		[{ "do": "hitch" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and not a["towing"][0]["hitched"], "hitch lets it off, as C does: '%s'" % a["said"])],
+		[{ "do": "hitch" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and a["towing"][0]["hitched"], "and hitches it again: '%s'" % a["said"])],
+		[{ "do": "map" }, func(a: Dictionary) -> void:
+			_main.menu.open("title", true)   # left up, as when the helper's window is not in front
+			_check(a["ok"] and _main.menu.visible, "back on the map, the menu up")],
+		[{ "do": "tow", "none": true }, func(a: Dictionary) -> void:
+			_check(a["ok"] and _main.rig.trailer.is_empty() and not _main.menu.visible, "a helper's command puts the menu away (it covered the report pictures), and tow none tows nothing")],
+		[{ "do": "proving_ground" }, func(a: Dictionary) -> void:
+			_check(a["ok"], "on the proving ground once more")],
 		[{ "do": "map" }, func(a: Dictionary) -> void:
 			var state: Variant = JSON.parse_string(FileAccess.get_file_as_string(RemoteDrive.STATE_FILE))
 			_check(a["ok"] and _main.driving == null, "and left")
