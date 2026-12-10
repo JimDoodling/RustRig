@@ -7,6 +7,13 @@ extends Node2D
 const FAR_SIDE_OFFSET := Vector2(0.05, 0.06)  # the far side of the frame peeks out up and ahead of the near side
 const ASKEW := deg_to_rad(5.0)   # how far an engine torn off its mounts hangs out of line,
 const DROPPED := 0.04            # and how far it has dropped, m
+# The seated driver is whole painted pictures (WalkerFrames clip "seat") rendered at these leans (radians, rows)
+# and nods, lifted SEAT_LIFT (in a 1.75 m body's metres) so the feet stay in the picture
+# (tests/_export_poses.gd --seat, then rebuild/artmaker/driver_body/frames.py --no-tank).
+const SEAT_LEANS: Array[float] = [-0.35, -0.233, -0.117, 0.0, 0.117, 0.233, 0.35]
+const SEAT_NODS: Array[float] = [-0.3, 0.0, 0.3]
+const SEAT_LIFT := 0.65
+const SEAT_BOB_SHOWN := 0.5     # share of the sink and lift into the cushion the picture moves by (the hands stay on the wheel)
 
 var _model: RigModel
 var _space: ViewSpace
@@ -19,6 +26,8 @@ var _driver: RagdollView            # the driver in the seat, a body with joints
 var _driver_at := Vector2.ZERO       # where the driver part is, in the rig's frame
 var _driver_body := {}               # how the driver sits (the driver part's "body")
 var _driver_faces := 1.0
+var _seat_pic: WalkerFrames = null   # the driver in the seat as a whole picture (in _driver), if there are seat pictures
+var _seat_at: Node2D = null
 var _track: TrackArt                 # the crawler track's belt; null on a rig with none
 var _track_loop := PackedVector2Array()   # its outside as it stands in the garage, rig frame
 var _track_wheels: Array[TrackWheelArt] = []   # the sprocket, idler and rollers, turned as the belt runs
@@ -69,6 +78,13 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 			_driver_body = piece["def"]["body"]
 			_driver_faces = -1.0 if piece["flip"] else 1.0
 			_frame.add_child(_driver)
+			if WalkerFrames.has("seat"):   # the pieces stay for when they are thrown out; the seat shows a picture
+				for bone in _driver.get_children():
+					bone.visible = false
+				_seat_at = Node2D.new()
+				_seat_pic = WalkerFrames.new()
+				_seat_at.add_child(_seat_pic)
+				_driver.add_child(_seat_at)
 			pose_driver(0.0, 0.0, 0.0)
 			continue
 		var picture := PartArt.of(piece)
@@ -157,7 +173,23 @@ func seat_driver(seated: bool) -> void:
 func pose_driver(lean: float, nod: float, bob: float) -> void:
 	if _driver == null:
 		return
+	if _seat_pic != null:
+		var size: float = _driver_body["size"]
+		var row := _nearest(SEAT_LEANS, lean)
+		var col := _nearest(SEAT_NODS, nod)
+		_seat_pic.show_frame("seat", row * SEAT_NODS.size() + col, _driver_faces, size)
+		var at := _driver_at + Vector2(0.0, (bob * SEAT_BOB_SHOWN - SEAT_LIFT * size))
+		_seat_at.position = Vector2(at.x, -at.y) * ViewSpace.PIXELS_PER_METRE
+		return
 	_driver.show_points(driver_points(lean, nod, bob), _driver_faces, _driver_body["size"], Transform2D(0.0, Vector2(1.0, -1.0) * ViewSpace.PIXELS_PER_METRE, 0.0, Vector2.ZERO))
+
+
+static func _nearest(steps: Array[float], value: float) -> int:
+	var best := 0
+	for i in steps.size():
+		if absf(steps[i] - value) < absf(steps[best] - value):
+			best = i
+	return best
 
 
 ## The seated driver's points (Ragdoll's order) in the rig's frame, metres. Empty with no driver.
