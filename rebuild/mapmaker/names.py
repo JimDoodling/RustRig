@@ -131,11 +131,13 @@ def towns(grid: Grid, pack, work: str) -> list[dict]:
                 if town["country"] in pack.COUNTRIES and town["name"] not in left_out]
     more += [(name, lon, lat, "hand") for name, lon, lat in pack.BY_HAND["town"]]
     where = np.array([[row["lon"], row["lat"]] for row in rows] + [(lon, lat) for _, lon, lat, _ in more])
+    side_by_side = getattr(pack, "TOWNS_SIDE_BY_SIDE", ())  # hand towns that stand next door to others and are kept all the same
+    # (Antarctica's stations: Frei, Bellingshausen and Escudero are a few hundred metres apart)
     for name, lon, lat, by in more:
         if not grid.holds(lon, lat):
             continue
         apart = np.abs(where[:len(rows)] - (lon, lat)).max(axis=1)
-        if (apart < 0.02).any() or any(rows[n]["name"] == name for n in np.flatnonzero(apart < 0.4)):
+        if ((apart < 0.02).any() and name not in side_by_side) or any(rows[n]["name"] == name for n in np.flatnonzero(apart < 0.4)):
             continue
         where[len(rows)] = (lon, lat)
         rows.append({"name": name, "kind": "town", "lon": round(lon, 4), "lat": round(lat, 4), **({"by": by} if by else {})})

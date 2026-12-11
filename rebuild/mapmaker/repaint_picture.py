@@ -15,7 +15,6 @@ from PIL import Image
 import build_maps
 import country
 import heights
-import landcover
 import sheets
 from grid import Grid
 
@@ -31,8 +30,7 @@ def main():
     grid = Grid(pack.WEST, pack.EAST, pack.NORTH, pack.SOUTH, pack.WIDTH)
     land_grid = grid.coarser(build_maps.LAND_SHRINK)
     metres = heights.load(grid, args.work, pack.MEND_HEIGHTS, getattr(pack, "HEIGHT_ZOOM", heights.ZOOM))
-    cover = landcover.load(grid, args.work, getattr(pack, "COVER_READ", landcover.READ),
-                           os.path.join(args.work, pack.COVER_TILES) if hasattr(pack, "COVER_TILES") else None)
+    metres, cover = build_maps.ground_of(pack, grid, args.work, metres)
     surface = sheets.read(os.path.join(args.out, "surfaces"), build_maps.MAP_SHEET)
     assert surface.shape == grid.shape, (surface.shape, grid.shape)
     sea = country.is_sea(surface, build_maps.LAND_SHRINK)

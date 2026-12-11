@@ -15,6 +15,7 @@ import na_things
 import af_ground
 import af_succulents
 import af_trees
+import an_ground
 import as_ground
 import as_shrubs
 import as_trees
@@ -340,6 +341,26 @@ SERVE_IN_MELANESIA_FROM_ELSEWHERE = (
 MELANESIA = MELANESIA_OWN + SERVE_IN_MELANESIA_FROM_ELSEWHERE
 KINDS["melanesia"] = {kind: KINDS["oceania_art"][kind] for kind in MELANESIA}
 
+# ---- Antarctica ----
+# The two Antarctic packs take their pictures from everything painted before (oceania_art) and Antarctica's own
+# (an_ground): only what is really there. No trees and no shrubs at all; the two flowering plants (hair grass and
+# pearlwort) and the deep moss banks only on the Peninsula's maritime coasts; everywhere else stone, snow and ice
+KINDS["antarctic_art"] = {**KINDS["oceania_art"], **an_ground.KINDS}
+SERVE_IN_ANTARCTICA_FROM_ELSEWHERE = (
+    "moss_carpet",      # Europe's Racomitrium carpet: the wet moss carpets of the maritime Antarctic (Sanionia, Warnstorfia, Andreaea)
+    "snow_patch", "ice_block", "glacial_erratic", "talus", "moraine_rubble",   # North America's: the same snow, ice, scree and till
+    "lava_aa",          # scoria and clinker: Deception Island's and Ross Island's young cones and flows
+    "basalt_rock", "basalt_heap",                    # the volcanic coasts (Deception, James Ross Island, Ross Island)
+    "granite_boulder",  # the Peninsula's granodiorite and Victoria Land's granite
+)
+# the Antarctic Peninsula's (antarctic_peninsula): the maritime Antarctic's plants, moss and lichen, its ice and stone
+ANTARCTIC_PENINSULA = ("hair_grass", "pearlwort", "moss_bank", "lichen_boulder", "sastrugi", "pressure_ridge") + SERVE_IN_ANTARCTICA_FROM_ELSEWHERE
+KINDS["antarctic_peninsula"] = {kind: KINDS["antarctic_art"][kind] for kind in ANTARCTIC_PENINSULA}
+# the Ross Sea's (ross_sea): no flowering plants and no moss banks; lichen on the coast rocks, the Dry Valleys' stones,
+# ice and snow
+ROSS_SEA = ("lichen_boulder", "ventifact", "desert_pavement", "sastrugi", "pressure_ridge") + tuple(kind for kind in SERVE_IN_ANTARCTICA_FROM_ELSEWHERE if kind != "moss_carpet")
+KINDS["ross_sea"] = {kind: KINDS["antarctic_art"][kind] for kind in ROSS_SEA}
+
 # name -> how it grows a plant from (rng, spec), how far its top leans in a steady breeze as a share of its
 # height (stone does not move), and whether it lies on the ground and takes its slope (a plant stands upright)
 PAINTERS = {
@@ -352,5 +373,5 @@ PAINTERS = {
     "rocks": {"grow": stone.rocks, "sway": 0.0, "lies": True},
     "mound": {"grow": mounds.mound, "sway": 0.0, "lies": True},
     "log": {"grow": timber.logs, "sway": 0.0, "lies": True},
-    **{name: painter for module in NORTH_AMERICA + JAPAN + SOUTH_AMERICA + AFRICA + EUROPE + ASIA + OCEANIA for name, painter in module.PAINTERS.items()},
+    **{name: painter for module in NORTH_AMERICA + JAPAN + SOUTH_AMERICA + AFRICA + EUROPE + ASIA + OCEANIA + (an_ground,) for name, painter in module.PAINTERS.items()},
 }

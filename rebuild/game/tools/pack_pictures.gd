@@ -61,7 +61,7 @@ func _pack_plants(folder: String, sheets: String) -> bool:
 			return false
 		var across := sheet.get_width() / int(cell[0])
 		var images: Array[Image] = []
-		for layer in int(most.get(letter, -1)) + 1:
+		for layer in maxi(int(most.get(letter, -1)) + 1, 1):   # (a sheet no kind uses keeps one clear cell: the game loads every sheet)
 			var image := sheet.get_region(Rect2i(layer % across * int(cell[0]), layer / across * int(cell[1]), cell[0], cell[1]))
 			image.generate_mipmaps()
 			image.compress_from_channels(Image.COMPRESS_S3TC, Image.USED_CHANNELS_RGBA)

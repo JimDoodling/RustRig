@@ -1,0 +1,174 @@
+{
+	"format": 1,
+	"about": "The Ross Sea's own ground, laid over data/route_ground.json surface by surface (a surface not named here is as it is there). There is no soil: the ice-free ground is rock, and where it is gentle, gravel (the McMurdo Dry Valleys' desert pavement over ice-cemented till, the stations' pads), drawn as the creek bed's pebbles. Ross Island's scoria and ash is the sand. Under the gravel, the water, the mud and the sand is rock, not dirt. One gravel colour, one sand colour and one rock colour have to serve the whole box (the shaders' limit of eight soils). The snow and ice (surface ice) keep route_ground.json's layers: snow over ice over rock.",
+	"scales_about": "The box holds the Transantarctic Mountains (Mount Kirkpatrick 4,528 m), Erebus and the Royal Society Range as well as the flat Ross Ice Shelf, so its heights are stretched like the other packs': at 150 m to the km, 0.2 leaves slopes a third steeper than real. Both can be changed on the map screen, and are kept apart from the other packs' (route_scale_ross_sea.json).",
+	"looks_about": "How this pack draws soils that look different here (see SoilTable.use_looks), from Muse's reviewed Antarctic surfaces (2026-12-10, v2, as the critics left them). Snow: firn and the ice shelf's top (#E8EBEF, #E9EDF2) to the soft snow's photo-sampled #CDCED1. Ice: sun-cupped blue ice, photo-sampled #7997B4 and #8FA7BF. Rock: Ross Island's dark basalt (#3A352F at Hut Point, eyeballed) and the photo-sampled #382D23. Creek bed (the gravel): the Dry Valleys' grey to blue-grey pavement, photo-sampled at ground level #4D4F5C (#45494E in the second photo). Sand: Ross Island's volcanic scoria and ash, #3D3D3B (Muse's dark basaltic debris sample).",
+	"looks": {
+		"snow": {
+			"light": "eaeef3",
+			"dark": "cdd2da"
+		},
+		"ice": {
+			"light": "a2b8cc",
+			"dark": "6d8eae"
+		},
+		"rock": {
+			"light": "56504a",
+			"dark": "2a2622"
+		},
+		"creek_bed": {
+			"light": "686a78",
+			"dark": "3c3e48"
+		},
+		"dry_sand": {
+			"light": "56544f",
+			"dark": "282826"
+		}
+	},
+	"height_scale": 0.2,
+	"surfaces": [
+		{
+			"id": "water",
+			"name": "Water",
+			"ford": true,
+			"layers": [
+				{
+					"soil": "creek_bed",
+					"thickness": 1.6
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "roll",
+					"height": 0.03,
+					"length": 0.8
+				}
+			]
+		},
+		{
+			"id": "mud",
+			"name": "Mud",
+			"layers": [
+				{
+					"soil": "mud",
+					"thickness": 0.4
+				},
+				{
+					"soil": "creek_bed",
+					"thickness": 1.0
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "roll",
+					"height": 0.1,
+					"length": 12
+				},
+				{
+					"kind": "roll",
+					"height": 0.02,
+					"length": 1.2
+				}
+			]
+		},
+		{
+			"id": "sand",
+			"name": "Scoria",
+			"layers": [
+				{
+					"soil": "dry_sand",
+					"thickness": 1.5
+				},
+				{
+					"soil": "creek_bed",
+					"thickness": 1.0
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "roll",
+					"height": 0.8,
+					"length": 30
+				},
+				{
+					"kind": "roll",
+					"height": 0.2,
+					"length": 6
+				},
+				{
+					"kind": "roll",
+					"height": 0.04,
+					"length": 1.5
+				}
+			]
+		},
+		{
+			"id": "dunes",
+			"name": "Dunes",
+			"layers": [
+				{
+					"soil": "dry_sand",
+					"thickness": 10.0
+				},
+				{
+					"soil": "creek_bed",
+					"thickness": 1.0
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "roll",
+					"height": 1.4,
+					"length": 45
+				},
+				{
+					"kind": "roll",
+					"height": 0.15,
+					"length": 9
+				}
+			]
+		},
+		{
+			"id": "dirt",
+			"name": "Gravel",
+			"layers": [
+				{
+					"soil": "creek_bed",
+					"thickness": 2.0
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "roll",
+					"height": 0.3,
+					"length": 20
+				},
+				{
+					"kind": "roll",
+					"height": 0.08,
+					"length": 12
+				},
+				{
+					"kind": "roll",
+					"height": 0.04,
+					"length": 1.2
+				}
+			]
+		}
+	]
+}

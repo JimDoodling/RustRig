@@ -17,6 +17,7 @@ pixel, on the land map's grid:
   rise    how far it rises in the worst flood (0: the place drains straight to the sea or off the map, and never floods)
   starts  the strength of flood from which the water reaches the place at all: it has first to come over the lip
           of a hollow the place lies in, or over the land between, if it is water that ran out from elsewhere
+Snow and ice (the surface ice) never floods: it is frozen the year round (a flat ice shelf is not a flood plain).
 In a flood of strength w (0 to 1) that has reached it, the water about a place stands at base + w * rise, and
 the place is under it if its ground is lower. The heights used here are the lowest of the map's pixels in each
 of the land map's, so ground is not put under water it stands above.
@@ -170,7 +171,8 @@ def build(folder: str, least_km2: float = country.CREEK_FROM_KM2) -> np.ndarray:
     names = info["surfaces"]["values"]
     sea = country.is_sea(surface, SHRINK)
     lake = country.shrink((surface == names.index("water")).astype(np.float32), SHRINK) > 0.5
-    whole = (metres.shape[0] // SHRINK * SHRINK, metres.shape[1] // SHRINK * SHRINK)
+    frozen = country.shrink((surface == names.index("ice")).astype(np.float32), SHRINK) > 0.5   # snow and ice: never under a flood
+    whole =(metres.shape[0] // SHRINK * SHRINK, metres.shape[1] // SHRINK * SHRINK)
     metres = metres[:whole[0], :whole[1]].reshape(whole[0] // SHRINK, SHRINK, whole[1] // SHRINK, SHRINK).min(axis=(1, 3)).astype(np.float64)   # the lowest of each
     del surface
     metres[sea] = 0.0
@@ -272,7 +274,9 @@ def build(folder: str, least_km2: float = country.CREEK_FROM_KM2) -> np.ndarray:
     starts = np.minimum(starts, own)   # (ground its own water reaches sooner is wet from then)
     del own
     print(f"the worst flood runs out over {100.0 * spilled.sum() / (~sea).sum():.1f} % of the land beyond what drains to it")
-    never = ~np.isfinite(reaches) | sea | (rise <= 0.0) | (starts >= 1.0)
+    # snow and ice (the surface ice: glaciers, ice caps, the Antarctic ice sheet and its flat shelves) is frozen the year
+    # round and is never under a flood, however low and flat it lies
+    never = ~np.isfinite(reaches) | sea | (rise <= 0.0) | (starts >= 1.0) | frozen
     wet = (base + rise > metres) & ~never
     half = (base + 0.5 * rise > metres) & (starts <= 0.5) & ~never
     tenth = (base + 0.1 * rise > metres) & (starts <= 0.1) & ~never
