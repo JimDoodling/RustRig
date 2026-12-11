@@ -993,7 +993,9 @@ def navajo(p, own, n, s):
     every layer. Black and brown streaks run down it from wherever water pours off, and its backs are
     paler than its sides."""
     seed = float(s["seed"][0])
-    up = (p[:, 1] + (seed - 4.5) * 0.012 * p[:, 0] + 0.16 * noise(p * np.array([1.0, 0.3, 1.0]), 1.6, 1.0 + seed)) / 0.85 + 2.2 * _level(p, p[:, 1], 2.4, 2.0 + seed)
+    # set boundaries are never ruled lines: they dip a little and wander up and down along the rock
+    up = (p[:, 1] + (seed - 4.5) * 0.03 * p[:, 0] + 0.16 * noise(p * np.array([1.0, 0.3, 1.0]), 1.6, 1.0 + seed)
+          + 0.35 * noise(p * np.array([1.0, 0.2, 1.0]), 4.0, 2.5 + seed) + 0.12 * np.sin(p[:, 0] * 0.9 + seed * 2.0)) / 0.85 + 2.2 * _level(p, p[:, 1], 2.4, 2.0 + seed)
     which = np.floor(up)
     part = up - which
     dip = np.sin(which * 12.9898 + seed * 5.0) * 43758.5453
@@ -1019,8 +1021,26 @@ def _swell(solid, rng, at, wide, high, deep, look, lean=0.0, yaw=0.0, under=None
     """One smooth swell of slickrock standing `high` out of the ground."""
     under = high * rng.uniform(0.25, 0.5) if under is None else under
     radii = np.array([wide / np.sqrt(1.0 - (under / (under + high)) ** 2), under + high, deep])
-    solid.stone((at[0], -under, at[1]), radii, navajo, turned(yaw, lean), [], look)
-    return np.array([at[0], -under, at[1]]), radii
+    frame = turned(yaw, lean)
+    centre = np.array([at[0], -under, at[1]])
+    # never a clean egg: sheets of rock have spalled off its shoulders in flat-ish scars, and now and
+    # then a joint has dropped one side off as a steep face
+    cuts = []
+    for n in range(int(rng.integers(1, 4))):
+        way = np.array([rng.choice([-1.0, 1.0]) * rng.uniform(0.4, 1.0), rng.uniform(0.3, 1.0), rng.uniform(-0.6, 0.2)])
+        cuts.append(_plane(radii, way, float(np.linalg.norm(way / np.linalg.norm(way) * radii)) * rng.uniform(0.74, 0.9)))
+    if rng.random() < 0.45:
+        way = np.array([rng.choice([-1.0, 1.0]), rng.uniform(-0.1, 0.25), rng.uniform(-0.3, 0.1)])
+        cuts.append(_plane(radii, way, radii[0] * rng.uniform(0.62, 0.85)))
+    solid.stone(centre, radii, navajo, frame, cuts, look)
+    # lesser swells weathered out of its back, so the skyline is lumpy and no two are alike
+    for n in range(int(rng.integers(2, 6))):
+        a = rng.uniform(0.15, 0.85) * np.pi
+        on = np.array([np.cos(a) * radii[0] * rng.uniform(0.55, 0.85), -under + np.sin(a) * (under + high) * rng.uniform(0.6, 0.85), rng.uniform(-0.3, 0.2) * deep])
+        size = rng.uniform(0.18, 0.42)
+        mine = np.array([radii[0] * size * rng.uniform(0.9, 1.6), (under + high) * size * rng.uniform(0.5, 0.9), deep * size * 1.2])
+        solid.stone((at[0] + on[0], on[1], at[1] + on[2]), mine, navajo, turned(yaw, lean + rng.normal(0.0, 0.15)), [], {**look, "tone": look.get("tone", 1.0) * rng.normal(1.0, 0.03)})
+    return centre, radii
 
 
 def _sand(solid, rng, x, wide, look):
@@ -2405,7 +2425,7 @@ KINDS = {
     "lava_aa": ("na_thing", "M", 8, {"forms": ["clinker heap", "flow front", "slab jumble", "rusty knoll"], "look": {}, "foot": 0.05}),
     "lava_pahoehoe": ("na_thing", "M", 8, {"forms": ["ropy sheet", "toe field", "tumulus", "billows"], "look": {}}),
     "hoodoo": ("na_stander", "W", 8, {"forms": ["capped", "spire", "fin", "goblin", "pair of", "totem", "cluster of", "capped"], "look": {}}),
-    "slickrock_dome": ("na_thing", "M", 8, {"forms": ["dome of", "fin of", "turtlebacks", "tiered"], "look": {}}),
+    "slickrock_dome": ("na_thing", "M", 16, {"forms": ["dome of", "fin of", "turtlebacks", "tiered"], "look": {}}),
     "varnished_boulders": ("na_thing", "M", 10, {"forms": ["pile", "lone", "loaf", "stacked two", "tafoni"], "look": {}}),
     "karst_pinnacle": ("na_thing", "M", 8, {"forms": ["teeth", "pinnacle", "knobs", "blades"], "look": {}}),
     "log_conifer": ("na_thing", "W", 10, {"forms": ["nurse log", "springboard stump", "butt on", "root wad", "bucked", "top toward", "snapped", "mouldering", "crossed giants", "butt toward"], "foot": 0.05, "shadow": 0.45,
