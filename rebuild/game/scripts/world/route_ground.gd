@@ -42,6 +42,12 @@ const FORD_LOW := 0.5             # and a ford
 const CHANGE_LOOKS_BACK := 400.0  # metres before where a changed route leaves the old that the ground is looked at for what the change has altered,
 const CHANGE_LOOK_STEP := 1.0     # this often
 const CHANGE_AT_WAYPOINT_KM := 0.001   # a route changed from this near a waypoint is changed from the waypoint
+const SEASON_STEP_KM := 0.5       # the season (snow, mud) is looked up on the map this often along the route (real km), and run evenly between
+const SNOW_DEEPEST := 0.2         # metres of snow over the ground where it all lies under snow
+const MUD_DEEPEST := 0.12         # metres of the ground's top gone to mud at the height of the wet season
+# The clay and loam soils that the wet season turns to mud at the top. Sand firms up when damp and rock does
+# not care (the critic-checked design, section 2.3), so neither does.
+const MUDDIES: Array[String] = ["red_dirt", "loam", "creek_bed"]
 
 var route: Route
 var _survey: RouteSurvey
@@ -65,6 +71,13 @@ var _flooding := false                  # whether flood water stands anywhere (t
 var _ford_depth := 0.5                  # how far a ford's bed lies below its banks, as the times are
 var _floods := {}                       # the flood water found so far: for each CREEK_CELL of the drive looked at, its pools
 var _obstacles: Obstacles.Run           # the player's own obstacles, as they fall along this ground
+var _seasons: Seasons                   # the seasons on the date the drive set off (null: none, the ground as the map has it)
+var _season := {}                       # what the season makes of the ground, by SEASON_STEP_KM step along the route: Vector2 (Seasons.ground)
+var _season_lock := Mutex.new()         # (the ground is read from more than one thread)
+var _snow := -1                         # the soils snow and mud are
+var _mud := -1
+var _ice := -1
+var _muddies := PackedInt32Array()
 
 
 func _init(survey: RouteSurvey, map: MapData, rules: RouteRules) -> void:
@@ -72,6 +85,13 @@ func _init(survey: RouteSurvey, map: MapData, rules: RouteRules) -> void:
 	_survey = survey
 	_map = map
 	_rules = rules
+	_seasons = map.seasons
+	_snow = rules.soils.ids.find("snow")
+	_mud = rules.soils.ids.find("mud")
+	_ice = rules.soils.ids.find("ice")
+	for id in MUDDIES:
+		if rules.soils.ids.has(id):
+			_muddies.append(rules.soils.ids.find(id))
 	_lay_out()
 
 
@@ -86,6 +106,7 @@ func reroute() -> void:
 	_legs.clear()
 	_creeks.clear()
 	_floods.clear()
+	_season.clear()
 	rivers.clear()
 	water.clear()
 	_lay_out()
@@ -496,6 +517,8 @@ func stack(x: float, _top: float) -> Array:
 		if thick_here >= 0.005:
 			soils.append([_rules.soil_order[i], thick_here])
 	soils.append([_rules.soil_order[last], 0.0])
+	if _seasons != null and not stretch["rule"]["ford"] and not stretch.has("river"):
+		_dress(soils, season_at(x))
 	var made_of := _obstacles.soil_over(x)   # an obstacle of the player's may be of a soil of its own, laid over the ground's
 	if not made_of.is_empty() and made_of[1] >= 0.005 and _rules.soils.ids.has(made_of[0]):
 		var room: float = made_of[2]   # what of it is let into the ground takes the place of the soils on top
@@ -522,6 +545,45 @@ func stack(x: float, _top: float) -> Array:
 	return soils
 
 
+# The season on the ground's soils (top first): in the wet season the top of clay and loam is mud, and where
+# snow lies a cover of it is over the ground (not over ground that is snow or ice already).
+func _dress(soils: Array, on_ground: Vector2) -> void:
+	var mud := MUD_DEEPEST * on_ground.y
+	if mud >= 0.005 and _mud >= 0 and _muddies.has(soils[0][0]) and soils.size() > 1:
+		var gone := minf(mud, soils[0][1])
+		soils[0][1] -= gone
+		if soils[0][1] < 0.005:
+			soils.remove_at(0)
+		soils.push_front([_mud, gone])
+	var snow := SNOW_DEEPEST * on_ground.x
+	if snow >= 0.005 and _snow >= 0 and soils[0][0] != _snow and soils[0][0] != _ice:
+		soils.push_front([_snow, snow])
+
+
+## What the season makes of the ground at x (Seasons.ground): Vector2(how much of it lies under snow, how far
+## its top has gone to mud). Looked up on the map every SEASON_STEP_KM along the route and run evenly between.
+func season_at(x: float) -> Vector2:
+	if _seasons == null:
+		return Vector2.ZERO
+	var along := line_km(x) / SEASON_STEP_KM
+	var step := floori(along)
+	return _season_step(step).lerp(_season_step(step + 1), along - step)
+
+
+func _season_step(step: int) -> Vector2:
+	_season_lock.lock()
+	var known: Variant = _season.get(step)
+	_season_lock.unlock()
+	if known != null:
+		return known
+	var place := _place(step * SEASON_STEP_KM)
+	var found := _seasons.ground(place[0], place[1], _map.height_at(place[0], place[1]))
+	_season_lock.lock()
+	_season[step] = found
+	_season_lock.unlock()
+	return found
+
+
 func place_name(x: float) -> String:
 	var stretch := _stretches[_stretch_at(x)]
 	return stretch.get("name", stretch["rule"]["name"])   # (water driven through has a name of its own)
@@ -540,7 +602,7 @@ func land_colour(x: float) -> Color:
 	# the water", at a barge landing)
 	if looks_like_water(colour):
 		return Color(0.0, 0.0, 0.0, 0.0)
-	return as_ground(colour)
+	return Seasons.dressed(as_ground(colour), season_at(x)) if _seasons != null else as_ground(colour)
 
 
 ## The map's colour taken as the colour of the ground: where the picture is green, it shows the leaves of

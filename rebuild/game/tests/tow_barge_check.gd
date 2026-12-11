@@ -21,6 +21,7 @@ var _touched := 0   # the last frame a trailer wheel bore on the ground
 
 
 func _initialize() -> void:
+	Seasons.left_out = true  # this check is not about the seasons: the same on any real day
 	_main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_main)
 

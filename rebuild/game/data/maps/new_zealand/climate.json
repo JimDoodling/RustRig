@@ -1,0 +1,17 @@
+{
+	"format": 1,
+	"about": "The climate region (data/climate.json) each of this pack's ecoregions lies in. Built by rebuild/mapmaker/climate_regions.py; do not edit by hand. guessed: ecoregions no row of the seasonal table fits, given the row nearest them by climate.",
+	"regions": {
+		"Canterbury-Otago tussock grasslands": "new_zealand",
+		"Fiordland temperate forests": "new_zealand",
+		"Nelson Coast temperate forests": "new_zealand",
+		"New Zealand North Island temperate forests": "new_zealand",
+		"New Zealand South Island montane grasslands": "new_zealand",
+		"New Zealand South Island temperate forests": "new_zealand",
+		"Northland temperate kauri forests": "new_zealand",
+		"Rakiura Island temperate forests": "new_zealand",
+		"Richmond temperate forests": "new_zealand",
+		"Westland temperate forests": "new_zealand"
+	},
+	"guessed": []
+}

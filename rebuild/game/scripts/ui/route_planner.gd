@@ -42,6 +42,9 @@ var _heights := HSlider.new()
 var _heights_value := Label.new()
 var _water := HSlider.new()
 var _water_value := Label.new()
+var _by_season: CheckBox       # "As the season": the water is as the season has it where the rig is, not as the slider says
+var _date := HSlider.new()     # the trip's date, a day of the year
+var _date_value := Label.new()
 var _find_rig: Button
 var _packs := PackedStringArray()
 var _continent := OptionButton.new()
@@ -97,6 +100,8 @@ func change_map(map: MapData, rules: RouteRules, trip: Trip, scale_path: String)
 	_distance.set_value_no_signal(rules.game_m_per_real_km)
 	_heights.set_value_no_signal(rules.height_scale)
 	_water.set_value_no_signal(rules.water)
+	_by_season.set_pressed_no_signal(rules.by_season)
+	_date.set_value_no_signal(trip.clock.day)
 	if _packs.find(map.pack) >= 0:
 		_continent.select(_packs.find(map.pack))
 	var rig := _rig_place()
@@ -110,6 +115,7 @@ func change_map(map: MapData, rules: RouteRules, trip: Trip, scale_path: String)
 ## Bring everything on screen up to date with the trip (after a drive, or a change to the route).
 func show_trip() -> void:
 	var route := _trip.route
+	_follow_the_season()
 	survey.refresh()
 	_picked = -1
 	_show_work()
@@ -129,7 +135,9 @@ func show_trip() -> void:
 	_find_rig.disabled = not under_way and not _rig_known()
 	_distance_value.text = "%d m" % roundi(_rules.game_m_per_real_km)
 	_heights_value.text = "x %.2f" % _rules.height_scale
-	_water_value.text = "As mapped" if absf(_rules.water) < 0.025 else "%s %d%%" % ["Flood" if _rules.water > 0.0 else "Drought", roundi(absf(_rules.water) * 100.0)]
+	_water_value.text = RoutePlanner.water_words(_rules.water_now())
+	_water.editable = not _rules.by_season or Seasons.left_out
+	_date_value.text = DayClock.date_words(_trip.clock.day)
 	if route.legs() == 0:
 		_numbers.text = "The rig stands here.\nClick the map where the trip goes." if route.waypoints() == 1 and _rig_known() and not away else "Click the map where the trip starts,\nthen where it goes."
 		_notice.text = _away_words() if away else ""
@@ -230,6 +238,8 @@ func scale_to(game_m_per_real_km: float, heights: float, water: float) -> void:
 	_distance.set_value_no_signal(game_m_per_real_km)
 	_heights.set_value_no_signal(heights)
 	_water.set_value_no_signal(water)
+	if not is_equal_approx(water, _rules.water):
+		_by_season.set_pressed_no_signal(false)   # a helper that sets the water wants that water, not the season's
 	_scale_changed(0.0)
 
 
@@ -550,8 +560,26 @@ func _scale_changed(_value: float) -> void:
 	_rules.game_m_per_real_km = _distance.value
 	_rules.height_scale = _heights.value
 	_rules.water = _water.value
+	_rules.by_season = _by_season.button_pressed
+	_trip.clock.day = int(_date.value)
 	_rules.save_tuning(_scale_path)
 	show_trip()
+
+
+## How wet the times are, in words: "As mapped", "Flood 40%", "Drought 25%".
+static func water_words(water: float) -> String:
+	return "As mapped" if absf(water) < 0.025 else "%s %d%%" % ["Flood" if water > 0.0 else "Drought", roundi(absf(water) * 100.0)]
+
+
+# The seasons on the trip's date (MapData.seasons: the next drive's snow, mud and floods), and how high the
+# water runs as the season has it where the rig is, or where the trip sets off.
+func _follow_the_season() -> void:
+	if _map.seasons == null or _map.seasons.day != _trip.clock.day:
+		_map.seasons = Seasons.for_map(_map, _trip.clock.day)
+	var at := _rig_place()
+	if at.is_empty() and _trip.route.waypoints() > 0:
+		at = _trip.route.place_at(_trip.at_km)
+	_rules.season_water = _map.seasons.at(at[0], at[1])["flood"] if _map.seasons != null and at.size() >= 2 else 0.0
 
 
 func _build() -> void:
@@ -595,6 +623,12 @@ func _build() -> void:
 	_water_value.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_water_value.custom_minimum_size.x = 96.0
 	_water.tooltip_text = "How wet the times are. To the left a drought: creeks and lesser rivers dry up, great rivers run narrow, lakes draw back.\nTo the right a flood: every water rises and spreads over the low land beside it, as far as the land lets it.\nIn the middle the water is as the map has it."
+	_by_season = _switch("As the season", _rules.by_season, func(_on: bool) -> void: _scale_changed(0.0))
+	_by_season.tooltip_text = "The water runs as high as it does in this season where the rig is: the Okavango floods in July, the Top End's creeks run in the Wet, the Amazon is highest in June.\nUntick it to set drought or flood with the slider."
+	world.add_child(_by_season)
+	world.add_child(_slider_row("Date", _date, _date_value, 0.0, DayClock.YEAR_DAYS - 1.0, 1.0, 0.0))
+	_date_value.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_date.tooltip_text = "The trip's date. The seasons go by it: snow lies in the winter's mountains and the far north and south, the wet season turns clay and loam to mud, and the rivers rise and fall.\nThe sun goes by it too: long days in summer, short in winter, the midnight sun and the polar night."
 	add_child(world_box)
 
 	# What the maps show, and whose data they are: bottom left

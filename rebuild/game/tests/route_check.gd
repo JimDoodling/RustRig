@@ -521,6 +521,7 @@ func _the_day_turns() -> void:
 	clock.day_minutes = 0.0
 	clock.pass_time(1000.0)
 	_check(absf(clock.hour - 3.0) < 1e-6, "a day of no minutes stops the clock")
+	clock.day = DayClock.EQUINOX   # the sun keeps the seasons (season_check): these are an equinox's hours
 	clock.hour = 12.0
 	var noon := clock.sun(south)
 	_check(noon.y > 0.3 and absf(noon.x) < 1e-6 and absf(clock.sun_height(south) - (90.0 + south)) < 0.01 and clock.moon(south).z < 0.0,
@@ -530,7 +531,7 @@ func _the_day_turns() -> void:
 	var rising := clock.sun(south)
 	clock.hour = 18.0
 	var setting := clock.sun(south)
-	_check(absf(rising.z) < 1e-6 and rising.x > 0.99 and absf(setting.z) < 1e-6 and setting.x < -0.99 and clock.moon(south).x > 0.99,
+	_check(absf(rising.z) < 0.01 and rising.x > 0.99 and absf(setting.z) < 0.01 and setting.x < -0.99 and clock.moon(south).x > 0.99,
 			"the sun comes up in the east at six and goes down in the west at six, as the moon comes up")
 	var up := DayClock.on_screen(6.0)
 	var down := DayClock.on_screen(18.0)

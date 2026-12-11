@@ -31,6 +31,7 @@ var _clock_was := 0.0
 
 
 func _initialize() -> void:
+	Seasons.left_out = true  # this check is not about the seasons: the same on any real day
 	_catalog = PartsCatalog.load_file("res://data/parts.json")
 	_rules = Haulage.load_file("res://data/haulage.json")
 	_rules.stock(_catalog)

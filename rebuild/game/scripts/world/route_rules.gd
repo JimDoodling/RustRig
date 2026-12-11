@@ -12,6 +12,8 @@ const KM_PER_DEGREE := 111.195
 var game_m_per_real_km := 150.0
 var height_scale := 1.4
 var water := 0.0               # how wet the times are: -1 the worst drought, 0 as the map has it, 1 the worst flood (MapData.use_water)
+var by_season := false         # true: the water is as the season has it where the rig is (season_water), not `water`: the map screen's "As the season"
+var season_water := 0.0        # the season's drought to flood where the rig is, on the trip's date (Seasons; set by the map screen)
 var blend_m := 6.0             # two surfaces meet over this distance
 var ford_depth_m := 0.5        # how far a water crossing's bed lies below its banks
 var ford_bank_m := 8.0         # run of each bank down to the bed
@@ -101,6 +103,7 @@ static func load_file(path: String, soils: SoilTable, own_path: String = "") -> 
 ## The two scales can be tuned from the map screen; a tuning file keeps what differs from the data file.
 func load_tuning(path: String) -> void:
 	if not FileAccess.file_exists(path):
+		by_season = true   # a new player's water goes with the season
 		return
 	var data: Variant = JsonFile.read(path)
 	if data == null:
@@ -108,11 +111,17 @@ func load_tuning(path: String) -> void:
 	game_m_per_real_km = data.get("game_m_per_real_km", game_m_per_real_km)
 	height_scale = data.get("height_scale", height_scale)
 	water = clampf(data.get("water", water), -1.0, 1.0)
+	by_season = data.get("by_season", true)   # (a player who never set the water has it go with the season)
 
 
 ## Tell a map how wet the times are, as these rules have it.
 func wet(map: MapData) -> void:
-	map.use_water(water, FLOOD_WADE_M / height_scale)
+	map.use_water(water_now(), FLOOD_WADE_M / height_scale)
+
+
+## How wet the times are as the drive will have them: the season's where the rig is, or the setting's.
+func water_now() -> float:
+	return season_water if by_season and not Seasons.left_out else water
 
 
 func save_tuning(path: String) -> bool:
@@ -121,8 +130,8 @@ func save_tuning(path: String) -> bool:
 		push_error("Could not write %s" % path)
 		return false
 	file.store_string(JSON.stringify({
-		"about": "The scale of the drive and how wet the times are (water: -1 the worst drought, 0 as the map has it, 1 the worst flood), set on the map screen. Laid over data/route_ground.json.",
-		"game_m_per_real_km": game_m_per_real_km, "height_scale": height_scale, "water": water }, "\t"))
+		"about": "The scale of the drive and how wet the times are (water: -1 the worst drought, 0 as the map has it, 1 the worst flood; by_season: true to have it as the season has it where the rig is, and water is not used), set on the map screen. Laid over data/route_ground.json.",
+		"game_m_per_real_km": game_m_per_real_km, "height_scale": height_scale, "water": water, "by_season": by_season }, "\t"))
 	return true
 
 
