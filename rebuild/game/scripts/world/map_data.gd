@@ -485,6 +485,22 @@ func nearest_place(lon: float, lat: float) -> Dictionary:
 	return { "name": best.get("name", ""), "km": best_km, "lon": best.get("lon", lon), "lat": best.get("lat", lat) }
 
 
+## The wild place (MapNames.wild_places) nearest to a point among those that are places to be in (a
+## radius_km over 0; a route's starting point at a town is not): { name, km, lon, lat, inside }, `inside`
+## if the point is within its radius. {} on a map with none.
+func nearest_wild_place(lon: float, lat: float) -> Dictionary:
+	var best := {}
+	var best_km := INF
+	for place in MapNames.wild_places(pack):
+		var km := distance_km(lon, lat, place["lon"], place["lat"])
+		if place["radius_km"] > 0.0 and km < best_km:
+			best_km = km
+			best = place
+	if best.is_empty():
+		return {}
+	return { "name": best["name"], "km": best_km, "lon": best["lon"], "lat": best["lat"], "inside": best_km <= best["radius_km"] }
+
+
 ## A place as a GPS set shows it, in degrees and minutes: 23°41.9'S 133°52.8'E.
 static func gps(lon: float, lat: float, decimals: int = 1) -> String:
 	return "%s%s %s%s" % [_degrees_minutes(absf(lat), decimals), "S" if lat < 0.0 else "N", _degrees_minutes(absf(lon), decimals), "W" if lon < 0.0 else "E"]

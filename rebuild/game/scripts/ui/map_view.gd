@@ -28,13 +28,14 @@ const RIVER := Color(0.42, 0.66, 0.9, 0.85)
 const HIGH := Color(1.0, 0.87, 0.64)
 const COUNTRY := Color(0.97, 0.93, 0.78)
 const SHORE := Color(0.88, 0.93, 0.98)
+const WILD := Color(0.62, 0.93, 0.5)
 const GRID := Color(1.0, 1.0, 1.0, 0.22)
 # How each kind of name is written: letter size, colour, and its mark (a dot of this many pixels across;
-# 0 none, the name then sits on the place itself; under 0 a peak's triangle or a landmark's diamond).
+# 0 none, the name then sits on the place itself; under 0 a peak's triangle, a landmark's diamond or a wild place's star).
 const STYLE := { "capital": [18, INK, 5.0], "city": [16, INK, 4.0], "town": [14, INK, 3.0],
 		"peak": [13, HIGH, -1.0], "landmark": [13, HIGH, -2.0], "range": [14, HIGH, 0.0],
 		"river": [13, WATER, 0.0], "lake": [13, WATER, 0.0], "desert": [14, COUNTRY, 0.0], "country": [14, COUNTRY, 0.0],
-		"cape": [13, SHORE, 2.0], "island": [13, SHORE, 0.0], "sea": [14, WATER, 0.0] }
+		"cape": [13, SHORE, 2.0], "island": [13, SHORE, 0.0], "sea": [14, WATER, 0.0], "wild": [13, WILD, -3.0] }
 const MOST_NAMES := 160           # written at once
 const RIVERS_EARLY := 1.0         # a river's line shows this much further out than its name
 const GRID_STEPS: Array[float] = [10.0, 5.0, 2.0, 1.0, 0.5, 0.25, 0.1]   # degrees between the lines of the grid
@@ -347,11 +348,30 @@ func _draw_names() -> void:
 			draw_circle(at, mark, style[1])
 		elif mark < 0.0:
 			var shape := PackedVector2Array([at + Vector2(0.0, -6.0), at + Vector2(5.5, 4.0), at + Vector2(-5.5, 4.0)]) if mark == -1.0 \
-					else PackedVector2Array([at + Vector2(0.0, -5.5), at + Vector2(5.5, 0.0), at + Vector2(0.0, 5.5), at + Vector2(-5.5, 0.0)])
+					else PackedVector2Array([at + Vector2(0.0, -5.5), at + Vector2(5.5, 0.0), at + Vector2(0.0, 5.5), at + Vector2(-5.5, 0.0)]) if mark == -2.0 \
+					else _star(at)
 			draw_colored_polygon(shape, style[1])
 			shape.append(shape[0])
 			draw_polyline(shape, CASING, 1.5, true)
 		_write(text_at, _names.words[n], letters, style[1])
+
+
+# A wild place's mark: a five-pointed star.
+static func _star(at: Vector2) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for n in 10:
+		points.append(at + Vector2.from_angle(-PI / 2.0 + n * PI / 5.0) * (7.0 if n % 2 == 0 else 3.0))
+	return points
+
+
+## The line on why it is known of the wild place whose name or mark is under a point of the view, as
+## last drawn; empty if there is none.
+func why_under(on_screen: Vector2) -> String:
+	var first := _written.size() - _shown.size()   # the parts kept clear come before the names
+	for k in _shown.size():
+		if _names.why[_shown[k]] != "" and _written[first + k].has_point(on_screen):
+			return _names.why[_shown[k]]
+	return ""
 
 
 func _write(at: Vector2, words: String, letters: int, colour: Color) -> void:

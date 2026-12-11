@@ -1,0 +1,1909 @@
+{
+	"format": 1,
+	"about": "The wild places the maps show as their own layer (kind \"wild\", the Wild places switch): iconic wild country and famous drives, from the reviewed research in muse-bridge/reviewed (named in \"from\"). Kept apart from the packs' names.json, which rebuild/mapmaker/names.py builds and which is not edited by hand, and in one file because a place can lie in more than one pack. id: never changes. name: as written on the map. lon, lat: on the place (on land in each pack named). radius_km: how far from the point the route panel says the rig is in it; 0 for a route's starting point that sits at a town, which is not a place to be in. packs: the packs whose map holds it, tested against each map.json box and its land (tests/route_check.gd); none if no pack has it yet. why: one plain line, shown when the mouse is over it. moved: why the point differs from the research's. Notes for later work: rebuild/mapmaker/wild_places_notes.md. A place marked \"water\" is a lake or sea known in itself, so its point lies on the water.",
+	"places": [
+		{
+			"id": "serengeti",
+			"name": "Serengeti",
+			"lon": 34.6,
+			"lat": -2.4,
+			"radius_km": 60,
+			"packs": [
+				"africa"
+			],
+			"why": "Over a million wildebeest and zebra circle these plains each year, calving in the south and crossing crocodile rivers in the north.",
+			"from": "2026-12-10-africa-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "okavango",
+			"name": "Okavango Delta",
+			"lon": 23.0,
+			"lat": -19.3,
+			"radius_km": 70,
+			"packs": [
+				"africa"
+			],
+			"why": "A river that never reaches the sea, spreading into channels and islands in the Kalahari, flooding in the middle of the dry season.",
+			"from": "2026-12-10-africa-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "sossusvlei",
+			"name": "Sossusvlei",
+			"lon": 15.292,
+			"lat": -24.74,
+			"radius_km": 15,
+			"packs": [
+				"africa"
+			],
+			"why": "Red dunes over 300 m high round white clay pans, where dead camel thorn trees have stood for centuries.",
+			"from": "2026-12-10-africa-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "skeleton_coast",
+			"name": "Skeleton Coast",
+			"lon": 12.72,
+			"lat": -19.19,
+			"radius_km": 40,
+			"packs": [
+				"africa"
+			],
+			"why": "Cold sea fog against one of the driest deserts on Earth, with shipwrecks and whale bones along the shore.",
+			"from": "2026-12-10-africa-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "tenere",
+			"name": "Ténéré",
+			"lon": 10.917,
+			"lat": 17.583,
+			"radius_km": 150,
+			"packs": [
+				"africa"
+			],
+			"why": "The desert within the Sahara: sand seas and gravel plains crossed for centuries by salt caravans.",
+			"from": "2026-12-10-africa-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "erg_chebbi",
+			"name": "Erg Chebbi",
+			"lon": -3.983,
+			"lat": 31.167,
+			"radius_km": 12,
+			"packs": [
+				"africa"
+			],
+			"why": "A compact sea of golden dunes up to 150 m high rising straight off flat black stony desert.",
+			"from": "2026-12-10-africa-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "ennedi",
+			"name": "Ennedi Plateau",
+			"lon": 21.863,
+			"lat": 17.042,
+			"radius_km": 80,
+			"packs": [
+				"africa"
+			],
+			"why": "A sandstone massif in the deep Sahara carved into towers and huge arches, with hidden pools that still hold crocodiles.",
+			"from": "2026-12-10-africa-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "makgadikgadi",
+			"name": "Makgadikgadi Pans",
+			"lon": 25.333,
+			"lat": -20.8,
+			"radius_km": 50,
+			"packs": [
+				"africa"
+			],
+			"why": "The floor of a vanished lake: a vast white salt crust that floods thinly after rain and fills with flamingos.",
+			"from": "2026-12-10-africa-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "victoria_falls",
+			"name": "Mosi-oa-Tunya / Victoria Falls",
+			"lon": 25.857,
+			"lat": -17.924,
+			"radius_km": 5,
+			"packs": [
+				"africa"
+			],
+			"why": "The Zambezi drops its full width of 1.7 km into a narrow chasm, then zigzags away down deep basalt gorges.",
+			"from": "2026-12-10-africa-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "danakil",
+			"name": "Danakil Depression",
+			"lon": 40.3,
+			"lat": 14.242,
+			"radius_km": 40,
+			"packs": [
+				"africa",
+				"middle_east"
+			],
+			"why": "One of the lowest, hottest places on Earth, with acid hot springs painting the salt yellow, red and white.",
+			"from": "2026-12-10-africa-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "simien",
+			"name": "Simien Mountains",
+			"lon": 38.083,
+			"lat": 13.267,
+			"radius_km": 30,
+			"packs": [
+				"africa",
+				"middle_east"
+			],
+			"why": "A high plateau that ends in cliffs dropping up to 2 km, home of gelada monkeys, walia ibex and Ethiopian wolves.",
+			"from": "2026-12-10-africa-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "baobabs",
+			"name": "Avenue of the Baobabs",
+			"lon": 44.419,
+			"lat": -20.25,
+			"radius_km": 2,
+			"packs": [
+				"africa"
+			],
+			"why": "Some twenty giant baobabs, centuries old and about 30 m tall, lining a short stretch of red dirt road.",
+			"from": "2026-12-10-africa-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "tsingy",
+			"name": "Tsingy de Bemaraha",
+			"lon": 44.75,
+			"lat": -18.667,
+			"radius_km": 30,
+			"packs": [
+				"africa"
+			],
+			"why": "A forest of razor-sharp limestone spires, so sharp the name means where one cannot walk barefoot.",
+			"from": "2026-12-10-africa-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "nouabale_ndoki",
+			"name": "Nouabalé-Ndoki",
+			"lon": 16.45,
+			"lat": 2.467,
+			"radius_km": 35,
+			"packs": [
+				"africa"
+			],
+			"why": "Unlogged Congo rainforest with no roads, where gorillas and forest elephants gather in open marshy clearings.",
+			"from": "2026-12-10-africa-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "rwenzori",
+			"name": "Rwenzori",
+			"lon": 29.95,
+			"lat": 0.4,
+			"radius_km": 30,
+			"packs": [
+				"africa"
+			],
+			"why": "The Mountains of the Moon: a glaciated range almost on the equator, rising from rainforest to ice.",
+			"from": "2026-12-10-africa-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "virunga",
+			"name": "Virunga",
+			"lon": 29.167,
+			"lat": -0.917,
+			"radius_km": 50,
+			"packs": [
+				"africa"
+			],
+			"why": "Africa's oldest national park, running from glaciers to savanna to volcanoes, with a lava lake and mountain gorillas.",
+			"from": "2026-12-10-africa-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "south_luangwa",
+			"name": "South Luangwa",
+			"lon": 31.567,
+			"lat": -13.033,
+			"radius_km": 50,
+			"packs": [
+				"africa"
+			],
+			"why": "A wild, undammed river valley of oxbow lagoons, leopards and huge hippo pods, where the walking safari began.",
+			"from": "2026-12-10-africa-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "lake_turkana",
+			"name": "Lake Turkana",
+			"lon": 36.045,
+			"lat": 3.5,
+			"radius_km": 2,
+			"packs": [
+				"africa"
+			],
+			"why": "The world's largest desert lake, jade green in black volcanic desert, with rich early-human fossil beds on its shores.",
+			"from": "2026-12-10-africa-iconic-wild-places-v2.md",
+			"moved": "The research's point is out in the lake, 30 km from shore: put on Central Island instead (the research's own second point for this place, 36.050, 3.500), moved 0.5 km west onto the island's land."
+		},
+		{
+			"id": "valley_of_geysers",
+			"name": "Valley of Geysers",
+			"lon": 160.139,
+			"lat": 54.431,
+			"radius_km": 5,
+			"packs": [
+				"siberia"
+			],
+			"why": "About ninety geysers in one canyon on a roadless peninsula of smoking volcanoes, reached only by helicopter.",
+			"from": "2026-12-10-asia-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "lena_pillars",
+			"name": "Lena Pillars",
+			"lon": 127.585,
+			"lat": 61.146,
+			"radius_km": 15,
+			"packs": [
+				"siberia"
+			],
+			"why": "A wall of limestone towers along the Lena river, in the coldest inhabited region on Earth.",
+			"from": "2026-12-10-asia-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "putorana",
+			"name": "Putorana Plateau",
+			"lon": 93.0,
+			"lat": 69.0,
+			"radius_km": 150,
+			"packs": [
+				"siberia"
+			],
+			"why": "A huge basalt plateau above the Arctic Circle cut by canyons holding thousands of lakes and waterfalls, with no roads.",
+			"from": "2026-12-10-asia-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "yamal",
+			"name": "Yamal Peninsula",
+			"lon": 70.137,
+			"lat": 70.671,
+			"radius_km": 150,
+			"packs": [
+				"siberia"
+			],
+			"why": "Flat permafrost tundra of Nenets reindeer herders, where methane blasts have left deep craters in the ground.",
+			"from": "2026-12-10-asia-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "hustai",
+			"name": "Hustai Nuruu",
+			"lon": 105.878,
+			"lat": 47.765,
+			"radius_km": 20,
+			"packs": [
+				"east_asia"
+			],
+			"why": "Rolling Mongolian steppe where wild Przewalski's horses, once extinct in the wild, run free again.",
+			"from": "2026-12-10-asia-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "khongoryn_els",
+			"name": "Khongoryn Els",
+			"lon": 102.184,
+			"lat": 43.795,
+			"radius_km": 15,
+			"packs": [
+				"east_asia"
+			],
+			"why": "The singing sands of the Gobi: a belt of dunes up to 300 m high that hum when the sand slides.",
+			"from": "2026-12-10-asia-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "tavan_bogd",
+			"name": "Tavan Bogd",
+			"lon": 87.819,
+			"lat": 49.146,
+			"radius_km": 15,
+			"packs": [
+				"middle_east",
+				"siberia"
+			],
+			"why": "Glaciated peaks where Mongolia, Russia and China meet, crowned by Khüiten Peak, Mongolia's highest point.",
+			"from": "2026-12-10-asia-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "ak_baital",
+			"name": "Ak-Baital Pass",
+			"lon": 73.598,
+			"lat": 38.561,
+			"radius_km": 3,
+			"packs": [
+				"middle_east"
+			],
+			"why": "The highest point of the Pamir Highway at 4,655 m, on the Roof of the World.",
+			"from": "2026-12-10-asia-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "khunjerab",
+			"name": "Khunjerab Pass",
+			"lon": 75.428,
+			"lat": 36.85,
+			"radius_km": 3,
+			"packs": [
+				"middle_east",
+				"south_asia"
+			],
+			"why": "The top of the Karakoram Highway at 4,693 m, the highest paved border crossing in the world.",
+			"from": "2026-12-10-asia-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "changtang",
+			"name": "Changtang",
+			"lon": 88.0,
+			"lat": 34.0,
+			"radius_km": 200,
+			"packs": [
+				"middle_east",
+				"south_asia",
+				"east_asia"
+			],
+			"why": "The highest nature reserve on Earth, a near-empty plateau above 4,800 m of wild yak, antelope and wild asses.",
+			"from": "2026-12-10-asia-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "zhangjiajie",
+			"name": "Zhangjiajie",
+			"lon": 110.435,
+			"lat": 29.35,
+			"radius_km": 10,
+			"packs": [
+				"east_asia"
+			],
+			"why": "Thousands of sandstone pillars, many over 200 m tall, rising out of forested gorges.",
+			"from": "2026-12-10-asia-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "danum_valley",
+			"name": "Danum Valley",
+			"lon": 117.667,
+			"lat": 4.917,
+			"radius_km": 12,
+			"packs": [
+				"southeast_asia"
+			],
+			"why": "Never-logged Borneo rainforest with a canopy over 70 m and the tallest known tropical tree.",
+			"from": "2026-12-10-asia-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "sundarbans",
+			"name": "Sundarbans",
+			"lon": 88.75,
+			"lat": 21.75,
+			"radius_km": 50,
+			"packs": [
+				"middle_east",
+				"south_asia",
+				"east_asia"
+			],
+			"why": "The world's largest mangrove forest, a maze of tidal channels where Bengal tigers swim between islands.",
+			"from": "2026-12-10-asia-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "silent_valley",
+			"name": "Silent Valley",
+			"lon": 76.467,
+			"lat": 11.133,
+			"radius_km": 8,
+			"packs": [
+				"south_asia"
+			],
+			"why": "Untouched mountain rainforest in the Western Ghats, saved from a dam, home of the lion-tailed macaque.",
+			"from": "2026-12-10-asia-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "rub_al_khali",
+			"name": "Rub' al Khali",
+			"lon": 50.0,
+			"lat": 20.0,
+			"radius_km": 400,
+			"packs": [
+				"africa",
+				"middle_east"
+			],
+			"why": "The Empty Quarter: the largest continuous sand desert on Earth, with dunes up to 250 m.",
+			"from": "2026-12-10-asia-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "socotra",
+			"name": "Socotra",
+			"lon": 53.92,
+			"lat": 12.51,
+			"radius_km": 40,
+			"packs": [
+				"middle_east"
+			],
+			"why": "An island split from Gondwana, where many plants grow nowhere else, like the umbrella-shaped dragon blood tree.",
+			"from": "2026-12-10-asia-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "landmannalaugar",
+			"name": "Landmannalaugar",
+			"lon": -19.067,
+			"lat": 63.983,
+			"radius_km": 8,
+			"packs": [
+				"europe"
+			],
+			"why": "A steaming valley of rhyolite hills painted red, yellow and green, edged by black lava and crossed by glacial rivers.",
+			"from": "2026-12-10-europe-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "flow_country",
+			"name": "The Flow Country",
+			"lon": -3.7,
+			"lat": 58.4,
+			"radius_km": 30,
+			"packs": [
+				"europe"
+			],
+			"why": "Europe's largest blanket bog: deep peat, pools and open sky in the far north of Scotland.",
+			"from": "2026-12-10-europe-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "harris",
+			"name": "Isle of Harris",
+			"lon": -6.83,
+			"lat": 57.91,
+			"radius_km": 15,
+			"packs": [
+				"europe"
+			],
+			"why": "White shell-sand beaches on the west, bare ancient gneiss and sea lochs on the east.",
+			"from": "2026-12-10-europe-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "burren",
+			"name": "The Burren",
+			"lon": -9.0022,
+			"lat": 53.0078,
+			"radius_km": 10,
+			"packs": [
+				"europe"
+			],
+			"why": "Bare grey limestone pavement where Arctic and Mediterranean flowers grow side by side in the cracks.",
+			"from": "2026-12-10-europe-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "connemara",
+			"name": "Connemara",
+			"lon": -9.8803,
+			"lat": 53.5311,
+			"radius_km": 10,
+			"packs": [
+				"europe"
+			],
+			"why": "Bog, lakes and quartzite mountains across Galway Bay from the Burren.",
+			"from": "2026-12-10-europe-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "sarek",
+			"name": "Sarek",
+			"lon": 17.7,
+			"lat": 67.283,
+			"radius_km": 25,
+			"packs": [
+				"europe"
+			],
+			"why": "Europe's last true alpine wilderness: around 200 high peaks and 100 glaciers, with no roads or marked trails.",
+			"from": "2026-12-10-europe-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "hardangervidda",
+			"name": "Hardangervidda",
+			"lon": 7.417,
+			"lat": 60.052,
+			"radius_km": 45,
+			"packs": [
+				"europe"
+			],
+			"why": "Europe's largest high plateau, a treeless arctic world in southern Norway with a big wild reindeer herd.",
+			"from": "2026-12-10-europe-iconic-wild-places-v2.md",
+			"moved": "Moved 0.1 km north, off a lake onto land."
+		},
+		{
+			"id": "lofoten",
+			"name": "Lofoten",
+			"lon": 14.667,
+			"lat": 68.333,
+			"radius_km": 40,
+			"packs": [
+				"europe"
+			],
+			"why": "A wall of jagged peaks rising straight out of the Arctic sea, with old cod-fishing villages along its foot.",
+			"from": "2026-12-10-europe-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "geirangerfjord",
+			"name": "Geirangerfjord",
+			"lon": 7.129,
+			"lat": 62.1265,
+			"radius_km": 10,
+			"packs": [
+				"europe"
+			],
+			"why": "A narrow fjord walled by mountains rising almost straight out of the water, with waterfalls down the cliffs.",
+			"from": "2026-12-10-europe-iconic-wild-places-v2.md",
+			"moved": "Moved 0.6 km north, off the fjord water onto its shore."
+		},
+		{
+			"id": "danube_delta",
+			"name": "Danube Delta",
+			"lon": 29.5,
+			"lat": 45.2,
+			"radius_km": 40,
+			"packs": [
+				"europe",
+				"middle_east"
+			],
+			"why": "The Danube splits and dissolves into reeds, channels and floating islands before reaching the Black Sea.",
+			"from": "2026-12-10-europe-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "bialowieza",
+			"name": "Białowieża Forest",
+			"lon": 23.95,
+			"lat": 52.75,
+			"radius_km": 25,
+			"packs": [
+				"europe"
+			],
+			"why": "One of the last pieces of the old-growth forest that once covered lowland Europe, home to wild bison.",
+			"from": "2026-12-10-europe-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "fagaras",
+			"name": "Făgăraș Mountains",
+			"lon": 24.75,
+			"lat": 45.583,
+			"radius_km": 25,
+			"packs": [
+				"europe"
+			],
+			"why": "Romania's highest mountains, crossed by the Transfăgărășan road climbing in tight hairpins to Bâlea Lake.",
+			"from": "2026-12-10-europe-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "triglav",
+			"name": "Triglav",
+			"lon": 13.8367,
+			"lat": 46.3783,
+			"radius_km": 10,
+			"packs": [
+				"europe"
+			],
+			"why": "Slovenia's highest mountain, above white limestone walls, glacial valleys and emerald rivers.",
+			"from": "2026-12-10-europe-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "plitvice",
+			"name": "Plitvice Lakes",
+			"lon": 15.6185,
+			"lat": 44.8806,
+			"radius_km": 8,
+			"packs": [
+				"europe"
+			],
+			"why": "Sixteen terraced lakes in a forested canyon, joined by waterfalls over natural dams that are still growing.",
+			"from": "2026-12-10-europe-iconic-wild-places-v2.md",
+			"moved": "Moved 0.2 km east, off a lake onto land."
+		},
+		{
+			"id": "ordesa",
+			"name": "Ordesa y Monte Perdido",
+			"lon": 0.0556,
+			"lat": 42.6717,
+			"radius_km": 10,
+			"packs": [
+				"europe"
+			],
+			"why": "Europe's highest limestone massif, cut by deep canyons from forest floor to glacier in about 20 km.",
+			"from": "2026-12-10-europe-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "picos_de_europa",
+			"name": "Picos de Europa",
+			"lon": -4.8517,
+			"lat": 43.1975,
+			"radius_km": 15,
+			"packs": [
+				"europe"
+			],
+			"why": "Grey limestone peaks rising over 2,500 m almost straight out of green Atlantic valleys.",
+			"from": "2026-12-10-europe-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "camargue",
+			"name": "Camargue",
+			"lon": 4.506,
+			"lat": 43.495,
+			"radius_km": 20,
+			"packs": [
+				"europe"
+			],
+			"why": "The Rhône delta: salt lagoons, reed marsh and sandbars, with flamingos, white horses and black bulls.",
+			"from": "2026-12-10-europe-iconic-wild-places-v2.md",
+			"moved": "Moved 0.7 km south-east, off a lagoon onto land."
+		},
+		{
+			"id": "bardenas",
+			"name": "Bardenas Reales",
+			"lon": -1.47,
+			"lat": 42.1908,
+			"radius_km": 15,
+			"packs": [
+				"europe"
+			],
+			"why": "Semi-desert badlands of clay towers, gypsum flats and a lone clay spire, with no towns and almost no shade.",
+			"from": "2026-12-10-europe-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "denali",
+			"name": "Denali",
+			"lon": -151.007,
+			"lat": 63.069,
+			"radius_km": 25,
+			"packs": [
+				"north_america"
+			],
+			"why": "North America's highest mountain, rising about 5,500 m from low tundra, visible from over 100 km away.",
+			"from": "2026-12-10-north-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "gates_of_the_arctic",
+			"name": "Gates of the Arctic",
+			"lon": -153.3,
+			"lat": 67.783,
+			"radius_km": 80,
+			"packs": [
+				"north_america"
+			],
+			"why": "A huge Arctic mountain wilderness with no roads, no trails and no facilities at all.",
+			"from": "2026-12-10-north-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "yellowstone",
+			"name": "Yellowstone",
+			"lon": -110.589,
+			"lat": 44.428,
+			"radius_km": 40,
+			"packs": [
+				"north_america"
+			],
+			"why": "The first national park, inside a supervolcano: over half the world's geysers, with bison, wolves and grizzlies.",
+			"from": "2026-12-10-north-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "grand_canyon",
+			"name": "Grand Canyon",
+			"lon": -112.75,
+			"lat": 36.3,
+			"radius_km": 25,
+			"packs": [
+				"north_america"
+			],
+			"why": "A gorge up to 1.8 km deep and 446 km long, cut by the Colorado through two billion years of rock.",
+			"from": "2026-12-10-north-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "canyonlands",
+			"name": "Canyonlands",
+			"lon": -109.95,
+			"lat": 38.234,
+			"radius_km": 20,
+			"packs": [
+				"north_america"
+			],
+			"why": "A maze of canyons, mesas and spires where the Green and Colorado rivers meet: the home of 4x4 slickrock driving.",
+			"from": "2026-12-10-north-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "death_valley",
+			"name": "Death Valley",
+			"lon": -116.817,
+			"lat": 36.247,
+			"radius_km": 30,
+			"packs": [
+				"north_america"
+			],
+			"why": "The hottest, driest, lowest place in North America, with Badwater Basin 86 m below sea level.",
+			"from": "2026-12-10-north-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "sonoran_desert",
+			"name": "Sonoran Desert",
+			"lon": -112.917,
+			"lat": 32.25,
+			"radius_km": 60,
+			"packs": [
+				"north_america"
+			],
+			"why": "The lushest desert on Earth, the only place giant saguaro cacti grow wild.",
+			"from": "2026-12-10-north-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "redwood_coast",
+			"name": "Redwood Coast",
+			"lon": -124.0,
+			"lat": 41.3,
+			"radius_km": 15,
+			"packs": [
+				"north_america"
+			],
+			"why": "The tallest trees on Earth: fog-fed coast redwoods commonly 60 to 100 m tall.",
+			"from": "2026-12-10-north-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "hoh_rainforest",
+			"name": "Hoh Rainforest",
+			"lon": -123.925,
+			"lat": 47.861,
+			"radius_km": 10,
+			"packs": [
+				"north_america"
+			],
+			"why": "A temperate rainforest with over 3 m of rain a year, giant spruce and moss on every surface.",
+			"from": "2026-12-10-north-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "columbia_icefield",
+			"name": "Columbia Icefield",
+			"lon": -117.314,
+			"lat": 52.157,
+			"radius_km": 12,
+			"packs": [
+				"north_america"
+			],
+			"why": "The largest icefield in the Rockies, feeding rivers to three oceans, beside the Icefields Parkway.",
+			"from": "2026-12-10-north-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "nahanni",
+			"name": "Nahanni",
+			"lon": -125.737,
+			"lat": 61.607,
+			"radius_km": 30,
+			"packs": [
+				"north_america"
+			],
+			"why": "A wild river cutting through a mountain range in deep canyons, with Virginia Falls twice the height of Niagara.",
+			"from": "2026-12-10-north-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "hudson_bay_coast",
+			"name": "Hudson Bay Coast",
+			"lon": -94.187,
+			"lat": 58.781,
+			"radius_km": 20,
+			"packs": [
+				"north_america"
+			],
+			"why": "Where forest gives way to tundra, and hundreds of polar bears wait each autumn for the bay to freeze.",
+			"from": "2026-12-10-north-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "everglades",
+			"name": "Everglades",
+			"lon": -80.688,
+			"lat": 25.313,
+			"radius_km": 40,
+			"packs": [
+				"north_america"
+			],
+			"why": "A river of grass 100 km wide and a few centimetres deep, flowing slowly to the sea through sawgrass and mangrove.",
+			"from": "2026-12-10-north-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "okefenokee",
+			"name": "Okefenokee Swamp",
+			"lon": -82.317,
+			"lat": 30.617,
+			"radius_km": 20,
+			"packs": [
+				"north_america"
+			],
+			"why": "North America's largest blackwater swamp, its tea-coloured water mirroring cypress, its peat islands trembling underfoot.",
+			"from": "2026-12-10-north-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "big_bend",
+			"name": "Big Bend",
+			"lon": -103.25,
+			"lat": 29.25,
+			"radius_km": 35,
+			"packs": [
+				"north_america"
+			],
+			"why": "A mountain range in the middle of the Chihuahuan Desert, wrapped by deep Rio Grande canyons.",
+			"from": "2026-12-10-north-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "bonneville",
+			"name": "Bonneville Salt Flats",
+			"lon": -113.8,
+			"lat": 40.8,
+			"radius_km": 8,
+			"packs": [
+				"north_america"
+			],
+			"why": "About 100 km² of hard white salt crust, one of the flattest places anywhere, left by an Ice Age lake.",
+			"from": "2026-12-10-north-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "kilauea",
+			"name": "Kīlauea",
+			"lon": -155.287,
+			"lat": 19.421,
+			"radius_km": 8,
+			"packs": [
+				"north_america",
+				"hawaii"
+			],
+			"why": "One of the world's most active volcanoes, whose lava has buried towns and built new land into the sea.",
+			"from": "2026-12-10-north-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "black_rock_desert",
+			"name": "Black Rock Desert",
+			"lon": -119.064,
+			"lat": 40.883,
+			"radius_km": 20,
+			"packs": [
+				"north_america"
+			],
+			"why": "One of the flattest surfaces on Earth, an old lakebed where a car first broke the sound barrier.",
+			"from": "2026-12-10-black-rock-desert-addon-v2.md"
+		},
+		{
+			"id": "mamiraua",
+			"name": "Mamirauá",
+			"lon": -65.68,
+			"lat": -2.26,
+			"radius_km": 40,
+			"packs": [
+				"south_america"
+			],
+			"why": "The largest protected flooded forest on Earth, where the river rises 10 to 12 m and the forest stands in water.",
+			"from": "2026-12-10-south-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "pantanal",
+			"name": "Pantanal",
+			"lon": -57.497,
+			"lat": -17.4,
+			"radius_km": 50,
+			"packs": [
+				"south_america"
+			],
+			"why": "The world's largest tropical wetland, flooding each year, with jaguar, capybara and caiman out in the open.",
+			"from": "2026-12-10-south-america-iconic-wild-places-v2.md",
+			"moved": "Moved 0.3 km east, off water onto land."
+		},
+		{
+			"id": "lencois",
+			"name": "Lençóis Maranhenses",
+			"lon": -43.129,
+			"lat": -2.545,
+			"radius_km": 25,
+			"packs": [
+				"south_america"
+			],
+			"why": "White sand dunes whose hollows fill with clear freshwater lagoons every rainy season.",
+			"from": "2026-12-10-south-america-iconic-wild-places-v2.md",
+			"moved": "Moved 1.8 km south-west, off a lagoon onto the dunes."
+		},
+		{
+			"id": "iguazu",
+			"name": "Iguazú Falls",
+			"lon": -54.444,
+			"lat": -25.685,
+			"radius_km": 4,
+			"packs": [
+				"south_america"
+			],
+			"why": "Some 275 waterfalls along a 2.7 km edge, half the river pouring into the Devil's Throat.",
+			"from": "2026-12-10-south-america-iconic-wild-places-v2.md",
+			"moved": "Moved 0.2 km north-east, off the river onto its bank."
+		},
+		{
+			"id": "serra_da_capivara",
+			"name": "Serra da Capivara",
+			"lon": -42.55,
+			"lat": -8.667,
+			"radius_km": 20,
+			"packs": [
+				"south_america"
+			],
+			"why": "Red sandstone cliffs over grey thorn forest, with some of the oldest rock art in the Americas.",
+			"from": "2026-12-10-south-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "emas",
+			"name": "Emas",
+			"lon": -52.9167,
+			"lat": -18.0833,
+			"radius_km": 20,
+			"packs": [
+				"south_america"
+			],
+			"why": "Open grassland savanna to every horizon, dotted with termite mounds that glow on warm nights.",
+			"from": "2026-12-10-south-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "kaa_iya",
+			"name": "Kaa-Iya del Gran Chaco",
+			"lon": -61.25,
+			"lat": -19.067,
+			"radius_km": 90,
+			"packs": [
+				"south_america"
+			],
+			"why": "A dead-flat thorn forest bigger than Belgium, jaguar country, where a river vanishes into the sand.",
+			"from": "2026-12-10-south-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "chingaza",
+			"name": "Chingaza",
+			"lon": -73.7,
+			"lat": 4.55,
+			"radius_km": 20,
+			"packs": [
+				"south_america"
+			],
+			"why": "Cold, wet high moorland of tall frailejón rosettes and peat that soaks up water like a sponge.",
+			"from": "2026-12-10-south-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "roraima",
+			"name": "Monte Roraima",
+			"lon": -60.7625,
+			"lat": 5.1433,
+			"radius_km": 10,
+			"packs": [
+				"south_america"
+			],
+			"why": "A table mountain with sheer cliffs on every side rising from savanna, the original Lost World.",
+			"from": "2026-12-10-south-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "los_gemelos",
+			"name": "Los Gemelos",
+			"lon": -90.3863,
+			"lat": -0.626,
+			"radius_km": 3,
+			"packs": [],
+			"why": "Twin craters in the green highlands of a Galápagos island, in daisy-tree forest where giant tortoises graze.",
+			"from": "2026-12-10-south-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "valle_de_la_luna",
+			"name": "Valle de la Luna",
+			"lon": -68.323,
+			"lat": -22.9112,
+			"radius_km": 6,
+			"packs": [
+				"south_america"
+			],
+			"why": "Salt ridges and clay badlands in the driest desert on Earth, used to test Mars rovers.",
+			"from": "2026-12-10-south-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "pan_de_azucar",
+			"name": "Pan de Azúcar",
+			"lon": -70.6506,
+			"lat": -26.1497,
+			"radius_km": 15,
+			"packs": [
+				"south_america"
+			],
+			"why": "Where the driest desert meets the Pacific, its cactus hills kept alive by sea fog, not rain.",
+			"from": "2026-12-10-south-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "salar_de_uyuni",
+			"name": "Salar de Uyuni",
+			"lon": -67.4891,
+			"lat": -20.1338,
+			"radius_km": 50,
+			"packs": [
+				"south_america"
+			],
+			"why": "The world's largest salt flat, almost perfectly level, turned into a giant mirror by a little rain.",
+			"from": "2026-12-10-south-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "laguna_colorada",
+			"name": "Laguna Colorada",
+			"lon": -67.776,
+			"lat": -22.197,
+			"radius_km": 6,
+			"packs": [
+				"south_america"
+			],
+			"why": "A shallow red lake high in the Andes, with white borax islands and thousands of flamingos.",
+			"from": "2026-12-10-south-america-iconic-wild-places-v2.md",
+			"moved": "Moved 0.6 km north-east, off the lake onto its shore."
+		},
+		{
+			"id": "torres_del_paine",
+			"name": "Torres del Paine",
+			"lon": -73.0,
+			"lat": -51.0,
+			"radius_km": 25,
+			"packs": [
+				"south_america"
+			],
+			"why": "Granite towers and horns over turquoise glacial lakes, in some of the wildest wind in South America.",
+			"from": "2026-12-10-south-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "fitz_roy",
+			"name": "Fitz Roy (Chaltén)",
+			"lon": -73.0432,
+			"lat": -49.2713,
+			"radius_km": 10,
+			"packs": [
+				"south_america"
+			],
+			"why": "A row of sheer granite peaks above El Chaltén, with hanging glaciers and milky lakes below.",
+			"from": "2026-12-10-south-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "peninsula_valdes",
+			"name": "Península Valdés",
+			"lon": -64.0,
+			"lat": -42.5,
+			"radius_km": 30,
+			"packs": [
+				"south_america"
+			],
+			"why": "Dry steppe in the Atlantic with right whales in its gulfs and orcas that beach themselves to hunt sea lions.",
+			"from": "2026-12-10-south-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "tierra_del_fuego",
+			"name": "Tierra del Fuego National Park",
+			"lon": -68.5,
+			"lat": -54.833,
+			"radius_km": 12,
+			"packs": [
+				"south_america"
+			],
+			"why": "The end of the road: southern beech forest, bogs and lakes along the Beagle Channel.",
+			"from": "2026-12-10-south-america-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "amazon_mangroves",
+			"name": "Amazon mangrove coast",
+			"lon": -46.72,
+			"lat": -0.92,
+			"radius_km": 40,
+			"packs": [
+				"south_america"
+			],
+			"why": "The world's largest continuous mangrove belt, some of the tallest mangroves on Earth, on a coast of huge tides.",
+			"from": "2026-12-10-south-america-amazon-mangroves-addon-v2.md"
+		},
+		{
+			"id": "summit_greenland",
+			"name": "Summit (Greenland ice cap)",
+			"lon": -38.46,
+			"lat": 72.58,
+			"radius_km": 50,
+			"packs": [],
+			"why": "The top of the Greenland ice sheet, 3,216 m up, where nothing lives or grows.",
+			"from": "2026-12-10-polar-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "kangertittivaq",
+			"name": "Kangertittivaq (Scoresby Sund)",
+			"lon": -21.97,
+			"lat": 70.49,
+			"radius_km": 5,
+			"packs": [
+				"europe"
+			],
+			"why": "The largest fjord system on Earth, frozen most of the year, with one small town at its mouth.",
+			"from": "2026-12-10-polar-iconic-wild-places-v2.md",
+			"moved": "The research's point is out on the sound: put at Ittoqqortoormiit at its mouth instead, the research's own second point for this place."
+		},
+		{
+			"id": "adventdalen",
+			"name": "Adventdalen",
+			"lon": 15.65,
+			"lat": 78.22,
+			"radius_km": 15,
+			"packs": [],
+			"why": "High-Arctic valleys of flat-topped mountains and glaciers, where the world's northernmost town ends.",
+			"from": "2026-12-10-polar-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "franz_josef_land",
+			"name": "Franz Josef Land",
+			"lon": 55.0,
+			"lat": 81.0,
+			"radius_km": 100,
+			"packs": [],
+			"why": "Nearly 200 ice-capped Arctic islands, with the northernmost point of Eurasia.",
+			"from": "2026-12-10-polar-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "novaya_zemlya",
+			"name": "Novaya Zemlya",
+			"lon": 57.95,
+			"lat": 74.75,
+			"radius_km": 60,
+			"packs": [
+				"siberia"
+			],
+			"why": "Two great Arctic islands, one under an ice cap and one bare tundra, split by a narrow strait.",
+			"from": "2026-12-10-polar-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "wrangel_island",
+			"name": "Wrangel Island",
+			"lon": -179.42,
+			"lat": 71.23,
+			"radius_km": 50,
+			"packs": [],
+			"why": "An Arctic island that escaped the Ice Age, with dense polar bear dens and huge walrus haul-outs.",
+			"from": "2026-12-10-polar-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "lake_hazen",
+			"name": "Lake Hazen",
+			"lon": -71.0,
+			"lat": 81.8,
+			"radius_km": 0,
+			"packs": [],
+			"why": "A warm pocket of green tundra inside the polar desert near the top of the world.",
+			"from": "2026-12-10-polar-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "aulavik",
+			"name": "Aulavik",
+			"lon": -119.62,
+			"lat": 73.75,
+			"radius_km": 60,
+			"packs": [],
+			"why": "Treeless Arctic lowlands once holding the densest herds of muskoxen on Earth.",
+			"from": "2026-12-10-polar-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "south_georgia",
+			"name": "South Georgia",
+			"lon": -36.51,
+			"lat": -54.28,
+			"radius_km": 30,
+			"packs": [
+				"south_america"
+			],
+			"why": "Glaciated mountains out of the Southern Ocean, with huge king penguin colonies and no people.",
+			"from": "2026-12-10-polar-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "graham_land",
+			"name": "Graham Land",
+			"lon": -65.0,
+			"lat": -69.5,
+			"radius_km": 80,
+			"packs": [
+				"antarctic_peninsula"
+			],
+			"why": "The mildest, most alive part of Antarctica: a long mountain arm reaching toward South America.",
+			"from": "2026-12-10-polar-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "mcmurdo_dry_valleys",
+			"name": "McMurdo Dry Valleys",
+			"lon": 162.52,
+			"lat": -77.47,
+			"radius_km": 30,
+			"packs": [
+				"ross_sea"
+			],
+			"why": "The largest ice-free land in Antarctica: bare gravel valleys between glacier walls, scoured by wind.",
+			"from": "2026-12-10-polar-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "ross_ice_shelf",
+			"name": "Ross Ice Shelf",
+			"lon": -175.0,
+			"lat": -81.5,
+			"radius_km": 300,
+			"packs": [],
+			"why": "The largest ice shelf on Earth, the size of France, ending in an ice cliff that stopped ships.",
+			"from": "2026-12-10-polar-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "beardmore_glacier",
+			"name": "Beardmore Glacier",
+			"lon": 171.0,
+			"lat": -83.75,
+			"radius_km": 40,
+			"packs": [
+				"ross_sea"
+			],
+			"why": "A 200 km glacier through the Transantarctic Mountains, the historic road to the South Pole.",
+			"from": "2026-12-10-polar-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "dome_argus",
+			"name": "Dome Argus",
+			"lon": 77.35,
+			"lat": -80.37,
+			"radius_km": 50,
+			"packs": [],
+			"why": "The highest ice dome on Earth, perhaps the coldest natural place on the planet.",
+			"from": "2026-12-10-polar-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "lake_vostok",
+			"name": "Lake Vostok",
+			"lon": 106.0,
+			"lat": -77.5,
+			"radius_km": 100,
+			"packs": [],
+			"why": "Flat ice of the polar plateau over a great lake buried kilometres below.",
+			"from": "2026-12-10-polar-iconic-wild-places-v2.md"
+		},
+		{
+			"id": "uluru",
+			"name": "Uluṟu",
+			"lon": 131.04,
+			"lat": -25.34,
+			"radius_km": 5,
+			"packs": [
+				"australia"
+			],
+			"why": "A lone sandstone monolith 348 m high in the middle of the continent, glowing red at sunset.",
+			"from": "2026-12-10-oceania-iconic-wild-places.md"
+		},
+		{
+			"id": "simpson_desert",
+			"name": "Simpson Desert",
+			"lon": 137.42,
+			"lat": -24.57,
+			"radius_km": 150,
+			"packs": [
+				"australia"
+			],
+			"why": "The world's longest parallel sand dunes, red ridges running unbroken for up to 200 km.",
+			"from": "2026-12-10-oceania-iconic-wild-places.md"
+		},
+		{
+			"id": "great_victoria_desert",
+			"name": "Great Victoria Desert",
+			"lon": 129.26,
+			"lat": -29.15,
+			"radius_km": 200,
+			"packs": [
+				"australia"
+			],
+			"why": "Australia's largest desert, crossed by almost nothing but old surveyors' tracks.",
+			"from": "2026-12-10-oceania-iconic-wild-places.md"
+		},
+		{
+			"id": "nullarbor",
+			"name": "Nullarbor Plain",
+			"lon": 129.0,
+			"lat": -30.3,
+			"radius_km": 150,
+			"packs": [
+				"australia"
+			],
+			"why": "A treeless limestone plain so flat the railway runs 478 km without a bend.",
+			"from": "2026-12-10-oceania-iconic-wild-places.md"
+		},
+		{
+			"id": "bunda_cliffs",
+			"name": "Bunda Cliffs",
+			"lon": 129.777,
+			"lat": -31.608,
+			"radius_km": 5,
+			"packs": [
+				"australia"
+			],
+			"why": "Where the Nullarbor stops: sheer cliffs dropping into the Southern Ocean for some 200 km.",
+			"from": "2026-12-10-oceania-iconic-wild-places.md"
+		},
+		{
+			"id": "gibb_pentecost",
+			"name": "Pentecost River crossing",
+			"lon": 127.882,
+			"lat": -15.797,
+			"radius_km": 3,
+			"packs": [
+				"australia"
+			],
+			"why": "The best-known river crossing on the Gibb River Road, through some of the oldest, emptiest savanna on Earth.",
+			"from": "2026-12-10-oceania-iconic-wild-places.md"
+		},
+		{
+			"id": "purnululu",
+			"name": "Purnululu",
+			"lon": 128.564,
+			"lat": -17.463,
+			"radius_km": 20,
+			"packs": [
+				"australia"
+			],
+			"why": "The Bungle Bungle Range: sandstone domes in remote Kimberley country, reached only by high-clearance 4WD.",
+			"from": "2026-12-10-oceania-iconic-wild-places.md"
+		},
+		{
+			"id": "kakadu",
+			"name": "Kakadu",
+			"lon": 132.6,
+			"lat": -13.1,
+			"radius_km": 60,
+			"packs": [
+				"australia",
+				"melanesia"
+			],
+			"why": "A sandstone escarpment over floodplains that turn to shallow lakes each wet season.",
+			"from": "2026-12-10-oceania-iconic-wild-places.md"
+		},
+		{
+			"id": "pajinka",
+			"name": "Pajinka (Cape York)",
+			"lon": 142.532,
+			"lat": -10.6935,
+			"radius_km": 3,
+			"packs": [
+				"australia",
+				"melanesia"
+			],
+			"why": "The northern tip of mainland Australia, the end of the great 4WD run up the Cape.",
+			"from": "2026-12-10-oceania-iconic-wild-places.md",
+			"moved": "Moved 0.5 km south, off the sea onto the tip of the land."
+		},
+		{
+			"id": "daintree",
+			"name": "Daintree",
+			"lon": 145.447,
+			"lat": -16.106,
+			"radius_km": 15,
+			"packs": [
+				"australia",
+				"melanesia"
+			],
+			"why": "Perhaps the oldest surviving rainforest on Earth, running down to the Coral Sea beaches.",
+			"from": "2026-12-10-oceania-iconic-wild-places.md"
+		},
+		{
+			"id": "shark_bay",
+			"name": "Shark Bay",
+			"lon": 113.6,
+			"lat": -25.93,
+			"radius_km": 40,
+			"packs": [
+				"australia"
+			],
+			"why": "A shallow bay of huge seagrass meadows, a beach made of tiny shells, and living stromatolites.",
+			"from": "2026-12-10-oceania-iconic-wild-places.md"
+		},
+		{
+			"id": "tarkine",
+			"name": "Tarkine",
+			"lon": 145.13,
+			"lat": -41.42,
+			"radius_km": 30,
+			"packs": [
+				"australia"
+			],
+			"why": "Australia's largest tract of cool Gondwanan rainforest, beside one of the roughest coasts on Earth.",
+			"from": "2026-12-10-oceania-iconic-wild-places.md"
+		},
+		{
+			"id": "milford_sound",
+			"name": "Milford Sound / Piopiotahi",
+			"lon": 167.9175,
+			"lat": -44.648,
+			"radius_km": 8,
+			"packs": [
+				"new_zealand"
+			],
+			"why": "A fiord walled by cliffs over 1,200 m high, with Mitre Peak rising straight from the water.",
+			"from": "2026-12-10-oceania-iconic-wild-places.md",
+			"moved": "Moved 0.9 km east, off the fiord onto its shore."
+		},
+		{
+			"id": "franz_josef_glacier",
+			"name": "Franz Josef Glacier",
+			"lon": 170.192,
+			"lat": -43.467,
+			"radius_km": 6,
+			"packs": [
+				"new_zealand"
+			],
+			"why": "A glacier that falls from high snowfields almost down into temperate rainforest.",
+			"from": "2026-12-10-oceania-iconic-wild-places.md"
+		},
+		{
+			"id": "tongariro",
+			"name": "Tongariro",
+			"lon": 175.562,
+			"lat": -39.291,
+			"radius_km": 20,
+			"packs": [
+				"new_zealand"
+			],
+			"why": "Three active volcanoes in a row, with the barren pumice of the Rangipo Desert on their lee side.",
+			"from": "2026-12-10-oceania-iconic-wild-places.md"
+		},
+		{
+			"id": "wahgi_valley",
+			"name": "Wahgi Valley",
+			"lon": 144.22,
+			"lat": -5.87,
+			"radius_km": 25,
+			"packs": [
+				"melanesia"
+			],
+			"why": "A high valley in New Guinea's mountain spine, where farming was invented on its own long ago.",
+			"from": "2026-12-10-oceania-iconic-wild-places.md"
+		},
+		{
+			"id": "plaine_des_lacs",
+			"name": "Plaine des Lacs",
+			"lon": 166.82,
+			"lat": -22.26,
+			"radius_km": 10,
+			"packs": [
+				"melanesia"
+			],
+			"why": "Red, nickel-rich ground of the Earth's mantle, where only a strange stunted scrub can grow.",
+			"from": "2026-12-10-oceania-iconic-wild-places.md"
+		},
+		{
+			"id": "yasur",
+			"name": "Mount Yasur",
+			"lon": 169.448,
+			"lat": -19.528,
+			"radius_km": 4,
+			"packs": [
+				"melanesia"
+			],
+			"why": "A live volcano erupting several times an hour, which you can drive most of the way to.",
+			"from": "2026-12-10-oceania-iconic-wild-places.md"
+		},
+		{
+			"id": "rubicon_trail",
+			"name": "Rubicon Trail",
+			"lon": -120.3345,
+			"lat": 38.988,
+			"radius_km": 5,
+			"packs": [
+				"north_america"
+			],
+			"why": "The most famous 4x4 trail in the world: granite slabs and boulders across the Sierra Nevada.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md",
+			"moved": "Moved 0.3 km west, off Loon Lake onto its shore."
+		},
+		{
+			"id": "hells_revenge",
+			"name": "Hell's Revenge",
+			"lon": -109.5219,
+			"lat": 38.5753,
+			"radius_km": 3,
+			"packs": [
+				"north_america"
+			],
+			"why": "Moab's signature slickrock trail, a loop over petrified sand dunes above the town.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "pritchett_canyon",
+			"name": "Pritchett Canyon",
+			"lon": -109.5986,
+			"lat": 38.5356,
+			"radius_km": 3,
+			"packs": [
+				"north_america"
+			],
+			"why": "Moab's hardest regular trail, where broken parts and rollovers are ordinary.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "black_bear_pass",
+			"name": "Black Bear Pass",
+			"lon": -107.743,
+			"lat": 37.8995,
+			"radius_km": 3,
+			"packs": [
+				"north_america"
+			],
+			"why": "A one-way shelf road down to Telluride with tight switchbacks and no room to turn round.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "white_rim",
+			"name": "White Rim Trail",
+			"lon": -109.8115,
+			"lat": 38.4715,
+			"radius_km": 3,
+			"packs": [
+				"north_america"
+			],
+			"why": "A 100-mile loop on a bench below the Island in the Sky, between two rivers.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "johnson_valley",
+			"name": "Johnson Valley",
+			"lon": -116.5045,
+			"lat": 34.4108,
+			"radius_km": 8,
+			"packs": [
+				"north_america"
+			],
+			"why": "Home of King of the Hammers, fast desert racing joined to some of the hardest rock trails in America.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "windrock",
+			"name": "Windrock Park",
+			"lon": -84.3356,
+			"lat": 36.0572,
+			"radius_km": 10,
+			"packs": [
+				"north_america"
+			],
+			"why": "The East's answer to Moab: over 300 miles of trails on private mountain land.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "camel_trophy",
+			"name": "Camel Trophy Borneo route",
+			"lon": 117.1378,
+			"lat": -0.5,
+			"radius_km": 0,
+			"packs": [
+				"southeast_asia"
+			],
+			"why": "Start of the 1985 Camel Trophy, the yellow Land Rovers' jungle expedition across Borneo.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "rainforest_challenge",
+			"name": "Rainforest Challenge",
+			"lon": 101.6953,
+			"lat": 3.1478,
+			"radius_km": 0,
+			"packs": [
+				"southeast_asia"
+			],
+			"why": "Flag-off of a jungle 4x4 event held on purpose in the monsoon.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "transamazonica",
+			"name": "Transamazônica",
+			"lon": -49.1167,
+			"lat": -5.35,
+			"radius_km": 0,
+			"packs": [
+				"south_america"
+			],
+			"why": "Where Brazil's great unfinished east-west highway turns west into the deep Amazon.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "br_319",
+			"name": "BR-319",
+			"lon": -60.0217,
+			"lat": -3.1189,
+			"radius_km": 0,
+			"packs": [
+				"south_america"
+			],
+			"why": "Start of the Amazon's most notorious road, hundreds of km of mud and wooden bridges to Porto Velho.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "darien_gap",
+			"name": "Darién Gap",
+			"lon": -77.683,
+			"lat": 8.15,
+			"radius_km": 0,
+			"packs": [
+				"north_america",
+				"south_america"
+			],
+			"why": "Where the Pan-American Highway ends: roadless rainforest and swamp with no road, bridge or car ferry.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "dakar_rally",
+			"name": "Dakar Rally",
+			"lon": 38.0582,
+			"lat": 24.0883,
+			"radius_km": 0,
+			"packs": [
+				"africa",
+				"middle_east"
+			],
+			"why": "Start and finish of the 2026 Dakar, the archetype of desert rally raids.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "baja_1000",
+			"name": "Baja 1000",
+			"lon": -116.6058,
+			"lat": 31.8578,
+			"radius_km": 0,
+			"packs": [
+				"north_america"
+			],
+			"why": "The traditional home of the Baja 1000, the desert classic run every November.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "finke_desert_race",
+			"name": "Finke Desert Race",
+			"lon": 133.87,
+			"lat": -23.7,
+			"radius_km": 0,
+			"packs": [
+				"australia"
+			],
+			"why": "Australia's great off-road race, down the old Ghan railway track to Finke and back.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "french_line",
+			"name": "French Line",
+			"lon": 139.3513,
+			"lat": -25.8986,
+			"radius_km": 0,
+			"packs": [
+				"australia"
+			],
+			"why": "Gateway to the classic Simpson Desert crossing over about 1,100 parallel dunes.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "canning_stock_route",
+			"name": "Canning Stock Route",
+			"lon": 127.67,
+			"lat": -18.23,
+			"radius_km": 0,
+			"packs": [
+				"australia"
+			],
+			"why": "North end of the longest historic stock route in the world, about 1,850 km of wells and sand.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "trans_sahara",
+			"name": "Trans-Sahara route",
+			"lon": 3.0872,
+			"lat": 36.7325,
+			"radius_km": 0,
+			"packs": [
+				"africa",
+				"europe"
+			],
+			"why": "North end of the road across the Sahara to Lagos.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "empty_quarter_crossing",
+			"name": "Empty Quarter crossing",
+			"lon": 54.0897,
+			"lat": 17.0197,
+			"radius_km": 0,
+			"packs": [
+				"middle_east"
+			],
+			"why": "Where the first recorded crossing of the Empty Quarter set out by camel in 1930.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "gobi_tracks",
+			"name": "Gobi tracks",
+			"lon": 104.4139,
+			"lat": 43.5683,
+			"radius_km": 0,
+			"packs": [
+				"east_asia"
+			],
+			"why": "The South Gobi hub, start of braided desert tracks to the Flaming Cliffs and the singing dunes.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "road_of_bones",
+			"name": "Road of Bones",
+			"lon": 129.73,
+			"lat": 62.03,
+			"radius_km": 0,
+			"packs": [
+				"siberia"
+			],
+			"why": "West end of the Kolyma Highway, 2,031 km to Magadan, built by Gulag prisoners.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "dalton_highway",
+			"name": "Dalton Highway",
+			"lon": -148.5215,
+			"lat": 70.2056,
+			"radius_km": 0,
+			"packs": [
+				"north_america"
+			],
+			"why": "North end of the Haul Road, built for the Alaska oil pipeline over the Brooks Range.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md",
+			"moved": "Moved 0.4 km west, off a tundra pond onto land."
+		},
+		{
+			"id": "dempster_highway",
+			"name": "Dempster Highway",
+			"lon": -139.4319,
+			"lat": 64.06,
+			"radius_km": 0,
+			"packs": [
+				"north_america"
+			],
+			"why": "South end of Canada's only road to the Arctic Ocean, gravel all the way.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "trans_america_trail",
+			"name": "Trans-America Trail",
+			"lon": -84.2989,
+			"lat": 35.3667,
+			"radius_km": 0,
+			"packs": [
+				"north_america"
+			],
+			"why": "East start of a mostly unpaved route across the United States to the Pacific.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "carretera_austral",
+			"name": "Carretera Austral",
+			"lon": -72.933,
+			"lat": -41.467,
+			"radius_km": 0,
+			"packs": [
+				"south_america"
+			],
+			"why": "North end of 1,240 km of road through Patagonia's fjords and rainforest.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "ruta_40",
+			"name": "Ruta 40",
+			"lon": -65.5965,
+			"lat": -22.1045,
+			"radius_km": 0,
+			"packs": [
+				"south_america"
+			],
+			"why": "North end of Argentina's longest road, running beside the Andes to the Strait of Magellan.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "askja",
+			"name": "Askja",
+			"lon": -16.783,
+			"lat": 65.0375,
+			"radius_km": 5,
+			"packs": [
+				"europe"
+			],
+			"why": "A caldera in the Icelandic highlands, reached only on F-roads with unbridged river fords.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md",
+			"moved": "Moved 0.5 km north, off the caldera lake onto land."
+		},
+		{
+			"id": "old_telegraph_track",
+			"name": "Old Telegraph Track",
+			"lon": 142.5694,
+			"lat": -12.1456,
+			"radius_km": 0,
+			"packs": [
+				"australia",
+				"melanesia"
+			],
+			"why": "The rough 1880s telegraph line track up Cape York, famous for its creek crossings.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "gibb_river_road",
+			"name": "Gibb River Road",
+			"lon": 123.635,
+			"lat": -17.311,
+			"radius_km": 0,
+			"packs": [
+				"australia"
+			],
+			"why": "West end of 660 km of mostly unsealed cattle road through the Kimberley.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "pamir_highway",
+			"name": "Pamir Highway",
+			"lon": 67.2722,
+			"lat": 37.2108,
+			"radius_km": 0,
+			"packs": [
+				"middle_east",
+				"south_asia"
+			],
+			"why": "West end of the M41, which climbs to 4,655 m over the Roof of the World.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "nordkapp",
+			"name": "Nordkapp",
+			"lon": 25.7844,
+			"lat": 71.1725,
+			"radius_km": 3,
+			"packs": [
+				"europe"
+			],
+			"why": "The northernmost point of Europe you can drive to, on a cliff top above the Arctic sea.",
+			"from": "2026-12-10-notable-driving-destinations-v2.md"
+		},
+		{
+			"id": "baikal",
+			"name": "Lake Baikal",
+			"lon": 108.0,
+			"lat": 53.5,
+			"radius_km": 150,
+			"packs": [
+				"east_asia",
+				"siberia"
+			],
+			"why": "The world's deepest and oldest lake, a 636 km crescent of clear water that freezes thick enough to drive on in winter.",
+			"from": "2026-12-10-asia-iconic-wild-places-v2.md",
+			"water": true
+		},
+		{
+			"id": "issyk_kul",
+			"name": "Issyk-Kul",
+			"lon": 77.25,
+			"lat": 42.417,
+			"radius_km": 90,
+			"packs": [
+				"middle_east"
+			],
+			"why": "A huge mountain lake that never freezes, ringed by the snowy Tien Shan, with beaches and red canyons on its shores.",
+			"from": "2026-12-10-asia-iconic-wild-places-v2.md",
+			"water": true
+		},
+		{
+			"id": "great_slave_lake",
+			"name": "Great Slave Lake",
+			"lon": -114.001,
+			"lat": 61.5,
+			"radius_km": 150,
+			"packs": [
+				"north_america"
+			],
+			"why": "North America's deepest lake, crossed in winter by ice roads to the northern mines and settlements.",
+			"from": "2026-12-10-north-america-iconic-wild-places-v2.md",
+			"water": true
+		},
+		{
+			"id": "great_salt_lake",
+			"name": "Great Salt Lake",
+			"lon": -112.533,
+			"lat": 41.167,
+			"radius_km": 60,
+			"packs": [
+				"north_america"
+			],
+			"why": "A shrinking salt lake in the desert, its shores pink with brine and white with salt flats.",
+			"from": "2026-12-10-north-america-iconic-wild-places-v2.md",
+			"water": true
+		}
+	]
+}
