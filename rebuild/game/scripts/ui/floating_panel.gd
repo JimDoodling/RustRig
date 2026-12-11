@@ -396,8 +396,11 @@ func _fitting_height() -> float:
 
 
 func _fit_to_held() -> void:
-	if _sized_by_player or folded:
+	if folded:
 		return
+	if _sized_by_player:   # sized by hand it keeps its size, but never hides what it holds: it grows to show it all
+		if _fitting_height() <= size.y + 0.5:
+			return
 	size.y = _fitting_height()
 	_open_height = size.y
 	_lay_out()
