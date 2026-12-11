@@ -217,8 +217,13 @@ vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float
 	}
 	// they gather in drifts a few of their own rooms across, and are thin between
 	bool leaf = form >= 6;   // fallen leaves and needles lie in deeper drifts, with bare ground between
-	lying *= mix(form == 1 ? 0.3 : (leaf ? 0.04 : 0.12), form == 1 ? 1.15 : (leaf ? 2.3 : 1.7), smoothstep(0.3, 0.75, 0.7 * lumps(ground / (size * 14.0) + seed, GRAIN_REPEAT / (size * 14.0))
+	lying *= mix(form == 1 ? 0.3 : (leaf ? 0.3 : 0.12), form == 1 ? 1.15 : (leaf ? 1.9 : 1.7), smoothstep(0.3, 0.75, 0.7 * lumps(ground / (size * 14.0) + seed, GRAIN_REPEAT / (size * 14.0))
 			+ 0.3 * lumps(ground / (size * 3.5) + seed + 5.0, GRAIN_REPEAT / (size * 3.5))));
+	if (leaf) {
+		// hollows about a metre across hold some six times what the rises do (Dwyer and Merriam 1981), and the
+		// patches under each crown are some 5 to 10 m apart (Muse's leaf litter research, 2026-12-10)
+		lying *= mix(0.45, 1.45, lumps(ground / 7.3 + seed + 9.0, GRAIN_REPEAT / 7.3));
+	}
 	// no more rows are looked through than FLOOR_ROWS: on ground squashed flatter than that reaches, a thing is
 	// drawn shorter rather than cut off, and blades and pegs, which would be left as flat dashes, are not drawn
 	float reach = float(FLOOR_ROWS) * FLOOR_ROW / (1.15 * tall);
@@ -242,8 +247,14 @@ vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float
 		float r = row - float(back);
 		vec2 middle = vec2(0.0, (r + 0.5) * row_deep);
 		float across = ground.x - aside * (ground.y - middle.y) + hash(vec2(r, seed + 87.0)) * size;   // each row begins at its own place along, so no lines of them run back from the eye
-		float column = floor(across / size);
+		// a fallen leaf may lie anywhere in its cell and over the cell's edge, so the cell beside on the nearer side
+		// is looked at too (Muse's leaf litter research, 2026-12-10: one leaf to a cell, near its middle, makes a lattice)
+		float column0 = floor(across / size);
+		float beside = fract(across / size) < 0.5 ? -1.0 : 1.0;
+		for (int k = 0; k < (leaf ? 2 : 1); k++) {
+		float column = column0 + float(k) * beside;
 		vec2 own = vec2(mod(column, GRAIN_REPEAT / size), r) + seed;
+		middle.y = (r + 0.5) * row_deep;
 		if (leaf) {
 			// each leaf at its own depth in its row, not all at the row's, so they lie scattered and over one another, not in lines
 			middle.y += (hash(own + 19.3) - 0.5) * row_deep * 0.9;
@@ -253,7 +264,7 @@ vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float
 		}
 		float radius = (leaf ? 0.2 + 0.32 * hash(own + 41.1) * hash(own + 43.9) + 0.12 * hash(own + 41.1) : 0.26 + 0.2 * hash(own + 41.1)) * size;   // leaves of all sizes, a few big
 		float half_tall = radius * tall * (form == 1 ? 0.45 + 1.1 * hash(own + 67.9) : 0.75 + 0.5 * hash(own + 67.9));   // tufts in a drift are of all heights, or they make a hedge
-		middle.x = (column + 0.5) * size + (hash(own + 11.3) - 0.5) * (size - 2.0 * radius);
+		middle.x = (column + 0.5) * size + (hash(own + 11.3) - 0.5) * (leaf ? size : size - 2.0 * radius);
 		float up = (ground.y - middle.y) / squash / half_tall;   // above its foot on the screen, in its own half heights
 		float x = (across - middle.x) / radius;
 		if (abs(x) > 1.2 || up > 2.2) {
@@ -289,23 +300,27 @@ vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float
 		} else if (form == 6 || form == 8) {
 			// a fallen leaf lying at its own slant, a pointed oval with a darker midrib and a curled-up rim catching the light
 			// some lie flat, some are curled or propped on others and show more of their face
-			// Seen from low down a flat leaf is a broad, nearly level oval: steep slants and slivers read as hatching
-			// (Jim, 2026-12-10: "an obvious crosshatch pattern"). A drift's leaves lean a little the same way, as the
-			// wind and the slope laid them, each a little off it.
-			float thin = (form == 8 ? 0.5 : 0.55) * mix(0.6, 1.15, hash(own + 5.1));
-			float drift_way = lumps(middle / (size * 9.0) + seed + 3.3, GRAIN_REPEAT / (size * 9.0)) - 0.5;
-			float slant = 0.5 * drift_way + (hash(own + 23.9) - 0.5) * 0.55;
-			vec2 from = vec2(x, (up - 1.0 - slant * x) / thin);
-			// pointed at the tip, broad near the stalk, one end or the other toward the eye
+			// A leaf lies flat at any turn at all (0 to 360 degrees, its own): turned on the ground and seen from low
+			// down, one lying across the view is a long low oval, one pointing away a short one, and between them the
+			// slant on the screen stays shallow. No set of fixed slants, so no two families of strokes (Jim, 2026-12-10:
+			// "an obvious crosshatch pattern"). The ground is drawn 1.7 times deeper than it is seen, as curled and
+			// heaped leaves show more of their face than flat ones would.
+			float thin = (form == 8 ? 0.42 : 0.5) * mix(0.7, 1.1, hash(own + 5.1));
+			float turn = hash(own + 23.9) * TAU;
+			vec2 flat_at = vec2(x, (up - 1.0) * 1.7);
+			vec2 along_leaf = vec2(cos(turn), sin(turn));
+			vec2 from = vec2(dot(flat_at, along_leaf), (flat_at.y * along_leaf.x - flat_at.x * along_leaf.y) / thin);
+			// pointed at the tip, broad near the stalk
 			float tipward = from.x * (hash(own + 29.1) > 0.5 ? 1.0 : -1.0);
 			float pointed = length(vec2(from.x, from.y / max(1.0 - 0.75 * max(tipward, 0.0) * tipward - 0.25 * from.x * from.x, 0.12)));
 			float soft = max(edge, rise / thin);
 			inside = (1.0 - smoothstep(1.0 - soft, 1.0 + soft, pointed)) * clamp(2.0 * thin / rise, 0.0, 1.0);
 			// a soft shadow under its lower edge, where it lies on the ones beneath, so they show as heaped over one another
-			shaded = max(shaded, 0.3 * shows * (1.0 - smoothstep(0.7, 1.2, length(vec2(x * 0.9, (up - 0.75 - slant * x) / thin)))));
+			vec2 under = flat_at + vec2(0.0, 0.45);
+			shaded = max(shaded, 0.3 * shows * (1.0 - smoothstep(0.8, 1.3, length(vec2(dot(under, along_leaf), (under.y * along_leaf.x - under.x * along_leaf.y) / thin)))));
 			float rib = 1.0 - smoothstep(0.0, max(0.09, 1.5 * soft), abs(from.y));
 			float rim = smoothstep(0.55, 0.95, from.y);
-			light = (0.72 + 0.45 * fair) * (1.0 - 0.25 * rib) * (1.0 + 0.3 * rim);
+			light = (0.72 + 0.45 * fair) * (1.0 - 0.25 * rib) * (1.0 + 0.3 * rim) * (hash(own + 31.7) < 0.4 ? 1.12 : 1.0);   // some show their paler undersides
 			float pick = hash(own + 77.7);
 			if (form == 6) {
 				hue = pick < 0.34 ? vec3(1.0) : pick < 0.56 ? vec3(1.2, 1.08, 0.85) : pick < 0.76 ? vec3(1.28, 0.98, 0.72) : pick < 0.9 ? vec3(1.4, 1.26, 0.72) : vec3(1.2, 0.8, 0.68);
@@ -338,6 +353,7 @@ vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float
 		float more = (1.0 - cover) * inside * shows;
 		paint += more * tint * light * hue;
 		cover += more;
+		}
 		if (cover > 0.98) {
 			break;
 		}
@@ -450,9 +466,10 @@ vec3 floored(int kind, float much, vec3 tint, vec2 ground, float aside, float al
 		look *= 1.0 - 0.2 * much * smoothstep(0.35, 0.7, lumps(ground * vec2(1.0, 0.45) / 2.2 + 33.1, GRAIN_REPEAT / 2.2));
 		look *= dotted(ground, aside, 0.18 * much, tint * 0.72, along, squash, 0.35, 0.4, 4, 43.0);
 		// three layers over one another, so where they drift they cover the soil and hide each other's edges
-		look *= dotted(ground, aside, 1.0 * much, tint * 0.78, along, squash, 0.15, 0.6, 6, 51.0);
-		look *= dotted(ground, aside, 1.0 * much, tint * 0.9, along, squash, 0.12, 0.6, 6, 49.0);
-		look *= dotted(ground, aside, 1.0 * much, tint, along, squash, 0.09, 0.6, 6, 47.0);
+		// three layers over one another, older and darker below, their cells at sizes that never line up
+		look *= dotted(ground, aside, 1.0 * much, tint * 0.72, along, squash, 0.153, 0.6, 6, 51.0);
+		look *= dotted(ground, aside, 1.0 * much, tint * 0.88, along, squash, 0.112, 0.6, 6, 49.0);
+		look *= dotted(ground, aside, 1.0 * much, tint, along, squash, 0.083, 0.6, 6, 47.0);
 	} else if (kind == JUNGLE) {
 		// big leaves, brown and near black, and fallen sticks; under them the dark damp soil
 		look *= 1.0 - 0.25 * much * smoothstep(0.3, 0.7, lumps(ground * vec2(1.0, 0.45) / 2.6 + 3.1, GRAIN_REPEAT / 2.6));
