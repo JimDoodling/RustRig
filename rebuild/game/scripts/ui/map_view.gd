@@ -11,6 +11,7 @@ extends Control
 signal place_clicked(lon: float, lat: float)
 signal back_requested
 signal pointed_at(lon: float, lat: float)
+signal zoomed_out_far   # the wheel rolled out while the whole map was already in view: the globe is wanted
 
 const INK := Color(0.98, 0.96, 0.9)
 const CASING := Color(0.08, 0.08, 0.1, 0.85)
@@ -135,6 +136,25 @@ func flag(lon: float, lat: float, words: String) -> void:
 func look_at_place(lon: float, lat: float, zoom_in: float = 1.0) -> void:
 	_centre = _map.pixel_of(lon, lat)
 	_zoom = clampf(_whole_map_zoom() * zoom_in, _whole_map_zoom(), CLOSEST)
+	queue_redraw()
+
+
+## The place in the middle of the view: [lon, lat].
+func centre_place() -> PackedFloat64Array:
+	if _map == null:
+		return PackedFloat64Array()
+	return PackedFloat64Array([_map.lon_of(_centre.x), _map.lat_of(_centre.y)])
+
+
+## Bring a box of the map into view, all of it, with a little room round it.
+func look_at_box(west: float, east: float, north: float, south: float) -> void:
+	var a := _map.pixel_of(west, north)
+	var b := _map.pixel_of(east, south)
+	_centre = (a + b) * 0.5
+	var span := (b - a).abs() * 1.6 + Vector2(4.0, 4.0)
+	if size.x > 0.0 and size.y > 0.0:
+		_zoom = clampf(minf(size.x / span.x, size.y / span.y), _whole_map_zoom(), CLOSEST)
+	_keep_in_view()
 	queue_redraw()
 
 
@@ -587,6 +607,9 @@ func _whole_map_zoom() -> float:
 
 
 func _zoom_about(on_screen: Vector2, by: float) -> void:
+	if by < 1.0 and _zoom <= _whole_map_zoom() * 1.001:
+		zoomed_out_far.emit()
+		return
 	var held := _map_pixel(on_screen)
 	_zoom = clampf(_zoom * by, _whole_map_zoom(), CLOSEST)
 	_centre = held - (on_screen - size * 0.5) / _zoom  # the place under the mouse stays under it
