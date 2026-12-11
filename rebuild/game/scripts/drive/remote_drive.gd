@@ -41,6 +41,9 @@ remote_drive.json, one JSON object:
   "four_wheel" true/false   Optional. The front drive in or out.
   "range"      "high", "low" or "crawl"   Optional. Changes only when the rig is all but stopped.
   "selector"   "drive", "first" or "second"   Optional. The gear lever.
+  "reverse"    true/false   Optional. The gearbox in reverse (true) or forward (false), changed once the rig
+                        is all but stopped; then "throttle" above 0 drives it that way. Without it, a
+                        throttle under 0 held at a standstill puts it in reverse, as the A key does.
   "reset"      number   Optional. Each time it changes, the rig is set back on its wheels where it is.
   "name"       text     Optional, 12 letters at most: what the chip on the dash calls you. "REMOTE" if left out.
   "tilt" is read and not used: this game has no lean control.
@@ -66,6 +69,7 @@ remote_state.json, one JSON object, written on a drive while remote_drive.json e
   "at_m", "km", "height_m", "pitch_deg"                 where the rig is along the drive, and how it sits
   "speed_kmh" (signed: under 0 backing up), "rpm", "gear", "selector", "reversing", "range", "four_wheel",
   "handbrake", "lamps", "throttle", "brake"             the controls as the game has them
+  "pedals_read" { "go", "back", "brake", "live", "engage_refused" }   what the game last took from your file
   "wheels"     for each axle from the front: { "on": the ground's name or "in the air", "sunk_cm", "slipping" }
   "top_line"   the line at the top of the screen (km, height, country, obstacle, time)
   "obstacle"   the obstacle the rig is on or coming to, "" if none
@@ -226,6 +230,8 @@ func _take(order: Dictionary) -> void:
 			wants[key] = order[key]
 	if order.get("range") is String and order["range"] in RANGES:
 		wants["range"] = order["range"]
+	if order.get("reverse") is bool:
+		wants["reverse"] = order["reverse"]
 	if order.get("selector") is String and SELECTORS.has(order["selector"]):
 		wants["selector"] = order["selector"]
 	if order.has("reset") and order["reset"] != _reset:

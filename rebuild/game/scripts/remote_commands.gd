@@ -78,10 +78,15 @@ of what tears the hitch off), "torn", "at_m", "pitch_deg" }.
                     level with the ball as its frame allows. The result has "ball_kg" (the weight on the ball
                     standing level; - lifts it), "towed_kg", "tow_kg" (what the hitch is made for), "towbar",
                     "bar_rise_m" (how far the bar runs up from the ball), "needs_towbar" (a vehicle with no
-                    coupling or towbar) and "long_m" (end to end). The next drive takes it along.
+                    coupling or towbar), "over_rating" and "long_m" (end to end). The next drive takes it
+                    along. "hitch" replaces any hitch already on the rig. A rig taken from a shelf comes
+                    without any trailer it tows itself ("its_row": true brings that along too). Heavier than
+                    1.5 times what the hitch or towbar is made for is refused unless "anyway": true.
+                    Every result has "tows": the names of the rigs the helper's rig tows, in their row.
   "hitch"           On a drive: C, as the driver presses it. With every rig towed on its hitch, the last one is
                     let off (the rig must stand still); else one let off whose coupling is within 0.35 m of
-                    its ball is hitched again. The result's "towing" is as remote_state.json's.
+                    its ball is hitched again. "which": n (1 for the one on the rig's hitch, 2 the next...)
+                    lets that one off, or hitches it. The result's "towing" is as remote_state.json's.
   "script"          "steps": a list of commands (each as above, without "id"), run in order. A step after a
                     "cruise" waits for the cruise to end. { "do": "wait", "seconds": n } waits. A step that is
                     refused ends the script, unless it has "go_on": true. remote_state.json "script" tells how
@@ -129,6 +134,7 @@ const ALIVE_FILE := "user://helper/alive.txt"   # the helper's own game writes t
 const ALIVE_EVERY := 1.0
 const ALIVE_FOR := 30.0     # seconds since it was last written within which the helper's own game is taken to be open (it writes nothing while it loads a map or lays a long route, which can take many seconds)
 const OWN_GAME: Array[String] = ["drive", "map", "cruise", "stop"]   # what a helper may do in the player's own game, besides look
+const OVER_RATING := 1.5   # a tow by command heavier than this many times what its hitch or towbar is made for is refused, unless "anyway"
 const ROAM_TRIES := 40      # directions tried for a route to roam before another place to start from is found
 
 var _main: Node
@@ -229,6 +235,7 @@ func where() -> Dictionary:
 		"helper_game": _helper_game, "pack": _main.map.pack, "packs": Array(_main.packs),
 		"route_km": snappedf(route_km, 0.01), "at_km": snappedf(trip.at_km, 0.0001), "scale": _main.rules.game_m_per_real_km,
 		"heights": _main.rules.height_scale, "water": _main.rules.water, "rig": _main.rig.name, "money": _main.book.money, "script": _script_told(), "roam": _roam_told(),
+		"tows": RigHitch.files(_main.rig).map(func(one: Dictionary) -> String: return String(one.get("name", ""))),
 	}
 
 
@@ -319,7 +326,7 @@ func _run(order: Dictionary) -> Dictionary:
 				return _failed("The rig is still moving.")
 			return _done("The driver is in the seat.")
 		"hitch":
-			return _hitch()
+			return _hitch(order)
 		"tow":
 			return _tow(order)
 		"cruise":
@@ -668,7 +675,7 @@ func _place(order: Dictionary) -> Dictionary:
 
 
 # C, as the driver presses it: let the last rig pulled off its hitch (stopped), or hitch one backed up to.
-func _hitch() -> Dictionary:
+func _hitch(order: Dictionary) -> Dictionary:
 	var driving: Driving = _main.driving
 	if driving == null:
 		return _failed("Not on a drive.")
@@ -677,7 +684,26 @@ func _hitch() -> Dictionary:
 	if driving.on_foot.out:
 		return _failed("The driver is out of the seat: send get_in.")
 	driving.last_told = ""
-	var did := driving.hitch_or_unhitch()
+	var did := false
+	if order.has("which"):   # that one of the row, counted from 1 behind the rig
+		var i := int(_number(order, "which", 0.0)) - 1
+		if i < 0 or i >= driving.sim.trailer_count():
+			return _failed("\"which\" is 1 to %d: the rigs towed, counted from the one on the rig's hitch." % driving.sim.trailer_count())
+		var called := (driving.train[i]["rig"] as RigModel).name
+		if driving.sim.hitched(i):
+			if absf(driving.sim.rig_readings()["speed"]) > Driving.DOOR_SPEED:
+				driving.last_told = "Stop to let it off the hitch"
+			else:
+				driving.sim.unhitch(i)
+				driving.last_told = "%s is off its hitch" % called
+				did = true
+		elif driving.sim.rehitch(Driving.HITCH_REACH, i):
+			driving.last_told = "%s hitched" % called
+			did = true
+		else:
+			driving.last_told = "%s's coupling is %.2f m from its ball: back up to it" % [called, driving.sim.coupling_gap(i)]
+	else:
+		did = driving.hitch_or_unhitch()
 	var out := _done(driving.last_told) if did else _failed(driving.last_told if driving.last_told != "" else "Nothing to hitch or let off.")
 	out["towing"] = driving.towing_told()
 	return out
@@ -710,13 +736,23 @@ func _tow(order: Dictionary) -> Dictionary:
 	for key: String in ["hitch", "towbar"]:
 		if order.has(key) and not (order[key] is String and catalog.part(order[key]).has(key)):
 			return _failed("\"%s\" is the id of a %s part (send parts)." % [key, "tow hitch" if key == "hitch" else "towbar"])
-	if order.get("hitch") is String and RigHitch.of(rig).is_empty():
-		rig.add_part(order["hitch"], _end_place(rig, false, -1.0) + Vector2(-0.05, 0.0), false)
+	var had := RigHitch.of(rig)
+	var had_id: String = "" if had.is_empty() else String(rig.parts[had["part"]]["part"])
+	if order.get("hitch") is String and had_id != order["hitch"]:   # the hitch asked for, in place of any other
+		var at := _end_place(rig, false, -1.0) + Vector2(-0.05, 0.0)
+		for i in range(rig.parts.size() - 1, -1, -1):
+			if catalog.part(rig.parts[i]["part"]).has("hitch"):
+				at = rig.parts[i]["at"]
+				rig.remove_part(i)
+		rig.add_part(order["hitch"], at, false)
 	var hitch := RigHitch.of(rig)
 	if hitch.is_empty():
 		return _failed("The rig has no tow hitch on its frame: give \"hitch\" (a part id under Tow hitches) to put one on its tail.")
+	var whole: Dictionary = (data as Dictionary).duplicate(true)
+	if not (order.get("its_row") is bool and order["its_row"]):
+		whole.erase("trailer")   # a saved rig may tow a trailer of its own: left in the yard unless asked for
 	var towed := RigModel.new(catalog)
-	towed.read((data as Dictionary).duplicate(true))
+	towed.read(whole)
 	towed.put_right()
 	if order.get("towbar") is String:   # pinned to its nose, as near level with the ball as its frame allows
 		var ball_high: float = hitch["at"].y - RigHitch.floor_of(rig)
@@ -724,13 +760,24 @@ func _tow(order: Dictionary) -> Dictionary:
 	var kept := RigHitch.readable(towed.to_data(true), catalog)
 	if kept.is_empty():
 		return _failed("That rig cannot be towed (it may tow more than %d in a row)." % RigHitch.MOST_TOWED)
+	var heavy := RigHitch.weight(towed)
+	var bar := RigHitch.towbar(towed)
+	var made_for: float = minf(hitch["tow_kg"], bar["tow_kg"]) if not bar.is_empty() else hitch["tow_kg"]
+	if heavy > OVER_RATING * made_for and not (order.get("anyway") is bool and order["anyway"]):
+		var out := _failed("%s weighs %d kg: far more than the %s is made to tow (%d kg). Give a stronger \"hitch\" or \"towbar\", or \"anyway\": true." % [towed.name, roundi(heavy),
+				String(hitch["name"] if made_for == hitch["tow_kg"] else bar["name"]).to_lower(), roundi(made_for)])
+		out["towed_kg"] = roundi(heavy)
+		out["tow_kg"] = roundi(made_for)
+		return out
 	rig.trailer = kept
 	rig.save_file(_main.rig_path)
 	var held := RigHitch.towed(rig)
-	var out := _done("Towing %s on the %s." % [held.name, String(hitch["name"]).to_lower()])
+	var out := _done("Towing %s on the %s.%s" % [held.name, String(hitch["name"]).to_lower(),
+			" More than it is made to tow (%d kg): it may tear off." % roundi(made_for) if heavy > made_for else ""])
+	out["over_rating"] = heavy > made_for
 	out["ball_kg"] = roundi(RigHitch.on_ball(held))
 	out["towed_kg"] = roundi(RigHitch.weight(held))
-	out["tow_kg"] = roundi(hitch["tow_kg"])
+	out["tow_kg"] = roundi(made_for)
 	out["towbar"] = RigHitch.towbar(held).get("name", "")
 	out["bar_rise_m"] = snappedf(RigHitch.bar_rise(rig, hitch, held), 0.001)
 	out["needs_towbar"] = RigHitch.needs_towbar(held)

@@ -1144,6 +1144,8 @@ func _state_for_a_helper(readings: Dictionary, bodies: PackedFloat64Array, under
 		"fuel_l": snappedf(fuel_book.in_tank, 0.1) if fuel_book != null else -1.0, "tank_l": fuel_book.tank_holds if fuel_book != null else -1.0, "dry": dry,
 		"on_foot": on_foot.out, "on_barge": barges.holding(), "build": build.get("commit", "") if build is Dictionary else "",
 		"cruise": remote.cruise.told(), "day": clock.words(), "towing": towing_told(),
+		"pedals_read": { "go": snappedf(remote.go, 0.01), "back": snappedf(remote.back, 0.01), "brake": snappedf(remote.brake, 0.01), "live": remote.live,
+				"engage_refused": remote._refused != null and remote._engage == remote._refused },
 	})
 	return out
 
