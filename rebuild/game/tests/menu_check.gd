@@ -15,6 +15,7 @@ var _frames := 0
 
 
 func _initialize() -> void:
+	Seasons.left_out = true  # this check is not about the seasons: the same on any real day
 	_empty(HOME)
 	DirAccess.make_dir_recursive_absolute(HOME)
 	_main = load("res://scenes/main.tscn").instantiate()

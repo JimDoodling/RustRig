@@ -14,6 +14,7 @@ const STONE_TINT_MOST := 3.0   # or this much lighter
 const SHORE_FROM := 0.3        # where the map is this much water (MapData.wet_at) the land begins to come down to it;
 const SHORE := MapData.SHORE   # from this much on it is water: level, and nothing lies or grows on it
 const WATER := -1.0            # what a reading's share of stones says where it is water
+static var _snow_floor := Flora.FLOORS.find("snow")   # the floor lying snow is
 
 var out := 0.0       # game metres to the left of the route
 var spacing := 1.0   # game metres between readings
@@ -119,11 +120,17 @@ func hold(x0: float, x1: float) -> bool:
 		heights[k] = height - _drop
 		back[k] = rises
 		ground[k] = _land.bank_colour(at[0], at[1]) if wet > 0.0 and wet < SHORE else _land.colour(at[0], at[1])
+		var season := _land.season(at[0], at[1], height) if wet < SHORE else Vector2.ZERO   # snow whitens the land, the wet season darkens it
+		if season != Vector2.ZERO:
+			ground[k] = Seasons.dressed(ground[k], season)
 		heading[k] = Vector2(at[2], at[3])
 		var stand := _flora.look(at[0], at[1], grows) if _flora != null and wet < SHORE else -1
 		stony[k] = _stones_of(stand, ground[k]) if wet < SHORE else Color(WATER, 1.0, 1.0, 1.0)
 		lies[k] = Color(_flora.floor_kind[stand], _flora.floor_much[stand], 0.0) if stand >= 0 else Color(0.0, 0.0, 0.0)
 		lies_tint[k] = _over(_flora.floor_colour[stand], ground[k]) if stand >= 0 else Color.WHITE
+		if season.x >= 0.5:   # under snow the floor is snow, not the country's own litter and grass
+			lies[k] = Color(_snow_floor, maxf(lies[k].g, season.x), 0.0)
+			lies_tint[k] = Color.WHITE
 	_first = from
 	_heights = heights
 	_back = back

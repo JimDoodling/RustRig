@@ -6,6 +6,7 @@ extends SceneTree
 ##   [--pack=north_america] [--map]      the continent (Australia if not said); --map: the map screen with no route laid
 ##   [--lists=country.json,sprites.json]      a plant list and a picture list to try out in place of the map's own
 ##   [--at=120] [--go=0.6] [--seconds=3] [--view=10] [--strip=3000] [--low] [--nohud] [--numbers] [--tuning] [--nohelp] [--shape=bumps,spacing,humps] [--varies=strength,bumps,over] [--mouse=x,y] [--hour=17.5] [--hold]      the drive
+##   [--date=12-20] [--water=0.5]   the trip's date (month-day): the seasons and the sun go by it; how wet the times are, in place of the season's
 ##   [--rig=file.json]        the rig to drive (as built or as bent), in place of the starting buggy
 ##   [--lamps] [--lights]     a light bar on the roof and a spotlight on the nose of the rig; the lamps switched on
 ##   [--winch=12] [--winchin] a winch on the nose, its rope made fast this many metres ahead; --winchin: winding in
@@ -68,8 +69,12 @@ func _process(_delta: float) -> bool:
 		_main.book.last = PackedStringArray()
 		_main.book.money = int(_args.get("money", "0"))
 		_main.book._points = {}
-		if _args.has("water"):   # how wet the times are, drought (-1) to flood (1), for this picture only
+		if _args.has("water"):   # how wet the times are, drought (-1) to flood (1), for this picture only (not as the season)
 			_main.rules.water = float(_args["water"])
+			_main.rules.by_season = false
+		if _args.has("date"):   # --date=12-20: the trip's date, month and day, for this picture only (the seasons and the sun go by it)
+			var date: PackedStringArray = _args["date"].split("-")
+			_main.trip.clock.day = DayClock.day_of(int(date[0]), int(date[1]))
 		if _args.has("scale"):   # how many game metres a real km is driven as, for this picture only
 			_main.rules.game_m_per_real_km = float(_args["scale"])
 		if _args.has("heights"):   # how many times the map's heights the driven ground's are, for this picture only

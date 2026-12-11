@@ -1,0 +1,11 @@
+{
+	"format": 1,
+	"about": "The climate region (data/climate.json) each of this pack's ecoregions lies in. Built by rebuild/mapmaker/climate_regions.py; do not edit by hand. guessed: ecoregions no row of the seasonal table fits, given the row nearest them by climate.",
+	"regions": {
+		"North Victoria Land tundra": "antarctic_interior",
+		"Rock and Ice": "antarctic_interior",
+		"South Victoria Land tundra": "dry_valleys",
+		"Transantarctic Mountains tundra": "antarctic_interior"
+	},
+	"guessed": []
+}

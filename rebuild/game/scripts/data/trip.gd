@@ -7,7 +7,7 @@ const FORMAT := 1
 
 var route := Route.new()
 var at_km := 0.0  # real kilometres along the route
-var clock := DayClock.new()  # the time of day there
+var clock := DayClock.new()  # the time of day there, and the date
 var lamps_on := false        # how the rig's light switch was left
 
 
@@ -26,6 +26,9 @@ static func load_saved(path: String) -> Trip:
 	trip.clock.hour = fposmod(data.get("hour", DayClock.START_HOUR), 24.0)
 	trip.clock.day_minutes = maxf(data.get("day_minutes", DayClock.DAY_MINUTES), 0.0)
 	trip.clock.elapsed = maxf(data.get("elapsed", 0.0), 0.0)
+	# the date: a save from before there were dates has none, and takes today's, as a new trip does
+	trip.clock.day = posmod(int(data.get("day", DayClock.today())), DayClock.YEAR_DAYS)
+	trip.clock.year = maxi(int(data.get("year", 1)), 1)
 	trip.lamps_on = data.get("lamps_on", false)
 	return trip
 
@@ -35,7 +38,7 @@ func save(path: String) -> bool:
 	if file == null:
 		push_error("Could not write %s" % path)
 		return false
-	file.store_string(JSON.stringify({ "format": FORMAT, "route": route.to_rows(), "at_km": at_km, "hour": clock.hour, "day_minutes": clock.day_minutes, "elapsed": clock.elapsed, "lamps_on": lamps_on }, "\t", false, true))
+	file.store_string(JSON.stringify({ "format": FORMAT, "route": route.to_rows(), "at_km": at_km, "hour": clock.hour, "day_minutes": clock.day_minutes, "elapsed": clock.elapsed, "day": clock.day, "year": clock.year, "lamps_on": lamps_on }, "\t", false, true))
 	return true
 
 

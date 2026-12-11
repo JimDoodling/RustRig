@@ -130,7 +130,7 @@ static func slider_row(spec: Dictionary, moved: Callable, let_go: Callable, widt
 	slider.custom_minimum_size = Vector2(width, 20.0)
 	var show := func(now: float) -> void:
 		var changed: bool = not spec.get("plain", false) and not is_equal_approx(now, spec["book"])   # (plain: a setting with no shipped value to differ from)
-		value.text = spec["top"] if spec.has("top") and now >= spec["max"] else "%s%s" % [_number(now), spec["unit"]]
+		value.text = spec["top"] if spec.has("top") and now >= spec["max"] else spec["words"].call(now) if spec.has("words") else "%s%s" % [_number(now), spec["unit"]]   # (words: a Callable that tells the value its own way)
 		value.add_theme_color_override("font_color", AMBER if changed else INK)
 	show.call(slider.value)
 	slider.value_changed.connect(func(now: float) -> void:

@@ -28,6 +28,7 @@ var _hour := 0.0           # the time of day when the barge left to cross the st
 
 
 func _initialize() -> void:
+	Seasons.left_out = true  # this check is not about the seasons: the same on any real day
 	_main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_main)
 

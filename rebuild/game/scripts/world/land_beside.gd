@@ -24,6 +24,7 @@ var _map: MapData
 var _rules: RouteRules
 var _m_per_km := 150.0
 var _height_scale := 1.0
+var _seasons: Seasons   # the seasons on the date the drive set off (null: none)
 
 
 func _init(ground: RouteGround, map: MapData, rules: RouteRules) -> void:
@@ -32,6 +33,7 @@ func _init(ground: RouteGround, map: MapData, rules: RouteRules) -> void:
 	_map = map
 	_m_per_km = rules.game_m_per_real_km
 	_height_scale = rules.height_scale
+	_seasons = map.seasons
 	grain = (map.north - map.south) * KM_PER_DEGREE / map.height * _m_per_km
 
 
@@ -129,6 +131,12 @@ func water_level(lon: float, lat: float, x: float, out: float) -> float:
 ## Colour of the land at a place with no light on it.
 func colour(lon: float, lat: float) -> Color:
 	return _map.land_colour(lon, lat)
+
+
+## What the season makes of the land at a place whose height (as `height` gives it) is `high`: Vector2(how much
+## of it lies under snow, how far its top has gone to mud), as on the driven ground (Seasons.ground).
+func season(lon: float, lat: float, high: float) -> Vector2:
+	return _seasons.ground(lon, lat, high / _height_scale) if _seasons != null else Vector2.ZERO
 
 
 ## Colour of dry land by the water's edge: see MapData.bank_colour.
