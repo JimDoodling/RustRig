@@ -239,6 +239,40 @@ func _initialize() -> void:
 			_check(a["ok"] and a["screen"] == "map" and _main.driving == null and a["at_km"] > 0.2, "back on the map, the place on the route is kept: km %s" % a.get("at_km"))],
 		[{ "do": "proving_ground" }, func(a: Dictionary) -> void:
 			_check(a["ok"] and _main.driving != null and not (_main.driving.ground is RouteGround), "the proving ground is driven by command too")],
+		# Muse 2026-12-10: obstacles made and put down at exact metres by command, for a test course
+		[{ "do": "obstacle", "kind": { "name": "Check ledge", "length": 6 } }, func(a: Dictionary) -> void:
+			_check(not a["ok"] and a["said"].contains("shape"), "a kind with no shape is refused in words: '%s'" % a["said"])],
+		[{ "do": "obstacle", "kind": { "name": "Check ledge", "shape": [0, 1, 1, 1, 0], "length": 6, "tall": 0.3, "size": [1, 1] } }, func(a: Dictionary) -> void:
+			var kind := Obstacles.shared().kind_of(int(a.get("obstacle_id", 0)))
+			_check(a["ok"] and kind.get("name") == "Check ledge" and not kind["on"] and is_equal_approx(kind["tall"], 0.3) and a["kind"]["steepest_deg"] > 5.0,
+					"a kind is made live, laid only where put: '%s'" % a["said"])
+			var ground: GroundSource = _main.driving.ground
+			var long: float = 6.0 * Obstacles.shared().stretch
+			var x: float = _main.driving.position_x() + 60.0
+			while ground.obstacle_fits(x, x + 3.0 * long) == "" or ground.obstacle_fits(x - 20.0, x) == "":
+				x += 5.0
+			_steps[_step + 1][0]["from_m"] = x
+			_steps[_step + 2][0]["from_m"] = x + long],
+		[{ "do": "put_obstacle", "name": "Check ledge", "count": 3 }, func(a: Dictionary) -> void:
+			var from: float = a["put"][0]["from_m"] if a.get("put") is Array else 0.0
+			var found: Array[Dictionary] = _main.driving.ground.obstacles_between(from, from + 0.1)
+			_check(a["ok"] and a["put"].size() == 3 and is_equal_approx(a["put"][1]["from_m"], a["put"][0]["to_m"]) and not found.is_empty() and found[0]["placed"]
+					and absf(found[0]["from"] - from) < 0.05 and absf(found[0]["to"] - found[0]["from"] - 6.0 * Obstacles.shared().stretch) < 0.05 and absf(a["high_m"] - 0.3) < 0.01
+					and absf(_main.driving.ground._obstacles.height(from + 3.0) - 0.3) < 0.01,
+					"three are put down end to end at exact metres, 0.3 m high in their middles: '%s'" % a["said"])],
+		[{ "do": "put_obstacle", "name": "Check ledge" }, func(a: Dictionary) -> void:
+			_check(not a["ok"] and a["said"].contains("lie over"), "one is not put down over another: '%s'" % a["said"])],
+		[{ "do": "obstacle", "kind": { "name": "Check ledge", "shape": [0, 1, 0], "length": 6, "tall": 0.5, "size": [1, 1] } }, func(a: Dictionary) -> void:
+			_check(a["ok"] and a["said"].contains("changed") and Obstacles.shared().kinds.filter(func(kind: Dictionary) -> bool: return kind["name"] == "Check ledge").size() == 1,
+					"a kind of the same name is changed, not made twice: '%s'" % a["said"])],
+		[{ "do": "obstacles" }, func(a: Dictionary) -> void:
+			var mine: Array = a["placed"].filter(func(one: Dictionary) -> bool: return one["name"] == "Check ledge")
+			_check(a["ok"] and mine.size() == 3 and mine.all(func(one: Dictionary) -> bool: return one.has("at_m")) and a["all"]["severe"] > 0.0 and "track" in a["surfaces"],
+					"obstacles lists the kinds and those put down, with where each lies: %d put down" % mine.size())],
+		[{ "do": "take_obstacles", "all": true, "name": "Check ledge" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and a["taken"] == 3 and Obstacles.shared().placed.is_empty(), "and they are taken away: '%s'" % a["said"])],
+		[{ "do": "obstacle", "name": "Check ledge", "remove": true }, func(a: Dictionary) -> void:
+			_check(a["ok"] and Obstacles.shared().kinds.all(func(kind: Dictionary) -> bool: return kind["name"] != "Check ledge"), "and the kind off the list: '%s'" % a["said"])],
 		# Muse's playtest of 2026-12-10: stop and map while a cruise runs; the driver back in the seat after a stop
 		[{ "do": "cruise", "kmh": 20, "for_m": 400 }, func(a: Dictionary) -> void:
 			_check(a["ok"] and _main.driving.remote.cruise.on, "cruising again"),
