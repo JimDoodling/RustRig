@@ -1,0 +1,99 @@
+{
+	"format": 2,
+	"name": "Ross Sea",
+	"about": "The Ross Sea maps. They share one grid in plain longitude and latitude: pixel (i, j) has its centre at west + (i + 0.5) * (east - west) / width, north - (j + 0.5) * (north - south) / height. The land map covers the same ground with fewer, larger pixels. All but the picture are cut into sheets: <folder>/<row>_<column>.sheet is a PNG or a JPEG (`as`), `sheet` pixels square but in the last column and the last row, which hold what is left over; row 0, column 0 is the north-west corner. Built by rebuild/mapmaker/build_maps.py; do not edit by hand.",
+	"west": 157.0,
+	"east": 179.9,
+	"north": -71.0,
+	"south": -85.0,
+	"width": 13282,
+	"height": 8120,
+	"heights": {
+		"folder": "heights",
+		"as": "png",
+		"sheet": 2048,
+		"metres_per_step": 0.1,
+		"offset_m": -10000.0
+	},
+	"surfaces": {
+		"folder": "surfaces",
+		"as": "png",
+		"sheet": 2048,
+		"values": [
+			"sea",
+			"water",
+			"mud",
+			"sand",
+			"dirt",
+			"rock",
+			"ice",
+			"dunes"
+		]
+	},
+	"picture": "picture.jpg",
+	"land": {
+		"folder": "land",
+		"as": "jpg",
+		"sheet": 1024,
+		"width": 6641,
+		"height": 4060
+	},
+	"country": {
+		"about": "On the land map's grid. country: red is the ecoregion (a place in `ecoregions`; 0 is the sea), green the creek lines (0 none, 255 the biggest rivers: worked out from the heights, with the rivers Natural Earth maps laid over them), blue how near the sea is (255 at the shore and on the sea, 0 by coast_km inland). cover: the share of the ground under trees, shrubs and grass; cover2: under crops, swamp or mangrove, and bare; cover3: under snow and ice the year round, moss and lichen, and buildings. 255 is all of it.",
+		"folder": "country",
+		"as": "png",
+		"cover": "cover",
+		"cover2": "cover2",
+		"cover3": "cover3",
+		"covers_as": "jpg",
+		"sheet": 1024,
+		"coast_km": 12.0,
+		"ecoregions": [
+			"none",
+			"North Victoria Land tundra",
+			"Rock and Ice",
+			"South Victoria Land tundra",
+			"Transantarctic Mountains tundra"
+		]
+	},
+	"flood": {
+		"about": "On the land map's grid, built by rebuild/mapmaker/floods.py. Each pixel has the water that floods it (a river, a lake, a creek, a basin's floor). red * 256 + green: how high that water normally stands, in steps above base_from_m; blue: how far it rises in the worst flood, in steps (0: the place never floods); 255 less alpha, over 255: the strength of flood from which the water reaches the place at all. In a flood of strength w (0 to 1) that has reached it, the water about a place stands at base + w * rise, and the place is under it if its ground is lower.",
+		"folder": "flood",
+		"as": "png",
+		"sheet": 1024,
+		"width": 6641,
+		"height": 4060,
+		"base_m_per_step": 0.125,
+		"base_from_m": -500.0,
+		"rise_m_per_step": 0.05
+	},
+	"credits": [
+		"Heights of the land and the ice shelves: Copernicus DEM GLO-90, (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Depths of the sea: Terrain Tiles (Mapzen/Tilezen on AWS), Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration.",
+		"Ice-free ground and ecoregions: Ecoregions 2017 (Dinerstein et al.), (c) Resolve, CC BY 4.0. Snow and ice everywhere else: not measured. Bare rock on ground too steep to hold snow, read from the heights.",
+		"Sand: not measured. Gentle ice-free ground in a few hand-drawn ovals (volcanic ash and scoria).",
+		"Place names: Natural Earth, public domain. Stations, peaks and features put in by hand from published positions."
+	],
+	"places": [
+		{
+			"name": "McMurdo Station",
+			"lon": 166.8694,
+			"lat": -77.7323,
+			"people": 1000,
+			"rank": 7
+		},
+		{
+			"name": "Scott Base",
+			"lon": 166.7491,
+			"lat": -77.8469,
+			"people": 85,
+			"rank": 7
+		},
+		{
+			"name": "Zucchelli Station",
+			"lon": 164.219,
+			"lat": -74.6192,
+			"people": 80,
+			"rank": 7
+		}
+	]
+}

@@ -1,0 +1,174 @@
+{
+	"format": 1,
+	"about": "The Antarctic Peninsula's own ground, laid over data/route_ground.json surface by surface (a surface not named here is as it is there). There is no soil: the ice-free ground is rock, and where it is gentle, gravel and cobbles (the South Shetlands' raised beaches, the Fildes Peninsula, the stations' pads), drawn as the creek bed's pebbles. Under the gravel, the water, the mud and the sand is rock, not dirt. One gravel colour, one sand colour and one rock colour have to serve the whole box (the shaders' limit of eight soils). The snow and ice (surface ice) keep route_ground.json's layers: snow over ice over rock.",
+	"scales_about": "The box holds the Peninsula's spine (Mount Hope 3,239 m, Mount Français 2,825 m) and its fjord walls as well as the flat ice shelves, so its heights are stretched like the other packs': at 150 m to the km, 0.2 leaves slopes a third steeper than real. Both can be changed on the map screen, and are kept apart from the other packs' (route_scale_antarctic_peninsula.json).",
+	"looks_about": "How this pack draws soils that look different here (see SoilTable.use_looks), from Muse's reviewed Antarctic surfaces (2026-12-10, v2, as the critics left them). Snow: firn and the ice shelves' top (#E8EBEF, #E9EDF2) to the soft snow's photo-sampled #CDCED1. Ice: sun-cupped blue ice, photo-sampled #7997B4 and #8FA7BF. Rock: the photo-sampled nunatak boulders #382D23 (overcast: the dark end) to a sunlit face. Creek bed (the gravel): the Fildes Peninsula's and Half Moon Island's gravel and cobbles (#6E675C, #7A7268, eyeballed). Sand: Deception Island's black volcanic sand (#2E2A26 at Whalers Bay, #3E3A36 at Baily Head, eyeballed).",
+	"looks": {
+		"snow": {
+			"light": "eaeef3",
+			"dark": "cdd2da"
+		},
+		"ice": {
+			"light": "a2b8cc",
+			"dark": "6d8eae"
+		},
+		"rock": {
+			"light": "5e5144",
+			"dark": "2e251d"
+		},
+		"creek_bed": {
+			"light": "8a8276",
+			"dark": "585246"
+		},
+		"dry_sand": {
+			"light": "4a4540",
+			"dark": "221f1c"
+		}
+	},
+	"height_scale": 0.2,
+	"surfaces": [
+		{
+			"id": "water",
+			"name": "Water",
+			"ford": true,
+			"layers": [
+				{
+					"soil": "creek_bed",
+					"thickness": 1.6
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "roll",
+					"height": 0.03,
+					"length": 0.8
+				}
+			]
+		},
+		{
+			"id": "mud",
+			"name": "Mud",
+			"layers": [
+				{
+					"soil": "mud",
+					"thickness": 0.4
+				},
+				{
+					"soil": "creek_bed",
+					"thickness": 1.0
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "roll",
+					"height": 0.1,
+					"length": 12
+				},
+				{
+					"kind": "roll",
+					"height": 0.02,
+					"length": 1.2
+				}
+			]
+		},
+		{
+			"id": "sand",
+			"name": "Black sand",
+			"layers": [
+				{
+					"soil": "dry_sand",
+					"thickness": 1.5
+				},
+				{
+					"soil": "creek_bed",
+					"thickness": 1.0
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "roll",
+					"height": 0.8,
+					"length": 30
+				},
+				{
+					"kind": "roll",
+					"height": 0.2,
+					"length": 6
+				},
+				{
+					"kind": "roll",
+					"height": 0.04,
+					"length": 1.5
+				}
+			]
+		},
+		{
+			"id": "dunes",
+			"name": "Dunes",
+			"layers": [
+				{
+					"soil": "dry_sand",
+					"thickness": 10.0
+				},
+				{
+					"soil": "creek_bed",
+					"thickness": 1.0
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "roll",
+					"height": 1.4,
+					"length": 45
+				},
+				{
+					"kind": "roll",
+					"height": 0.15,
+					"length": 9
+				}
+			]
+		},
+		{
+			"id": "dirt",
+			"name": "Gravel",
+			"layers": [
+				{
+					"soil": "creek_bed",
+					"thickness": 2.0
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "roll",
+					"height": 0.3,
+					"length": 20
+				},
+				{
+					"kind": "roll",
+					"height": 0.08,
+					"length": 12
+				},
+				{
+					"kind": "roll",
+					"height": 0.04,
+					"length": 1.2
+				}
+			]
+		}
+	]
+}

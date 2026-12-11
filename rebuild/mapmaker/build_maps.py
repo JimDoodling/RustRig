@@ -62,6 +62,15 @@ def pictures(out: str, work: str, pack, grid: Grid, metres, cover, surface, regi
     return picture.land(cover, surface, colours)
 
 
+def ground_of(pack, grid: Grid, work: str, metres: np.ndarray):
+    """The heights and the land cover. A pack south of WorldCover's reach (60 S: Antarctica) says its own ground
+    (its `ground`: the heights of its land, which the height tiles lack, and a cover worked out without WorldCover)."""
+    if hasattr(pack, "ground"):
+        return pack.ground(grid, work, metres)
+    return metres, landcover.load(grid, work, getattr(pack, "COVER_READ", landcover.READ),
+                                  os.path.join(work, pack.COVER_TILES) if hasattr(pack, "COVER_TILES") else None)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--pack", required=True)
@@ -78,8 +87,7 @@ def main():
     grid = Grid(pack.WEST, pack.EAST, pack.NORTH, pack.SOUTH, pack.WIDTH)
     land_grid = grid.coarser(LAND_SHRINK)
     metres = heights.load(grid, args.work, pack.MEND_HEIGHTS, getattr(pack, "HEIGHT_ZOOM", heights.ZOOM))
-    cover = landcover.load(grid, args.work, getattr(pack, "COVER_READ", landcover.READ),
-                           os.path.join(args.work, pack.COVER_TILES) if hasattr(pack, "COVER_TILES") else None)
+    metres, cover = ground_of(pack, grid, args.work, metres)
     slope = surfaces.slope_of(metres, grid)
     soil = surfaces.soil_on_slopes(slope, cover, pack.SOIL_ON_SLOPES) if hasattr(pack, "SOIL_ON_SLOPES") else None
     fine = {}  # the rules of a pack whose map is fine enough to show a beach, a lava flow and a pond

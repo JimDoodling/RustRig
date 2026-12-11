@@ -1,5 +1,5 @@
 {
-	"about": "The ground materials. A soil with `only_in` is found only on those continents (packs), and only there does the tuning panel offer it: brown loam is North America's and Japan's, snow and ice North America's, the two lavas Hawaii's. Strength values are measured Bekker and Mohr-Coulomb terrain values from J.Y. Wong, Theory of Ground Vehicles (table of terrain values); the physics uses them as they are. Three were added for North America and say in their `source` that they are from memory or typical figures: loam (the brown dirt of country that is not red), snow and ice. kc is in kN/m^(n+1), kphi in kN/m^(n+2). For digging on foot: dig_s is the seconds it takes to break one 0.2 m cell of untouched ground loose by hand (a game pace, far quicker than life; rock is soft weathered rock under a pick), and loose_repose_deg is the angle dug dirt of this soil lies at in a heap (typical values for loose earth, sand and broken rock). Untouched ground stands at repose_deg. No soil is the same from place to place, so each varies along a drive in patches about patch_length_m long: strength_varies_pct is how far its firmness and stickiness swing either side of the values here from a soft patch to a hard one (its two grip values swing half as far), and bumps_vary_pct how far the height of the small shapes of ground it lies on swings from a smooth stretch to a rough one. These three are not measurements: they are set by feel, and the tuning panel changes them. The ground is drawn a little darker on a soft patch and paler on a hard one (damp earth against dry), but for a soil whose look says soft_patches are paler: loose dry sand and fresh snow are the pale ones.",
+	"about": "The ground materials. A soil with `only_in` is found only on those continents (packs), and only there does the tuning panel offer it: brown loam is North America's and Japan's, snow and ice those whose maps have lasting snow and ice (North and South America, Europe, the Middle East, South, East Asia and Siberia, New Zealand and the two Antarctic packs), the two lavas Hawaii's. Strength values are measured Bekker and Mohr-Coulomb terrain values from J.Y. Wong, Theory of Ground Vehicles (table of terrain values); the physics uses them as they are. Three were added for North America and say in their `source` that they are from memory or typical figures: loam (the brown dirt of country that is not red), snow and ice. kc is in kN/m^(n+1), kphi in kN/m^(n+2). For digging on foot: dig_s is the seconds it takes to break one 0.2 m cell of untouched ground loose by hand (a game pace, far quicker than life; rock is soft weathered rock under a pick), and loose_repose_deg is the angle dug dirt of this soil lies at in a heap (typical values for loose earth, sand and broken rock). Untouched ground stands at repose_deg. No soil is the same from place to place, so each varies along a drive in patches about patch_length_m long: strength_varies_pct is how far its firmness and stickiness swing either side of the values here from a soft patch to a hard one (its two grip values swing half as far), and bumps_vary_pct how far the height of the small shapes of ground it lies on swings from a smooth stretch to a rough one. These three are not measurements: they are set by feel, and the tuning panel changes them. The ground is drawn a little darker on a soft patch and paler on a hard one (damp earth against dry), but for a soil whose look says soft_patches are paler: loose dry sand and fresh snow are the pale ones.",
 	"soils": [
 		{
 			"id": "rock",
@@ -89,7 +89,7 @@
 		},
 		{
 			"id": "snow",
-			"only_in": ["north_america"],
+			"only_in": ["north_america", "south_america", "europe", "middle_east", "south_asia", "east_asia", "siberia", "new_zealand", "antarctic_peninsula", "ross_sea"],
 			"name": "Snow",
 			"source": "Snow (U.S.; Harrison), as remembered from Wong's table: not checked against the book. Shear modulus, grip on the packed surface, density and the angles it stands at are typical values for settled snow, not measurements",
 			"n": 1.6, "kc_kn": 4.37, "kphi_kn": 196.72,
@@ -105,7 +105,7 @@
 		},
 		{
 			"id": "ice",
-			"only_in": ["north_america"],
+			"only_in": ["north_america", "south_america", "europe", "middle_east", "south_asia", "east_asia", "siberia", "new_zealand", "antarctic_peninsula", "ross_sea"],
 			"name": "Ice",
 			"source": "Glacier ice: hard, and slippery under rubber (grip about 0.1 is the usual figure for a tyre on ice near freezing; not a measurement)",
 			"rigid": true,
