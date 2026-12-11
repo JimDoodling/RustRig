@@ -149,6 +149,12 @@ func obstacles_between(_from: float, _to: float) -> Array[Dictionary]:
 	return none
 
 
+## The rocks and logs lying on the ground that reach between two x (Rubble.Run.between).
+func rubble_between(_from: float, _to: float) -> Array[Dictionary]:
+	var none: Array[Dictionary] = []
+	return none
+
+
 ## Somewhere a rig can be set down at or near x: x itself, but for open river, where it is the nearer bank.
 func set_down_at(x: float) -> float:
 	for river in rivers:

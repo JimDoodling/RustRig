@@ -10,6 +10,9 @@ const HEADROOM := 1.5         # metres above its highest point (room for soil to
 const PATTERN_REPEAT := 512   # chunks before the soil pattern repeats (keeps its numbers small and sharp)
 const LAND_FADES_M := 4.0     # metres over which the land's colour fades out of the ground toward where it ends
 const LAND_EVERY := 16        # columns between the places the map's colour is read at for a chunk
+const MOST_PIECES := 40       # rocks and logs drawn on one chunk at most (shaders/ground.gdshader reads them one by one)
+const PIECE_TEXELS := 17
+const PIECE_MARKS: Array[String] = ["lichen", "moss", "varnish", "speckle", "bands", "holes", "hollow", "bark"]
 
 var _sim: RigSim
 var _space: ViewSpace
@@ -71,6 +74,7 @@ func _show_chunk(chunk: int) -> void:
 	add_child(node)
 	_chunks[chunk] = { "node": node, "texture": null, "base": 0.0, "low": INF, "high": -INF }
 	_colour_as_the_land(chunk)
+	_lay_pieces(chunk)
 	_refresh(chunk)
 
 
@@ -78,6 +82,37 @@ func _show_chunk(chunk: int) -> void:
 func relay() -> void:
 	for chunk in _chunks:
 		_colour_as_the_land(chunk)
+		_lay_pieces(chunk)
+
+
+# The rocks and logs lying on a chunk, handed to the shader: each its place, its look and its outline.
+func _lay_pieces(chunk: int) -> void:
+	var material: ShaderMaterial = _chunks[chunk]["node"].material
+	var left := chunk * _stream.chunk_width()
+	var found := _stream.rubble_between(left - 0.5, left + _stream.chunk_width() + 0.5)
+	if found.is_empty():
+		material.set_shader_parameter("piece_count", 0)
+		return
+	var count := mini(found.size(), MOST_PIECES)
+	var numbers := PackedFloat32Array()
+	numbers.resize(PIECE_TEXELS * 4 * count)
+	for n in count:
+		var piece: Dictionary = found[n]
+		var f := Rubble.family(piece["family"])
+		var light := Color(String(f["light"]))
+		var dark := Color(String(f["dark"]))
+		var jitter: float = 0.9 + 0.2 * piece["seed"]   # no two quite the same colour
+		var row := PackedFloat32Array([piece["x"] - left, piece["base"] + piece["foot"], piece["reach"], piece["form"],
+				light.r * jitter, light.g * jitter, light.b * jitter, piece["seed"],
+				dark.r * jitter, dark.g * jitter, dark.b * jitter, piece["base"]])
+		for mark in PIECE_MARKS:
+			row.append(float(f.get(mark, 0.0)))
+		row.append_array(piece["radii"])
+		for k in row.size():
+			numbers[n * PIECE_TEXELS * 4 + k] = row[k]
+	var image := Image.create_from_data(PIECE_TEXELS, count, false, Image.FORMAT_RGBAF, numbers.to_byte_array())
+	material.set_shader_parameter("pieces", ImageTexture.create_from_image(image))
+	material.set_shader_parameter("piece_count", count)
 
 
 # The top of a chunk has the colour the map has for the land there, down from where the ground was laid:
@@ -87,6 +122,7 @@ func _colour_as_the_land(chunk: int) -> void:
 	var material: ShaderMaterial = _chunks[chunk]["node"].material
 	var laid := _stream.laid_tops(chunk)
 	var columns := RigSim.chunk_columns()
+	laid = _lay_under_rubble(chunk, laid)
 	var first := _stream.land_colour(chunk * _stream.chunk_width())
 	if laid.size() < columns or (first.a <= 0.0 and _stream.land_colour((chunk + 1) * _stream.chunk_width()).a <= 0.0 and _stream.land_colour((chunk + 0.5) * _stream.chunk_width()).a <= 0.0):
 		material.set_shader_parameter("land_share", 0.0)
@@ -123,6 +159,23 @@ func _colour_as_the_land(chunk: int) -> void:
 	material.set_shader_parameter("land_tint", ImageTexture.create_from_image(image))
 	material.set_shader_parameter("land_from", laid[0])
 	material.set_shader_parameter("land_share", 1.0)
+
+
+# The ground as it was laid, under the rocks and logs lying on it: across each, straight from the ground at
+# its one end to the ground at its other (so the land's colour runs on under it, not down the cut face).
+func _lay_under_rubble(chunk: int, laid: PackedFloat64Array) -> PackedFloat64Array:
+	var width := RigSim.column_width()
+	var left := chunk * _stream.chunk_width()
+	for piece in _stream.rubble_between(left, left + _stream.chunk_width()):
+		var first := floori((piece["x"] - piece["half"] - left) / width) - 1
+		var last := ceili((piece["x"] + piece["half"] - left) / width) + 1
+		var a := clampi(first, 0, laid.size() - 1)
+		var b := clampi(last, 0, laid.size() - 1)
+		if b - a < 2:
+			continue
+		for k in range(a + 1, b):
+			laid[k] = minf(laid[k], lerpf(laid[a], laid[b], float(k - a) / (b - a)))
+	return laid
 
 
 func _hide_chunk(chunk: int) -> void:

@@ -65,6 +65,8 @@ var _flooding := false                  # whether flood water stands anywhere (t
 var _ford_depth := 0.5                  # how far a ford's bed lies below its banks, as the times are
 var _floods := {}                       # the flood water found so far: for each CREEK_CELL of the drive looked at, its pools
 var _obstacles: Obstacles.Run           # the player's own obstacles, as they fall along this ground
+var _rubble: Rubble.Run                 # the rocks and logs lying on it, by the country's own recipe (Rubble)
+var _recipes := {}                      # each plant stand's recipe for them, once worked out
 
 
 func _init(survey: RouteSurvey, map: MapData, rules: RouteRules) -> void:
@@ -141,15 +143,35 @@ func take_route(change: Dictionary) -> float:
 		var x := from + n * CHANGE_LOOK_STEP
 		was.append(height(x))
 		was_of.append(stack(x, 0.0)[0][0])
+	var lying_was := _lying(from, at_x)   # (a root can be narrower than the step: the rocks and logs are compared one by one)
 	route.take(change["route"])
 	if change["cut_leg"] >= 0:
 		_survey.cut(change["cut_leg"], change["cut_km"])
 	reroute()
+	var lying := _lying(from, at_x)
+	var changed := at_x
+	for n in mini(lying.size(), lying_was.size()) + 1:
+		if n >= lying.size() or n >= lying_was.size() or lying[n] != lying_was[n]:
+			var here: float = minf(lying[n][0] if n < lying.size() else INF, lying_was[n][0] if n < lying_was.size() else INF)
+			changed = minf(changed, here - 1.0) if here < INF else changed
+			break
 	for n in count:
 		var x := from + n * CHANGE_LOOK_STEP
+		if x >= changed:
+			break
 		if absf(height(x) - was[n]) > 0.001 or stack(x, 0.0)[0][0] != was_of[n]:
 			return x - CHANGE_LOOK_STEP
-	return at_x
+	return changed
+
+
+# The rocks and logs between two x, each as [where it begins, its middle, how far it is let up or down,
+# its outline], in order: enough to tell whether the same ones lie there.
+func _lying(from: float, to: float) -> Array:
+	var found := []
+	for piece in _rubble.between(from, to):
+		found.append([piece["x"] - piece["half"], piece["x"], piece["rise"], piece["radii"]])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	return found
 
 
 func _lay_out() -> void:
@@ -192,6 +214,9 @@ func _lay_out() -> void:
 		stretch["bed"] = rules.soil_order.find(rules.soils.index_of(detail.bed_soil())) if detail.bed_soil() != "" else -1
 	_deck = rules.soils.index_of("deck")
 	_obstacles = Obstacles.Run.new(Obstacles.shared(), seed, map.pack, obstacle_fits, func(place: Dictionary) -> float: return x_of(place))
+	_recipes.clear()
+	_rubble = Rubble.Run.new(seed, _rubble_recipe, obstacle_fits, func(x: float) -> float: return _smooth(x) + _bare_shape(x, true),
+			func(from: float, to: float) -> bool: return _obstacles.between(from, to).is_empty())
 	for stretch in _stretches:
 		if stretch["rule"]["ford"] and not _bridge(stretch):
 			_fill(stretch)
@@ -209,6 +234,16 @@ func height(x: float) -> float:
 ## The small shapes at x: how far the ground stands above or below the map's smooth height there.
 ## Without its bumps, only the humps, ledges and dips are left.
 func shape(x: float, with_bumps: bool = true) -> float:
+	var y := _bare_shape(x, with_bumps)
+	if with_bumps and _rubble != null and not _stretches[_stretch_at(x)].has("river"):
+		var top := _rubble.top(x)   # a rock or a log lying there stands over the ground
+		if top > -INF:
+			y = maxf(y, top - _smooth(x))
+	return y
+
+
+# The small shapes at x, without the rocks and logs lying on them.
+func _bare_shape(x: float, with_bumps: bool) -> float:
 	var stretch := _stretches[_stretch_at(x)]
 	if stretch.has("river"):
 		# a river's banks, landings and bed are its own; the land beside is shown its banks and its water,
@@ -240,6 +275,33 @@ func obstacle_fits(from: float, to: float) -> String:
 
 func obstacles_between(from: float, to: float) -> Array[Dictionary]:
 	return _obstacles.between(from, to)
+
+
+func rubble_between(from: float, to: float) -> Array[Dictionary]:
+	return _rubble.between(from, to)
+
+
+# What rocks and logs lie about x: the recipe of the plant stand there (Rubble.recipe_of), or of its surface.
+func _rubble_recipe(x: float) -> Array:
+	var flora := Flora.shared(_map)
+	if flora != null:
+		_grows.resize(Flora.LOOK_ROOM)
+		var at := _place(line_km(x))
+		var stand := flora.look(at[0], at[1], _grows)
+		if stand >= 0:
+			if not _recipes.has(stand):
+				var things := {}
+				var layer := stand * Flora.LAYERS.size() + Flora.LAYERS.find("thing")
+				var before := 0.0
+				for n in flora.kinds[layer].size():
+					things[flora.art.kinds[flora.kinds[layer][n]]] = flora.upto[layer][n] - before
+					before = flora.upto[layer][n]
+				var trees := stand * Flora.LAYERS.size() + Flora.LAYERS.find("tree")
+				_recipes[stand] = Rubble.recipe_of(things, flora.per_m2[layer] * Flora.HA, flora.per_m2[trees] * Flora.HA,
+						Flora.FLOORS[flora.floor_kind[stand]])
+			if not _recipes[stand].is_empty():
+				return _recipes[stand]
+	return Rubble.recipe_of_surface(_stretches[_stretch_at(x)]["rule"]["id"])
 
 
 ## Where water would run across the driven ground between two x, as [x, size (0 to 1), x, size ...]: the
@@ -348,6 +410,7 @@ func _creek_runs_needed(x: float) -> float:
 func retuned() -> void:
 	_creeks.clear()   # a washout retuned shallower or deeper holds a different pool
 	_floods.clear()
+	_rubble.clear()   # (each rock and log sits on the ground as it was laid)
 
 
 # The height flood water stands at over x, as the ground has heights; -INF where there is none.
@@ -507,6 +570,22 @@ func stack(x: float, _top: float) -> Array:
 				break
 			soils.remove_at(0)
 		soils.push_front([_rules.soils.ids.find(made_of[0]), made_of[1]])
+	var lies := _rubble.at(x) if not stretch.has("river") else []   # a rock or a log lying there, of its own stuff
+	if not lies.is_empty() and _rules.soils.ids.has(lies[0]):
+		var ground := _smooth(x) + _bare_shape(x, true)
+		if lies[1] > ground + 0.005:
+			var bottom: float = lies[2]
+			if bottom > ground and soils.size() > 1:
+				soils[0][1] += bottom - ground   # the ground's own soil under its overhang
+			var room := ground - bottom          # what of it is under the ground takes the place of the soils there
+			while room > 0.0 and soils.size() > 1:
+				var taken := minf(room, soils[0][1])
+				soils[0][1] -= taken
+				room -= taken
+				if soils[0][1] >= 0.005:
+					break
+				soils.remove_at(0)
+			soils.push_front([_rules.soils.ids.find(lies[0]), lies[1] - bottom])
 	if stretch.has("river") and stretch["river"].deck_over(x) >= 0.005:
 		soils.push_front([_deck, stretch["river"].deck_over(x)])
 	# the physics keeps so many layers to a column: where two surfaces of many soils run together, the

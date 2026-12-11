@@ -23,6 +23,17 @@ uniform float land_from = 0.0;        // metres
 uniform float land_share = 0.0;       // 0: this ground is on no map
 const float LAND_WHOLE = 0.25;        // metres below where the ground was laid down to which it is all the land's colour,
 const float LAND_GONE = 1.0;          // and from which it is all its soil's own
+// The rocks and logs lying on this chunk (Rubble), each its own outline: one row of PIECE_TEXELS texels each.
+//   0: its middle across from the chunk's left (m), its middle's height (m above the sea), how far its outline
+//      reaches from its middle at most (m), its form (Rubble.FORMS: 0 round, 1 blocky, 2 angular, 3 slab,
+//      4 dome, 5 spiky, 6 log, 7 root)
+//   1: its light colour, and a random number of its own   2: its dark colour, and the height of its foot (m above the sea)
+//   3: lichen, moss, varnish, speckle   4: bands, holes, hollow, bark (each 0 to 1)
+//   5 on: its outline: RADII radii, shares of its reach, from straight along the ground going round upward
+uniform sampler2D pieces : filter_nearest, repeat_disable;
+uniform int piece_count = 0;
+const int PIECE_TEXELS = 17;
+const float RADII = 48.0;
 
 #include "res://shaders/lamp_skin.gdshaderinc"
 
@@ -99,6 +110,114 @@ vec3 cobble_colour(vec4 cobble, vec3 light, vec3 dark) {
 	stone = mix(stone, light * 1.3, 0.5 * step(cobble.w, 0.12));
 	stone *= 0.78 + 0.5 * clamp(0.5 + 0.9 * cobble.y - 0.35 * cobble.x, 0.0, 1.0);
 	return stone * (1.0 - 0.3 * smoothstep(0.55, 1.0, length(cobble.xy)));
+}
+
+float piece_radius(int row, float a) {
+	float at = a / 6.2831853 * RADII;
+	int i0 = int(floor(at)) % int(RADII);
+	int i1 = (i0 + 1) % int(RADII);
+	float r0 = texelFetch(pieces, ivec2(5 + i0 / 4, row), 0)[i0 % 4];
+	float r1 = texelFetch(pieces, ivec2(5 + i1 / 4, row), 0)[i1 % 4];
+	return mix(r0, r1, fract(at));
+}
+
+// A rock or a log, painted where p (m from its middle) lies in it. s: how far out it is (0 middle, 1 edge).
+vec3 paint_piece(int row, vec2 p, float s, float reach, float form_f) {
+	vec4 a1 = texelFetch(pieces, ivec2(1, row), 0);
+	vec4 a2 = texelFetch(pieces, ivec2(2, row), 0);
+	vec4 marks = texelFetch(pieces, ivec2(3, row), 0);   // lichen, moss, varnish, speckle
+	vec4 more = texelFetch(pieces, ivec2(4, row), 0);    // bands, holes, hollow, bark
+	vec3 light = a1.rgb, dark = a2.rgb;
+	float id = a1.a;
+	int form = int(form_f + 0.5);
+	vec2 own = p + vec2(id * 53.0, id * 31.0);            // its own place in every pattern
+	float angle = atan(p.y, p.x);
+	vec3 colour;
+	if (form >= 6) {
+		// a log or a root seen end on: bark round a face of wood with its growth rings, split by checks
+		// that run in from the bark, and an old one's heart rotted or eaten out
+		float bark_band = (form == 7 ? 0.35 : clamp(0.025 / max(reach, 0.05) + 0.05, 0.06, 0.16));
+		float rings = sin((s * reach / 0.018 + 0.6 * noise(vec2(angle * 3.0, id * 9.0))) * 6.2831853);
+		vec3 wood = mix(light, light * 0.82, 0.5 + 0.5 * rings);
+		wood = mix(wood, dark * 1.3, 0.35 * smoothstep(0.2, 0.0, s));             // the heart is darker
+		wood = mix(wood, light * 1.12, 0.3 * smoothstep(1.0 - bark_band - 0.08, 1.0 - bark_band, s));   // and the sapwood paler
+		float check = 0.0;
+		for (int c = 0; c < 4; c++) {
+			float way = hash(vec2(id * 17.0, float(c))) * 6.2831853;
+			float off = abs(sin(angle - way)) * s * reach;
+			float open = 0.004 + 0.01 * hash(vec2(id, float(c) + 3.0));
+			check = max(check, (1.0 - smoothstep(open * 0.5, open, off)) * step(0.0, cos(angle - way)) * smoothstep(0.15, 0.5, s) * step(hash(vec2(id * 5.0, float(c))), 0.7));
+		}
+		wood *= 1.0 - 0.6 * check;
+		float furrows = noise(vec2(angle * 22.0, s * 4.0 + id * 7.0));
+		vec3 bark = mix(dark * 0.75, dark * 1.35, furrows);
+		bool has_bark = noise(vec2(angle * 1.7 + id * 11.0, 2.0)) < more.w * 1.15;
+		colour = (s > 1.0 - bark_band && has_bark) ? bark : wood;
+		if (s > 1.0 - bark_band && !has_bark) {
+			colour = mix(wood, light * 0.9, 0.5);   // bare weathered wood, grey at the edge
+		}
+		if (hash(vec2(id * 3.1, 9.0)) < more.z) {   // hollow: rotted or eaten out, ragged
+			float hole = (0.16 + 0.3 * hash(vec2(id, 21.0))) * (1.0 + 0.5 * (noise(vec2(angle * 3.0, id * 3.0)) - 0.5));
+			vec3 rot = mix(dark * 0.3, dark * 0.75, smoothstep(hole * 0.4, hole, s) * noise(p * 60.0));   // crumbled rotten wood, dark at the bottom of the hole
+			colour = mix(colour, rot, 1.0 - smoothstep(hole - 0.04, hole, s));
+		}
+		// it is round: lit from above and the left, darker underneath
+		colour *= 0.85 + 0.3 * clamp(0.5 + 0.5 * (0.75 * p.y - 0.4 * p.x) / max(reach, 0.01), 0.0, 1.0) * smoothstep(0.6, 1.0, s) + 0.15 * (1.0 - smoothstep(0.6, 1.0, s));
+		float mossy = marks.y * smoothstep(0.1, 0.7, sin(angle)) * smoothstep(0.75, 0.95, s) * step(0.45, noise(own * 30.0));
+		colour = mix(colour, vec3(0.28, 0.4, 0.14) * (0.8 + 0.4 * noise(own * 60.0)), mossy);
+		return colour;
+	}
+	// rock: its shape lit as a solid, broken into faces (more for broken rock, few for rounded), with the
+	// marks of its kind: crystals, bedding, gas holes, desert varnish, lichen and moss
+	float bulge = (form == 1 || form == 3) ? pow(s, 4.0) : (form == 4 ? s * s * 0.6 : s * s);
+	vec2 out_way = normalize(p + vec2(0.0, 1e-4));
+	vec3 n = normalize(vec3(out_way * bulge, sqrt(max(1.0 - bulge * bulge, 0.02)) + (form == 4 ? 0.6 : 0.0)));
+	float face_size = (form == 2 || form == 5) ? 0.35 : (form == 1 || form == 3 ? 0.55 : 0.8);
+	vec2 fq = own / max(reach * face_size, 0.05);
+	fq += 0.35 * vec2(noise(fq * 1.3 + 4.1) - 0.5, noise(fq * 1.3 + 21.3) - 0.5);
+	vec3 face = cells(fq);
+	float faceted = (form == 2 || form == 5) ? 0.55 : (form == 1 || form == 3 ? 0.35 : (form == 4 ? 0.1 : 0.22));
+	vec2 tilt_way = vec2(hash(vec2(face.z, 3.3)), hash(vec2(face.z, 7.7))) - 0.5;
+	n = normalize(n + vec3(tilt_way * faceted, 0.0));
+	vec3 sun = normalize(vec3(-0.45, 0.7, 0.55));
+	float lit = clamp(dot(n, sun), 0.0, 1.0);
+	float tone = 0.15 + 0.85 * lit;
+	colour = mix(dark, light, clamp(tone * (0.85 + 0.3 * fbm(own * 3.0 / max(reach, 0.1))), 0.0, 1.15));
+	colour *= 0.92 + 0.16 * face.z;
+	// edges between faces: a fine dark crease, wider where the rock is cracked
+	float crease = 1.0 - smoothstep(0.0, 0.04, face.y);
+	colour *= 1.0 - (0.15 + 0.35 * step(0.7, face.z)) * crease * faceted * 2.0;
+	if (marks.w > 0.0) {   // crystals: black mica and pale feldspar, a few millimetres each
+		float grain = hash(floor(own * 140.0));
+		colour = mix(colour, colour * 0.45, marks.w * 0.6 * step(0.82, grain));
+		colour = mix(colour, colour * 1.25, marks.w * 0.5 * step(grain, 0.1));
+	}
+	if (more.x > 0.0) {   // bedding: fine lines across it, the way it was laid
+		float bed = sin((p.y + 0.04 * noise(own * 4.0)) / 0.035 * 6.2831853 * 0.25);
+		colour *= 1.0 - more.x * 0.12 * smoothstep(0.6, 1.0, bed);
+		colour *= 1.0 - more.x * 0.1 * smoothstep(0.85, 1.0, abs(sin(p.y / 0.13 + id * 9.0)));
+	}
+	if (more.y > 0.0) {   // gas holes and pits
+		vec4 hole = cobbles(own * 18.0, 0.25 * more.y);
+		colour = mix(colour, dark * 0.35, hole.z * 0.85);
+	}
+	if (marks.z > 0.0) {  // desert varnish: dark and glossy over its top, streaked down its sides
+		float streak = noise(vec2(own.x * 12.0, own.y * 1.5));
+		float over = smoothstep(-0.2, 0.6, out_way.y) * smoothstep(0.35, 0.65, streak + 0.3 * out_way.y);
+		colour = mix(colour, vec3(0.16, 0.09, 0.06) + 0.2 * colour, marks.z * 0.75 * over);
+	}
+	if (marks.x > 0.0) {  // lichen: rosettes of pale grey-green, and orange here and there
+		vec4 spot = cobbles(own * 16.0 + vec2(noise(own * 5.0) * 2.0, 0.0), marks.x * 0.45);
+		vec3 kind = hash(vec2(spot.w, 4.0)) < 0.3 ? vec3(0.82, 0.52, 0.18) : vec3(0.72, 0.75, 0.62);
+		colour = mix(colour, kind * (0.7 + 0.3 * lit), spot.z * 0.8 * smoothstep(-0.4, 0.3, out_way.y));
+	}
+	if (marks.y > 0.0) {  // moss over its top, thick and soft
+		float cap = smoothstep(0.1, 0.6, out_way.y) * smoothstep(0.35, 0.6, noise(own * 6.0) + 0.3 * out_way.y);
+		colour = mix(colour, vec3(0.24, 0.36, 0.12) * (0.75 + 0.45 * noise(own * 45.0)) * (0.7 + 0.5 * lit), marks.y * cap);
+	}
+	// darker into the hollows round its edge
+	colour *= 1.0 - 0.25 * smoothstep(0.8, 1.0, s) * (1.0 - lit);
+	return colour;
 }
 
 void fragment() {
@@ -242,6 +361,35 @@ void fragment() {
 		ropes = mix(0.6, ropes, clamp(1.0 - fwidth(p.x) * 60.0, 0.0, 1.0));
 		colour = mix(colour, vec3(0.6, 0.62, 0.66), 0.5 * (1.0 - smoothstep(0.0, 0.07, depth)) * ropes * float(layer == 0));
 	}
+
+	// rocks and logs lying here, over whatever soil is about them (the last listed is the nearest)
+	vec2 here_m = vec2(column * column_width, UV.y);
+	float shade = 1.0;
+	for (int i = 0; i < piece_count; i++) {
+		vec4 a0 = texelFetch(pieces, ivec2(0, i), 0);
+		vec2 d = here_m - vec2(a0.x, a0.y - pattern_origin.y);
+		float reach = a0.z;
+		if (abs(d.x) > reach * 1.25 || abs(d.y) > reach * 1.25) {
+			continue;
+		}
+		float a = atan(d.y, d.x);
+		a = a < 0.0 ? a + 6.2831853 : a;
+		float r = piece_radius(i, a) * reach;
+		float dist = length(d);
+		float soft = max(fwidth(dist), 1e-4);
+		float inside = 1.0 - smoothstep(r - soft, r + soft, dist);
+		float foot = texelFetch(pieces, ivec2(2, i), 0).a - pattern_origin.y;
+		if (inside > 0.0) {
+			vec3 piece = paint_piece(i, d, dist / max(r, 1e-4), reach, a0.w);
+			// what is under the ground is seen cut through, in the dark of the earth about it
+			float under = smoothstep(0.0, 0.12, (foot - here_m.y) + (noise(here_m * 9.0) - 0.5) * 0.06);
+			piece = mix(piece, piece * 0.55 * mix(vec3(1.0), colour / max(max(colour.r, colour.g), 0.05), 0.3), under);
+			colour = mix(colour, piece, inside);
+		} else if (dist < r + 0.12 * reach + 0.04 && here_m.y < foot + 0.15 * reach && here_m.y > foot - 0.1) {
+			shade = min(shade, 0.65 + 0.35 * smoothstep(0.0, 0.12 * reach + 0.04, dist - r));   // its shadow on the ground at its foot
+		}
+	}
+	colour *= shade;
 
 	float edge = max(fwidth(depth), 1e-5);
 	lamp_depth = depth;

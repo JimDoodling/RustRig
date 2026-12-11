@@ -157,6 +157,20 @@
 			"dig_s": 1.5,
 			"loose_repose_deg": 42,
 			"look": { "light": "6a5e56", "dark": "242120", "pattern": "clinker", "grain_m": 0.3 }
+		},
+		{
+			"id": "timber", "name": "Fallen timber",
+			"source": "The wood of a fallen trunk or a surface root (data/rubble.json): hard, and rubber grips weathered wood and bark worse than rock (about 0.6 dry, a typical figure, not a measurement). Not ground: logs and roots lying on it, which the game draws itself and no panel tunes.",
+			"rigid": true,
+			"tuned": false,
+			"rubber_grip": 0.6,
+			"density_kg_m3": 600,
+			"strength_varies_pct": 15,
+			"bumps_vary_pct": 0,
+			"patch_length_m": 10,
+			"dig_s": 2.0,
+			"loose_repose_deg": 35,
+			"look": { "light": "9a7d5e", "dark": "4a3a2c", "pattern": "packed", "grain_m": 0.3 }
 		}
 	]
 }

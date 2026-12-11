@@ -113,6 +113,11 @@ func laid_tops(chunk: int) -> PackedFloat64Array:
 
 
 ## The colour the map has for the land at x (GroundSource.land_colour).
+## The rocks and logs lying on the ground between two x, for whatever draws them.
+func rubble_between(from: float, to: float) -> Array[Dictionary]:
+	return _source.rubble_between(from, to)
+
+
 func land_colour(x: float) -> Color:
 	return _source.land_colour(clampf(x, _source.near_x(), _source.far_x() - 0.01))
 

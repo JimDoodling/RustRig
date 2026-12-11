@@ -13,6 +13,7 @@ var _rules: RouteRules
 
 
 func _init() -> void:
+	Rubble.shared().amount = 0.0   # the ground's own shapes are checked without the rocks and logs that lie on them (but where said)
 	_soils = SoilTable.load_file("res://data/soils.json")
 	_soils.load_tuning("res://data/soil_tuning.json")
 	_map = MapData.load_pack("australia")
@@ -38,6 +39,7 @@ func _init() -> void:
 	_rolls_come_unevenly()
 	_washouts_are_washouts()
 	_washouts_lie_where_water_runs()
+	_rocks_and_logs_by_country()
 	_creeks_hold_water()
 	_north_america()
 	_rivers_are_bodies_of_water()
@@ -555,8 +557,10 @@ func _the_day_turns() -> void:
 
 # West from Alice Springs: red dirt, then sand, then the rock of the ranges. Four wheel drive, 30 km/h.
 func _the_buggy_drives_a_route() -> void:
+	Rubble.shared().amount = 1.0
 	var ground := _ground([ALICE, [132.2, -23.9], [131.04, -25.34]])
 	var drove := _drive(ground, 1500.0)
+	Rubble.shared().amount = 0.0
 	_check(drove[0] == "", "the buggy drives the first 1.5 km out of Alice Springs (over %s)%s" % [drove[1], "" if drove[0] == "" else ": " + drove[0]])
 
 
@@ -585,7 +589,12 @@ func _drive(ground: RouteGround, far: float) -> Array:
 		stuck_for = stuck_for + 0.1 if absf(speed) < 0.15 else 0.0
 		if stuck_for > 8.0:
 			trouble = "stuck on %s at %.0f m" % [ground.place_name(bodies[0]), bodies[0]]
-		sim.set_drive(clampf((target - speed) * 0.6, 0.0, 0.8), clampf((speed - target - 1.0) * 0.3, 0.0, 1.0), false)
+		# (as a driver would, it crawls over rocks and logs of any size: the robot looks 12 m ahead)
+		var aim := target
+		for piece in ground.rubble_between(bodies[0] - 2.0, bodies[0] + 12.0):
+			if piece["above"] > 0.2:
+				aim = 10.0 / 3.6
+		sim.set_drive(clampf((aim - speed) * 0.6, 0.0, 0.8), clampf((speed - aim - 1.0) * 0.3, 0.0, 1.0), false)
 		sim.step_fixed(12)
 		stream.update(bodies[0])
 	if trouble == "" and sim.rig_bodies()[0] <= far:
@@ -2001,6 +2010,46 @@ func _routes_that_bend() -> void:
 	_check(names.has("Smooth lava") and names.has("Rubble lava") and is_finite(ground.height(ground.end_x + 300.0)),
 			"the new way is laid as any route is: %s" % ", ".join(names.keys()))
 	Flora.shared(_map)   # the plants are Australia's again for anything that follows
+
+
+# Rocks and logs on the driven ground (Rubble): each country its own, none alike, none too tall to climb,
+# the same route the same ones, and the ground stands over each.
+func _rocks_and_logs_by_country() -> void:
+	Rubble.shared().amount = 1.0
+	var range_ground := _ground([[118.0, -22.4], [119.0, -22.4]])   # the Pilbara's ranges: ironstone and sandstone
+	var from := range_ground.x_at(40.0)
+	var pieces := range_ground.rubble_between(from, from + 600.0)
+	var families := {}
+	for piece in pieces:
+		families[Rubble.family_names()[piece["family"]]] = true
+	_check(pieces.size() >= 8 and families.has("laterite"), "the Pilbara's ranges have their own rocks on the track (%d in 600 m: %s)" % [pieces.size(), ", ".join(families.keys())])
+	var again := _ground([[118.0, -22.4], [119.0, -22.4]]).rubble_between(from, from + 600.0)
+	_check(again.size() == pieces.size() and again.all(func(p: Dictionary) -> bool: return pieces.any(func(q: Dictionary) -> bool: return is_equal_approx(p["x"], q["x"]) and p["radii"] == q["radii"])),
+			"the same route has the same rocks and logs")
+	var alike := 0
+	var tallest := -INF
+	var stands_over := 0
+	for n in pieces.size():
+		for m in range(n + 1, pieces.size()):
+			if pieces[n]["radii"] == pieces[m]["radii"]:
+				alike += 1
+		tallest = maxf(tallest, pieces[n]["above"] - Rubble.family(pieces[n]["family"]).get("most_up_m", Rubble.table()["most_up_m"]))
+		var top: float = pieces[n]["base"] + pieces[n]["above"]
+		if absf(range_ground.height(pieces[n]["x"]) - top) < 0.15 or range_ground.height(pieces[n]["x"]) > top:
+			stands_over += 1
+	_check(alike == 0, "no two rocks are the same shape (%d pairs alike)" % alike)
+	_check(tallest <= 0.001, "none stands out of the ground further than its kind may (a rig can climb), %.2f m over at most" % tallest)
+	_check(stands_over == pieces.size(), "the ground stands over every rock and log (%d of %d)" % [stands_over, pieces.size()])
+	var middle := pieces[0] if not pieces.is_empty() else {}
+	if not middle.is_empty():
+		var soils := range_ground.stack(middle["x"], 0.0)
+		_check(_soils.ids[soils[0][0]] == middle["soil"], "a rock or a log is of its own stuff to the wheels (%s)" % _soils.ids[soils[0][0]])
+	var forest := _ground([[146.0, -42.0], [146.4, -42.1]])   # Tasmania's wet forest: logs and roots
+	var wood := forest.rubble_between(forest.x_at(10.0), forest.x_at(10.0) + 600.0)
+	_check(wood.any(func(p: Dictionary) -> bool: return Rubble.family(p["family"])["what"] == "log"), "Tasmania's wet forest has logs and roots across the track")
+	var plain := _ground([[139.3, -25.6], [140.3, -25.6]])   # gibber and sand near Bedourie: next to nothing
+	_check(plain.rubble_between(plain.x_at(50.0), plain.x_at(50.0) + 600.0).size() < pieces.size(), "open plain has fewer than the ranges")
+	Rubble.shared().amount = 0.0
 
 
 func _ground(points: Array) -> RouteGround:

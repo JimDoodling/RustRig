@@ -704,8 +704,13 @@ func _the_surface_varies(driving: Driving, x: float, under: int) -> void:
 func _heights_ahead(driving: Driving, x: float) -> PackedFloat64Array:
 	var heights := PackedFloat64Array()
 	for k in 400:
-		heights.append(driving.sim.ground_height(x + 4.0 + k * 0.25))
+		heights.append(driving.sim.ground_height(_on_column(x + 4.0 + k * 0.25)))
 	return heights
+
+
+# The nearest place the physics holds a height at: between two it runs straight, and a rock's side is steep.
+func _on_column(x: float) -> float:
+	return snappedf(x, RigSim.column_width())
 
 
 # The furthest the physics' ground over those 100 m is from what its source now says it should be.
@@ -717,7 +722,7 @@ func _off_ahead(driving: Driving, x: float) -> float:
 	var heights := _heights_ahead(driving, x)
 	var most := 0.0
 	for k in heights.size():
-		most = maxf(most, absf(heights[k] - driving.ground.height(x + 4.0 + k * 0.25)))
+		most = maxf(most, absf(heights[k] - driving.ground.height(_on_column(x + 4.0 + k * 0.25))))
 	return most
 
 
