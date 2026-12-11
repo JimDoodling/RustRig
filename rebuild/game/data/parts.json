@@ -947,7 +947,7 @@
 		},
 		"towbar": {
 			"name": "A-frame towbar", "group": "Trailer parts",
-			"about": "For towing a vehicle on its own wheels: an A-frame of steel tube, 1.2 m, pinned to brackets on this rig's nose and coupled to the ball at its tip. Pinned at both ends it carries none of the vehicle's weight: the vehicle stands on its own wheels and the ball bears next to nothing. Keep it level with the ball. Tows up to 4.5 tonnes, tears off past 100 kN. Never back up on it: it folds.",
+			"about": "For towing a vehicle on its own wheels: an A-frame of steel tube, 1.2 m, pinned to brackets on this rig's nose and coupled to the ball at its tip. Pinned at both ends it carries none of the vehicle's weight: the vehicle stands on its own wheels and the ball bears next to nothing. Keep it level with the ball. Tows up to 4.5 tonnes, tears off past 100 kN. Back up on it slowly and straight: in real life an A-frame jackknifes when backed up on a turn (this side view has no turning, so here it holds).",
 			"towbar": { "pin": [0.0, 0.0], "long": 1.2, "tow_kg": 4500, "breaks_kn": 100 },
 			"paints": false, "mass": 20, "size": [0.16, 0.14]
 		},
