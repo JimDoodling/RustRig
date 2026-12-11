@@ -140,15 +140,23 @@ def nara(rng: np.random.Generator, spec: dict) -> Plant:
     lumps = int(rng.integers(*s.get("lumps", (5, 9))))
     for k in range(lumps):
         t = (k + rng.uniform(0.1, 0.9)) / lumps * 2.0 - 1.0
-        bumps.append((t * half * 0.85, half * rng.uniform(0.18, 0.34), high * rng.uniform(0.55, 1.0) * (1.0 - 0.35 * t * t)))
+        bumps.append((t * half * 0.85 + rng.normal(0.0, 0.06) * half, half * rng.uniform(0.2, 0.45), high * rng.uniform(0.45, 1.0) * (1.0 - 0.35 * t * t), rng.uniform(0.8, 1.6)))
+    # Jim, 2026-12-10, on a close look: "why does this look like it was cut out with a circle template?" and "this shape
+    # can't be right". The skyline is no longer held under a half circle: heaps of every width and shape, lopsided (the
+    # wind side long and low, the lee shorter), and a wobble along it, so no two naras share an outline
+    lee = rng.choice([-1.0, 1.0])
+    wobble = [(rng.uniform(1.5, 6.0), rng.uniform(0.0, 2.0 * np.pi), rng.uniform(0.04, 0.12)) for _ in range(3)]
 
     def top(x):
         x = np.asarray(x, np.float64)
         h = np.zeros_like(x)
-        for c, r, b in bumps:
-            h = np.maximum(h, b * np.clip(1.0 - ((x - c) / r) ** 2, 0.0, 1.0) ** 0.6)
-        edge = np.sqrt(np.clip(1.0 - (x / half) ** 2, 0.0, 1.0))
-        return np.minimum(h, high * edge ** 0.6)
+        for c, r, b, sharp in bumps:
+            h = np.maximum(h, b * np.clip(1.0 - ((x - c) / r) ** 2, 0.0, 1.0) ** sharp)
+        u = x / half
+        reach = np.where(u * lee > 0.0, 0.8, 0.96)   # shorter on the lee side; down to the sand inside the runners
+        edge = np.clip(1.0 - np.abs(u / reach) ** 2.2, 0.0, 1.0) ** 0.6
+        wob = 1.0 + sum(a * np.sin(f * u * np.pi + ph) for f, ph, a in wobble)
+        return np.minimum(h, high * edge) * wob
 
     def sand(x):   # the sand under it: a broad low hummock, a little lower than the tangle
         x = np.asarray(x, np.float64)
@@ -198,6 +206,10 @@ def nara(rng: np.random.Generator, spec: dict) -> Plant:
         y = rng.uniform(floor, ceiling)
         out = np.sign(x) if abs(x) > 1e-3 else 1.0
         heading = out * np.pi * 0.5 + rng.normal(0.0, 0.25) if runner else rng.uniform(-1.6, 1.6) + 0.35 * out
+        sprig = not runner and rng.uniform() < 0.12   # a few stems stand up out of the mat, so its skyline is ragged
+        if sprig:
+            y = ceiling * rng.uniform(0.85, 1.0)
+            heading = rng.uniform(-0.6, 0.6)   # upward
         here = np.array([x, y - 0.3 * z * 0.2])
         near = (z + deep) / (2.0 * deep)
         height_share = np.clip(y / high, 0.0, 1.0)
@@ -210,7 +222,7 @@ def nara(rng: np.random.Generator, spec: dict) -> Plant:
             heading += rng.choice([-1.0, 1.0]) * rng.uniform(0.5, 1.0) * (0.5 if runner else 1.0)
             step = s.get("joint", 0.09) * rng.uniform(0.6, 1.3)
             nxt = points[-1] + _way(heading) * step
-            cap = (ceiling if runner else float(top(nxt[0])) * 1.12 + 0.06)
+            cap = (ceiling if runner else float(top(nxt[0])) * (1.12 if not sprig else 1.4) + (0.06 if not sprig else 0.2))
             if nxt[1] > cap:
                 nxt[1] = cap - rng.uniform(0.0, 0.04)
             nxt[1] = max(nxt[1], 0.01)

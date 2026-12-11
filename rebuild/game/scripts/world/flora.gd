@@ -33,6 +33,16 @@ const CROPS: Array[String] = ["wheat", "corn", "cotton", "sugar_cane", "rice_pad
 ## Trees grown only in plantations (rubber): a farm stand with these in its tree layer takes its natural
 ## stand's trees away from the towns, as its crops give way to wild ground (Jim: no plantation sizes in the wild).
 const PLANTED_TREES: Array[String] = ["rubber_tree"]
+## Town trees (Muse's reviewed research of 2026-12-11, Jim: wild sizes and places only): planted in the towns and
+## villages of the tropics far beyond where they grow wild. Each kind names the maps (their folders) where it is wild;
+## on any other map it stands only within reach of a town, as crops do (CROPS_REACH_KM), and away from the towns the
+## stand's next kind takes its place, as it does outside a kind's limits.
+const TOWN_TREES := {
+	"indian_banyan": ["south_asia", "middle_east"],
+	"monkeypod": ["south_america", "north_america", "hawaii"],
+	"plumeria": ["south_america", "north_america"],
+	"saman": ["south_america", "north_america", "hawaii"],   # the same tree as the monkeypod, under its other name
+}
 const CROPS_REACH_KM := { "town": 3.0, "city": 8.0, "capital": 12.0 }
 const CROPS_CELL_KM := 2.0    # the grid the nearness to towns is kept in
 const FLOORS: Array[String] = ["", "sand", "clay", "salt", "litter", "grit", "grass", "crop", "mud", "rock", "snow", "moss", "lava", "clinker", "needles", "leaves", "jungle"]   # as backdrop.gdshader numbers them
@@ -57,6 +67,7 @@ var floor_colour := PackedColorArray()
 var creek_runs := PackedFloat32Array()        # how much water must run to a washout there (0 to 1) for it to hold a creek: see CREEKS
 # For each kind of thing:
 var limited := PackedByteArray()              # 1 if it only grows in part of the country
+var town_only := PackedByteArray()            # 1 if it is a town tree (TOWN_TREES) that is not wild here
 var patch_across := 45.0
 var patch_thin := 0.35
 var patch_thick := 1.6
@@ -186,10 +197,12 @@ func look(lon: float, lat: float, into: PackedFloat32Array) -> int:
 	return stand
 
 
-## True if a kind grows at a place at all: some things keep to one part of the country.
+## True if a kind grows at a place at all: some things keep to one part of the country, and town trees to the towns.
 func grows(kind: int, lon: float, lat: float) -> bool:
 	if limited[kind] == 0:
 		return true
+	if town_only[kind] == 1 and not _crops_here(lon, lat):
+		return false
 	var at := kind * 5
 	if lat < _limits[at + 4]:
 		return true
@@ -527,6 +540,13 @@ func _read_limits(limits: Dictionary) -> bool:
 		_limits[kind * 5 + 2] = limit.get("east_of", -INF)
 		_limits[kind * 5 + 3] = limit.get("west_of", INF)
 		_limits[kind * 5 + 4] = limit.get("or_south_of", -INF)
+	town_only.resize(count)
+	town_only.fill(0)
+	for name: String in TOWN_TREES:
+		var kind := art.kind_of(name)
+		if kind >= 0 and _map.pack not in TOWN_TREES[name]:
+			limited[kind] = 1
+			town_only[kind] = 1
 	return sound
 
 

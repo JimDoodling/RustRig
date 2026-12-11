@@ -241,8 +241,8 @@ st("guinea_grass_savanna", "some", "Open Guinea savanna and derived savanna: a s
    [300, {"tropical_dry_tree": 1.5}, 0.05],
    [32000, {"gamba_grass": 5, "elephant_grass": 2.5, "dry_grass": 1, "green_tussock": 1}, 0.3],
    [8, {"termite_cathedral_red": 1.5, "termite_cathedral": 1, "laterite_block": 0.6}], ["grass", 0.8, "9a7244"])
-st("guinea_savanna_farm", "some", "Farms of the Guinea savanna: yam mounds and cassava, maize and sorghum, groundnuts and rice in the valley bottoms, cashew and mango orchards (no pictures), oil palms, shea and néré left standing; round thatched huts.",
-   [120, {"shea": 2, "oil_palm": 2, "nere": 1, "tropical_dry_tree": 1}, 0.05],
+st("guinea_savanna_farm", "some", "Farms of the Guinea savanna: yam mounds and cassava, maize and sorghum, groundnuts and rice in the valley bottoms, cashew and mango orchards (no pictures), oil palms, shea and néré left standing; round thatched huts. Near the towns only: planted shade trees of the tropics, an Indian banyan by the market or the mission, rain trees (monkeypod) along the roads and frangipani (plumeria) in the yards and graveyards.",
+   [120, {"shea": 2, "oil_palm": 2, "nere": 1, "tropical_dry_tree": 1, "monkeypod": 0.2, "plumeria": 0.2}, 0.05],
    [100, {"tropical_dry_tree": 1}, 0.03],
    [42000, {"cassava": 3, "corn": 3, "sorghum": 1.5, "rice_paddy": 0.8, "elephant_grass": 0.5}, 0.6],
    [2, {"granary": 0.5, "termite_cathedral_red": 0.4}], ["crop", 0.8, "9a6440"])
@@ -268,8 +268,8 @@ st("forest_farmbush", "wet", "Farm bush of the West and Central African forest z
    [400, {"musanga": 1, "banana": 1, "tropical_dry_tree": 1}, 0.08],
    [24000, {"elephant_grass": 3, "cassava": 1.5, "green_tussock": 2, "bracken": 0.5}, 0.3],
    [8, {"log_wet": 2, "termite_dome": 0.4}], ["jungle", 0.6, "6a4a32"])
-st("forest_farm", "wet", "Farmland of the forest zone: cassava, plantain and banana, maize and cocoyam (no picture), oil palm and rubber (no picture) plantations, umbrella trees and forest relics at the edges.",
-   [60, {"oil_palm": 4, "musanga": 1, "rainforest_canopy": 0.5, "ceiba": 0.2}, 0.06],
+st("forest_farm", "wet", "Farmland of the forest zone: cassava, plantain and banana, maize and cocoyam (no picture), oil palm and rubber (no picture) plantations, umbrella trees and forest relics at the edges. Near the towns only: planted shade trees of the tropics, an Indian banyan by the market or the mission, rain trees (monkeypod) along the roads and frangipani (plumeria) in the yards and graveyards.",
+   [60, {"oil_palm": 4, "musanga": 1, "rainforest_canopy": 0.5, "ceiba": 0.2, "monkeypod": 0.3, "plumeria": 0.2}, 0.06],
    [80, {"banana": 1, "musanga": 0.5}, 0.05],
    [42000, {"cassava": 3, "banana": 0.13, "corn": 2, "elephant_grass": 0.5}, 0.6],
    [2, {"log_wet": 1}], ["crop", 0.8, "7a5a3a"])
@@ -298,8 +298,8 @@ st("congo_savanna", "some", "The savannas of the Congo's forest edge (the Baték
    [300, {"tropical_dry_tree": 1.5}, 0.05],
    [30000, {"gamba_grass": 4, "dry_grass": 2, "elephant_grass": 1, "green_tussock": 1.5}, 0.4],
    [6, {"termite_cone": 1.5, "termite_dome": 1, "termite_cathedral": 0.4, "log_savanna": 0.4}], ["grass", 0.8, "a08c5a"])
-st("congo_farm", "wet", "Farms of the Congo: cassava before all else, plantain and bananas, maize, groundnuts on the savanna edge, oil palms and the umbrella trees of the regrowth all round, cut forest burning.",
-   [60, {"oil_palm": 3, "musanga": 2, "rainforest_canopy": 1}, 0.06],
+st("congo_farm", "wet", "Farms of the Congo: cassava before all else, plantain and bananas, maize, groundnuts on the savanna edge, oil palms and the umbrella trees of the regrowth all round, cut forest burning. Near the towns only: planted shade trees of the tropics, an Indian banyan by the market or the mission, rain trees (monkeypod) along the roads and frangipani (plumeria) in the yards and graveyards.",
+   [60, {"oil_palm": 3, "musanga": 2, "rainforest_canopy": 1, "monkeypod": 0.3, "plumeria": 0.2}, 0.06],
    [100, {"banana": 1.5, "musanga": 0.6}, 0.05],
    [40000, {"cassava": 5, "banana": 0.14, "corn": 1.5, "elephant_grass": 0.5}, 0.6],
    [3, {"log_wet": 1.5, "termite_dome": 0.3}], ["crop", 0.8, "8a4a2e"])
@@ -340,8 +340,8 @@ st("swahili_thicket", "some", "Coastal bushland and thicket of the Swahili hinte
    [900, {"commiphora": 2.5, "tropical_dry_tree": 2, "gum_arabic": 1}, 0.15],
    [12000, {"dry_grass": 2, "green_tussock": 1.5, "red_oat_grass": 1}, 0.2],
    [8, {"log_dry": 1.5, "termite_cathedral_red": 0.4, "termite_dome": 0.4}], ["sand", 0.6, "b0603a"])
-st("swahili_farm", "some", "Farms of the East African coast: cassava, maize, rice in the river valleys, coconut groves and cashew, mango and citrus (no pictures), sisal estates on the red plains of Tanga and Kilifi, sugar cane at Kilombero and Ramisi.",
-   [60, {"coconut_palm": 3, "baobab": 0.4, "tropical_dry_tree": 1.5}, 0.04],
+st("swahili_farm", "some", "Farms of the East African coast: cassava, maize, rice in the river valleys, coconut groves and cashew, mango and citrus (no pictures), sisal estates on the red plains of Tanga and Kilifi, sugar cane at Kilombero and Ramisi. Near the towns only: planted shade trees of the tropics, an Indian banyan by the market or the mission, rain trees (monkeypod) along the roads and frangipani (plumeria) in the yards and graveyards.",
+   [60, {"coconut_palm": 3, "baobab": 0.4, "tropical_dry_tree": 1.5, "indian_banyan": 0.2, "monkeypod": 0.5, "plumeria": 0.4}, 0.04],
    [100, {"tropical_dry_tree": 1, "agave": 1}, 0.04],
    [40000, {"cassava": 3, "corn": 3, "rice_paddy": 0.8, "agave": 1, "sugar_cane": 0.6}, 0.6],
    [2, {"log_dry": 0.6, "termite_dome": 0.3}], ["crop", 0.8, "9a5a38"])
@@ -461,8 +461,8 @@ st("lake_victoria_mosaic", "some", "The Lake Victoria basin (Buganda and Busoga,
    [600, {"tropical_dry_tree": 2, "whistling_thorn": 0.5, "banana": 0.5}, 0.08],
    [30000, {"elephant_grass": 2, "red_oat_grass": 2, "green_tussock": 2, "gamba_grass": 1}, 0.4],
    [10, {"termite_cathedral": 1.5, "termite_dome": 1, "granite_boulder": 1, "granite_sheet": 0.4, "log_savanna": 0.5}], ["grass", 0.8, "7a5a3a"])
-st("lake_victoria_farm", "some", "Farmland of the Lake Victoria basin: matooke banana gardens before all else, maize, cassava, sweet potatoes and beans, sugar cane estates at Jinja, Lugazi and Kagera, coffee under the bananas (no picture), eucalyptus woodlots.",
-   [50, {"eucalyptus": 2, "tropical_dry_tree": 1.5, "doum_palm": 0.3}, 0.04],
+st("lake_victoria_farm", "some", "Farmland of the Lake Victoria basin: matooke banana gardens before all else, maize, cassava, sweet potatoes and beans, sugar cane estates at Jinja, Lugazi and Kagera, coffee under the bananas (no picture), eucalyptus woodlots. Near the towns only: planted shade trees of the tropics, an Indian banyan by the market or the mission, rain trees (monkeypod) along the roads and frangipani (plumeria) in the yards and graveyards.",
+   [50, {"eucalyptus": 2, "tropical_dry_tree": 1.5, "doum_palm": 0.3, "indian_banyan": 0.1, "monkeypod": 0.3, "plumeria": 0.2}, 0.04],
    [200, {"banana": 2}, 0.05],
    [42000, {"banana": 0.25, "corn": 2, "cassava": 1.5, "sugar_cane": 1}, 0.6],
    [2, {"termite_dome": 0.6, "termite_cathedral": 0.3}], ["crop", 0.8, "6a3a24"])
@@ -550,8 +550,8 @@ st("dry_miombo", "some", "Dry miombo woodland (southern and central Tanzania, Mo
    [700, {"miombo": 1, "tropical_dry_tree": 2, "commiphora": 0.3}, 0.08],
    [16000, {"dry_grass": 3, "red_oat_grass": 2, "gamba_grass": 1}],
    [14, {"termite_cathedral": 1, "termite_dome": 1, "termite_cone": 1, "log_savanna": 1.5, "granite_tor": 0.6, "granite_sheet": 0.6, "granite_boulder": 0.6}], ["leaves", 0.8, "8a6a44"])
-st("miombo_farm", "some", "Farms of the miombo country: maize before all else, cassava in the north and in Malawi, sorghum and finger millet (shown by the pearl millet), groundnuts and tobacco (no picture), cotton in the dry valleys, the old miombo cut to stumps and regrowth round the fields, a mango tree (no picture) at every homestead; termite mounds in the fields.",
-   [40, {"miombo": 2, "tropical_dry_tree": 2, "baobab": 0.1, "eucalyptus": 0.5}, 0.03],
+st("miombo_farm", "some", "Farms of the miombo country: maize before all else, cassava in the north and in Malawi, sorghum and finger millet (shown by the pearl millet), groundnuts and tobacco (no picture), cotton in the dry valleys, the old miombo cut to stumps and regrowth round the fields, a mango tree (no picture) at every homestead; termite mounds in the fields. Near the towns only: planted shade trees of the tropics, an Indian banyan by the market or the mission, rain trees (monkeypod) along the roads and frangipani (plumeria) in the yards and graveyards.",
+   [40, {"miombo": 2, "tropical_dry_tree": 2, "baobab": 0.1, "eucalyptus": 0.5, "monkeypod": 0.2, "plumeria": 0.2}, 0.03],
    [200, {"miombo": 1, "tropical_dry_tree": 1}, 0.04],
    [40000, {"corn": 5, "cassava": 1.5, "sorghum": 1, "pearl_millet": 0.6, "cotton": 0.4}, 0.6],
    [4, {"termite_dome": 1, "termite_cathedral": 0.6, "granary": 0.4, "log_savanna": 0.4}], ["crop", 0.8, "8a4a2e"])
@@ -909,8 +909,8 @@ st("succulent_woodland_mg", "dry", "The succulent woodland of south-western Mada
    [900, {"commiphora": 2, "tropical_dry_tree": 2, "tree_aloe": 0.4}, 0.1],
    [20000, {"dry_grass": 3, "red_oat_grass": 2}, 0.3],
    [10, {"sandstone_red_rock": 0.6, "limestone_pavement": 0.6, "log_dry": 1}], ["grit", 0.7, "a87048"])
-st("madagascar_dry_farm", "some", "Farms of western and southern Madagascar: rice in the valleys, maize and cassava on the burnt hills, sweet potatoes, cotton round Toliara, zebu pasture, mango trees and satrana palms left in the fields.",
-   [30, {"tropical_dry_tree": 2, "doum_palm": 1, "baobab": 0.2}, 0.02],
+st("madagascar_dry_farm", "some", "Farms of western and southern Madagascar: rice in the valleys, maize and cassava on the burnt hills, sweet potatoes, cotton round Toliara, zebu pasture, mango trees and satrana palms left in the fields. Near the towns only: planted shade trees of the tropics, an Indian banyan by the market or the mission, rain trees (monkeypod) along the roads and frangipani (plumeria) in the yards and graveyards.",
+   [30, {"tropical_dry_tree": 2, "doum_palm": 1, "baobab": 0.2, "indian_banyan": 0.1, "monkeypod": 0.3, "plumeria": 0.3}, 0.02],
    [100, {"prickly_pear": 1, "tropical_dry_tree": 1}, 0.03],
    [40000, {"cassava": 3, "corn": 3, "rice_paddy": 2, "cotton": 0.5}, 0.6],
    [1, {"log_dry": 0.3}], ["crop", 0.8, "9a5a38"])
@@ -946,8 +946,8 @@ st("island_rainforest", "wet", "The rain forest of the tropical islands (São To
    [600, {"tree_fern": 1, "tropical_dry_tree": 1, "banana": 0.3}, 0.2],
    [5000, {"green_tussock": 2, "bracken": 0.8}],
    [30, {"log_wet": 3, "basalt_rock": 1, "granite_mossy": 0.6}], ["jungle", 1.0, "4a3a28"])
-st("island_farm", "wet", "Farms of the tropical islands: coconut groves, bananas and cassava, cacao and vanilla under shade (no pictures), oil palms.",
-   [80, {"coconut_palm": 4, "oil_palm": 1.5, "tropical_dry_tree": 1}, 0.05],
+st("island_farm", "wet", "Farms of the tropical islands: coconut groves, bananas and cassava, cacao and vanilla under shade (no pictures), oil palms. Near the towns only: planted shade trees of the tropics, an Indian banyan by the market or the mission, rain trees (monkeypod) along the roads and frangipani (plumeria) in the yards and graveyards.",
+   [80, {"coconut_palm": 4, "oil_palm": 1.5, "tropical_dry_tree": 1, "indian_banyan": 0.2, "monkeypod": 0.4, "plumeria": 0.4}, 0.05],
    [100, {"banana": 2}, 0.04],
    [40000, {"banana": 0.14, "cassava": 2, "corn": 1}, 0.6],
    [2, {"basalt_rock": 0.6}], ["crop", 0.8, "5a3a28"])

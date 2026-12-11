@@ -97,8 +97,8 @@ st("babacu_forest", "some", "The babaçu country of Maranhão, Piauí and Tocant
    [10, {"log_dry": 2, "termite_cone": 1}], ["jungle", 0.7, "8a6a44"])
 
 # ---------------- the Llanos, the Beni, the Pantanal and the northern savannas ----------------
-st("llanos_savanna", "some", "The Llanos of the Orinoco: level grassland of Trachypogon bunchgrass, green and half flooded in the rains and burnt gold in the dry months, chaparro and other fire-proof twisted trees (the cerrado tree's pictures) standing alone, palma llanera in the low wet ground (shown by the carandá, of the same genus), the odd samán, termite mounds and leafcutter nests on the higher ground.",
-   [30, {"cerrado_tree": 3, "caranda_palm": 2, "saman": 0.4, "moriche_palm": 0.6, "tropical_dry_tree": 0.6}, 0.03],
+st("llanos_savanna", "some", "The Llanos of the Orinoco: level grassland of Trachypogon bunchgrass, green and half flooded in the rains and burnt gold in the dry months, chaparro and other fire-proof twisted trees (the cerrado tree's pictures) standing alone, palma llanera in the low wet ground (shown by the carandá, of the same genus), the odd samán, termite mounds and leafcutter nests on the higher ground. The monkeypod (Samanea saman) in its open-grown form, a short leaning trunk under a light-green umbrella twice as wide as tall, stands alone in the grass (never inside closed forest).",
+   [30, {"cerrado_tree": 3, "caranda_palm": 2, "saman": 0.4, "moriche_palm": 0.6, "tropical_dry_tree": 0.6, "monkeypod": 0.5}, 0.03],
    [60, {"cerrado_tree": 1}, 0.05],
    [36000, {"llanos_grass": 6, "green_tussock": 2, "dry_grass": 1.5, "pasture": 0.6}, 0.6],
    [6, {"termite_cone": 2.5, "ant_mound": 1, "log_savanna": 0.6}], ["grass", 0.9, "a89a5e"])
@@ -117,8 +117,8 @@ st("llanos_dry_forest", "some", "Dry forest of the Llanos piedmont and the edges
    [450, {"tropical_dry_tree": 1.5, "cerrado_tree": 0.5}, 0.15],
    [12000, {"llanos_grass": 2, "green_tussock": 2, "pasture": 1}, 0.4],
    [12, {"log_dry": 2, "termite_cone": 0.6}], ["leaves", 0.8, "8a6a44"])
-st("llanos_farm", "some", "Farmland of the Llanos and the Orinoco plains (Casanare, Meta, Portuguesa, Guárico): irrigated rice before all else, maize and sorghum, oil palm plantations (no picture: not shown), and improved cattle pasture, with samán and kapok left for shade and moriche palms in the drains.",
-   [25, {"saman": 1.5, "ceiba": 0.6, "moriche_palm": 1, "royal_palm": 0.6, "tropical_dry_tree": 1}, 0.03],
+st("llanos_farm", "some", "Farmland of the Llanos and the Orinoco plains (Casanare, Meta, Portuguesa, Guárico): irrigated rice before all else, maize and sorghum, oil palm plantations (no picture: not shown), and improved cattle pasture, with samán and kapok left for shade and moriche palms in the drains. The monkeypod (Samanea saman) in its open-grown form, a short leaning trunk under a light-green umbrella twice as wide as tall, stands alone in the grass (never inside closed forest).",
+   [25, {"saman": 1.5, "ceiba": 0.6, "moriche_palm": 1, "royal_palm": 0.6, "tropical_dry_tree": 1, "monkeypod": 1.0}, 0.03],
    [30, {"tropical_dry_tree": 1}, 0.05],
    [42000, {"rice_paddy": 4, "pasture": 3, "corn": 2}, 0.8],
    [2, {"termite_cone": 1, "log_dry": 0.5}], ["crop", 0.9, "7a8a44"])
@@ -349,18 +349,18 @@ st("tropical_coast", "some", "A tropical shore of South America (the Caribbean c
    [400, {"tropical_dry_tree": 2, "prickly_pear": 0.2}, 0.2],
    [8000, {"green_tussock": 3, "cordgrass": 1, "dry_grass": 1}, 0.3],
    [12, {"driftwood": 3, "basalt_rock": 0.6, "granite_boulder": 0.6, "sandstone_rock": 0.4}], ["sand", 0.9, "c8b898"])
-st("caribbean_dry_coast", "dry", "The arid Caribbean shore of South America (La Guajira, Paraguaná, the Araya peninsula, Margarita and the ABC islands): wind-bent divi-divi and cují (the algarrobo), cardón columns (shown by the mandacaru, of the same genus as Cereus repandus), prickly pear, coral and limestone rubble, salt pans behind the beach, a few coconuts at the villages.",
-   [25, {"algarrobo": 3, "tropical_dry_tree": 2, "coconut_palm": 1}, 0.05],
+st("caribbean_dry_coast", "dry", "The arid Caribbean shore of South America (La Guajira, Paraguaná, the Araya peninsula, Margarita and the ABC islands): wind-bent divi-divi and cují (the algarrobo), cardón columns (shown by the mandacaru, of the same genus as Cereus repandus), prickly pear, coral and limestone rubble, salt pans behind the beach, a few coconuts at the villages. Wild frangipani (plumeria), a grey candelabra of blunt branches with a tuft of leaves and a few pale flowers at the tips, on the stony ground.",
+   [25, {"algarrobo": 3, "tropical_dry_tree": 2, "coconut_palm": 1, "plumeria": 1.0}, 0.05],
    [500, {"mandacaru": 2, "prickly_pear": 1.5, "tropical_dry_tree": 1}, 0.3],
    [2500, {"dry_grass": 3, "cordgrass": 0.5}, 0.2],
    [30, {"driftwood": 1.5, "limestone_karren": 1.5, "sandstone_buff_rock": 1}], ["sand", 0.9, "d0c4a8"])
-st("caribbean_thornscrub", "dry", "Thorn scrub of the dry Caribbean coast (La Guajira, Falcón, Paraguaná, Lara, the Araya and Margarita coasts, Curaçao and Aruba): cují and divi-divi bent by the trade wind (the algarrobo), cardón and dildo columns (shown by the mandacaru, the same genus as Cereus repandus), prickly pear, thorny shrubs, bare red and grey soil between.",
-   [40, {"algarrobo": 3, "tropical_dry_tree": 2, "mandacaru": 1}, 0.15],
+st("caribbean_thornscrub", "dry", "Thorn scrub of the dry Caribbean coast (La Guajira, Falcón, Paraguaná, Lara, the Araya and Margarita coasts, Curaçao and Aruba): cují and divi-divi bent by the trade wind (the algarrobo), cardón and dildo columns (shown by the mandacaru, the same genus as Cereus repandus), prickly pear, thorny shrubs, bare red and grey soil between. Wild frangipani (plumeria), a grey candelabra of blunt branches with a tuft of leaves and a few pale flowers at the tips, on the stony ground.",
+   [40, {"algarrobo": 3, "tropical_dry_tree": 2, "mandacaru": 1, "plumeria": 1.0}, 0.15],
    [900, {"mandacaru": 2, "prickly_pear": 1.5, "tropical_dry_tree": 2}, 0.4],
    [3500, {"dry_grass": 3, "green_tussock": 0.5}, 0.2],
    [50, {"log_arid": 2, "sandstone_buff_rock": 1, "limestone_karren": 1, "basalt_rock": 0.4}], ["grit", 0.9, "a08868"], [0.2, "a09078"])
-st("caribbean_dry_forest", "some", "Dry forest of northern Colombia and Venezuela and Trinidad: deciduous trees bare in the dry season (the dry-forest tree), samán and kapok in the pastures, araguaney and apamate flowering yellow and pink (the ipês), royal palms, cardón and prickly pear on the stony ground.",
-   [320, {"tropical_dry_tree": 6, "saman": 0.5, "ceiba": 0.15, "ipe_amarelo": 0.5, "ipe_roxo": 0.4, "royal_palm": 0.4, "algarrobo": 0.4}],
+st("caribbean_dry_forest", "some", "Dry forest of northern Colombia and Venezuela and Trinidad: deciduous trees bare in the dry season (the dry-forest tree), samán and kapok in the pastures, araguaney and apamate flowering yellow and pink (the ipês), royal palms, cardón and prickly pear on the stony ground. Wild frangipani (plumeria), a grey candelabra of blunt branches with a tuft of leaves and a few pale flowers at the tips, on the stony ground.",
+   [320, {"tropical_dry_tree": 6, "saman": 0.5, "ceiba": 0.15, "ipe_amarelo": 0.5, "ipe_roxo": 0.4, "royal_palm": 0.4, "algarrobo": 0.4, "plumeria": 0.6}],
    [700, {"tropical_dry_tree": 2, "mandacaru": 0.4, "prickly_pear": 0.4}, 0.2],
    [9000, {"dry_grass": 3, "green_tussock": 2}],
    [30, {"log_dry": 3, "limestone_karren": 0.5, "sandstone_rock": 0.5}], ["leaves", 0.7, "9a7a50"])
@@ -369,13 +369,13 @@ st("northern_lowland_rainforest", "wet", "Lowland rain forest of the far north (
    [450, {"tree_fern": 1, "tropical_dry_tree": 1}, 0.2],
    [2500, {"green_tussock": 2, "bracken": 0.6}],
    [30, {"log_wet": 5, "granite_mossy": 0.6}], ["jungle", 1.0, "5a4630"])
-st("tropical_pasture_north", "some", "Cattle country of the northern lowlands (the Caribbean plains of Colombia, the Magdalena and Sinú valleys, the Maracaibo basin, Urabá): rank green pasture with samán and kapok left for shade, royal and other palms, living fences of dry-forest trees, a few maize and plantain plots.",
-   [35, {"saman": 1.5, "ceiba": 0.8, "tropical_dry_tree": 2, "royal_palm": 0.6, "cecropia": 0.4}, 0.03],
+st("tropical_pasture_north", "some", "Cattle country of the northern lowlands (the Caribbean plains of Colombia, the Magdalena and Sinú valleys, the Maracaibo basin, Urabá): rank green pasture with samán and kapok left for shade, royal and other palms, living fences of dry-forest trees, a few maize and plantain plots. The monkeypod (Samanea saman) in its open-grown form, a short leaning trunk under a light-green umbrella twice as wide as tall, stands alone in the grass (never inside closed forest).",
+   [35, {"saman": 1.5, "ceiba": 0.8, "tropical_dry_tree": 2, "royal_palm": 0.6, "cecropia": 0.4, "monkeypod": 1.0}, 0.03],
    [30, {"tropical_dry_tree": 1}, 0.05],
    [40000, {"pasture": 7, "green_tussock": 2, "corn": 0.5}, 0.8],
    [3, {"termite_cone": 0.6, "ant_mound": 0.6, "log_dry": 0.4}], ["grass", 1.0, "6f9440"])
-st("northern_valley_farm", "some", "Farms of the warm valleys and plains of Colombia and Venezuela (Tolima, Huila, Córdoba, Cesar, the Maracaibo plain): irrigated rice, cotton, maize and sorghum, pasture, with samán and kapok along the ditches; oil palm and bananas in places (no pictures: not shown).",
-   [20, {"saman": 1.5, "ceiba": 0.6, "tropical_dry_tree": 1.5, "royal_palm": 0.4}, 0.02],
+st("northern_valley_farm", "some", "Farms of the warm valleys and plains of Colombia and Venezuela (Tolima, Huila, Córdoba, Cesar, the Maracaibo plain): irrigated rice, cotton, maize and sorghum, pasture, with samán and kapok along the ditches; oil palm and bananas in places (no pictures: not shown). The monkeypod (Samanea saman) in its open-grown form, a short leaning trunk under a light-green umbrella twice as wide as tall, stands alone in the grass (never inside closed forest).",
+   [20, {"saman": 1.5, "ceiba": 0.6, "tropical_dry_tree": 1.5, "royal_palm": 0.4, "monkeypod": 0.8}, 0.02],
    [20, {"tropical_dry_tree": 1}, 0.03],
    [42000, {"rice_paddy": 3, "cotton": 1.2, "corn": 2, "pasture": 2.5, "sugar_cane": 0.4}, 0.85],
    [1, {"log_dry": 0.5}], ["crop", 0.9, "8a8a48"])

@@ -48,6 +48,8 @@ granite_boulder granite_tor granite_sheet granite_mossy sandstone_rock sandstone
 sandstone_red_ledge sandstone_buff_rock sandstone_buff_ledge limestone_pavement limestone_karren limestone_floaters
 basalt_rock basalt_heap quartz_blow log_wet log_dry log_arid log_river dead_tree reeds bracken blackberry pasture
 dry_grass green_tussock wheat sugar_cane tree_fern
+
+indian_banyan monkeypod plumeria
 """.split()
 ALLOWED = {"north_america": NORTH_AMERICA}  # pack folder name -> its fixed list of kinds
 

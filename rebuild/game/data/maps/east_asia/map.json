@@ -1,0 +1,3628 @@
+{
+	"format": 2,
+	"name": "East Asia",
+	"about": "The East Asia maps. They share one grid in plain longitude and latitude: pixel (i, j) has its centre at west + (i + 0.5) * (east - west) / width, north - (j + 0.5) * (north - south) / height. The land map covers the same ground with fewer, larger pixels. All but the picture are cut into sheets: <folder>/<row>_<column>.sheet is a PNG or a JPEG (`as`), `sheet` pixels square but in the last column and the last row, which hold what is left over; row 0, column 0 is the north-west corner. Built by rebuild/mapmaker/build_maps.py; do not edit by hand.",
+	"west": 88.0,
+	"east": 135.0,
+	"north": 54.0,
+	"south": 18.0,
+	"width": 12408,
+	"height": 9504,
+	"heights": {
+		"folder": "heights",
+		"as": "png",
+		"sheet": 2048,
+		"metres_per_step": 0.1,
+		"offset_m": -10000.0
+	},
+	"surfaces": {
+		"folder": "surfaces",
+		"as": "png",
+		"sheet": 2048,
+		"values": [
+			"sea",
+			"water",
+			"mud",
+			"sand",
+			"dirt",
+			"rock",
+			"ice",
+			"dunes"
+		]
+	},
+	"picture": "picture.jpg",
+	"land": {
+		"folder": "land",
+		"as": "jpg",
+		"sheet": 1024,
+		"width": 6204,
+		"height": 4752
+	},
+	"country": {
+		"about": "On the land map's grid. country: red is the ecoregion (a place in `ecoregions`; 0 is the sea), green the creek lines (0 none, 255 the biggest rivers: worked out from the heights, with the rivers Natural Earth maps laid over them), blue how near the sea is (255 at the shore and on the sea, 0 by coast_km inland). cover: the share of the ground under trees, shrubs and grass; cover2: under crops, swamp or mangrove, and bare; cover3: under snow and ice the year round, moss and lichen, and buildings. 255 is all of it.",
+		"folder": "country",
+		"as": "png",
+		"cover": "cover",
+		"cover2": "cover2",
+		"cover3": "cover3",
+		"covers_as": "jpg",
+		"sheet": 1024,
+		"coast_km": 12.0,
+		"ecoregions": [
+			"none",
+			"Alashan Plateau semi-desert",
+			"Altai alpine meadow and tundra",
+			"Altai montane forest and forest steppe",
+			"Amur meadow steppe",
+			"Bohai Sea saline meadow",
+			"Brahmaputra Valley semi-evergreen forests",
+			"Central China Loess Plateau mixed forests",
+			"Central Indochina dry forests",
+			"Central Korean deciduous forests",
+			"Central Tibetan Plateau alpine steppe",
+			"Changbai Mountains mixed forests",
+			"Changjiang Plain evergreen forests",
+			"Chin Hills-Arakan Yoma montane forests",
+			"Da Hinggan-Dzhagdy Mountains conifer forests",
+			"Daba Mountains evergreen forests",
+			"Daurian forest steppe",
+			"East Siberian taiga",
+			"Eastern Gobi desert steppe",
+			"Eastern Himalayan alpine shrub and meadows",
+			"Eastern Himalayan broadleaf forests",
+			"Eastern Himalayan subalpine conifer forests",
+			"Gobi Lakes Valley desert steppe",
+			"Great Lakes Basin desert steppe",
+			"Guizhou Plateau broadleaf and mixed forests",
+			"Hainan Island monsoon rain forests",
+			"Helanshan montane conifer forests",
+			"Hengduan Mountains subalpine conifer forests",
+			"Himalayan subtropical broadleaf forests",
+			"Himalayan subtropical pine forests",
+			"Huang He Plain mixed forests",
+			"Indochina mangroves",
+			"Irrawaddy dry forests",
+			"Irrawaddy moist deciduous forests",
+			"Jian Nan subtropical evergreen forests",
+			"Junggar Basin semi-desert",
+			"Kayah-Karen montane rain forests",
+			"Khangai Mountains alpine meadow",
+			"Khangai Mountains conifer forests",
+			"Lower Gangetic Plains moist deciduous forests",
+			"Luang Prabang montane rain forests",
+			"Luzon montane rain forests",
+			"Luzon rain forests",
+			"Manchurian mixed forests",
+			"Meghalaya subtropical forests",
+			"Mizoram-Manipur-Kachin rain forests",
+			"Mongolian-Manchurian grassland",
+			"Myanmar Coast mangroves",
+			"Myanmar coastal rain forests",
+			"Nansei Islands subtropical evergreen forests",
+			"Nenjiang River grassland",
+			"Nihonkai evergreen forests",
+			"Nihonkai montane deciduous forests",
+			"North Tibetan Plateau-Kunlun Mountains alpine desert",
+			"Northeast China Plain deciduous forests",
+			"Northeast Himalayan subalpine conifer forests",
+			"Northeast India-Myanmar pine forests",
+			"Northern Annamites rain forests",
+			"Northern Indochina subtropical forests",
+			"Northern Khorat Plateau moist deciduous forests",
+			"Northern Thailand-Laos moist deciduous forests",
+			"Northern Triangle subtropical forests",
+			"Northern Triangle temperate forests",
+			"Northern Vietnam lowland rain forests",
+			"Nujiang Langcang Gorge alpine conifer and mixed forests",
+			"Okhotsk-Manchurian taiga",
+			"Ordos Plateau steppe",
+			"Qaidam Basin semi-desert",
+			"Qilian Mountains conifer forests",
+			"Qilian Mountains subalpine meadows",
+			"Qin Ling Mountains deciduous forests",
+			"Qionglai-Minshan conifer forests",
+			"Red River freshwater swamp forests",
+			"Rock and Ice",
+			"Sayan Intermontane steppe",
+			"Sayan alpine meadows and tundra",
+			"Sayan montane conifer forests",
+			"Selenge-Orkhon forest steppe",
+			"Sichuan Basin evergreen broadleaf forests",
+			"South China-Vietnam subtropical evergreen forests",
+			"South Siberian forest steppe",
+			"South Taiwan monsoon rain forests",
+			"Southeast Tibet shrublands and meadows",
+			"Southern Annamites montane rain forests",
+			"Southern Korea evergreen forests",
+			"Suiphun-Khanka meadows and forest meadows",
+			"Sundarbans freshwater swamp forests",
+			"Sundarbans mangroves",
+			"Taiheiyo evergreen forests",
+			"Taiheiyo montane deciduous forests",
+			"Taiwan subtropical evergreen forests",
+			"Taklimakan desert",
+			"Terai-Duar savanna and grasslands",
+			"Tian Shan montane conifer forests",
+			"Tian Shan montane steppe and meadows",
+			"Tibetan Plateau alpine shrublands and meadows",
+			"Trans-Baikal Bald Mountain tundra",
+			"Trans-Baikal conifer forests",
+			"Ussuri broadleaf and mixed forests",
+			"Western Siberian hemiboreal forests",
+			"Yarlung Zanbo arid steppe",
+			"Yellow Sea saline meadow",
+			"Yunnan Plateau subtropical evergreen forests"
+		]
+	},
+	"flood": {
+		"about": "On the land map's grid, built by rebuild/mapmaker/floods.py. Each pixel has the water that floods it (a river, a lake, a creek, a basin's floor). red * 256 + green: how high that water normally stands, in steps above base_from_m; blue: how far it rises in the worst flood, in steps (0: the place never floods); 255 less alpha, over 255: the strength of flood from which the water reaches the place at all. In a flood of strength w (0 to 1) that has reached it, the water about a place stands at base + w * rise, and the place is under it if its ground is lower.",
+		"folder": "flood",
+		"as": "png",
+		"sheet": 1024,
+		"width": 6204,
+		"height": 4752,
+		"base_m_per_step": 0.125,
+		"base_from_m": -500.0,
+		"rise_m_per_step": 0.05
+	},
+	"credits": [
+		"Heights: Terrain Tiles (Mapzen/Tilezen on AWS). SRTM and GMTED2010 data courtesy of the U.S. Geological Survey. Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration.",
+		"Land cover: (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0.",
+		"Sand: not measured. A guess from land cover, slope and ecoregion, with the known dune fields and salt flats put in by hand.",
+		"Place names and rivers: Natural Earth, public domain. Towns: GeoNames (via the cities.json list), CC BY 4.0.",
+		"Ecoregions: Ecoregions 2017 (Dinerstein et al.), (c) Resolve, CC BY 4.0."
+	],
+	"places": [
+		{
+			"name": "Shanghai",
+			"lon": 121.4346,
+			"lat": 31.2184,
+			"people": 14987000,
+			"rank": 0
+		},
+		{
+			"name": "Beijing",
+			"lon": 116.3863,
+			"lat": 39.9308,
+			"people": 11106000,
+			"rank": 0
+		},
+		{
+			"name": "Seoul",
+			"lon": 126.9978,
+			"lat": 37.5683,
+			"people": 9796000,
+			"rank": 1
+		},
+		{
+			"name": "Guangzhou",
+			"lon": 113.3231,
+			"lat": 23.1469,
+			"people": 8829000,
+			"rank": 2
+		},
+		{
+			"name": "Shenzhen",
+			"lon": 114.1202,
+			"lat": 22.5543,
+			"people": 7581000,
+			"rank": 2
+		},
+		{
+			"name": "Wuhan",
+			"lon": 114.2681,
+			"lat": 30.582,
+			"people": 7243000,
+			"rank": 2
+		},
+		{
+			"name": "Hong Kong",
+			"lon": 114.1831,
+			"lat": 22.3069,
+			"people": 7206000,
+			"rank": 0
+		},
+		{
+			"name": "Tianjin",
+			"lon": 117.1981,
+			"lat": 39.132,
+			"people": 7180000,
+			"rank": 2
+		},
+		{
+			"name": "Taipei",
+			"lon": 121.5683,
+			"lat": 25.0358,
+			"people": 6900273,
+			"rank": 1
+		},
+		{
+			"name": "Chongqing",
+			"lon": 106.593,
+			"lat": 29.5669,
+			"people": 6461000,
+			"rank": 2
+		},
+		{
+			"name": "Shenyeng",
+			"lon": 123.448,
+			"lat": 41.8069,
+			"people": 4787000,
+			"rank": 2
+		},
+		{
+			"name": "Dongguan",
+			"lon": 113.7428,
+			"lat": 23.0508,
+			"people": 4528000,
+			"rank": 2
+		},
+		{
+			"name": "Chengdu",
+			"lon": 104.0681,
+			"lat": 30.6719,
+			"people": 4123000,
+			"rank": 1
+		},
+		{
+			"name": "Xian",
+			"lon": 108.8931,
+			"lat": 34.277,
+			"people": 4009000,
+			"rank": 2
+		},
+		{
+			"name": "New Taipei",
+			"lon": 121.465,
+			"lat": 25.0128,
+			"people": 3893740,
+			"rank": 5
+		},
+		{
+			"name": "Hechi",
+			"lon": 108.083,
+			"lat": 24.6953,
+			"people": 3830000,
+			"rank": 7
+		},
+		{
+			"name": "Nanjing",
+			"lon": 118.778,
+			"lat": 32.052,
+			"people": 3679000,
+			"rank": 2
+		},
+		{
+			"name": "Guiyang",
+			"lon": 106.7181,
+			"lat": 26.582,
+			"people": 3662000,
+			"rank": 2
+		},
+		{
+			"name": "Harbin",
+			"lon": 126.648,
+			"lat": 45.7519,
+			"people": 3621000,
+			"rank": 2
+		},
+		{
+			"name": "Zhangzhou",
+			"lon": 117.67,
+			"lat": 24.5204,
+			"people": 3531147,
+			"rank": 7
+		},
+		{
+			"name": "Busan",
+			"lon": 129.0081,
+			"lat": 35.097,
+			"people": 3480000,
+			"rank": 4
+		},
+		{
+			"name": "Pyongyang",
+			"lon": 125.7527,
+			"lat": 39.0214,
+			"people": 3300000,
+			"rank": 2
+		},
+		{
+			"name": "Changchun",
+			"lon": 125.338,
+			"lat": 43.867,
+			"people": 3183000,
+			"rank": 2
+		},
+		{
+			"name": "Dalian",
+			"lon": 121.6279,
+			"lat": 38.9248,
+			"people": 3167000,
+			"rank": 4
+		},
+		{
+			"name": "Zibo",
+			"lon": 118.048,
+			"lat": 36.8019,
+			"people": 3061000,
+			"rank": 2
+		},
+		{
+			"name": "Hangzhou",
+			"lon": 120.1681,
+			"lat": 30.2519,
+			"people": 3007000,
+			"rank": 2
+		},
+		{
+			"name": "Kunming",
+			"lon": 102.678,
+			"lat": 25.0719,
+			"people": 2931000,
+			"rank": 2
+		},
+		{
+			"name": "Taiyuan",
+			"lon": 112.5431,
+			"lat": 37.877,
+			"people": 2913000,
+			"rank": 2
+		},
+		{
+			"name": "Qingdao",
+			"lon": 120.3281,
+			"lat": 36.0919,
+			"people": 2866000,
+			"rank": 4
+		},
+		{
+			"name": "Jinan",
+			"lon": 116.9931,
+			"lat": 36.6769,
+			"people": 2798000,
+			"rank": 2
+		},
+		{
+			"name": "Kaohsiung",
+			"lon": 120.2666,
+			"lat": 22.6333,
+			"people": 2769072,
+			"rank": 3
+		},
+		{
+			"name": "Zhengzhou",
+			"lon": 113.6631,
+			"lat": 34.7569,
+			"people": 2636000,
+			"rank": 2
+		},
+		{
+			"name": "Taichung",
+			"lon": 120.6817,
+			"lat": 24.1521,
+			"people": 2629323,
+			"rank": 4
+		},
+		{
+			"name": "Fuzhou",
+			"lon": 119.2981,
+			"lat": 26.0819,
+			"people": 2606000,
+			"rank": 2
+		},
+		{
+			"name": "Changsha",
+			"lon": 112.968,
+			"lat": 28.2019,
+			"people": 2604000,
+			"rank": 2
+		},
+		{
+			"name": "Xiangtan",
+			"lon": 112.9,
+			"lat": 27.8504,
+			"people": 2586948,
+			"rank": 7
+		},
+		{
+			"name": "Lanzhou",
+			"lon": 103.7901,
+			"lat": 36.058,
+			"people": 2561000,
+			"rank": 2
+		},
+		{
+			"name": "Incheon",
+			"lon": 126.6403,
+			"lat": 37.4781,
+			"people": 2550000,
+			"rank": 4
+		},
+		{
+			"name": "Xiamen",
+			"lon": 118.0781,
+			"lat": 24.4519,
+			"people": 2519000,
+			"rank": 4
+		},
+		{
+			"name": "Daegu",
+			"lon": 128.605,
+			"lat": 35.8687,
+			"people": 2460000,
+			"rank": 6
+		},
+		{
+			"name": "Jinxi",
+			"lon": 120.828,
+			"lat": 40.7523,
+			"people": 2426000,
+			"rank": 4
+		},
+		{
+			"name": "Shijiazhuang",
+			"lon": 114.478,
+			"lat": 38.052,
+			"people": 2417000,
+			"rank": 4
+		},
+		{
+			"name": "Jilin",
+			"lon": 126.5481,
+			"lat": 43.8519,
+			"people": 2396000,
+			"rank": 4
+		},
+		{
+			"name": "Wenzhou",
+			"lon": 120.6481,
+			"lat": 28.0219,
+			"people": 2350000,
+			"rank": 4
+		},
+		{
+			"name": "Nanchang",
+			"lon": 115.8781,
+			"lat": 28.6819,
+			"people": 2350000,
+			"rank": 2
+		},
+		{
+			"name": "Nanchong",
+			"lon": 106.1281,
+			"lat": 30.7824,
+			"people": 2174000,
+			"rank": 4
+		},
+		{
+			"name": "Nanning",
+			"lon": 108.3181,
+			"lat": 22.8219,
+			"people": 2167000,
+			"rank": 2
+		},
+		{
+			"name": "Zaozhuang",
+			"lon": 117.5681,
+			"lat": 34.8819,
+			"people": 2145000,
+			"rank": 4
+		},
+		{
+			"name": "Yantai",
+			"lon": 121.3981,
+			"lat": 37.5324,
+			"people": 2116000,
+			"rank": 4
+		},
+		{
+			"name": "Xuzhou",
+			"lon": 117.1781,
+			"lat": 34.282,
+			"people": 2091000,
+			"rank": 4
+		},
+		{
+			"name": "Linyi",
+			"lon": 118.328,
+			"lat": 35.0819,
+			"people": 2082000,
+			"rank": 4
+		},
+		{
+			"name": "Haikou",
+			"lon": 110.32,
+			"lat": 20.05,
+			"people": 2046189,
+			"rank": 6
+		},
+		{
+			"name": "Baotou",
+			"lon": 109.8201,
+			"lat": 40.6542,
+			"people": 2036000,
+			"rank": 2
+		},
+		{
+			"name": "Hefei",
+			"lon": 117.2781,
+			"lat": 31.852,
+			"people": 2035000,
+			"rank": 4
+		},
+		{
+			"name": "Suzhou",
+			"lon": 116.9769,
+			"lat": 33.6381,
+			"people": 1964000,
+			"rank": 4
+		},
+		{
+			"name": "Nanyang",
+			"lon": 112.5281,
+			"lat": 33.0023,
+			"people": 1944000,
+			"rank": 4
+		},
+		{
+			"name": "Ningbo",
+			"lon": 121.5481,
+			"lat": 29.8819,
+			"people": 1923000,
+			"rank": 4
+		},
+		{
+			"name": "Tangshan",
+			"lon": 118.1924,
+			"lat": 39.6263,
+			"people": 1879000,
+			"rank": 6
+		},
+		{
+			"name": "Tainan",
+			"lon": 120.2,
+			"lat": 23.0,
+			"people": 1876312,
+			"rank": 6
+		},
+		{
+			"name": "Datong",
+			"lon": 113.2981,
+			"lat": 40.082,
+			"people": 1873000,
+			"rank": 6
+		},
+		{
+			"name": "Shuyang",
+			"lon": 118.7734,
+			"lat": 34.1299,
+			"people": 1770000,
+			"rank": 7
+		},
+		{
+			"name": "Shangqiu",
+			"lon": 115.6481,
+			"lat": 34.4524,
+			"people": 1753000,
+			"rank": 6
+		},
+		{
+			"name": "Wuxi",
+			"lon": 120.298,
+			"lat": 31.5819,
+			"people": 1749000,
+			"rank": 4
+		},
+		{
+			"name": "Hohhot",
+			"lon": 111.6581,
+			"lat": 40.8219,
+			"people": 1726000,
+			"rank": 4
+		},
+		{
+			"name": "Luoyang",
+			"lon": 112.4681,
+			"lat": 34.6819,
+			"people": 1715000,
+			"rank": 6
+		},
+		{
+			"name": "Jianmen",
+			"lon": 113.1581,
+			"lat": 30.652,
+			"people": 1708000,
+			"rank": 6
+		},
+		{
+			"name": "Daqing",
+			"lon": 124.9981,
+			"lat": 46.5819,
+			"people": 1693000,
+			"rank": 4
+		},
+		{
+			"name": "Luan",
+			"lon": 116.4781,
+			"lat": 31.7523,
+			"people": 1690000,
+			"rank": 6
+		},
+		{
+			"name": "Wanzhou",
+			"lon": 108.4,
+			"lat": 30.82,
+			"people": 1680000,
+			"rank": 6
+		},
+		{
+			"name": "Suzhou",
+			"lon": 120.6181,
+			"lat": 31.3024,
+			"people": 1650000,
+			"rank": 4
+		},
+		{
+			"name": "Qiqihar",
+			"lon": 123.988,
+			"lat": 47.3469,
+			"people": 1641000,
+			"rank": 3
+		},
+		{
+			"name": "Anshan",
+			"lon": 122.9381,
+			"lat": 41.117,
+			"people": 1639000,
+			"rank": 4
+		},
+		{
+			"name": "Zhongli",
+			"lon": 121.2168,
+			"lat": 24.965,
+			"people": 1632616,
+			"rank": 7
+		},
+		{
+			"name": "Handan",
+			"lon": 114.478,
+			"lat": 36.5819,
+			"people": 1631000,
+			"rank": 4
+		},
+		{
+			"name": "Taian",
+			"lon": 117.1181,
+			"lat": 36.2019,
+			"people": 1629000,
+			"rank": 6
+		},
+		{
+			"name": "Shantou",
+			"lon": 116.6681,
+			"lat": 23.372,
+			"people": 1601000,
+			"rank": 3
+		},
+		{
+			"name": "Zhanjiang",
+			"lon": 110.3781,
+			"lat": 21.2019,
+			"people": 1590000,
+			"rank": 4
+		},
+		{
+			"name": "Xiantao",
+			"lon": 113.4381,
+			"lat": 30.3724,
+			"people": 1556000,
+			"rank": 6
+		},
+		{
+			"name": "Weifang",
+			"lon": 119.0982,
+			"lat": 36.7224,
+			"people": 1553000,
+			"rank": 6
+		},
+		{
+			"name": "Xinyang",
+			"lon": 114.068,
+			"lat": 32.1323,
+			"people": 1541000,
+			"rank": 6
+		},
+		{
+			"name": "Luzhou",
+			"lon": 105.3781,
+			"lat": 28.8819,
+			"people": 1537000,
+			"rank": 6
+		},
+		{
+			"name": "Ganzhou",
+			"lon": 114.95,
+			"lat": 25.92,
+			"people": 1500000,
+			"rank": 6
+		},
+		{
+			"name": "Liuzhou",
+			"lon": 109.2481,
+			"lat": 24.2819,
+			"people": 1497000,
+			"rank": 6
+		},
+		{
+			"name": "Fushun",
+			"lon": 123.8681,
+			"lat": 41.8673,
+			"people": 1470000,
+			"rank": 6
+		},
+		{
+			"name": "Changde",
+			"lon": 111.6781,
+			"lat": 29.0319,
+			"people": 1469000,
+			"rank": 6
+		},
+		{
+			"name": "Daejeon",
+			"lon": 127.4231,
+			"lat": 36.3375,
+			"people": 1468000,
+			"rank": 4
+		},
+		{
+			"name": "Neijiang",
+			"lon": 105.0481,
+			"lat": 29.5823,
+			"people": 1466000,
+			"rank": 4
+		},
+		{
+			"name": "Quanzhou",
+			"lon": 118.578,
+			"lat": 24.902,
+			"people": 1463000,
+			"rank": 4
+		},
+		{
+			"name": "Huainan",
+			"lon": 116.978,
+			"lat": 32.6319,
+			"people": 1451000,
+			"rank": 3
+		},
+		{
+			"name": "Gwangju",
+			"lon": 126.9085,
+			"lat": 35.1729,
+			"people": 1440000,
+			"rank": 4
+		},
+		{
+			"name": "Suining",
+			"lon": 105.5314,
+			"lat": 30.5353,
+			"people": 1425000,
+			"rank": 6
+		},
+		{
+			"name": "Mianyang",
+			"lon": 104.768,
+			"lat": 31.4719,
+			"people": 1396000,
+			"rank": 4
+		},
+		{
+			"name": "Maanshan",
+			"lon": 118.48,
+			"lat": 31.7304,
+			"people": 1366302,
+			"rank": 7
+		},
+		{
+			"name": "Yiyang",
+			"lon": 112.3281,
+			"lat": 28.6024,
+			"people": 1352000,
+			"rank": 6
+		},
+		{
+			"name": "Heze",
+			"lon": 115.4481,
+			"lat": 35.2319,
+			"people": 1338000,
+			"rank": 6
+		},
+		{
+			"name": "Changzhou",
+			"lon": 119.968,
+			"lat": 31.7819,
+			"people": 1327000,
+			"rank": 6
+		},
+		{
+			"name": "Chifeng",
+			"lon": 118.948,
+			"lat": 42.272,
+			"people": 1277000,
+			"rank": 4
+		},
+		{
+			"name": "Huaiyin",
+			"lon": 119.028,
+			"lat": 33.5819,
+			"people": 1264000,
+			"rank": 4
+		},
+		{
+			"name": "Mudangiang",
+			"lon": 129.5881,
+			"lat": 44.577,
+			"people": 1244000,
+			"rank": 6
+		},
+		{
+			"name": "Huzhou",
+			"lon": 120.0981,
+			"lat": 30.8723,
+			"people": 1231000,
+			"rank": 6
+		},
+		{
+			"name": "Tianshui",
+			"lon": 105.918,
+			"lat": 34.602,
+			"people": 1225000,
+			"rank": 4
+		},
+		{
+			"name": "Liupanshui",
+			"lon": 104.8314,
+			"lat": 26.5964,
+			"people": 1221000,
+			"rank": 4
+		},
+		{
+			"name": "Maoming",
+			"lon": 110.87,
+			"lat": 21.9204,
+			"people": 1217715,
+			"rank": 7
+		},
+		{
+			"name": "Jining",
+			"lon": 116.5481,
+			"lat": 35.4024,
+			"people": 1186000,
+			"rank": 6
+		},
+		{
+			"name": "Leshan",
+			"lon": 103.7314,
+			"lat": 29.569,
+			"people": 1157000,
+			"rank": 6
+		},
+		{
+			"name": "Shangrao",
+			"lon": 117.97,
+			"lat": 28.4704,
+			"people": 1144577,
+			"rank": 7
+		},
+		{
+			"name": "Nampo",
+			"lon": 125.4505,
+			"lat": 38.7689,
+			"people": 1127000,
+			"rank": 6
+		},
+		{
+			"name": "Yulin",
+			"lon": 110.1481,
+			"lat": 22.6319,
+			"people": 1127000,
+			"rank": 4
+		},
+		{
+			"name": "Xianyang",
+			"lon": 108.7128,
+			"lat": 34.3475,
+			"people": 1126000,
+			"rank": 6
+		},
+		{
+			"name": "Baoding",
+			"lon": 115.4781,
+			"lat": 38.8724,
+			"people": 1107000,
+			"rank": 7
+		},
+		{
+			"name": "Zigong",
+			"lon": 104.7781,
+			"lat": 29.4019,
+			"people": 1105000,
+			"rank": 7
+		},
+		{
+			"name": "Ankang",
+			"lon": 109.02,
+			"lat": 32.68,
+			"people": 1100000,
+			"rank": 4
+		},
+		{
+			"name": "Jinhua",
+			"lon": 119.65,
+			"lat": 29.12,
+			"people": 1092852,
+			"rank": 6
+		},
+		{
+			"name": "Changwon",
+			"lon": 128.5836,
+			"lat": 35.2191,
+			"people": 1081499,
+			"rank": 8
+		},
+		{
+			"name": "Zhuzhou",
+			"lon": 113.1481,
+			"lat": 27.8319,
+			"people": 1080000,
+			"rank": 6
+		},
+		{
+			"name": "Suwon",
+			"lon": 127.0089,
+			"lat": 37.2597,
+			"people": 1078000,
+			"rank": 6
+		},
+		{
+			"name": "Xiangyang",
+			"lon": 112.1281,
+			"lat": 32.0219,
+			"people": 1069000,
+			"rank": 6
+		},
+		{
+			"name": "Ulsan",
+			"lon": 129.315,
+			"lat": 35.5487,
+			"people": 1061000,
+			"rank": 6
+		},
+		{
+			"name": "Zhucheng",
+			"lon": 119.3801,
+			"lat": 35.99,
+			"people": 1060000,
+			"rank": 8
+		},
+		{
+			"name": "Xining",
+			"lon": 101.7681,
+			"lat": 36.6219,
+			"people": 1048000,
+			"rank": 3
+		},
+		{
+			"name": "Zhangjiakou",
+			"lon": 114.928,
+			"lat": 40.8319,
+			"people": 1046000,
+			"rank": 6
+		},
+		{
+			"name": "Zhuhai",
+			"lon": 113.5658,
+			"lat": 22.2789,
+			"people": 1023000,
+			"rank": 6
+		},
+		{
+			"name": "Jiamusi",
+			"lon": 130.3481,
+			"lat": 46.832,
+			"people": 1020000,
+			"rank": 4
+		},
+		{
+			"name": "Hengyang",
+			"lon": 112.5881,
+			"lat": 26.882,
+			"people": 1016000,
+			"rank": 4
+		},
+		{
+			"name": "Benxi",
+			"lon": 123.7481,
+			"lat": 41.3323,
+			"people": 1012000,
+			"rank": 6
+		},
+		{
+			"name": "Qinhuangdao",
+			"lon": 119.6181,
+			"lat": 39.9323,
+			"people": 1003000,
+			"rank": 6
+		},
+		{
+			"name": "Yongzhou",
+			"lon": 111.6181,
+			"lat": 26.2323,
+			"people": 1000000,
+			"rank": 6
+		},
+		{
+			"name": "Baoshan",
+			"lon": 99.15,
+			"lat": 25.12,
+			"people": 1000000,
+			"rank": 4
+		},
+		{
+			"name": "Yinchuan",
+			"lon": 106.2711,
+			"lat": 38.4699,
+			"people": 991000,
+			"rank": 3
+		},
+		{
+			"name": "Jiaxing",
+			"lon": 120.748,
+			"lat": 30.7724,
+			"people": 988000,
+			"rank": 6
+		},
+		{
+			"name": "Guilin",
+			"lon": 110.2781,
+			"lat": 25.2819,
+			"people": 987000,
+			"rank": 3
+		},
+		{
+			"name": "Yichun",
+			"lon": 114.3981,
+			"lat": 27.8353,
+			"people": 982000,
+			"rank": 6
+		},
+		{
+			"name": "Yangquan",
+			"lon": 113.57,
+			"lat": 37.87,
+			"people": 981448,
+			"rank": 8
+		},
+		{
+			"name": "Jixi",
+			"lon": 130.9681,
+			"lat": 45.3019,
+			"people": 965000,
+			"rank": 4
+		},
+		{
+			"name": "Xinyi",
+			"lon": 118.35,
+			"lat": 34.38,
+			"people": 962656,
+			"rank": 8
+		},
+		{
+			"name": "Pingxiang",
+			"lon": 113.8481,
+			"lat": 27.622,
+			"people": 961000,
+			"rank": 3
+		},
+		{
+			"name": "Jinzhou",
+			"lon": 121.0981,
+			"lat": 41.1223,
+			"people": 956000,
+			"rank": 6
+		},
+		{
+			"name": "Nantong",
+			"lon": 120.8231,
+			"lat": 32.0323,
+			"people": 947000,
+			"rank": 6
+		},
+		{
+			"name": "Foshan",
+			"lon": 113.1181,
+			"lat": 23.032,
+			"people": 943000,
+			"rank": 6
+		},
+		{
+			"name": "Songnam",
+			"lon": 127.1358,
+			"lat": 37.4406,
+			"people": 942000,
+			"rank": 7
+		},
+		{
+			"name": "Huaibei",
+			"lon": 116.7481,
+			"lat": 33.9523,
+			"people": 913000,
+			"rank": 6
+		},
+		{
+			"name": "Xinyu",
+			"lon": 114.928,
+			"lat": 27.802,
+			"people": 913000,
+			"rank": 6
+		},
+		{
+			"name": "Goyang",
+			"lon": 126.8353,
+			"lat": 37.6547,
+			"people": 903000,
+			"rank": 7
+		},
+		{
+			"name": "Xinxiang",
+			"lon": 113.868,
+			"lat": 35.3224,
+			"people": 903000,
+			"rank": 6
+		},
+		{
+			"name": "Yibin",
+			"lon": 104.5681,
+			"lat": 28.7719,
+			"people": 902000,
+			"rank": 6
+		},
+		{
+			"name": "Bengbu",
+			"lon": 117.3281,
+			"lat": 32.9519,
+			"people": 894000,
+			"rank": 6
+		},
+		{
+			"name": "Anyang",
+			"lon": 114.3481,
+			"lat": 36.0819,
+			"people": 887000,
+			"rank": 6
+		},
+		{
+			"name": "Ulaanbaatar",
+			"lon": 106.9147,
+			"lat": 47.9186,
+			"people": 885000,
+			"rank": 3
+		},
+		{
+			"name": "Tongliao",
+			"lon": 122.268,
+			"lat": 43.6219,
+			"people": 884000,
+			"rank": 4
+		},
+		{
+			"name": "Yichang",
+			"lon": 111.2781,
+			"lat": 30.7019,
+			"people": 875000,
+			"rank": 6
+		},
+		{
+			"name": "Yangjiang",
+			"lon": 111.97,
+			"lat": 21.8504,
+			"people": 872363,
+			"rank": 7
+		},
+		{
+			"name": "Kaifeng",
+			"lon": 114.3481,
+			"lat": 34.8519,
+			"people": 872000,
+			"rank": 6
+		},
+		{
+			"name": "Dandong",
+			"lon": 124.3916,
+			"lat": 40.1456,
+			"people": 870000,
+			"rank": 6
+		},
+		{
+			"name": "Bucheon",
+			"lon": 126.7811,
+			"lat": 37.5008,
+			"people": 866000,
+			"rank": 7
+		},
+		{
+			"name": "Xuanzhou",
+			"lon": 118.7533,
+			"lat": 30.9544,
+			"people": 866000,
+			"rank": 6
+		},
+		{
+			"name": "Rizhao",
+			"lon": 119.45,
+			"lat": 35.4304,
+			"people": 865000,
+			"rank": 7
+		},
+		{
+			"name": "Jiaozuo",
+			"lon": 113.2181,
+			"lat": 35.252,
+			"people": 857000,
+			"rank": 6
+		},
+		{
+			"name": "Zhenjiang",
+			"lon": 119.4281,
+			"lat": 32.2219,
+			"people": 854000,
+			"rank": 6
+		},
+		{
+			"name": "Anshun",
+			"lon": 105.9281,
+			"lat": 26.2523,
+			"people": 849000,
+			"rank": 6
+		},
+		{
+			"name": "Zunyi",
+			"lon": 106.9181,
+			"lat": 27.702,
+			"people": 849000,
+			"rank": 6
+		},
+		{
+			"name": "Pingdingshan",
+			"lon": 113.2981,
+			"lat": 33.7324,
+			"people": 849000,
+			"rank": 6
+		},
+		{
+			"name": "Yuci",
+			"lon": 112.7281,
+			"lat": 37.6823,
+			"people": 840000,
+			"rank": 6
+		},
+		{
+			"name": "Yancheng",
+			"lon": 120.1233,
+			"lat": 33.3875,
+			"people": 839000,
+			"rank": 6
+		},
+		{
+			"name": "Linfen",
+			"lon": 111.5181,
+			"lat": 36.0823,
+			"people": 834000,
+			"rank": 6
+		},
+		{
+			"name": "Yueyang",
+			"lon": 113.0981,
+			"lat": 29.382,
+			"people": 826000,
+			"rank": 4
+		},
+		{
+			"name": "Xingyi",
+			"lon": 104.8881,
+			"lat": 25.0924,
+			"people": 816000,
+			"rank": 6
+		},
+		{
+			"name": "Wuhu",
+			"lon": 118.368,
+			"lat": 31.3524,
+			"people": 810000,
+			"rank": 6
+		},
+		{
+			"name": "Langfang",
+			"lon": 116.6781,
+			"lat": 39.5223,
+			"people": 810000,
+			"rank": 6
+		},
+		{
+			"name": "Zhaotang",
+			"lon": 103.7181,
+			"lat": 27.3223,
+			"people": 809000,
+			"rank": 6
+		},
+		{
+			"name": "Lingyuan",
+			"lon": 119.3992,
+			"lat": 41.2419,
+			"people": 806000,
+			"rank": 6
+		},
+		{
+			"name": "Baoji",
+			"lon": 107.15,
+			"lat": 34.38,
+			"people": 800000,
+			"rank": 6
+		},
+		{
+			"name": "Yingkow",
+			"lon": 122.2781,
+			"lat": 40.6723,
+			"people": 795000,
+			"rank": 6
+		},
+		{
+			"name": "Liaoyang",
+			"lon": 123.1781,
+			"lat": 41.2819,
+			"people": 794000,
+			"rank": 6
+		},
+		{
+			"name": "Shaoxing",
+			"lon": 120.5681,
+			"lat": 30.0023,
+			"people": 777000,
+			"rank": 6
+		},
+		{
+			"name": "Yichun",
+			"lon": 128.898,
+			"lat": 47.7019,
+			"people": 777000,
+			"rank": 6
+		},
+		{
+			"name": "Cheongju",
+			"lon": 127.5012,
+			"lat": 36.6439,
+			"people": 775096,
+			"rank": 8
+		},
+		{
+			"name": "Hamhung",
+			"lon": 127.5435,
+			"lat": 39.912,
+			"people": 773000,
+			"rank": 6
+		},
+		{
+			"name": "Fuyang",
+			"lon": 119.95,
+			"lat": 30.0553,
+			"people": 771000,
+			"rank": 6
+		},
+		{
+			"name": "Shiyan",
+			"lon": 110.78,
+			"lat": 32.57,
+			"people": 770000,
+			"rank": 8
+		},
+		{
+			"name": "Fuxin",
+			"lon": 121.6581,
+			"lat": 42.0124,
+			"people": 770000,
+			"rank": 6
+		},
+		{
+			"name": "Jincheng",
+			"lon": 112.83,
+			"lat": 35.5004,
+			"people": 760000,
+			"rank": 7
+		},
+		{
+			"name": "Changhua",
+			"lon": 120.5134,
+			"lat": 24.0734,
+			"people": 750000,
+			"rank": 7
+		},
+		{
+			"name": "Hsinchu",
+			"lon": 120.9767,
+			"lat": 24.8168,
+			"people": 750000,
+			"rank": 6
+		},
+		{
+			"name": "Hegang",
+			"lon": 130.37,
+			"lat": 47.4,
+			"people": 743307,
+			"rank": 6
+		},
+		{
+			"name": "Ansan",
+			"lon": 126.8595,
+			"lat": 37.3481,
+			"people": 739493,
+			"rank": 8
+		},
+		{
+			"name": "Beihai",
+			"lon": 109.1,
+			"lat": 21.4804,
+			"people": 728978,
+			"rank": 7
+		},
+		{
+			"name": "Shaoguan",
+			"lon": 113.58,
+			"lat": 24.8,
+			"people": 720266,
+			"rank": 4
+		},
+		{
+			"name": "Lianyungang",
+			"lon": 119.17,
+			"lat": 34.6004,
+			"people": 715600,
+			"rank": 7
+		},
+		{
+			"name": "Jeonju",
+			"lon": 127.1404,
+			"lat": 35.8314,
+			"people": 711424,
+			"rank": 7
+		},
+		{
+			"name": "Qingyuan",
+			"lon": 113.0301,
+			"lat": 23.7004,
+			"people": 706717,
+			"rank": 7
+		},
+		{
+			"name": "Changzhi",
+			"lon": 113.1053,
+			"lat": 36.1839,
+			"people": 706000,
+			"rank": 7
+		},
+		{
+			"name": "Huangshi",
+			"lon": 115.1,
+			"lat": 30.22,
+			"people": 688090,
+			"rank": 6
+		},
+		{
+			"name": "Chongjin",
+			"lon": 129.79,
+			"lat": 41.7846,
+			"people": 672614,
+			"rank": 6
+		},
+		{
+			"name": "Puyang",
+			"lon": 114.98,
+			"lat": 35.7004,
+			"people": 666322,
+			"rank": 7
+		},
+		{
+			"name": "Zhanyi",
+			"lon": 103.8166,
+			"lat": 25.6005,
+			"people": 652604,
+			"rank": 7
+		},
+		{
+			"name": "Turpan",
+			"lon": 89.165,
+			"lat": 42.9354,
+			"people": 651853,
+			"rank": 7
+		},
+		{
+			"name": "Zhuozhou",
+			"lon": 115.79,
+			"lat": 39.5401,
+			"people": 628000,
+			"rank": 8
+		},
+		{
+			"name": "Changping",
+			"lon": 116.1944,
+			"lat": 40.2248,
+			"people": 614821,
+			"rank": 7
+		},
+		{
+			"name": "Taizhou",
+			"lon": 119.9,
+			"lat": 32.4904,
+			"people": 612356,
+			"rank": 7
+		},
+		{
+			"name": "Xiangtai",
+			"lon": 114.5,
+			"lat": 37.05,
+			"people": 611739,
+			"rank": 7
+		},
+		{
+			"name": "Anqing",
+			"lon": 117.05,
+			"lat": 30.5,
+			"people": 580497,
+			"rank": 6
+		},
+		{
+			"name": "Hami",
+			"lon": 93.515,
+			"lat": 42.827,
+			"people": 580000,
+			"rank": 3
+		},
+		{
+			"name": "Shuozhou",
+			"lon": 112.42,
+			"lat": 39.3004,
+			"people": 570000,
+			"rank": 7
+		},
+		{
+			"name": "Macau",
+			"lon": 113.545,
+			"lat": 22.203,
+			"people": 568700,
+			"rank": 6
+		},
+		{
+			"name": "Tongling",
+			"lon": 117.78,
+			"lat": 30.9504,
+			"people": 562832,
+			"rank": 7
+		},
+		{
+			"name": "Weihai",
+			"lon": 122.1,
+			"lat": 37.5,
+			"people": 560255,
+			"rank": 6
+		},
+		{
+			"name": "Siping",
+			"lon": 124.33,
+			"lat": 43.17,
+			"people": 555609,
+			"rank": 6
+		},
+		{
+			"name": "Jiujiang",
+			"lon": 115.98,
+			"lat": 29.73,
+			"people": 545616,
+			"rank": 6
+		},
+		{
+			"name": "Yangzhou",
+			"lon": 119.43,
+			"lat": 32.4,
+			"people": 539715,
+			"rank": 8
+		},
+		{
+			"name": "Linxia",
+			"lon": 103.2,
+			"lat": 35.6,
+			"people": 534555,
+			"rank": 8
+		},
+		{
+			"name": "Jiangmen",
+			"lon": 113.08,
+			"lat": 22.5804,
+			"people": 532419,
+			"rank": 7
+		},
+		{
+			"name": "Cangzhou",
+			"lon": 116.87,
+			"lat": 38.3204,
+			"people": 527681,
+			"rank": 7
+		},
+		{
+			"name": "Jian",
+			"lon": 115.0,
+			"lat": 27.1304,
+			"people": 520248,
+			"rank": 7
+		},
+		{
+			"name": "Jingzhou",
+			"lon": 112.23,
+			"lat": 30.32,
+			"people": 520000,
+			"rank": 8
+		},
+		{
+			"name": "Liaoyuan",
+			"lon": 125.13,
+			"lat": 42.9,
+			"people": 506548,
+			"rank": 6
+		},
+		{
+			"name": "Pingtung",
+			"lon": 120.4817,
+			"lat": 22.6817,
+			"people": 503530,
+			"rank": 7
+		},
+		{
+			"name": "Taoyuan",
+			"lon": 121.3111,
+			"lat": 24.9889,
+			"people": 500000,
+			"rank": 8
+		},
+		{
+			"name": "Keelung",
+			"lon": 121.7333,
+			"lat": 25.1333,
+			"people": 500000,
+			"rank": 7
+		},
+		{
+			"name": "Shuangyashan",
+			"lon": 131.35,
+			"lat": 46.6704,
+			"people": 500000,
+			"rank": 7
+		},
+		{
+			"name": "Chiayi",
+			"lon": 120.4351,
+			"lat": 23.4755,
+			"people": 500000,
+			"rank": 7
+		},
+		{
+			"name": "Songyuan",
+			"lon": 124.82,
+			"lat": 45.1804,
+			"people": 495900,
+			"rank": 7
+		},
+		{
+			"name": "Wuwei",
+			"lon": 102.641,
+			"lat": 37.928,
+			"people": 493092,
+			"rank": 4
+		},
+		{
+			"name": "Yanji",
+			"lon": 129.5128,
+			"lat": 42.8823,
+			"people": 488740,
+			"rank": 8
+		},
+		{
+			"name": "Zhaoqing",
+			"lon": 112.45,
+			"lat": 23.0504,
+			"people": 480000,
+			"rank": 7
+		},
+		{
+			"name": "Jiaojing",
+			"lon": 121.45,
+			"lat": 28.6804,
+			"people": 471500,
+			"rank": 7
+		},
+		{
+			"name": "Chaoyang",
+			"lon": 120.42,
+			"lat": 41.5504,
+			"people": 470296,
+			"rank": 7
+		},
+		{
+			"name": "Panzhihua",
+			"lon": 101.73,
+			"lat": 26.55,
+			"people": 461513,
+			"rank": 6
+		},
+		{
+			"name": "Jingdezhen",
+			"lon": 117.18,
+			"lat": 29.2704,
+			"people": 457298,
+			"rank": 7
+		},
+		{
+			"name": "Hengshui",
+			"lon": 115.7,
+			"lat": 37.72,
+			"people": 456356,
+			"rank": 8
+		},
+		{
+			"name": "Qitaihe",
+			"lon": 130.85,
+			"lat": 45.8,
+			"people": 450617,
+			"rank": 6
+		},
+		{
+			"name": "Chengde",
+			"lon": 117.93,
+			"lat": 40.9604,
+			"people": 449325,
+			"rank": 7
+		},
+		{
+			"name": "Xuchang",
+			"lon": 113.82,
+			"lat": 34.0204,
+			"people": 449258,
+			"rank": 7
+		},
+		{
+			"name": "Wuzhou",
+			"lon": 111.32,
+			"lat": 23.48,
+			"people": 442315,
+			"rank": 4
+		},
+		{
+			"name": "Guangyuan",
+			"lon": 105.87,
+			"lat": 32.43,
+			"people": 437435,
+			"rank": 6
+		},
+		{
+			"name": "Pohang",
+			"lon": 129.3715,
+			"lat": 36.0209,
+			"people": 435266,
+			"rank": 6
+		},
+		{
+			"name": "Chaozhou",
+			"lon": 116.63,
+			"lat": 23.68,
+			"people": 424787,
+			"rank": 8
+		},
+		{
+			"name": "Luohe",
+			"lon": 114.03,
+			"lat": 33.57,
+			"people": 417356,
+			"rank": 8
+		},
+		{
+			"name": "Meizhou",
+			"lon": 116.12,
+			"lat": 24.3005,
+			"people": 414930,
+			"rank": 7
+		},
+		{
+			"name": "Xuanhua",
+			"lon": 115.0243,
+			"lat": 40.5944,
+			"people": 409745,
+			"rank": 8
+		},
+		{
+			"name": "Jeju",
+			"lon": 126.5219,
+			"lat": 33.5101,
+			"people": 408364,
+			"rank": 7
+		},
+		{
+			"name": "Sunchon",
+			"lon": 125.939,
+			"lat": 39.4236,
+			"people": 400629,
+			"rank": 8
+		},
+		{
+			"name": "Jingmen",
+			"lon": 112.1,
+			"lat": 31.0304,
+			"people": 400000,
+			"rank": 7
+		},
+		{
+			"name": "Yuxi",
+			"lon": 102.57,
+			"lat": 24.38,
+			"people": 396325,
+			"rank": 6
+		},
+		{
+			"name": "Baicheng",
+			"lon": 122.82,
+			"lat": 45.62,
+			"people": 386861,
+			"rank": 6
+		},
+		{
+			"name": "Xichang",
+			"lon": 102.3,
+			"lat": 27.88,
+			"people": 379993,
+			"rank": 4
+		},
+		{
+			"name": "Dezhou",
+			"lon": 116.3,
+			"lat": 37.4504,
+			"people": 379555,
+			"rank": 7
+		},
+		{
+			"name": "Zhoukou",
+			"lon": 114.63,
+			"lat": 33.6304,
+			"people": 377061,
+			"rank": 7
+		},
+		{
+			"name": "Putian",
+			"lon": 119.02,
+			"lat": 25.4303,
+			"people": 376558,
+			"rank": 7
+		},
+		{
+			"name": "Quzhou",
+			"lon": 118.87,
+			"lat": 28.9704,
+			"people": 370000,
+			"rank": 7
+		},
+		{
+			"name": "Longyan",
+			"lon": 117.03,
+			"lat": 25.1804,
+			"people": 367896,
+			"rank": 7
+		},
+		{
+			"name": "Sanya",
+			"lon": 109.504,
+			"lat": 18.2591,
+			"people": 362689,
+			"rank": 6
+		},
+		{
+			"name": "Wafangdian",
+			"lon": 121.996,
+			"lat": 39.6259,
+			"people": 355844,
+			"rank": 8
+		},
+		{
+			"name": "Longxi",
+			"lon": 104.6394,
+			"lat": 35.0476,
+			"people": 355037,
+			"rank": 7
+		},
+		{
+			"name": "Hualien",
+			"lon": 121.6,
+			"lat": 23.9837,
+			"people": 350468,
+			"rank": 6
+		},
+		{
+			"name": "Yumen",
+			"lon": 97.73,
+			"lat": 39.83,
+			"people": 350000,
+			"rank": 8
+		},
+		{
+			"name": "Yeosu",
+			"lon": 127.7458,
+			"lat": 34.7368,
+			"people": 341994,
+			"rank": 7
+		},
+		{
+			"name": "Yaan",
+			"lon": 103.08,
+			"lat": 29.9804,
+			"people": 340000,
+			"rank": 7
+		},
+		{
+			"name": "Tieling",
+			"lon": 123.82,
+			"lat": 42.3004,
+			"people": 340000,
+			"rank": 7
+		},
+		{
+			"name": "Kaesong",
+			"lon": 126.5644,
+			"lat": 37.964,
+			"people": 338155,
+			"rank": 8
+		},
+		{
+			"name": "Hangu",
+			"lon": 117.777,
+			"lat": 39.232,
+			"people": 332793,
+			"rank": 8
+		},
+		{
+			"name": "Heyuan",
+			"lon": 114.68,
+			"lat": 23.7304,
+			"people": 330961,
+			"rank": 7
+		},
+		{
+			"name": "Baishan",
+			"lon": 126.43,
+			"lat": 41.9,
+			"people": 330000,
+			"rank": 8
+		},
+		{
+			"name": "Wonsan",
+			"lon": 127.4308,
+			"lat": 39.1605,
+			"people": 329207,
+			"rank": 4
+		},
+		{
+			"name": "Chenzhou",
+			"lon": 113.0301,
+			"lat": 25.8004,
+			"people": 322997,
+			"rank": 7
+		},
+		{
+			"name": "Ninde",
+			"lon": 119.5301,
+			"lat": 26.6804,
+			"people": 314077,
+			"rank": 7
+		},
+		{
+			"name": "Mengzi",
+			"lon": 103.4061,
+			"lat": 23.3619,
+			"people": 303341,
+			"rank": 8
+		},
+		{
+			"name": "Kanggye",
+			"lon": 126.6032,
+			"lat": 40.9732,
+			"people": 299514,
+			"rank": 7
+		},
+		{
+			"name": "Hulan Ergi",
+			"lon": 123.61,
+			"lat": 47.21,
+			"people": 289999,
+			"rank": 8
+		},
+		{
+			"name": "Huizhou",
+			"lon": 114.4,
+			"lat": 23.08,
+			"people": 289201,
+			"rank": 8
+		},
+		{
+			"name": "Sinuiju",
+			"lon": 124.4213,
+			"lat": 40.0859,
+			"people": 288112,
+			"rank": 4
+		},
+		{
+			"name": "Iksan",
+			"lon": 126.9454,
+			"lat": 35.941,
+			"people": 283501,
+			"rank": 8
+		},
+		{
+			"name": "Tongchuan",
+			"lon": 109.03,
+			"lat": 35.08,
+			"people": 282258,
+			"rank": 6
+		},
+		{
+			"name": "Jining",
+			"lon": 113.08,
+			"lat": 41.03,
+			"people": 281716,
+			"rank": 6
+		},
+		{
+			"name": "Xinzhou",
+			"lon": 112.72,
+			"lat": 38.4104,
+			"people": 279607,
+			"rank": 7
+		},
+		{
+			"name": "Jinshi",
+			"lon": 111.8517,
+			"lat": 29.6321,
+			"people": 274000,
+			"rank": 7
+		},
+		{
+			"name": "Mokpo",
+			"lon": 126.3958,
+			"lat": 34.8068,
+			"people": 268402,
+			"rank": 7
+		},
+		{
+			"name": "Zhuanghe",
+			"lon": 122.9619,
+			"lat": 39.6823,
+			"people": 261510,
+			"rank": 7
+		},
+		{
+			"name": "Chuxiong",
+			"lon": 101.5456,
+			"lat": 25.0364,
+			"people": 254370,
+			"rank": 8
+		},
+		{
+			"name": "Suihua",
+			"lon": 126.98,
+			"lat": 46.6304,
+			"people": 252245,
+			"rank": 7
+		},
+		{
+			"name": "Linhai",
+			"lon": 121.12,
+			"lat": 28.85,
+			"people": 251759,
+			"rank": 8
+		},
+		{
+			"name": "Laiyang",
+			"lon": 120.7084,
+			"lat": 36.9684,
+			"people": 250000,
+			"rank": 6
+		},
+		{
+			"name": "Qinzhou",
+			"lon": 108.62,
+			"lat": 21.9504,
+			"people": 245376,
+			"rank": 7
+		},
+		{
+			"name": "Hebi",
+			"lon": 114.22,
+			"lat": 35.9504,
+			"people": 244662,
+			"rank": 7
+		},
+		{
+			"name": "Gunsan",
+			"lon": 126.716,
+			"lat": 35.9818,
+			"people": 244080,
+			"rank": 7
+		},
+		{
+			"name": "Wonju",
+			"lon": 127.9396,
+			"lat": 37.3551,
+			"people": 243387,
+			"rank": 8
+		},
+		{
+			"name": "Ulan Hot",
+			"lon": 122.08,
+			"lat": 46.08,
+			"people": 241894,
+			"rank": 4
+		},
+		{
+			"name": "Linchuan",
+			"lon": 116.36,
+			"lat": 27.9703,
+			"people": 241104,
+			"rank": 7
+		},
+		{
+			"name": "Zicheng",
+			"lon": 111.5,
+			"lat": 30.3004,
+			"people": 237042,
+			"rank": 7
+		},
+		{
+			"name": "Shishou",
+			"lon": 112.4,
+			"lat": 29.7004,
+			"people": 231787,
+			"rank": 7
+		},
+		{
+			"name": "Hailar",
+			"lon": 119.7,
+			"lat": 49.2,
+			"people": 231171,
+			"rank": 4
+		},
+		{
+			"name": "Zhangye",
+			"lon": 100.45,
+			"lat": 38.93,
+			"people": 230728,
+			"rank": 4
+		},
+		{
+			"name": "Beipiao",
+			"lon": 120.76,
+			"lat": 41.81,
+			"people": 228515,
+			"rank": 8
+		},
+		{
+			"name": "Hyeson",
+			"lon": 128.1927,
+			"lat": 41.3927,
+			"people": 227461,
+			"rank": 7
+		},
+		{
+			"name": "Liaocheng",
+			"lon": 115.97,
+			"lat": 36.4304,
+			"people": 226930,
+			"rank": 7
+		},
+		{
+			"name": "Chuncheon",
+			"lon": 127.7342,
+			"lat": 37.8747,
+			"people": 226509,
+			"rank": 8
+		},
+		{
+			"name": "Haeju",
+			"lon": 125.7144,
+			"lat": 38.0394,
+			"people": 224231,
+			"rank": 7
+		},
+		{
+			"name": "Hancheng",
+			"lon": 110.43,
+			"lat": 35.4704,
+			"people": 222135,
+			"rank": 7
+		},
+		{
+			"name": "Lhasa",
+			"lon": 91.1,
+			"lat": 29.645,
+			"people": 219599,
+			"rank": 3
+		},
+		{
+			"name": "Wuhai",
+			"lon": 106.8122,
+			"lat": 39.6647,
+			"people": 218427,
+			"rank": 6
+		},
+		{
+			"name": "Nanping",
+			"lon": 118.17,
+			"lat": 26.6304,
+			"people": 213054,
+			"rank": 7
+		},
+		{
+			"name": "Sanming",
+			"lon": 117.58,
+			"lat": 26.23,
+			"people": 209444,
+			"rank": 8
+		},
+		{
+			"name": "Pingliang",
+			"lon": 106.6801,
+			"lat": 35.5304,
+			"people": 207256,
+			"rank": 7
+		},
+		{
+			"name": "Jiutai",
+			"lon": 125.8443,
+			"lat": 44.1447,
+			"people": 205399,
+			"rank": 7
+		},
+		{
+			"name": "Puqi",
+			"lon": 113.88,
+			"lat": 29.7204,
+			"people": 205164,
+			"rank": 7
+		},
+		{
+			"name": "Lianxian",
+			"lon": 112.3825,
+			"lat": 24.7815,
+			"people": 203639,
+			"rank": 7
+		},
+		{
+			"name": "Pingzhen",
+			"lon": 121.2161,
+			"lat": 24.9439,
+			"people": 201632,
+			"rank": 9
+		},
+		{
+			"name": "Zhubei",
+			"lon": 121.0119,
+			"lat": 24.8333,
+			"people": 200000,
+			"rank": 9
+		},
+		{
+			"name": "Huangyan",
+			"lon": 121.25,
+			"lat": 28.65,
+			"people": 198713,
+			"rank": 8
+		},
+		{
+			"name": "Dunhua",
+			"lon": 128.22,
+			"lat": 43.3505,
+			"people": 191870,
+			"rank": 7
+		},
+		{
+			"name": "Kimchaek",
+			"lon": 129.2027,
+			"lat": 40.6723,
+			"people": 187270,
+			"rank": 6
+		},
+		{
+			"name": "Manpo",
+			"lon": 126.2958,
+			"lat": 41.1454,
+			"people": 186827,
+			"rank": 8
+		},
+		{
+			"name": "Anda",
+			"lon": 125.32,
+			"lat": 46.4,
+			"people": 181533,
+			"rank": 8
+		},
+		{
+			"name": "Gangneung",
+			"lon": 128.8962,
+			"lat": 37.7559,
+			"people": 180611,
+			"rank": 7
+		},
+		{
+			"name": "Zhaodong",
+			"lon": 125.98,
+			"lat": 46.0804,
+			"people": 179980,
+			"rank": 7
+		},
+		{
+			"name": "Bose",
+			"lon": 106.6133,
+			"lat": 23.8997,
+			"people": 175282,
+			"rank": 4
+		},
+		{
+			"name": "Yangmei",
+			"lon": 121.15,
+			"lat": 24.9167,
+			"people": 175000,
+			"rank": 9
+		},
+		{
+			"name": "Taitung",
+			"lon": 121.14,
+			"lat": 22.7554,
+			"people": 175000,
+			"rank": 6
+		},
+		{
+			"name": "Lishui",
+			"lon": 119.9,
+			"lat": 28.4504,
+			"people": 172777,
+			"rank": 7
+		},
+		{
+			"name": "Weinan",
+			"lon": 109.5001,
+			"lat": 34.5004,
+			"people": 172321,
+			"rank": 7
+		},
+		{
+			"name": "Bade",
+			"lon": 121.2989,
+			"lat": 24.9575,
+			"people": 172065,
+			"rank": 9
+		},
+		{
+			"name": "Fuyang",
+			"lon": 115.82,
+			"lat": 32.9004,
+			"people": 170023,
+			"rank": 7
+		},
+		{
+			"name": "Nantou",
+			"lon": 120.6833,
+			"lat": 23.9167,
+			"people": 165000,
+			"rank": 8
+		},
+		{
+			"name": "Simao",
+			"lon": 100.9782,
+			"lat": 22.7807,
+			"people": 162725,
+			"rank": 7
+		},
+		{
+			"name": "Xiaogan",
+			"lon": 113.9,
+			"lat": 30.9204,
+			"people": 160437,
+			"rank": 7
+		},
+		{
+			"name": "Dali",
+			"lon": 100.18,
+			"lat": 25.7,
+			"people": 156685,
+			"rank": 6
+		},
+		{
+			"name": "Yulin",
+			"lon": 109.7333,
+			"lat": 38.2833,
+			"people": 155960,
+			"rank": 4
+		},
+		{
+			"name": "Gyeongju",
+			"lon": 129.2117,
+			"lat": 35.8428,
+			"people": 155237,
+			"rank": 8
+		},
+		{
+			"name": "Sariwon",
+			"lon": 125.762,
+			"lat": 38.507,
+			"people": 154942,
+			"rank": 10
+		},
+		{
+			"name": "Bei'an",
+			"lon": 126.482,
+			"lat": 48.239,
+			"people": 154936,
+			"rank": 4
+		},
+		{
+			"name": "Guangshui",
+			"lon": 114.0,
+			"lat": 31.6204,
+			"people": 154771,
+			"rank": 7
+		},
+		{
+			"name": "Dingzhou",
+			"lon": 115.0,
+			"lat": 38.5004,
+			"people": 152934,
+			"rank": 7
+		},
+		{
+			"name": "Wenshan",
+			"lon": 104.2497,
+			"lat": 23.3724,
+			"people": 152388,
+			"rank": 7
+		},
+		{
+			"name": "Deyang",
+			"lon": 104.4,
+			"lat": 31.1333,
+			"people": 152194,
+			"rank": 8
+		},
+		{
+			"name": "Yilan",
+			"lon": 121.75,
+			"lat": 24.75,
+			"people": 150000,
+			"rank": 8
+		},
+		{
+			"name": "Miaoli",
+			"lon": 120.82,
+			"lat": 24.57,
+			"people": 150000,
+			"rank": 7
+		},
+		{
+			"name": "Gejiu",
+			"lon": 103.1501,
+			"lat": 23.38,
+			"people": 149105,
+			"rank": 4
+		},
+		{
+			"name": "Jiayuguan",
+			"lon": 98.3,
+			"lat": 39.82,
+			"people": 148279,
+			"rank": 3
+		},
+		{
+			"name": "Hanzhong",
+			"lon": 107.03,
+			"lat": 33.13,
+			"people": 145986,
+			"rank": 6
+		},
+		{
+			"name": "Jinchang",
+			"lon": 102.1739,
+			"lat": 38.4957,
+			"people": 144363,
+			"rank": 7
+		},
+		{
+			"name": "Altay",
+			"lon": 88.1166,
+			"lat": 47.8666,
+			"people": 142000,
+			"rank": 4
+		},
+		{
+			"name": "Jieshou",
+			"lon": 115.35,
+			"lat": 33.2504,
+			"people": 141993,
+			"rank": 7
+		},
+		{
+			"name": "Chongju",
+			"lon": 125.2163,
+			"lat": 39.6813,
+			"people": 141769,
+			"rank": 7
+		},
+		{
+			"name": "Nongan",
+			"lon": 125.1701,
+			"lat": 44.4304,
+			"people": 141482,
+			"rank": 7
+		},
+		{
+			"name": "Dunhuang",
+			"lon": 94.662,
+			"lat": 40.1427,
+			"people": 140094,
+			"rank": 4
+		},
+		{
+			"name": "Zalantun",
+			"lon": 122.72,
+			"lat": 48.0,
+			"people": 138032,
+			"rank": 8
+		},
+		{
+			"name": "Shizuishan",
+			"lon": 106.769,
+			"lat": 39.2333,
+			"people": 136570,
+			"rank": 4
+		},
+		{
+			"name": "Yunxian",
+			"lon": 110.8136,
+			"lat": 32.8082,
+			"people": 133558,
+			"rank": 7
+		},
+		{
+			"name": "Shuangcheng",
+			"lon": 126.28,
+			"lat": 45.3503,
+			"people": 130710,
+			"rank": 7
+		},
+		{
+			"name": "Andong",
+			"lon": 128.725,
+			"lat": 36.5659,
+			"people": 129319,
+			"rank": 7
+		},
+		{
+			"name": "Macheng",
+			"lon": 115.03,
+			"lat": 31.18,
+			"people": 126366,
+			"rank": 6
+		},
+		{
+			"name": "Tengchong",
+			"lon": 98.4666,
+			"lat": 25.0333,
+			"people": 126058,
+			"rank": 8
+		},
+		{
+			"name": "Laiwu",
+			"lon": 117.66,
+			"lat": 36.2004,
+			"people": 124108,
+			"rank": 7
+		},
+		{
+			"name": "Jiaohe",
+			"lon": 127.346,
+			"lat": 43.7163,
+			"people": 123018,
+			"rank": 7
+		},
+		{
+			"name": "Nancha",
+			"lon": 129.2859,
+			"lat": 47.1364,
+			"people": 121367,
+			"rank": 7
+		},
+		{
+			"name": "Xilinhot",
+			"lon": 116.0443,
+			"lat": 43.9443,
+			"people": 120965,
+			"rank": 6
+		},
+		{
+			"name": "Huanghua",
+			"lon": 117.33,
+			"lat": 38.3704,
+			"people": 120000,
+			"rank": 7
+		},
+		{
+			"name": "Tongren",
+			"lon": 109.13,
+			"lat": 27.6804,
+			"people": 118290,
+			"rank": 7
+		},
+		{
+			"name": "Huanren",
+			"lon": 125.346,
+			"lat": 41.2563,
+			"people": 116621,
+			"rank": 7
+		},
+		{
+			"name": "Taonan",
+			"lon": 122.78,
+			"lat": 45.3304,
+			"people": 116611,
+			"rank": 7
+		},
+		{
+			"name": "Yakeshi",
+			"lon": 120.73,
+			"lat": 49.2804,
+			"people": 116284,
+			"rank": 7
+		},
+		{
+			"name": "Buizhou",
+			"lon": 118.02,
+			"lat": 37.3704,
+			"people": 115893,
+			"rank": 7
+		},
+		{
+			"name": "Zhijiang",
+			"lon": 109.678,
+			"lat": 27.4409,
+			"people": 113907,
+			"rank": 7
+		},
+		{
+			"name": "Shaowu",
+			"lon": 117.5,
+			"lat": 27.3004,
+			"people": 112585,
+			"rank": 7
+		},
+		{
+			"name": "Linqing",
+			"lon": 115.68,
+			"lat": 36.8504,
+			"people": 110046,
+			"rank": 7
+		},
+		{
+			"name": "Hailun",
+			"lon": 126.93,
+			"lat": 47.4504,
+			"people": 109881,
+			"rank": 7
+		},
+		{
+			"name": "Dali",
+			"lon": 109.9378,
+			"lat": 34.7953,
+			"people": 109696,
+			"rank": 8
+		},
+		{
+			"name": "Tieli",
+			"lon": 128.05,
+			"lat": 46.9504,
+			"people": 109636,
+			"rank": 7
+		},
+		{
+			"name": "Heihe",
+			"lon": 127.446,
+			"lat": 50.25,
+			"people": 109427,
+			"rank": 6
+		},
+		{
+			"name": "Nehe",
+			"lon": 124.88,
+			"lat": 48.49,
+			"people": 108253,
+			"rank": 6
+		},
+		{
+			"name": "Golmud",
+			"lon": 94.8833,
+			"lat": 36.4166,
+			"people": 107092,
+			"rank": 4
+		},
+		{
+			"name": "Douliou",
+			"lon": 120.5439,
+			"lat": 23.7075,
+			"people": 106653,
+			"rank": 8
+		},
+		{
+			"name": "Longjiang",
+			"lon": 123.18,
+			"lat": 47.3404,
+			"people": 106384,
+			"rank": 7
+		},
+		{
+			"name": "Houma",
+			"lon": 111.21,
+			"lat": 35.62,
+			"people": 102400,
+			"rank": 4
+		},
+		{
+			"name": "Kilchu",
+			"lon": 129.3204,
+			"lat": 40.9604,
+			"people": 101165,
+			"rank": 7
+		},
+		{
+			"name": "Chamdo",
+			"lon": 97.2333,
+			"lat": 31.1667,
+			"people": 100000,
+			"rank": 6
+		},
+		{
+			"name": "Tumen",
+			"lon": 129.8201,
+			"lat": 42.97,
+			"people": 99721,
+			"rank": 6
+		},
+		{
+			"name": "Fengzhen",
+			"lon": 113.1443,
+			"lat": 40.4547,
+			"people": 99174,
+			"rank": 7
+		},
+		{
+			"name": "Shangzhi",
+			"lon": 127.97,
+			"lat": 45.2204,
+			"people": 96980,
+			"rank": 7
+		},
+		{
+			"name": "Boli",
+			"lon": 130.5759,
+			"lat": 45.7564,
+			"people": 95260,
+			"rank": 7
+		},
+		{
+			"name": "Yishui",
+			"lon": 118.62,
+			"lat": 35.7904,
+			"people": 94115,
+			"rank": 7
+		},
+		{
+			"name": "Manzhouli",
+			"lon": 117.43,
+			"lat": 49.6,
+			"people": 93620,
+			"rank": 6
+		},
+		{
+			"name": "Daan",
+			"lon": 124.3,
+			"lat": 45.5,
+			"people": 93297,
+			"rank": 8
+		},
+		{
+			"name": "Fuan",
+			"lon": 119.62,
+			"lat": 27.0704,
+			"people": 92470,
+			"rank": 7
+		},
+		{
+			"name": "Danjiangkou",
+			"lon": 111.5,
+			"lat": 32.52,
+			"people": 92008,
+			"rank": 8
+		},
+		{
+			"name": "Pingdu",
+			"lon": 119.94,
+			"lat": 36.7904,
+			"people": 91077,
+			"rank": 7
+		},
+		{
+			"name": "Fujin",
+			"lon": 132.02,
+			"lat": 47.2704,
+			"people": 89442,
+			"rank": 7
+		},
+		{
+			"name": "Wangqing",
+			"lon": 129.7343,
+			"lat": 43.3248,
+			"people": 88732,
+			"rank": 7
+		},
+		{
+			"name": "Changting",
+			"lon": 116.3167,
+			"lat": 25.867,
+			"people": 87458,
+			"rank": 7
+		},
+		{
+			"name": "Mishan",
+			"lon": 131.88,
+			"lat": 45.5504,
+			"people": 87257,
+			"rank": 7
+		},
+		{
+			"name": "Nenjiang",
+			"lon": 125.23,
+			"lat": 49.18,
+			"people": 87236,
+			"rank": 6
+		},
+		{
+			"name": "Panshi",
+			"lon": 126.0561,
+			"lat": 42.9426,
+			"people": 86216,
+			"rank": 7
+		},
+		{
+			"name": "Helong",
+			"lon": 129.0044,
+			"lat": 42.5348,
+			"people": 85756,
+			"rank": 7
+		},
+		{
+			"name": "Sokcho",
+			"lon": 128.5912,
+			"lat": 38.2087,
+			"people": 85430,
+			"rank": 7
+		},
+		{
+			"name": "Linjiang",
+			"lon": 126.936,
+			"lat": 41.8363,
+			"people": 84315,
+			"rank": 7
+		},
+		{
+			"name": "Nangong",
+			"lon": 115.37,
+			"lat": 37.3704,
+			"people": 82386,
+			"rank": 7
+		},
+		{
+			"name": "Musan",
+			"lon": 129.2304,
+			"lat": 42.2304,
+			"people": 80146,
+			"rank": 7
+		},
+		{
+			"name": "Koktokay",
+			"lon": 89.4666,
+			"lat": 47.0004,
+			"people": 80000,
+			"rank": 7
+		},
+		{
+			"name": "Xigaze",
+			"lon": 88.8833,
+			"lat": 29.25,
+			"people": 80000,
+			"rank": 4
+		},
+		{
+			"name": "Erdenet",
+			"lon": 104.1183,
+			"lat": 49.0533,
+			"people": 79647,
+			"rank": 3
+		},
+		{
+			"name": "Shulan",
+			"lon": 126.9487,
+			"lat": 44.4091,
+			"people": 78764,
+			"rank": 7
+		},
+		{
+			"name": "Pingyi",
+			"lon": 117.62,
+			"lat": 35.5104,
+			"people": 78254,
+			"rank": 7
+		},
+		{
+			"name": "Linkou",
+			"lon": 130.2519,
+			"lat": 45.2819,
+			"people": 77754,
+			"rank": 8
+		},
+		{
+			"name": "Jiexiu",
+			"lon": 111.9,
+			"lat": 37.04,
+			"people": 77178,
+			"rank": 7
+		},
+		{
+			"name": "Tailai",
+			"lon": 123.41,
+			"lat": 46.3904,
+			"people": 75992,
+			"rank": 7
+		},
+		{
+			"name": "Darkhan",
+			"lon": 106.35,
+			"lat": 49.6167,
+			"people": 74738,
+			"rank": 6
+		},
+		{
+			"name": "Shanxian",
+			"lon": 116.08,
+			"lat": 34.7904,
+			"people": 74459,
+			"rank": 7
+		},
+		{
+			"name": "Munchon",
+			"lon": 127.2517,
+			"lat": 39.3813,
+			"people": 73619,
+			"rank": 8
+		},
+		{
+			"name": "Lanxi",
+			"lon": 126.276,
+			"lat": 46.2664,
+			"people": 72528,
+			"rank": 7
+		},
+		{
+			"name": "Keshan",
+			"lon": 125.8659,
+			"lat": 48.0263,
+			"people": 72403,
+			"rank": 7
+		},
+		{
+			"name": "Anlu",
+			"lon": 113.67,
+			"lat": 31.27,
+			"people": 71198,
+			"rank": 8
+		},
+		{
+			"name": "Baiquan",
+			"lon": 126.0819,
+			"lat": 47.6018,
+			"people": 70472,
+			"rank": 8
+		},
+		{
+			"name": "Rongzhag",
+			"lon": 101.9167,
+			"lat": 30.9504,
+			"people": 70000,
+			"rank": 7
+		},
+		{
+			"name": "Ongjin",
+			"lon": 125.3571,
+			"lat": 37.9371,
+			"people": 69195,
+			"rank": 7
+		},
+		{
+			"name": "Liuhe",
+			"lon": 125.7173,
+			"lat": 42.2789,
+			"people": 68938,
+			"rank": 7
+		},
+		{
+			"name": "Minxian",
+			"lon": 104.0306,
+			"lat": 34.4362,
+			"people": 67826,
+			"rank": 7
+		},
+		{
+			"name": "Huinan",
+			"lon": 126.2614,
+			"lat": 42.6229,
+			"people": 66315,
+			"rank": 7
+		},
+		{
+			"name": "Pyongsan",
+			"lon": 126.3866,
+			"lat": 38.3367,
+			"people": 66260,
+			"rank": 7
+		},
+		{
+			"name": "Qinggang",
+			"lon": 126.1,
+			"lat": 46.69,
+			"people": 64182,
+			"rank": 8
+		},
+		{
+			"name": "Fengcheng",
+			"lon": 115.77,
+			"lat": 28.2004,
+			"people": 61469,
+			"rank": 7
+		},
+		{
+			"name": "Rason",
+			"lon": 130.4027,
+			"lat": 42.3377,
+			"people": 60864,
+			"rank": 7
+		},
+		{
+			"name": "Langzhong",
+			"lon": 105.9656,
+			"lat": 31.5759,
+			"people": 60542,
+			"rank": 7
+		},
+		{
+			"name": "Dengzhou",
+			"lon": 112.08,
+			"lat": 32.6804,
+			"people": 59338,
+			"rank": 7
+		},
+		{
+			"name": "Gannan",
+			"lon": 123.51,
+			"lat": 47.9204,
+			"people": 59239,
+			"rank": 7
+		},
+		{
+			"name": "Suileng",
+			"lon": 127.106,
+			"lat": 47.246,
+			"people": 57789,
+			"rank": 8
+		},
+		{
+			"name": "Magong",
+			"lon": 119.5833,
+			"lat": 23.5667,
+			"people": 56435,
+			"rank": 5
+		},
+		{
+			"name": "Alxa Zuoqi",
+			"lon": 105.6686,
+			"lat": 38.839,
+			"people": 56387,
+			"rank": 7
+		},
+		{
+			"name": "Changling",
+			"lon": 123.99,
+			"lat": 44.27,
+			"people": 55841,
+			"rank": 8
+		},
+		{
+			"name": "Xinqing",
+			"lon": 129.5059,
+			"lat": 48.2363,
+			"people": 55415,
+			"rank": 7
+		},
+		{
+			"name": "Ningan",
+			"lon": 129.4659,
+			"lat": 44.3313,
+			"people": 54636,
+			"rank": 7
+		},
+		{
+			"name": "Qingan",
+			"lon": 127.5118,
+			"lat": 46.8719,
+			"people": 53206,
+			"rank": 8
+		},
+		{
+			"name": "Puzi",
+			"lon": 120.2419,
+			"lat": 23.4611,
+			"people": 50000,
+			"rank": 8
+		},
+		{
+			"name": "Bairin Zuoqi",
+			"lon": 119.1834,
+			"lat": 43.9837,
+			"people": 50000,
+			"rank": 7
+		},
+		{
+			"name": "Fengjie",
+			"lon": 109.5167,
+			"lat": 31.0504,
+			"people": 49168,
+			"rank": 7
+		},
+		{
+			"name": "Changyon",
+			"lon": 125.1021,
+			"lat": 38.2517,
+			"people": 48984,
+			"rank": 8
+		},
+		{
+			"name": "Yishan",
+			"lon": 108.6667,
+			"lat": 24.5004,
+			"people": 47062,
+			"rank": 7
+		},
+		{
+			"name": "Shaoyang",
+			"lon": 111.2001,
+			"lat": 27.0,
+			"people": 45617,
+			"rank": 6
+		},
+		{
+			"name": "Genhe",
+			"lon": 121.5167,
+			"lat": 50.7833,
+			"people": 42849,
+			"rank": 8
+		},
+		{
+			"name": "Hulin",
+			"lon": 132.9922,
+			"lat": 45.769,
+			"people": 42559,
+			"rank": 7
+		},
+		{
+			"name": "Orongen Zizhiqi",
+			"lon": 123.7167,
+			"lat": 50.5667,
+			"people": 40128,
+			"rank": 8
+		},
+		{
+			"name": "Hanggin Houqi",
+			"lon": 107.14,
+			"lat": 40.8847,
+			"people": 39954,
+			"rank": 8
+		},
+		{
+			"name": "Yian",
+			"lon": 125.3,
+			"lat": 47.8804,
+			"people": 39924,
+			"rank": 7
+		},
+		{
+			"name": "Anbyon",
+			"lon": 127.5186,
+			"lat": 39.0282,
+			"people": 38142,
+			"rank": 8
+		},
+		{
+			"name": "Ulaangom",
+			"lon": 92.0666,
+			"lat": 49.9833,
+			"people": 35796,
+			"rank": 6
+		},
+		{
+			"name": "Taibao",
+			"lon": 120.3333,
+			"lat": 23.45,
+			"people": 35000,
+			"rank": 9
+		},
+		{
+			"name": "Olgiy",
+			"lon": 89.95,
+			"lat": 48.9337,
+			"people": 34934,
+			"rank": 7
+		},
+		{
+			"name": "Choibalsan",
+			"lon": 114.506,
+			"lat": 48.0666,
+			"people": 33376,
+			"rank": 4
+		},
+		{
+			"name": "Altai",
+			"lon": 95.845,
+			"lat": 46.3961,
+			"people": 32488,
+			"rank": 6
+		},
+		{
+			"name": "Arxan",
+			"lon": 119.9666,
+			"lat": 47.1833,
+			"people": 32023,
+			"rank": 6
+		},
+		{
+			"name": "Pingxiang",
+			"lon": 106.7567,
+			"lat": 22.0974,
+			"people": 31109,
+			"rank": 7
+		},
+		{
+			"name": "Dund-Us",
+			"lon": 91.6333,
+			"lat": 48.0166,
+			"people": 30500,
+			"rank": 4
+		},
+		{
+			"name": "Wuyuan",
+			"lon": 108.2722,
+			"lat": 41.0896,
+			"people": 30057,
+			"rank": 7
+		},
+		{
+			"name": "Arvaikheer",
+			"lon": 102.7666,
+			"lat": 46.25,
+			"people": 28053,
+			"rank": 6
+		},
+		{
+			"name": "Mörön",
+			"lon": 100.1544,
+			"lat": 49.6453,
+			"people": 27690,
+			"rank": 6
+		},
+		{
+			"name": "Bayan Obo",
+			"lon": 109.9711,
+			"lat": 41.7676,
+			"people": 27476,
+			"rank": 7
+		},
+		{
+			"name": "Tonghua",
+			"lon": 125.75,
+			"lat": 41.68,
+			"people": 27227,
+			"rank": 8
+		},
+		{
+			"name": "Bayankhongor",
+			"lon": 100.9833,
+			"lat": 46.3,
+			"people": 26252,
+			"rank": 6
+		},
+		{
+			"name": "Angangxi",
+			"lon": 123.8,
+			"lat": 47.1601,
+			"people": 24317,
+			"rank": 8
+		},
+		{
+			"name": "Suchboatar",
+			"lon": 106.2,
+			"lat": 50.25,
+			"people": 24235,
+			"rank": 10
+		},
+		{
+			"name": "Wuchuan",
+			"lon": 111.4408,
+			"lat": 41.0955,
+			"people": 23776,
+			"rank": 8
+		},
+		{
+			"name": "Jyekundo",
+			"lon": 96.7333,
+			"lat": 33.0166,
+			"people": 23000,
+			"rank": 6
+		},
+		{
+			"name": "Erenhot",
+			"lon": 111.9655,
+			"lat": 43.6616,
+			"people": 22287,
+			"rank": 6
+		},
+		{
+			"name": "Tsetserleg",
+			"lon": 101.4502,
+			"lat": 47.4769,
+			"people": 19812,
+			"rank": 8
+		},
+		{
+			"name": "Yitulihe",
+			"lon": 121.5167,
+			"lat": 50.6516,
+			"people": 19645,
+			"rank": 7
+		},
+		{
+			"name": "Sin-Ni",
+			"lon": 125.464,
+			"lat": 39.488,
+			"people": 19463,
+			"rank": 10
+		},
+		{
+			"name": "Shangdu",
+			"lon": 113.5339,
+			"lat": 41.5494,
+			"people": 18831,
+			"rank": 8
+		},
+		{
+			"name": "Züünkharaa",
+			"lon": 106.4666,
+			"lat": 48.8666,
+			"people": 18830,
+			"rank": 6
+		},
+		{
+			"name": "Lijiang",
+			"lon": 100.2666,
+			"lat": 26.8,
+			"people": 18445,
+			"rank": 6
+		},
+		{
+			"name": "Anxi",
+			"lon": 95.8,
+			"lat": 40.5004,
+			"people": 17886,
+			"rank": 7
+		},
+		{
+			"name": "Dzuunmod",
+			"lon": 106.947,
+			"lat": 47.711,
+			"people": 17738,
+			"rank": 10
+		},
+		{
+			"name": "Bugt",
+			"lon": 121.9334,
+			"lat": 48.7838,
+			"people": 17457,
+			"rank": 7
+		},
+		{
+			"name": "Bulgan",
+			"lon": 103.5317,
+			"lat": 48.8106,
+			"people": 17348,
+			"rank": 6
+		},
+		{
+			"name": "Baruun-Urt",
+			"lon": 113.2833,
+			"lat": 46.7,
+			"people": 15805,
+			"rank": 6
+		},
+		{
+			"name": "Dalandzadgad",
+			"lon": 104.4403,
+			"lat": 43.5836,
+			"people": 15093,
+			"rank": 4
+		},
+		{
+			"name": "Öndörkhaan",
+			"lon": 110.65,
+			"lat": 47.3167,
+			"people": 14723,
+			"rank": 6
+		},
+		{
+			"name": "Eumseong",
+			"lon": 127.6897,
+			"lat": 36.9353,
+			"people": 10077,
+			"rank": 8
+		},
+		{
+			"name": "Gyangze",
+			"lon": 89.6333,
+			"lat": 28.95,
+			"people": 10000,
+			"rank": 8
+		},
+		{
+			"name": "Buyant-Uhaa",
+			"lon": 110.15,
+			"lat": 44.8666,
+			"people": 8776,
+			"rank": 6
+		},
+		{
+			"name": "Uliastay",
+			"lon": 96.8167,
+			"lat": 47.75,
+			"people": 8056,
+			"rank": 6
+		},
+		{
+			"name": "Chosan",
+			"lon": 125.8008,
+			"lat": 40.8255,
+			"people": 7786,
+			"rank": 8
+		},
+		{
+			"name": "Guide",
+			"lon": 101.4242,
+			"lat": 36.0451,
+			"people": 7642,
+			"rank": 7
+		},
+		{
+			"name": "Zixing",
+			"lon": 113.4,
+			"lat": 25.97,
+			"people": 6618,
+			"rank": 8
+		},
+		{
+			"name": "Huize",
+			"lon": 103.4167,
+			"lat": 26.3504,
+			"people": 5170,
+			"rank": 7
+		},
+		{
+			"name": "Kimhyonggwon",
+			"lon": 128.1553,
+			"lat": 40.8175,
+			"people": 3839,
+			"rank": 8
+		},
+		{
+			"name": "Ulaan-Uul",
+			"lon": 111.2333,
+			"lat": 44.3337,
+			"people": 3726,
+			"rank": 7
+		},
+		{
+			"name": "Mandalgovi",
+			"lon": 106.266,
+			"lat": 45.75,
+			"people": 2984,
+			"rank": 6
+		},
+		{
+			"name": "Kailu",
+			"lon": 121.2,
+			"lat": 43.5837,
+			"people": 2809,
+			"rank": 7
+		},
+		{
+			"name": "Nagchu",
+			"lon": 92.05,
+			"lat": 31.48,
+			"people": 2500,
+			"rank": 6
+		},
+		{
+			"name": "Taedong",
+			"lon": 125.4501,
+			"lat": 40.6171,
+			"people": 1884,
+			"rank": 7
+		},
+		{
+			"name": "Fulin",
+			"lon": 102.7167,
+			"lat": 29.35,
+			"people": 1049,
+			"rank": 6
+		},
+		{
+			"name": "Linxi",
+			"lon": 118.0333,
+			"lat": 43.5171,
+			"people": 679,
+			"rank": 7
+		},
+		{
+			"name": "Nyingchi",
+			"lon": 94.4167,
+			"lat": 29.5333,
+			"people": 100,
+			"rank": 6
+		},
+		{
+			"name": "Dulan",
+			"lon": 98.2666,
+			"lat": 36.1666,
+			"people": 100,
+			"rank": 4
+		},
+		{
+			"name": "Hodrogo",
+			"lon": 96.7833,
+			"lat": 48.9664,
+			"people": 10,
+			"rank": 7
+		}
+	]
+}

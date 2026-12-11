@@ -30,7 +30,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import forms
 import packs
-from paint import edges_clear, margin_of
+from paint import Plant, edges_clear, margin_of
 
 KINDS = {}  # the pack's kinds, set by main before anything is painted
 
@@ -38,6 +38,20 @@ KINDS = {}  # the pack's kinds, set by main before anything is painted
 # that, and the engine would stretch any other size up to the next one, blurring it for no saving.
 CELLS = {"T": (512, 1024), "W": (1024, 1024), "M": (512, 512), "S": (256, 256)}
 ACROSS = {"T": 12, "W": 8, "M": 16, "S": 16}  # cells in a row of each sheet
+# broadleaf trees' painters and how thick the leaves heap at their feet: the temperate forests' deepest
+LEAF_PILES = {"eu_tree_broadleaf": 1.0, "as_tree_broadleaf": 1.0, "jp_tree": 1.0, "broadleaf_tree": 1.0,
+              "af_tree_broadleaf": 0.6, "sa_tree_broadleaf": 0.7, "tree": 0.5}
+
+
+# trees whose roots run out over the ground as ridges (Muse's reviewed surface-roots research, 2026-12-11), by a word
+# in the kind's name, and the share of them mossy (the wet forests' beech, hornbeam and spruce)
+SURFACE_ROOTS = (("beech", 0.6), ("hornbeam", 0.5), ("spruce", 0.5), ("larch", 0.2), ("sycamore", 0.3), ("maple", 0.3),
+                 ("oak", 0.3), ("gum", 0.0), ("eucalypt", 0.0), ("box", 0.0), ("fig", 0.2), ("banyan", 0.2), ("peepal", 0.0),
+                 ("kauri", 0.3), ("chestnut", 0.3), ("lime", 0.3), ("zelkova", 0.3), ("ironwood", 0.3), ("parrotia", 0.3))
+
+NO_SURFACE_ROOTS = ("gum_arabic", "kermes_oak", "desert_oak_young", "she_oak", "cork_oak")
+
+
 def grow(kind: str, number: int):
     painter, cell, _, spec = KINDS[kind]
     spec = {**spec, "number": number}  # some painters take a picture's shape or facing from its number
@@ -45,11 +59,35 @@ def grow(kind: str, number: int):
     plant = packs.PAINTERS[painter]["grow"](rng, spec)
     if painter == "tree" and spec.get("props"):
         forms.prop_roots(plant, rng, 0.0, spec["height"] * 0.3, spec["height"] * 0.35, spec["props"], spec["girth"] * 0.35, spec["bark"]["colours"])
+    heap = None
+    is_plant = isinstance(plant, Plant) and not plant.empty()   # rocks and other solids have no trunk or foot of leaves
+    trunk = _trunk_colours(plant, float(spec.get("girth", float(spec.get("height", 10.0)) * 0.025))) if is_plant else None
+    if painter in LEAF_PILES and is_plant and not spec.get("no_pile"):
+        # fallen leaves and twigs heaped at its foot, within its own crown's width so the picture keeps its scale
+        half = float(min(-plant.low[0], plant.high[0]))
+        reach = min(float(spec.get("height", 10.0)) * 0.25, half * 0.95)
+        heap = forms.leaf_pile(plant, rng, reach, float(spec.get("girth", float(spec.get("height", 10.0)) * 0.025)), LEAF_PILES[painter])
+    rooty = next((much for word, much in SURFACE_ROOTS if word in kind), None) if (painter in LEAF_PILES or painter == "conifer") and kind not in NO_SURFACE_ROOTS else None
+    if rooty is not None and is_plant and not spec.get("buttress"):
+        half = float(min(-plant.low[0], plant.high[0]))
+        height = float(spec.get("height", 10.0))
+        colours = trunk
+        forms.surface_roots(plant, rng, float(spec.get("girth", height * 0.025)), min(height * 0.15, half * 0.9, 5.0), colours[:3] if len(colours) >= 3 else [colours[0]] * 3, rooty, heap)
     image, where = plant.paint(*CELLS[cell])
     if not edges_clear(image):
         raise RuntimeError(f"{kind} {number}: the plant comes too near the edge of its picture")  # not SystemExit: that would hang the pool
     where["foot"] = _foot(image, where)
     return kind, number, image, where
+
+
+def _trunk_colours(plant, girth: float) -> list:
+    """Dark, middle and light of the paint on the trunk's foot, for roots of the same bark."""
+    found = [np.array(colour[:3], np.float64) for z, points, colour in plant._polygons
+             if points[:, 1].min() < 0.6 and abs(points[:, 0].mean()) < girth and colour[3] == 255]
+    if len(found) < 3:
+        return [(70, 62, 54), (110, 100, 88), (150, 140, 124)]
+    found.sort(key=lambda c: c.sum())
+    return [found[len(found) // 8], found[len(found) // 2], found[len(found) * 7 // 8]]
 
 
 def _foot(image, where) -> list:

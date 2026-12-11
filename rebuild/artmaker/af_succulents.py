@@ -279,7 +279,7 @@ def forked(rng: np.random.Generator, spec: dict) -> Plant:
     forks = shape.get("forks", 0)
     split = shape.get("split", (2, 2))
     lift = shape.get("lift", (0.9, 1.25))
-    heads, limbs = [], []
+    heads, limbs, snapped = [], [], []
 
     def limb(start, heading, pitch, thick, level, long, end_pitch):
         points, s = _course(rng, start, heading, [(0.0, pitch), (long, end_pitch)], step=max(min(thick * 0.4, 0.12), 0.03), wander=shape.get("wander", 0.03))
@@ -295,6 +295,9 @@ def forked(rng: np.random.Generator, spec: dict) -> Plant:
         stem = stems.add(points, s, radii, skin, ribs=0)
         limbs.append((stem, level))
         end, way = points[-1], stem["way"][-1]
+        if level < forks and shape.get("snap") and rng.uniform() < shape["snap"]:   # "snap": the share of branches broken off short, a bare blunt end
+            snapped.append((end, way, ends))
+            return
         if level <= 0:
             heads.append((end, way, ends))
             return
@@ -343,6 +346,7 @@ def forked(rng: np.random.Generator, spec: dict) -> Plant:
         if spike and n == 0:
             _spike(plant, rng, end + UP * head.get("across", 1.0) * 0.05, spike, head.get("across", 1.0) * shape.get("spike_r", 0.12), head["spike_dead" if shape.get("dead") else "spike"],
                    dead=bool(shape.get("dead")), lean=rng.normal(0.0, 0.02))
+    plant.tips, plant.snapped = heads, snapped   # (end, way, thickness) of every head and broken end, for a painter that adds to them
     return plant
 
 

@@ -1,0 +1,184 @@
+{
+	"format": 1,
+	"about": "Southeast Asia's own ground, laid over data/route_ground.json surface by surface (a surface not named here is as it is there). Its ordinary dirt is loam drawn a warm red-brown: the red and yellow tropical soils of Indochina, the Malay Peninsula and Borneo, and the volcanic soils of Java, Sumatra and the Philippines, between the dark ash soils and the red laterites. One dirt colour has to serve the whole box (the shaders' limit of eight soils). It lies under the water, the mud, the sand and the dunes too.",
+	"scales_about": "The box holds New Guinea's Central Range, Kinabalu and the volcanoes of Java and Sumatra as well as the great deltas, so its heights are stretched like the other packs': at 150 m to the km, 0.2 leaves slopes a third steeper than real. Both can be changed on the map screen, and are kept apart from the other packs' (route_scale_southeast_asia.json).",
+	"looks_about": "How this pack draws soils that look different here (see SoilTable.use_looks). Loam is a warm red-brown, after Kerala's laterite sample (#8D4F46) drawn browner for the volcanic soils. Sand is a pale warm grey-gold for the coral and quartz beaches; the black volcanic sands are not drawn apart. A judgement, not measured.",
+	"looks": {
+		"dry_sand": {
+			"light": "dccaa2",
+			"dark": "aa9570"
+		},
+		"loam": {
+			"light": "94644c",
+			"dark": "5c3c2e"
+		}
+	},
+	"height_scale": 0.2,
+	"surfaces": [
+		{
+			"id": "water",
+			"name": "Water",
+			"ford": true,
+			"layers": [
+				{
+					"soil": "creek_bed",
+					"thickness": 0.6
+				},
+				{
+					"soil": "loam",
+					"thickness": 1.5
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "roll",
+					"height": 0.03,
+					"length": 0.8
+				}
+			]
+		},
+		{
+			"id": "mud",
+			"name": "Mud",
+			"layers": [
+				{
+					"soil": "mud",
+					"thickness": 0.6
+				},
+				{
+					"soil": "loam",
+					"thickness": 1.5
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "roll",
+					"height": 0.1,
+					"length": 12
+				},
+				{
+					"kind": "roll",
+					"height": 0.02,
+					"length": 1.2
+				}
+			]
+		},
+		{
+			"id": "sand",
+			"name": "Sand",
+			"layers": [
+				{
+					"soil": "dry_sand",
+					"thickness": 2.0
+				},
+				{
+					"soil": "loam",
+					"thickness": 1.5
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "roll",
+					"height": 1.4,
+					"length": 45
+				},
+				{
+					"kind": "roll",
+					"height": 0.3,
+					"length": 9
+				},
+				{
+					"kind": "roll",
+					"height": 0.04,
+					"length": 2
+				}
+			]
+		},
+		{
+			"id": "dunes",
+			"name": "Dunes",
+			"layers": [
+				{
+					"soil": "dry_sand",
+					"thickness": 15.0
+				},
+				{
+					"soil": "loam",
+					"thickness": 1.5
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "dunes",
+					"height": 9,
+					"least": 4,
+					"lowest": 1.5,
+					"spacing": 90,
+					"chance": 0.85,
+					"windward_deg": 12,
+					"slip_deg": 30,
+					"crest": 1.0,
+					"foot": 1.5
+				},
+				{
+					"kind": "roll",
+					"height": 0.15,
+					"length": 9
+				},
+				{
+					"kind": "roll",
+					"height": 0.03,
+					"length": 2
+				}
+			]
+		},
+		{
+			"id": "dirt",
+			"name": "Dirt",
+			"layers": [
+				{
+					"soil": "loam",
+					"thickness": 1.5
+				},
+				{
+					"soil": "rock"
+				}
+			],
+			"detail": [
+				{
+					"kind": "roll",
+					"height": 0.25,
+					"length": 18
+				},
+				{
+					"kind": "roll",
+					"height": 0.05,
+					"length": 1.6
+				},
+				{
+					"kind": "washouts",
+					"depth": 0.5,
+					"width": 5,
+					"every": 300,
+					"steepest_deg": 30,
+					"bed": {
+						"soil": "creek_bed",
+						"thickness": 0.25
+					}
+				}
+			]
+		}
+	]
+}

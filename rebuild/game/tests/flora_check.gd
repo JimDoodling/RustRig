@@ -212,6 +212,11 @@ func _crops_only_near_towns() -> void:
 					farmed += 1
 					break
 	_check(farmed > 0 and farmed < 1500, "in the wheatbelt only some of the ground is cropped, round its towns (%d of 3000)" % farmed)
+	# town trees (Flora.TOWN_TREES): the plumeria is planted in Australia's tropical towns but wild only in the Americas,
+	# so here it grows within a town's reach (Cairns) and not out on Cape York, a hundred km from any town
+	var plumeria := _flora.art.kind_of("plumeria")
+	_check(plumeria >= 0 and _flora.town_only[plumeria] == 1 and _flora.grows(plumeria, 145.7633, -16.8878) and not _flora.grows(plumeria, 142.5, -14.5),
+			"plumeria, a town tree here, grows by Cairns and not out on Cape York")
 
 
 func _a_cell_of_land() -> void:

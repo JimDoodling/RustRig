@@ -217,12 +217,13 @@ vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float
 	}
 	// they gather in drifts a few of their own rooms across, and are thin between
 	bool leaf = form >= 6;   // fallen leaves and needles lie in deeper drifts, with bare ground between
-	lying *= mix(form == 1 ? 0.3 : (leaf ? 0.3 : 0.12), form == 1 ? 1.15 : (leaf ? 1.9 : 1.7), smoothstep(0.3, 0.75, 0.7 * lumps(ground / (size * 14.0) + seed, GRAIN_REPEAT / (size * 14.0))
+	lying *= mix(form == 1 ? 0.3 : (leaf ? 0.3 : 0.12), form == 1 ? 1.15 : (leaf ? 2.8 : 1.7), smoothstep(0.3, 0.75, 0.7 * lumps(ground / (size * 14.0) + seed, GRAIN_REPEAT / (size * 14.0))
 			+ 0.3 * lumps(ground / (size * 3.5) + seed + 5.0, GRAIN_REPEAT / (size * 3.5))));
 	if (leaf) {
 		// hollows about a metre across hold some six times what the rises do (Dwyer and Merriam 1981), and the
 		// patches under each crown are some 5 to 10 m apart (Muse's leaf litter research, 2026-12-10)
-		lying *= mix(0.45, 1.45, lumps(ground / 7.3 + seed + 9.0, GRAIN_REPEAT / 7.3));
+		// (Jim, 2026-12-10: "pack them in denser in some areas, some areas you won't be able to see the ground underneath")
+		lying *= mix(0.35, 2.0, smoothstep(0.15, 0.85, lumps(ground / 7.3 + seed + 9.0, GRAIN_REPEAT / 7.3)));
 	}
 	// no more rows are looked through than FLOOR_ROWS: on ground squashed flatter than that reaches, a thing is
 	// drawn shorter rather than cut off, and blades and pegs, which would be left as flat dashes, are not drawn
@@ -470,6 +471,8 @@ vec3 floored(int kind, float much, vec3 tint, vec2 ground, float aside, float al
 		look *= dotted(ground, aside, 1.0 * much, tint * 0.72, along, squash, 0.153, 0.6, 6, 51.0);
 		look *= dotted(ground, aside, 1.0 * much, tint * 0.88, along, squash, 0.112, 0.6, 6, 49.0);
 		look *= dotted(ground, aside, 1.0 * much, tint, along, squash, 0.083, 0.6, 6, 47.0);
+		// twigs and fallen sticks lying over the leaves (Jim, 2026-12-10: "branches and twigs drawn in with the leaves")
+		look *= dotted(ground, aside, 0.12 * much, tint * 0.6, along, squash, 0.5, 0.35, 4, 61.0);
 	} else if (kind == JUNGLE) {
 		// big leaves, brown and near black, and fallen sticks; under them the dark damp soil
 		look *= 1.0 - 0.25 * much * smoothstep(0.3, 0.7, lumps(ground * vec2(1.0, 0.45) / 2.6 + 3.1, GRAIN_REPEAT / 2.6));
