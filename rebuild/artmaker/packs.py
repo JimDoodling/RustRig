@@ -37,6 +37,13 @@ SERVE_IN_NORTH_AMERICA = (
     "blackberry", "pasture", "dry_grass", "green_tussock", "wheat", "sugar_cane", "tree_fern",
 )
 NORTH_AMERICA = (na_conifers, na_broadleaf, na_dryland, na_ground, na_things)
+# The three trees of 2026-12-11 (as_trees): monkeypod and plumeria are wild in Mexico, Central America and the
+# Caribbean and northern South America, the Indian banyan (and the other two) planted in tropical towns everywhere:
+# Hawaii (North America's pictures), Florida and Central America, Africa's and northern Australia's towns
+SERVE_IN_NORTH_AMERICA_FROM_ASIA = ("indian_banyan", "monkeypod", "plumeria")
+SERVE_IN_SOUTH_AMERICA_FROM_ASIA = ("monkeypod", "plumeria")
+SERVE_IN_AFRICA_FROM_ASIA = ("indian_banyan", "monkeypod", "plumeria")
+SERVE_IN_AUSTRALIA_FROM_ASIA = ("indian_banyan", "monkeypod", "plumeria")
 
 # Japan's own kinds are in the jp_ modules; these painted for the other packs serve there as they are: its stone,
 # logs, lava, reeds, bracken and fields, the tree fern, pandanus, cycad and mangrove of its subtropical south, the
@@ -116,19 +123,22 @@ ASIA = (as_trees, as_shrubs, as_ground)
 _NORTH_AMERICA_KINDS = {kind: spec for module in NORTH_AMERICA for kind, spec in module.KINDS.items()}
 
 KINDS = {
-    "australia": plants.KINDS,
-    "north_america": {**{kind: plants.KINDS[kind] for kind in SERVE_IN_NORTH_AMERICA}, **_NORTH_AMERICA_KINDS},
+    "australia": {**plants.KINDS, **{kind: as_trees.KINDS[kind] for kind in SERVE_IN_AUSTRALIA_FROM_ASIA}},
+    "north_america": {**{kind: plants.KINDS[kind] for kind in SERVE_IN_NORTH_AMERICA}, **_NORTH_AMERICA_KINDS,
+                      **{kind: as_trees.KINDS[kind] for kind in SERVE_IN_NORTH_AMERICA_FROM_ASIA}},
     "japan": {**{kind: plants.KINDS[kind] for kind in SERVE_IN_JAPAN_FROM_AUSTRALIA},
               **{kind: _NORTH_AMERICA_KINDS[kind] for kind in SERVE_IN_JAPAN_FROM_NORTH_AMERICA},
               **{kind: spec for module in JAPAN for kind, spec in module.KINDS.items()}},
     "south_america": {**{kind: plants.KINDS[kind] for kind in SERVE_IN_SOUTH_AMERICA_FROM_AUSTRALIA},
                       **{kind: _NORTH_AMERICA_KINDS[kind] for kind in SERVE_IN_SOUTH_AMERICA_FROM_NORTH_AMERICA},
                       **{kind: spec for module in JAPAN for kind, spec in module.KINDS.items() if kind in SERVE_IN_SOUTH_AMERICA_FROM_JAPAN},
-                      **{kind: spec for module in SOUTH_AMERICA for kind, spec in module.KINDS.items()}},
+                      **{kind: spec for module in SOUTH_AMERICA for kind, spec in module.KINDS.items()},
+                      **{kind: as_trees.KINDS[kind] for kind in SERVE_IN_SOUTH_AMERICA_FROM_ASIA}},
     "africa": {**{kind: plants.KINDS[kind] for kind in SERVE_IN_AFRICA_FROM_AUSTRALIA},
                **{kind: _NORTH_AMERICA_KINDS[kind] for kind in SERVE_IN_AFRICA_FROM_NORTH_AMERICA},
                **{kind: spec for module in JAPAN for kind, spec in module.KINDS.items() if kind in SERVE_IN_AFRICA_FROM_JAPAN},
-               **{kind: spec for module in AFRICA for kind, spec in module.KINDS.items()}},
+               **{kind: spec for module in AFRICA for kind, spec in module.KINDS.items()},
+               **{kind: as_trees.KINDS[kind] for kind in SERVE_IN_AFRICA_FROM_ASIA}},
     "europe": {**{kind: plants.KINDS[kind] for kind in SERVE_IN_EUROPE_FROM_AUSTRALIA},
                **{kind: _NORTH_AMERICA_KINDS[kind] for kind in SERVE_IN_EUROPE_FROM_NORTH_AMERICA},
                **{kind: spec for module in JAPAN for kind, spec in module.KINDS.items() if kind in SERVE_IN_EUROPE_FROM_JAPAN},
@@ -143,7 +153,7 @@ KINDS["asia_art"] = {**{kind: spec for pack in ("australia", "north_america", "s
 # the Middle East and Central Asia's pack (middle_east): the kinds its stands use (mapmaker/packs/middle_east_country)
 MIDDLE_EAST = (
     "achnatherum", "african_juniper", "agave", "alder_thicket", "aleppo_pine", "alhagi", "almond", "alpenrose", "alpine_meadow", "ant_mound",
-    "arctic_willow", "areca_palm", "arolla_pine", "ash", "aspen", "balanites", "bamboo", "banana", "banyan", "baobab", "basalt_heap", "basalt_rock",
+    "arctic_willow", "areca_palm", "arolla_pine", "ash", "aspen", "balanites", "bamboo", "banana", "baobab", "basalt_heap", "basalt_rock",
     "beaver_lodge", "beech", "bilberry", "black_alder", "black_poplar", "blackberry", "blackthorn", "boscia_shrub", "bottle_tree", "bracken", "broom",
     "calligonum", "calotropis", "candelabra_euphorbia", "caragana", "carob", "cassava", "casuarina", "cattail", "ceiba", "chir_pine", "chorten", "cistus",
     "coconut_palm", "commiphora", "conifer_snag", "cordgrass", "cork_oak", "corn", "cornulaca", "cotton", "cottongrass_tussock", "creeping_willow",
@@ -152,12 +162,12 @@ MIDDLE_EAST = (
     "eucalyptus", "european_larch", "evergreen_oak", "faidherbia", "feather_grass", "field_maple", "fireweed", "french_lavender", "fynbos_heath",
     "gamba_grass", "giant_lobelia", "glacial_erratic", "granary", "granite_boulder", "granite_mossy", "granite_red_boulder", "granite_red_tor",
     "granite_sheet", "granite_tor", "green_tussock", "guinea_woodland", "gum_arabic", "hawthorn", "hay_bales", "hay_meadow", "haystack", "hazel",
-    "heather", "himalayan_birch", "holm_oak", "hoodoo", "hornbeam", "italian_cypress", "juniper_scrub", "kans_grass", "karoo_bush", "kermes_oak",
+    "heather", "himalayan_birch", "holm_oak", "hoodoo", "hornbeam", "indian_banyan", "italian_cypress", "juniper_scrub", "kans_grass", "karoo_bush", "kermes_oak",
     "khejri", "kigelia", "lantana", "laterite_block", "lava_aa", "lavender_field", "limestone_floaters", "limestone_karren", "limestone_pavement",
     "lingonberry", "log_arid", "log_boreal", "log_conifer", "log_dry", "log_river", "log_savanna", "log_wet", "lombardy_poplar", "lupine", "lyme_grass",
-    "mango_tree", "mangrove", "marram", "mastic", "meadow_flowers", "mesquite", "moraine_rubble", "moss_carpet", "mountain_birch", "mountain_pine",
+    "mango_tree", "mangrove", "marram", "mastic", "meadow_flowers", "mesquite", "monkeypod", "moraine_rubble", "moss_carpet", "mountain_birch", "mountain_pine",
     "mustard", "neem", "nere", "nipa_palm", "nitraria", "noble_rhubarb", "norway_spruce", "oil_palm", "oleander", "olive", "ovoo", "palmyra_palm",
-    "papyrus", "pasture", "pearl_millet", "pedunculate_oak", "peepal", "persian_oak", "phoenician_juniper", "pinyon_pine", "pistachio_wild", "potato",
+    "papyrus", "pasture", "pearl_millet", "pedunculate_oak", "peepal", "persian_oak", "phoenician_juniper", "pinyon_pine", "pistachio_wild", "plumeria", "potato",
     "prayer_flags", "prickly_pear", "purple_moor_grass", "quartz_blow", "rainforest_canopy", "rapeseed", "rattan", "red_mangrove", "red_oat_grass",
     "reeds", "reindeer_lichen", "retama", "rhododendron_scrub", "rhododendron_tree", "rice_paddy", "rice_terraces", "river_willow", "road_cairn",
     "road_marker", "roadside_shrine", "robinia", "rosemary", "rowan", "russian_olive", "sahel_grass", "sal", "saltbush", "samphire",
@@ -179,10 +189,10 @@ SOUTH_ASIA = (
     "date_palm", "dead_tree", "deodar", "desert_panicum", "dipterocarp", "dog_rose", "driftwood", "dry_grass", "dune_grass", "dwarf_juniper",
     "eastern_white_pine", "elder", "elephant_grass", "ephedra", "eucalyptus", "evergreen_oak", "feather_grass", "field_maple", "glacial_erratic",
     "granite_boulder", "granite_mossy", "granite_sheet", "granite_tor", "green_tussock", "gum_arabic", "hawthorn", "hay_bales", "hay_meadow",
-    "himalayan_birch", "holm_oak", "juniper_scrub", "kans_grass", "khejri", "lalang", "lantana", "laterite_block", "limestone_floaters",
+    "himalayan_birch", "indian_banyan", "holm_oak", "juniper_scrub", "kans_grass", "khejri", "lalang", "lantana", "laterite_block", "limestone_floaters",
     "limestone_karren", "log_arid", "log_conifer", "log_dry", "log_river", "log_wet", "lombardy_poplar", "mango_tree", "mangrove", "meadow_flowers",
-    "mesquite", "moraine_rubble", "mustard", "neem", "nipa_palm", "nitraria", "noble_rhubarb", "norway_spruce", "oil_palm", "olive", "ovoo",
-    "palmyra_palm", "pandanus", "paperbark", "pearl_millet", "peepal", "pinyon_pine", "pistachio_wild", "potato", "prayer_flags", "prickly_pear",
+    "mesquite", "monkeypod", "moraine_rubble", "mustard", "neem", "nipa_palm", "nitraria", "noble_rhubarb", "norway_spruce", "oil_palm", "olive", "ovoo",
+    "palmyra_palm", "pandanus", "paperbark", "pearl_millet", "peepal", "pinyon_pine", "pistachio_wild", "plumeria", "potato", "prayer_flags", "prickly_pear",
     "rainforest_canopy", "rainforest_tree", "rattan", "red_mangrove", "red_oat_grass", "reeds", "rhododendron_scrub", "rhododendron_tree", "rice_paddy",
     "rice_terraces", "river_willow", "road_cairn", "road_marker", "roadside_shrine", "robinia", "rubber_tree", "russian_olive", "sal", "saltbush",
     "saman", "samphire", "sandstone_buff_ledge", "sandstone_buff_rock", "sandstone_red_rock", "sandstone_rock", "sasa", "saxaul", "sea_buckthorn",
@@ -192,6 +202,74 @@ SOUTH_ASIA = (
     "wild_apple", "wild_ginger", "wormwood", "yurt",
 )
 KINDS["south_asia"] = {kind: KINDS["asia_art"][kind] for kind in SOUTH_ASIA}
+# East Asia's pack (east_asia): the kinds its stands use (mapmaker/packs/east_asia_country)
+EAST_ASIA = (
+    "achnatherum", "alder_thicket", "alhagi", "almond", "alpine_meadow", "ant_mound", "arctic_willow", "areca_palm", "aspen", "azalea", "bamboo",
+    "banana", "banyan", "basalt_heap", "basalt_rock", "beaver_lodge", "benguet_pine", "bilberry", "black_alder", "black_poplar", "blackthorn",
+    "blueberry_heath", "boscia_shrub", "bracken", "calligonum", "calotropis", "camphor_tree", "candelabra_euphorbia", "caragana", "cassava",
+    "casuarina", "cattail", "ceiba", "chinese_tallow", "chir_pine", "chorten", "coconut_palm", "conifer_snag", "cordgrass", "corn", "cotton",
+    "cottongrass_tussock", "creeping_willow", "crowberry", "cushion_plant", "cycad", "dead_tree", "deodar", "dipterocarp", "dog_rose", "driftwood",
+    "dry_grass", "dune_grass", "dwarf_birch", "dwarf_juniper", "dwarf_siberian_pine", "eastern_white_pine", "elder", "elephant_grass", "ephedra",
+    "ermans_birch", "eucalyptus", "evergreen_oak", "feather_grass", "field_maple", "fireweed", "fukugi", "glacial_erratic", "granite_boulder",
+    "granite_mossy", "granite_sheet", "granite_tor", "green_tussock", "gum_arabic", "hasa_rack", "hay_bales", "hay_meadow", "hazel", "heather",
+    "himalayan_birch", "indian_banyan", "hinoki", "hornbeam", "japanese_alder", "japanese_beech", "japanese_black_pine", "japanese_larch", "japanese_maple",
+    "japanese_red_pine", "juniper_scrub", "kans_grass", "karst_pinnacle", "konara_oak", "korean_pine", "kudzu", "lalang", "lantana", "laterite_block",
+    "lava_aa", "limestone_floaters", "limestone_karren", "limestone_pavement", "lingonberry", "log_arid", "log_boreal", "log_conifer", "log_dry",
+    "log_river", "log_wet", "lombardy_poplar", "lupine", "mango_tree", "mangrove", "masson_pine", "meadow_flowers", "mesquite", "monkeypod", "momi_fir",
+    "mongolian_oak", "moraine_rubble", "moss_carpet", "mountain_cherry", "mustard", "neem", "nipa_palm", "nitraria", "noble_rhubarb", "norway_spruce",
+    "ovoo", "palmyra_palm", "pandanus", "paper_birch", "paperbark", "pasture", "pearl_millet", "pedunculate_oak", "peepal", "plumeria", "potato", "prayer_flags",
+    "prickly_pear", "rainforest_canopy", "rainforest_tree", "rapeseed", "rattan", "red_mangrove", "red_oat_grass", "reeds", "reindeer_lichen",
+    "rhododendron", "rhododendron_scrub", "rhododendron_tree", "rice_paddy", "rice_terraces", "river_willow", "road_cairn", "roadside_shrine",
+    "robinia", "rowan", "rubber_tree", "russian_olive", "ryukyu_pine", "sakhalin_fir", "sal", "saltbush", "saman", "samphire", "sandstone_buff_rock",
+    "sandstone_ledge", "sandstone_red_ledge", "sandstone_red_rock", "sandstone_rock", "sasa", "saxaul", "schrenk_spruce", "scots_pine",
+    "sea_buckthorn", "sea_lavender", "siberian_fir", "siberian_larch", "siberian_pine", "silver_birch", "silver_fir", "snow_patch", "sorghum",
+    "spanish_juniper", "sphagnum_bog", "steppe_fescue", "stone_lantern", "sugar_beet", "sugar_cane", "sugar_palm", "sugi", "sundari", "sunflower",
+    "susuki", "sword_fern", "sycamore", "talus", "tamarisk", "tamarisk_shrub", "tea_rows", "teak", "termite_cone", "tibetan_sedge", "torii",
+    "tree_fern", "tropical_dry_tree", "tundra_heath", "turanga_poplar", "varnished_boulders", "veitch_fir", "western_hemlock", "wheat", "wild_apple",
+    "wild_ginger", "windmill_palm", "wormwood", "yezo_spruce", "yurt", "zelkova",
+)
+KINDS["east_asia"] = {kind: KINDS["asia_art"][kind] for kind in EAST_ASIA}
+# Southeast Asia's pack (southeast_asia): the kinds its stands use (mapmaker/packs/southeast_asia_country)
+SOUTHEAST_ASIA = (
+    "alder_thicket", "alpine_meadow", "areca_palm", "azalea", "bamboo", "banana", "banyan", "basalt_heap", "basalt_rock", "benguet_pine",
+    "black_alder", "bloodwood", "blueberry_heath", "bluebush", "boscia_shrub", "box", "bracken", "calotropis", "camphor_tree", "candelabra_euphorbia",
+    "cassava", "casuarina", "cattail", "ceiba", "chinese_tallow", "chir_pine", "coconut_palm", "conifer_snag", "cordgrass", "corn", "cotton",
+    "cottongrass_tussock", "creeping_willow", "cycad", "dead_tree", "deodar", "dipterocarp", "dog_rose", "driftwood", "dry_grass", "dune_grass",
+    "elephant_grass", "eucalyptus", "evergreen_oak", "everlasting", "fan_palm", "field_maple", "ghost_gum", "granite_boulder", "granite_mossy",
+    "granite_sheet", "granite_tor", "grass_tree", "green_tussock", "grevillea", "gum_arabic", "heath", "himalayan_birch", "indian_banyan", "hinoki", "hop_bush",
+    "ironbark", "japanese_alder", "japanese_maple", "japanese_red_pine", "juniper_scrub", "kangaroo_grass", "kans_grass", "karst_pinnacle",
+    "konara_oak", "kudzu", "lalang", "lantana", "laterite_block", "lava_aa", "limestone_floaters", "limestone_karren", "limestone_pavement",
+    "log_arid", "log_conifer", "log_dry", "log_river", "log_savanna", "log_wet", "mango_tree", "mangrove", "masson_pine", "meadow_flowers",
+    "melaleuca_scrub", "mesquite", "monkeypod", "moraine_rubble", "moss_carpet", "mustard", "myrtle_beech", "neem", "nipa_palm", "norway_spruce", "oil_palm",
+    "palmyra_palm", "pandanus", "paperbark", "pasture", "pearl_millet", "peepal", "plumeria", "potato", "prickly_pear", "rainforest_canopy", "rainforest_tree",
+    "rapeseed", "rattan", "red_mangrove", "red_oat_grass", "reeds", "rhododendron", "rhododendron_scrub", "rhododendron_tree", "rice_paddy",
+    "rice_terraces", "river_red_gum", "river_willow", "roadside_shrine", "robinia", "rubber_tree", "ryukyu_pine", "sal", "saltbush", "saman",
+    "samphire", "sand_palm", "sandstone_ledge", "sandstone_red_ledge", "sandstone_red_rock", "sandstone_rock", "sasa", "she_oak", "siberian_larch",
+    "silver_fir", "snow_grass", "snow_patch", "sorghum", "spanish_juniper", "speargrass", "spinifex_green", "stringybark", "sugar_cane", "sugar_palm",
+    "sugi", "sundari", "susuki", "sword_fern", "talus", "tamarisk_shrub", "tea_rows", "tea_tree", "teak", "termite_cathedral", "termite_cone",
+    "termite_magnetic", "tree_fern", "tropical_dry_tree", "veitch_fir", "wattle", "western_hemlock", "wheat", "wild_ginger", "windmill_palm",
+    "woollybutt", "yezo_spruce",
+)
+KINDS["southeast_asia"] = {kind: KINDS["asia_art"][kind] for kind in SOUTHEAST_ASIA}
+# Siberia's pack (siberia): the kinds its stands use (mapmaker/packs/siberia_country)
+SIBERIA = (
+    "achnatherum", "alder_thicket", "alhagi", "almond", "alpine_meadow", "ant_mound", "arctic_willow", "arolla_pine", "ash", "aspen", "azalea",
+    "basalt_heap", "basalt_rock", "beaver_lodge", "bilberry", "black_alder", "black_poplar", "blackthorn", "blueberry_heath", "bracken", "broom",
+    "calligonum", "caragana", "cattail", "conifer_snag", "corn", "cotton", "cottongrass_tussock", "creeping_willow", "crowberry", "cushion_plant",
+    "dead_tree", "dog_rose", "driftwood", "dry_grass", "dune_grass", "dwarf_birch", "dwarf_juniper", "dwarf_siberian_pine", "elder", "ephedra",
+    "ermans_birch", "european_larch", "feather_grass", "field_maple", "fireweed", "glacial_erratic", "granite_boulder", "granite_mossy",
+    "granite_sheet", "granite_tor", "green_tussock", "hawthorn", "hay_bales", "hay_meadow", "haystack", "hazel", "heather", "ice_block",
+    "japanese_alder", "japanese_larch", "japanese_maple", "japanese_red_pine", "juniper_scrub", "kans_grass", "karst_pinnacle", "konara_oak",
+    "korean_pine", "lava_aa", "limestone_floaters", "limestone_karren", "lingonberry", "log_arid", "log_boreal", "log_conifer", "log_dry",
+    "log_river", "log_wet", "lombardy_poplar", "lupine", "lyme_grass", "marram", "meadow_flowers", "mongolian_oak", "moraine_rubble", "moss_carpet",
+    "mountain_birch", "nitraria", "norway_spruce", "ovoo", "paper_birch", "pasture", "pedunculate_oak", "potato", "purple_moor_grass", "rapeseed",
+    "reeds", "reindeer_lichen", "rhododendron", "rice_paddy", "river_willow", "road_cairn", "robinia", "rowan", "russian_olive", "sakhalin_fir",
+    "saltbush", "samphire", "sandstone_buff_rock", "sasa", "saxaul", "scots_pine", "sea_buckthorn", "sea_lavender", "sessile_oak", "siberian_fir",
+    "siberian_larch", "siberian_pine", "silver_birch", "silver_fir", "small_leaved_lime", "snow_patch", "sphagnum_bog", "steppe_fescue", "sugar_beet",
+    "sunflower", "susuki", "sword_fern", "sycamore", "talus", "tamarisk", "tamarisk_shrub", "tibetan_sedge", "tundra_heath", "turanga_poplar",
+    "varnished_boulders", "veitch_fir", "wayside_cross", "wheat", "wild_apple", "wild_cherry", "wormwood", "yezo_spruce", "yurt", "zelkova",
+)
+KINDS["siberia"] = {kind: KINDS["asia_art"][kind] for kind in SIBERIA}
 
 # name -> how it grows a plant from (rng, spec), how far its top leans in a steady breeze as a share of its
 # height (stone does not move), and whether it lies on the ground and takes its slope (a plant stands upright)

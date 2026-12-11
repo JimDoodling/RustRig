@@ -46,17 +46,34 @@ pine is close to Japan's japanese_red_pine, but is kept as a picture of its own:
 in looser, yellower tufts, the old trees flat umbrellas. The Siberian pine is near kin of Europe's arolla_pine
 but drawn taller and broader, as the table's "broadest crown of the taiga" says. The dawn redwood and ginkgo
 are not painted: neither has a wild stand anyone would drive past (both survive wild only in a few valleys of
-Hubei and Zhejiang)."""
+Hubei and Zhejiang).
+Three more painters of this module's own, for the trees of Muse's reviewed research of 2026-12-11 (muse-bridge/reviewed/
+2026-12-11-banyan.md, -monkeypod.md and -plumeria.md, with the critics' "For the game" sizes, and Jim's photographs):
+  "as_banyan" the Indian banyan (Ficus benghalensis): grown as jp_tree grows Japan's banyan, with its pillar roots
+     (jp._pillars: a few thick, braided, fused columns, never in a ring), the foot of the fused trunk fluted by short
+     props (forms.prop_roots), and bunches of thin hanging cords that stop in the air 1-5 m above the ground. An
+     ordinary wild or village tree, 15-25 m tall with a crown 25-45 m wide (no record grove), dark and coarse.
+  "as_tree_broadleaf" (above) paints the monkeypod (Samanea saman), open-grown: 17-25 m tall and about twice as
+     wide, a short leaning trunk, limbs leaving at 3-5 m and running out level, the outer ones sagging low at the
+     edge, under a soft light-green lens of feathery leaves; one picture in pink flower.
+  "as_candelabra" the plumeria (Plumeria rubra), wild form: af_succulents' forked painter (grey, blunt, sausage-thick
+     branches forking again and again, a tuft of big leaves at every tip only), some ends snapped off short, and a
+     few heads of pale flowers, white with a yellow eye or pale pink; 3-7 m tall, as wide as tall; one picture bare
+     in the dry season, flowering on the leafless tips.
+"""
 import numpy as np
 
+import af_succulents
 import af_trees  # noqa: F401 (its crown outlines, af_upright, and the af_tree_broadleaf painter)
 import eu_trees  # noqa: F401 (its crown outlines: eu_broad, eu_tall_dome, eu_fan)
+import forms
 import jp_broadleaf as jp
 import na_broadleaf as na
 import na_conifers as con
 import sa_trees as sa
 import wood
 from na_broadleaf import each, leafy
+from na_dryland import UP
 from paint import Plant
 
 
@@ -224,7 +241,132 @@ def _pegs(plant, rng, spec, foot_radius, height) -> None:
         plant.disc(z + 2e-5, [x + lean, high], wide * 0.5, colours[0])
 
 
-PAINTERS = {"as_tree_broadleaf": {"grow": tree, "sway": 0.012, "lies": False}}
+# ---- Indian banyan ----
+BENGHAL_BARK = {"colours": [(92, 90, 84), (150, 146, 136), (200, 196, 184)], "marks": ("fleck", [(118, 116, 108), (176, 172, 160), (110, 116, 100)], 0.6)}
+BENGHAL_ROOT = [(84, 80, 72), (140, 134, 122), (192, 186, 172)]
+BENGHAL = [(4, 18, 8), (18, 48, 20), (70, 104, 48)]
+BENGHAL_FIG = (170, 48, 36)
+
+
+def banyan(rng, spec):
+    spec = na._picture(spec)
+    plant = Plant()
+    height = spec["height"] * rng.uniform(0.96, 1.04)
+    trunks = spec.get("trunks", 1)
+    nodes, parents = wood._skeleton(jp._Fanned(rng, trunks) if spec.get("fan") and trunks > 1 else rng, spec, height)
+    nodes = na._bent(rng, nodes, spec, height)
+    radii, carried = wood._thickness(nodes, parents, spec, height)
+    leaves = wood._leaves(rng, nodes, parents, radii, carried, spec, height)
+    clear = spec.get("clear", 0.0)
+    if clear > 0.0 and len(leaves["at"]):
+        floor = clear * 0.75
+        low = leaves["at"][:, 1] < floor
+        leaves["at"][low, 1] = floor + np.abs(leaves["at"][low, 1] - floor) * 0.6
+    shade = wood._Shade(leaves["at"], spec.get("dense", 1.0)) if len(leaves["at"]) else None
+    lit = na._SideLit(shade, spec.get("wood_light", 0.3)) if shade is not None else None
+    if spec.get("pillars"):
+        jp._pillars(plant, rng, nodes, radii, spec, height, lit)
+    flutes = spec.get("flutes")
+    if flutes:
+        forms.prop_roots(plant, rng, 0.0, height * flutes[0], spec["girth"] * flutes[1], flutes[2], spec["girth"] * 0.16, spec["root"], z=-0.05)
+    wood._paint_wood(plant, rng, nodes, parents, radii, spec, height, lit, np.zeros(3))
+    if spec.get("cords"):
+        _cords(plant, rng, nodes, radii, spec, height, lit)
+    if len(leaves["at"]):
+        wood._paint_leaves(plant, rng, leaves, spec, shade, np.zeros(3), height)
+    return plant
+
+
+def _cords(plant, rng, nodes, radii, spec, height, lit):
+    """Young air roots hanging from the limbs in loose bunches, thin and straight, every one stopping in the air
+    one to five metres above the ground. spec["cords"] is how many bunches."""
+    colours = spec["root"]
+    trunk = spec["girth"]
+    limbs = np.flatnonzero((radii > trunk * 0.02) & (radii < trunk * 0.3) & (nodes[:, 1] > 0.25 * height) & (nodes[:, 1] < 0.7 * height)
+                           & (np.abs(nodes[:, 0]) > trunk))
+    if len(limbs) == 0:
+        return
+    for n in rng.choice(limbs, spec["cords"]):
+        top = nodes[n, :2]
+        light = float(lit.light(nodes[n][None, :])[0]) if lit is not None else 0.6
+        stop = rng.uniform(1.0, 5.0)
+        if top[1] < stop + 1.0:
+            continue
+        for s in range(int(rng.integers(2, 7))):
+            x = top[0] + rng.normal(0.0, 0.15)
+            end = max(stop + rng.normal(0.0, 0.6), 0.8)
+            t = np.linspace(0.0, 1.0, 5)
+            strand = np.stack([x + rng.normal(0.0, 0.03, 5) * t * (top[1] - end), top[1] - (top[1] - end) * t], axis=1)
+            plant.line(nodes[n, 2] + 0.02 + 1e-4 * s, strand, rng.uniform(0.025, 0.06), na._tone(colours, light * rng.uniform(0.35, 0.8)))
+
+
+# ---- monkeypod ----
+MONKEYPOD_BARK = {"colours": [(40, 34, 28), (88, 76, 64), (138, 124, 106)], "marks": ("streak", [(24, 20, 16), (112, 98, 82)], 1.8)}
+MONKEYPOD = [(40, 72, 26), (104, 150, 50), (178, 214, 106)]
+MONKEYPOD_PUFF = (226, 150, 176)
+
+# ---- plumeria ----
+PLUMERIA_BARK = {"colours": [(88, 90, 84), (146, 148, 138), (196, 198, 186)], "marks": ("fleck", [(112, 116, 104), (170, 170, 160)], 0.6)}
+PLUMERIA_LEAF = [(30, 66, 26), (78, 138, 54), (168, 206, 108)]
+PLUMERIA_DEAD = [(120, 96, 34), (186, 160, 66), (226, 206, 120)]
+WHITE_EYE = [(232, 228, 214), (250, 248, 238), (244, 196, 64)]     # petals shaded, lit, and the yellow eye
+PINK_EYE = [(222, 168, 176), (246, 212, 214), (246, 190, 80)]
+
+
+def plumeria(rng, spec):
+    plant = af_succulents.forked(rng, spec)
+    shape = af_succulents._shape(spec)
+    bloom = shape.get("bloom", 0.0)
+    petals = spec["flowers"][shape.get("colour", 0)]
+    for end, way, thick in plant.tips:
+        if rng.uniform() < bloom:
+            _cluster(plant, rng, end + way * thick * 0.5, petals, shape.get("bare", False))
+    dark, mid, bright = (np.array(c, np.float64) for c in spec["bark"]["colours"])
+    for end, way, thick in plant.snapped:   # a broken end: a pale scar of wood on the stump
+        plant.disc(float(end[2]) + 0.01, end[:2] + way[:2] * thick * 0.2, thick * 0.8, (mid + bright) * 0.55, sides=8, squash=0.6, turn=float(np.arctan2(way[1], way[0])))
+    return plant
+
+
+def _cluster(plant, rng, at, colours, bare):
+    """A loose head of waxy five-petalled flowers on red stalks held above the leaf tuft."""
+    shade, lit, eye = (np.array(c, np.float64) for c in colours)
+    stalk = np.array([128, 40, 40], np.float64)
+    hub = at + UP * rng.uniform(0.12, 0.25) * (0.5 if bare else 1.0) + np.array([rng.normal(0.0, 0.05), 0.0, rng.normal(0.0, 0.05)])
+    plant.line(float(at[2]) + 0.3, [at[:2], hub[:2]], 0.025, stalk)
+    for k in range(int(rng.integers(4, 11))):
+        c = hub + np.array([rng.normal(0.0, 0.1), rng.uniform(-0.03, 0.1), rng.normal(0.0, 0.1)])
+        plant.line(float(c[2]) + 0.3, [hub[:2], c[:2]], 0.012, stalk)
+        r = rng.uniform(0.03, 0.045)
+        turn = rng.uniform(0.0, 1.26)
+        squash = rng.uniform(0.45, 1.0)
+        z = float(c[2]) + 0.31 + 1e-4 * k
+        tone = lit if c[2] > -0.05 else shade
+        for p in range(5):
+            a = turn + p * 1.2566
+            tip = np.array([np.cos(a), np.sin(a) * squash]) * r
+            side = np.array([-np.sin(a), np.cos(a) * squash]) * r * 0.42
+            plant.polygon(z, [c[:2], c[:2] + tip * 0.6 + side, c[:2] + tip, c[:2] + tip * 0.55 - side * 0.6], tone * rng.uniform(0.94, 1.03))
+        plant.disc(z + 1e-5, c[:2], r * 0.28, eye, sides=6, squash=squash)
+
+
+PLUMERIAS = [
+    # an old tree in leaf and flower: a fat grey candelabra, lopsided, a couple of ends snapped
+    {"trunk": 1.2, "thick": 0.12, "forks": 5, "split": (2, 3), "long": 1.25, "lift": (0.3, 0.85), "curl": 0.45, "taper": 0.88, "end": 0.95, "flare": 0.3, "shorten": 0.92,
+     "flat": 0.9, "lean": 0.08, "snap": 0.12, "bloom": 0.4, "wander": 0.06},
+    # a shrubby young one, forking low, pale pink flowers
+    {"trunk": 0.7, "thick": 0.08, "forks": 3, "split": (2, 3), "long": 1.1, "lift": (0.35, 0.9), "curl": 0.45, "taper": 0.9, "end": 0.95, "flare": 0.25, "flat": 0.8,
+     "lean": -0.05, "snap": 0.1, "bloom": 0.45, "colour": 1, "wander": 0.06},
+    # bare in the dry season, a few flowers on the leafless tips
+    {"trunk": 1.4, "thick": 0.12, "forks": 5, "split": (2, 3), "long": 1.25, "lift": (0.3, 0.9), "curl": 0.45, "taper": 0.88, "end": 0.95, "flare": 0.3, "shorten": 0.92,
+     "flat": 0.9, "lean": -0.06, "snap": 0.15, "bloom": 0.3, "bare": True, "head": 0.0, "wander": 0.06},
+    # tall and leaning, one-sided, no flowers yet
+    {"trunk": 1.6, "thick": 0.13, "forks": 6, "split": (2, 2), "long": 1.3, "lift": (0.3, 0.9), "curl": 0.4, "taper": 0.88, "end": 0.95, "flare": 0.3, "shorten": 0.9,
+     "flat": 0.8, "lean": 0.14, "snap": 0.15, "bloom": 0.0, "wander": 0.07},
+]
+
+PAINTERS = {"as_tree_broadleaf": {"grow": tree, "sway": 0.012, "lies": False},
+            "as_banyan": {"grow": banyan, "sway": 0.01, "lies": False},
+            "as_candelabra": {"grow": plumeria, "sway": 0.006, "lies": False}}
 
 KINDS = {
     # ---- the taiga ----
@@ -531,4 +673,21 @@ KINDS = {
         # autumn: scarlet, orange and purple together
         dict(height=11, girth=0.5, wide=0.48, bole=0.22, leaves=TALLOW_AUTUMN, leaf={"odd": [(0.2, (110, 30, 70), "any"), (0.15, (230, 170, 50), "sun")]}),
         dict(height=14, girth=0.6, wide=0.42, bole=0.28, leaves=TALLOW_AUTUMN, cover=2.4, tilt=0.05, leaf={"odd": [(0.3, (90, 24, 60), "any")]}))),
+    # ---- the three trees of 2026-12-11 (Muse's reviewed research and Jim's photographs) ----
+    "indian_banyan": ("as_banyan", "W", 4, each(leafy, dict(bark=BENGHAL_BARK, root=BENGHAL_ROOT, leaves=BENGHAL, outline="dome", clumps=40, cover=6.5, up=0.0, dense=2.0, gnarl=0.25, wave=0.06,
+                                                           pipe=2.9, flare=0.35, wood_light=0.35, crown={"clump": 0.1, "shell": 0.85, "from": 1.0, "flat": 0.45}, dead=0.0,
+                                                           leaf={"long": 0.34, "wide": 0.2, "odd": [(0.003, BENGHAL_FIG, "sun")]}),
+        dict(height=20, girth=2.6, wide=1.0, bole=0.28, trunks=3, fan=True, stems_spread=0.02, splay=0.12, clear=3.5, sag=0.5, lift=0.06, pillars=6, cords=40, flutes=[0.07, 0.5, 7], skew=0.12),
+        dict(height=23, girth=3.0, wide=0.85, bole=0.3, trunks=2, fan=True, stems_spread=0.015, splay=0.1, clear=4.5, sag=0.4, lift=0.08, pillars=4, cords=30, flutes=[0.07, 0.5, 6], skew=-0.2),
+        dict(height=17, girth=2.0, wide=0.95, bole=0.26, trunks=3, fan=True, stems_spread=0.02, splay=0.14, clear=3.0, sag=0.55, lift=0.05, pillars=8, cords=50, flutes=[0.07, 0.5, 7], tilt=0.05),
+        dict(height=15, girth=1.4, wide=0.8, bole=0.3, clear=2.8, sag=0.4, lift=0.08, pillars=1, cords=24, flutes=[0.07, 0.5, 5], skew=0.3, tilt=-0.06, outline="round", clumps=24))),
+    "monkeypod": ("as_tree_broadleaf", "W", 4, each(leafy, dict(bark=MONKEYPOD_BARK, leaves=MONKEYPOD, outline="na_flat", clumps=40, cover=3.4, up=-0.05, dense=1.0, gnarl=0.3, wave=0.05, lean=0.05,
+                                                               pipe=2.8, flare=0.5, wood_light=0.55, crown={"clump": 0.1, "shell": 0.9, "flat": 0.3, "from": 0.9, "points": 3200}, dead=0.06,
+                                                               leaf=dict(FEATHER, long=0.45, wide=0.17)),
+        dict(height=20, girth=1.5, wide=0.95, bole=0.2, sag=1.2, clear=1.4, lift=0.12, tilt=0.05, skew=0.15),
+        dict(height=23, girth=1.9, wide=0.9, bole=0.18, sag=1.0, clear=1.6, lift=0.1, tilt=-0.07, skew=-0.2, trunks=2, fan=True, stems_spread=0.01, splay=0.35),
+        dict(height=17, girth=1.1, wide=0.85, bole=0.22, sag=0.9, clear=1.8, lift=0.12, tilt=0.09, leaf={"odd": [(0.12, MONKEYPOD_PUFF, "sun")]}),
+        dict(height=24, girth=2.0, wide=1.15, bole=0.16, sag=1.2, clear=1.3, lift=0.1, tilt=0.04, skew=0.25, dead=0.14))),
+    "plumeria": ("as_candelabra", "M", 4, {"shapes": PLUMERIAS, "bark": PLUMERIA_BARK, "flowers": [WHITE_EYE, PINK_EYE],
+                                           "head": {"kind": "cabbage", "across": 1.0, "leaves": 20, "colours": PLUMERIA_LEAF, "dead": PLUMERIA_DEAD, "open": 1.9, "narrow": 0.34, "collar": 0.03}}),
 }

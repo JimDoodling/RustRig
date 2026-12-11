@@ -1,0 +1,2853 @@
+{
+	"format": 2,
+	"name": "Southeast Asia",
+	"about": "The Southeast Asia maps. They share one grid in plain longitude and latitude: pixel (i, j) has its centre at west + (i + 0.5) * (east - west) / width, north - (j + 0.5) * (north - south) / height. The land map covers the same ground with fewer, larger pixels. All but the picture are cut into sheets: <folder>/<row>_<column>.sheet is a PNG or a JPEG (`as`), `sheet` pixels square but in the last column and the last row, which hold what is left over; row 0, column 0 is the north-west corner. Built by rebuild/mapmaker/build_maps.py; do not edit by hand.",
+	"west": 92.1,
+	"east": 141.1,
+	"north": 22.8,
+	"south": -11.2,
+	"width": 13034,
+	"height": 9044,
+	"heights": {
+		"folder": "heights",
+		"as": "png",
+		"sheet": 2048,
+		"metres_per_step": 0.1,
+		"offset_m": -10000.0
+	},
+	"surfaces": {
+		"folder": "surfaces",
+		"as": "png",
+		"sheet": 2048,
+		"values": [
+			"sea",
+			"water",
+			"mud",
+			"sand",
+			"dirt",
+			"rock",
+			"ice",
+			"dunes"
+		]
+	},
+	"picture": "picture.jpg",
+	"land": {
+		"folder": "land",
+		"as": "jpg",
+		"sheet": 1024,
+		"width": 6517,
+		"height": 4522
+	},
+	"country": {
+		"about": "On the land map's grid. country: red is the ecoregion (a place in `ecoregions`; 0 is the sea), green the creek lines (0 none, 255 the biggest rivers: worked out from the heights, with the rivers Natural Earth maps laid over them), blue how near the sea is (255 at the shore and on the sea, 0 by coast_km inland). cover: the share of the ground under trees, shrubs and grass; cover2: under crops, swamp or mangrove, and bare; cover3: under snow and ice the year round, moss and lichen, and buildings. 255 is all of it.",
+		"folder": "country",
+		"as": "png",
+		"cover": "cover",
+		"cover2": "cover2",
+		"cover3": "cover3",
+		"covers_as": "jpg",
+		"sheet": 1024,
+		"coast_km": 12.0,
+		"ecoregions": [
+			"none",
+			"Andaman Islands rain forests",
+			"Arnhem Land tropical savanna",
+			"Banda Sea Islands moist deciduous forests",
+			"Biak-Numfoor rain forests",
+			"Borneo lowland rain forests",
+			"Borneo montane rain forests",
+			"Borneo peat swamp forests",
+			"Buru rain forests",
+			"Cardamom Mountains rain forests",
+			"Central Indochina dry forests",
+			"Central Range Papuan montane rain forests",
+			"Chao Phraya freshwater swamp forests",
+			"Chao Phraya lowland moist deciduous forests",
+			"Chin Hills-Arakan Yoma montane forests",
+			"Christmas and Cocos Islands tropical forests",
+			"Eastern Java-Bali montane rain forests",
+			"Eastern Java-Bali rain forests",
+			"Greater Negros-Panay rain forests",
+			"Hainan Island monsoon rain forests",
+			"Halmahera rain forests",
+			"Indochina mangroves",
+			"Irrawaddy dry forests",
+			"Irrawaddy freshwater swamp forests",
+			"Irrawaddy moist deciduous forests",
+			"Jian Nan subtropical evergreen forests",
+			"Kayah-Karen montane rain forests",
+			"Kinabalu montane alpine meadows",
+			"Lesser Sundas deciduous forests",
+			"Lower Gangetic Plains moist deciduous forests",
+			"Luang Prabang montane rain forests",
+			"Luzon montane rain forests",
+			"Luzon rain forests",
+			"Luzon tropical pine forests",
+			"Mentawai Islands rain forests",
+			"Mindanao montane rain forests",
+			"Mindanao-Eastern Visayas rain forests",
+			"Mindoro rain forests",
+			"Mizoram-Manipur-Kachin rain forests",
+			"Myanmar Coast mangroves",
+			"Myanmar coastal rain forests",
+			"New Guinea mangroves",
+			"Nicobar Islands rain forests",
+			"Northern Annamites rain forests",
+			"Northern Indochina subtropical forests",
+			"Northern Khorat Plateau moist deciduous forests",
+			"Northern New Guinea lowland rain and freshwater swamp forests",
+			"Northern New Guinea montane rain forests",
+			"Northern Thailand-Laos moist deciduous forests",
+			"Northern Vietnam lowland rain forests",
+			"Palau tropical moist forests",
+			"Palawan rain forests",
+			"Papuan Central Range sub-alpine grasslands",
+			"Peninsular Malaysian montane rain forests",
+			"Peninsular Malaysian peat swamp forests",
+			"Peninsular Malaysian rain forests",
+			"Red River freshwater swamp forests",
+			"Rock and Ice",
+			"Seram rain forests",
+			"South China Sea Islands",
+			"South China-Vietnam subtropical evergreen forests",
+			"South Taiwan monsoon rain forests",
+			"Southeast Indochina dry evergreen forests",
+			"Southern Annamites montane rain forests",
+			"Southern New Guinea freshwater swamp forests",
+			"Southern New Guinea lowland rain forests",
+			"Southern Vietnam lowland dry forests",
+			"Southwest Borneo freshwater swamp forests",
+			"Sulawesi lowland rain forests",
+			"Sulawesi montane rain forests",
+			"Sulu Archipelago rain forests",
+			"Sumatran freshwater swamp forests",
+			"Sumatran lowland rain forests",
+			"Sumatran montane rain forests",
+			"Sumatran peat swamp forests",
+			"Sumatran tropical pine forests",
+			"Sumba deciduous forests",
+			"Sunda Shelf mangroves",
+			"Sundaland heath forests",
+			"Taiwan subtropical evergreen forests",
+			"Tenasserim-South Thailand semi-evergreen rain forests",
+			"Timor and Wetar deciduous forests",
+			"Tonle Sap freshwater swamp forests",
+			"Tonle Sap-Mekong peat swamp forests",
+			"Trans Fly savanna and grasslands",
+			"Vogelkop montane rain forests",
+			"Vogelkop-Aru lowland rain forests",
+			"Western Java montane rain forests",
+			"Western Java rain forests",
+			"Yap tropical dry forests",
+			"Yapen rain forests"
+		]
+	},
+	"flood": {
+		"about": "On the land map's grid, built by rebuild/mapmaker/floods.py. Each pixel has the water that floods it (a river, a lake, a creek, a basin's floor). red * 256 + green: how high that water normally stands, in steps above base_from_m; blue: how far it rises in the worst flood, in steps (0: the place never floods); 255 less alpha, over 255: the strength of flood from which the water reaches the place at all. In a flood of strength w (0 to 1) that has reached it, the water about a place stands at base + w * rise, and the place is under it if its ground is lower.",
+		"folder": "flood",
+		"as": "png",
+		"sheet": 1024,
+		"width": 6517,
+		"height": 4522,
+		"base_m_per_step": 0.125,
+		"base_from_m": -500.0,
+		"rise_m_per_step": 0.05
+	},
+	"credits": [
+		"Heights: Terrain Tiles (Mapzen/Tilezen on AWS). SRTM and GMTED2010 data courtesy of the U.S. Geological Survey. Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration.",
+		"Land cover: (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0.",
+		"Sand: not measured. A guess from land cover and slope, with the known dune fields and Bromo's sand sea put in by hand.",
+		"Place names and rivers: Natural Earth, public domain. Towns: GeoNames (via the cities.json list), CC BY 4.0.",
+		"Ecoregions: Ecoregions 2017 (Dinerstein et al.), (c) Resolve, CC BY 4.0."
+	],
+	"places": [
+		{
+			"name": "Manila",
+			"lon": 120.9803,
+			"lat": 14.6061,
+			"people": 11100000,
+			"rank": 1
+		},
+		{
+			"name": "Jakarta",
+			"lon": 106.8275,
+			"lat": -6.1725,
+			"people": 9125000,
+			"rank": 0
+		},
+		{
+			"name": "Bangkok",
+			"lon": 100.5147,
+			"lat": 13.7519,
+			"people": 6704000,
+			"rank": 1
+		},
+		{
+			"name": "Ho Chi Minh City",
+			"lon": 106.6931,
+			"lat": 10.782,
+			"people": 5314000,
+			"rank": 2
+		},
+		{
+			"name": "Singapore",
+			"lon": 103.8539,
+			"lat": 1.295,
+			"people": 5183700,
+			"rank": 0
+		},
+		{
+			"name": "Hanoi",
+			"lon": 105.8481,
+			"lat": 21.0353,
+			"people": 4378000,
+			"rank": 2
+		},
+		{
+			"name": "Yangon",
+			"lon": 96.1647,
+			"lat": 16.7853,
+			"people": 4088000,
+			"rank": 2
+		},
+		{
+			"name": "Surabaya",
+			"lon": 112.7489,
+			"lat": -7.2473,
+			"people": 2845000,
+			"rank": 2
+		},
+		{
+			"name": "Quezon City",
+			"lon": 121.03,
+			"lat": 14.6504,
+			"people": 2761720,
+			"rank": 7
+		},
+		{
+			"name": "George Town",
+			"lon": 100.3294,
+			"lat": 5.4136,
+			"people": 2500000,
+			"rank": 4
+		},
+		{
+			"name": "Bandung",
+			"lon": 107.5681,
+			"lat": -6.9481,
+			"people": 2394000,
+			"rank": 2
+		},
+		{
+			"name": "Bekasi",
+			"lon": 106.9723,
+			"lat": -6.2173,
+			"people": 2378211,
+			"rank": 7
+		},
+		{
+			"name": "Medan",
+			"lon": 98.6481,
+			"lat": 3.5819,
+			"people": 2115000,
+			"rank": 2
+		},
+		{
+			"name": "Haiphong",
+			"lon": 106.6781,
+			"lat": 20.832,
+			"people": 1969000,
+			"rank": 4
+		},
+		{
+			"name": "Palembang",
+			"lon": 104.7481,
+			"lat": -2.9781,
+			"people": 1749000,
+			"rank": 3
+		},
+		{
+			"name": "Phnom Penh",
+			"lon": 104.9147,
+			"lat": 11.552,
+			"people": 1466000,
+			"rank": 3
+		},
+		{
+			"name": "Kuala Lumpur",
+			"lon": 101.698,
+			"lat": 3.1686,
+			"people": 1448000,
+			"rank": 2
+		},
+		{
+			"name": "Davao",
+			"lon": 125.6281,
+			"lat": 7.112,
+			"people": 1402000,
+			"rank": 3
+		},
+		{
+			"name": "Semarang",
+			"lon": 110.4181,
+			"lat": -6.9647,
+			"people": 1396000,
+			"rank": 3
+		},
+		{
+			"name": "Mandalay",
+			"lon": 96.0831,
+			"lat": 21.9719,
+			"people": 1300000,
+			"rank": 4
+		},
+		{
+			"name": "Makassar",
+			"lon": 119.4301,
+			"lat": -5.138,
+			"people": 1262000,
+			"rank": 3
+		},
+		{
+			"name": "Cilacap",
+			"lon": 109.0154,
+			"lat": -7.7188,
+			"people": 1174964,
+			"rank": 7
+		},
+		{
+			"name": "Cagayan de Oro",
+			"lon": 124.6853,
+			"lat": 8.4508,
+			"people": 1121561,
+			"rank": 6
+		},
+		{
+			"name": "Can Tho",
+			"lon": 105.77,
+			"lat": 10.05,
+			"people": 1121000,
+			"rank": 6
+		},
+		{
+			"name": "Da Nang",
+			"lon": 108.25,
+			"lat": 16.06,
+			"people": 1000000,
+			"rank": 4
+		},
+		{
+			"name": "Kelang",
+			"lon": 101.5481,
+			"lat": 3.0223,
+			"people": 956000,
+			"rank": 6
+		},
+		{
+			"name": "General Santos",
+			"lon": 125.1747,
+			"lat": 6.1108,
+			"people": 950530,
+			"rank": 4
+		},
+		{
+			"name": "Hue",
+			"lon": 107.58,
+			"lat": 16.47,
+			"people": 950000,
+			"rank": 6
+		},
+		{
+			"name": "Bacolod",
+			"lon": 122.9817,
+			"lat": 10.6317,
+			"people": 949354,
+			"rank": 6
+		},
+		{
+			"name": "Naypyidaw",
+			"lon": 96.1167,
+			"lat": 19.7685,
+			"people": 930000,
+			"rank": 3
+		},
+		{
+			"name": "Bogor",
+			"lon": 106.7481,
+			"lat": -6.5681,
+			"people": 918000,
+			"rank": 6
+		},
+		{
+			"name": "Bandar Lampung",
+			"lon": 105.3,
+			"lat": -5.4496,
+			"people": 881801,
+			"rank": 7
+		},
+		{
+			"name": "Johor Bahru",
+			"lon": 103.7281,
+			"lat": 1.482,
+			"people": 875000,
+			"rank": 6
+		},
+		{
+			"name": "Bandar Lampung",
+			"lon": 105.2681,
+			"lat": -5.4281,
+			"people": 865000,
+			"rank": 4
+		},
+		{
+			"name": "Padang",
+			"lon": 100.3581,
+			"lat": -0.9581,
+			"people": 855000,
+			"rank": 3
+		},
+		{
+			"name": "Butterworth",
+			"lon": 100.4,
+			"lat": 5.4171,
+			"people": 821652,
+			"rank": 7
+		},
+		{
+			"name": "Cebu",
+			"lon": 123.8981,
+			"lat": 10.3219,
+			"people": 815000,
+			"rank": 3
+		},
+		{
+			"name": "Qui Nhon",
+			"lon": 109.18,
+			"lat": 13.78,
+			"people": 805290,
+			"rank": 6
+		},
+		{
+			"name": "Malang",
+			"lon": 112.6081,
+			"lat": -7.978,
+			"people": 805000,
+			"rank": 4
+		},
+		{
+			"name": "Pekanbaru",
+			"lon": 101.4231,
+			"lat": 0.5669,
+			"people": 799000,
+			"rank": 6
+		},
+		{
+			"name": "Malacca",
+			"lon": 102.2465,
+			"lat": 2.2064,
+			"people": 788706,
+			"rank": 6
+		},
+		{
+			"name": "Zamboanga",
+			"lon": 122.0781,
+			"lat": 6.9219,
+			"people": 773000,
+			"rank": 4
+		},
+		{
+			"name": "Vientiane",
+			"lon": 102.6,
+			"lat": 17.9667,
+			"people": 754000,
+			"rank": 3
+		},
+		{
+			"name": "Naga",
+			"lon": 123.1814,
+			"lat": 13.6192,
+			"people": 741635,
+			"rank": 6
+		},
+		{
+			"name": "Denpasar",
+			"lon": 115.22,
+			"lat": -8.65,
+			"people": 732344,
+			"rank": 6
+		},
+		{
+			"name": "Ipoh",
+			"lon": 101.065,
+			"lat": 4.6,
+			"people": 673318,
+			"rank": 6
+		},
+		{
+			"name": "Biên Hòa",
+			"lon": 106.8301,
+			"lat": 10.97,
+			"people": 652646,
+			"rank": 6
+		},
+		{
+			"name": "Yogyakarta",
+			"lon": 110.375,
+			"lat": -7.78,
+			"people": 636660,
+			"rank": 6
+		},
+		{
+			"name": "Palu",
+			"lon": 119.833,
+			"lat": -0.907,
+			"people": 612445,
+			"rank": 6
+		},
+		{
+			"name": "Pontianak",
+			"lon": 109.32,
+			"lat": -0.03,
+			"people": 607311,
+			"rank": 6
+		},
+		{
+			"name": "Bandjarmasin",
+			"lon": 114.5801,
+			"lat": -3.33,
+			"people": 603576,
+			"rank": 3
+		},
+		{
+			"name": "Vinh",
+			"lon": 105.68,
+			"lat": 18.7,
+			"people": 593645,
+			"rank": 6
+		},
+		{
+			"name": "Samarinda",
+			"lon": 117.15,
+			"lat": -0.5,
+			"people": 592228,
+			"rank": 6
+		},
+		{
+			"name": "Kuching",
+			"lon": 110.33,
+			"lat": 1.53,
+			"people": 570407,
+			"rank": 4
+		},
+		{
+			"name": "Binjai",
+			"lon": 98.5001,
+			"lat": 3.6204,
+			"people": 564979,
+			"rank": 7
+		},
+		{
+			"name": "Surakarta",
+			"lon": 110.825,
+			"lat": -7.565,
+			"people": 555308,
+			"rank": 4
+		},
+		{
+			"name": "Kota Kinabalu",
+			"lon": 116.11,
+			"lat": 5.98,
+			"people": 527671,
+			"rank": 6
+		},
+		{
+			"name": "Banda Aceh",
+			"lon": 95.32,
+			"lat": 5.55,
+			"people": 513698,
+			"rank": 4
+		},
+		{
+			"name": "Bukittinggi",
+			"lon": 100.3615,
+			"lat": -0.3031,
+			"people": 506964,
+			"rank": 7
+		},
+		{
+			"name": "Kota Baharu",
+			"lon": 102.23,
+			"lat": 6.12,
+			"people": 505583,
+			"rank": 6
+		},
+		{
+			"name": "Pasuruan",
+			"lon": 112.9,
+			"lat": -7.6296,
+			"people": 500000,
+			"rank": 7
+		},
+		{
+			"name": "Thái Nguyên",
+			"lon": 105.83,
+			"lat": 21.6,
+			"people": 500000,
+			"rank": 6
+		},
+		{
+			"name": "Mataram",
+			"lon": 116.135,
+			"lat": -8.5795,
+			"people": 499409,
+			"rank": 7
+		},
+		{
+			"name": "Shah Alam",
+			"lon": 101.55,
+			"lat": 3.0667,
+			"people": 481654,
+			"rank": 10
+		},
+		{
+			"name": "Iligan",
+			"lon": 124.2154,
+			"lat": 8.1712,
+			"people": 464599,
+			"rank": 7
+		},
+		{
+			"name": "Jambi",
+			"lon": 103.61,
+			"lat": -1.59,
+			"people": 457090,
+			"rank": 6
+		},
+		{
+			"name": "Manado",
+			"lon": 124.85,
+			"lat": 1.48,
+			"people": 451893,
+			"rank": 6
+		},
+		{
+			"name": "Baguio",
+			"lon": 120.5699,
+			"lat": 16.43,
+			"people": 447824,
+			"rank": 4
+		},
+		{
+			"name": "Balikpapan",
+			"lon": 116.83,
+			"lat": -1.25,
+			"people": 445905,
+			"rank": 4
+		},
+		{
+			"name": "Mawlamyine",
+			"lon": 97.67,
+			"lat": 16.5004,
+			"people": 438861,
+			"rank": 7
+		},
+		{
+			"name": "Bengkulu",
+			"lon": 102.27,
+			"lat": -3.8,
+			"people": 426673,
+			"rank": 6
+		},
+		{
+			"name": "Batangas",
+			"lon": 121.0217,
+			"lat": 13.7817,
+			"people": 424508,
+			"rank": 6
+		},
+		{
+			"name": "Nha Trang",
+			"lon": 109.17,
+			"lat": 12.25,
+			"people": 411556,
+			"rank": 6
+		},
+		{
+			"name": "Pasay City",
+			"lon": 121.0,
+			"lat": 14.5504,
+			"people": 403064,
+			"rank": 7
+		},
+		{
+			"name": "Chiang Mai",
+			"lon": 98.98,
+			"lat": 18.8,
+			"people": 397211,
+			"rank": 4
+		},
+		{
+			"name": "Sandakan",
+			"lon": 118.108,
+			"lat": 5.843,
+			"people": 392288,
+			"rank": 6
+		},
+		{
+			"name": "Samut Prakan",
+			"lon": 100.6115,
+			"lat": 13.6069,
+			"people": 388920,
+			"rank": 7
+		},
+		{
+			"name": "Iloilo",
+			"lon": 122.545,
+			"lat": 10.705,
+			"people": 387681,
+			"rank": 3
+		},
+		{
+			"name": "Seremban",
+			"lon": 101.94,
+			"lat": 2.7105,
+			"people": 372917,
+			"rank": 7
+		},
+		{
+			"name": "Kuantan",
+			"lon": 103.32,
+			"lat": 3.83,
+			"people": 366229,
+			"rank": 6
+		},
+		{
+			"name": "Gorontalo",
+			"lon": 123.07,
+			"lat": 0.55,
+			"people": 365497,
+			"rank": 4
+		},
+		{
+			"name": "Sungai Petani",
+			"lon": 100.4793,
+			"lat": 5.6497,
+			"people": 358499,
+			"rank": 7
+		},
+		{
+			"name": "Cà Mau",
+			"lon": 105.15,
+			"lat": 9.1774,
+			"people": 356636,
+			"rank": 7
+		},
+		{
+			"name": "Ambon",
+			"lon": 128.2,
+			"lat": -3.7167,
+			"people": 355596,
+			"rank": 4
+		},
+		{
+			"name": "Kuala Terengganu",
+			"lon": 103.12,
+			"lat": 5.3304,
+			"people": 350210,
+			"rank": 7
+		},
+		{
+			"name": "Việt Trì",
+			"lon": 105.43,
+			"lat": 21.3304,
+			"people": 350000,
+			"rank": 7
+		},
+		{
+			"name": "Long Xuyen",
+			"lon": 105.42,
+			"lat": 10.3804,
+			"people": 350000,
+			"rank": 7
+		},
+		{
+			"name": "Buon Me Thuot",
+			"lon": 108.05,
+			"lat": 12.667,
+			"people": 349945,
+			"rank": 7
+		},
+		{
+			"name": "Pematangsiantar",
+			"lon": 99.0615,
+			"lat": 2.9614,
+			"people": 341200,
+			"rank": 6
+		},
+		{
+			"name": "Phan Thiet",
+			"lon": 108.1001,
+			"lat": 10.9337,
+			"people": 336846,
+			"rank": 7
+		},
+		{
+			"name": "Alor Setar",
+			"lon": 100.3729,
+			"lat": 6.1133,
+			"people": 336475,
+			"rank": 7
+		},
+		{
+			"name": "Nakhon Ratchasima",
+			"lon": 102.1,
+			"lat": 15.0,
+			"people": 334984,
+			"rank": 4
+		},
+		{
+			"name": "Legazpi",
+			"lon": 123.75,
+			"lat": 13.17,
+			"people": 320081,
+			"rank": 6
+		},
+		{
+			"name": "Hat Yai",
+			"lon": 100.4714,
+			"lat": 6.9964,
+			"people": 317954,
+			"rank": 6
+		},
+		{
+			"name": "Angeles",
+			"lon": 120.5451,
+			"lat": 15.1451,
+			"people": 314493,
+			"rank": 6
+		},
+		{
+			"name": "Tawau",
+			"lon": 117.896,
+			"lat": 4.271,
+			"people": 306462,
+			"rank": 6
+		},
+		{
+			"name": "Olongapo",
+			"lon": 120.2828,
+			"lat": 14.8296,
+			"people": 304388,
+			"rank": 7
+		},
+		{
+			"name": "Rạch Giá",
+			"lon": 105.0914,
+			"lat": 10.0154,
+			"people": 300000,
+			"rank": 7
+		},
+		{
+			"name": "Sóc Trăng",
+			"lon": 105.98,
+			"lat": 9.6037,
+			"people": 300000,
+			"rank": 7
+		},
+		{
+			"name": "Jember",
+			"lon": 113.6873,
+			"lat": -8.1727,
+			"people": 298585,
+			"rank": 6
+		},
+		{
+			"name": "Bandar Seri Begawan",
+			"lon": 114.9333,
+			"lat": 4.8833,
+			"people": 296500,
+			"rank": 3
+		},
+		{
+			"name": "Bago",
+			"lon": 96.515,
+			"lat": 17.32,
+			"people": 284318,
+			"rank": 6
+		},
+		{
+			"name": "Cadiz",
+			"lon": 123.3086,
+			"lat": 10.9587,
+			"people": 283157,
+			"rank": 7
+		},
+		{
+			"name": "Kupang",
+			"lon": 123.583,
+			"lat": -10.1787,
+			"people": 282396,
+			"rank": 4
+		},
+		{
+			"name": "Tacloban",
+			"lon": 125.0,
+			"lat": 11.2504,
+			"people": 280006,
+			"rank": 7
+		},
+		{
+			"name": "Cotabato",
+			"lon": 124.2484,
+			"lat": 7.2169,
+			"people": 279519,
+			"rank": 6
+		},
+		{
+			"name": "Sukabumi",
+			"lon": 106.9,
+			"lat": -6.9096,
+			"people": 276414,
+			"rank": 7
+		},
+		{
+			"name": "Ubon Ratchathani",
+			"lon": 104.83,
+			"lat": 15.25,
+			"people": 273893,
+			"rank": 6
+		},
+		{
+			"name": "Majene",
+			"lon": 118.966,
+			"lat": -3.5336,
+			"people": 272377,
+			"rank": 7
+		},
+		{
+			"name": "Pakalongan",
+			"lon": 109.67,
+			"lat": -6.8796,
+			"people": 272000,
+			"rank": 7
+		},
+		{
+			"name": "Tasikmalaya",
+			"lon": 108.2147,
+			"lat": -7.3254,
+			"people": 271143,
+			"rank": 6
+		},
+		{
+			"name": "Tebingtinggi",
+			"lon": 99.13,
+			"lat": 3.3304,
+			"people": 268043,
+			"rank": 7
+		},
+		{
+			"name": "Padangsidempuan",
+			"lon": 99.2734,
+			"lat": 1.3887,
+			"people": 266882,
+			"rank": 7
+		},
+		{
+			"name": "Myeik",
+			"lon": 98.6115,
+			"lat": 12.4541,
+			"people": 266720,
+			"rank": 6
+		},
+		{
+			"name": "Nonthaburi",
+			"lon": 100.4833,
+			"lat": 13.8337,
+			"people": 258550,
+			"rank": 7
+		},
+		{
+			"name": "Da Lat",
+			"lon": 108.42,
+			"lat": 11.9304,
+			"people": 256019,
+			"rank": 7
+		},
+		{
+			"name": "Cirebon",
+			"lon": 108.5666,
+			"lat": -6.7333,
+			"people": 254298,
+			"rank": 6
+		},
+		{
+			"name": "Khon Kaen",
+			"lon": 102.83,
+			"lat": 16.42,
+			"people": 251056,
+			"rank": 6
+		},
+		{
+			"name": "Quảng Ngãi",
+			"lon": 108.83,
+			"lat": 15.1504,
+			"people": 250000,
+			"rank": 7
+		},
+		{
+			"name": "Vung Tau",
+			"lon": 107.085,
+			"lat": 10.3554,
+			"people": 248767,
+			"rank": 7
+		},
+		{
+			"name": "Singkawang",
+			"lon": 108.9655,
+			"lat": 0.912,
+			"people": 248012,
+			"rank": 7
+		},
+		{
+			"name": "Udon Thani",
+			"lon": 102.7893,
+			"lat": 17.4048,
+			"people": 247231,
+			"rank": 7
+		},
+		{
+			"name": "Thu Dau Mot",
+			"lon": 106.6527,
+			"lat": 10.9691,
+			"people": 244277,
+			"rank": 10
+		},
+		{
+			"name": "Nam Định",
+			"lon": 106.2,
+			"lat": 20.42,
+			"people": 243186,
+			"rank": 6
+		},
+		{
+			"name": "San Pablo",
+			"lon": 121.3226,
+			"lat": 14.0696,
+			"people": 240830,
+			"rank": 7
+		},
+		{
+			"name": "Taiping",
+			"lon": 100.72,
+			"lat": 4.865,
+			"people": 237095,
+			"rank": 6
+		},
+		{
+			"name": "Pathein",
+			"lon": 94.75,
+			"lat": 16.7704,
+			"people": 237089,
+			"rank": 7
+		},
+		{
+			"name": "Tegal",
+			"lon": 109.12,
+			"lat": -6.8696,
+			"people": 237084,
+			"rank": 7
+		},
+		{
+			"name": "Kediri",
+			"lon": 112.0,
+			"lat": -7.7896,
+			"people": 235143,
+			"rank": 7
+		},
+		{
+			"name": "Singaraja",
+			"lon": 115.0944,
+			"lat": -8.1152,
+			"people": 234468,
+			"rank": 7
+		},
+		{
+			"name": "Dili",
+			"lon": 125.5795,
+			"lat": -8.5594,
+			"people": 234331,
+			"rank": 3
+		},
+		{
+			"name": "Nakhon Si Thammarat",
+			"lon": 99.97,
+			"lat": 8.4,
+			"people": 232335,
+			"rank": 6
+		},
+		{
+			"name": "Miri",
+			"lon": 113.9845,
+			"lat": 4.3999,
+			"people": 228212,
+			"rank": 7
+		},
+		{
+			"name": "Tanjungpinang",
+			"lon": 104.4714,
+			"lat": 0.9168,
+			"people": 226666,
+			"rank": 7
+		},
+		{
+			"name": "Chon Buri",
+			"lon": 101.0,
+			"lat": 13.4004,
+			"people": 226618,
+			"rank": 7
+		},
+		{
+			"name": "Monywa",
+			"lon": 95.15,
+			"lat": 22.105,
+			"people": 226222,
+			"rank": 6
+		},
+		{
+			"name": "Bạc Liêu",
+			"lon": 105.72,
+			"lat": 9.2804,
+			"people": 225000,
+			"rank": 7
+		},
+		{
+			"name": "Cabanatuan",
+			"lon": 120.9617,
+			"lat": 15.5021,
+			"people": 220250,
+			"rank": 7
+		},
+		{
+			"name": "Sibolga",
+			"lon": 98.8,
+			"lat": 1.75,
+			"people": 217312,
+			"rank": 6
+		},
+		{
+			"name": "Thái Bình",
+			"lon": 106.333,
+			"lat": 20.4503,
+			"people": 210000,
+			"rank": 10
+		},
+		{
+			"name": "Laoag",
+			"lon": 120.5936,
+			"lat": 18.1988,
+			"people": 207048,
+			"rank": 4
+		},
+		{
+			"name": "Lampang",
+			"lon": 99.4813,
+			"lat": 18.2916,
+			"people": 204081,
+			"rank": 7
+		},
+		{
+			"name": "Sibu",
+			"lon": 111.843,
+			"lat": 2.303,
+			"people": 203832,
+			"rank": 6
+		},
+		{
+			"name": "Batu Pahat",
+			"lon": 102.9333,
+			"lat": 1.8504,
+			"people": 199619,
+			"rank": 7
+		},
+		{
+			"name": "Martapura",
+			"lon": 114.8365,
+			"lat": -3.4135,
+			"people": 198239,
+			"rank": 6
+		},
+		{
+			"name": "Thanh Hóa",
+			"lon": 105.8,
+			"lat": 19.82,
+			"people": 197551,
+			"rank": 6
+		},
+		{
+			"name": "Tarakan",
+			"lon": 117.633,
+			"lat": 3.3,
+			"people": 193069,
+			"rank": 3
+		},
+		{
+			"name": "Muar",
+			"lon": 102.5666,
+			"lat": 2.0337,
+			"people": 191346,
+			"rank": 7
+		},
+		{
+			"name": "Butuan",
+			"lon": 125.5436,
+			"lat": 8.9495,
+			"people": 190557,
+			"rank": 7
+		},
+		{
+			"name": "Sơn Tây",
+			"lon": 105.505,
+			"lat": 21.1382,
+			"people": 189547,
+			"rank": 7
+		},
+		{
+			"name": "Đồng Hới",
+			"lon": 106.6,
+			"lat": 17.4833,
+			"people": 189265,
+			"rank": 6
+		},
+		{
+			"name": "Ternate",
+			"lon": 127.363,
+			"lat": 0.793,
+			"people": 187521,
+			"rank": 4
+		},
+		{
+			"name": "Madiun",
+			"lon": 111.515,
+			"lat": -7.6346,
+			"people": 186099,
+			"rank": 7
+		},
+		{
+			"name": "Tarlac",
+			"lon": 120.5834,
+			"lat": 15.4838,
+			"people": 183930,
+			"rank": 7
+		},
+		{
+			"name": "Pinrang",
+			"lon": 119.6522,
+			"lat": -3.7857,
+			"people": 182731,
+			"rank": 7
+		},
+		{
+			"name": "Probolinggo",
+			"lon": 113.15,
+			"lat": -7.7496,
+			"people": 181656,
+			"rank": 7
+		},
+		{
+			"name": "Hinthada",
+			"lon": 95.4679,
+			"lat": 17.6483,
+			"people": 180728,
+			"rank": 7
+		},
+		{
+			"name": "Phan Rang",
+			"lon": 108.9833,
+			"lat": 11.567,
+			"people": 179773,
+			"rank": 7
+		},
+		{
+			"name": "Sittwe",
+			"lon": 92.88,
+			"lat": 20.14,
+			"people": 179032,
+			"rank": 4
+		},
+		{
+			"name": "Si Racha",
+			"lon": 100.9287,
+			"lat": 13.159,
+			"people": 178916,
+			"rank": 7
+		},
+		{
+			"name": "Letpadan",
+			"lon": 95.7415,
+			"lat": 17.7819,
+			"people": 176571,
+			"rank": 7
+		},
+		{
+			"name": "Salatiga",
+			"lon": 110.4901,
+			"lat": -7.3095,
+			"people": 176000,
+			"rank": 7
+		},
+		{
+			"name": "Hong Gai",
+			"lon": 107.1,
+			"lat": 20.9604,
+			"people": 172915,
+			"rank": 7
+		},
+		{
+			"name": "Banyuwangi",
+			"lon": 114.3696,
+			"lat": -8.195,
+			"people": 172424,
+			"rank": 7
+		},
+		{
+			"name": "Keluang",
+			"lon": 103.3179,
+			"lat": 2.0383,
+			"people": 169828,
+			"rank": 7
+		},
+		{
+			"name": "Jayapura",
+			"lon": 140.7,
+			"lat": -2.533,
+			"people": 169341,
+			"rank": 4
+		},
+		{
+			"name": "Ormac",
+			"lon": 124.6075,
+			"lat": 11.0643,
+			"people": 167584,
+			"rank": 7
+		},
+		{
+			"name": "Hà Tĩnh",
+			"lon": 105.9,
+			"lat": 18.3338,
+			"people": 165396,
+			"rank": 7
+		},
+		{
+			"name": "Kendari",
+			"lon": 122.5973,
+			"lat": -3.9553,
+			"people": 165377,
+			"rank": 6
+		},
+		{
+			"name": "Serang",
+			"lon": 106.1496,
+			"lat": -6.11,
+			"people": 164767,
+			"rank": 7
+		},
+		{
+			"name": "Phitsanulok",
+			"lon": 100.2729,
+			"lat": 16.8283,
+			"people": 164017,
+			"rank": 7
+		},
+		{
+			"name": "Myingyan",
+			"lon": 95.3914,
+			"lat": 21.4618,
+			"people": 163812,
+			"rank": 7
+		},
+		{
+			"name": "Dagupan",
+			"lon": 120.3408,
+			"lat": 16.0479,
+			"people": 163676,
+			"rank": 7
+		},
+		{
+			"name": "Taunggyi",
+			"lon": 97.038,
+			"lat": 20.782,
+			"people": 160115,
+			"rank": 10
+		},
+		{
+			"name": "Pagadian",
+			"lon": 123.507,
+			"lat": 7.853,
+			"people": 159590,
+			"rank": 7
+		},
+		{
+			"name": "Surat Thani",
+			"lon": 99.3401,
+			"lat": 9.1501,
+			"people": 157627,
+			"rank": 4
+		},
+		{
+			"name": "Puerto Princesa",
+			"lon": 118.7444,
+			"lat": 9.7543,
+			"people": 157144,
+			"rank": 6
+		},
+		{
+			"name": "Battambang",
+			"lon": 103.2,
+			"lat": 13.1,
+			"people": 154773,
+			"rank": 4
+		},
+		{
+			"name": "Pathum Thani",
+			"lon": 100.5333,
+			"lat": 14.0171,
+			"people": 154412,
+			"rank": 7
+		},
+		{
+			"name": "Mudon",
+			"lon": 97.7215,
+			"lat": 16.2618,
+			"people": 152300,
+			"rank": 7
+		},
+		{
+			"name": "Bintulu",
+			"lon": 113.036,
+			"lat": 3.1664,
+			"people": 151617,
+			"rank": 7
+		},
+		{
+			"name": "Pattani",
+			"lon": 101.25,
+			"lat": 6.864,
+			"people": 150000,
+			"rank": 10
+		},
+		{
+			"name": "Cao Lãnh",
+			"lon": 105.636,
+			"lat": 10.467,
+			"people": 149837,
+			"rank": 10
+		},
+		{
+			"name": "Palangkaraya",
+			"lon": 113.91,
+			"lat": -2.2096,
+			"people": 148289,
+			"rank": 7
+		},
+		{
+			"name": "Yala",
+			"lon": 101.2851,
+			"lat": 6.5505,
+			"people": 148140,
+			"rank": 7
+		},
+		{
+			"name": "Lạng Sơn",
+			"lon": 106.757,
+			"lat": 21.846,
+			"people": 148000,
+			"rank": 10
+		},
+		{
+			"name": "Trang",
+			"lon": 99.608,
+			"lat": 7.5634,
+			"people": 147820,
+			"rank": 7
+		},
+		{
+			"name": "Cam Ranh",
+			"lon": 109.2207,
+			"lat": 11.902,
+			"people": 146771,
+			"rank": 6
+		},
+		{
+			"name": "Dawei",
+			"lon": 98.195,
+			"lat": 14.098,
+			"people": 146212,
+			"rank": 7
+		},
+		{
+			"name": "Ayutthaya",
+			"lon": 100.5684,
+			"lat": 14.3588,
+			"people": 145615,
+			"rank": 7
+		},
+		{
+			"name": "Play Ku",
+			"lon": 108.0,
+			"lat": 13.9833,
+			"people": 142900,
+			"rank": 6
+		},
+		{
+			"name": "Phuket",
+			"lon": 98.3815,
+			"lat": 7.8765,
+			"people": 141618,
+			"rank": 6
+		},
+		{
+			"name": "Lhokseumawe",
+			"lon": 97.1415,
+			"lat": 5.1914,
+			"people": 140322,
+			"rank": 6
+		},
+		{
+			"name": "Tan An",
+			"lon": 106.4167,
+			"lat": 10.5337,
+			"people": 137498,
+			"rank": 7
+		},
+		{
+			"name": "Cẩm Phả",
+			"lon": 107.32,
+			"lat": 21.0404,
+			"people": 135477,
+			"rank": 7
+		},
+		{
+			"name": "Pyay",
+			"lon": 95.2114,
+			"lat": 18.8165,
+			"people": 135308,
+			"rank": 6
+		},
+		{
+			"name": "Blitar",
+			"lon": 112.15,
+			"lat": -8.0696,
+			"people": 132416,
+			"rank": 7
+		},
+		{
+			"name": "Tra Vinh",
+			"lon": 106.334,
+			"lat": 9.934,
+			"people": 131360,
+			"rank": 10
+		},
+		{
+			"name": "Ninh Bình",
+			"lon": 105.975,
+			"lat": 20.2543,
+			"people": 130517,
+			"rank": 7
+		},
+		{
+			"name": "Pakokku",
+			"lon": 95.0866,
+			"lat": 21.332,
+			"people": 126938,
+			"rank": 7
+		},
+		{
+			"name": "Tây Ninh",
+			"lon": 106.147,
+			"lat": 11.323,
+			"people": 126370,
+			"rank": 10
+		},
+		{
+			"name": "Magway",
+			"lon": 94.9196,
+			"lat": 20.1445,
+			"people": 125973,
+			"rank": 6
+		},
+		{
+			"name": "Pangkalpinang",
+			"lon": 106.15,
+			"lat": -2.08,
+			"people": 125933,
+			"rank": 6
+		},
+		{
+			"name": "Sorong",
+			"lon": 131.285,
+			"lat": -0.8554,
+			"people": 125535,
+			"rank": 6
+		},
+		{
+			"name": "Mỹ Tho",
+			"lon": 106.35,
+			"lat": 10.3504,
+			"people": 124143,
+			"rank": 7
+		},
+		{
+			"name": "Indramayu",
+			"lon": 108.319,
+			"lat": -6.3356,
+			"people": 123263,
+			"rank": 7
+		},
+		{
+			"name": "Pati",
+			"lon": 111.0347,
+			"lat": -6.7415,
+			"people": 122785,
+			"rank": 7
+		},
+		{
+			"name": "Nakhon Pathom",
+			"lon": 100.064,
+			"lat": 13.818,
+			"people": 117927,
+			"rank": 10
+		},
+		{
+			"name": "Langsa",
+			"lon": 97.9664,
+			"lat": 4.6736,
+			"people": 117256,
+			"rank": 7
+		},
+		{
+			"name": "Chiang Rai",
+			"lon": 99.8265,
+			"lat": 19.9119,
+			"people": 117127,
+			"rank": 7
+		},
+		{
+			"name": "Tuguegarao",
+			"lon": 121.7269,
+			"lat": 17.6131,
+			"people": 115105,
+			"rank": 6
+		},
+		{
+			"name": "Mojokerto",
+			"lon": 112.43,
+			"lat": -7.4696,
+			"people": 112557,
+			"rank": 7
+		},
+		{
+			"name": "Nakhon Sawan",
+			"lon": 100.07,
+			"lat": 15.7,
+			"people": 111915,
+			"rank": 6
+		},
+		{
+			"name": "Magelang",
+			"lon": 110.18,
+			"lat": -7.4696,
+			"people": 111461,
+			"rank": 7
+		},
+		{
+			"name": "Yaynangyoung",
+			"lon": 94.881,
+			"lat": 20.4614,
+			"people": 110553,
+			"rank": 7
+		},
+		{
+			"name": "Siem Reap",
+			"lon": 103.85,
+			"lat": 13.3666,
+			"people": 109398,
+			"rank": 4
+		},
+		{
+			"name": "Louangphrabang",
+			"lon": 102.1416,
+			"lat": 19.8845,
+			"people": 107142,
+			"rank": 7
+		},
+		{
+			"name": "Ratchaburi",
+			"lon": 99.8215,
+			"lat": 13.5419,
+			"people": 106996,
+			"rank": 7
+		},
+		{
+			"name": "Taungoo",
+			"lon": 96.4179,
+			"lat": 18.9483,
+			"people": 106945,
+			"rank": 7
+		},
+		{
+			"name": "Raba",
+			"lon": 118.7666,
+			"lat": -8.45,
+			"people": 106101,
+			"rank": 4
+		},
+		{
+			"name": "Lahad Datu",
+			"lon": 118.336,
+			"lat": 5.0464,
+			"people": 105622,
+			"rank": 7
+		},
+		{
+			"name": "Kon Tum",
+			"lon": 107.9833,
+			"lat": 14.3838,
+			"people": 105489,
+			"rank": 7
+		},
+		{
+			"name": "Hoa Binh",
+			"lon": 105.3383,
+			"lat": 20.8137,
+			"people": 105260,
+			"rank": 7
+		},
+		{
+			"name": "Nong Khai",
+			"lon": 102.7479,
+			"lat": 17.8733,
+			"people": 104505,
+			"rank": 7
+		},
+		{
+			"name": "Maumere",
+			"lon": 122.2123,
+			"lat": -8.6189,
+			"people": 104285,
+			"rank": 7
+		},
+		{
+			"name": "Biak",
+			"lon": 136.0485,
+			"lat": -1.1615,
+			"people": 103610,
+			"rank": 7
+		},
+		{
+			"name": "Perabumulih",
+			"lon": 104.2315,
+			"lat": -3.4432,
+			"people": 103470,
+			"rank": 7
+		},
+		{
+			"name": "Vĩnh Long",
+			"lon": 105.964,
+			"lat": 10.256,
+			"people": 103314,
+			"rank": 10
+		},
+		{
+			"name": "Pakxe",
+			"lon": 105.8183,
+			"lat": 15.1221,
+			"people": 102775,
+			"rank": 7
+		},
+		{
+			"name": "Roxas",
+			"lon": 122.7511,
+			"lat": 11.5853,
+			"people": 102688,
+			"rank": 6
+		},
+		{
+			"name": "Bontang",
+			"lon": 117.5,
+			"lat": 0.1333,
+			"people": 101691,
+			"rank": 6
+		},
+		{
+			"name": "Teluk Intan",
+			"lon": 101.0314,
+			"lat": 4.0119,
+			"people": 101659,
+			"rank": 7
+		},
+		{
+			"name": "Chanthaburi",
+			"lon": 102.0979,
+			"lat": 12.6133,
+			"people": 99819,
+			"rank": 7
+		},
+		{
+			"name": "Ozamis",
+			"lon": 123.8444,
+			"lat": 8.1462,
+			"people": 97806,
+			"rank": 7
+		},
+		{
+			"name": "Yên Bái",
+			"lon": 104.875,
+			"lat": 21.705,
+			"people": 96540,
+			"rank": 10
+		},
+		{
+			"name": "Sungaipenuh",
+			"lon": 101.3964,
+			"lat": -2.0631,
+			"people": 95913,
+			"rank": 7
+		},
+		{
+			"name": "Sampit",
+			"lon": 112.95,
+			"lat": -2.5329,
+			"people": 92710,
+			"rank": 7
+		},
+		{
+			"name": "Chauk",
+			"lon": 94.823,
+			"lat": 20.9085,
+			"people": 90870,
+			"rank": 7
+		},
+		{
+			"name": "Phetchaburi",
+			"lon": 99.9412,
+			"lat": 13.1133,
+			"people": 90497,
+			"rank": 7
+		},
+		{
+			"name": "Shwebo",
+			"lon": 95.6929,
+			"lat": 22.5783,
+			"people": 88914,
+			"rank": 7
+		},
+		{
+			"name": "Surigao",
+			"lon": 125.4888,
+			"lat": 9.7843,
+			"people": 87832,
+			"rank": 7
+		},
+		{
+			"name": "Parepare",
+			"lon": 119.6333,
+			"lat": -4.0167,
+			"people": 87776,
+			"rank": 4
+		},
+		{
+			"name": "Chumphon",
+			"lon": 99.1872,
+			"lat": 10.5127,
+			"people": 85686,
+			"rank": 7
+		},
+		{
+			"name": "Savannakhet",
+			"lon": 104.773,
+			"lat": 16.5376,
+			"people": 84898,
+			"rank": 6
+		},
+		{
+			"name": "Sumenep",
+			"lon": 113.8496,
+			"lat": -7.0049,
+			"people": 84656,
+			"rank": 7
+		},
+		{
+			"name": "Kampong Cham",
+			"lon": 105.45,
+			"lat": 12.0004,
+			"people": 83233,
+			"rank": 7
+		},
+		{
+			"name": "Nan",
+			"lon": 100.7715,
+			"lat": 18.7868,
+			"people": 82483,
+			"rank": 7
+		},
+		{
+			"name": "Chukai",
+			"lon": 103.4479,
+			"lat": 4.2332,
+			"people": 82425,
+			"rank": 7
+		},
+		{
+			"name": "Watampone",
+			"lon": 120.3334,
+			"lat": -4.5328,
+			"people": 81629,
+			"rank": 7
+		},
+		{
+			"name": "Prachin Buri",
+			"lon": 101.3768,
+			"lat": 14.0572,
+			"people": 79757,
+			"rank": 7
+		},
+		{
+			"name": "Sagaing",
+			"lon": 95.962,
+			"lat": 21.88,
+			"people": 78739,
+			"rank": 10
+		},
+		{
+			"name": "Ende",
+			"lon": 121.6489,
+			"lat": -8.8623,
+			"people": 77205,
+			"rank": 7
+		},
+		{
+			"name": "Thakhek",
+			"lon": 104.8361,
+			"lat": 17.4112,
+			"people": 76928,
+			"rank": 7
+		},
+		{
+			"name": "Uttaradit",
+			"lon": 100.0972,
+			"lat": 17.6316,
+			"people": 76630,
+			"rank": 7
+		},
+		{
+			"name": "Tuban",
+			"lon": 112.05,
+			"lat": -6.8995,
+			"people": 76242,
+			"rank": 7
+		},
+		{
+			"name": "Sakhon Nakhon",
+			"lon": 104.1479,
+			"lat": 17.1679,
+			"people": 76237,
+			"rank": 7
+		},
+		{
+			"name": "Kompong Chhnang",
+			"lon": 104.6666,
+			"lat": 12.2505,
+			"people": 75244,
+			"rank": 7
+		},
+		{
+			"name": "Manokwari",
+			"lon": 134.0693,
+			"lat": -0.8711,
+			"people": 74504,
+			"rank": 6
+		},
+		{
+			"name": "Prey Veng",
+			"lon": 105.324,
+			"lat": 11.484,
+			"people": 74000,
+			"rank": 10
+		},
+		{
+			"name": "Quảng Trị",
+			"lon": 107.2,
+			"lat": 16.7504,
+			"people": 72722,
+			"rank": 7
+		},
+		{
+			"name": "Saraburi",
+			"lon": 100.88,
+			"lat": 14.5304,
+			"people": 70769,
+			"rank": 7
+		},
+		{
+			"name": "Châu Đốc",
+			"lon": 105.1167,
+			"lat": 10.7004,
+			"people": 70239,
+			"rank": 7
+		},
+		{
+			"name": "Tuy Hòa",
+			"lon": 109.316,
+			"lat": 13.082,
+			"people": 69596,
+			"rank": 10
+		},
+		{
+			"name": "Narathiwat",
+			"lon": 101.8214,
+			"lat": 6.4318,
+			"people": 68112,
+			"rank": 7
+		},
+		{
+			"name": "Putrajaya",
+			"lon": 101.7019,
+			"lat": 2.914,
+			"people": 67964,
+			"rank": 4
+		},
+		{
+			"name": "Calbayog",
+			"lon": 124.6042,
+			"lat": 12.0672,
+			"people": 67921,
+			"rank": 6
+		},
+		{
+			"name": "Lao Chi",
+			"lon": 103.966,
+			"lat": 22.5014,
+			"people": 67206,
+			"rank": 7
+		},
+		{
+			"name": "Lahat",
+			"lon": 103.5333,
+			"lat": -3.8,
+			"people": 65906,
+			"rank": 6
+		},
+		{
+			"name": "Phyarpon",
+			"lon": 95.6829,
+			"lat": 16.2933,
+			"people": 65601,
+			"rank": 7
+		},
+		{
+			"name": "Kangar",
+			"lon": 100.19,
+			"lat": 6.433,
+			"people": 63869,
+			"rank": 10
+		},
+		{
+			"name": "Kanchanaburi",
+			"lon": 99.522,
+			"lat": 14.0174,
+			"people": 63699,
+			"rank": 7
+		},
+		{
+			"name": "Samut Sakhon",
+			"lon": 100.274,
+			"lat": 13.536,
+			"people": 63498,
+			"rank": 10
+		},
+		{
+			"name": "Surin",
+			"lon": 103.4915,
+			"lat": 14.8868,
+			"people": 62536,
+			"rank": 7
+		},
+		{
+			"name": "Tanjung Pandan",
+			"lon": 107.65,
+			"lat": -2.75,
+			"people": 62374,
+			"rank": 4
+		},
+		{
+			"name": "Tidore",
+			"lon": 127.436,
+			"lat": 0.6964,
+			"people": 60611,
+			"rank": 7
+		},
+		{
+			"name": "Truc Giang",
+			"lon": 106.375,
+			"lat": 10.235,
+			"people": 59442,
+			"rank": 10
+		},
+		{
+			"name": "Kamphaeng Phet",
+			"lon": 99.529,
+			"lat": 16.473,
+			"people": 58787,
+			"rank": 10
+		},
+		{
+			"name": "Chaiyaphum",
+			"lon": 102.0386,
+			"lat": 15.804,
+			"people": 58350,
+			"rank": 7
+		},
+		{
+			"name": "Hai Duong",
+			"lon": 106.331,
+			"lat": 20.942,
+			"people": 58030,
+			"rank": 10
+		},
+		{
+			"name": "Allanmyo",
+			"lon": 95.2279,
+			"lat": 19.3783,
+			"people": 57897,
+			"rank": 7
+		},
+		{
+			"name": "Lop Buri",
+			"lon": 100.6186,
+			"lat": 14.804,
+			"people": 57761,
+			"rank": 7
+		},
+		{
+			"name": "Nakhon Phanom",
+			"lon": 104.7695,
+			"lat": 17.3945,
+			"people": 55377,
+			"rank": 7
+		},
+		{
+			"name": "Kalasin",
+			"lon": 103.509,
+			"lat": 16.428,
+			"people": 55102,
+			"rank": 10
+		},
+		{
+			"name": "Ruteng",
+			"lon": 120.4698,
+			"lat": -8.6118,
+			"people": 53976,
+			"rank": 6
+		},
+		{
+			"name": "Bắc Giang",
+			"lon": 106.2,
+			"lat": 21.267,
+			"people": 53728,
+			"rank": 7
+		},
+		{
+			"name": "Supham Buri",
+			"lon": 100.129,
+			"lat": 14.471,
+			"people": 53399,
+			"rank": 10
+		},
+		{
+			"name": "Thongwa",
+			"lon": 96.5193,
+			"lat": 16.7547,
+			"people": 52496,
+			"rank": 7
+		},
+		{
+			"name": "Pursat",
+			"lon": 103.9167,
+			"lat": 12.5337,
+			"people": 52476,
+			"rank": 7
+		},
+		{
+			"name": "Maha Sarakham",
+			"lon": 103.298,
+			"lat": 16.184,
+			"people": 51584,
+			"rank": 10
+		},
+		{
+			"name": "Ye",
+			"lon": 97.8679,
+			"lat": 15.2533,
+			"people": 50798,
+			"rank": 7
+		},
+		{
+			"name": "Phetchabun",
+			"lon": 101.159,
+			"lat": 16.419,
+			"people": 50656,
+			"rank": 10
+		},
+		{
+			"name": "Hua Hin",
+			"lon": 99.9443,
+			"lat": 12.5697,
+			"people": 50456,
+			"rank": 7
+		},
+		{
+			"name": "Sawahlunto",
+			"lon": 100.7833,
+			"lat": -0.6663,
+			"people": 50354,
+			"rank": 7
+		},
+		{
+			"name": "Sisophon",
+			"lon": 102.9833,
+			"lat": 13.5838,
+			"people": 50302,
+			"rank": 7
+		},
+		{
+			"name": "Kampot",
+			"lon": 104.1833,
+			"lat": 10.6171,
+			"people": 50105,
+			"rank": 7
+		},
+		{
+			"name": "Pa-an",
+			"lon": 97.6167,
+			"lat": 16.85,
+			"people": 50000,
+			"rank": 10
+		},
+		{
+			"name": "Chachoengsao",
+			"lon": 101.076,
+			"lat": 13.679,
+			"people": 49741,
+			"rank": 10
+		},
+		{
+			"name": "Waingapu",
+			"lon": 120.253,
+			"lat": -9.6582,
+			"people": 48828,
+			"rank": 7
+		},
+		{
+			"name": "Songkhla",
+			"lon": 100.56,
+			"lat": 7.21,
+			"people": 48616,
+			"rank": 6
+		},
+		{
+			"name": "Vigan",
+			"lon": 120.3869,
+			"lat": 17.5747,
+			"people": 48545,
+			"rank": 6
+		},
+		{
+			"name": "Wakema",
+			"lon": 95.1829,
+			"lat": 16.6133,
+			"people": 48405,
+			"rank": 7
+		},
+		{
+			"name": "Luwuk",
+			"lon": 122.79,
+			"lat": -0.9396,
+			"people": 47778,
+			"rank": 7
+		},
+		{
+			"name": "Amahai",
+			"lon": 128.9405,
+			"lat": -3.3281,
+			"people": 47653,
+			"rank": 7
+		},
+		{
+			"name": "Buriram",
+			"lon": 103.1166,
+			"lat": 15.0004,
+			"people": 47292,
+			"rank": 7
+		},
+		{
+			"name": "Poso",
+			"lon": 120.76,
+			"lat": -1.3896,
+			"people": 47110,
+			"rank": 7
+		},
+		{
+			"name": "Mae Sot",
+			"lon": 98.5708,
+			"lat": 16.7162,
+			"people": 45781,
+			"rank": 7
+		},
+		{
+			"name": "Sisaket",
+			"lon": 104.3298,
+			"lat": 15.1203,
+			"people": 44751,
+			"rank": 7
+		},
+		{
+			"name": "Padangpanjang",
+			"lon": 100.4167,
+			"lat": -0.4496,
+			"people": 44096,
+			"rank": 7
+		},
+		{
+			"name": "Nabire",
+			"lon": 135.5134,
+			"lat": -3.3515,
+			"people": 43898,
+			"rank": 6
+		},
+		{
+			"name": "Phatthalung",
+			"lon": 100.081,
+			"lat": 7.615,
+			"people": 43522,
+			"rank": 10
+		},
+		{
+			"name": "Kotabumi",
+			"lon": 104.9,
+			"lat": -4.8333,
+			"people": 42366,
+			"rank": 6
+		},
+		{
+			"name": "Cao Bằng",
+			"lon": 106.268,
+			"lat": 22.664,
+			"people": 41112,
+			"rank": 10
+		},
+		{
+			"name": "Pyu",
+			"lon": 96.4379,
+			"lat": 18.4779,
+			"people": 40386,
+			"rank": 6
+		},
+		{
+			"name": "Hon Quan",
+			"lon": 106.6,
+			"lat": 11.6504,
+			"people": 40279,
+			"rank": 7
+		},
+		{
+			"name": "Raub",
+			"lon": 101.8423,
+			"lat": 3.7927,
+			"people": 40024,
+			"rank": 7
+		},
+		{
+			"name": "Roi Et",
+			"lon": 103.655,
+			"lat": 16.051,
+			"people": 39328,
+			"rank": 10
+		},
+		{
+			"name": "Xam Nua",
+			"lon": 104.0333,
+			"lat": 20.4167,
+			"people": 38992,
+			"rank": 10
+		},
+		{
+			"name": "Phrae",
+			"lon": 100.1629,
+			"lat": 18.1533,
+			"people": 38538,
+			"rank": 7
+		},
+		{
+			"name": "Phonsavan",
+			"lon": 103.196,
+			"lat": 19.4519,
+			"people": 37507,
+			"rank": 7
+		},
+		{
+			"name": "Rayong",
+			"lon": 101.2815,
+			"lat": 12.6718,
+			"people": 37035,
+			"rank": 7
+		},
+		{
+			"name": "Tuyên Quang",
+			"lon": 105.211,
+			"lat": 21.818,
+			"people": 36430,
+			"rank": 10
+		},
+		{
+			"name": "Yandoon",
+			"lon": 95.6429,
+			"lat": 17.0433,
+			"people": 36172,
+			"rank": 7
+		},
+		{
+			"name": "Phichit",
+			"lon": 100.349,
+			"lat": 16.439,
+			"people": 35760,
+			"rank": 10
+		},
+		{
+			"name": "Kualakapuas",
+			"lon": 114.35,
+			"lat": -3.0996,
+			"people": 35632,
+			"rank": 7
+		},
+		{
+			"name": "Loei",
+			"lon": 101.7315,
+			"lat": 17.4919,
+			"people": 35273,
+			"rank": 7
+		},
+		{
+			"name": "Praya",
+			"lon": 116.2923,
+			"lat": -8.7223,
+			"people": 35183,
+			"rank": 7
+		},
+		{
+			"name": "Samut Songkhram",
+			"lon": 100.001,
+			"lat": 13.413,
+			"people": 35065,
+			"rank": 10
+		},
+		{
+			"name": "Satun",
+			"lon": 100.0667,
+			"lat": 6.6167,
+			"people": 34544,
+			"rank": 10
+		},
+		{
+			"name": "Merauke",
+			"lon": 140.4018,
+			"lat": -8.4932,
+			"people": 34412,
+			"rank": 6
+		},
+		{
+			"name": "Prachuap Khiri Khan",
+			"lon": 99.8,
+			"lat": 11.803,
+			"people": 33521,
+			"rank": 10
+		},
+		{
+			"name": "Kampong Spoe",
+			"lon": 104.519,
+			"lat": 11.452,
+			"people": 33231,
+			"rank": 10
+		},
+		{
+			"name": "Tak",
+			"lon": 99.1293,
+			"lat": 16.8847,
+			"people": 33146,
+			"rank": 7
+		},
+		{
+			"name": "Krong Koh Kong",
+			"lon": 102.9849,
+			"lat": 11.6175,
+			"people": 33134,
+			"rank": 7
+		},
+		{
+			"name": "Krabi",
+			"lon": 98.912,
+			"lat": 8.052,
+			"people": 31219,
+			"rank": 10
+		},
+		{
+			"name": "Kuta",
+			"lon": 115.1841,
+			"lat": -8.7151,
+			"people": 30012,
+			"rank": 7
+		},
+		{
+			"name": "Stoeng Treng",
+			"lon": 105.974,
+			"lat": 13.523,
+			"people": 29665,
+			"rank": 10
+		},
+		{
+			"name": "Bắc Kạn",
+			"lon": 105.8333,
+			"lat": 22.1333,
+			"people": 29227,
+			"rank": 10
+		},
+		{
+			"name": "Thung Song",
+			"lon": 99.7286,
+			"lat": 8.154,
+			"people": 28223,
+			"rank": 7
+		},
+		{
+			"name": "Timika",
+			"lon": 136.89,
+			"lat": -4.5496,
+			"people": 26021,
+			"rank": 7
+		},
+		{
+			"name": "Ranong",
+			"lon": 98.638,
+			"lat": 9.962,
+			"people": 24561,
+			"rank": 10
+		},
+		{
+			"name": "Baubau",
+			"lon": 122.6163,
+			"lat": -5.4699,
+			"people": 24412,
+			"rank": 7
+		},
+		{
+			"name": "Phnum Tbeng Meanchey",
+			"lon": 104.9667,
+			"lat": 13.8167,
+			"people": 24380,
+			"rank": 10
+		},
+		{
+			"name": "Svay Rieng",
+			"lon": 105.801,
+			"lat": 11.08,
+			"people": 23956,
+			"rank": 10
+		},
+		{
+			"name": "Aranyaprathet",
+			"lon": 102.4969,
+			"lat": 13.6824,
+			"people": 22472,
+			"rank": 7
+		},
+		{
+			"name": "Uthai Thani",
+			"lon": 100.0264,
+			"lat": 15.3819,
+			"people": 22219,
+			"rank": 7
+		},
+		{
+			"name": "Yasothon",
+			"lon": 104.151,
+			"lat": 15.788,
+			"people": 21643,
+			"rank": 10
+		},
+		{
+			"name": "Trat",
+			"lon": 102.509,
+			"lat": 12.237,
+			"people": 21590,
+			"rank": 10
+		},
+		{
+			"name": "Nakhon Nayok",
+			"lon": 101.216,
+			"lat": 14.2,
+			"people": 21309,
+			"rank": 10
+		},
+		{
+			"name": "Phayao",
+			"lon": 99.9083,
+			"lat": 19.1707,
+			"people": 21058,
+			"rank": 7
+		},
+		{
+			"name": "Sing Buri",
+			"lon": 100.401,
+			"lat": 14.887,
+			"people": 20046,
+			"rank": 10
+		},
+		{
+			"name": "Hakha",
+			"lon": 93.6167,
+			"lat": 22.65,
+			"people": 20000,
+			"rank": 10
+		},
+		{
+			"name": "Kracheh",
+			"lon": 106.024,
+			"lat": 12.469,
+			"people": 19975,
+			"rank": 10
+		},
+		{
+			"name": "Kampong Thum",
+			"lon": 104.889,
+			"lat": 12.712,
+			"people": 19951,
+			"rank": 10
+		},
+		{
+			"name": "Lumphat",
+			"lon": 106.981,
+			"lat": 13.507,
+			"people": 19205,
+			"rank": 10
+		},
+		{
+			"name": "Sơn La",
+			"lon": 103.91,
+			"lat": 21.328,
+			"people": 19054,
+			"rank": 10
+		},
+		{
+			"name": "Bua Yai",
+			"lon": 102.4186,
+			"lat": 15.584,
+			"people": 18269,
+			"rank": 7
+		},
+		{
+			"name": "Đông Hà",
+			"lon": 107.1333,
+			"lat": 16.85,
+			"people": 17662,
+			"rank": 10
+		},
+		{
+			"name": "Loikaw",
+			"lon": 97.206,
+			"lat": 19.665,
+			"people": 17293,
+			"rank": 10
+		},
+		{
+			"name": "Xaignabouri",
+			"lon": 101.7501,
+			"lat": 19.2505,
+			"people": 16200,
+			"rank": 7
+		},
+		{
+			"name": "Chainat",
+			"lon": 100.126,
+			"lat": 15.179,
+			"people": 15469,
+			"rank": 10
+		},
+		{
+			"name": "Kuala Lipis",
+			"lon": 102.042,
+			"lat": 4.184,
+			"people": 15448,
+			"rank": 10
+		},
+		{
+			"name": "Takéo",
+			"lon": 104.7833,
+			"lat": 10.9838,
+			"people": 15264,
+			"rank": 7
+		},
+		{
+			"name": "Lamphun",
+			"lon": 99.074,
+			"lat": 18.503,
+			"people": 14030,
+			"rank": 10
+		},
+		{
+			"name": "Ang Thong",
+			"lon": 100.45,
+			"lat": 14.5833,
+			"people": 13738,
+			"rank": 10
+		},
+		{
+			"name": "Champasak",
+			"lon": 105.8667,
+			"lat": 14.8833,
+			"people": 12994,
+			"rank": 10
+		},
+		{
+			"name": "Sukhothai",
+			"lon": 99.7515,
+			"lat": 17.0119,
+			"people": 10276,
+			"rank": 7
+		},
+		{
+			"name": "Makale",
+			"lon": 119.8531,
+			"lat": -3.0968,
+			"people": 9960,
+			"rank": 7
+		},
+		{
+			"name": "Phangnga",
+			"lon": 98.534,
+			"lat": 8.451,
+			"people": 9676,
+			"rank": 10
+		},
+		{
+			"name": "Mae Hong Son",
+			"lon": 97.969,
+			"lat": 19.301,
+			"people": 9109,
+			"rank": 10
+		},
+		{
+			"name": "Senmonorom",
+			"lon": 107.2,
+			"lat": 12.45,
+			"people": 7944,
+			"rank": 10
+		},
+		{
+			"name": "Luan Chau",
+			"lon": 103.343,
+			"lat": 21.74,
+			"people": 7335,
+			"rank": 10
+		},
+		{
+			"name": "Tagum",
+			"lon": 125.8017,
+			"lat": 7.3821,
+			"people": 6726,
+			"rank": 7
+		},
+		{
+			"name": "San Carlos",
+			"lon": 123.38,
+			"lat": 10.5504,
+			"people": 6353,
+			"rank": 7
+		},
+		{
+			"name": "Ban Houayxay",
+			"lon": 100.4128,
+			"lat": 20.2775,
+			"people": 6347,
+			"rank": 10
+		},
+		{
+			"name": "Phongsali",
+			"lon": 102.1,
+			"lat": 21.6833,
+			"people": 6000,
+			"rank": 10
+		},
+		{
+			"name": "Saravan",
+			"lon": 106.427,
+			"lat": 15.716,
+			"people": 5521,
+			"rank": 10
+		},
+		{
+			"name": "Attapu",
+			"lon": 106.839,
+			"lat": 14.808,
+			"people": 4297,
+			"rank": 10
+		},
+		{
+			"name": "Kyaukphyu",
+			"lon": 93.5494,
+			"lat": 19.429,
+			"people": 4261,
+			"rank": 7
+		},
+		{
+			"name": "Louang Namtha",
+			"lon": 101.4167,
+			"lat": 20.95,
+			"people": 3225,
+			"rank": 10
+		},
+		{
+			"name": "Palopo",
+			"lon": 120.2363,
+			"lat": -3.0999,
+			"people": 2444,
+			"rank": 7
+		},
+		{
+			"name": "Labutta",
+			"lon": 94.7014,
+			"lat": 16.1619,
+			"people": 1667,
+			"rank": 7
+		},
+		{
+			"name": "Tarutung",
+			"lon": 98.9667,
+			"lat": 2.0171,
+			"people": 1305,
+			"rank": 7
+		},
+		{
+			"name": "Gingoog",
+			"lon": 125.13,
+			"lat": 8.8304,
+			"people": 218,
+			"rank": 7
+		},
+		{
+			"name": "Telukbutun",
+			"lon": 108.2,
+			"lat": 4.217,
+			"people": 140,
+			"rank": 7
+		}
+	]
+}

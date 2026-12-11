@@ -1,0 +1,2204 @@
+{
+	"format": 2,
+	"name": "Siberia",
+	"about": "The Siberia maps. They share one grid in plain longitude and latitude: pixel (i, j) has its centre at west + (i + 0.5) * (east - west) / width, north - (j + 0.5) * (north - south) / height. The land map covers the same ground with fewer, larger pixels. All but the picture are cut into sheets: <folder>/<row>_<column>.sheet is a PNG or a JPEG (`as`), `sheet` pixels square but in the last column and the last row, which hold what is left over; row 0, column 0 is the north-west corner. Built by rebuild/mapmaker/build_maps.py; do not edit by hand.",
+	"west": 57.9,
+	"east": 179.9,
+	"north": 78.0,
+	"south": 48.0,
+	"width": 16348,
+	"height": 4020,
+	"heights": {
+		"folder": "heights",
+		"as": "png",
+		"sheet": 2048,
+		"metres_per_step": 0.1,
+		"offset_m": -10000.0
+	},
+	"surfaces": {
+		"folder": "surfaces",
+		"as": "png",
+		"sheet": 2048,
+		"values": [
+			"sea",
+			"water",
+			"mud",
+			"sand",
+			"dirt",
+			"rock",
+			"ice",
+			"dunes"
+		]
+	},
+	"picture": "picture.jpg",
+	"land": {
+		"folder": "land",
+		"as": "jpg",
+		"sheet": 1024,
+		"width": 8174,
+		"height": 2010
+	},
+	"country": {
+		"about": "On the land map's grid. country: red is the ecoregion (a place in `ecoregions`; 0 is the sea), green the creek lines (0 none, 255 the biggest rivers: worked out from the heights, with the rivers Natural Earth maps laid over them), blue how near the sea is (255 at the shore and on the sea, 0 by coast_km inland). cover: the share of the ground under trees, shrubs and grass; cover2: under crops, swamp or mangrove, and bare; cover3: under snow and ice the year round, moss and lichen, and buildings. 255 is all of it.",
+		"folder": "country",
+		"as": "png",
+		"cover": "cover",
+		"cover2": "cover2",
+		"cover3": "cover3",
+		"covers_as": "jpg",
+		"sheet": 1024,
+		"coast_km": 12.0,
+		"ecoregions": [
+			"none",
+			"Aleutian Islands tundra",
+			"Altai alpine meadow and tundra",
+			"Altai montane forest and forest steppe",
+			"Altai steppe and semi-desert",
+			"Amur meadow steppe",
+			"Cherskii-Kolyma mountain tundra",
+			"Chukchi Peninsula tundra",
+			"Da Hinggan-Dzhagdy Mountains conifer forests",
+			"Daurian forest steppe",
+			"East European forest steppe",
+			"East Siberian taiga",
+			"Great Lakes Basin desert steppe",
+			"Junggar Basin semi-desert",
+			"Kamchatka taiga",
+			"Kamchatka tundra",
+			"Kamchatka-Kurile meadows and sparse forests",
+			"Kazakh forest steppe",
+			"Kazakh semi-desert",
+			"Kazakh steppe",
+			"Kazakh upland steppe",
+			"Khangai Mountains alpine meadow",
+			"Khangai Mountains conifer forests",
+			"Manchurian mixed forests",
+			"Mongolian-Manchurian grassland",
+			"Northeast China Plain deciduous forests",
+			"Northeast Siberian coastal tundra",
+			"Northeast Siberian taiga",
+			"Northwest Russian-Novaya Zemlya tundra",
+			"Novosibirsk Islands Arctic desert",
+			"Okhotsk-Manchurian taiga",
+			"Pontic steppe",
+			"Russian Arctic desert",
+			"Russian Bering tundra",
+			"Sakhalin Island taiga",
+			"Sarmatic mixed forests",
+			"Sayan Intermontane steppe",
+			"Sayan alpine meadows and tundra",
+			"Sayan montane conifer forests",
+			"Scandinavian and Russian taiga",
+			"Selenge-Orkhon forest steppe",
+			"South Siberian forest steppe",
+			"Taimyr-Central Siberian tundra",
+			"Trans-Baikal Bald Mountain tundra",
+			"Trans-Baikal conifer forests",
+			"Urals montane forest and taiga",
+			"Ussuri broadleaf and mixed forests",
+			"West Siberian taiga",
+			"Western Siberian hemiboreal forests",
+			"Wrangel Island Arctic desert",
+			"Yamal-Gydan tundra"
+		]
+	},
+	"flood": {
+		"about": "On the land map's grid, built by rebuild/mapmaker/floods.py. Each pixel has the water that floods it (a river, a lake, a creek, a basin's floor). red * 256 + green: how high that water normally stands, in steps above base_from_m; blue: how far it rises in the worst flood, in steps (0: the place never floods); 255 less alpha, over 255: the strength of flood from which the water reaches the place at all. In a flood of strength w (0 to 1) that has reached it, the water about a place stands at base + w * rise, and the place is under it if its ground is lower.",
+		"folder": "flood",
+		"as": "png",
+		"sheet": 1024,
+		"width": 8174,
+		"height": 2010,
+		"base_m_per_step": 0.125,
+		"base_from_m": -500.0,
+		"rise_m_per_step": 0.05
+	},
+	"credits": [
+		"Heights: Terrain Tiles (Mapzen/Tilezen on AWS). SRTM and GMTED2010 data courtesy of the U.S. Geological Survey. Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration.",
+		"Land cover: (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0.",
+		"Sand: not measured. A guess from land cover and slope, with the known dune fields and salt flats put in by hand.",
+		"Place names and rivers: Natural Earth, public domain. Towns: GeoNames (via the cities.json list), CC BY 4.0.",
+		"Ecoregions: Ecoregions 2017 (Dinerstein et al.), (c) Resolve, CC BY 4.0."
+	],
+	"places": [
+		{
+			"name": "Novosibirsk",
+			"lon": 82.9581,
+			"lat": 55.0319,
+			"people": 1389000,
+			"rank": 3
+		},
+		{
+			"name": "Yekaterinburg",
+			"lon": 60.598,
+			"lat": 56.852,
+			"people": 1313000,
+			"rank": 3
+		},
+		{
+			"name": "Omsk",
+			"lon": 73.398,
+			"lat": 54.9919,
+			"people": 1135000,
+			"rank": 4
+		},
+		{
+			"name": "Chelyabinsk",
+			"lon": 61.4367,
+			"lat": 55.1569,
+			"people": 1091000,
+			"rank": 4
+		},
+		{
+			"name": "Krasnoyarsk",
+			"lon": 92.8641,
+			"lat": 56.0159,
+			"people": 925000,
+			"rank": 3
+		},
+		{
+			"name": "Barnaul",
+			"lon": 83.745,
+			"lat": 53.355,
+			"people": 599579,
+			"rank": 3
+		},
+		{
+			"name": "Irkutsk",
+			"lon": 104.245,
+			"lat": 52.32,
+			"people": 586695,
+			"rank": 3
+		},
+		{
+			"name": "Khabarovsk",
+			"lon": 135.12,
+			"lat": 48.455,
+			"people": 579000,
+			"rank": 4
+		},
+		{
+			"name": "Novokuznetsk",
+			"lon": 87.115,
+			"lat": 53.75,
+			"people": 539616,
+			"rank": 4
+		},
+		{
+			"name": "Tomsk",
+			"lon": 84.975,
+			"lat": 56.495,
+			"people": 535479,
+			"rank": 3
+		},
+		{
+			"name": "Tyumen",
+			"lon": 65.53,
+			"lat": 57.14,
+			"people": 519119,
+			"rank": 4
+		},
+		{
+			"name": "Kemerovo",
+			"lon": 86.09,
+			"lat": 55.34,
+			"people": 477090,
+			"rank": 4
+		},
+		{
+			"name": "Magnitogorsk",
+			"lon": 58.98,
+			"lat": 53.4227,
+			"people": 413351,
+			"rank": 4
+		},
+		{
+			"name": "Surgut",
+			"lon": 73.425,
+			"lat": 61.2599,
+			"people": 400000,
+			"rank": 3
+		},
+		{
+			"name": "Nizhny Tagil",
+			"lon": 59.975,
+			"lat": 57.92,
+			"people": 381116,
+			"rank": 4
+		},
+		{
+			"name": "Ulan-Ude",
+			"lon": 107.625,
+			"lat": 51.825,
+			"people": 360278,
+			"rank": 4
+		},
+		{
+			"name": "Kurgan",
+			"lon": 65.345,
+			"lat": 55.46,
+			"people": 343129,
+			"rank": 6
+		},
+		{
+			"name": "Chita",
+			"lon": 113.465,
+			"lat": 52.055,
+			"people": 308500,
+			"rank": 3
+		},
+		{
+			"name": "Komsomolsk na Amure",
+			"lon": 137.02,
+			"lat": 50.555,
+			"people": 275908,
+			"rank": 6
+		},
+		{
+			"name": "Prokopyevsk",
+			"lon": 86.71,
+			"lat": 53.9,
+			"people": 275615,
+			"rank": 6
+		},
+		{
+			"name": "Orsk",
+			"lon": 58.6273,
+			"lat": 51.21,
+			"people": 246836,
+			"rank": 6
+		},
+		{
+			"name": "Bratsk",
+			"lon": 101.615,
+			"lat": 56.157,
+			"people": 246348,
+			"rank": 3
+		},
+		{
+			"name": "Nizhenvartovsk",
+			"lon": 76.58,
+			"lat": 60.935,
+			"people": 244937,
+			"rank": 6
+		},
+		{
+			"name": "Angarsk",
+			"lon": 103.92,
+			"lat": 52.56,
+			"people": 243158,
+			"rank": 4
+		},
+		{
+			"name": "Yakutsk",
+			"lon": 129.735,
+			"lat": 62.035,
+			"people": 235600,
+			"rank": 3
+		},
+		{
+			"name": "Noginsk",
+			"lon": 91.2333,
+			"lat": 64.4833,
+			"people": 229731,
+			"rank": 6
+		},
+		{
+			"name": "Blagoveshchensk",
+			"lon": 127.5333,
+			"lat": 50.2666,
+			"people": 221296,
+			"rank": 4
+		},
+		{
+			"name": "Biysk",
+			"lon": 85.18,
+			"lat": 52.5341,
+			"people": 215430,
+			"rank": 7
+		},
+		{
+			"name": "Zlatoust",
+			"lon": 59.65,
+			"lat": 55.175,
+			"people": 191366,
+			"rank": 6
+		},
+		{
+			"name": "Petropavlovsk-Kamchatsky",
+			"lon": 158.623,
+			"lat": 53.062,
+			"people": 187282,
+			"rank": 3
+		},
+		{
+			"name": "Kamensk Uralskiy",
+			"lon": 61.935,
+			"lat": 56.4205,
+			"people": 182500,
+			"rank": 7
+		},
+		{
+			"name": "Miass",
+			"lon": 60.0949,
+			"lat": 54.9954,
+			"people": 167500,
+			"rank": 7
+		},
+		{
+			"name": "Abakan",
+			"lon": 91.445,
+			"lat": 53.7037,
+			"people": 167289,
+			"rank": 4
+		},
+		{
+			"name": "Norilsk",
+			"lon": 88.225,
+			"lat": 69.34,
+			"people": 165873,
+			"rank": 4
+		},
+		{
+			"name": "Rubtsovsk",
+			"lon": 81.21,
+			"lat": 51.52,
+			"people": 161065,
+			"rank": 6
+		},
+		{
+			"name": "Nakhodka",
+			"lon": 77.52,
+			"lat": 67.7504,
+			"people": 159551,
+			"rank": 7
+		},
+		{
+			"name": "Pervouralsk",
+			"lon": 59.955,
+			"lat": 56.91,
+			"people": 133600,
+			"rank": 6
+		},
+		{
+			"name": "Achinsk",
+			"lon": 90.5,
+			"lat": 56.27,
+			"people": 117634,
+			"rank": 6
+		},
+		{
+			"name": "Tobolsk",
+			"lon": 68.2648,
+			"lat": 58.1998,
+			"people": 113800,
+			"rank": 6
+		},
+		{
+			"name": "Nefteyugansk",
+			"lon": 72.7027,
+			"lat": 61.0777,
+			"people": 112632,
+			"rank": 8
+		},
+		{
+			"name": "Noyabrsk",
+			"lon": 75.6165,
+			"lat": 63.1665,
+			"people": 110572,
+			"rank": 6
+		},
+		{
+			"name": "Leninsk Kuznetsky",
+			"lon": 86.17,
+			"lat": 54.66,
+			"people": 109023,
+			"rank": 8
+		},
+		{
+			"name": "Kyzyl",
+			"lon": 94.3831,
+			"lat": 51.7067,
+			"people": 108240,
+			"rank": 4
+		},
+		{
+			"name": "Novotroitsk",
+			"lon": 58.33,
+			"lat": 51.2,
+			"people": 106186,
+			"rank": 8
+		},
+		{
+			"name": "Kiselevsk",
+			"lon": 86.64,
+			"lat": 54.0,
+			"people": 104000,
+			"rank": 8
+		},
+		{
+			"name": "Kansk",
+			"lon": 95.71,
+			"lat": 56.19,
+			"people": 101502,
+			"rank": 6
+		},
+		{
+			"name": "Ust-Ilimsk",
+			"lon": 102.6333,
+			"lat": 57.99,
+			"people": 100271,
+			"rank": 4
+		},
+		{
+			"name": "Serov",
+			"lon": 60.585,
+			"lat": 59.615,
+			"people": 98438,
+			"rank": 6
+		},
+		{
+			"name": "Magadan",
+			"lon": 150.81,
+			"lat": 59.575,
+			"people": 95282,
+			"rank": 3
+		},
+		{
+			"name": "Novy Urengoy",
+			"lon": 76.6332,
+			"lat": 66.0833,
+			"people": 94212,
+			"rank": 6
+		},
+		{
+			"name": "Novoaltaysk",
+			"lon": 83.9588,
+			"lat": 53.3993,
+			"people": 91386,
+			"rank": 7
+		},
+		{
+			"name": "Usolye Sibirskoye",
+			"lon": 103.645,
+			"lat": 52.765,
+			"people": 85900,
+			"rank": 6
+		},
+		{
+			"name": "Yurga",
+			"lon": 84.8854,
+			"lat": 55.7258,
+			"people": 84220,
+			"rank": 7
+		},
+		{
+			"name": "Anzhero Sudzhensk",
+			"lon": 86.04,
+			"lat": 56.08,
+			"people": 83692,
+			"rank": 8
+		},
+		{
+			"name": "Troitsk",
+			"lon": 61.5702,
+			"lat": 54.1056,
+			"people": 82338,
+			"rank": 7
+		},
+		{
+			"name": "Asbest",
+			"lon": 61.458,
+			"lat": 57.023,
+			"people": 81248,
+			"rank": 8
+		},
+		{
+			"name": "Vorkuta",
+			"lon": 64.01,
+			"lat": 67.5,
+			"people": 80039,
+			"rank": 4
+		},
+		{
+			"name": "Shadrinsk",
+			"lon": 63.6333,
+			"lat": 56.0837,
+			"people": 79479,
+			"rank": 7
+		},
+		{
+			"name": "Birobidzhan",
+			"lon": 132.9508,
+			"lat": 48.7974,
+			"people": 76146,
+			"rank": 6
+		},
+		{
+			"name": "Chernogorsk",
+			"lon": 91.2227,
+			"lat": 53.8313,
+			"people": 71582,
+			"rank": 8
+		},
+		{
+			"name": "Belogorsk",
+			"lon": 128.4637,
+			"lat": 50.9191,
+			"people": 70203,
+			"rank": 7
+		},
+		{
+			"name": "Khanty Mansiysk",
+			"lon": 69.0015,
+			"lat": 61.0015,
+			"people": 67800,
+			"rank": 6
+		},
+		{
+			"name": "Ishim",
+			"lon": 69.4498,
+			"lat": 56.1502,
+			"people": 67762,
+			"rank": 7
+		},
+		{
+			"name": "Neryungri",
+			"lon": 124.7104,
+			"lat": 56.674,
+			"people": 66320,
+			"rank": 6
+		},
+		{
+			"name": "Lesosibirsk",
+			"lon": 92.4833,
+			"lat": 58.2433,
+			"people": 65945,
+			"rank": 6
+		},
+		{
+			"name": "Polevskoy",
+			"lon": 60.188,
+			"lat": 56.4434,
+			"people": 65770,
+			"rank": 7
+		},
+		{
+			"name": "Krasnoturinsk",
+			"lon": 60.4848,
+			"lat": 59.7948,
+			"people": 64878,
+			"rank": 8
+		},
+		{
+			"name": "Svobodnyy",
+			"lon": 128.1312,
+			"lat": 51.4062,
+			"people": 63620,
+			"rank": 6
+		},
+		{
+			"name": "Iskitim",
+			"lon": 83.2865,
+			"lat": 54.6509,
+			"people": 61827,
+			"rank": 8
+		},
+		{
+			"name": "Sibay",
+			"lon": 58.6387,
+			"lat": 52.7091,
+			"people": 61590,
+			"rank": 7
+		},
+		{
+			"name": "Zima",
+			"lon": 102.0331,
+			"lat": 53.9331,
+			"people": 60239,
+			"rank": 6
+		},
+		{
+			"name": "Gorno Altaysk",
+			"lon": 85.9577,
+			"lat": 51.9613,
+			"people": 59868,
+			"rank": 6
+		},
+		{
+			"name": "Kogalym",
+			"lon": 74.4941,
+			"lat": 62.0446,
+			"people": 58192,
+			"rank": 7
+		},
+		{
+			"name": "Cheremkhovo",
+			"lon": 103.0739,
+			"lat": 53.1588,
+			"people": 57395,
+			"rank": 6
+		},
+		{
+			"name": "Nizhnyaya Tura",
+			"lon": 59.7983,
+			"lat": 58.6436,
+			"people": 56084,
+			"rank": 7
+		},
+		{
+			"name": "Sayanogorsk",
+			"lon": 91.4004,
+			"lat": 53.0894,
+			"people": 55642,
+			"rank": 7
+		},
+		{
+			"name": "Krasnokamensk",
+			"lon": 118.0265,
+			"lat": 50.0665,
+			"people": 54316,
+			"rank": 6
+		},
+		{
+			"name": "Tayshet",
+			"lon": 97.9877,
+			"lat": 55.9277,
+			"people": 52184,
+			"rank": 6
+		},
+		{
+			"name": "Nyagan",
+			"lon": 65.3814,
+			"lat": 62.1465,
+			"people": 52137,
+			"rank": 6
+		},
+		{
+			"name": "Tulun",
+			"lon": 100.5654,
+			"lat": 54.5653,
+			"people": 51330,
+			"rank": 6
+		},
+		{
+			"name": "Kyshtym",
+			"lon": 60.5595,
+			"lat": 55.7,
+			"people": 50911,
+			"rank": 7
+		},
+		{
+			"name": "Verkhnyaya Salda",
+			"lon": 60.5498,
+			"lat": 58.0502,
+			"people": 48992,
+			"rank": 7
+		},
+		{
+			"name": "Megion",
+			"lon": 76.0953,
+			"lat": 61.0608,
+			"people": 48691,
+			"rank": 7
+		},
+		{
+			"name": "Yamburg",
+			"lon": 74.9253,
+			"lat": 67.9221,
+			"people": 48488,
+			"rank": 7
+		},
+		{
+			"name": "Amursk",
+			"lon": 136.8974,
+			"lat": 50.2228,
+			"people": 46993,
+			"rank": 7
+		},
+		{
+			"name": "Nadym",
+			"lon": 72.5148,
+			"lat": 65.5298,
+			"people": 46339,
+			"rank": 6
+		},
+		{
+			"name": "Strezhevoy",
+			"lon": 77.5777,
+			"lat": 60.7332,
+			"people": 44784,
+			"rank": 7
+		},
+		{
+			"name": "Artemovskiy",
+			"lon": 61.8698,
+			"lat": 57.3652,
+			"people": 44689,
+			"rank": 7
+		},
+		{
+			"name": "Kamenna Obi",
+			"lon": 81.3388,
+			"lat": 53.7936,
+			"people": 44564,
+			"rank": 7
+		},
+		{
+			"name": "Alapayevsk",
+			"lon": 61.6915,
+			"lat": 57.8465,
+			"people": 44000,
+			"rank": 8
+		},
+		{
+			"name": "Nizhneudinsk",
+			"lon": 99.0277,
+			"lat": 54.8977,
+			"people": 43326,
+			"rank": 6
+		},
+		{
+			"name": "Mariinsk",
+			"lon": 87.7604,
+			"lat": 56.2108,
+			"people": 43122,
+			"rank": 7
+		},
+		{
+			"name": "Yemanzhelinsk",
+			"lon": 61.2935,
+			"lat": 54.7489,
+			"people": 42023,
+			"rank": 7
+		},
+		{
+			"name": "Gay",
+			"lon": 58.4543,
+			"lat": 51.4747,
+			"people": 41619,
+			"rank": 7
+		},
+		{
+			"name": "Mirny",
+			"lon": 113.9614,
+			"lat": 62.54,
+			"people": 40308,
+			"rank": 4
+		},
+		{
+			"name": "Ob",
+			"lon": 82.7077,
+			"lat": 54.998,
+			"people": 39949,
+			"rank": 7
+		},
+		{
+			"name": "Uray",
+			"lon": 64.7548,
+			"lat": 60.1401,
+			"people": 39878,
+			"rank": 7
+		},
+		{
+			"name": "Tavda",
+			"lon": 65.2583,
+			"lat": 58.0537,
+			"people": 39480,
+			"rank": 7
+		},
+		{
+			"name": "Guryevsk",
+			"lon": 85.9377,
+			"lat": 54.2981,
+			"people": 38757,
+			"rank": 7
+		},
+		{
+			"name": "Salekhard",
+			"lon": 66.61,
+			"lat": 66.535,
+			"people": 38025,
+			"rank": 6
+		},
+		{
+			"name": "Tynda",
+			"lon": 124.7076,
+			"lat": 55.1743,
+			"people": 37335,
+			"rank": 6
+		},
+		{
+			"name": "Severouralsk",
+			"lon": 59.9615,
+			"lat": 60.1565,
+			"people": 36138,
+			"rank": 8
+		},
+		{
+			"name": "Boyarka",
+			"lon": 97.5,
+			"lat": 70.767,
+			"people": 35968,
+			"rank": 7
+		},
+		{
+			"name": "Yalutorovsk",
+			"lon": 66.2983,
+			"lat": 56.6736,
+			"people": 35892,
+			"rank": 7
+		},
+		{
+			"name": "Slavgorod",
+			"lon": 78.6696,
+			"lat": 53.0049,
+			"people": 34141,
+			"rank": 7
+		},
+		{
+			"name": "Verkhniy Ufaley",
+			"lon": 60.2313,
+			"lat": 56.0663,
+			"people": 33879,
+			"rank": 8
+		},
+		{
+			"name": "Zaozernyy",
+			"lon": 94.7028,
+			"lat": 55.962,
+			"people": 33865,
+			"rank": 8
+		},
+		{
+			"name": "Barabinsk",
+			"lon": 78.3519,
+			"lat": 55.3573,
+			"people": 31508,
+			"rank": 7
+		},
+		{
+			"name": "Karpinsk",
+			"lon": 60.0098,
+			"lat": 59.7602,
+			"people": 30807,
+			"rank": 7
+		},
+		{
+			"name": "Borzya",
+			"lon": 116.5186,
+			"lat": 50.3886,
+			"people": 30421,
+			"rank": 6
+		},
+		{
+			"name": "Sovetskaya Gavan",
+			"lon": 140.2749,
+			"lat": 48.9699,
+			"people": 29740,
+			"rank": 6
+		},
+		{
+			"name": "Karasuk",
+			"lon": 78.0219,
+			"lat": 53.7273,
+			"people": 28589,
+			"rank": 7
+		},
+		{
+			"name": "Kartaly",
+			"lon": 60.6819,
+			"lat": 53.0474,
+			"people": 28503,
+			"rank": 7
+		},
+		{
+			"name": "Zheleznogorsk Ilimskiy",
+			"lon": 104.1227,
+			"lat": 56.5762,
+			"people": 28456,
+			"rank": 7
+		},
+		{
+			"name": "Nevyansk",
+			"lon": 60.2148,
+			"lat": 57.4902,
+			"people": 28170,
+			"rank": 7
+		},
+		{
+			"name": "Aleysk",
+			"lon": 82.7777,
+			"lat": 52.4918,
+			"people": 28019,
+			"rank": 7
+		},
+		{
+			"name": "Kolpashevo",
+			"lon": 82.9954,
+			"lat": 58.3004,
+			"people": 27876,
+			"rank": 6
+		},
+		{
+			"name": "Nikolayevsk na Amure",
+			"lon": 140.73,
+			"lat": 53.1496,
+			"people": 27152,
+			"rank": 6
+		},
+		{
+			"name": "Asino",
+			"lon": 86.1627,
+			"lat": 56.9931,
+			"people": 27070,
+			"rank": 7
+		},
+		{
+			"name": "Zeya",
+			"lon": 127.2666,
+			"lat": 53.75,
+			"people": 26999,
+			"rank": 6
+		},
+		{
+			"name": "Tara",
+			"lon": 74.3782,
+			"lat": 56.8982,
+			"people": 26986,
+			"rank": 6
+		},
+		{
+			"name": "Okha",
+			"lon": 142.9479,
+			"lat": 53.5739,
+			"people": 26560,
+			"rank": 4
+		},
+		{
+			"name": "Bakal",
+			"lon": 58.7959,
+			"lat": 54.9459,
+			"people": 26559,
+			"rank": 8
+		},
+		{
+			"name": "Severobaykalsk",
+			"lon": 109.313,
+			"lat": 55.634,
+			"people": 25800,
+			"rank": 6
+		},
+		{
+			"name": "Lensk",
+			"lon": 114.947,
+			"lat": 60.7253,
+			"people": 25589,
+			"rank": 4
+		},
+		{
+			"name": "Ust-Kut",
+			"lon": 105.76,
+			"lat": 56.765,
+			"people": 25388,
+			"rank": 6
+		},
+		{
+			"name": "Tatarsk",
+			"lon": 75.9665,
+			"lat": 55.2219,
+			"people": 25150,
+			"rank": 7
+		},
+		{
+			"name": "Topki",
+			"lon": 85.6108,
+			"lat": 55.2802,
+			"people": 24672,
+			"rank": 7
+		},
+		{
+			"name": "Aldan",
+			"lon": 125.3894,
+			"lat": 58.603,
+			"people": 24426,
+			"rank": 4
+		},
+		{
+			"name": "Gusinoozyorsk",
+			"lon": 106.5004,
+			"lat": 51.2808,
+			"people": 24083,
+			"rank": 7
+		},
+		{
+			"name": "Kalachinsk",
+			"lon": 74.5683,
+			"lat": 55.0487,
+			"people": 24059,
+			"rank": 7
+		},
+		{
+			"name": "Bogotol",
+			"lon": 89.5184,
+			"lat": 56.2165,
+			"people": 23622,
+			"rank": 8
+		},
+		{
+			"name": "Dudinka",
+			"lon": 86.225,
+			"lat": 69.4182,
+			"people": 23619,
+			"rank": 6
+		},
+		{
+			"name": "Inta",
+			"lon": 60.1674,
+			"lat": 66.0374,
+			"people": 22921,
+			"rank": 6
+		},
+		{
+			"name": "Tashtagol",
+			"lon": 87.8677,
+			"lat": 52.7918,
+			"people": 22779,
+			"rank": 7
+		},
+		{
+			"name": "Toguchin",
+			"lon": 84.3777,
+			"lat": 55.2377,
+			"people": 21886,
+			"rank": 8
+		},
+		{
+			"name": "Shimanovsk",
+			"lon": 127.6975,
+			"lat": 52.0024,
+			"people": 21466,
+			"rank": 6
+		},
+		{
+			"name": "Palatka",
+			"lon": 150.9,
+			"lat": 60.1,
+			"people": 21452,
+			"rank": 6
+		},
+		{
+			"name": "Isikul",
+			"lon": 71.2682,
+			"lat": 54.9287,
+			"people": 21136,
+			"rank": 7
+		},
+		{
+			"name": "Petrovsk Zabaykalskiy",
+			"lon": 108.8327,
+			"lat": 51.2827,
+			"people": 20889,
+			"rank": 8
+		},
+		{
+			"name": "Krasnouralsk",
+			"lon": 60.0515,
+			"lat": 58.3515,
+			"people": 20571,
+			"rank": 8
+		},
+		{
+			"name": "Cherepanovo",
+			"lon": 83.3688,
+			"lat": 54.2336,
+			"people": 20125,
+			"rank": 7
+		},
+		{
+			"name": "Yeniseysk",
+			"lon": 92.1565,
+			"lat": 58.4515,
+			"people": 19920,
+			"rank": 6
+		},
+		{
+			"name": "Ivdel",
+			"lon": 60.4133,
+			"lat": 60.6936,
+			"people": 19379,
+			"rank": 7
+		},
+		{
+			"name": "Uzhur",
+			"lon": 89.8207,
+			"lat": 55.3292,
+			"people": 19212,
+			"rank": 7
+		},
+		{
+			"name": "Slyudyanka",
+			"lon": 103.6988,
+			"lat": 51.6538,
+			"people": 18809,
+			"rank": 6
+		},
+		{
+			"name": "Vanino",
+			"lon": 140.2425,
+			"lat": 49.0873,
+			"people": 18618,
+			"rank": 8
+		},
+		{
+			"name": "Kyakhta",
+			"lon": 106.4527,
+			"lat": 50.3527,
+			"people": 18431,
+			"rank": 6
+		},
+		{
+			"name": "Abaza",
+			"lon": 90.0954,
+			"lat": 52.669,
+			"people": 18094,
+			"rank": 8
+		},
+		{
+			"name": "Kurtamysh",
+			"lon": 64.4333,
+			"lat": 54.9087,
+			"people": 17936,
+			"rank": 7
+		},
+		{
+			"name": "Plast",
+			"lon": 60.8085,
+			"lat": 54.3685,
+			"people": 17050,
+			"rank": 8
+		},
+		{
+			"name": "Poronaysk",
+			"lon": 143.085,
+			"lat": 49.2416,
+			"people": 16677,
+			"rank": 7
+		},
+		{
+			"name": "Kupina",
+			"lon": 77.2742,
+			"lat": 54.3592,
+			"people": 16333,
+			"rank": 8
+		},
+		{
+			"name": "Bodaybo",
+			"lon": 114.329,
+			"lat": 57.965,
+			"people": 15933,
+			"rank": 6
+		},
+		{
+			"name": "Kodinskiy",
+			"lon": 99.1777,
+			"lat": 58.6981,
+			"people": 15670,
+			"rank": 7
+		},
+		{
+			"name": "Gornyak",
+			"lon": 81.4877,
+			"lat": 50.9881,
+			"people": 15668,
+			"rank": 7
+		},
+		{
+			"name": "Nerchinsk",
+			"lon": 116.5486,
+			"lat": 52.009,
+			"people": 15360,
+			"rank": 7
+		},
+		{
+			"name": "Kulunda",
+			"lon": 78.9473,
+			"lat": 52.5827,
+			"people": 15345,
+			"rank": 7
+		},
+		{
+			"name": "Udachny",
+			"lon": 112.3965,
+			"lat": 66.4232,
+			"people": 15266,
+			"rank": 6
+		},
+		{
+			"name": "Chegdomyn",
+			"lon": 133.0241,
+			"lat": 51.1178,
+			"people": 14855,
+			"rank": 7
+		},
+		{
+			"name": "Ust' Ordynskiy",
+			"lon": 104.7,
+			"lat": 52.833,
+			"people": 14538,
+			"rank": 9
+		},
+		{
+			"name": "Shilka",
+			"lon": 116.0306,
+			"lat": 51.8706,
+			"people": 14132,
+			"rank": 8
+		},
+		{
+			"name": "Golyshmanovo",
+			"lon": 68.3715,
+			"lat": 56.3819,
+			"people": 13424,
+			"rank": 7
+		},
+		{
+			"name": "Kirensk",
+			"lon": 108.1119,
+			"lat": 57.7857,
+			"people": 13308,
+			"rank": 7
+		},
+		{
+			"name": "Uyar",
+			"lon": 94.3153,
+			"lat": 55.8104,
+			"people": 13167,
+			"rank": 7
+		},
+		{
+			"name": "Uglegorsk",
+			"lon": 142.0333,
+			"lat": 49.0833,
+			"people": 12669,
+			"rank": 8
+		},
+		{
+			"name": "Mogocha",
+			"lon": 119.7666,
+			"lat": 53.7333,
+			"people": 12647,
+			"rank": 6
+		},
+		{
+			"name": "Nazyvayevsk",
+			"lon": 71.35,
+			"lat": 55.567,
+			"people": 12284,
+			"rank": 7
+		},
+		{
+			"name": "Cherlak",
+			"lon": 74.82,
+			"lat": 54.1605,
+			"people": 12122,
+			"rank": 7
+		},
+		{
+			"name": "Aleksandrovsk Sakhalinskiy",
+			"lon": 142.1561,
+			"lat": 50.8975,
+			"people": 12024,
+			"rank": 6
+		},
+		{
+			"name": "Magdagachi",
+			"lon": 125.8,
+			"lat": 53.45,
+			"people": 11739,
+			"rank": 6
+		},
+		{
+			"name": "Severnyy",
+			"lon": 64.1233,
+			"lat": 67.6083,
+			"people": 11562,
+			"rank": 8
+		},
+		{
+			"name": "Zmeinogorsk",
+			"lon": 82.195,
+			"lat": 51.1571,
+			"people": 11514,
+			"rank": 7
+		},
+		{
+			"name": "Aginskoye",
+			"lon": 114.5228,
+			"lat": 51.1031,
+			"people": 11491,
+			"rank": 7
+		},
+		{
+			"name": "Kargat",
+			"lon": 80.2811,
+			"lat": 55.1959,
+			"people": 10881,
+			"rank": 7
+		},
+		{
+			"name": "Khilok",
+			"lon": 110.45,
+			"lat": 51.35,
+			"people": 10627,
+			"rank": 6
+		},
+		{
+			"name": "Taksimo",
+			"lon": 114.89,
+			"lat": 56.3315,
+			"people": 10359,
+			"rank": 7
+		},
+		{
+			"name": "Anadyr",
+			"lon": 177.475,
+			"lat": 64.737,
+			"people": 10332,
+			"rank": 3
+		},
+		{
+			"name": "Nogliki",
+			"lon": 143.1667,
+			"lat": 51.8333,
+			"people": 10098,
+			"rank": 6
+		},
+		{
+			"name": "Skovorodino",
+			"lon": 123.9167,
+			"lat": 53.9833,
+			"people": 10007,
+			"rank": 6
+		},
+		{
+			"name": "Obluchye",
+			"lon": 131.0833,
+			"lat": 49.0,
+			"people": 10000,
+			"rank": 8
+		},
+		{
+			"name": "Olyokminsk",
+			"lon": 120.3926,
+			"lat": 60.5032,
+			"people": 10000,
+			"rank": 7
+		},
+		{
+			"name": "Vilyuysk",
+			"lon": 121.6248,
+			"lat": 63.7553,
+			"people": 9948,
+			"rank": 6
+		},
+		{
+			"name": "Pokrovsk",
+			"lon": 129.1273,
+			"lat": 61.4934,
+			"people": 9763,
+			"rank": 7
+		},
+		{
+			"name": "Biryusinsk",
+			"lon": 97.8144,
+			"lat": 55.9607,
+			"people": 9583,
+			"rank": 7
+		},
+		{
+			"name": "Dombarovskiy",
+			"lon": 59.54,
+			"lat": 50.7546,
+			"people": 9556,
+			"rank": 7
+		},
+		{
+			"name": "Igrim",
+			"lon": 64.4194,
+			"lat": 63.1933,
+			"people": 9545,
+			"rank": 6
+		},
+		{
+			"name": "Shira",
+			"lon": 89.9531,
+			"lat": 54.4914,
+			"people": 9358,
+			"rank": 7
+		},
+		{
+			"name": "Ust-Nera",
+			"lon": 143.2,
+			"lat": 64.5666,
+			"people": 9148,
+			"rank": 4
+		},
+		{
+			"name": "Suntar",
+			"lon": 117.6319,
+			"lat": 62.1444,
+			"people": 8639,
+			"rank": 6
+		},
+		{
+			"name": "Olovyannaya",
+			"lon": 115.5666,
+			"lat": 50.95,
+			"people": 8247,
+			"rank": 6
+		},
+		{
+			"name": "Igarka",
+			"lon": 86.5833,
+			"lat": 67.4671,
+			"people": 7470,
+			"rank": 7
+		},
+		{
+			"name": "Susuman",
+			"lon": 148.1668,
+			"lat": 62.7833,
+			"people": 7367,
+			"rank": 6
+		},
+		{
+			"name": "Timiryazevskiy",
+			"lon": 84.9036,
+			"lat": 56.4926,
+			"people": 7182,
+			"rank": 7
+		},
+		{
+			"name": "Khandyga",
+			"lon": 135.6,
+			"lat": 62.666,
+			"people": 6796,
+			"rank": 6
+		},
+		{
+			"name": "Makarov",
+			"lon": 142.8,
+			"lat": 48.6337,
+			"people": 6663,
+			"rank": 7
+		},
+		{
+			"name": "Verkhnevilyuysk",
+			"lon": 120.3167,
+			"lat": 63.4457,
+			"people": 6341,
+			"rank": 7
+		},
+		{
+			"name": "Tazovsky",
+			"lon": 78.7,
+			"lat": 67.4667,
+			"people": 5981,
+			"rank": 6
+		},
+		{
+			"name": "Mundybash",
+			"lon": 87.3167,
+			"lat": 53.2333,
+			"people": 5870,
+			"rank": 8
+		},
+		{
+			"name": "Bilibino",
+			"lon": 166.3333,
+			"lat": 68.0504,
+			"people": 5757,
+			"rank": 7
+		},
+		{
+			"name": "Tiksi",
+			"lon": 128.835,
+			"lat": 71.6269,
+			"people": 5700,
+			"rank": 3
+		},
+		{
+			"name": "Okhotsk",
+			"lon": 143.217,
+			"lat": 59.383,
+			"people": 5570,
+			"rank": 4
+		},
+		{
+			"name": "Tura",
+			"lon": 100.25,
+			"lat": 64.2833,
+			"people": 5444,
+			"rank": 6
+		},
+		{
+			"name": "Chernyshevsky",
+			"lon": 112.4714,
+			"lat": 63.0128,
+			"people": 5137,
+			"rank": 6
+		},
+		{
+			"name": "Artemovsk",
+			"lon": 93.4355,
+			"lat": 54.3487,
+			"people": 4948,
+			"rank": 7
+		},
+		{
+			"name": "Ust-Kamchatsk",
+			"lon": 162.435,
+			"lat": 56.2135,
+			"people": 4939,
+			"rank": 6
+		},
+		{
+			"name": "Pevek",
+			"lon": 170.3133,
+			"lat": 69.7008,
+			"people": 4837,
+			"rank": 6
+		},
+		{
+			"name": "Turukhansk",
+			"lon": 87.955,
+			"lat": 65.8382,
+			"people": 4774,
+			"rank": 6
+		},
+		{
+			"name": "Bagdarin",
+			"lon": 113.6,
+			"lat": 54.4333,
+			"people": 4676,
+			"rank": 6
+		},
+		{
+			"name": "Sangar",
+			"lon": 127.4739,
+			"lat": 63.9241,
+			"people": 4633,
+			"rank": 6
+		},
+		{
+			"name": "Batagay",
+			"lon": 134.635,
+			"lat": 67.656,
+			"people": 4266,
+			"rank": 4
+		},
+		{
+			"name": "Omsukchan",
+			"lon": 155.8,
+			"lat": 62.5333,
+			"people": 4201,
+			"rank": 6
+		},
+		{
+			"name": "Novyy Uoyin",
+			"lon": 111.7339,
+			"lat": 56.135,
+			"people": 4184,
+			"rank": 6
+		},
+		{
+			"name": "Vitim",
+			"lon": 112.5578,
+			"lat": 59.4515,
+			"people": 3843,
+			"rank": 7
+		},
+		{
+			"name": "Teeli",
+			"lon": 90.2333,
+			"lat": 51.0333,
+			"people": 3732,
+			"rank": 6
+		},
+		{
+			"name": "Chersky",
+			"lon": 161.33,
+			"lat": 68.7501,
+			"people": 3707,
+			"rank": 6
+		},
+		{
+			"name": "Palana",
+			"lon": 159.95,
+			"lat": 59.084,
+			"people": 3671,
+			"rank": 3
+		},
+		{
+			"name": "Zyryanka",
+			"lon": 150.89,
+			"lat": 65.736,
+			"people": 3627,
+			"rank": 6
+		},
+		{
+			"name": "De-Kastri",
+			"lon": 140.7833,
+			"lat": 51.4666,
+			"people": 3615,
+			"rank": 6
+		},
+		{
+			"name": "Srednekolymsk",
+			"lon": 153.71,
+			"lat": 67.45,
+			"people": 3459,
+			"rank": 6
+		},
+		{
+			"name": "Bukachacha",
+			"lon": 116.9166,
+			"lat": 52.9833,
+			"people": 3372,
+			"rank": 4
+		},
+		{
+			"name": "Ugolnye Kopi",
+			"lon": 177.7,
+			"lat": 64.7333,
+			"people": 3367,
+			"rank": 4
+		},
+		{
+			"name": "Krasnogorsk",
+			"lon": 142.09,
+			"lat": 48.4616,
+			"people": 3304,
+			"rank": 7
+		},
+		{
+			"name": "Zhigansk",
+			"lon": 123.3711,
+			"lat": 66.7697,
+			"people": 3237,
+			"rank": 4
+		},
+		{
+			"name": "Khatanga",
+			"lon": 102.465,
+			"lat": 72.0411,
+			"people": 3205,
+			"rank": 4
+		},
+		{
+			"name": "Ust-Maya",
+			"lon": 134.5433,
+			"lat": 60.4566,
+			"people": 3062,
+			"rank": 6
+		},
+		{
+			"name": "Saranpaul",
+			"lon": 60.97,
+			"lat": 64.2505,
+			"people": 2985,
+			"rank": 7
+		},
+		{
+			"name": "Chokurdakh",
+			"lon": 147.8946,
+			"lat": 70.6183,
+			"people": 2506,
+			"rank": 4
+		},
+		{
+			"name": "Severo Kurilsk",
+			"lon": 156.085,
+			"lat": 50.6905,
+			"people": 2422,
+			"rank": 7
+		},
+		{
+			"name": "Evensk",
+			"lon": 159.2333,
+			"lat": 61.95,
+			"people": 2024,
+			"rank": 6
+		},
+		{
+			"name": "Saskylakh",
+			"lon": 114.0833,
+			"lat": 71.9166,
+			"people": 1920,
+			"rank": 6
+		},
+		{
+			"name": "Beringovskiy",
+			"lon": 179.3067,
+			"lat": 63.0655,
+			"people": 1861,
+			"rank": 7
+		},
+		{
+			"name": "Novy Port",
+			"lon": 72.9283,
+			"lat": 67.6983,
+			"people": 1790,
+			"rank": 6
+		},
+		{
+			"name": "Oktyabrsky",
+			"lon": 156.2387,
+			"lat": 52.6636,
+			"people": 1534,
+			"rank": 6
+		},
+		{
+			"name": "Ust Kuyga",
+			"lon": 135.6,
+			"lat": 70.0171,
+			"people": 1517,
+			"rank": 7
+		},
+		{
+			"name": "Eldikan",
+			"lon": 135.1833,
+			"lat": 60.8,
+			"people": 1516,
+			"rank": 6
+		},
+		{
+			"name": "Verkhoyansk",
+			"lon": 133.385,
+			"lat": 67.5447,
+			"people": 1388,
+			"rank": 6
+		},
+		{
+			"name": "Chumikan",
+			"lon": 135.3145,
+			"lat": 54.7114,
+			"people": 1305,
+			"rank": 6
+		},
+		{
+			"name": "Ayan",
+			"lon": 138.1673,
+			"lat": 56.4542,
+			"people": 1286,
+			"rank": 6
+		},
+		{
+			"name": "Dikson",
+			"lon": 80.5451,
+			"lat": 73.507,
+			"people": 1113,
+			"rank": 3
+		},
+		{
+			"name": "Klyuchi",
+			"lon": 160.85,
+			"lat": 56.3,
+			"people": 1089,
+			"rank": 6
+		},
+		{
+			"name": "Omolon",
+			"lon": 160.5,
+			"lat": 65.25,
+			"people": 1050,
+			"rank": 6
+		},
+		{
+			"name": "Govorovo",
+			"lon": 125.9933,
+			"lat": 70.2114,
+			"people": 943,
+			"rank": 6
+		},
+		{
+			"name": "Chelyuskin",
+			"lon": 104.25,
+			"lat": 77.717,
+			"people": 885,
+			"rank": 7
+		},
+		{
+			"name": "Yerema",
+			"lon": 107.7794,
+			"lat": 60.3808,
+			"people": 745,
+			"rank": 6
+		},
+		{
+			"name": "Mikhalkino",
+			"lon": 161.4811,
+			"lat": 69.4244,
+			"people": 570,
+			"rank": 8
+		},
+		{
+			"name": "Oymyakon",
+			"lon": 142.7698,
+			"lat": 63.4214,
+			"people": 500,
+			"rank": 8
+		},
+		{
+			"name": "Sherlovaya Gora",
+			"lon": 116.3006,
+			"lat": 50.5306,
+			"people": 411,
+			"rank": 8
+		},
+		{
+			"name": "Korf",
+			"lon": 165.8183,
+			"lat": 60.3321,
+			"people": 400,
+			"rank": 7
+		},
+		{
+			"name": "Nizhneyansk",
+			"lon": 136.0666,
+			"lat": 71.4333,
+			"people": 400,
+			"rank": 3
+		},
+		{
+			"name": "Put Lenina",
+			"lon": 107.8,
+			"lat": 68.5166,
+			"people": 298,
+			"rank": 8
+		},
+		{
+			"name": "Amderma",
+			"lon": 61.6677,
+			"lat": 69.763,
+			"people": 282,
+			"rank": 6
+		},
+		{
+			"name": "Vikhorevka",
+			"lon": 101.2427,
+			"lat": 56.0931,
+			"people": 166,
+			"rank": 7
+		},
+		{
+			"name": "Progress",
+			"lon": 129.6167,
+			"lat": 49.7504,
+			"people": 146,
+			"rank": 7
+		},
+		{
+			"name": "Mukhomornoye",
+			"lon": 173.3333,
+			"lat": 66.4171,
+			"people": 100,
+			"rank": 7
+		},
+		{
+			"name": "Vorontsovo",
+			"lon": 83.5642,
+			"lat": 71.6983,
+			"people": 100,
+			"rank": 6
+		},
+		{
+			"name": "Zemlya Bunge",
+			"lon": 142.105,
+			"lat": 74.8983,
+			"people": 10,
+			"rank": 8
+		},
+		{
+			"name": "Khorgo",
+			"lon": 113.63,
+			"lat": 73.4833,
+			"people": 10,
+			"rank": 8
+		},
+		{
+			"name": "Omchak",
+			"lon": 147.9167,
+			"lat": 61.6333,
+			"people": 10,
+			"rank": 8
+		},
+		{
+			"name": "Pakhachi",
+			"lon": 169.05,
+			"lat": 60.5816,
+			"people": 10,
+			"rank": 8
+		},
+		{
+			"name": "Varnek",
+			"lon": 60.0636,
+			"lat": 69.7301,
+			"people": 10,
+			"rank": 7
+		},
+		{
+			"name": "Peregrebnoye",
+			"lon": 65.0859,
+			"lat": 62.967,
+			"people": 10,
+			"rank": 7
+		},
+		{
+			"name": "Laryak",
+			"lon": 80.2514,
+			"lat": 61.1012,
+			"people": 10,
+			"rank": 7
+		},
+		{
+			"name": "Yessey",
+			"lon": 102.1666,
+			"lat": 68.4837,
+			"people": 10,
+			"rank": 7
+		},
+		{
+			"name": "Ulkan",
+			"lon": 107.7833,
+			"lat": 55.9004,
+			"people": 10,
+			"rank": 7
+		},
+		{
+			"name": "Podkamennaya Tunguska",
+			"lon": 90.1236,
+			"lat": 61.5995,
+			"people": 10,
+			"rank": 7
+		},
+		{
+			"name": "Agapa",
+			"lon": 89.25,
+			"lat": 71.4504,
+			"people": 10,
+			"rank": 7
+		},
+		{
+			"name": "Nyukzha",
+			"lon": 121.6131,
+			"lat": 56.5312,
+			"people": 10,
+			"rank": 7
+		},
+		{
+			"name": "Shalaurova",
+			"lon": 143.1833,
+			"lat": 73.2204,
+			"people": 10,
+			"rank": 7
+		},
+		{
+			"name": "Tunguskhaya",
+			"lon": 125.25,
+			"lat": 64.9004,
+			"people": 10,
+			"rank": 7
+		},
+		{
+			"name": "Natara",
+			"lon": 123.9255,
+			"lat": 68.4106,
+			"people": 10,
+			"rank": 7
+		},
+		{
+			"name": "Zhilinda",
+			"lon": 114.0,
+			"lat": 70.1337,
+			"people": 10,
+			"rank": 7
+		},
+		{
+			"name": "Trofimovsk",
+			"lon": 127.0337,
+			"lat": 72.5997,
+			"people": 10,
+			"rank": 7
+		},
+		{
+			"name": "Tukchi",
+			"lon": 139.5,
+			"lat": 57.367,
+			"people": 10,
+			"rank": 7
+		},
+		{
+			"name": "Siglan",
+			"lon": 152.4166,
+			"lat": 59.0337,
+			"people": 10,
+			"rank": 7
+		},
+		{
+			"name": "Karamken",
+			"lon": 151.1666,
+			"lat": 60.2004,
+			"people": 10,
+			"rank": 7
+		},
+		{
+			"name": "Strelka",
+			"lon": 152.2502,
+			"lat": 61.867,
+			"people": 10,
+			"rank": 7
+		},
+		{
+			"name": "Utkholok",
+			"lon": 157.2333,
+			"lat": 57.5504,
+			"people": 10,
+			"rank": 7
+		},
+		{
+			"name": "Bol'sheretsk",
+			"lon": 156.3594,
+			"lat": 52.439,
+			"people": 10,
+			"rank": 7
+		},
+		{
+			"name": "Il'pyrskiy",
+			"lon": 164.172,
+			"lat": 59.9674,
+			"people": 10,
+			"rank": 7
+		},
+		{
+			"name": "Gyda",
+			"lon": 78.4661,
+			"lat": 70.8814,
+			"people": 10,
+			"rank": 6
+		},
+		{
+			"name": "Numto",
+			"lon": 71.3333,
+			"lat": 63.6667,
+			"people": 10,
+			"rank": 6
+		},
+		{
+			"name": "Komsa",
+			"lon": 89.2577,
+			"lat": 61.868,
+			"people": 10,
+			"rank": 6
+		},
+		{
+			"name": "Starorybnoye",
+			"lon": 104.8,
+			"lat": 72.7666,
+			"people": 10,
+			"rank": 6
+		},
+		{
+			"name": "Mikhaylova",
+			"lon": 86.9824,
+			"lat": 75.095,
+			"people": 10,
+			"rank": 6
+		},
+		{
+			"name": "Chagda",
+			"lon": 133.9,
+			"lat": 60.1,
+			"people": 10,
+			"rank": 6
+		},
+		{
+			"name": "Terbyas",
+			"lon": 120.5469,
+			"lat": 64.3761,
+			"people": 10,
+			"rank": 6
+		},
+		{
+			"name": "Menkere",
+			"lon": 123.3505,
+			"lat": 67.9886,
+			"people": 10,
+			"rank": 6
+		},
+		{
+			"name": "Sagastyr",
+			"lon": 126.5924,
+			"lat": 73.3779,
+			"people": 10,
+			"rank": 6
+		},
+		{
+			"name": "Ust-Olenyok",
+			"lon": 119.7729,
+			"lat": 72.9978,
+			"people": 10,
+			"rank": 6
+		},
+		{
+			"name": "Olenyok",
+			"lon": 112.45,
+			"lat": 68.525,
+			"people": 10,
+			"rank": 6
+		},
+		{
+			"name": "Khakhar",
+			"lon": 135.43,
+			"lat": 57.6666,
+			"people": 10,
+			"rank": 6
+		},
+		{
+			"name": "Manily",
+			"lon": 165.3,
+			"lat": 62.55,
+			"people": 10,
+			"rank": 6
+		},
+		{
+			"name": "Nordvik",
+			"lon": 111.51,
+			"lat": 74.0165,
+			"people": 0,
+			"rank": 7
+		},
+		{
+			"name": "Logashkino",
+			"lon": 153.9,
+			"lat": 70.8504,
+			"people": 0,
+			"rank": 7
+		},
+		{
+			"name": "Ambarchik",
+			"lon": 162.3336,
+			"lat": 69.651,
+			"people": 0,
+			"rank": 4
+		},
+		{
+			"name": "Kazachye",
+			"lon": 136.2166,
+			"lat": 70.7333,
+			"people": -99,
+			"rank": 6
+		}
+	]
+}

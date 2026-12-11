@@ -195,3 +195,78 @@ def thicket(rng: np.random.Generator, spec: dict) -> Plant:
             plant.disc(depth + rng.normal(0.0, 0.01), at, leaves["size"] * rng.uniform(0.6, 1.2), colour * (1.0 - back) + SKY * 0.5 * back,
                        sides=6, squash=rng.uniform(0.5, 0.9), turn=rng.uniform(0.0, 3.14))
     return plant
+
+
+def leaf_pile(plant: Plant, rng, reach: float, girth: float, much: float = 1.0):
+    """Fallen leaves and twigs heaped about a tree's foot (Jim, 2026-12-10, with photos: "see how dense the leaf
+    fall is around the base of this tree? You can't see the ground or the tree where they meet, see how there are
+    less leaves further from the tree as it thins gradually", and "branches and twigs drawn in with the leaves").
+    A low heap thickest against the trunk, hiding where it meets the ground, thinning out to `reach` metres
+    with stragglers beyond; brown to rust to tan, a few yellow or still green, sticks among them."""
+    browns = [(92, 62, 40), (122, 82, 50), (150, 102, 58), (170, 124, 70), (110, 74, 52), (78, 54, 38), (186, 146, 84)]
+    fresh = [(196, 160, 60), (120, 132, 58), (168, 84, 44)]
+    reach = max(reach, girth * 2.0)
+
+    def heap(x):
+        u = np.abs(x) / reach
+        return ((0.08 + girth * 0.4) * much ** 0.5 * np.clip(1.0 - u, 0.0, 1.0) ** 2.4 + 0.03 * np.clip(1.0 - u, 0.0, 1.0) ** 0.7
+                + girth * 0.2 * np.exp(-(np.asarray(x) / max(girth, 0.1)) ** 2))   # banked up against the trunk
+
+    # the heap's body, so no ground shows through it, a little wobbly along its top; leaves cover it
+    xs = np.linspace(-reach, reach, 61)
+    lumpy = heap(xs) * (1.0 + 0.15 * np.sin(xs * rng.uniform(5.0, 9.0) + rng.uniform(0.0, 6.3)))
+    plant.polygon(0.04, np.concatenate([np.stack([xs, lumpy * 0.92], axis=1), np.stack([xs[::-1], np.full(61, -0.02)], axis=1)]), (112, 78, 48))
+
+    count = int(much * 900 * reach)
+    for _ in range(count):
+        # most near the trunk, thinning gradually, a few strays out past the reach
+        u = rng.uniform(0.0, 1.0) ** 1.8 * (1.25 if rng.uniform() < 0.15 else 1.0)
+        x = rng.choice([-1.0, 1.0]) * u * reach
+        z = rng.uniform(0.05, 0.5)   # in front of the trunk's foot, under the roots and the low boughs
+        top = float(heap(x))
+        y = top * rng.uniform(0.7, 1.02)
+        size = rng.uniform(0.035, 0.075) * (1.6 if rng.uniform() < 0.1 else 1.0)
+        pick = rng.uniform()
+        colour = np.array(fresh[rng.integers(len(fresh))] if pick < 0.08 else browns[rng.integers(len(browns))], np.float64)
+        colour *= rng.uniform(0.75, 1.15) * (0.8 + 0.3 * (y / max(top, 1e-3)))   # deeper ones in the shade
+        plant.disc(z, (x, y), size, np.clip(colour, 0, 255), sides=7, squash=rng.uniform(0.22, 0.5), turn=rng.normal(0.0, 0.25))
+    for _ in range(int(much * 26 * reach)):   # twigs and a few fallen branches lying in it
+        u = rng.uniform(0.0, 1.0) ** 1.4
+        x = rng.choice([-1.0, 1.0]) * u * reach
+        long = rng.uniform(0.15, 0.5) * (2.5 if rng.uniform() < 0.12 else 1.0)
+        tilt = rng.normal(0.0, 0.12)
+        y = float(heap(x)) * rng.uniform(0.6, 1.0)
+        points = [(x - long * 0.5 * np.cos(tilt), y - long * 0.5 * np.sin(tilt)), (x, y + rng.normal(0.0, 0.01)), (x + long * 0.5 * np.cos(tilt), y + long * 0.5 * np.sin(tilt))]
+        grey = np.array((92, 78, 64), np.float64) * rng.uniform(0.7, 1.25)
+        plant.line(rng.uniform(0.05, 0.52), points, rng.uniform(0.008, 0.02) * (2.0 if long > 0.6 else 1.0), grey)
+    return heap   # the heap's height along it, for roots laid over it
+
+
+def surface_roots(plant: Plant, rng, girth: float, reach: float, colours, mossy: float = 0.0, heap=None) -> None:
+    """Roots running out over the ground from the trunk's foot as low snaking ridges (Jim, 2026-12-11, with a photo of
+    mossy beech roots across leaf litter: "trees like this have roots that spread like this along the ground").
+    Muse's reviewed research (2026-12-11-surface-roots): beech, spruce, larch and gum roots show as ridges 5 to 30 cm
+    high reaching 2 to 6 m from the trunk. Seen side on, one running across the view is a long tapering ridge, one
+    running toward the eye a short hump in front of the trunk. `mossy` is the share with moss along their tops."""
+    dark, mid, light = (np.array(c, np.float64) for c in colours)
+    moss = np.array((86, 112, 48), np.float64)
+    for _ in range(int(rng.integers(5, 10))):
+        side = rng.choice([-1.0, 1.0])
+        across = abs(np.cos(rng.uniform(0.0, np.pi)))   # how much of its run shows side on
+        length = reach * rng.uniform(0.35, 1.0) * max(across, 0.18)
+        thick = min(girth * rng.uniform(0.16, 0.3), 0.32)
+        z = 0.55 + rng.uniform(0.0, 0.08)   # over the fallen leaves, under the low boughs in front
+        t = np.linspace(0.0, 1.0, 24)
+        x = side * (girth * 0.3 + length * t)
+        wiggle = rng.uniform(0.0, 6.3)
+        high = thick * (1.0 - t) ** 1.2 * (1.0 + 0.25 * np.sin(t * rng.uniform(6.0, 14.0) + wiggle)) + 0.015
+        high += girth * 0.28 * np.clip(1.0 - t * 2.5, 0.0, 1.0) ** 1.6   # it flares up into the trunk
+        base = heap(x) * 0.85 if heap is not None else np.zeros_like(t)   # it runs over the fallen leaves
+        high = high + base
+        under = base - 0.02 - 0.3 * thick
+        shade = rng.uniform(0.85, 1.1)
+        plant.polygon(z, np.concatenate([np.stack([x, high], axis=1), np.stack([x[::-1], under[::-1]], axis=1)]), np.clip(mid * shade, 0, 255))
+        plant.line(z + 1e-4, np.stack([x, high * 0.92], axis=1)[:-2], max(thick * 0.25, 0.012), np.clip(light * shade, 0, 255))   # its lit top
+        plant.line(z + 5e-5, np.stack([x, high * 0.25], axis=1)[:-2], max(thick * 0.3, 0.012), np.clip(dark * shade, 0, 255))   # the shade at its foot
+        if rng.uniform() < mossy:
+            plant.line(z + 2e-4, np.stack([x, high * 0.97], axis=1)[1:-3], max(thick * 0.4, 0.015), np.clip(moss * rng.uniform(0.8, 1.2), 0, 255))

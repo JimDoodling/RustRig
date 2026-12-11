@@ -231,8 +231,8 @@
 		"pasture": { "creeks": "some", "about": "Sown pasture of the wetter south: green paddocks with old gums left for shade, blackberry in the gullies.",
 			"tree": [40, {"box": 2, "river_red_gum": 2, "stringybark": 1, "blue_gum": 0.5, "dead_tree": 1.2}, 0.04], "shrub": [30, {"blackberry": 3, "wattle": 1}, 0.1],
 			"ground": [45000, {"pasture": 8, "green_tussock": 2}, 0.8], "thing": [4, {"log_dry": 1, "granite_boulder": 1, "basalt_rock": 0.75, "basalt_heap": 0.25}], "floor": ["grass", 1.0, "86904a"] },
-		"tropical_pasture": { "creeks": "some", "about": "Cleared tropical farmland: rank green grass, a few trees left, lantana along the edges.",
-			"tree": [40, {"box": 1, "paperbark": 1, "rainforest_tree": 0.5, "fan_palm": 0.5, "bloodwood": 1}, 0.04], "shrub": [30, {"lantana": 3, "wattle": 1}, 0.1],
+		"tropical_pasture": { "creeks": "some", "about": "Cleared tropical farmland: rank green grass, a few trees left, lantana along the edges. Near the towns only: an Indian banyan by the square, rain trees (monkeypod) along the roads and frangipani (plumeria) in the yards.",
+			"tree": [40, {"box": 1, "paperbark": 1, "rainforest_tree": 0.5, "fan_palm": 0.5, "bloodwood": 1, "indian_banyan": 0.15, "monkeypod": 0.3, "plumeria": 0.3}, 0.04], "shrub": [30, {"lantana": 3, "wattle": 1}, 0.1],
 			"ground": [45000, {"pasture": 6, "green_tussock": 4, "speargrass": 0.5}, 0.8], "thing": [3, {"termite_cone": 1, "log_savanna": 1}], "floor": ["grass", 1.0, "6f9440"] },
 		"tableland_woodland": { "creeks": "some", "about": "Grassy woodland and tussock grassland of the eastern tablelands (New England, the Central Tablelands, the Monaro): stringybark, snow gum, blue gum and box over tussock and kangaroo grass, with granite tors.",
 			"tree": [250, {"stringybark": 3, "snow_gum": 2, "blue_gum": 2, "box": 1.5, "river_red_gum": 1}], "shrub": [300, {"wattle": 4, "heath": 1.5, "tea_tree": 1, "blackberry": 1}],
@@ -246,8 +246,8 @@
 		"tanami_spinifex": { "creeks": "dry", "about": "The Tanami and the northern Great Sandy: spinifex sandplain with scattered bloodwoods and snappy gums, thick with small termite mounds.",
 			"tree": [30, {"bloodwood": 4, "snappy_gum": 1.5, "ghost_gum": 0.5, "mallee": 1.5}, 0.15], "shrub": [90, {"grevillea": 3, "witchetty": 1.5, "senna": 1.5, "emu_bush": 1, "desert_oak_young": 1, "mallee": 1, "hop_bush": 0.5}, 0.3],
 			"ground": [2400, {"spinifex": 8, "spinifex_ring": 1.2, "cane_grass": 0.5, "mulla_mulla": 0.1, "dry_grass": 0.8}, 0.6], "thing": [50, {"granite_red_stack": 0.35, "granite_red_tor": 0.7, "termite_small": 5, "termite_spinifex": 3, "termite_cathedral_red": 0.5}], "floor": ["sand", 0.3, "4a3326"] },
-		"cane_fields": { "creeks": "some", "about": "Sugar cane on the wet tropical coast's flats, with a little rough pasture between.",
-			"tree": [40, {"rainforest_tree": 1, "fan_palm": 1}, 0.03], "shrub": [60, {"lantana": 2, "wattle": 1}, 0.05],
+		"cane_fields": { "creeks": "some", "about": "Sugar cane on the wet tropical coast's flats, with a little rough pasture between. Near the towns only: an Indian banyan by the square, rain trees (monkeypod) along the roads and frangipani (plumeria) in the yards.",
+			"tree": [40, {"rainforest_tree": 1, "fan_palm": 1, "indian_banyan": 0.15, "monkeypod": 0.3, "plumeria": 0.3}, 0.03], "shrub": [60, {"lantana": 2, "wattle": 1}, 0.05],
 			"ground": [30000, {"sugar_cane": 9, "pasture": 1, "green_tussock": 0.5}, 0.8], "thing": [4, {"log_savanna": 1}], "floor": ["crop", 1.0, "6fa03c"] }
 	},
 	"ecoregions": {
