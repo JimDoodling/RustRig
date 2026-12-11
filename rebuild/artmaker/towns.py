@@ -70,6 +70,8 @@ class Painter:
         self.ground = self.h - MARGIN * SS
         self.rgb = np.zeros((self.h, self.w, 3), np.float32)
         self.alpha = np.zeros((self.h, self.w), np.float32)
+        self.glow = np.zeros((self.h, self.w, 3), np.float32)   # light given off at night: lit windows and signs
+        self.lit = 0.55   # the share of windows with a light on behind them
         self.rng = np.random.default_rng(self.seed)
 
     # metres to canvas pixels
@@ -95,8 +97,9 @@ class Painter:
         ys = (self.ground - (np.arange(y0, y1, dtype=np.float32) + 0.5)) / self.s
         return np.meshgrid(xs, ys)
 
-    def poly(self, points, colour, shade=None, opacity: float = 1.0) -> None:
-        """Fill a shape. shade(xm, ym) gives a brightness for each pixel (metres), or None."""
+    def poly(self, points, colour, shade=None, opacity: float = 1.0, glow=None) -> None:
+        """Fill a shape. shade(xm, ym) gives a brightness for each pixel (metres), or None. glow: the colour
+        it gives off at night, or None. Whatever it covers stops giving off light."""
         mask, box = self._mask(points)
         if mask.size == 0:
             return
@@ -109,9 +112,28 @@ class Painter:
         region = self.rgb[y0:y1, x0:x1]
         region[:] = region * (1 - a[..., None]) + col * a[..., None]
         self.alpha[y0:y1, x0:x1] = self.alpha[y0:y1, x0:x1] * (1 - a) + a
+        lit = self.glow[y0:y1, x0:x1]
+        lit *= (1 - a)[..., None]
+        if glow is not None:
+            g = np.broadcast_to(rgb(glow) if isinstance(glow, str) else np.asarray(glow, np.float32), col.shape)
+            if shade is not None:
+                g = g * np.clip(shade(xm, ym), 0.0, 2.0)[..., None]
+            lit += g * a[..., None]
 
-    def rect(self, x0, y0, x1, y1, colour, shade=None, opacity: float = 1.0) -> None:
-        self.poly([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], colour, shade, opacity)
+    def rect(self, x0, y0, x1, y1, colour, shade=None, opacity: float = 1.0, glow=None) -> None:
+        self.poly([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], colour, shade, opacity, glow)
+
+    def glow_soften(self, x: float, y: float, w: float, h: float) -> None:
+        """A lit window is brightest low in its middle, dimmer at its edges and top (the curtain, the room)."""
+        x0, y0 = self.px(x, y + h)
+        x1, y1 = self.px(x + w, y)
+        x0, y0, x1, y1 = int(x0), int(y0), int(x1) + 1, int(y1) + 1
+        if x1 <= x0 or y1 <= y0:
+            return
+        xs = np.linspace(-1, 1, x1 - x0)[None, :]
+        ys = np.linspace(1, 0, y1 - y0)[:, None]   # 1 at the top
+        k = (1 - 0.45 * xs ** 2) * (1 - 0.5 * ys ** 1.5)
+        self.glow[y0:y1, x0:x1] *= k[..., None].astype(np.float32)
 
     def darken(self, points, amount: float, soft_m: float = 0.0) -> None:
         """Shadow over what is already painted (keeps its alpha)."""
@@ -138,7 +160,7 @@ class Painter:
         ox, oy = -dy / n * width_m / 2, dx / n * width_m / 2
         self.poly([(x0 + ox, y0 + oy), (x1 + ox, y1 + oy), (x1 - ox, y1 - oy), (x0 - ox, y0 - oy)], colour, opacity=opacity)
 
-    def text(self, words: str, x_mid: float, y_mid: float, tall_m: float, colour: str, font: str = FONT_BOLD, wide_m: float | None = None) -> None:
+    def text(self, words: str, x_mid: float, y_mid: float, tall_m: float, colour: str, font: str = FONT_BOLD, wide_m: float | None = None, glow: str | None = None) -> None:
         size = max(4, int(tall_m * self.s * 1.3))
         f = ImageFont.truetype(font, size)
         box = f.getbbox(words)
@@ -161,6 +183,9 @@ class Painter:
         region = self.rgb[sy0:sy1, sx0:sx1]
         region[:] = region * (1 - m[..., None]) + c * m[..., None]
         self.alpha[sy0:sy1, sx0:sx1] = np.maximum(self.alpha[sy0:sy1, sx0:sx1], m)
+        self.glow[sy0:sy1, sx0:sx1] *= (1 - m)[..., None]
+        if glow is not None:
+            self.glow[sy0:sy1, sx0:sx1] += rgb(glow) * m[..., None]
 
     def weather(self, strength: float = 1.0) -> None:
         """Dust and grime over everything painted: darker and redder toward the ground, blotchy."""
@@ -194,6 +219,8 @@ class Painter:
             "left": int(xs.min()), "top": int(ys.min()), "right": int(xs.max()) + 1, "bottom": int(ys.max()) + 1,
             "wide_m": round(self.wide_m, 2),
         }
+        lit = blocks(np.clip(self.glow, 0, 1))
+        self.glow_picture = Image.fromarray(np.clip(np.rint(lit * 255), 0, 255).astype(np.uint8), "RGB")
         return Image.fromarray(arr, "RGBA"), info
 
 
@@ -259,9 +286,17 @@ def rust_streaks(p: Painter, x0: float, x1: float, top: float, bottom: float, co
 
 # ---------------------------------------------------------------- parts
 
-def window(p: Painter, x: float, y: float, w: float, h: float, frame: str = "#EDE8DC", panes: int = 2, glass: str = "#2B3440") -> None:
+def window(p: Painter, x: float, y: float, w: float, h: float, frame: str = "#EDE8DC", panes: int = 2, glass: str = "#2B3440", lit: bool | None = None) -> None:
     p.rect(x - 0.06, y - 0.06, x + w + 0.06, y + h + 0.06, frame)
-    p.rect(x, y, x + w, y + h, glass, shade=lambda xm, ym: 0.8 + 0.6 * np.clip((ym - y) / h, 0, 1) * (0.6 + 0.4 * np.sin(xm * 2 + ym)))
+    lit = p.rng.random() < p.lit if lit is None else lit
+    # a lamp inside: warm light, brightest low in the middle of the window, a blind or curtain dimming its top
+    warm = p.rng.choice(["#FFC46E", "#FFD08A", "#FFB85A", "#F4E2B0"])
+    p.rect(x, y, x + w, y + h, glass, shade=lambda xm, ym: 0.8 + 0.6 * np.clip((ym - y) / h, 0, 1) * (0.6 + 0.4 * np.sin(xm * 2 + ym)),
+           glow=None)
+    if lit:
+        p.rect(x, y, x + w, y + h, glass, shade=lambda xm, ym: 0.8 + 0.6 * np.clip((ym - y) / h, 0, 1) * (0.6 + 0.4 * np.sin(xm * 2 + ym)), opacity=1.0,
+               glow=warm)
+        p.glow_soften(x, y, w, h)
     # a pale sky glint across the top
     p.poly([(x, y + h * 0.55), (x + w * 0.45, y + h), (x + w * 0.7, y + h), (x, y + h * 0.25)], "#8FA6B8", opacity=0.35)
     if panes >= 2:
@@ -421,9 +456,10 @@ def roadhouse(seed: int = 1) -> Painter:
     corrugated_roof_hip(p, x0, x1, eave, 5.0, roof, 0.5, 2.2)
     p.rect(x0, 0, x1, eave, wall, both(render(seed), falloff(eave, 0)))
     # fascia band and its lettering
-    p.rect(x0 - 0.5, eave - 0.1, x1 + 0.5, eave + 0.85, "#B8322A", lambda a, b: 0.95)
-    p.text("ROADHOUSE", (x0 + x1) / 2, eave + 0.38, 0.55, "#F4EDE0")
+    p.rect(x0 - 0.5, eave - 0.1, x1 + 0.5, eave + 0.85, "#B8322A", lambda a, b: 0.95, glow="#5A1A14")
+    p.text("ROADHOUSE", (x0 + x1) / 2, eave + 0.38, 0.55, "#F4EDE0", glow="#FFF0D8")
     # shop windows and doors
+    p.lit = 0.85   # open late
     for wx in (x0 + 0.8, x0 + 4.3, x0 + 12.2, x0 + 15.7, x0 + 21.5):
         window(p, wx, 0.8, 2.8, 1.6, "#E9E4D8", 4)
     door(p, x0 + 8.0, 1.6, 2.2, "#3E4A4E", glass=True)
@@ -457,18 +493,18 @@ def fuel_canopy(seed: int = 2) -> Painter:
             bx = ix + 0.5 + k * 1.4
             p.rect(bx, 0.18, bx + 0.9, 1.55, colour, falloff(1.55, 0.2, 0.25))
             p.rect(bx + 0.12, 0.85, bx + 0.78, 1.35, "#1A1E22")
-            p.rect(bx + 0.18, 1.05, bx + 0.72, 1.25, "#9CD0A8", opacity=0.7)
+            p.rect(bx + 0.18, 1.05, bx + 0.72, 1.25, "#9CD0A8", opacity=0.7, glow="#7ACC90")
             p.rect(bx + 0.2, 1.55, bx + 0.7, 1.72, "#EFEFEF")
             p.line(bx + 0.9, 1.2, bx + 1.05, 0.7, 0.05, "#222222")
             p.text("DIESEL" if colour == "#1F5FA8" else "ULP", bx + 0.45, 0.55, 0.14, "#F4F4F4")
     # the canopy itself: underside lit by lamps, a deep coloured fascia
     p.rect(x0 - 0.4, h, x1 + 0.4, h + 0.25, "#C8C4BA")
-    p.rect(x0 - 0.4, h + 0.2, x1 + 0.4, h + 1.15, "#D33A2C", falloff(h + 1.15, h + 0.2, 0.2))
+    p.rect(x0 - 0.4, h + 0.2, x1 + 0.4, h + 1.15, "#D33A2C", falloff(h + 1.15, h + 0.2, 0.2), glow="#5A1810")
     p.rect(x0 - 0.4, h + 0.2, x1 + 0.4, h + 0.36, "#F2E6CF")
-    p.text("FUEL", x0 + W * 0.3, h + 0.72, 0.6, "#F7F1E4")
-    p.text("DIESEL", x0 + W * 0.72, h + 0.72, 0.6, "#F7F1E4")
+    p.text("FUEL", x0 + W * 0.3, h + 0.72, 0.6, "#F7F1E4", glow="#FFF4E0")
+    p.text("DIESEL", x0 + W * 0.72, h + 0.72, 0.6, "#F7F1E4", glow="#FFF4E0")
     for lx in (x0 + 2, x0 + 6, x0 + 10, x0 + 14):
-        p.rect(lx, h - 0.06, lx + 1.2, h, "#FFF6D8")
+        p.rect(lx, h - 0.06, lx + 1.2, h, "#FFF6D8", glow="#FFFFFF")
     p.weather(0.5)
     foot_shadow(p, x0, x1, 0.3, 0.35)
     return p
@@ -480,16 +516,16 @@ def pole_sign(seed: int = 3) -> Painter:
     p.rect(1.85, 0, 2.15, 7.2, "#8A8F94", corrugated(0.5, 0.1))
     p.rect(0.2, 6.2, 3.8, 8.6, "#D33A2C", falloff(8.6, 6.2, 0.2))
     p.rect(0.32, 6.32, 3.68, 8.48, "#F2E6CF")
-    p.rect(0.42, 6.42, 3.58, 8.38, "#D33A2C")
-    p.text("FUEL", 2.0, 7.95, 0.55, "#F7F1E4")
-    p.text("FOOD · BEDS", 2.0, 6.95, 0.42, "#F7F1E4", wide_m=3.0)
-    p.rect(0.5, 3.6, 3.5, 6.0, "#F4F1EA")
+    p.rect(0.42, 6.42, 3.58, 8.38, "#D33A2C", glow="#6A2014")
+    p.text("FUEL", 2.0, 7.95, 0.55, "#F7F1E4", glow="#FFF4E0")
+    p.text("FOOD · BEDS", 2.0, 6.95, 0.42, "#F7F1E4", wide_m=3.0, glow="#FFF4E0")
+    p.rect(0.5, 3.6, 3.5, 6.0, "#F4F1EA", glow="#B8B4A8")
     p.rect(0.5, 3.6, 3.5, 3.75, "#1A1A1A")
     p.rect(0.5, 5.85, 3.5, 6.0, "#1A1A1A")
     for k, (fuel, price) in enumerate((("ULP", "2.79"), ("DSL", "2.95"), ("LPG", "1.49"))):
         y = 5.4 - k * 0.65
         p.text(fuel, 1.1, y, 0.35, "#1A1A1A")
-        p.text(price, 2.65, y, 0.42, "#B8322A")
+        p.text(price, 2.65, y, 0.42, "#B8322A", glow="#E03020")
     p.weather(0.6)
     foot_shadow(p, 1.7, 2.3, 0.2, 0.3)
     return p
@@ -528,6 +564,7 @@ def pub(seed: int = 4, brick: bool = True) -> Painter:
     # beer sign on the wall
     p.rect(x0 + 19.6, 1.4, x0 + 21.0, 2.8, "#C42E2A")
     p.rect(x0 + 19.7, 1.5, x0 + 20.9, 2.7, "#F2C230")
+    p.rect(x0 + 19.7, 1.5, x0 + 20.9, 2.7, "#F2C230", glow="#B08010")
     p.text("COLD", x0 + 20.3, 2.3, 0.28, "#C42E2A")
     p.text("BEER", x0 + 20.3, 1.85, 0.28, "#C42E2A")
     # verandahs: downstairs posts carry the floor upstairs, which carries its own roof
@@ -580,8 +617,8 @@ def post_office(seed: int = 6) -> Painter:
     top = 4.4
     p.rect(x0, 0, x1, top, wall, both(render(seed), falloff(top, 0)))
     p.rect(x0 - 0.12, top - 0.1, x1 + 0.12, top + 0.12, "#D8CCB0")
-    p.rect(x0 + 0.5, 3.3, x1 - 0.5, 4.1, "#DC1928")
-    p.text("POST OFFICE", (x0 + x1) / 2, 3.7, 0.45, "#FFFFFF", wide_m=W - 1.4)
+    p.rect(x0 + 0.5, 3.3, x1 - 0.5, 4.1, "#DC1928", glow="#600810")
+    p.text("POST OFFICE", (x0 + x1) / 2, 3.7, 0.45, "#FFFFFF", wide_m=W - 1.4, glow="#F0F0F0")
     window(p, x0 + 0.6, 0.8, 2.2, 1.8, "#F2EEE4", 4)
     door(p, x0 + 3.6, 1.2, 2.4, "#DC1928", glass=True)
     window(p, x1 - 2.6, 0.8, 2.0, 1.8, "#F2EEE4", 4)
@@ -622,7 +659,8 @@ def police(seed: int = 7) -> Painter:
         else:
             p.rect(sx + k * 0.2, 2.15, sx + k * 0.2 + 0.2, 2.3, "#1F3C6E")
     p.rect(sx, 2.3, sx + 1.6, 2.7, "#1F3C6E")
-    p.text("POLICE", sx + 0.8, 2.5, 0.28, "#FFFFFF")
+    p.text("POLICE", sx + 0.8, 2.5, 0.28, "#FFFFFF", glow="#E8F0FF")
+    p.rect(sx + 0.65, 2.75, sx + 0.95, 2.95, "#3A6AD0", glow="#4A80FF")   # the blue lamp
     # flagpole and flag
     fx = x1 + 1.4
     p.rect(fx, 0, fx + 0.09, 7.6, "#DCDCDC")
@@ -681,6 +719,7 @@ def school(seed: int = 9) -> Painter:
     x0 = 1.0
     wall = "#CFC8B8"
     trim = "#2E6B8E"
+    p.lit = 0.05   # nobody at school at night
     for k, (a, b) in enumerate(((x0, x0 + 10), (x0 + 15, x0 + 25))):
         p.poly([(a - 0.4, 3.2), (b + 0.4, 3.2), (b + 0.4, 3.9), (a - 0.4, 3.55)], "#B5BCBE", corrugated(0.16, 0.15))
         p.rect(a, 0.5, b, 3.25, wall, both(bricks(seed + k), falloff(3.2, 0)))
@@ -740,6 +779,7 @@ def shed(seed: int = 10) -> Painter:
     p = Painter(W + 1.4, 6.2, seed)
     x0, x1 = 0.7, W + 0.7
     wall = "#A8A29A"
+    p.lit = 0.3
     p.rect(x0, 0, x1, 3.8, wall, both(corrugated(0.13, 0.25), falloff(3.8, 0, 0.18)))
     gable_end(p, x0, x1, 3.8, 5.6, wall, "#8F9393", both(corrugated(0.13, 0.25), falloff(5.6, 3.8)), 0.25)
     # roller door, half up, the dark inside
@@ -879,6 +919,71 @@ def windmill(seed: int = 14) -> Painter:
     return p
 
 
+RAIL_LENGTH = 40.0   # metres of line in one picture; laid end to end along the town
+
+
+def railway(seed: int = 15) -> Painter:
+    """A length of railway on its low bank: ballast, sleeper ends, the rail, a telegraph pole and its wires.
+    Its two ends are cut square so that lengths of it laid end to end run on as one line."""
+    p = Painter(RAIL_LENGTH, 7.5, seed)
+    L = RAIL_LENGTH
+    bank = 0.9
+    # the bank: earth below, ballast on top, both running out past the ends so they join with no gap
+    p.rect(-0.05, 0, L + 0.05, bank * 0.55, "#8A5A3E", lambda x, y: 0.85 + 0.1 * np.sin(x * 1.7) * np.sin(y * 9))
+    p.rect(-0.05, bank * 0.55, L + 0.05, bank, "#8E8A80", lambda x, y: 0.82 + 0.25 * noise_at(x, y, seed))
+    # sleeper ends every 0.68 m and the rail on its chairs
+    n = int(L / 0.68)
+    for k in range(n):
+        sx = k * L / n
+        p.rect(sx, bank - 0.02, sx + 0.24, bank + 0.16, "#4A3A2C")
+    p.rect(-0.05, bank + 0.16, L + 0.05, bank + 0.24, "#5A5450")
+    p.rect(-0.05, bank + 0.24, L + 0.05, bank + 0.33, "#77726C", lambda x, y: 0.9 + 0.5 * np.clip((y - bank - 0.24) / 0.09, 0, 1))
+    p.rect(-0.05, bank + 0.31, L + 0.05, bank + 0.335, "#D8D4CC")   # the polished top
+    # a telegraph pole with two cross arms, and wires sagging to the next
+    px_ = L * 0.5
+    p.rect(px_ - 0.09, 0, px_ + 0.09, 7.0, "#6A5440", lambda x, y: 0.8 + 0.2 * np.sin(x * 40))
+    for y in (6.7, 6.2):
+        p.rect(px_ - 0.7, y, px_ + 0.7, y + 0.1, "#5A4636")
+        for dx in (-0.6, -0.2, 0.2, 0.6):
+            p.rect(px_ + dx - 0.03, y + 0.1, px_ + dx + 0.03, y + 0.2, "#D8D2C0")
+    for y in (6.9, 6.4):
+        for k in range(40):
+            a = -0.05 + (L + 0.1) * k / 40
+            b = -0.05 + (L + 0.1) * (k + 1) / 40
+            sag = lambda x: 0.35 * ((x - px_) / (L / 2)) ** 2   # none at the pole, most halfway to the next
+            p.line(a, y - sag(a), b, y - sag(b), 0.025, "#3A3A3A", 0.8)
+    p.weather(0.5)
+    return p
+
+
+def noise_at(x, y, seed):
+    return 0.5 + 0.5 * np.sin(x * 23.1 + seed) * np.sin(y * 31.7 + x * 3.3)
+
+
+def goods_shed(seed: int = 16) -> Painter:
+    """The railway goods shed on its high platform: corrugated iron, a sliding door, the station's name board."""
+    W = 18.0
+    p = Painter(W + 2.0, 8.0, seed)
+    x0, x1 = 1.0, W + 1.0
+    plat = 1.1
+    p.rect(x0 - 0.6, 0, x1 + 0.6, plat, "#9A8A74", both(bricks(seed), lambda x, y: 0.9))
+    p.rect(x0 - 0.7, plat - 0.12, x1 + 0.7, plat, "#7A6A58")
+    wall = "#A9A59C"
+    p.rect(x0, plat, x1, plat + 4.0, wall, both(corrugated(0.13, 0.22), falloff(plat + 4, plat, 0.15)))
+    gable_end(p, x0, x1, plat + 4.0, plat + 6.2, wall, "#8F9393", both(corrugated(0.13, 0.22), falloff(plat + 6, plat + 4)), 0.4)
+    p.rect(x0 + 6.0, plat, x0 + 11.0, plat + 3.4, "#5A5650", corrugated(0.13, 0.25))   # the sliding door
+    p.rect(x0 + 5.6, plat + 3.4, x0 + 11.4, plat + 3.55, "#4A4640")
+    p.rect(x0 + 10.6, plat + 1.5, x0 + 10.75, plat + 1.9, "#2A2622")
+    p.rect(x0 + 1.0, plat + 2.6, x0 + 5.0, plat + 3.4, "#EFE9DC")
+    p.text("GOODS", x0 + 3.0, plat + 3.0, 0.45, "#2A2A2A", FONT_SERIF)
+    for k in range(3):   # wool bales or bags waiting on the platform
+        p.rect(x1 - 4.5 + k * 1.2, plat, x1 - 3.5 + k * 1.2, plat + 1.0, "#D8CCB0", lambda x, y: 0.85 + 0.15 * np.sin(y * 20))
+    rust_streaks(p, x0, x1, plat + 4.0, plat + 1.0, 20, 0.3)
+    p.weather(0.8)
+    foot_shadow(p, x0 - 0.6, x1 + 0.6)
+    return p
+
+
 def buildings() -> dict:
     """Every picture of the outback set, by name: (painter, kind, how deep the building is in metres)."""
     return {
@@ -904,6 +1009,8 @@ def buildings() -> dict:
         "farm_silos": (lambda: farm_silos(12), 6.0),
         "dongas": (lambda: dongas(13), 4.0),
         "windmill": (lambda: windmill(14), 4.0),
+        "railway": (lambda: railway(15), 4.0),
+        "goods_shed": (lambda: goods_shed(16), 12.0),
     }
 
 
@@ -925,6 +1032,7 @@ def main() -> None:
             old = {p["name"]: p for p in json.load(f)["pictures"]}
     pictures = []
     looks = []
+    nights = []
     for layer, (name, (make, deep)) in enumerate(buildings().items()):
         if wanted and name not in wanted:
             if name in old:
@@ -935,8 +1043,10 @@ def main() -> None:
         info["layer"] = layer
         info["deep_m"] = deep
         img.save(os.path.join(folder, name + ".png"))
+        painter.glow_picture.save(os.path.join(folder, name + "_glow.png"))
         pictures.append(info)
         looks.append(img)
+        nights.append((img, painter.glow_picture))
         print(f"{name}: {info['per_m']:.1f} px/m, {info['wide_m']} m wide")
     pictures.sort(key=lambda p: p["layer"])
     with open(list_path, "w") as f:
@@ -950,6 +1060,16 @@ def main() -> None:
             small = img.resize((CELL[0] // 2, CELL[1] // 2), Image.LANCZOS)
             sheet.alpha_composite(small, ((i % cols) * CELL[0] // 2, (i // cols) * CELL[1] // 2))
         sheet.convert("RGB").save(args.look)
+        night = Image.new("RGB", sheet.size, (20, 24, 48))
+        for i, (img, lit) in enumerate(nights):
+            a = np.asarray(img.resize((CELL[0] // 2, CELL[1] // 2), Image.LANCZOS), np.float32) / 255
+            g = np.asarray(lit.resize((CELL[0] // 2, CELL[1] // 2), Image.LANCZOS), np.float32) / 255
+            col = a[..., :3] * np.array([0.16, 0.19, 0.33]) * (1 - g.max(axis=2, keepdims=True)) + g
+            box = ((i % cols) * CELL[0] // 2, (i // cols) * CELL[1] // 2)
+            tile = np.asarray(night.crop((box[0], box[1], box[0] + CELL[0] // 2, box[1] + CELL[1] // 2)), np.float32) / 255
+            out = tile * (1 - a[..., 3:4]) + np.clip(col, 0, 1) * a[..., 3:4]
+            night.paste(Image.fromarray((out * 255).astype(np.uint8)), box)
+        night.save(args.look.replace(".png", "_night.png"))
 
 
 if __name__ == "__main__":

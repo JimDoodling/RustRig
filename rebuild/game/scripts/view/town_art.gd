@@ -6,12 +6,14 @@ extends RefCounted
 
 const FOLDER := "res://data/towns"
 const ROWS := 4
+const GLOW := "_glow.pictures"   # beside a set's pictures: the light each gives off at night
 
 var names := PackedStringArray()     # a picture's number is its place here
 var wide := PackedFloat32Array()     # metres across the building as painted
 var deep := PackedFloat32Array()     # metres it runs back from its front
 var tall := PackedFloat32Array()     # metres from its foot to its top
 var sheet: TextureLayered
+var glow: TextureLayered           # null if the set has no lights
 var numbers: ImageTexture
 
 static var _kept := {}
@@ -61,4 +63,7 @@ func _read(set_name: String) -> bool:
 	if sheet == null:
 		push_error("%s: the town pictures are missing (tools/pack_towns.gd)" % set_name)
 		return false
+	var glow_path := FOLDER.path_join(set_name + GLOW)
+	if FileAccess.file_exists(glow_path):
+		glow = PackedPictures.layers(glow_path)
 	return true

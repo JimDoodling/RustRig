@@ -82,6 +82,9 @@ func _lay_out_towns(readings: Texture2D, shapes: Texture2D, light: LandLight, sq
 		for sheet_name in ["sheet_t", "sheet_w", "sheet_m", "sheet_s"]:
 			_town_look.set_shader_parameter(sheet_name, town.art.sheet)
 		_town_look.set_shader_parameter("pictures", town.art.numbers)
+		if town.art.glow != null:
+			_town_look.set_shader_parameter("glow_sheet", town.art.glow)
+			_town_look.set_shader_parameter("glows", 1.0)
 		_town_look.set_shader_parameter("land", readings)
 		_town_look.set_shader_parameter("shapes", shapes)
 		_town_look.set_shader_parameter("haze", Vector3(light.haze.r, light.haze.g, light.haze.b))

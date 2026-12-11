@@ -291,6 +291,32 @@
    "wide_m": 9.0,
    "layer": 21,
    "deep_m": 4.0
+  },
+  {
+   "name": "railway",
+   "per_m": 24.8,
+   "x": 512.0,
+   "ground": 496.0,
+   "left": 14,
+   "top": 322,
+   "right": 1010,
+   "bottom": 497,
+   "wide_m": 40.0,
+   "layer": 22,
+   "deep_m": 4.0
+  },
+  {
+   "name": "goods_shed",
+   "per_m": 44.0,
+   "x": 512.0,
+   "ground": 496.0,
+   "left": 75,
+   "top": 166,
+   "right": 962,
+   "bottom": 512,
+   "wide_m": 20.0,
+   "layer": 23,
+   "deep_m": 12.0
   }
  ]
 }

@@ -36,4 +36,20 @@ func _init() -> void:
 		quit(1)
 		return
 	print("%s: %d pictures, %.1f MB" % [to, images.size(), FileAccess.get_file_as_bytes(to).size() / 1048576.0])
+	# the light each gives off at night (lit windows, signs), in a sheet of its own; black where none
+	var glows: Array[Image] = []
+	for picture: Dictionary in list["pictures"]:
+		var source := sheets.path_join("towns").path_join(set_name).path_join(String(picture["name"]) + "_glow.png")
+		var image := Image.load_from_file(source) if FileAccess.file_exists(source) else null
+		if image == null:
+			image = Image.create(images[0].get_width(), images[0].get_height(), false, Image.FORMAT_RGB8)
+		image.convert(Image.FORMAT_RGB8)
+		image.generate_mipmaps()
+		image.compress_from_channels(Image.COMPRESS_S3TC, Image.USED_CHANNELS_RGB)
+		glows.append(image)
+	var glow_to := TownArt.FOLDER.path_join(set_name + TownArt.GLOW)
+	if not PackedPictures.save(glows, glow_to):
+		quit(1)
+		return
+	print("%s: %.1f MB" % [glow_to, FileAccess.get_file_as_bytes(glow_to).size() / 1048576.0])
 	quit(0)

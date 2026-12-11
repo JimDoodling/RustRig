@@ -20,6 +20,7 @@ const BEYOND_KM := 60.0      # and this far past its two ends, where the drive c
 const KEEP_CLEAR := 2.0      # metres around a building's footprint where no plant stands
 const SQUARE_DEG := 0.05     # degrees: the line's looks are kept in squares this size (wider than REACH_KM + LOOK_STEP_KM)
 const WHEAT_CROP := 0.08     # a town with this much of the land about it under crops is wheat country: silos
+const RAIL_OUT := 92.0       # metres out to the railway in a wheat town, in front of the silos
 const MAIN_STREET := 22.0    # metres out from the route to the shop fronts: a wide country main street
 const STREET_FROM := 3.0     # the street in front of a building is bare from this far out from the route back to it
 
@@ -215,7 +216,16 @@ func _lay_out_town(town: Dictionary) -> void:
 		x += rng.randf_range(20.0, 32.0)
 	# wheat country: the silos by the railway behind the town, a farm's silos out at the far edge
 	if town["wheat"]:
-		put.call("silos", middle + rng.randf_range(-20.0, 30.0), 160.0)
+		# the railway the grain goes out on runs past in front of the silos, its goods shed beside it
+		var rail := art.picture("railway")
+		if rail >= 0:
+			var length: float = art.wide[rail] - 0.1   # each length just overlaps the next, so no seam shows
+			x = middle - 230.0 - 40.0 * (size - 1)
+			while x < last + 60.0:
+				put.call("railway", x, RAIL_OUT)
+				x += length
+		put.call("goods_shed", middle + rng.randf_range(-90.0, -50.0), RAIL_OUT - 4.0)
+		put.call("silos", middle + rng.randf_range(-20.0, 30.0), RAIL_OUT + 12.0)
 		put.call("farm_silos", last + 30.0, 44.0)
 	elif rng.randf() < 0.6:
 		put.call("windmill", last + 25.0, 40.0)

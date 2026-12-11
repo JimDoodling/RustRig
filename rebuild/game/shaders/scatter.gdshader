@@ -49,6 +49,8 @@ uniform sampler2DArray sheet_w : filter_linear_mipmap, repeat_disable;
 uniform sampler2DArray sheet_m : filter_linear_mipmap, repeat_disable;
 uniform sampler2DArray sheet_s : filter_linear_mipmap, repeat_disable;
 uniform sampler2D pictures : filter_nearest, repeat_disable;
+uniform sampler2DArray glow_sheet : filter_linear_mipmap, repeat_disable;   // the light a picture gives off at night (a town's lit windows and signs)
+uniform float glows = 0.0;   // 1 where there is a glow_sheet
 uniform vec2 screen = vec2(1920.0, 1080.0);  // pixels
 uniform float per_m = 100.0;                 // pixels to a metre at the drive itself
 uniform vec3 haze = vec3(0.86, 0.82, 0.74);
@@ -211,6 +213,12 @@ void fragment() {
 		vec4 paint = painted(where);
 		float shown = smoothstep(-cut.y, cut.y, above_ground);
 		float shade = mix(mirror.x > 0.5 ? WET_SHADE : BURIED_SHADE, 1.0, smoothstep(0.0, cut.z, above_ground));
-		COLOR = vec4(mix(paint.rgb * look.rgb * shade * lamplit(daylight, lamp_place), haze * haze_light, lost), clamp(paint.a * firm, 0.0, 1.0) * look.a * shown);
+		vec3 colour = mix(paint.rgb * look.rgb * shade * lamplit(daylight, lamp_place), haze * haze_light, lost);
+		if (glows > 0.5) {
+			// lights come on as the day goes: from dusk they shine through the haze as well as the dark
+			float dark = 1.0 - smoothstep(0.35, 0.8, daylight.g);
+			colour += texture(glow_sheet, where).rgb * dark * (1.0 - 0.7 * lost);
+		}
+		COLOR = vec4(colour, clamp(paint.a * firm, 0.0, 1.0) * look.a * shown);
 	}
 }
