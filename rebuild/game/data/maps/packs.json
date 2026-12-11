@@ -1,5 +1,5 @@
 {
-	"about": "The map packs the game has (five continents, Asia's five maps (the Middle East and Central Asia, South Asia, East Asia, Southeast Asia, and Siberia) and two island countries), in the order the map screen offers them. Each is a folder here holding its map.json (the maps, built by rebuild/mapmaker), names.json, country.json (what grows where), sprites.json (its plant pictures, painted by rebuild/artmaker into art/flora/<pack>, or the name of the pack whose pictures it uses) and, if its ground differs from the first pack's, ground.json (its own soils, their looks and its scales: see route_ground.json). A pack listed here whose folder has no map.json yet is not offered.",
+	"about": "The map packs the game has (five continents, Asia's five maps (the Middle East and Central Asia, South Asia, East Asia, Southeast Asia, and Siberia), two island countries, New Zealand and Melanesia (New Guinea to Fiji)), in the order the map screen offers them. Each is a folder here holding its map.json (the maps, built by rebuild/mapmaker), names.json, country.json (what grows where), sprites.json (its plant pictures, painted by rebuild/artmaker into art/flora/<pack>, or the name of the pack whose pictures it uses) and, if its ground differs from the first pack's, ground.json (its own soils, their looks and its scales: see route_ground.json). A pack listed here whose folder has no map.json yet is not offered.",
 	"packs": [
 		"australia",
 		"north_america",
@@ -12,6 +12,8 @@
 		"south_asia",
 		"east_asia",
 		"southeast_asia",
-		"siberia"
+		"siberia",
+		"new_zealand",
+		"melanesia"
 	]
 }

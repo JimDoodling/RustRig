@@ -21,6 +21,9 @@ import as_trees
 import eu_ground
 import eu_shrubs
 import eu_trees
+import oc_ground
+import oc_shrubs
+import oc_trees
 import plants
 import sa_ground
 import sa_palms
@@ -271,6 +274,72 @@ SIBERIA = (
 )
 KINDS["siberia"] = {kind: KINDS["asia_art"][kind] for kind in SIBERIA}
 
+# ---- Oceania ----
+OCEANIA = (oc_trees, oc_shrubs, oc_ground)
+# Oceania's map packs share one set of pictures to choose from, like Asia's: everything painted before (asia_art),
+# then Oceania's own (the oc_ modules). Each pack takes out only the kinds that really grow in it: its own, and the
+# ones already painted for another pack that are the same plant or stone (the SERVE_IN_..._FROM_ELSEWHERE lists)
+KINDS["oceania_art"] = {**KINDS["asia_art"], **{kind: spec for module in OCEANIA for kind, spec in module.KINDS.items()}}
+# New Zealand's (new_zealand): the podocarp-broadleaf and beech forests, tree ferns, tussock and the alpine cushions
+NEW_ZEALAND_OWN = (
+    "kauri", "rimu", "kahikatea", "totara", "matai", "miro", "northern_rata", "pohutukawa", "tawa", "kamahi", "puriri", "cabbage_tree",
+    "nikau", "mamaku", "ponga", "wheki", "red_beech", "silver_beech", "black_beech", "hard_beech", "mountain_beech", "kanuka", "radiata_pine",
+    "gorse_scrub", "inaka", "snow_totara", "harakeke", "snow_tussock", "red_tussock", "vegetable_sheep", "toetoe", "avicennia",
+)
+SERVE_IN_NEW_ZEALAND_FROM_ELSEWHERE = (
+    "pasture",          # Australia's sown pasture: the same ryegrass and clover
+    "bracken",          # Pteridium esculentum, the same fern as Australia's
+    "tea_tree",         # Leptospermum: manuka is L. scoparium, which grows in Australia too
+    "blackberry",       # the same invasive Rubus fruticosus
+    "cattail",          # raupo, Typha orientalis
+    "broom", "marram", "lupine",                      # Cytisus scoparius, Ammophila arenaria, Russell lupin: the same introduced plants
+    "moss_carpet", "sphagnum_bog",
+    "granite_boulder", "granite_mossy", "basalt_rock", "basalt_heap", "limestone_karren", "limestone_pavement", "lava_aa",
+    "talus", "moraine_rubble", "glacial_erratic", "snow_patch", "ice_block",
+    "log_wet", "log_river", "dead_tree", "driftwood",
+)
+NEW_ZEALAND = NEW_ZEALAND_OWN + SERVE_IN_NEW_ZEALAND_FROM_ELSEWHERE
+KINDS["new_zealand"] = {kind: KINDS["oceania_art"][kind] for kind in NEW_ZEALAND}
+# Melanesia's (melanesia): New Guinea, the Solomons, Vanuatu, New Caledonia and Fiji, lowland and hill rainforest,
+# mangrove and sago swamps, the strand, kunai grassland and gardens
+MELANESIA_OWN = (
+    "binuang", "taun", "kwila", "klinki", "castanopsis", "rhizophora", "bruguiera", "sonneratia", "avicennia", "sago_palm", "barringtonia",
+    "tamanu", "beach_almond", "beach_hibiscus", "cook_pine", "pacific_kauri", "breadfruit", "naupaka", "maquis", "qato_fern", "kunai",
+    "mission_grass", "pitpit", "taro", "sweet_potato",
+)
+SERVE_IN_MELANESIA_FROM_ELSEWHERE = (
+    "coconut_palm",     # Cocos nucifera (painted 19.5 m; the research gives up to 25)
+    "nipa_palm", "rattan", "wild_ginger",             # Nypa, Calamus and Alpinia: the same plants as Southeast Asia's
+    "casuarina",        # Casuarina equisetifolia of the strand
+    "paperbark",        # Melaleuca: the Trans-Fly savanna, and niaouli on New Caledonia
+    "pandanus", "tree_fern", "bracken",
+    "sugar_cane", "banana", "cassava",                # garden crops (sugar cane and banana were first grown in New Guinea)
+    "basalt_rock", "basalt_heap", "lava_aa", "limestone_karren", "karst_pinnacle", "laterite_block",
+    "log_wet", "log_river", "dead_tree", "driftwood",
+    # added with the country table (mapmaker/packs/melanesia_country), 2026-12-11:
+    "banyan",           # the strangling figs (Ficus microcarpa, the painted gajumaru, grows wild in New Guinea too); Vanuatu's banyans
+    "rainforest_tree",  # Australia's wet-tropics tree: the Queensland rain forest's, and the many-species canopy of New Guinea and the islands
+    "fan_palm", "cycad", "lantana", "reeds", "green_tussock", "tea_tree", "heath", "snow_grass",   # Livistona and Licuala, Cycas, the invasive
+    # lantana, Phragmites, Leptospermum and the heaths and tussock of New Guinea's high mountains: on both sides of the Torres Strait
+    "sword_fern",       # Nephrolepis, the tropical sword fern, under the forest
+    "moss_carpet", "rhododendron_scrub",              # the mossy forest's floor and New Guinea's vireya rhododendrons
+    "monkeypod", "plumeria",                          # town trees of Port Moresby, Suva and Nouméa (flora.gd TOWN_TREES)
+    "ghost_gum", "bloodwood", "stringybark", "ironbark", "box", "woollybutt", "snappy_gum", "river_red_gum", "coolabah", "blue_gum",
+    "gidgee", "mulga", "myall", "brigalow", "boab", "boab_bare", "bottle_tree", "kurrajong", "cypress_pine", "desert_oak",
+    "desert_oak_young", "she_oak", "mallee", "sand_palm", "grass_tree", "wattle", "grevillea", "hop_bush", "senna", "emu_bush",
+    "witchetty", "melaleuca_scrub", "saltbush", "bluebush", "lignum", "samphire", "everlasting", "mulla_mulla",
+    "speargrass", "kangaroo_grass", "dry_grass", "mitchell_grass", "cane_grass", "spinifex", "spinifex_green", "spinifex_ring", "pasture",
+    "termite_cathedral", "termite_cathedral_red", "termite_cone", "termite_dome", "termite_grey", "termite_magnetic", "termite_small",
+    "termite_spinifex", "granite_boulder", "granite_mossy", "granite_red_boulder", "granite_red_stack", "granite_red_tor",
+    "sandstone_rock", "sandstone_ledge", "sandstone_red_rock", "sandstone_red_ledge", "sandstone_buff_rock", "sandstone_buff_ledge",
+    "banded_iron", "breakaway", "quartz_blow", "log_dry", "log_arid", "log_savanna", "dead_mulga",
+    # northern Australia north of 23 S (the Top End, the Kimberley's east, the Gulf, Cape York, the Tanami's north and north
+    # Queensland) as Australia's map has it; the white gums, bloodwoods, paperbarks, cycads, Themeda and speargrass of the
+    # Trans-Fly and the Port Moresby savanna are the same trees and grasses
+)
+MELANESIA = MELANESIA_OWN + SERVE_IN_MELANESIA_FROM_ELSEWHERE
+KINDS["melanesia"] = {kind: KINDS["oceania_art"][kind] for kind in MELANESIA}
+
 # name -> how it grows a plant from (rng, spec), how far its top leans in a steady breeze as a share of its
 # height (stone does not move), and whether it lies on the ground and takes its slope (a plant stands upright)
 PAINTERS = {
@@ -283,5 +352,5 @@ PAINTERS = {
     "rocks": {"grow": stone.rocks, "sway": 0.0, "lies": True},
     "mound": {"grow": mounds.mound, "sway": 0.0, "lies": True},
     "log": {"grow": timber.logs, "sway": 0.0, "lies": True},
-    **{name: painter for module in NORTH_AMERICA + JAPAN + SOUTH_AMERICA + AFRICA + EUROPE + ASIA for name, painter in module.PAINTERS.items()},
+    **{name: painter for module in NORTH_AMERICA + JAPAN + SOUTH_AMERICA + AFRICA + EUROPE + ASIA + OCEANIA for name, painter in module.PAINTERS.items()},
 }

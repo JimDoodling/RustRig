@@ -40,14 +40,15 @@ CELLS = {"T": (512, 1024), "W": (1024, 1024), "M": (512, 512), "S": (256, 256)}
 ACROSS = {"T": 12, "W": 8, "M": 16, "S": 16}  # cells in a row of each sheet
 # broadleaf trees' painters and how thick the leaves heap at their feet: the temperate forests' deepest
 LEAF_PILES = {"eu_tree_broadleaf": 1.0, "as_tree_broadleaf": 1.0, "jp_tree": 1.0, "broadleaf_tree": 1.0,
-              "af_tree_broadleaf": 0.6, "sa_tree_broadleaf": 0.7, "tree": 0.5}
+              "af_tree_broadleaf": 0.6, "sa_tree_broadleaf": 0.7, "oc_tree_broadleaf": 0.7, "tree": 0.5}
 
 
 # trees whose roots run out over the ground as ridges (Muse's reviewed surface-roots research, 2026-12-11), by a word
 # in the kind's name, and the share of them mossy (the wet forests' beech, hornbeam and spruce)
 SURFACE_ROOTS = (("beech", 0.6), ("hornbeam", 0.5), ("spruce", 0.5), ("larch", 0.2), ("sycamore", 0.3), ("maple", 0.3),
                  ("oak", 0.3), ("gum", 0.0), ("eucalypt", 0.0), ("box", 0.0), ("fig", 0.2), ("banyan", 0.2), ("peepal", 0.0),
-                 ("kauri", 0.3), ("chestnut", 0.3), ("lime", 0.3), ("zelkova", 0.3), ("ironwood", 0.3), ("parrotia", 0.3))
+                 ("kauri", 0.3), ("chestnut", 0.3), ("lime", 0.3), ("zelkova", 0.3), ("ironwood", 0.3), ("parrotia", 0.3),
+                 ("rata", 0.4), ("pohutukawa", 0.1), ("totara", 0.4), ("rimu", 0.5), ("castanopsis", 0.4))
 
 NO_SURFACE_ROOTS = ("gum_arabic", "kermes_oak", "desert_oak_young", "she_oak", "cork_oak")
 
