@@ -71,6 +71,9 @@ $stamp = '{"commit": "' + $commit + '", "built": "' + (Get-Date -Format "yyyy-MM
 $exe = Join-Path $Out "RustRig-New.exe"
 & $godot --headless --path $game --export-release "Windows Desktop" $exe
 if (-not (Test-Path $exe)) { throw "Export failed: $exe was not written" }
+# The game's data is RustRig-New.pck beside the exe, not packed inside it: with every continent's map the
+# exe passed 2 GB, and antivirus distrusts a huge exe (Norton flagged the old game's). Copy both together.
+if (-not (Test-Path (Join-Path $Out "RustRig-New.pck"))) { throw "Export failed: RustRig-New.pck was not written beside the exe" }
 # The credits and licences go beside the game too (the same text as its Credits and licences screen).
 python (Join-Path $root "make_credits.py") --txt (Join-Path $Out "CREDITS.txt")
 if ($LASTEXITCODE -ne 0) { throw "CREDITS.txt was not written" }
