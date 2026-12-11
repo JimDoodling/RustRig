@@ -125,6 +125,33 @@ of what tears the hitch off), "torn", "at_m", "pitch_deg" }.
                     { "like": a part id, "name", numbers to change } } } adds parts as "<mod id>/<key>"; they
                     go on the shelves when the game starts (and when mods are looked at), and stay until it
                     is started again. "mods" lists them under each mod's "parts".
+  "obstacles"       The helper's own obstacle kinds, whole, each with its "steepest_deg"; "placed": every one put
+                    down by hand (its kind's "name", "size", "flipped", "place", and "at_m" on this drive's ground);
+                    "all": the multipliers over every obstacle { "often", "severe" (times as tall and deep), "stretch"
+                    (times as long) }, which put down ones obey too; and the "soils", "surfaces" and "packs" a kind
+                    may name. Optional "all": { ... } sets the multipliers first (1, 1, 1 is as drawn).
+  "obstacle"        Make a kind of the helper's own, live: "kind": { "name", "shape" (a list of 2 to 1000 heights
+                    from -1 to 1, shares of "tall", spaced evenly from end to end; it is read across to 49 points,
+                    and its first and last are made 0), "length" (m at size 1, 1 to 60), "tall" (m, 0.1 to 4),
+                    "size" [least, most] (0.25 to 3), "on" (true: laid by chance about every "every_m" metres
+                    too; false, as left out: only where put), "every_m" (20 to 20000), "flips", "not_on" (surface
+                    ids it keeps off by chance; "track" is the proving ground), "not_in" (packs), "soil" (a soil id,
+                    "" the ground's own) and "soil_m" (how deep that soil is let into the ground, 0 to 2) }. What
+                    is left out takes its default. A kind of that name already there is changed instead: it
+                    keeps every one of it put down, which take the new shape. "remove": true with "name" takes the
+                    kind off the list, and every one of it put down. On a drive the ground is laid again at once
+                    (the rig stands still where it is).
+  "put_obstacle"    On a drive: put a kind down at exact metres. "name" (one of the helper's own, or of a
+                    collection in use), and "at_m" (its middle) or "from_m" (its start), in game metres along this
+                    drive. Optional "size" (the middle of the kind's sizes), "flipped", "count" (to 200) and
+                    "apart_m" (start to start; it and the default are the length laid, so they lie end to end).
+                    Its length laid is length x size x stretch. Each lies at that place on the map (on the proving
+                    ground, at those metres) on every drive after, until taken away. Nothing is put down if any
+                    one would lie over water, where two surfaces meet, at the start of the proving ground, off the
+                    ground laid or over another put down; the refusal says why, and where the nearest fits.
+                    The result's "put" has each one's "from_m" and "to_m", and "high_m" its top above the ground.
+  "take_obstacles"  Take away those put down by hand: on a drive, "from_m" and "to_m" (their middles between
+                    them, on this ground), or "all": true for every one anywhere. Optional "name": only that kind.
   "quit"            Save and close the game.
 
 helper/play_log.txt has every command's answer and all that the game's own driving did, with the time of each.
@@ -135,6 +162,7 @@ const ALIVE_EVERY := 1.0
 const ALIVE_FOR := 30.0     # seconds since it was last written within which the helper's own game is taken to be open (it writes nothing while it loads a map or lays a long route, which can take many seconds)
 const OWN_GAME: Array[String] = ["drive", "map", "cruise", "stop"]   # what a helper may do in the player's own game, besides look
 const OVER_RATING := 1.5   # a tow by command heavier than this many times what its hitch or towbar is made for is refused, unless "anyway"
+const PUT_MOST := 200      # obstacles put down by one command at most
 const ROAM_TRIES := 40      # directions tried for a route to roam before another place to start from is found
 
 var _main: Node
@@ -415,10 +443,182 @@ func _run(order: Dictionary) -> Dictionary:
 			var out := _done(_main.put_own_settings_back())
 			out["soils"] = _soils_now()
 			return out
+		"obstacles":
+			return _obstacles(order)
+		"obstacle":
+			return _obstacle(order)
+		"put_obstacle":
+			return _put_obstacle(order)
+		"take_obstacles":
+			return _take_obstacles(order)
 		"quit":
 			_main.call_deferred("_quit")
 			return _done("Closing.")
 	return _failed("No such command: \"%s\". See remote_command_README.txt." % what)
+
+
+# The helper's own obstacles, the multipliers over all of them, and every one put down by hand (with where it
+# lies on this drive's ground). "all" { often, severe, stretch } sets the multipliers first.
+func _obstacles(order: Dictionary) -> Dictionary:
+	var all := Obstacles.shared()
+	if order.get("all") is Dictionary:
+		var whole: Dictionary = order["all"]
+		all.often = clampf(_number(whole, "often", all.often), Obstacles.OFTEN.x, Obstacles.OFTEN.y)
+		all.severe = clampf(_number(whole, "severe", all.severe), Obstacles.SEVERE.x, Obstacles.SEVERE.y)
+		all.stretch = clampf(_number(whole, "stretch", all.stretch), Obstacles.STRETCH.x, Obstacles.STRETCH.y)
+		_obstacles_changed()
+	var out := _done("The helper's own obstacles, and those put down by hand.")
+	out["all"] = { "often": all.often, "severe": all.severe, "stretch": all.stretch }
+	out["kinds"] = all.kinds.map(_kind_told)
+	out["from_collections"] = all.from_mods.map(func(kind: Dictionary) -> String: return "%s (%s)" % [kind["name"], kind["from"]])
+	var placed := []
+	for one in all.placed:
+		var kind := all.kind_of(one["kind"])
+		var row := { "name": kind.get("name", "(a kind no longer there)"), "size": one["size"], "flipped": one["flipped"], "place": one["place"] }
+		if _main.driving != null:
+			var x: float = _main.driving.ground.x_of(one["place"])
+			if not is_nan(x):
+				row["at_m"] = snappedf(x, 0.01)
+		placed.append(row)
+	out["placed"] = placed
+	out["soils"] = Array(_main.soils.ids)
+	out["surfaces"] = Obstacles.SURFACES.map(func(one: Array) -> String: return one[0]) + [Obstacles.TRACK]
+	out["packs"] = Array(_main.packs)
+	return out
+
+
+# Make a kind of the helper's own from a whole kind object, live, or change the one of that name (it keeps its
+# id, so every one of it put down stays and takes the new shape); or take one off the list ("remove": true).
+func _obstacle(order: Dictionary) -> Dictionary:
+	var all := Obstacles.shared()
+	if order.get("remove") == true:
+		var gone := _own_kind(String(order.get("name", "")))
+		if gone.is_empty():
+			return _failed("No obstacle \"%s\" of the helper's own. Send obstacles for the list." % String(order.get("name", "")))
+		all.remove(gone)
+		_obstacles_changed()
+		return _done("\"%s\" is off the list, and every one of it that was put down." % gone["name"])
+	var row: Variant = order.get("kind")
+	var why := Obstacles.fault(row)
+	if why != "":
+		return _failed("No kind made: %s. \"kind\" is { name, shape (heights -1 to 1, shares of tall, evenly along length), length, tall, every_m, size [least, most], on, flips, not_on, not_in, soil, soil_m }." % why)
+	var whole := Obstacles.as_shared(row)
+	var kind := _own_kind(String(row["name"]).strip_edges())
+	var said := "changed"
+	if kind.is_empty():
+		whole["name"] = String(row["name"]).strip_edges()
+		kind = all.take_in(whole)
+		said = "made"
+	for key: String in whole:
+		kind[key] = whole[key]
+	_obstacles_changed()
+	var out := _done("\"%s\" %s: %s m long, %s m tall at size 1, %s." % [kind["name"], said, kind["length"], kind["tall"],
+			"laid by chance about every %d m as well as where put" % roundi(kind["every_m"]) if kind["on"] else "laid only where put"])
+	out["name"] = kind["name"]
+	out["obstacle_id"] = kind["id"]
+	out["kind"] = _kind_told(kind)
+	return out
+
+
+# Put one or more of a kind down on this drive's ground at exact metres: they stay at that place on the map (on
+# the proving ground, at those metres along it) for every drive after, until taken away.
+func _put_obstacle(order: Dictionary) -> Dictionary:
+	var driving: Driving = _main.driving
+	if driving == null:
+		return _failed("Not on a drive.")
+	var all := Obstacles.shared()
+	var kind := _own_kind(String(order.get("name", "")))
+	if kind.is_empty():
+		for one in all.from_mods:
+			if one["name"] == String(order.get("name", "")):
+				kind = one
+	if kind.is_empty():
+		return _failed("No obstacle \"%s\" of the helper's own or in a collection in use. Send obstacles for the list." % String(order.get("name", "")))
+	var size := clampf(_number(order, "size", 0.5 * (kind["size"][0] + kind["size"][1])), Obstacles.SIZES.x, Obstacles.SIZES.y)
+	var long: float = kind["length"] * size * all.stretch
+	var first := NAN
+	if order.has("from_m"):
+		first = _number(order, "from_m", NAN)
+	elif order.has("at_m"):
+		first = _number(order, "at_m", NAN) - 0.5 * long
+	if is_nan(first):
+		return _failed("Give \"at_m\" (its middle) or \"from_m\" (its start), in game metres along this drive.")
+	var count := clampi(int(_number(order, "count", 1)), 1, PUT_MOST)
+	var apart := maxf(_number(order, "apart_m", long), long)
+	var spans := []
+	for n in count:
+		var from := first + n * apart
+		var to := from + long
+		if driving.ground.obstacle_fits(from, to) == "":
+			return _failed("Nothing put down: number %d (%.2f to %.2f m) does not fit there (water, two surfaces meeting, the start of the proving ground or off the ground laid).%s" % [n + 1, from, to, _fits_near(from, long)])
+		for other in driving.ground.obstacles_between(from, to):
+			if other["placed"] and other["to"] > from + 0.01 and other["from"] < to - 0.01:
+				return _failed("Nothing put down: number %d (%.2f to %.2f m) would lie over a %s put down from %.2f to %.2f m. Send take_obstacles first." % [n + 1, from, to, other["kind"]["name"], other["from"], other["to"]])
+		spans.append([from, to])
+	for span: Array in spans:
+		all.put(kind, driving.ground.place_of(0.5 * (span[0] + span[1])), size, order.get("flipped") == true)
+	_obstacles_changed()
+	var out := _done("Put down %d %s, %.2f times the size drawn, from %.2f to %.2f m." % [count, kind["name"], size, spans[0][0], spans[count - 1][1]])
+	out["put"] = spans.map(func(span: Array) -> Dictionary: return { "from_m": snappedf(span[0], 0.01), "to_m": snappedf(span[1], 0.01) })
+	out["size"] = size
+	out["high_m"] = snappedf(all.severe * size * kind["tall"] * Array(kind["shape"]).reduce(func(most: float, high: float) -> float: return maxf(most, high), 0.0), 0.001)
+	return out
+
+
+# Take away what was put down by hand: on this drive's ground between "from_m" and "to_m", or "all": true
+# everywhere; "name" takes only those of that kind.
+func _take_obstacles(order: Dictionary) -> Dictionary:
+	var all := Obstacles.shared()
+	var name := String(order.get("name", ""))
+	var before := all.placed.size()
+	if order.get("all") == true:
+		all.placed = all.placed.filter(func(one: Dictionary) -> bool: return name != "" and all.kind_of(one["kind"]).get("name", "") != name)
+	else:
+		var driving: Driving = _main.driving
+		if driving == null or not (order.has("from_m") and order.has("to_m")):
+			return _failed("On a drive give \"from_m\" and \"to_m\", or give \"all\": true.")
+		var from := _number(order, "from_m", 0.0)
+		var to := _number(order, "to_m", 0.0)
+		all.placed = all.placed.filter(func(one: Dictionary) -> bool:
+			var x: float = driving.ground.x_of(one["place"])
+			return is_nan(x) or x < from or x > to or (name != "" and all.kind_of(one["kind"]).get("name", "") != name))
+	var taken := before - all.placed.size()
+	if taken > 0:
+		_obstacles_changed()
+	var out := _done("Took away %d." % taken)
+	out["taken"] = taken
+	return out
+
+
+
+func _own_kind(name: String) -> Dictionary:
+	for kind in Obstacles.shared().kinds:
+		if kind["name"] == name:
+			return kind
+	return {}
+
+
+static func _kind_told(kind: Dictionary) -> Dictionary:
+	var told := kind.duplicate()
+	told["shape"] = Array(kind["shape"]).map(func(high: float) -> float: return snappedf(high, 0.001))
+	told["steepest_deg"] = snappedf(Obstacles.steepest_deg(kind), 0.1)
+	return told
+
+
+# Where near `from` one `long` would fit, in words for a refusal ("" if nowhere within 100 m).
+func _fits_near(from: float, long: float) -> String:
+	for step in range(1, 101):
+		for x: float in [from + step, from - step]:
+			if _main.driving.ground.obstacle_fits(x, x + long) != "":
+				return " The nearest start that fits is %.0f m." % x
+	return " Nothing fits within 100 m."
+
+
+# The obstacles have changed: keep the file, and lay this drive's ground again (the rig stands still where it is).
+func _obstacles_changed() -> void:
+	Obstacles.shared().touch()
+	if _main.driving != null:
+		_main.driving.relay_ground()
 
 
 # The mods folder as the game reads it now, added to an answer.
