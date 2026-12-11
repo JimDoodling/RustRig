@@ -20,7 +20,10 @@ var frames := WalkerFrames.new()
 var pose: Array[Vector2] = []       # the points shown last (from the feet, facing +x)
 var _standing_for := 0.0
 var _swinging_for := 0.0
-var blade := SHOVELFUL              # where the load on the shovel is, from the feet, facing +x
+var blade := SHOVELFUL              # where the load on the shovel is, from the feet, facing +x (as drawn: times grown)
+var _held := SHOVELFUL              # the same for a 1.75 m person
+var grown := 1.0                    # drawn this many times a 1.75 m person: the size the rig's seat has the driver
+                                    # (Jim 2026-12-10, F2: "driver scale too big on foot"), so the same man gets out
 
 
 func _ready() -> void:
@@ -45,7 +48,7 @@ func show_walker(walker: Walker, space: ViewSpace, delta: float, hands: Digger) 
 		pose = WalkerPose.landing(walker.landed_ago / LAND_TIME)
 	elif pace < STILL_BELOW:
 		pose = WalkerPose.holding(SHOVELFUL, _standing_for) if hands.load >= 0 else WalkerPose.standing(_standing_for)
-		blade = SHOVELFUL
+		_held = SHOVELFUL
 	else:
 		var run := clampf((pace - RUNS_ABOVE) / (RUN_BY - RUNS_ABOVE), 0.0, 1.0) if pace > RUNS_ABOVE else 0.0
 		var stride := lerpf(STRIDE["walk"], STRIDE["run"], run)
@@ -56,8 +59,9 @@ func show_walker(walker: Walker, space: ViewSpace, delta: float, hands: Digger) 
 			pose = WalkerPose._arms_to(pose, held[Ragdoll.HAND] + lift, held[Ragdoll.HAND_FAR] + lift)
 			pose.append(held[Ragdoll.FOOT_FAR + 1] + lift)
 			pose.append(held[Ragdoll.FOOT_FAR + 2] + lift)
-			blade = SHOVELFUL + lift
+			_held = SHOVELFUL + lift
 
+	blade = _held * grown
 	_show_frames(walker, hands, pace)
 
 
@@ -77,17 +81,17 @@ func _show_frames(walker: Walker, hands: Digger, pace: float) -> void:
 	elif not walker.on_floor:
 		var up := clampf(walker.rise / 3.0, -1.0, 1.0)
 		var at := lerpf(WalkerFrames.JUMP_TOP, WalkerFrames.JUMP_LEAVES, up) if up > 0.0 else lerpf(WalkerFrames.JUMP_TOP, WalkerFrames.JUMP_REACHES, -up)
-		frames.show_frame("jump", WalkerFrames.nearest("jump", at), walker.facing)
+		frames.show_frame("jump", WalkerFrames.nearest("jump", at), walker.facing, grown)
 		return
 	elif walker.landed_ago < LAND_TIME and pace < RUNS_ABOVE:
 		var at := lerpf(WalkerFrames.JUMP_LANDS, WalkerFrames.JUMP_STANDS, walker.landed_ago / LAND_TIME)
-		frames.show_frame("jump", WalkerFrames.nearest("jump", at), walker.facing)
+		frames.show_frame("jump", WalkerFrames.nearest("jump", at), walker.facing, grown)
 		return
 	elif pace < STILL_BELOW:
 		if hands.load >= 0:
 			clip = "hold"
 		else:
-			frames.show_frame("idle", int(_standing_for / WalkerFrames.frame_time("idle")), walker.facing)
+			frames.show_frame("idle", int(_standing_for / WalkerFrames.frame_time("idle")), walker.facing, grown)
 			return
 	elif hands.load >= 0:
 		clip = "carry"
@@ -95,5 +99,5 @@ func _show_frames(walker: Walker, hands: Digger, pace: float) -> void:
 	else:
 		var run := clampf((pace - RUNS_ABOVE) / (RUN_BY - RUNS_ABOVE), 0.0, 1.0) if pace > RUNS_ABOVE else 0.0
 		clip = "run" if run > 0.5 else "walk"
-		share = fposmod(walker.walked / WalkerFrames.stride(clip, STRIDE[clip]), 1.0)
-	frames.show_frame(clip, int(share * WalkerFrames.count(clip)), walker.facing)
+		share = fposmod(walker.walked / (WalkerFrames.stride(clip, STRIDE[clip]) * grown), 1.0)
+	frames.show_frame(clip, int(share * WalkerFrames.count(clip)), walker.facing, grown)

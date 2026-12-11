@@ -42,8 +42,9 @@ func setup(ground: FrontGround, space: ViewSpace, soils: SoilTable) -> void:
 	visible = false
 
 
-## The person steps down onto the ground at x.
-func step_out(x: float) -> void:
+## The person steps down onto the ground at x, drawn `size` times a 1.75 m person (the size the rig's seat has them).
+func step_out(x: float, size := 1.0) -> void:
+	view.grown = size
 	walker.stand_at(_ground, x)
 	out = true
 	limp = false
@@ -90,7 +91,7 @@ func walk(delta: float) -> void:
 	if walker.on_floor and walker.landed_ago == 0.0 and falling < -FALL_LIMP:
 		# legs cannot take a drop like that: down they go, still moving as they were
 		var moving := Vector2(walker.speed, falling)
-		go_limp(Ragdoll.standing(), Vector2(walker.x, walker.y + 0.05), 0.0, walker.facing, func(_at: Vector2) -> Vector2: return moving, delta)
+		go_limp(Ragdoll.standing(), Vector2(walker.x, walker.y + 0.05), 0.0, walker.facing, func(_at: Vector2) -> Vector2: return moving, delta, view.grown)
 		return
 	if aim_with_mouse:
 		# the view moves under a mouse that is resting, so where it points is worked out afresh each time
