@@ -147,8 +147,7 @@ func show_trip() -> void:
 	lines.append("   ".join(shares))
 	if under_way:
 		var rig := route.place_at(_trip.at_km)
-		var near := _map.nearest_place(rig[0], rig[1])
-		lines.append("You are %s km in, at %s,\n%s." % [_whole(_trip.at_km), MapData.gps(rig[0], rig[1]), _from_place(rig[0], rig[1], near)])
+		lines.append("You are %s km in, at %s,\n%s." % [_whole(_trip.at_km), MapData.gps(rig[0], rig[1]), _from_place(rig[0], rig[1], _near(rig[0], rig[1]))])
 	_numbers.text = "\n".join(lines)
 	var by_barge := 0.0   # kilometres of water that cannot be driven: the sea
 	for value in _by_value.size():
@@ -516,11 +515,23 @@ func _point(lon: float, lat: float) -> void:
 		_pointer.text = ""
 		return
 	_pointer.text = "%s    %d m    %s\n%s" % [MapData.gps(lon, lat), roundi(_map.height_at(lon, lat)),
-			_by_value[_map.surface_at(lon, lat)]["name"], _from_place(lon, lat, _map.nearest_place(lon, lat))]
+			_by_value[_map.surface_at(lon, lat)]["name"], _from_place(lon, lat, _near(lon, lat))]
+	var why := _view.why_under(_view.place_on_screen(lon, lat))   # over a wild place on the map: why it is known
+	if why != "":
+		_pointer.text += "\n" + why
 
 
-# "35 km NE of Alice Springs"
+# The place to tell a point by: the wild place it is in, else the nearest town or wild place.
+func _near(lon: float, lat: float) -> Dictionary:
+	var town := _map.nearest_place(lon, lat)
+	var wild := _map.nearest_wild_place(lon, lat)
+	return wild if not wild.is_empty() and (wild["inside"] or wild["km"] < town["km"]) else town
+
+
+# "35 km NE of Alice Springs", "in Landmannalaugar"
 func _from_place(lon: float, lat: float, near: Dictionary) -> String:
+	if near.get("inside", false):
+		return "in %s" % near["name"]
 	if near["km"] < 1.0:
 		return "at %s" % near["name"]
 	return "%d km %s of %s" % [roundi(near["km"]), MapData.compass(near["lon"], near["lat"], lon, lat), near["name"]]

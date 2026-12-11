@@ -30,6 +30,7 @@ func _init() -> void:
 	_the_day_turns()
 	_a_place_is_found_again()
 	_the_names_on_the_map()
+	_the_wild_places()
 	_the_drive_carries_on_past_the_end()
 	_the_buggy_drives_a_route()
 	_dunes_are_dunes()
@@ -1582,6 +1583,41 @@ func _the_names_on_the_map() -> void:
 			"a place is written as a GPS set shows it (%s)" % MapData.gps(133.88, -23.698))
 	_check(MapData.compass(133.88, -23.7, 133.88, -22.0) == "N" and MapData.compass(133.88, -23.7, 135.0, -24.7) == "SE" and MapData.compass(133.88, -23.7, 130.0, -23.6) == "W",
 			"and the way from one place to another as a point of the compass")
+
+
+# The wild places (data/wild_places.json): each one a pack lists lies in that pack's box and on its land (a lake marked "water" on its water), every
+# pack whose box holds one lists it, and its map shows it as a name of its own kind with its line on why it is known.
+func _the_wild_places() -> void:
+	var listing: Dictionary = JsonFile.read(MapNames.WILD_PLACES)
+	var boxes := {}
+	for pack in MapData.packs():
+		var info: Dictionary = JsonFile.read(MapData.path_of(pack))
+		boxes[pack] = Rect2(info["west"], info["south"], info["east"] - info["west"], info["north"] - info["south"])
+	var wrong := PackedStringArray()
+	var listed := 0
+	for place: Dictionary in listing["places"]:
+		var at := Vector2(place["lon"], place["lat"])
+		for pack: String in boxes:
+			var holds: bool = boxes[pack].grow(1e-6).has_point(at)
+			if holds != (pack in place["packs"]):
+				wrong.append("%s %s %s's box" % [place["id"], "is in" if holds else "is listed in but lies outside", pack])
+		for pack: String in place["packs"]:
+			listed += 1
+			var map := MapData.load_pack(pack)
+			if map.surface_at(at.x, at.y) <= MapData.WATER and not place.get("water", false):   # a lake known in itself lies on its water
+				wrong.append("%s lies on %s in %s" % [place["id"], map.surface_names[map.surface_at(at.x, at.y)], pack])
+		if place["why"] == "" or place["why"].split(" ").size() >= 25:
+			wrong.append("%s wants a short line on why it is known" % place["id"])
+	_check(listing["places"].size() > 100 and wrong.is_empty(), "the %d wild places lie on land in each pack that holds them (%d in all), and every pack holding one lists it%s" % [
+			listing["places"].size(), listed, "" if wrong.is_empty() else ": " + ", ".join(wrong)])
+	var names := _map.names()
+	var uluru := names.words.find("Uluṟu")
+	_check(uluru >= 0 and names.kind[uluru] == "wild" and names.group[uluru] == MapNames.GROUPS.find("Wild places") and names.level[uluru] == 1.0 and names.why[uluru].contains("sandstone"),
+			"Uluṟu is on the map of Australia as a wild place, from the whole map out, with why it is known")
+	var near := _map.nearest_wild_place(131.05, -25.35)
+	var off := _map.nearest_wild_place(131.3, -25.34)
+	_check(near["name"] == "Uluṟu" and near["inside"] and off["name"] == "Uluṟu" and not off["inside"] and off["km"] > 20.0 and _map.nearest_wild_place(133.88, -23.70)["name"] != "Finke Desert Race",
+			"a rig beside Uluṟu is in it, one 26 km east is near it, and a race's start in a town is no place to be in")
 
 
 # The player's own obstacles (Obstacles): shapes drawn in the game, laid along the ground by their rules.

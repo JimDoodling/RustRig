@@ -2,17 +2,19 @@ class_name MapNames
 extends RefCounted
 ## The names a map can show (its GPS layer): towns, mountains and landmarks, rivers and lakes, deserts and
 ## other country, capes, islands and seas, and the lines of the rivers. Built by rebuild/mapmaker/names.py
-## into the names file beside the map. A name has a level: how far the map must be zoomed in before it
+## into the names file beside the map. The wild places (data/wild_places.json: iconic wild country and famous
+## drives, each with a line on why it is known) are added to them as names of their own kind. A name has a level: how far the map must be zoomed in before it
 ## shows, where 1 is the whole map on a 1080p screen (WHOLE_MAP screen pixels to a map pixel).
 
-const GROUPS: Array[String] = ["Towns", "Mountains", "Rivers and lakes", "Country", "Coast and sea"]
+const GROUPS: Array[String] = ["Towns", "Mountains", "Rivers and lakes", "Country", "Coast and sea", "Wild places"]
 const GROUP_OF := { "capital": 0, "city": 0, "town": 0, "peak": 1, "range": 1, "landmark": 1, "river": 2, "lake": 2,
-		"desert": 3, "country": 3, "cape": 4, "island": 4, "sea": 4 }
+		"desert": 3, "country": 3, "cape": 4, "island": 4, "sea": 4, "wild": 5 }
 const WRIT_LARGE: Array[String] = ["desert", "country", "sea"]   # kinds whose names are spelt in capitals, as on a printed map
 const FIRST := { "capital": 0, "city": 1 }   # which names win a place when two that show together would overlap
 const WHOLE_MAP := 0.163
 const SQUARE := 256.0     # map pixels across one square of the grids the names and rivers are looked up by
 const MOST_SQUARES := 400 # with more of the map than this in view, going through every name in turn is as quick
+const WILD_PLACES := "res://data/wild_places.json"
 
 # One entry for each name, the first to show first:
 var words := PackedStringArray()    # as written on the map
@@ -20,6 +22,7 @@ var kind := PackedStringArray()
 var group := PackedByteArray()      # which of GROUPS it is in
 var at := PackedVector2Array()      # where, in map pixels
 var level := PackedFloat32Array()
+var why := PackedStringArray()      # a wild place's line on why it is known; empty for every other name
 # and for each reach of a river:
 var rivers: Array[PackedVector2Array] = []   # its line, in map pixels
 var river_level := PackedFloat32Array()
@@ -29,6 +32,7 @@ var credit := ""
 # by where they are: square of the map -> the ones in it (a river, in every square its box touches), in the lists' order.
 var _names_by_square: Dictionary[Vector2i, PackedInt32Array] = {}
 var _rivers_by_square: Dictionary[Vector2i, PackedInt32Array] = {}
+static var _wild_places: Array = []   # all of data/wild_places.json's places, read when first wanted
 
 
 ## The names in a map's own folder (its names.json). Empty if there are none.
@@ -45,6 +49,12 @@ static func load_beside(map: MapData) -> MapNames:
 	found.credit = listing["credit"]
 	var kinds: Array = listing["kinds"]
 	var rows: Array = listing["names"]
+	# the wild places in this pack, as names of their own kind that show with the whole map in view
+	kinds.append("wild")
+	var why_of := {}   # place in the rows as read -> its line on why it is known
+	for place in wild_places(map.pack):
+		why_of[rows.size()] = place["why"]
+		rows.append([place["name"], kinds.size() - 1, place["lon"], place["lat"], 1.0, 0, 0])
 	# first to show first; of names that show together the capitals win a place, then cities, then the rest
 	for n in rows.size():
 		var its_kind: String = kinds[int(rows[n][1])]
@@ -66,6 +76,7 @@ static func load_beside(map: MapData) -> MapNames:
 		found.group.append(GROUP_OF[its_kind])
 		found.at.append(map.pixel_of(row[2], row[3]))
 		found.level.append(row[4])
+		found.why.append(why_of.get(int(row[8]), ""))
 	for reach: Array in listing["rivers"]:
 		var line := PackedVector2Array()
 		var numbers: Array = reach[1]
@@ -85,6 +96,19 @@ static func load_beside(map: MapData) -> MapNames:
 		for y in range(from.y, to.y + 1):
 			for x in range(from.x, to.x + 1):
 				_add(found._rivers_by_square, Vector2i(x, y), n)
+	return found
+
+
+## The wild places (data/wild_places.json) that lie in a pack: { id, name, lon, lat, radius_km, packs, why, from }.
+static func wild_places(pack: String) -> Array[Dictionary]:
+	if _wild_places.is_empty() and FileAccess.file_exists(WILD_PLACES):
+		var listing: Variant = JsonFile.read(WILD_PLACES)
+		if listing is Dictionary:
+			_wild_places = listing["places"]
+	var found: Array[Dictionary] = []
+	for place: Dictionary in _wild_places:
+		if pack in place["packs"]:
+			found.append(place)
 	return found
 
 
