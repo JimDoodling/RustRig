@@ -30,6 +30,9 @@ const CROPS: Array[String] = ["wheat", "corn", "cotton", "sugar_cane", "rice_pad
 		"potato", "rapeseed", "sugar_beet", "sunflower", "lavender_field", "tea_rows", "mustard", "rice_terraces"]
 ## How far from a place on the map crops still grow, km, by its kind of name; they fade out over the
 ## next half of that again, paddock by paddock.
+## Trees grown only in plantations (rubber): a farm stand with these in its tree layer takes its natural
+## stand's trees away from the towns, as its crops give way to wild ground (Jim: no plantation sizes in the wild).
+const PLANTED_TREES: Array[String] = ["rubber_tree"]
 const CROPS_REACH_KM := { "town": 3.0, "city": 8.0, "capital": 12.0 }
 const CROPS_CELL_KM := 2.0    # the grid the nearness to towns is kept in
 const FLOORS: Array[String] = ["", "sand", "clay", "salt", "litter", "grit", "grass", "crop", "mud", "rock", "snow", "moss", "lava", "clinker", "needles", "leaves", "jungle"]   # as backdrop.gdshader numbers them
@@ -362,12 +365,23 @@ func _make_wild_twins() -> void:
 		var kind := art.kind_of(name)
 		if kind >= 0:
 			crop_kinds.append(kind)
+	var planted_kinds := PackedInt32Array()
+	for name in PLANTED_TREES:
+		var kind := art.kind_of(name)
+		if kind >= 0:
+			planted_kinds.append(kind)
 	var cropped := PackedByteArray()
 	cropped.resize(count)
+	var planted := PackedByteArray()
+	planted.resize(count)
 	for stand in count:
 		for kind in kinds[stand * 4 + 2]:
 			if kind in crop_kinds:
 				cropped[stand] = 1
+		for kind in kinds[stand * 4]:
+			if kind in planted_kinds:
+				cropped[stand] = 1
+				planted[stand] = 1
 	# the natural stand of each farm stand's regions, the commonest
 	var votes: Array[Dictionary] = []
 	votes.resize(count)
@@ -409,6 +423,8 @@ func _make_wild_twins() -> void:
 		creek_runs.append(creek_runs[stand])
 		for layer in LAYERS.size():
 			var at := stand * 4 + layer
+			if layer == 0 and planted[stand] == 1 and natural >= 0:
+				at = natural * 4   # the plantation's trees give way to the natural stand's
 			if layer != 2:
 				kinds.append(kinds[at])
 				upto.append(upto[at])
