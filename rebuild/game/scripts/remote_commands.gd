@@ -768,6 +768,7 @@ func _tow(order: Dictionary) -> Dictionary:
 				String(hitch["name"] if made_for == hitch["tow_kg"] else bar["name"]).to_lower(), roundi(made_for)])
 		out["towed_kg"] = roundi(heavy)
 		out["tow_kg"] = roundi(made_for)
+		out["over_rating"] = true
 		return out
 	rig.trailer = kept
 	rig.save_file(_main.rig_path)

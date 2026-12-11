@@ -12,6 +12,7 @@ const DRIVE_FILE := "user://remote_drive.json"
 const STATE_FILE := "user://remote_state.json"
 const HELP_FILE := "user://remote_drive_README.txt"
 const FRESH_FOR := 1.0       # seconds without a new `seq` before the helper is taken to have gone quiet
+const HOLD_MOST := 10.0     # the longest "hold_for" a helper may ask: pedals that stand this long with no new word
 const GIVEN_UP := 10.0       # and before the controls are no longer held for it
 const LOOK_LIVE := 1.0 / 30.0   # seconds between looks at the file while there is one,
 const LOOK_IDLE := 0.5          # and while there is none
@@ -44,6 +45,9 @@ remote_drive.json, one JSON object:
   "reverse"    true/false   Optional. The gearbox in reverse (true) or forward (false), changed once the rig
                         is all but stopped; then "throttle" above 0 drives it that way. Without it, a
                         throttle under 0 held at a standstill puts it in reverse, as the A key does.
+  "hold_for"   seconds  Optional, 1 to 10 (1 if left out): how long these pedals stand with no new seq
+                        before the game takes the helper to have gone quiet. For a helper that can only
+                        write every few seconds: set it a little longer than the time between writes.
   "reset"      number   Optional. Each time it changes, the rig is set back on its wheels where it is.
   "name"       text     Optional, 12 letters at most: what the chip on the dash calls you. "REMOTE" if left out.
   "tilt" is read and not used: this game has no lean control.
@@ -53,7 +57,7 @@ good one stands until it goes stale. Write it whole each time; 10 to 30 times a 
 What happens:
   - While seq is fresh and engage is not refused, the pedals are yours and the dash shows a chip with your
     name. The game looks at the file 30 times a second.
-  - No new seq for 1.0 second: the pedals are let go and the rig is braked to a stop (the chip says
+  - No new seq for 1.0 second (or "hold_for"): the pedals are let go and the rig is braked to a stop (the chip says
     "NO SIGNAL"). A new seq picks up where it left off. After 10 seconds the controls are let go altogether.
   - The player touches a driving key or pad button (go, back, handbrake, gears, range, four wheel drive,
     lamps, reset): the controls are theirs at once, the dash says so, and your engage value is refused.
@@ -69,7 +73,9 @@ remote_state.json, one JSON object, written on a drive while remote_drive.json e
   "at_m", "km", "height_m", "pitch_deg"                 where the rig is along the drive, and how it sits
   "speed_kmh" (signed: under 0 backing up), "rpm", "gear", "selector", "reversing", "range", "four_wheel",
   "handbrake", "lamps", "throttle", "brake"             the controls as the game has them
-  "pedals_read" { "go", "back", "brake", "live", "engage_refused" }   what the game last took from your file
+  "pedals_read" { "go", "back", "brake", "live", "lost", "quiet_s", "hold_for", "engage_refused" }   what the
+               game has from your file now: "lost" true means it went quiet (no new seq for "hold_for"
+               seconds, "quiet_s" since the last) and the rig is held with the stopping brake
   "wheels"     for each axle from the front: { "on": the ground's name or "in the air", "sunk_cm", "slipping" }
   "top_line"   the line at the top of the screen (km, height, country, obstacle, time)
   "obstacle"   the obstacle the rig is on or coming to, "" if none
@@ -95,6 +101,7 @@ var _engage: Variant = null
 var _refused: Variant = null
 var _reset: Variant = null
 var _quiet := INF        # seconds since seq last changed
+var hold_for := FRESH_FOR   # how long the last pedals stand without a new seq (the helper's "hold_for")
 var _look_in := 0.0
 var _state_in := 0.0
 var _there := false      # there is a drive file: the state is written for it
@@ -134,7 +141,7 @@ func look(delta: float) -> void:
 				_there = false
 				cruise.end("stopped")
 		_looked = true
-	if _quiet <= FRESH_FOR and _engage != null and _engage != _refused:
+	if _quiet <= hold_for and _engage != null and _engage != _refused:
 		live = true
 		lost = false
 	elif live:
@@ -217,6 +224,7 @@ func _take(order: Dictionary) -> void:
 	_engage = order.get("engage")
 	if _engage != _refused:
 		taken_back = false
+	hold_for = clampf(_number(order, "hold_for"), FRESH_FOR, HOLD_MOST) if order.has("hold_for") else FRESH_FOR
 	var throttle := clampf(_number(order, "throttle"), -1.0, 1.0)
 	go = maxf(throttle, 0.0)
 	back = maxf(-throttle, 0.0)
