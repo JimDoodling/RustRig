@@ -6,7 +6,8 @@ extends RefCounted
 ##   { id, name, on, length (m), tall (m), shape (SAMPLES + 1 heights from -1 to 1, shares of `tall`, evenly
 ##     spaced from end to end; the first and the last are 0), every_m, size [least, most], flips,
 ##     not_on [the surfaces it keeps off, by id; TRACK is the proving ground], not_in [the continents it
-##     keeps out of], soil (what it is made of; "" the ground's own), soil_m (how deep that lies) }
+##     keeps out of], soil (what it is made of; "" the ground's own), soil_m (how deep that lies),
+##     holds_water (its hollow fills with water up to the lower of its lips, as a creek does: a wading trough) }
 ## One put down by hand: { kind (an id), place (GroundSource.place_of its middle), size, flipped }.
 ## The game comes with some to start from (SHIPPED, ids under 0). A player's list takes in each of those
 ## once: the ones the game gains later are added to it, and one the player has deleted stays deleted.
@@ -176,7 +177,7 @@ static func fault(row: Variant) -> String:
 	for key: String in ["length", "tall", "every_m", "soil_m"]:
 		if row.has(key) and not _is_number(row[key]):
 			return "its %s is not a number" % key
-	for key: String in ["on", "flips"]:
+	for key: String in ["on", "flips", "holds_water"]:
 		if row.has(key) and not (row[key] is bool):
 			return "its %s is not yes or no" % key
 	if not (row.get("soil", "") is String and row.get("soil", "").length() <= 40):
@@ -343,6 +344,7 @@ func _whole(row: Dictionary) -> Dictionary:
 		"size": [least, clampf(sizes[1], least, SIZES.y)], "flips": bool(row.get("flips", true)),
 		"not_on": _names(row.get("not_on", [TRACK])), "not_in": _names(row.get("not_in", [])),
 		"soil": String(row.get("soil", "")), "soil_m": clampf(row.get("soil_m", 0.2), 0.0, SOIL_DEEPEST),
+		"holds_water": bool(row.get("holds_water", false)),
 	}
 
 

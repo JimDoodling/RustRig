@@ -41,6 +41,7 @@ var kinds_box: OptionButton
 var name_box := LineEdit.new()
 var on_box := CheckBox.new()
 var flips_box := CheckBox.new()
+var water_box := CheckBox.new()
 var sliders := {}         # each slider by its key
 var where_boxes := {}     # the tick box of each surface and continent, by "on <id>" and "in <id>"
 var soil_box: OptionButton
@@ -190,6 +191,12 @@ func setup(all: Obstacles, soils: SoilTable, ground: GroundSource, rig_x: Callab
 			kind["flips"] = on
 			_keep(true))
 	column.add_child(flips_box)
+	PanelKit.tick_box(water_box, "Its hollow fills with water", false)
+	water_box.toggled.connect(func(on: bool) -> void:
+		if not _setting_up and not kind.is_empty():
+			kind["holds_water"] = on
+			_keep(true))
+	column.add_child(water_box)
 
 	column.add_child(PanelKit.line("Where it can show up", 16, PanelKit.INK))
 	var on_flow := HFlowContainer.new()
@@ -237,6 +244,7 @@ func show_kind(of: Dictionary) -> void:
 	name_box.text = kind["name"]
 	on_box.set_pressed_no_signal(kind["on"])
 	flips_box.set_pressed_no_signal(kind["flips"])
+	water_box.set_pressed_no_signal(kind.get("holds_water", false))
 	sliders["length"].value = kind["length"]
 	sliders["tall"].value = kind["tall"]
 	sliders["every_m"].value = kind["every_m"]
