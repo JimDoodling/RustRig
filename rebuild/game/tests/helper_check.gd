@@ -324,6 +324,12 @@ func _initialize() -> void:
 					"and with a towbar pinned to its nose it is coupled by that: %s" % a)],
 		[{ "do": "proving_ground" }, func(a: Dictionary) -> void:
 			_check(a["ok"] and _main.driving.towed != null, "the next drive takes it along")],
+		[{ "do": "place", "m": 95 }, func(a: Dictionary) -> void:   # Muse 2026-12-11: at_m read 120 after place m 95
+			_check(a["ok"] and absf(_main.driving.position_x() - 95.0) < 0.5 and a["asked_m"] == 95.0, "place m stands the rig there: '%s'" % a["said"])],
+		[{ "do": "state" }, func(_a: Dictionary) -> void:
+			var state: Variant = JSON.parse_string(FileAccess.get_file_as_string(RemoteDrive.STATE_FILE))
+			_check(state is Dictionary and absf(state["at_m"] - 95.0) < 1.0 and not FileAccess.file_exists(RemoteDrive.STATE_FILE + ".part"),
+					"and the state, written whole, says so: %s" % [state.get("at_m") if state is Dictionary else state])],
 		[{ "do": "state" }, func(_a: Dictionary) -> void:
 			var state: Variant = JSON.parse_string(FileAccess.get_file_as_string(RemoteDrive.STATE_FILE))
 			var row: Array = state.get("towing", []) if state is Dictionary else []

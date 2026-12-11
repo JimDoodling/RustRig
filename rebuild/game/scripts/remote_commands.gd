@@ -236,9 +236,7 @@ func _process(delta: float) -> void:
 				result["id"] = _last_id
 				result.merge(where())
 				_log("%s: %s" % [order.get("do", "?"), result.get("said", "")])
-				var file := FileAccess.open(RESULT_FILE, FileAccess.WRITE)
-				if file != null:
-					file.store_string(JSON.stringify(result))
+				RemoteDrive.write_whole(RESULT_FILE, JSON.stringify(result))
 	_play_on(delta)
 	_state_in -= delta
 	if _state_in <= 0.0:
@@ -247,11 +245,9 @@ func _process(delta: float) -> void:
 			_main.driving.also_told["script"] = _script_told()
 			_main.driving.also_told["roam"] = _roam_told()
 		if _main.driving == null and not helpers_game_up() and (FileAccess.file_exists(COMMAND_FILE) or FileAccess.file_exists(RemoteDrive.DRIVE_FILE)):
-			var file := FileAccess.open(RemoteDrive.STATE_FILE, FileAccess.WRITE)
-			if file != null:
-				var state := where()
-				state["control"] = "none"
-				file.store_string(JSON.stringify(state))
+			var state := where()
+			state["control"] = "none"
+			RemoteDrive.write_whole(RemoteDrive.STATE_FILE, JSON.stringify(state))
 
 
 ## Where the game stands, for a result and for the state while no drive is on.
@@ -870,8 +866,13 @@ func _place(order: Dictionary) -> Dictionary:
 		x = (driving.ground as RouteGround).x_at(_number(order, "km", NAN))
 	if is_nan(x):
 		return _failed("Give \"km\" (on a route) or \"m\".")
-	driving.place_rig_at(clampf(x, driving.ground.near_x() + 5.0 if driving.ground.near_x() > -INF else x, driving.ground.far_x() - 5.0 if driving.ground.far_x() < INF else x))
-	return _done("The rig stands at %.1f game m." % driving.position_x())
+	var asked := clampf(x, driving.ground.near_x() + 5.0 if driving.ground.near_x() > -INF else x, driving.ground.far_x() - 5.0 if driving.ground.far_x() < INF else x)
+	driving.place_rig_at(asked)
+	var out := _done("The rig stands at %.1f game m." % driving.position_x())
+	out["asked_m"] = snappedf(x, 0.01)
+	if absf(driving.position_x() - x) > 1.0:   # set down ashore, or held inside the ground's ends
+		out["said"] += " (%.1f m asked: %s)" % [x, "that was in a river, so it stands on the bank" if driving.ground.set_down_at(asked) != asked else "the ground ends there"]
+	return out
 
 
 # C, as the driver presses it: let the last rig pulled off its hitch (stopped), or hitch one backed up to.

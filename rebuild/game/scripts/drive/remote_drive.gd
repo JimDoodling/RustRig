@@ -200,13 +200,10 @@ func tell(delta: float, state: Callable) -> void:
 	# (a cruise needs no pedals' file) and this is still the game its commands are for
 	if not _there and (not RemoteCommands.heard or RemoteCommands.helpers_game_up()):
 		return
-	var file := FileAccess.open(STATE_FILE, FileAccess.WRITE)
-	if file == null:
-		return   # the helper is reading it just now: the next one will do
 	var now: Dictionary = state.call()
 	now["control"] = control()
 	now["seq"] = seq
-	file.store_string(JSON.stringify(now))
+	write_whole(STATE_FILE, JSON.stringify(now))
 
 
 func _let_go() -> void:
@@ -218,6 +215,24 @@ func _let_go() -> void:
 	handbrake = false
 	wants.clear()
 	reset_asked = false
+
+
+## Writes `text` to `path` so that a reader never finds it half written: whole into a file beside it, then
+## put in its place. Where the old one cannot be moved aside (the helper has it open just now), written as it
+## is, or skipped till the next time if that cannot be done either.
+static func write_whole(path: String, text: String) -> void:
+	var beside := path + ".part"
+	var file := FileAccess.open(beside, FileAccess.WRITE)
+	if file != null:
+		file.store_string(text)
+		file.close()
+		var dir := DirAccess.open(path.get_base_dir())
+		if dir != null and dir.rename(beside.get_file(), path.get_file()) == OK:
+			return
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(beside))
+	file = FileAccess.open(path, FileAccess.WRITE)
+	if file != null:
+		file.store_string(text)
 
 
 func _take(order: Dictionary) -> void:
