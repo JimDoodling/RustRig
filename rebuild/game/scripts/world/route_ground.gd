@@ -4,6 +4,7 @@ extends GroundSource
 ## the map's real heights along the line; each stretch of surface lays its own soils and small shapes over it.
 
 const LEAST_WATER := 0.1  # metres: a crossing with less water than this anywhere is left dry
+const FORD_SOUNDED := 0.5  # metres between the places a ford's bed is sounded for its deepest
 const ON_ROUTE_KM := 0.03 # a saved place this close to the route's line (real km) is on the route
 const ONWARD_STEP_KM := 0.1  # past the route's end the surface is looked at this often (a map pixel is about 0.5 km)
 const ONWARD_EDGE_KM := 0.005
@@ -195,6 +196,10 @@ func _lay_out() -> void:
 	for stretch in _stretches:
 		if stretch["rule"]["ford"] and not _bridge(stretch):
 			_fill(stretch)
+	# a ford's water lies from bank to bank, which may be past its stretch: none may reach over the next
+	for n in range(1, water.size()):
+		if water[n]["from"] < water[n - 1]["to"] + SPREAD_STEP and water[n - 1].get("ford", false):
+			water[n - 1]["to"] = water[n]["from"] - SPREAD_STEP
 
 
 func height(x: float) -> float:
@@ -926,7 +931,11 @@ func _shallow(from: float, to: float, flood: bool = false) -> bool:
 
 
 # Water stands level, just under the lowest the smooth ground goes in the stretch; the bed is dug below
-# that. Where the ground climbs along the stretch (a river followed uphill), the higher bed is left dry.
+# that. Where the ground climbs along the stretch (a river followed uphill), the higher bed is left dry: the
+# water lies only from bank to bank about the deepest of the bed, out to where the ground stands clear of it.
+# Water never stands higher than the land that holds it: where the land falls away past the stretch (a
+# stream crossed on a hillside), nothing holds it that way, and it stands only as high as what does
+# (GroundSource.fit_pool, as a creek does).
 func _fill(stretch: Dictionary) -> void:
 	var from := maxf(stretch["from"], 0.0)
 	var to := minf(stretch["to"], far_x())
@@ -937,7 +946,25 @@ func _fill(stretch: Dictionary) -> void:
 	var level := lowest - 0.05
 	if _flooding and _flood_level(0.5 * (from + to)) > level:
 		return   # the flood stands over it: its water is the flood's (pools_between)
+	var deepest := INF
+	var deepest_at := NAN
+	steps = maxi(1, ceili((to - from) / FORD_SOUNDED))
 	for i in steps + 1:
-		if height(lerpf(from, to, float(i) / steps)) < level - LEAST_WATER:
-			water.append({ "from": from, "to": to, "level": level })
-			return
+		var x := lerpf(from, to, float(i) / steps)
+		var bed := height(x)
+		if bed < deepest:
+			deepest = bed
+			deepest_at = x
+	if deepest >= level - LEAST_WATER:
+		return
+	var after: float = water[-1]["to"] + SPREAD_STEP if not water.is_empty() else -INF
+	var pool := {}
+	for again in 3:
+		pool = { "from": deepest_at, "to": deepest_at, "level": level, "ford": true }
+		fit_pool(pool, height, after, INF, to - from + SPREAD_REACH)
+		if is_equal_approx(pool["level"], level):
+			break
+		level = pool["level"]   # it ran out to a lower bank: fitted again at the height it is left standing
+	if pool["level"] - deepest < LEAST_WATER or pool["to"] - pool["from"] < 2.0 * SPREAD_STEP:
+		return
+	water.append(pool)

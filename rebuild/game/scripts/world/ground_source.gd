@@ -55,7 +55,7 @@ func pools_between(from: float, to: float) -> Array[Dictionary]:
 ## Water finds its own level. Where the ground at a pool's edge now stands under its water (wheels have dug
 ## it, the player has, an obstacle of the player's lies there), the pool spreads over it, as far as ground
 ## that stands clear. `now` gives the height of the ground at x as it is now (NAN where none is laid). A
-## creek ({ creek: true }) that finds no bank within SPREAD_REACH has been let out: it falls to the top of
+## creek ({ creek: true }) or a ford ({ ford: true }) that finds no bank within SPREAD_REACH has been let out: it falls to the top of
 ## the highest ground in its way, and its bank is there. Other water that finds none stays as it was (a
 ## river does not empty). True if any pool with water between `from` and `to` changed: whoever keeps pools
 ## by where they begin (the physics, the sheets drawn) must look again.
@@ -75,7 +75,7 @@ func tend_pools(from: float, to: float, now: Callable) -> bool:
 
 ## Fit one pool to the ground as `now` has it (see tend_pools); it reaches no further than `least` and `most`.
 ## True if it changed.
-static func fit_pool(pool: Dictionary, now: Callable, least: float = -INF, most: float = INF) -> bool:
+static func fit_pool(pool: Dictionary, now: Callable, least: float = -INF, most: float = INF, reach: float = SPREAD_REACH) -> bool:
 	var changed := false
 	for side in 2:
 		var way := -1.0 if side == 0 else 1.0
@@ -89,7 +89,7 @@ static func fit_pool(pool: Dictionary, now: Callable, least: float = -INF, most:
 		var top := high     # the highest ground met on the way out,
 		var top_at := at    # and where
 		var bank := NAN
-		while absf(at - edge) < SPREAD_REACH:
+		while absf(at - edge) < reach:
 			at += way * SPREAD_STEP
 			if (at - limit) * way >= 0.0:
 				bank = limit   # other water: the two meet there
@@ -105,7 +105,7 @@ static func fit_pool(pool: Dictionary, now: Callable, least: float = -INF, most:
 				top = high
 				top_at = at
 		if is_nan(bank):
-			if not pool.get("creek", false):
+			if not (pool.get("creek", false) or pool.get("ford", false)):
 				continue
 			pool["level"] = top - SPREAD_UNDER   # nothing holds it that way: it runs out down to what does
 			bank = top_at

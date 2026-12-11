@@ -101,7 +101,8 @@ func water_over(lon: float, lat: float) -> float:
 ## is that water's own level, as the barge floats on it or the wheels wade it: the map's level comes in only
 ## well away from the crossing, so the water behind the rig is the water the rig is in. A creek is a small
 ## thing the drive has of its own: water of the map's that stands far above or below it is other water, and
-## keeps its level.
+## keeps its level. Nor is the map's water lifted to a creek's or a ford's: water stands no higher than the
+## land about it.
 func water_level(lon: float, lat: float, x: float, out: float) -> float:
 	var level := _map.water_level_at(lon, lat) * _height_scale
 	if out >= CROSSING_OUT_TO:
@@ -118,7 +119,11 @@ func water_level(lon: float, lat: float, x: float, out: float) -> float:
 	var its := (1.0 - smoothstep(0.0, CROSSING_ALONG, beyond)) * (1.0 - smoothstep(CROSSING_OUT_FROM, CROSSING_OUT_TO, out))
 	if here.get("creek", false):
 		its *= 1.0 - smoothstep(CREEK_SAME_WATER, 2.0 * CREEK_SAME_WATER, absf(level - here["level"]))
-	return lerpf(level, here["level"], its) if its > 0.0 else level
+	# the map's water is let down to a creek's or a ford's level, never lifted to it: lifted, it would stand
+	# over the land about it that the crossing has not shaped, and row by row, as it eases back to its own
+	# level, it would stand in steps (a barge's river shapes its banks beside the drive, and may lift it)
+	var to: float = minf(here["level"], level) if here.get("creek", false) or here.get("ford", false) else here["level"]
+	return lerpf(level, to, its) if its > 0.0 else level
 
 
 ## Colour of the land at a place with no light on it.
