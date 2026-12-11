@@ -49,7 +49,9 @@ func _process(_delta: float) -> bool:
 		return false   # the contour lines are worked out on another thread
 	if _frames >= 8:
 		_contours_are_found()
+		_contours_drawn_once()
 		_contours_by_hand()
+		_the_mini_map_drags()
 		_the_picture_is_sharpened()
 		print("map_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 		_view._contours.finish()
@@ -168,7 +170,45 @@ func _contours_are_found() -> void:
 	var index := 0
 	for n in c.index:
 		index += n
-	_check(index > 0 and index < c.lines.size(), "every fifth is an index line (%d of %d)" % [index, c.lines.size()])
+	_check(index > 0 and index < c.lines.size(), "every fifth (or so) is an index line (%d of %d)" % [index, c.lines.size()])
+
+
+func _contours_drawn_once() -> void:
+	_view._draw()   # (as the next frame would)
+	var drawn := _view._contours_drawn
+	var labels := _view._contour_labels.duplicate(true)
+	var centre := _view._centre
+	_view._centre += Vector2(3.0, 2.0)   # a short move: the same lines serve
+	_view._draw()
+	_check(drawn == _view._contours.version and _view._contours_drawn == drawn and _view._contour_labels == labels and not labels.is_empty(),
+			"moving the map hands the contour lines over again only when there are new ones; their heights stay where they were on the land (%d written)" % labels.size())
+	_view._centre = centre
+
+
+func _the_mini_map_drags() -> void:
+	var mini := MiniMap.new()
+	mini.size = Vector2(400.0, 400.0)
+	root.add_child(mini)
+	mini.setup_route(_map, _trip.route)
+	mini.follow(PackedFloat64Array([ALICE[0], ALICE[1], 1.0, 0.0]))
+	var was := mini._centre
+	var view := _view
+	_view = mini
+	_drag(Vector2(200.0, 250.0), Vector2(260.0, 290.0))
+	_view = view
+	_check(mini._looking and mini._centre.distance_to(was - Vector2(60.0, 40.0) / mini._zoom) < 0.01, "a drag on the mini map moves it off the rig")
+	var left_at := mini._centre
+	mini.follow(PackedFloat64Array([ALICE[0] + 0.01, ALICE[1], 1.0, 0.0]))
+	print("    left at ", left_at, " now ", mini._centre, " rig ", mini._rig_at, " was ", was)
+	_check(mini._centre.distance_to(left_at) < 0.01 and mini._rig_at.x > was.x, "and it stays where it was left as the rig goes on")
+	var back := mini._back_box().get_center()
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.position = back
+	press.pressed = true
+	mini._gui_input(press)
+	_check(not mini._looking and mini._centre == mini._rig_at, "Back to the rig brings the rig to the middle again")
+	mini.queue_free()
 
 
 func _contours_by_hand() -> void:
@@ -179,6 +219,16 @@ func _contours_by_hand() -> void:
 		if line.size() > 3 and line[0] == line[line.size() - 1]:
 			rings += 1
 	_check((found["lines"] as Array).size() > 0, "contours are found over a patch of the map (%d lines, %d closed rings)" % [(found["lines"] as Array).size(), rings])
+	# New Zealand's Alps from far out: lines kept few enough to draw (they froze the game, Jim's 11:15 AM report)
+	var nz := MapData.load_pack("new_zealand")
+	var at := nz.pixel_of(169.1, -45.0)
+	var t := Time.get_ticks_msec()
+	var alps := MapContours.find(nz, Rect2(at - Vector2(2400.0, 1360.0), Vector2(4860.0, 2730.0)), 6)
+	var points := 0
+	for line: PackedVector2Array in alps["lines"]:
+		points += line.size()
+	_check(points > 1000 and points < 250000 and Time.get_ticks_msec() - t < 5000,
+			"over New Zealand's Alps the lines are few enough to draw (%d points, every %d m, %d ms)" % [points, alps["interval"], Time.get_ticks_msec() - t])
 	var sea := MapContours.find(_map, Rect2(100.0, 6400.0, 40.0, 40.0), 1)
 	_check((sea["lines"] as Array).is_empty(), "and none over the sea")
 

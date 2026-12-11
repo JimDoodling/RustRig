@@ -426,12 +426,17 @@ func seat_place() -> Vector2:
 	return Vector2(bodies[0], bodies[1]) + _seat.rotated(bodies[2])
 
 
+## How big the driver is drawn, times a 1.75 m person: the size the rig's seat has them, in the seat and on foot.
+func driver_size() -> float:
+	return float((_seat_body if not _seat_body.is_empty() else Driving.NO_SEAT_BODY)["size"])
+
+
 ## The driver gets out and stands on the ground beside the seat. The rig is left parked, engine off.
 ## False if the rig is still moving.
 func step_out() -> bool:
 	if on_foot.out or absf(sim.rig_readings()["speed"]) > DOOR_SPEED:
 		return false
-	on_foot.step_out(seat_place().x)
+	on_foot.step_out(seat_place().x, driver_size())
 	rig_view.seat_driver(false)
 	sim.set_ignition(false)
 	dash.visible = false
@@ -1320,4 +1325,4 @@ func place_rig_at(x: float) -> void:
 	driver.reversing = false
 	camera.snap()
 	if on_foot.out:
-		on_foot.step_out(seat_place().x)   # the person goes where the rig goes
+		on_foot.step_out(seat_place().x, driver_size())   # the person goes where the rig goes

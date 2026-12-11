@@ -171,8 +171,6 @@ func show_trip() -> void:
 	if under_way:
 		var rig := route.place_at(_trip.at_km)
 		lines.append("You are %s km in, at %s,\n%s." % [_whole(_trip.at_km), MapData.gps(rig[0], rig[1]), _from_place(rig[0], rig[1], _near(rig[0], rig[1]))])
-	if _hints_shown():
-		lines.append("Drag the end, a place or the line to change the way. Click a place for its knobs to bend it, right-click to take it out.")
 	_numbers.text = "\n".join(lines)
 	var by_barge := 0.0   # kilometres of water that cannot be driven: the sea
 	for value in _by_value.size():
@@ -653,13 +651,15 @@ func _build() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	route_box.add_child(column)
-	var how := PanelKit.hint("Click the map to lay the route; right-click takes the last point back. Drag to move the map, wheel to zoom.")
+	var how := PanelKit.hint("Click the map to lay the route; right-click takes the last point back. Drag the route's end, a place or its line to change it. Drag bare land to move the map, wheel to zoom.")
 	how.visible = _hints_shown()
 	column.add_child(how)
 	column.add_child(PanelKit.text(_numbers, "", 17, INK))
 	column.add_child(PanelKit.text(_notice, "", 16, AMBER))
 	column.add_child(PanelKit.text(_pointer, "\n", 14, DIM))
-	var buttons := PanelKit.row()
+	var buttons := HFlowContainer.new()   # (wraps when "Deliver the rig: $4,840" makes the row too wide for the panel)
+	buttons.add_theme_constant_override("h_separation", 8)
+	buttons.add_theme_constant_override("v_separation", 8)
 	column.add_child(buttons)
 	_drive.theme_type_variation = "Primary"
 	_drive.focus_mode = Control.FOCUS_NONE

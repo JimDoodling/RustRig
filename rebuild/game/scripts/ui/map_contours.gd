@@ -12,7 +12,10 @@ const CELL_PX := 5.0          # screen pixels across a cell of the grid the line
 const MARGIN := 0.5           # the lines are worked out this share of the view further each way, so a short drag needs none
 const STEPS: Array[float] = [2.0, 5.0, 10.0, 20.0, 25.0, 50.0, 100.0, 200.0, 250.0, 500.0, 1000.0]
 const LEVELS_IN_VIEW := 22.0  # about this many lines from the lowest to the highest ground in view
-const INDEX_EVERY := 5
+const STEEP_SHARE := 0.9      # the slopes this share of the land in view is no steeper than,
+const CELLS_APART := 1.5      # have lines at least this many cells apart (about 8 screen pixels)
+const MOST_CROSSINGS := 40000  # cells crossed by lines at most: lines further apart than that (a picture card chokes on millions of points)
+const INDEX_EVERY := { 25.0: 4, 250.0: 4, 500.0: 2, 1000.0: 2 }   # every so many lines is an index line, at a round height (5 if not said)
 const SMOOTHING := 2          # times each line is rounded off (Chaikin's corner cutting)
 
 var lines: Array[PackedVector2Array] = []   # each a line in map pixels
@@ -21,6 +24,7 @@ var index := PackedByteArray()              # 1 for an index line
 var interval := 0.0                         # metres between the lines; 0 until some are worked out
 var area := Rect2()                         # the map pixels the lines were worked out for
 var step := 0                               # map pixels to a cell of their grid
+var version := 0                            # counts the sets of lines handed over
 
 var _map: MapData
 var _task := -1
@@ -79,6 +83,7 @@ func _take_found() -> bool:
 	interval = found["interval"]
 	area = found["area"]
 	step = found["step"]
+	version += 1
 	return true
 
 
@@ -119,9 +124,21 @@ static func find(map: MapData, area: Rect2, cell: int) -> Dictionary:
 	low = maxf(low, 0.0)   # nothing is drawn under the sea
 	if high <= low:
 		return out
+	# On steep land (an island's mountains) lines that many apart would run together: no closer than
+	# CELLS_APART cells across most of the slopes in view.
+	var rises := PackedFloat32Array()
+	for y in range(0, ny - 1, 2):
+		for x in range(0, nx - 1, 2):
+			var h := grid[y * nx + x]
+			if h > 0.0:
+				rises.append(maxf(absf(grid[y * nx + x + 1] - h), absf(grid[(y + 1) * nx + x] - h)))
+	var steep := 0.0
+	if not rises.is_empty():
+		rises.sort()
+		steep = rises[int(rises.size() * STEEP_SHARE)]
 	var interval := STEPS[STEPS.size() - 1]
 	for s in STEPS:
-		if (high - low) / s <= LEVELS_IN_VIEW:
+		if (high - low) / s <= LEVELS_IN_VIEW and s >= steep * CELLS_APART and _crossed_cells(grid, nx, ny, s) <= MOST_CROSSINGS:
 			interval = s
 			break
 	out["interval"] = interval
@@ -172,6 +189,7 @@ static func find(map: MapData, area: Rect2, cell: int) -> Dictionary:
 				for p in range(0, pairs.size(), 2):
 					_join(joins, pairs[p], pairs[p + 1])
 					_join(joins, pairs[p + 1], pairs[p])
+	var index_every: int = INDEX_EVERY.get(interval, 5)
 	var found_heights := PackedFloat32Array()
 	var found_index := PackedByteArray()
 	for level: int in by_level:
@@ -188,10 +206,29 @@ static func find(map: MapData, area: Rect2, cell: int) -> Dictionary:
 					continue
 				found_lines.append(line)
 				found_heights.append(h)
-				found_index.append(1 if level % INDEX_EVERY == 0 else 0)
+				found_index.append(1 if level % index_every == 0 else 0)
 	out["heights"] = found_heights
 	out["index"] = found_index
 	return out
+
+
+# How many times the cells of the grid are crossed by lines `interval` apart (above the sea): what the
+# lines would cost to draw.
+static func _crossed_cells(grid: PackedFloat32Array, nx: int, ny: int, interval: float) -> int:
+	var count := 0
+	for y in ny - 1:
+		for x in nx - 1:
+			var at := y * nx + x
+			var a := grid[at]
+			var b := grid[at + 1]
+			var c := grid[at + nx + 1]
+			var d := grid[at + nx]
+			var most := maxf(maxf(a, b), maxf(c, d))
+			if most < interval:
+				continue
+			var least := maxf(minf(minf(a, b), minf(c, d)), 0.0)
+			count += floori(most / interval) - ceili(least / interval) + 1
+	return count
 
 
 static func _join(joins: Dictionary, edge: int, other: int) -> void:
