@@ -9,6 +9,9 @@ const EVERYDAY_VIEW := 10.0   # metres of the drive the screen shows top to bott
 const SPARE := 0.3            # cells are made this share of the view beyond each side of the screen,
 const SPARE_M := 30.0         # and this many metres more, so the widest tree is whole before it shows
 const TIDIED := -1            # in place of a task's number once the task has been waited for
+const LEAD_S := 4.0           # cells ahead of the drive are asked for this many seconds of travel early, so that
+const LEAD_MOST := 600.0      # (up to so many metres) each is made and standing before it reaches the screen's edge
+const PACE_EASES := 0.1       # how quickly the pace the screen moves at is taken up (a share a frame)
 
 var field: ScatterField
 var town: TownPlan                    # the towns beside the route and where their buildings stand
@@ -23,6 +26,7 @@ var _lock := Mutex.new()
 var _from := PackedInt32Array()       # by band number: the cells wanted now run from this
 var _to := PackedInt32Array()         # to this
 var _x := 0.0                         # where along the route the last look was from
+var _pace := 0.0                      # metres along the route the screen moves a frame, smoothed (+ going forward)
 var _begun := false
 
 
@@ -134,6 +138,10 @@ func let_shapes_wander(per_metre: float) -> void:
 ## Call every frame: the middle of the screen is at x along the route, the screen shows `half` metres of
 ## the drive either side of it, and the eye stands `eye` metres back.
 func look_from(x: float, half: float, eye: float) -> void:
+	# (a jump, as when the rig is set down somewhere else, is no pace)
+	if _begun and absf(x - _x) < 50.0:
+		_pace = lerpf(_pace, x - _x, PACE_EASES)
+	var ahead := clampf(_pace * 60.0 * LEAD_S, -LEAD_MOST, LEAD_MOST)   # (frames are about a 60th of a second)
 	_x = x
 	for town_band in _town_bands:
 		if town_band != null:
@@ -148,8 +156,8 @@ func look_from(x: float, half: float, eye: float) -> void:
 		if strip_band == null:
 			continue
 		var reach := half * (eye + field.outs[number]) / eye * (1.0 + SPARE) + SPARE_M
-		var from := floori((x - reach) / strip_band.wide)
-		var to := floori((x + reach) / strip_band.wide)
+		var from := floori((x - reach + minf(ahead, 0.0)) / strip_band.wide)
+		var to := floori((x + reach + maxf(ahead, 0.0)) / strip_band.wide)
 		_from[number] = from - 1   # a cell just out of reach is kept a while: the drive may turn back
 		_to[number] = to + 1
 		strip_band.keep(from - 1, to + 1)
