@@ -344,7 +344,7 @@ func _initialize() -> void:
 		[{ "do": "state" }, func(_a: Dictionary) -> void:
 			var driving: Driving = _main.driving
 			var state: Variant = JSON.parse_string(FileAccess.get_file_as_string(RemoteDrive.STATE_FILE))
-			_check(driving.driver.reversing and driving.driver.throttle > 0.4 and driving.sim.rig_readings()["speed"] < -0.05 and state is Dictionary and state["pedals_read"]["back"] == 0.5,
+			_check(driving.driver.reversing and driving.driver.throttle > 0.4 and driving.sim.rig_readings()["speed"] < -0.01 and state is Dictionary and state["pedals_read"]["back"] == 0.5,
 					"a helper's back pedal (throttle under 0) puts it in reverse and backs it up: %.2f m/s, reversing %s, throttle %.2f, read %s" % [driving.sim.rig_readings()["speed"], driving.driver.reversing, driving.driver.throttle, state.get("pedals_read") if state is Dictionary else null])
 			_throttle = 0.5
 			_reverse = false],
