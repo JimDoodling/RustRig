@@ -27,7 +27,7 @@ const CREEKS := { "wet": 0.01, "some": 0.45, "dry": 0.8 }
 ## towns is its wild twin: the same trees, hedges and things, but the ground's crops gone and the
 ## country's own wild ground in their place, and stubble rows turned to grass.
 const CROPS: Array[String] = ["wheat", "corn", "cotton", "sugar_cane", "rice_paddy", "sorghum", "pearl_millet", "cassava", "banana", "enset",
-		"potato", "rapeseed", "sugar_beet", "sunflower", "lavender_field", "tea_rows", "mustard", "rice_terraces"]
+		"potato", "rapeseed", "sugar_beet", "sunflower", "lavender_field", "tea_rows", "mustard", "rice_terraces", "taro", "sweet_potato"]
 ## How far from a place on the map crops still grow, km, by its kind of name; they fade out over the
 ## next half of that again, paddock by paddock.
 ## Trees grown only in plantations (rubber): a farm stand with these in its tree layer takes its natural
@@ -42,6 +42,7 @@ const TOWN_TREES := {
 	"monkeypod": ["south_america", "north_america", "hawaii"],
 	"plumeria": ["south_america", "north_america"],
 	"saman": ["south_america", "north_america", "hawaii"],   # the same tree as the monkeypod, under its other name
+	"breadfruit": [],   # a village tree of the Pacific, wild on none of the maps (the painted tree is the cultivated one)
 }
 const CROPS_REACH_KM := { "town": 3.0, "city": 8.0, "capital": 12.0 }
 const CROPS_CELL_KM := 2.0    # the grid the nearness to towns is kept in

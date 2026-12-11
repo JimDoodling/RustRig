@@ -1,0 +1,394 @@
+{
+	"format": 2,
+	"name": "Melanesia",
+	"about": "The Melanesia maps. They share one grid in plain longitude and latitude: pixel (i, j) has its centre at west + (i + 0.5) * (east - west) / width, north - (j + 0.5) * (north - south) / height. The land map covers the same ground with fewer, larger pixels. All but the picture are cut into sheets: <folder>/<row>_<column>.sheet is a PNG or a JPEG (`as`), `sheet` pixels square but in the last column and the last row, which hold what is left over; row 0, column 0 is the north-west corner. Built by rebuild/mapmaker/build_maps.py; do not edit by hand.",
+	"west": 130.8,
+	"east": 179.95,
+	"north": 0.0,
+	"south": -23.0,
+	"width": 15728,
+	"height": 7360,
+	"heights": {
+		"folder": "heights",
+		"as": "png",
+		"sheet": 2048,
+		"metres_per_step": 0.1,
+		"offset_m": -10000.0
+	},
+	"surfaces": {
+		"folder": "surfaces",
+		"as": "png",
+		"sheet": 2048,
+		"values": [
+			"sea",
+			"water",
+			"mud",
+			"sand",
+			"dirt",
+			"rock",
+			"ice",
+			"dunes"
+		]
+	},
+	"picture": "picture.jpg",
+	"land": {
+		"folder": "land",
+		"as": "jpg",
+		"sheet": 1024,
+		"width": 7864,
+		"height": 3680
+	},
+	"country": {
+		"about": "On the land map's grid. country: red is the ecoregion (a place in `ecoregions`; 0 is the sea), green the creek lines (0 none, 255 the biggest rivers: worked out from the heights, with the rivers Natural Earth maps laid over them), blue how near the sea is (255 at the shore and on the sea, 0 by coast_km inland). cover: the share of the ground under trees, shrubs and grass; cover2: under crops, swamp or mangrove, and bare; cover3: under snow and ice the year round, moss and lichen, and buildings. 255 is all of it.",
+		"folder": "country",
+		"as": "png",
+		"cover": "cover",
+		"cover2": "cover2",
+		"cover3": "cover3",
+		"covers_as": "jpg",
+		"sheet": 1024,
+		"coast_km": 12.0,
+		"ecoregions": [
+			"none",
+			"Admiralty Islands lowland rain forests",
+			"Arnhem Land tropical savanna",
+			"Banda Sea Islands moist deciduous forests",
+			"Biak-Numfoor rain forests",
+			"Brigalow tropical savanna",
+			"Cape York Peninsula tropical savanna",
+			"Carpentaria tropical savanna",
+			"Central Range Papuan montane rain forests",
+			"Central Ranges xeric scrub",
+			"Einasleigh upland savanna",
+			"Fiji tropical dry forests",
+			"Fiji tropical moist forests",
+			"Great Sandy-Tanami desert",
+			"Huon Peninsula montane rain forests",
+			"Kimberly tropical savanna",
+			"Louisiade Archipelago rain forests",
+			"Mitchell Grass Downs",
+			"New Britain-New Ireland lowland rain forests",
+			"New Britain-New Ireland montane rain forests",
+			"New Caledonia dry forests",
+			"New Caledonia rain forests",
+			"New Guinea mangroves",
+			"Northern New Guinea lowland rain and freshwater swamp forests",
+			"Northern New Guinea montane rain forests",
+			"Papuan Central Range sub-alpine grasslands",
+			"Queensland tropical rain forests",
+			"Seram rain forests",
+			"Simpson desert",
+			"Solomon Islands rain forests",
+			"Southeast Papuan rain forests",
+			"Southern New Guinea freshwater swamp forests",
+			"Southern New Guinea lowland rain forests",
+			"Trans Fly savanna and grasslands",
+			"Trobriand Islands rain forests",
+			"Vanuatu rain forests",
+			"Victoria Plains tropical savanna",
+			"Vogelkop montane rain forests",
+			"Vogelkop-Aru lowland rain forests",
+			"Yapen rain forests"
+		]
+	},
+	"flood": {
+		"about": "On the land map's grid, built by rebuild/mapmaker/floods.py. Each pixel has the water that floods it (a river, a lake, a creek, a basin's floor). red * 256 + green: how high that water normally stands, in steps above base_from_m; blue: how far it rises in the worst flood, in steps (0: the place never floods); 255 less alpha, over 255: the strength of flood from which the water reaches the place at all. In a flood of strength w (0 to 1) that has reached it, the water about a place stands at base + w * rise, and the place is under it if its ground is lower.",
+		"folder": "flood",
+		"as": "png",
+		"sheet": 1024,
+		"width": 7864,
+		"height": 3680,
+		"base_m_per_step": 0.125,
+		"base_from_m": -500.0,
+		"rise_m_per_step": 0.05
+	},
+	"credits": [
+		"Heights: Terrain Tiles (Mapzen/Tilezen on AWS). SRTM and GMTED2010 data courtesy of the U.S. Geological Survey. Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration.",
+		"Land cover: (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0.",
+		"Sand: not measured. A guess from land cover and slope, with the known dune field and Yasur's ash plain put in by hand.",
+		"Place names and rivers: Natural Earth, public domain. Towns: GeoNames (via the cities.json list), CC BY 4.0.",
+		"Ecoregions: Ecoregions 2017 (Dinerstein et al.), (c) Resolve, CC BY 4.0."
+	],
+	"places": [
+		{
+			"name": "Port Moresby",
+			"lon": 147.1925,
+			"lat": -9.4647,
+			"people": 283733,
+			"rank": 3
+		},
+		{
+			"name": "Suva",
+			"lon": 178.4417,
+			"lat": -18.133,
+			"people": 175399,
+			"rank": 3
+		},
+		{
+			"name": "Jayapura",
+			"lon": 140.7,
+			"lat": -2.533,
+			"people": 169341,
+			"rank": 4
+		},
+		{
+			"name": "Lae",
+			"lon": 146.99,
+			"lat": -6.733,
+			"people": 131052,
+			"rank": 4
+		},
+		{
+			"name": "Sorong",
+			"lon": 131.285,
+			"lat": -0.8554,
+			"people": 125535,
+			"rank": 6
+		},
+		{
+			"name": "Biak",
+			"lon": 136.0485,
+			"lat": -1.1615,
+			"people": 103610,
+			"rank": 7
+		},
+		{
+			"name": "Nouméa",
+			"lon": 166.4443,
+			"lat": -22.2625,
+			"people": 93060,
+			"rank": 6
+		},
+		{
+			"name": "Honiara",
+			"lon": 159.9498,
+			"lat": -9.438,
+			"people": 76328,
+			"rank": 3
+		},
+		{
+			"name": "Manokwari",
+			"lon": 134.0693,
+			"lat": -0.8711,
+			"people": 74504,
+			"rank": 6
+		},
+		{
+			"name": "Madang",
+			"lon": 145.7853,
+			"lat": -5.2248,
+			"people": 62023,
+			"rank": 6
+		},
+		{
+			"name": "Mt.  Hagen",
+			"lon": 144.2168,
+			"lat": -5.8632,
+			"people": 59064,
+			"rank": 4
+		},
+		{
+			"name": "Lautoka",
+			"lon": 177.4666,
+			"lat": -17.6161,
+			"people": 55894,
+			"rank": 7
+		},
+		{
+			"name": "Port Vila",
+			"lon": 168.3166,
+			"lat": -17.7334,
+			"people": 44040,
+			"rank": 3
+		},
+		{
+			"name": "Nabire",
+			"lon": 135.5134,
+			"lat": -3.3515,
+			"people": 43898,
+			"rank": 6
+		},
+		{
+			"name": "Nandi",
+			"lon": 177.4166,
+			"lat": -17.7996,
+			"people": 42284,
+			"rank": 7
+		},
+		{
+			"name": "Arawa",
+			"lon": 155.566,
+			"lat": -6.228,
+			"people": 40266,
+			"rank": 10
+		},
+		{
+			"name": "Goroka",
+			"lon": 145.3855,
+			"lat": -6.0833,
+			"people": 39699,
+			"rank": 4
+		},
+		{
+			"name": "Merauke",
+			"lon": 140.4018,
+			"lat": -8.4932,
+			"people": 34412,
+			"rank": 6
+		},
+		{
+			"name": "Popondetta",
+			"lon": 148.2484,
+			"lat": -8.7692,
+			"people": 28198,
+			"rank": 7
+		},
+		{
+			"name": "Mendi",
+			"lon": 143.6452,
+			"lat": -6.1444,
+			"people": 26252,
+			"rank": 7
+		},
+		{
+			"name": "Timika",
+			"lon": 136.89,
+			"lat": -4.5496,
+			"people": 26021,
+			"rank": 7
+		},
+		{
+			"name": "Wewak",
+			"lon": 143.6367,
+			"lat": -3.5535,
+			"people": 25143,
+			"rank": 6
+		},
+		{
+			"name": "Labasa",
+			"lon": 179.3833,
+			"lat": -16.4166,
+			"people": 24187,
+			"rank": 6
+		},
+		{
+			"name": "Kavieng",
+			"lon": 150.813,
+			"lat": -2.5813,
+			"people": 19728,
+			"rank": 6
+		},
+		{
+			"name": "Kimbe",
+			"lon": 150.143,
+			"lat": -5.55,
+			"people": 18847,
+			"rank": 10
+		},
+		{
+			"name": "Daru",
+			"lon": 143.2337,
+			"lat": -9.1092,
+			"people": 15214,
+			"rank": 10
+		},
+		{
+			"name": "Luganville",
+			"lon": 167.1766,
+			"lat": -15.5126,
+			"people": 13397,
+			"rank": 7
+		},
+		{
+			"name": "Alotau",
+			"lon": 150.4591,
+			"lat": -10.3021,
+			"people": 11624,
+			"rank": 7
+		},
+		{
+			"name": "Vanimo",
+			"lon": 141.304,
+			"lat": -2.69,
+			"people": 11204,
+			"rank": 10
+		},
+		{
+			"name": "Kundiawa",
+			"lon": 144.96,
+			"lat": -6.023,
+			"people": 9383,
+			"rank": 10
+		},
+		{
+			"name": "Rabaul",
+			"lon": 152.1434,
+			"lat": -4.2055,
+			"people": 8074,
+			"rank": 4
+		},
+		{
+			"name": "Kieta",
+			"lon": 155.6333,
+			"lat": -6.2163,
+			"people": 6958,
+			"rank": 7
+		},
+		{
+			"name": "Gizo",
+			"lon": 156.835,
+			"lat": -8.0996,
+			"people": 6154,
+			"rank": 7
+		},
+		{
+			"name": "Lorengau",
+			"lon": 147.28,
+			"lat": -2.032,
+			"people": 5806,
+			"rank": 10
+		},
+		{
+			"name": "Kerema",
+			"lon": 145.838,
+			"lat": -7.927,
+			"people": 5646,
+			"rank": 10
+		},
+		{
+			"name": "Wabag",
+			"lon": 143.718,
+			"lat": -5.49,
+			"people": 3958,
+			"rank": 10
+		},
+		{
+			"name": "Sohano",
+			"lon": 154.6711,
+			"lat": -5.4297,
+			"people": 2338,
+			"rank": 7
+		},
+		{
+			"name": "Hoskins",
+			"lon": 150.41,
+			"lat": -5.4746,
+			"people": 871,
+			"rank": 7
+		},
+		{
+			"name": "Lata",
+			"lon": 165.8567,
+			"lat": -10.738,
+			"people": 553,
+			"rank": 7
+		},
+		{
+			"name": "Abau",
+			"lon": 148.565,
+			"lat": -10.0426,
+			"people": 230,
+			"rank": 7
+		}
+	]
+}
