@@ -251,7 +251,7 @@ vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float
 		if (hash(own + 3.7) > lying * FLOOR_ROW) {
 			continue;
 		}
-		float radius = (0.26 + 0.2 * hash(own + 41.1)) * size;
+		float radius = (leaf ? 0.2 + 0.32 * hash(own + 41.1) * hash(own + 43.9) + 0.12 * hash(own + 41.1) : 0.26 + 0.2 * hash(own + 41.1)) * size;   // leaves of all sizes, a few big
 		float half_tall = radius * tall * (form == 1 ? 0.45 + 1.1 * hash(own + 67.9) : 0.75 + 0.5 * hash(own + 67.9));   // tufts in a drift are of all heights, or they make a hedge
 		middle.x = (column + 0.5) * size + (hash(own + 11.3) - 0.5) * (size - 2.0 * radius);
 		float up = (ground.y - middle.y) / squash / half_tall;   // above its foot on the screen, in its own half heights
@@ -289,12 +289,20 @@ vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float
 		} else if (form == 6 || form == 8) {
 			// a fallen leaf lying at its own slant, a pointed oval with a darker midrib and a curled-up rim catching the light
 			// some lie flat, some are curled or propped on others and show more of their face
-			float thin = (form == 8 ? 0.55 : 0.6) * mix(0.55, 1.6, hash(own + 5.1) * hash(own + 9.7));
-			float slant = (hash(own + 23.9) - 0.5) * 2.2;
+			// Seen from low down a flat leaf is a broad, nearly level oval: steep slants and slivers read as hatching
+			// (Jim, 2026-12-10: "an obvious crosshatch pattern"). A drift's leaves lean a little the same way, as the
+			// wind and the slope laid them, each a little off it.
+			float thin = (form == 8 ? 0.5 : 0.55) * mix(0.6, 1.15, hash(own + 5.1));
+			float drift_way = lumps(middle / (size * 9.0) + seed + 3.3, GRAIN_REPEAT / (size * 9.0)) - 0.5;
+			float slant = 0.5 * drift_way + (hash(own + 23.9) - 0.5) * 0.55;
 			vec2 from = vec2(x, (up - 1.0 - slant * x) / thin);
-			float pointed = length(vec2(from.x, from.y / max(1.0 - 0.55 * from.x * from.x, 0.2)));
+			// pointed at the tip, broad near the stalk, one end or the other toward the eye
+			float tipward = from.x * (hash(own + 29.1) > 0.5 ? 1.0 : -1.0);
+			float pointed = length(vec2(from.x, from.y / max(1.0 - 0.75 * max(tipward, 0.0) * tipward - 0.25 * from.x * from.x, 0.12)));
 			float soft = max(edge, rise / thin);
 			inside = (1.0 - smoothstep(1.0 - soft, 1.0 + soft, pointed)) * clamp(2.0 * thin / rise, 0.0, 1.0);
+			// a soft shadow under its lower edge, where it lies on the ones beneath, so they show as heaped over one another
+			shaded = max(shaded, 0.3 * shows * (1.0 - smoothstep(0.7, 1.2, length(vec2(x * 0.9, (up - 0.75 - slant * x) / thin)))));
 			float rib = 1.0 - smoothstep(0.0, max(0.09, 1.5 * soft), abs(from.y));
 			float rim = smoothstep(0.55, 0.95, from.y);
 			light = (0.72 + 0.45 * fair) * (1.0 - 0.25 * rib) * (1.0 + 0.3 * rim);
@@ -315,7 +323,7 @@ vec3 dotted(vec2 ground, float aside, float lying, vec3 tint, float along, float
 		} else if (form == 2 || form == 4) {
 			// a leaf (2), or a stick or strip of bark (4): long and thin, lying at its own slant
 			float thin = form == 2 ? 0.5 : 0.1;
-			float slant = (hash(own + 23.9) - 0.5) * 1.5;
+			float slant = (hash(own + 23.9) - 0.5) * (form == 4 ? 0.9 : 1.5);   // sticks lie nearly level on the screen, or they hatch
 			vec2 from = vec2(x, (up - 1.0 - slant * x) / thin);
 			float soft = max(edge, rise / thin);
 			inside = (1.0 - smoothstep(1.0 - soft, 1.0 + soft, length(from))) * clamp(2.0 * thin / rise, 0.0, 1.0);
@@ -441,8 +449,10 @@ vec3 floored(int kind, float much, vec3 tint, vec2 ground, float aside, float al
 		// fallen leaves of every colour in drifts, over darker damp ones, and sticks
 		look *= 1.0 - 0.2 * much * smoothstep(0.35, 0.7, lumps(ground * vec2(1.0, 0.45) / 2.2 + 33.1, GRAIN_REPEAT / 2.2));
 		look *= dotted(ground, aside, 0.18 * much, tint * 0.72, along, squash, 0.35, 0.4, 4, 43.0);
-		look *= dotted(ground, aside, 0.9 * much, tint * 0.85, along, squash, 0.13, 0.6, 6, 49.0);
-		look *= dotted(ground, aside, 0.9 * much, tint, along, squash, 0.09, 0.6, 6, 47.0);
+		// three layers over one another, so where they drift they cover the soil and hide each other's edges
+		look *= dotted(ground, aside, 1.0 * much, tint * 0.78, along, squash, 0.15, 0.6, 6, 51.0);
+		look *= dotted(ground, aside, 1.0 * much, tint * 0.9, along, squash, 0.12, 0.6, 6, 49.0);
+		look *= dotted(ground, aside, 1.0 * much, tint, along, squash, 0.09, 0.6, 6, 47.0);
 	} else if (kind == JUNGLE) {
 		// big leaves, brown and near black, and fallen sticks; under them the dark damp soil
 		look *= 1.0 - 0.25 * much * smoothstep(0.3, 0.7, lumps(ground * vec2(1.0, 0.45) / 2.6 + 3.1, GRAIN_REPEAT / 2.6));

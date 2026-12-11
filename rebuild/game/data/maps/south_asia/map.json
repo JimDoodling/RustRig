@@ -1,0 +1,2318 @@
+{
+	"format": 2,
+	"name": "South Asia",
+	"about": "The South Asia maps. They share one grid in plain longitude and latitude: pixel (i, j) has its centre at west + (i + 0.5) * (east - west) / width, north - (j + 0.5) * (north - south) / height. The land map covers the same ground with fewer, larger pixels. All but the picture are cut into sheets: <folder>/<row>_<column>.sheet is a PNG or a JPEG (`as`), `sheet` pixels square but in the last column and the last row, which hold what is left over; row 0, column 0 is the north-west corner. Built by rebuild/mapmaker/build_maps.py; do not edit by hand.",
+	"west": 60.0,
+	"east": 98.0,
+	"north": 37.5,
+	"south": 4.0,
+	"width": 11552,
+	"height": 10184,
+	"heights": {
+		"folder": "heights",
+		"as": "png",
+		"sheet": 2048,
+		"metres_per_step": 0.1,
+		"offset_m": -10000.0
+	},
+	"surfaces": {
+		"folder": "surfaces",
+		"as": "png",
+		"sheet": 2048,
+		"values": [
+			"sea",
+			"water",
+			"mud",
+			"sand",
+			"dirt",
+			"rock",
+			"ice",
+			"dunes"
+		]
+	},
+	"picture": "picture.jpg",
+	"land": {
+		"folder": "land",
+		"as": "jpg",
+		"sheet": 1024,
+		"width": 5776,
+		"height": 5092
+	},
+	"country": {
+		"about": "On the land map's grid. country: red is the ecoregion (a place in `ecoregions`; 0 is the sea), green the creek lines (0 none, 255 the biggest rivers: worked out from the heights, with the rivers Natural Earth maps laid over them), blue how near the sea is (255 at the shore and on the sea, 0 by coast_km inland). cover: the share of the ground under trees, shrubs and grass; cover2: under crops, swamp or mangrove, and bare; cover3: under snow and ice the year round, moss and lichen, and buildings. 255 is all of it.",
+		"folder": "country",
+		"as": "png",
+		"cover": "cover",
+		"cover2": "cover2",
+		"cover3": "cover3",
+		"covers_as": "jpg",
+		"sheet": 1024,
+		"coast_km": 12.0,
+		"ecoregions": [
+			"none",
+			"Afghan Mountains semi-desert",
+			"Alashan Plateau semi-desert",
+			"Andaman Islands rain forests",
+			"Aravalli west thorn scrub forests",
+			"Badghyz and Karabil semi-desert",
+			"Baluchistan xeric woodlands",
+			"Brahmaputra Valley semi-evergreen forests",
+			"Central Afghan Mountains xeric woodlands",
+			"Central Asian southern desert",
+			"Central Deccan Plateau dry deciduous forests",
+			"Central Persian desert basins",
+			"Central Tibetan Plateau alpine steppe",
+			"Chhota-Nagpur dry deciduous forests",
+			"Chin Hills-Arakan Yoma montane forests",
+			"Deccan thorn scrub forests",
+			"East Afghan montane conifer forests",
+			"East Deccan dry-evergreen forests",
+			"East Deccan moist deciduous forests",
+			"Eastern Himalayan alpine shrub and meadows",
+			"Eastern Himalayan broadleaf forests",
+			"Eastern Himalayan subalpine conifer forests",
+			"Ghorat-Hazarajat alpine meadow",
+			"Gissaro-Alai open woodlands",
+			"Godavari-Krishna mangroves",
+			"Hengduan Mountains subalpine conifer forests",
+			"Himalayan subtropical broadleaf forests",
+			"Himalayan subtropical pine forests",
+			"Hindu Kush alpine meadow",
+			"Indus River Delta-Arabian Sea mangroves",
+			"Indus Valley desert",
+			"Irrawaddy dry forests",
+			"Irrawaddy freshwater swamp forests",
+			"Irrawaddy moist deciduous forests",
+			"Karakoram-West Tibetan Plateau alpine steppe",
+			"Kayah-Karen montane rain forests",
+			"Khathiar-Gir dry deciduous forests",
+			"Kopet Dag woodlands and forest steppe",
+			"Kuh Rud and Eastern Iran montane woodlands",
+			"Lower Gangetic Plains moist deciduous forests",
+			"Malabar Coast moist forests",
+			"Maldives-Lakshadweep-Chagos Archipelago tropical moist forests",
+			"Meghalaya subtropical forests",
+			"Mizoram-Manipur-Kachin rain forests",
+			"Myanmar Coast mangroves",
+			"Myanmar coastal rain forests",
+			"Narmada Valley dry deciduous forests",
+			"Nicobar Islands rain forests",
+			"North Deccan dry deciduous forests",
+			"North Tibetan Plateau-Kunlun Mountains alpine desert",
+			"North Western Ghats moist deciduous forests",
+			"North Western Ghats montane rain forests",
+			"Northeast Himalayan subalpine conifer forests",
+			"Northeast India-Myanmar pine forests",
+			"Northern Indochina subtropical forests",
+			"Northern Triangle subtropical forests",
+			"Northern Triangle temperate forests",
+			"Northwestern Himalayan alpine shrub and meadows",
+			"Nujiang Langcang Gorge alpine conifer and mixed forests",
+			"Orissa semi-evergreen forests",
+			"Pamir alpine desert and tundra",
+			"Paropamisus xeric woodlands",
+			"Qaidam Basin semi-desert",
+			"Qilian Mountains subalpine meadows",
+			"Rann of Kutch seasonal salt marsh",
+			"Registan-North Pakistan sandy desert",
+			"Rock and Ice",
+			"South China-Vietnam subtropical evergreen forests",
+			"South Deccan Plateau dry deciduous forests",
+			"South Iran Nubo-Sindian desert and semi-desert",
+			"South Western Ghats moist deciduous forests",
+			"South Western Ghats montane rain forests",
+			"Southeast Tibet shrublands and meadows",
+			"Sri Lanka dry-zone dry evergreen forests",
+			"Sri Lanka lowland rain forests",
+			"Sri Lanka montane rain forests",
+			"Sulaiman Range alpine meadows",
+			"Sumatran freshwater swamp forests",
+			"Sumatran lowland rain forests",
+			"Sumatran montane rain forests",
+			"Sumatran tropical pine forests",
+			"Sunda Shelf mangroves",
+			"Sundarbans freshwater swamp forests",
+			"Sundarbans mangroves",
+			"Taklimakan desert",
+			"Tarim Basin deciduous forests and steppe",
+			"Tenasserim-South Thailand semi-evergreen rain forests",
+			"Terai-Duar savanna and grasslands",
+			"Thar desert",
+			"Tibetan Plateau alpine shrublands and meadows",
+			"Upper Gangetic Plains moist deciduous forests",
+			"Western Himalayan alpine shrub and meadows",
+			"Western Himalayan broadleaf forests",
+			"Western Himalayan subalpine conifer forests",
+			"Yarlung Zanbo arid steppe"
+		]
+	},
+	"flood": {
+		"about": "On the land map's grid, built by rebuild/mapmaker/floods.py. Each pixel has the water that floods it (a river, a lake, a creek, a basin's floor). red * 256 + green: how high that water normally stands, in steps above base_from_m; blue: how far it rises in the worst flood, in steps (0: the place never floods); 255 less alpha, over 255: the strength of flood from which the water reaches the place at all. In a flood of strength w (0 to 1) that has reached it, the water about a place stands at base + w * rise, and the place is under it if its ground is lower.",
+		"folder": "flood",
+		"as": "png",
+		"sheet": 1024,
+		"width": 5776,
+		"height": 5092,
+		"base_m_per_step": 0.125,
+		"base_from_m": -500.0,
+		"rise_m_per_step": 0.05
+	},
+	"credits": [
+		"Heights: Terrain Tiles (Mapzen/Tilezen on AWS). SRTM and GMTED2010 data courtesy of the U.S. Geological Survey. Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration.",
+		"Land cover: (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0.",
+		"Sand: not measured. A guess from land cover, slope and ecoregion, with the known dune fields and salt flats put in by hand.",
+		"Place names and rivers: Natural Earth, public domain. Towns: GeoNames (via the cities.json list), CC BY 4.0.",
+		"Ecoregions: Ecoregions 2017 (Dinerstein et al.), (c) Resolve, CC BY 4.0."
+	],
+	"places": [
+		{
+			"name": "Mumbai",
+			"lon": 72.855,
+			"lat": 19.0189,
+			"people": 18978000,
+			"rank": 0
+		},
+		{
+			"name": "Delhi",
+			"lon": 77.2281,
+			"lat": 28.6719,
+			"people": 15926000,
+			"rank": 2
+		},
+		{
+			"name": "Kolkata",
+			"lon": 88.3227,
+			"lat": 22.4969,
+			"people": 14787000,
+			"rank": 0
+		},
+		{
+			"name": "Dhaka",
+			"lon": 90.4066,
+			"lat": 23.725,
+			"people": 12797394,
+			"rank": 2
+		},
+		{
+			"name": "Karachi",
+			"lon": 66.9881,
+			"lat": 24.8719,
+			"people": 12130000,
+			"rank": 2
+		},
+		{
+			"name": "Chennai",
+			"lon": 80.2781,
+			"lat": 13.0919,
+			"people": 7163000,
+			"rank": 2
+		},
+		{
+			"name": "Bengaluru",
+			"lon": 77.5581,
+			"lat": 12.9719,
+			"people": 6787000,
+			"rank": 1
+		},
+		{
+			"name": "Lahore",
+			"lon": 74.3481,
+			"lat": 31.5619,
+			"people": 6577000,
+			"rank": 2
+		},
+		{
+			"name": "Hyderabad",
+			"lon": 78.478,
+			"lat": 17.4019,
+			"people": 6376000,
+			"rank": 2
+		},
+		{
+			"name": "Amaravati",
+			"lon": 80.5243,
+			"lat": 16.5337,
+			"people": 5800000,
+			"rank": 4
+		},
+		{
+			"name": "Ahmedabad",
+			"lon": 72.5781,
+			"lat": 23.032,
+			"people": 5375000,
+			"rank": 2
+		},
+		{
+			"name": "Haora",
+			"lon": 88.3299,
+			"lat": 22.5804,
+			"people": 4841638,
+			"rank": 7
+		},
+		{
+			"name": "Pune",
+			"lon": 73.8481,
+			"lat": 18.532,
+			"people": 4672000,
+			"rank": 2
+		},
+		{
+			"name": "Chattogram",
+			"lon": 91.798,
+			"lat": 22.3319,
+			"people": 4529000,
+			"rank": 2
+		},
+		{
+			"name": "Surat",
+			"lon": 72.8381,
+			"lat": 21.2019,
+			"people": 3842000,
+			"rank": 2
+		},
+		{
+			"name": "Kanpur",
+			"lon": 80.318,
+			"lat": 26.4619,
+			"people": 3162000,
+			"rank": 2
+		},
+		{
+			"name": "Jaipur",
+			"lon": 75.808,
+			"lat": 26.9231,
+			"people": 2917000,
+			"rank": 2
+		},
+		{
+			"name": "Lucknow",
+			"lon": 80.9131,
+			"lat": 26.857,
+			"people": 2695000,
+			"rank": 4
+		},
+		{
+			"name": "Faisalabad",
+			"lon": 73.1081,
+			"lat": 31.4119,
+			"people": 2617000,
+			"rank": 6
+		},
+		{
+			"name": "Nagpur",
+			"lon": 79.088,
+			"lat": 21.1719,
+			"people": 2454000,
+			"rank": 2
+		},
+		{
+			"name": "Patna",
+			"lon": 85.1281,
+			"lat": 25.6269,
+			"people": 2158000,
+			"rank": 2
+		},
+		{
+			"name": "Indore",
+			"lon": 75.8631,
+			"lat": 22.717,
+			"people": 2026000,
+			"rank": 4
+		},
+		{
+			"name": "Saidu",
+			"lon": 72.35,
+			"lat": 34.75,
+			"people": 1860310,
+			"rank": 6
+		},
+		{
+			"name": "Rawalpindi",
+			"lon": 73.0381,
+			"lat": 33.6019,
+			"people": 1858000,
+			"rank": 6
+		},
+		{
+			"name": "Vadodara",
+			"lon": 73.1781,
+			"lat": 22.312,
+			"people": 1756000,
+			"rank": 4
+		},
+		{
+			"name": "Bhopal",
+			"lon": 77.408,
+			"lat": 23.2519,
+			"people": 1727000,
+			"rank": 3
+		},
+		{
+			"name": "Coimbatore",
+			"lon": 76.9481,
+			"lat": 11.0019,
+			"people": 1696000,
+			"rank": 3
+		},
+		{
+			"name": "Ludhiana",
+			"lon": 75.8703,
+			"lat": 30.9297,
+			"people": 1649000,
+			"rank": 4
+		},
+		{
+			"name": "Agra",
+			"lon": 78.0131,
+			"lat": 27.1724,
+			"people": 1592000,
+			"rank": 4
+		},
+		{
+			"name": "Kalyan",
+			"lon": 73.1602,
+			"lat": 19.2502,
+			"people": 1576614,
+			"rank": 8
+		},
+		{
+			"name": "Khulna",
+			"lon": 89.5581,
+			"lat": 22.8419,
+			"people": 1553000,
+			"rank": 4
+		},
+		{
+			"name": "Vishakhapatnam",
+			"lon": 83.303,
+			"lat": 17.732,
+			"people": 1529000,
+			"rank": 3
+		},
+		{
+			"name": "Multan",
+			"lon": 71.4531,
+			"lat": 30.2019,
+			"people": 1522000,
+			"rank": 3
+		},
+		{
+			"name": "Kochi",
+			"lon": 76.222,
+			"lat": 10.017,
+			"people": 1519000,
+			"rank": 4
+		},
+		{
+			"name": "Gujranwala",
+			"lon": 74.1831,
+			"lat": 32.1624,
+			"people": 1513000,
+			"rank": 4
+		},
+		{
+			"name": "Nasik",
+			"lon": 73.778,
+			"lat": 20.0024,
+			"people": 1473000,
+			"rank": 4
+		},
+		{
+			"name": "Hyderabad",
+			"lon": 68.373,
+			"lat": 25.3819,
+			"people": 1459000,
+			"rank": 3
+		},
+		{
+			"name": "Meerut",
+			"lon": 77.6981,
+			"lat": 29.0024,
+			"people": 1398000,
+			"rank": 4
+		},
+		{
+			"name": "Faridabad",
+			"lon": 77.3147,
+			"lat": 28.4353,
+			"people": 1394000,
+			"rank": 4
+		},
+		{
+			"name": "Varanasi",
+			"lon": 82.9981,
+			"lat": 25.3319,
+			"people": 1352000,
+			"rank": 3
+		},
+		{
+			"name": "Ghaziabad",
+			"lon": 77.4064,
+			"lat": 28.6623,
+			"people": 1341000,
+			"rank": 4
+		},
+		{
+			"name": "Asansol",
+			"lon": 86.9814,
+			"lat": 23.6853,
+			"people": 1328000,
+			"rank": 3
+		},
+		{
+			"name": "Peshawar",
+			"lon": 71.5331,
+			"lat": 34.007,
+			"people": 1303000,
+			"rank": 3
+		},
+		{
+			"name": "Jamshedpur",
+			"lon": 86.1956,
+			"lat": 22.7895,
+			"people": 1300000,
+			"rank": 3
+		},
+		{
+			"name": "Madurai",
+			"lon": 78.1181,
+			"lat": 9.922,
+			"people": 1294000,
+			"rank": 3
+		},
+		{
+			"name": "Jabalpur",
+			"lon": 79.9531,
+			"lat": 23.177,
+			"people": 1285000,
+			"rank": 4
+		},
+		{
+			"name": "Rajkot",
+			"lon": 70.7981,
+			"lat": 22.312,
+			"people": 1260000,
+			"rank": 4
+		},
+		{
+			"name": "Dhanbad",
+			"lon": 86.418,
+			"lat": 23.8023,
+			"people": 1246000,
+			"rank": 4
+		},
+		{
+			"name": "Amritsar",
+			"lon": 74.868,
+			"lat": 31.6419,
+			"people": 1212000,
+			"rank": 3
+		},
+		{
+			"name": "Warangal",
+			"lon": 79.58,
+			"lat": 18.01,
+			"people": 1203853,
+			"rank": 6
+		},
+		{
+			"name": "Allahabad",
+			"lon": 81.8381,
+			"lat": 25.4569,
+			"people": 1201000,
+			"rank": 4
+		},
+		{
+			"name": "Abbottabad",
+			"lon": 73.1995,
+			"lat": 34.1495,
+			"people": 1183647,
+			"rank": 8
+		},
+		{
+			"name": "Srinagar",
+			"lon": 74.8131,
+			"lat": 34.1019,
+			"people": 1140000,
+			"rank": 4
+		},
+		{
+			"name": "Vijayawada",
+			"lon": 80.6281,
+			"lat": 16.5219,
+			"people": 1137000,
+			"rank": 4
+		},
+		{
+			"name": "Aurangabad",
+			"lon": 75.3184,
+			"lat": 19.8976,
+			"people": 1113000,
+			"rank": 4
+		},
+		{
+			"name": "Bhilai",
+			"lon": 81.4314,
+			"lat": 21.2186,
+			"people": 1097000,
+			"rank": 3
+		},
+		{
+			"name": "Sholapur",
+			"lon": 75.8981,
+			"lat": 17.6724,
+			"people": 1057000,
+			"rank": 4
+		},
+		{
+			"name": "Ranchi",
+			"lon": 85.3281,
+			"lat": 23.372,
+			"people": 1044000,
+			"rank": 4
+		},
+		{
+			"name": "Jodhpur",
+			"lon": 73.0148,
+			"lat": 26.2937,
+			"people": 995000,
+			"rank": 4
+		},
+		{
+			"name": "Guwahati",
+			"lon": 91.768,
+			"lat": 26.162,
+			"people": 983000,
+			"rank": 4
+		},
+		{
+			"name": "Chandigarh",
+			"lon": 76.7781,
+			"lat": 30.7219,
+			"people": 979000,
+			"rank": 4
+		},
+		{
+			"name": "Gwalior",
+			"lon": 78.1781,
+			"lat": 26.2319,
+			"people": 978000,
+			"rank": 4
+		},
+		{
+			"name": "Thiruvananthapuram",
+			"lon": 76.9481,
+			"lat": 8.5019,
+			"people": 954000,
+			"rank": 4
+		},
+		{
+			"name": "Kozhikode",
+			"lon": 75.768,
+			"lat": 11.2524,
+			"people": 953000,
+			"rank": 3
+		},
+		{
+			"name": "Tiruchirappalli",
+			"lon": 78.688,
+			"lat": 10.8119,
+			"people": 951000,
+			"rank": 4
+		},
+		{
+			"name": "Kathmandu",
+			"lon": 85.3147,
+			"lat": 27.7186,
+			"people": 895000,
+			"rank": 3
+		},
+		{
+			"name": "Hubballi",
+			"lon": 75.1231,
+			"lat": 15.3619,
+			"people": 890000,
+			"rank": 4
+		},
+		{
+			"name": "Mysuru",
+			"lon": 76.6581,
+			"lat": 12.3119,
+			"people": 887000,
+			"rank": 4
+		},
+		{
+			"name": "Raipur",
+			"lon": 81.6331,
+			"lat": 21.2369,
+			"people": 875000,
+			"rank": 4
+		},
+		{
+			"name": "Salem",
+			"lon": 78.1781,
+			"lat": 11.6719,
+			"people": 873000,
+			"rank": 4
+		},
+		{
+			"name": "Jullundur",
+			"lon": 75.5671,
+			"lat": 31.3369,
+			"people": 855000,
+			"rank": 4
+		},
+		{
+			"name": "Bhubaneswar",
+			"lon": 85.8254,
+			"lat": 20.2724,
+			"people": 844000,
+			"rank": 3
+		},
+		{
+			"name": "Kota",
+			"lon": 75.8331,
+			"lat": 25.1819,
+			"people": 827000,
+			"rank": 4
+		},
+		{
+			"name": "Jhansi",
+			"lon": 78.5575,
+			"lat": 25.453,
+			"people": 826494,
+			"rank": 7
+		},
+		{
+			"name": "Bareilly",
+			"lon": 79.4181,
+			"lat": 28.3473,
+			"people": 817000,
+			"rank": 7
+		},
+		{
+			"name": "Rajshahi",
+			"lon": 88.6031,
+			"lat": 24.3769,
+			"people": 810000,
+			"rank": 4
+		},
+		{
+			"name": "Aligarh",
+			"lon": 78.0598,
+			"lat": 27.8942,
+			"people": 805000,
+			"rank": 4
+		},
+		{
+			"name": "Bhiwandi",
+			"lon": 73.1281,
+			"lat": 19.352,
+			"people": 795000,
+			"rank": 6
+		},
+		{
+			"name": "Jammu",
+			"lon": 74.8448,
+			"lat": 32.7137,
+			"people": 791000,
+			"rank": 4
+		},
+		{
+			"name": "Moradabad",
+			"lon": 78.7548,
+			"lat": 28.8437,
+			"people": 787000,
+			"rank": 4
+		},
+		{
+			"name": "Islamabad",
+			"lon": 73.1647,
+			"lat": 33.7019,
+			"people": 780000,
+			"rank": 3
+		},
+		{
+			"name": "Mangaluru",
+			"lon": 74.85,
+			"lat": 12.9,
+			"people": 776632,
+			"rank": 4
+		},
+		{
+			"name": "Quetta",
+			"lon": 67.023,
+			"lat": 30.2219,
+			"people": 768000,
+			"rank": 4
+		},
+		{
+			"name": "Kolhapur",
+			"lon": 74.22,
+			"lat": 16.7,
+			"people": 750000,
+			"rank": 4
+		},
+		{
+			"name": "Amravati",
+			"lon": 77.77,
+			"lat": 20.95,
+			"people": 734451,
+			"rank": 6
+		},
+		{
+			"name": "Dehra Dun",
+			"lon": 78.05,
+			"lat": 30.3204,
+			"people": 714223,
+			"rank": 7
+		},
+		{
+			"name": "Malegaon",
+			"lon": 74.525,
+			"lat": 20.5604,
+			"people": 690844,
+			"rank": 7
+		},
+		{
+			"name": "Nellore",
+			"lon": 79.9899,
+			"lat": 14.44,
+			"people": 678004,
+			"rank": 6
+		},
+		{
+			"name": "Gorakhpur",
+			"lon": 83.38,
+			"lat": 26.7504,
+			"people": 674246,
+			"rank": 6
+		},
+		{
+			"name": "Shivamogga",
+			"lon": 75.56,
+			"lat": 13.9304,
+			"people": 654055,
+			"rank": 7
+		},
+		{
+			"name": "Tiruppur",
+			"lon": 77.33,
+			"lat": 11.0804,
+			"people": 650000,
+			"rank": 7
+		},
+		{
+			"name": "Raurkela",
+			"lon": 84.83,
+			"lat": 22.2304,
+			"people": 625831,
+			"rank": 7
+		},
+		{
+			"name": "Nanded",
+			"lon": 77.3,
+			"lat": 19.17,
+			"people": 623708,
+			"rank": 4
+		},
+		{
+			"name": "Bannu",
+			"lon": 70.5986,
+			"lat": 32.989,
+			"people": 622419,
+			"rank": 7
+		},
+		{
+			"name": "Belagavi",
+			"lon": 74.505,
+			"lat": 15.865,
+			"people": 608756,
+			"rank": 6
+		},
+		{
+			"name": "Sangli",
+			"lon": 74.575,
+			"lat": 16.8604,
+			"people": 601214,
+			"rank": 7
+		},
+		{
+			"name": "Chandrapur",
+			"lon": 79.3,
+			"lat": 19.97,
+			"people": 595118,
+			"rank": 6
+		},
+		{
+			"name": "Ajmer",
+			"lon": 74.64,
+			"lat": 26.45,
+			"people": 589985,
+			"rank": 8
+		},
+		{
+			"name": "Cuttack",
+			"lon": 85.8899,
+			"lat": 20.47,
+			"people": 580000,
+			"rank": 4
+		},
+		{
+			"name": "Bikaner",
+			"lon": 73.3299,
+			"lat": 28.0304,
+			"people": 576015,
+			"rank": 7
+		},
+		{
+			"name": "Bhavnagar",
+			"lon": 72.13,
+			"lat": 21.7784,
+			"people": 554978,
+			"rank": 7
+		},
+		{
+			"name": "Bahawalpur",
+			"lon": 71.675,
+			"lat": 29.39,
+			"people": 552607,
+			"rank": 6
+		},
+		{
+			"name": "Hisar",
+			"lon": 75.725,
+			"lat": 29.17,
+			"people": 544829,
+			"rank": 8
+		},
+		{
+			"name": "Bilaspur",
+			"lon": 82.16,
+			"lat": 22.0904,
+			"people": 543454,
+			"rank": 7
+		},
+		{
+			"name": "Sargodha",
+			"lon": 72.675,
+			"lat": 32.0854,
+			"people": 542603,
+			"rank": 7
+		},
+		{
+			"name": "Tirunelveli",
+			"lon": 77.69,
+			"lat": 8.7304,
+			"people": 542200,
+			"rank": 7
+		},
+		{
+			"name": "Guntur",
+			"lon": 80.45,
+			"lat": 16.33,
+			"people": 530577,
+			"rank": 6
+		},
+		{
+			"name": "Siliguri",
+			"lon": 88.455,
+			"lat": 26.7204,
+			"people": 515574,
+			"rank": 7
+		},
+		{
+			"name": "Ujjain",
+			"lon": 75.79,
+			"lat": 23.1904,
+			"people": 513350,
+			"rank": 7
+		},
+		{
+			"name": "Davangere",
+			"lon": 75.92,
+			"lat": 14.47,
+			"people": 503564,
+			"rank": 6
+		},
+		{
+			"name": "Akola",
+			"lon": 77.01,
+			"lat": 20.71,
+			"people": 503502,
+			"rank": 4
+		},
+		{
+			"name": "Saharanpur",
+			"lon": 77.55,
+			"lat": 29.97,
+			"people": 484873,
+			"rank": 4
+		},
+		{
+			"name": "Kalaburagi",
+			"lon": 76.82,
+			"lat": 17.35,
+			"people": 483615,
+			"rank": 4
+		},
+		{
+			"name": "Bhatpara",
+			"lon": 88.52,
+			"lat": 22.8504,
+			"people": 483129,
+			"rank": 7
+		},
+		{
+			"name": "Dhule",
+			"lon": 74.77,
+			"lat": 20.9,
+			"people": 479073,
+			"rank": 6
+		},
+		{
+			"name": "Sialkote",
+			"lon": 74.56,
+			"lat": 32.52,
+			"people": 477396,
+			"rank": 8
+		},
+		{
+			"name": "Udaipur",
+			"lon": 73.73,
+			"lat": 24.6,
+			"people": 469737,
+			"rank": 6
+		},
+		{
+			"name": "Ballari",
+			"lon": 76.915,
+			"lat": 15.15,
+			"people": 445388,
+			"rank": 6
+		},
+		{
+			"name": "Tuticorin",
+			"lon": 78.13,
+			"lat": 8.82,
+			"people": 436094,
+			"rank": 6
+		},
+		{
+			"name": "Kurnool",
+			"lon": 78.03,
+			"lat": 15.83,
+			"people": 424920,
+			"rank": 6
+		},
+		{
+			"name": "Gaya",
+			"lon": 85.0,
+			"lat": 24.8,
+			"people": 423692,
+			"rank": 6
+		},
+		{
+			"name": "Sukkur",
+			"lon": 68.8486,
+			"lat": 27.7136,
+			"people": 417767,
+			"rank": 6
+		},
+		{
+			"name": "Sikar",
+			"lon": 75.14,
+			"lat": 27.6104,
+			"people": 400000,
+			"rank": 7
+		},
+		{
+			"name": "Tumakuru",
+			"lon": 77.1,
+			"lat": 13.33,
+			"people": 399606,
+			"rank": 6
+		},
+		{
+			"name": "Kollam",
+			"lon": 76.57,
+			"lat": 8.9004,
+			"people": 394163,
+			"rank": 7
+		},
+		{
+			"name": "Ahmednagar",
+			"lon": 74.75,
+			"lat": 19.1104,
+			"people": 391760,
+			"rank": 6
+		},
+		{
+			"name": "Bhilwara",
+			"lon": 74.635,
+			"lat": 25.3504,
+			"people": 389911,
+			"rank": 7
+		},
+		{
+			"name": "Comilla",
+			"lon": 91.17,
+			"lat": 23.4704,
+			"people": 389411,
+			"rank": 7
+		},
+		{
+			"name": "Nizamabad",
+			"lon": 78.1,
+			"lat": 18.6704,
+			"people": 388505,
+			"rank": 7
+		},
+		{
+			"name": "Parbhani",
+			"lon": 76.76,
+			"lat": 19.2704,
+			"people": 378326,
+			"rank": 7
+		},
+		{
+			"name": "Shillong",
+			"lon": 91.88,
+			"lat": 25.5705,
+			"people": 375527,
+			"rank": 7
+		},
+		{
+			"name": "Latur",
+			"lon": 76.57,
+			"lat": 18.4004,
+			"people": 374394,
+			"rank": 6
+		},
+		{
+			"name": "Rajapalaiyam",
+			"lon": 77.58,
+			"lat": 9.4204,
+			"people": 369991,
+			"rank": 7
+		},
+		{
+			"name": "Larkana",
+			"lon": 68.2068,
+			"lat": 27.5618,
+			"people": 364033,
+			"rank": 4
+		},
+		{
+			"name": "Bhagalpur",
+			"lon": 86.98,
+			"lat": 25.23,
+			"people": 361548,
+			"rank": 4
+		},
+		{
+			"name": "Sheikhu Pura",
+			"lon": 73.99,
+			"lat": 31.72,
+			"people": 361303,
+			"rank": 8
+		},
+		{
+			"name": "Mirpur Khas",
+			"lon": 69.0118,
+			"lat": 25.5318,
+			"people": 356435,
+			"rank": 6
+		},
+		{
+			"name": "Rahim Yar Khan",
+			"lon": 70.2952,
+			"lat": 28.4202,
+			"people": 353203,
+			"rank": 8
+		},
+		{
+			"name": "Muzaffarnagar",
+			"lon": 77.695,
+			"lat": 29.485,
+			"people": 349706,
+			"rank": 8
+		},
+		{
+			"name": "Kohat",
+			"lon": 71.4327,
+			"lat": 33.6027,
+			"people": 343027,
+			"rank": 8
+		},
+		{
+			"name": "Jhang",
+			"lon": 72.325,
+			"lat": 31.2804,
+			"people": 341210,
+			"rank": 7
+		},
+		{
+			"name": "Lalitpur",
+			"lon": 85.3333,
+			"lat": 27.6666,
+			"people": 337785,
+			"rank": 8
+		},
+		{
+			"name": "Muzaffarpur",
+			"lon": 85.3799,
+			"lat": 26.1204,
+			"people": 333200,
+			"rank": 7
+		},
+		{
+			"name": "Mathura",
+			"lon": 77.67,
+			"lat": 27.5,
+			"people": 330511,
+			"rank": 8
+		},
+		{
+			"name": "Mymensingh",
+			"lon": 90.38,
+			"lat": 24.7504,
+			"people": 330126,
+			"rank": 7
+		},
+		{
+			"name": "Patiala",
+			"lon": 76.385,
+			"lat": 30.3204,
+			"people": 329224,
+			"rank": 7
+		},
+		{
+			"name": "Sagar",
+			"lon": 78.75,
+			"lat": 23.8504,
+			"people": 328240,
+			"rank": 7
+		},
+		{
+			"name": "Brahmapur",
+			"lon": 84.8,
+			"lat": 19.32,
+			"people": 324726,
+			"rank": 6
+		},
+		{
+			"name": "Shahjahanpur",
+			"lon": 79.905,
+			"lat": 27.8804,
+			"people": 320434,
+			"rank": 7
+		},
+		{
+			"name": "New Delhi",
+			"lon": 77.2,
+			"lat": 28.6,
+			"people": 317797,
+			"rank": 1
+		},
+		{
+			"name": "Rohtak",
+			"lon": 76.58,
+			"lat": 28.9,
+			"people": 317245,
+			"rank": 8
+		},
+		{
+			"name": "Sambalpur",
+			"lon": 83.9701,
+			"lat": 21.4704,
+			"people": 310852,
+			"rank": 7
+		},
+		{
+			"name": "Ratlam",
+			"lon": 75.03,
+			"lat": 23.3504,
+			"people": 307229,
+			"rank": 7
+		},
+		{
+			"name": "Firozabad",
+			"lon": 78.3949,
+			"lat": 27.15,
+			"people": 306409,
+			"rank": 8
+		},
+		{
+			"name": "Rajahmundry",
+			"lon": 81.79,
+			"lat": 17.0303,
+			"people": 304804,
+			"rank": 7
+		},
+		{
+			"name": "Barddhaman",
+			"lon": 87.865,
+			"lat": 23.2504,
+			"people": 301725,
+			"rank": 6
+		},
+		{
+			"name": "Gujrat",
+			"lon": 74.08,
+			"lat": 32.58,
+			"people": 301506,
+			"rank": 8
+		},
+		{
+			"name": "Mardan",
+			"lon": 72.04,
+			"lat": 34.2,
+			"people": 300424,
+			"rank": 8
+		},
+		{
+			"name": "Bidar",
+			"lon": 77.5175,
+			"lat": 17.9229,
+			"people": 300136,
+			"rank": 7
+		},
+		{
+			"name": "Rampur",
+			"lon": 79.025,
+			"lat": 28.8154,
+			"people": 296418,
+			"rank": 7
+		},
+		{
+			"name": "Kakinada",
+			"lon": 82.2375,
+			"lat": 16.9675,
+			"people": 292923,
+			"rank": 6
+		},
+		{
+			"name": "Panipat",
+			"lon": 76.97,
+			"lat": 29.4004,
+			"people": 292808,
+			"rank": 7
+		},
+		{
+			"name": "Khammam",
+			"lon": 80.1601,
+			"lat": 17.2804,
+			"people": 290839,
+			"rank": 7
+		},
+		{
+			"name": "Kasur",
+			"lon": 74.455,
+			"lat": 31.1254,
+			"people": 290643,
+			"rank": 7
+		},
+		{
+			"name": "Bhuj",
+			"lon": 69.81,
+			"lat": 23.2504,
+			"people": 289429,
+			"rank": 7
+		},
+		{
+			"name": "Karimnagar",
+			"lon": 79.11,
+			"lat": 18.4604,
+			"people": 288251,
+			"rank": 7
+		},
+		{
+			"name": "Tirupati",
+			"lon": 79.42,
+			"lat": 13.6504,
+			"people": 287035,
+			"rank": 7
+		},
+		{
+			"name": "Hosapete",
+			"lon": 76.375,
+			"lat": 15.2804,
+			"people": 286007,
+			"rank": 7
+		},
+		{
+			"name": "Rangpur",
+			"lon": 89.28,
+			"lat": 25.75,
+			"people": 285564,
+			"rank": 6
+		},
+		{
+			"name": "Mandya",
+			"lon": 76.92,
+			"lat": 12.5704,
+			"people": 285034,
+			"rank": 7
+		},
+		{
+			"name": "Alwar",
+			"lon": 76.6049,
+			"lat": 27.5454,
+			"people": 283228,
+			"rank": 7
+		},
+		{
+			"name": "Aizawl",
+			"lon": 92.72,
+			"lat": 23.7104,
+			"people": 283021,
+			"rank": 7
+		},
+		{
+			"name": "Vijayapura",
+			"lon": 75.71,
+			"lat": 16.8354,
+			"people": 271064,
+			"rank": 6
+		},
+		{
+			"name": "Imphal",
+			"lon": 93.95,
+			"lat": 24.8,
+			"people": 264986,
+			"rank": 6
+		},
+		{
+			"name": "Etawah",
+			"lon": 79.015,
+			"lat": 26.7855,
+			"people": 257448,
+			"rank": 7
+		},
+		{
+			"name": "Raichur",
+			"lon": 77.355,
+			"lat": 16.2104,
+			"people": 255240,
+			"rank": 7
+		},
+		{
+			"name": "Pathankot",
+			"lon": 75.72,
+			"lat": 32.2703,
+			"people": 253987,
+			"rank": 7
+		},
+		{
+			"name": "Chirala",
+			"lon": 80.34,
+			"lat": 15.8604,
+			"people": 253000,
+			"rank": 7
+		},
+		{
+			"name": "Sonipat",
+			"lon": 77.02,
+			"lat": 29.0,
+			"people": 250521,
+			"rank": 8
+		},
+		{
+			"name": "Jaffna",
+			"lon": 80.005,
+			"lat": 9.675,
+			"people": 250000,
+			"rank": 6
+		},
+		{
+			"name": "Mirzapur",
+			"lon": 82.57,
+			"lat": 25.1454,
+			"people": 245817,
+			"rank": 7
+		},
+		{
+			"name": "Jashore",
+			"lon": 89.2,
+			"lat": 23.1704,
+			"people": 243987,
+			"rank": 7
+		},
+		{
+			"name": "Hapur",
+			"lon": 77.7628,
+			"lat": 28.7437,
+			"people": 242920,
+			"rank": 8
+		},
+		{
+			"name": "Sylhet",
+			"lon": 91.8736,
+			"lat": 24.9036,
+			"people": 237000,
+			"rank": 8
+		},
+		{
+			"name": "Dera Ghazi Khan",
+			"lon": 70.6351,
+			"lat": 30.0604,
+			"people": 236093,
+			"rank": 7
+		},
+		{
+			"name": "Sahiwal",
+			"lon": 73.1118,
+			"lat": 30.6717,
+			"people": 235695,
+			"rank": 8
+		},
+		{
+			"name": "Porbandar",
+			"lon": 69.67,
+			"lat": 21.67,
+			"people": 234684,
+			"rank": 6
+		},
+		{
+			"name": "Hetauda",
+			"lon": 85.0334,
+			"lat": 27.4167,
+			"people": 232334,
+			"rank": 8
+		},
+		{
+			"name": "Saidpur",
+			"lon": 89.0,
+			"lat": 25.8004,
+			"people": 232209,
+			"rank": 7
+		},
+		{
+			"name": "Nawabshah",
+			"lon": 68.4,
+			"lat": 26.2454,
+			"people": 229504,
+			"rank": 7
+		},
+		{
+			"name": "Bharatpur",
+			"lon": 77.5,
+			"lat": 27.2504,
+			"people": 229384,
+			"rank": 7
+		},
+		{
+			"name": "Puducherry",
+			"lon": 79.83,
+			"lat": 11.935,
+			"people": 227411,
+			"rank": 4
+		},
+		{
+			"name": "Karnal",
+			"lon": 76.97,
+			"lat": 29.6804,
+			"people": 225049,
+			"rank": 7
+		},
+		{
+			"name": "Nagercoil",
+			"lon": 77.43,
+			"lat": 8.1804,
+			"people": 224329,
+			"rank": 7
+		},
+		{
+			"name": "Okara",
+			"lon": 73.45,
+			"lat": 30.8104,
+			"people": 223648,
+			"rank": 7
+		},
+		{
+			"name": "Narayanganj",
+			"lon": 90.5,
+			"lat": 23.6204,
+			"people": 223622,
+			"rank": 7
+		},
+		{
+			"name": "Thanjavur",
+			"lon": 79.15,
+			"lat": 10.7704,
+			"people": 219571,
+			"rank": 7
+		},
+		{
+			"name": "Colombo",
+			"lon": 79.8578,
+			"lat": 6.932,
+			"people": 217000,
+			"rank": 3
+		},
+		{
+			"name": "Gilgit",
+			"lon": 74.3,
+			"lat": 35.9171,
+			"people": 216760,
+			"rank": 7
+		},
+		{
+			"name": "Pali",
+			"lon": 73.3299,
+			"lat": 25.7904,
+			"people": 210103,
+			"rank": 7
+		},
+		{
+			"name": "Agartala",
+			"lon": 91.28,
+			"lat": 23.8354,
+			"people": 203264,
+			"rank": 7
+		},
+		{
+			"name": "Ongole",
+			"lon": 80.05,
+			"lat": 15.5604,
+			"people": 202860,
+			"rank": 7
+		},
+		{
+			"name": "Barishal",
+			"lon": 90.375,
+			"lat": 22.7004,
+			"people": 202242,
+			"rank": 7
+		},
+		{
+			"name": "Chiniot",
+			"lon": 72.98,
+			"lat": 31.72,
+			"people": 201781,
+			"rank": 8
+		},
+		{
+			"name": "Puri",
+			"lon": 85.9,
+			"lat": 19.8204,
+			"people": 201026,
+			"rank": 7
+		},
+		{
+			"name": "Dindigul",
+			"lon": 78.0,
+			"lat": 10.38,
+			"people": 200797,
+			"rank": 6
+		},
+		{
+			"name": "Haldia",
+			"lon": 88.0583,
+			"lat": 22.0257,
+			"people": 200762,
+			"rank": 7
+		},
+		{
+			"name": "Moratuwa",
+			"lon": 79.88,
+			"lat": 6.7804,
+			"people": 200000,
+			"rank": 7
+		},
+		{
+			"name": "Pokhara",
+			"lon": 83.972,
+			"lat": 28.264,
+			"people": 200000,
+			"rank": 7
+		},
+		{
+			"name": "Bulandshahr",
+			"lon": 77.8484,
+			"lat": 28.4104,
+			"people": 198612,
+			"rank": 8
+		},
+		{
+			"name": "Purnia",
+			"lon": 87.48,
+			"lat": 25.7854,
+			"people": 198453,
+			"rank": 7
+		},
+		{
+			"name": "Proddatur",
+			"lon": 78.57,
+			"lat": 14.7504,
+			"people": 197451,
+			"rank": 7
+		},
+		{
+			"name": "Gurgaon",
+			"lon": 77.02,
+			"lat": 28.45,
+			"people": 197340,
+			"rank": 8
+		},
+		{
+			"name": "Burhanpur",
+			"lon": 76.13,
+			"lat": 21.3004,
+			"people": 197233,
+			"rank": 7
+		},
+		{
+			"name": "Gandhinagar",
+			"lon": 72.6399,
+			"lat": 23.3004,
+			"people": 195891,
+			"rank": 7
+		},
+		{
+			"name": "Machilipatnam",
+			"lon": 81.18,
+			"lat": 16.2004,
+			"people": 192827,
+			"rank": 7
+		},
+		{
+			"name": "Bhiwani",
+			"lon": 76.125,
+			"lat": 28.81,
+			"people": 190855,
+			"rank": 8
+		},
+		{
+			"name": "Sadiqabad",
+			"lon": 70.1302,
+			"lat": 28.3006,
+			"people": 189876,
+			"rank": 7
+		},
+		{
+			"name": "Nandyal",
+			"lon": 78.48,
+			"lat": 15.5204,
+			"people": 188654,
+			"rank": 7
+		},
+		{
+			"name": "Bhusawal",
+			"lon": 75.83,
+			"lat": 21.02,
+			"people": 183001,
+			"rank": 8
+		},
+		{
+			"name": "Biratnagar",
+			"lon": 87.2833,
+			"lat": 26.4837,
+			"people": 182324,
+			"rank": 7
+		},
+		{
+			"name": "Bahraich",
+			"lon": 81.6699,
+			"lat": 27.6204,
+			"people": 182218,
+			"rank": 7
+		},
+		{
+			"name": "Tonk",
+			"lon": 75.79,
+			"lat": 26.1505,
+			"people": 181734,
+			"rank": 7
+		},
+		{
+			"name": "Sirsa",
+			"lon": 75.03,
+			"lat": 29.4904,
+			"people": 181639,
+			"rank": 7
+		},
+		{
+			"name": "Tangail",
+			"lon": 89.92,
+			"lat": 24.25,
+			"people": 180144,
+			"rank": 8
+		},
+		{
+			"name": "Vizianagaram",
+			"lon": 83.5,
+			"lat": 18.1204,
+			"people": 179358,
+			"rank": 7
+		},
+		{
+			"name": "Vellore",
+			"lon": 79.15,
+			"lat": 12.9204,
+			"people": 177081,
+			"rank": 7
+		},
+		{
+			"name": "Alappuzha",
+			"lon": 76.37,
+			"lat": 9.5004,
+			"people": 176783,
+			"rank": 7
+		},
+		{
+			"name": "Simla",
+			"lon": 77.1666,
+			"lat": 31.1,
+			"people": 173503,
+			"rank": 8
+		},
+		{
+			"name": "Medinipur",
+			"lon": 87.15,
+			"lat": 22.3304,
+			"people": 169127,
+			"rank": 7
+		},
+		{
+			"name": "Hindupur",
+			"lon": 77.49,
+			"lat": 13.7804,
+			"people": 168312,
+			"rank": 7
+		},
+		{
+			"name": "Baramula",
+			"lon": 74.35,
+			"lat": 34.2004,
+			"people": 167986,
+			"rank": 7
+		},
+		{
+			"name": "Jamalpur",
+			"lon": 89.95,
+			"lat": 24.9004,
+			"people": 167900,
+			"rank": 7
+		},
+		{
+			"name": "Fatehpur",
+			"lon": 80.8,
+			"lat": 25.8804,
+			"people": 166480,
+			"rank": 7
+		},
+		{
+			"name": "Dibrugarh",
+			"lon": 94.9,
+			"lat": 27.4833,
+			"people": 166366,
+			"rank": 6
+		},
+		{
+			"name": "Sitapur",
+			"lon": 80.75,
+			"lat": 27.63,
+			"people": 164435,
+			"rank": 8
+		},
+		{
+			"name": "Navsari",
+			"lon": 72.92,
+			"lat": 20.8504,
+			"people": 163000,
+			"rank": 7
+		},
+		{
+			"name": "Budaun",
+			"lon": 79.09,
+			"lat": 28.03,
+			"people": 161555,
+			"rank": 8
+		},
+		{
+			"name": "Cuddalore",
+			"lon": 79.77,
+			"lat": 11.7204,
+			"people": 158569,
+			"rank": 7
+		},
+		{
+			"name": "Hoshiarpur",
+			"lon": 75.98,
+			"lat": 31.52,
+			"people": 158142,
+			"rank": 8
+		},
+		{
+			"name": "Kanchipuram",
+			"lon": 79.7167,
+			"lat": 12.8337,
+			"people": 155029,
+			"rank": 7
+		},
+		{
+			"name": "Faizabad",
+			"lon": 82.17,
+			"lat": 26.7504,
+			"people": 153047,
+			"rank": 7
+		},
+		{
+			"name": "Silchar",
+			"lon": 92.79,
+			"lat": 24.7904,
+			"people": 152393,
+			"rank": 7
+		},
+		{
+			"name": "Turbat",
+			"lon": 63.0718,
+			"lat": 25.9918,
+			"people": 147791,
+			"rank": 6
+		},
+		{
+			"name": "Ambala",
+			"lon": 76.82,
+			"lat": 30.32,
+			"people": 146787,
+			"rank": 8
+		},
+		{
+			"name": "Krishnanagar",
+			"lon": 88.53,
+			"lat": 23.3803,
+			"people": 145926,
+			"rank": 6
+		},
+		{
+			"name": "Kolar",
+			"lon": 78.1334,
+			"lat": 13.1337,
+			"people": 144625,
+			"rank": 7
+		},
+		{
+			"name": "Nawabganj",
+			"lon": 88.35,
+			"lat": 24.5804,
+			"people": 142361,
+			"rank": 7
+		},
+		{
+			"name": "Kumbakonam",
+			"lon": 79.4,
+			"lat": 10.9805,
+			"people": 139264,
+			"rank": 7
+		},
+		{
+			"name": "Tiruvannamalai",
+			"lon": 79.1,
+			"lat": 12.2604,
+			"people": 138243,
+			"rank": 7
+		},
+		{
+			"name": "Pabna",
+			"lon": 89.25,
+			"lat": 24.0004,
+			"people": 137888,
+			"rank": 7
+		},
+		{
+			"name": "Birganj",
+			"lon": 84.8666,
+			"lat": 27.0004,
+			"people": 133238,
+			"rank": 7
+		},
+		{
+			"name": "Pilibhit",
+			"lon": 79.81,
+			"lat": 28.64,
+			"people": 131008,
+			"rank": 8
+		},
+		{
+			"name": "Abohar",
+			"lon": 74.29,
+			"lat": 30.1204,
+			"people": 130603,
+			"rank": 7
+		},
+		{
+			"name": "Batticaloa",
+			"lon": 81.7,
+			"lat": 7.717,
+			"people": 129222,
+			"rank": 7
+		},
+		{
+			"name": "Port Blair",
+			"lon": 92.736,
+			"lat": 11.667,
+			"people": 127562,
+			"rank": 7
+		},
+		{
+			"name": "Alipur Duar",
+			"lon": 89.5667,
+			"lat": 26.4837,
+			"people": 127342,
+			"rank": 7
+		},
+		{
+			"name": "Hathras",
+			"lon": 78.05,
+			"lat": 27.6,
+			"people": 126882,
+			"rank": 8
+		},
+		{
+			"name": "Anuradhapura",
+			"lon": 80.3833,
+			"lat": 8.35,
+			"people": 118302,
+			"rank": 6
+		},
+		{
+			"name": "Sri Jayawardenepura Kotte",
+			"lon": 79.95,
+			"lat": 6.9,
+			"people": 115826,
+			"rank": 4
+		},
+		{
+			"name": "Valparai",
+			"lon": 76.97,
+			"lat": 10.3204,
+			"people": 114308,
+			"rank": 7
+		},
+		{
+			"name": "Malé",
+			"lon": 73.4999,
+			"lat": 4.1667,
+			"people": 112927,
+			"rank": 3
+		},
+		{
+			"name": "Kandy",
+			"lon": 80.67,
+			"lat": 7.28,
+			"people": 111701,
+			"rank": 4
+		},
+		{
+			"name": "Trincomalee",
+			"lon": 81.233,
+			"lat": 8.569,
+			"people": 108420,
+			"rank": 10
+		},
+		{
+			"name": "Kilinochchi",
+			"lon": 80.3999,
+			"lat": 9.4004,
+			"people": 103717,
+			"rank": 7
+		},
+		{
+			"name": "Dera Ismail Khan",
+			"lon": 70.8986,
+			"lat": 31.829,
+			"people": 101616,
+			"rank": 7
+		},
+		{
+			"name": "Galle",
+			"lon": 80.24,
+			"lat": 6.03,
+			"people": 99478,
+			"rank": 6
+		},
+		{
+			"name": "Thimphu",
+			"lon": 89.639,
+			"lat": 27.473,
+			"people": 98676,
+			"rank": 3
+		},
+		{
+			"name": "Aurangabad",
+			"lon": 84.38,
+			"lat": 24.7704,
+			"people": 95929,
+			"rank": 7
+		},
+		{
+			"name": "Dhangarhi",
+			"lon": 80.593,
+			"lat": 28.695,
+			"people": 92294,
+			"rank": 10
+		},
+		{
+			"name": "Kohima",
+			"lon": 94.1166,
+			"lat": 25.667,
+			"people": 92113,
+			"rank": 7
+		},
+		{
+			"name": "Chaman",
+			"lon": 66.4463,
+			"lat": 30.925,
+			"people": 88568,
+			"rank": 6
+		},
+		{
+			"name": "Zhob",
+			"lon": 69.4386,
+			"lat": 31.349,
+			"people": 88356,
+			"rank": 7
+		},
+		{
+			"name": "Gangtok",
+			"lon": 88.6166,
+			"lat": 27.3333,
+			"people": 77900,
+			"rank": 8
+		},
+		{
+			"name": "Karur",
+			"lon": 78.0833,
+			"lat": 10.9504,
+			"people": 76915,
+			"rank": 7
+		},
+		{
+			"name": "Jorhat",
+			"lon": 94.2167,
+			"lat": 26.75,
+			"people": 69033,
+			"rank": 8
+		},
+		{
+			"name": "Matara",
+			"lon": 80.5428,
+			"lat": 5.949,
+			"people": 68244,
+			"rank": 7
+		},
+		{
+			"name": "Mansehra",
+			"lon": 73.1968,
+			"lat": 34.3418,
+			"people": 66486,
+			"rank": 8
+		},
+		{
+			"name": "Panaji",
+			"lon": 73.818,
+			"lat": 15.492,
+			"people": 65586,
+			"rank": 9
+		},
+		{
+			"name": "Nepalganj",
+			"lon": 81.6167,
+			"lat": 28.0503,
+			"people": 64400,
+			"rank": 7
+		},
+		{
+			"name": "Bhairawa",
+			"lon": 83.3833,
+			"lat": 27.5333,
+			"people": 63367,
+			"rank": 10
+		},
+		{
+			"name": "Sopore",
+			"lon": 74.4667,
+			"lat": 34.3,
+			"people": 63035,
+			"rank": 8
+		},
+		{
+			"name": "Tezpur",
+			"lon": 92.8,
+			"lat": 26.6338,
+			"people": 58851,
+			"rank": 7
+		},
+		{
+			"name": "Parachinar",
+			"lon": 70.1008,
+			"lat": 33.8992,
+			"people": 55685,
+			"rank": 8
+		},
+		{
+			"name": "Gwadar",
+			"lon": 62.3286,
+			"lat": 25.139,
+			"people": 51901,
+			"rank": 7
+		},
+		{
+			"name": "Ratnapura",
+			"lon": 80.386,
+			"lat": 6.693,
+			"people": 47832,
+			"rank": 10
+		},
+		{
+			"name": "Badulla",
+			"lon": 81.0499,
+			"lat": 6.9837,
+			"people": 47587,
+			"rank": 7
+		},
+		{
+			"name": "Puttalan",
+			"lon": 79.826,
+			"lat": 8.033,
+			"people": 45661,
+			"rank": 10
+		},
+		{
+			"name": "Itanagar",
+			"lon": 93.6166,
+			"lat": 27.1004,
+			"people": 44971,
+			"rank": 7
+		},
+		{
+			"name": "Daman",
+			"lon": 72.85,
+			"lat": 20.417,
+			"people": 39737,
+			"rank": 7
+		},
+		{
+			"name": "Kundian",
+			"lon": 71.4718,
+			"lat": 32.4522,
+			"people": 35406,
+			"rank": 7
+		},
+		{
+			"name": "Rajbiraj",
+			"lon": 86.7333,
+			"lat": 26.5333,
+			"people": 33061,
+			"rank": 10
+		},
+		{
+			"name": "Leh",
+			"lon": 77.5723,
+			"lat": 34.1616,
+			"people": 30870,
+			"rank": 4
+		},
+		{
+			"name": "Silvassa",
+			"lon": 73.0166,
+			"lat": 20.2666,
+			"people": 27359,
+			"rank": 8
+		},
+		{
+			"name": "Diu",
+			"lon": 70.9904,
+			"lat": 20.7197,
+			"people": 23779,
+			"rank": 8
+		},
+		{
+			"name": "Baglung",
+			"lon": 83.5833,
+			"lat": 28.2667,
+			"people": 23296,
+			"rank": 10
+		},
+		{
+			"name": "Dandeldhura",
+			"lon": 80.6,
+			"lat": 29.3,
+			"people": 19014,
+			"rank": 10
+		},
+		{
+			"name": "Ilam",
+			"lon": 87.926,
+			"lat": 26.908,
+			"people": 17491,
+			"rank": 10
+		},
+		{
+			"name": "Dispur",
+			"lon": 91.7666,
+			"lat": 26.144,
+			"people": 16140,
+			"rank": 4
+		},
+		{
+			"name": "Salyan",
+			"lon": 82.1833,
+			"lat": 28.35,
+			"people": 15000,
+			"rank": 10
+		},
+		{
+			"name": "Ramechhap",
+			"lon": 86.087,
+			"lat": 27.326,
+			"people": 15000,
+			"rank": 10
+		},
+		{
+			"name": "Bhimphedi",
+			"lon": 85.13,
+			"lat": 27.551,
+			"people": 15000,
+			"rank": 10
+		},
+		{
+			"name": "Paro",
+			"lon": 89.4168,
+			"lat": 27.4294,
+			"people": 15000,
+			"rank": 10
+		},
+		{
+			"name": "Kavaratti",
+			"lon": 72.6369,
+			"lat": 10.5626,
+			"people": 10688,
+			"rank": 7
+		},
+		{
+			"name": "Jumla",
+			"lon": 82.2167,
+			"lat": 29.25,
+			"people": 9073,
+			"rank": 10
+		},
+		{
+			"name": "Punakha",
+			"lon": 89.8641,
+			"lat": 27.5842,
+			"people": 5000,
+			"rank": 10
+		},
+		{
+			"name": "Wangdue Prodrang",
+			"lon": 89.9167,
+			"lat": 27.4333,
+			"people": 5000,
+			"rank": 10
+		}
+	]
+}

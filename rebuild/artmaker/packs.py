@@ -170,6 +170,28 @@ MIDDLE_EAST = (
     "wild_cherry", "wild_date_palm", "wild_ginger", "wormwood", "yurt",
 )
 KINDS["middle_east"] = {kind: KINDS["asia_art"][kind] for kind in MIDDLE_EAST}
+# South Asia's pack (south_asia): the kinds its stands use (mapmaker/packs/south_asia_country)
+SOUTH_ASIA = (
+    "achnatherum", "agave", "alder_thicket", "alhagi", "almond", "alpine_meadow", "ant_mound", "arctic_willow", "areca_palm", "aspen", "balanites",
+    "bamboo", "banana", "banyan", "basalt_heap", "basalt_rock", "benguet_pine", "black_alder", "black_poplar", "boscia_shrub", "bracken", "calligonum",
+    "calotropis", "camphor_tree", "candelabra_euphorbia", "caragana", "cassava", "casuarina", "cattail", "ceiba", "chir_pine", "chorten",
+    "coconut_palm", "conifer_snag", "cordgrass", "corn", "cornulaca", "cotton", "cottongrass_tussock", "creeping_willow", "cushion_plant", "cycad",
+    "date_palm", "dead_tree", "deodar", "desert_panicum", "dipterocarp", "dog_rose", "driftwood", "dry_grass", "dune_grass", "dwarf_juniper",
+    "eastern_white_pine", "elder", "elephant_grass", "ephedra", "eucalyptus", "evergreen_oak", "feather_grass", "field_maple", "glacial_erratic",
+    "granite_boulder", "granite_mossy", "granite_sheet", "granite_tor", "green_tussock", "gum_arabic", "hawthorn", "hay_bales", "hay_meadow",
+    "himalayan_birch", "holm_oak", "juniper_scrub", "kans_grass", "khejri", "lalang", "lantana", "laterite_block", "limestone_floaters",
+    "limestone_karren", "log_arid", "log_conifer", "log_dry", "log_river", "log_wet", "lombardy_poplar", "mango_tree", "mangrove", "meadow_flowers",
+    "mesquite", "moraine_rubble", "mustard", "neem", "nipa_palm", "nitraria", "noble_rhubarb", "norway_spruce", "oil_palm", "olive", "ovoo",
+    "palmyra_palm", "pandanus", "paperbark", "pearl_millet", "peepal", "pinyon_pine", "pistachio_wild", "potato", "prayer_flags", "prickly_pear",
+    "rainforest_canopy", "rainforest_tree", "rattan", "red_mangrove", "red_oat_grass", "reeds", "rhododendron_scrub", "rhododendron_tree", "rice_paddy",
+    "rice_terraces", "river_willow", "road_cairn", "road_marker", "roadside_shrine", "robinia", "rubber_tree", "russian_olive", "sal", "saltbush",
+    "saman", "samphire", "sandstone_buff_ledge", "sandstone_buff_rock", "sandstone_red_rock", "sandstone_rock", "sasa", "saxaul", "sea_buckthorn",
+    "sea_lavender", "siberian_larch", "silver_birch", "silver_fir", "snow_patch", "sorghum", "spanish_juniper", "steppe_fescue", "sugar_beet",
+    "sugar_cane", "sugar_palm", "sundari", "sword_fern", "sycamore", "talus", "tamarisk", "tamarisk_shrub", "tea_rows", "teak", "termite_cone",
+    "tibetan_sedge", "tree_fern", "tropical_dry_tree", "turanga_poplar", "umbrella_thorn", "varnished_boulders", "wattle", "western_hemlock", "wheat",
+    "wild_apple", "wild_ginger", "wormwood", "yurt",
+)
+KINDS["south_asia"] = {kind: KINDS["asia_art"][kind] for kind in SOUTH_ASIA}
 
 # name -> how it grows a plant from (rng, spec), how far its top leans in a steady breeze as a share of its
 # height (stone does not move), and whether it lies on the ground and takes its slope (a plant stands upright)
