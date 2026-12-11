@@ -96,6 +96,10 @@ func drive(sim: RigSim, speed: float, delta: float, remote: RemoteDrive = null) 
 			handbrake = remote.handbrake
 			foot = remote.brake
 			_as_asked(remote, speed)
+			if remote.wants.get("reverse") == true:   # asked for reverse: its throttle drives backward, its back pedal goes forward
+				var forward := go
+				go = back
+				back = forward
 
 	# change direction: only from a standstill, with the other pedal held
 	var wants_other_way := (back > 0.1 and go < 0.1) if not reversing else (go > 0.1 and back < 0.1)
@@ -149,6 +153,9 @@ func _as_asked(remote: RemoteDrive, speed: float) -> void:
 	if asked.has("four_wheel") and has_transfer_case and four_wheel_drive != asked["four_wheel"]:
 		four_wheel_drive = asked["four_wheel"]
 		notice.emit(drive_words())
+	if asked.has("reverse") and reversing != asked["reverse"] and absf(speed) < STANDSTILL:
+		reversing = asked["reverse"]
+		_still_for = 0.0
 	if asked.has("selector") and forward_selector != RemoteDrive.SELECTORS[asked["selector"]]:
 		forward_selector = RemoteDrive.SELECTORS[asked["selector"]]
 	if asked.has("range") and has_transfer_case and absf(speed) <= RANGE_SHIFT_SPEED:

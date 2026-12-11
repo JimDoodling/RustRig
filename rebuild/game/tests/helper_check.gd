@@ -16,6 +16,9 @@ var _sent_at := 0
 var _steps: Array[Array] = []   # [the command, what its answer must be (a Callable taking the answer)]
 var _was := {}                  # when each of the player's own files was last written, before the game began
 var _pedals := false            # the helper has its foot down
+var _throttle := 1.0            # how hard, and which way (under 0: the back pedal)
+var _heavy: Dictionary = {}      # a heavy rig that tows a trailer of its own, for the tow rating checks
+var _reverse: Variant = null    # the pedals' file's "reverse", if any
 var _route_km := 0.0
 var _data := {}                 # the rig file the game gave
 var _from_x := 0.0              # where the rig stood when the game began to drive it
@@ -259,6 +262,27 @@ func _initialize() -> void:
 		[{ "do": "tow", "ready": "box_trailer", "hitch": "rear_bar" }, func(a: Dictionary) -> void:
 			_check(a["ok"] and RigHitch.towed(_main.rig) != null and a["ball_kg"] > 20 and a["towed_kg"] > 500 and not a["needs_towbar"],
 					"tow puts a tow ball on the helper's rig and a box trailer on it: %s" % a)],
+		[{ "do": "tow", "ready": "box_trailer", "hitch": "pintle_hook" }, func(a: Dictionary) -> void:   # Muse 2026-12-10: the hitch asked for was not fitted over another
+			var ids: Array = []
+			for one: Dictionary in _main.rig.parts:
+				if _main.catalog.part(one["part"]).has("hitch"):
+					ids.append(one["part"])
+			_check(a["ok"] and ids == ["pintle_hook"] and a["tow_kg"] == 8000 and a["tows"].size() == 1,
+					"a hitch asked for takes the place of the one on the rig: %s, %s" % [ids, a])],
+		[{ "do": "tow", "ready": "box_trailer", "hitch": "rear_bar" }, func(a: Dictionary) -> void:
+			var heavy := JsonFile.read("res://data/rigs/crawler.json") as Dictionary
+			heavy["trailer"] = JsonFile.read("res://data/rigs/trailers/box_trailer.json")
+			for i in 3:   # three more engines aboard: well over 3750 kg
+				heavy["parts"].append(heavy["parts"][0].duplicate(true))
+			_heavy = heavy
+			_check(a["ok"], "back on the tow ball")],
+		[{ "do": "tow", "data": "HEAVY" }, func(a: Dictionary) -> void:
+			_check(not a["ok"] and a["towed_kg"] > 3750 and a["tow_kg"] == 2500, "a rig far over the hitch's rating is refused: %s" % a)],
+		[{ "do": "tow", "data": "HEAVY", "anyway": true }, func(a: Dictionary) -> void:
+			_check(a["ok"] and a["tows"].size() == 1 and (a["over_rating"] == (a["towed_kg"] > 2500)),
+					"unless anyway, and its own trailer stays in the yard: %s" % a)],
+		[{ "do": "tow", "data": "HEAVY", "anyway": true, "its_row": true }, func(a: Dictionary) -> void:
+			_check(a["ok"] and a["tows"].size() == 2, "its_row takes its own trailer along too: %s" % [a.get("tows")])],
 		[{ "do": "tow", "data": JsonFile.read("res://data/rigs/long_travel_buggy.json") }, func(a: Dictionary) -> void:
 			_check(a["ok"] and a["needs_towbar"] and a["towbar"] == "", "a vehicle towed with no towbar is said to need one: %s" % a)],
 		[{ "do": "tow", "data": JsonFile.read("res://data/rigs/long_travel_buggy.json"), "towbar": "towbar" }, func(a: Dictionary) -> void:
@@ -274,13 +298,31 @@ func _initialize() -> void:
 			_check(a["ok"] and not a["towing"][0]["hitched"], "hitch lets it off, as C does: '%s'" % a["said"])],
 		[{ "do": "hitch" }, func(a: Dictionary) -> void:
 			_check(a["ok"] and a["towing"][0]["hitched"], "and hitches it again: '%s'" % a["said"])],
+		[{ "do": "state" }, func(_a: Dictionary) -> void:   # Muse's 2026-12-10 test: the back pedal from the pedals' file backs the rig up
+			_throttle = -0.5
+			_pedals = true],
+		[{ "do": "state" }, func(_a: Dictionary) -> void:
+			var driving: Driving = _main.driving
+			var state: Variant = JSON.parse_string(FileAccess.get_file_as_string(RemoteDrive.STATE_FILE))
+			_check(driving.driver.reversing and driving.driver.throttle > 0.4 and driving.sim.rig_readings()["speed"] < -0.05 and state is Dictionary and state["pedals_read"]["back"] == 0.5,
+					"a helper's back pedal (throttle under 0) puts it in reverse and backs it up: %.2f m/s, reversing %s, throttle %.2f, read %s" % [driving.sim.rig_readings()["speed"], driving.driver.reversing, driving.driver.throttle, state.get("pedals_read") if state is Dictionary else null])
+			_throttle = 0.5
+			_reverse = false],
+		[{ "do": "state" }, func(_a: Dictionary) -> void:
+			_check(not _main.driving.driver.reversing and _main.driving.sim.rig_readings()["speed"] > 0.05, "\"reverse\": false and the throttle drive it forward again: %.2f m/s" % _main.driving.sim.rig_readings()["speed"])
+			_reverse = true],
+		[{ "do": "state" }, func(_a: Dictionary) -> void:
+			_check(_main.driving.driver.reversing, "and \"reverse\": true puts it back in reverse once it is all but stopped")
+			_reverse = null
+			_pedals = false
+			_throttle = 1.0],
 		[{ "do": "map" }, func(a: Dictionary) -> void:
 			_main.menu.open("title", true)   # left up, as when the helper's window is not in front
 			_check(a["ok"] and _main.menu.visible, "back on the map, the menu up")],
 		[{ "do": "tow", "none": true }, func(a: Dictionary) -> void:
 			_check(a["ok"] and _main.rig.trailer.is_empty() and not _main.menu.visible, "a helper's command puts the menu away (it covered the report pictures), and tow none tows nothing")],
 		[{ "do": "proving_ground" }, func(a: Dictionary) -> void:
-			_check(a["ok"], "on the proving ground once more")],
+			_check(a["ok"] and _main.driving.towed == null and _main.driving.sim.trailer_count() == 0, "on the proving ground once more, towing nothing")],
 		[{ "do": "map" }, func(a: Dictionary) -> void:
 			var state: Variant = JSON.parse_string(FileAccess.get_file_as_string(RemoteDrive.STATE_FILE))
 			_check(a["ok"] and _main.driving == null, "and left")
@@ -297,13 +339,16 @@ func _process(_delta: float) -> bool:
 		quit(1)
 		return true
 	if _pedals:
-		FileAccess.open(RemoteDrive.DRIVE_FILE, FileAccess.WRITE).store_string(JSON.stringify({ "seq": _frames, "engage": 3, "throttle": 1.0, "name": "Check" }))
+		FileAccess.open(RemoteDrive.DRIVE_FILE, FileAccess.WRITE).store_string(JSON.stringify({ "seq": _frames, "engage": 3, "throttle": _throttle, "name": "Check" } if _reverse == null else { "seq": _frames, "engage": 3, "throttle": _throttle, "name": "Check", "reverse": _reverse }))
 	if _step < 0 or _answered():
 		_step += 1
 		if _step >= _steps.size():
 			return _finish()
 		var order: Dictionary = _steps[_step][0]
 		order["id"] = _step + 1
+		if order.get("data") is String and order["data"] == "HEAVY":
+			order = order.duplicate()
+			order["data"] = _heavy
 		FileAccess.open(RemoteCommands.COMMAND_FILE, FileAccess.WRITE).store_string(JSON.stringify(order))
 		_sent_at = _frames
 	elif _frames - _sent_at > WAIT:
