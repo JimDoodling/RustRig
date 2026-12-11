@@ -166,13 +166,15 @@ func _the_place() -> PackedStringArray:
 	var trip: Trip = _main.trip
 	lines.append("Map: %s (%s)" % [map.name, map.pack])
 	lines.append("Scale: a real km is driven as %s m, heights times %s" % [rules.game_m_per_real_km, rules.height_scale])
-	lines.append("Drought to flood: %s (-1 the worst drought, 0 as the map has it, 1 the worst flood)" % rules.water)
+	lines.append("Drought to flood: %s (-1 the worst drought, 0 as the map has it, 1 the worst flood)    as the season: %s (the season's here: %.2f)" % [rules.water,
+			"yes" if rules.by_season else "no", rules.season_water])
 	lines.append("Route: %s    %.2f km on the map" % [JSON.stringify(trip.route.to_rows()), trip.route.length_km()])
 	lines.append("Saved place on the route: km %.3f" % trip.at_km)
 	if driving != null:
 		lines.append_array(driving.report_lines())
 	else:
-		lines.append("Time of day: %s (hour %.2f, a day lasts %s minutes)" % [trip.clock.words(), trip.clock.hour, trip.clock.day_minutes])
+		lines.append("Time of day: %s (hour %.2f, a day lasts %s minutes)    date %s (day %d of the year)" % [trip.clock.words(), trip.clock.hour, trip.clock.day_minutes,
+				trip.clock.date(), trip.clock.day])
 	lines.append("Rig: \"%s\", kept in %s" % [_main.rig.name, ProjectSettings.globalize_path(_main.garage.save_path)])
 	return lines
 

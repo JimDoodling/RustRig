@@ -136,7 +136,8 @@ of what tears the hitch off), "torn", "at_m", "pitch_deg" }.
                     "size" [least, most] (0.25 to 3), "on" (true: laid by chance about every "every_m" metres
                     too; false, as left out: only where put), "every_m" (20 to 20000), "flips", "not_on" (surface
                     ids it keeps off by chance; "track" is the proving ground), "not_in" (packs), "soil" (a soil id,
-                    "" the ground's own) and "soil_m" (how deep that soil is let into the ground, 0 to 2) }. What
+                    "" the ground's own), "soil_m" (how deep that soil is let into the ground, 0 to 2) and
+                    "holds_water" (true: its hollow fills with water to the lower of its lips, a wading trough) }. What
                     is left out takes its default. A kind of that name already there is changed instead: it
                     keeps every one of it put down, which take the new shape. "remove": true with "name" takes the
                     kind off the list, and every one of it put down. On a drive the ground is laid again at once

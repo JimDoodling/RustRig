@@ -11,6 +11,7 @@ uniform sampler2D picture : filter_linear_mipmap, repeat_disable;
 uniform float zoom = 1.0;          // screen pixels to a picture pixel
 uniform float smooth_from = 3.0;   // screen pixels to a picture pixel from which the B-spline takes over,
 uniform float smooth_full = 6.0;   // all of it from here
+uniform float sharpen = 0.6;       // how much a picture looked at about pixel for pixel is sharpened (a satellite picture is soft)
 
 vec3 catmull_rom(vec2 uv) {
 	vec2 size = vec2(textureSize(picture, 0));
@@ -64,6 +65,14 @@ void fragment() {
 		float smoothing = clamp((zoom - smooth_from) / (smooth_full - smooth_from), 0.0, 1.0);
 		if (smoothing > 0.0) {
 			c = mix(c, b_spline(UV), smoothing);
+		}
+		// sharpened (the curve less a blur one picture pixel each way) near pixel for pixel; not closer, where it would bring the JPEG's squares out
+		float strength = sharpen * clamp((4.0 - zoom) / 2.0, 0.0, 1.0);
+		if (strength > 0.0) {
+			vec2 px = 1.0 / vec2(textureSize(picture, 0));
+			vec3 blur = (textureLod(picture, UV + vec2(px.x, 0.0), 0.0).rgb + textureLod(picture, UV - vec2(px.x, 0.0), 0.0).rgb
+					+ textureLod(picture, UV + vec2(0.0, px.y), 0.0).rgb + textureLod(picture, UV - vec2(0.0, px.y), 0.0).rgb) * 0.25;
+			c += (c - blur) * strength;
 		}
 		COLOR = vec4(clamp(c, 0.0, 1.0), 1.0);
 	}

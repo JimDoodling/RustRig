@@ -13,6 +13,11 @@ uniform vec3 deep : source_color = vec3(0.08, 0.33, 0.42);      // and a few met
 uniform float cloudy = 0.35;   // 0 clear as glass to 1 thick with silt: how soon what is in it is lost to sight
 uniform float far = 0.0;       // 1 for the sheet behind the rig: the body of the water, which nothing shows through
 uniform float rise = 0.6;      // metres of sheet above the still surface, for what stands above it
+uniform float long = 1.0e6;    // metres from the pool's near end to its far one. The sheet reaches EDGE_PAST past
+                               // each, where its face bends down into the bank, so no end shows as a wall of water
+const float EDGE_PAST = 0.8;
+const float EDGE_STILL = 0.7;  // metres in from an end over which the ripples and waves die down to the still surface
+const float EDGE_FALLS = 0.7;  // metres the face falls for each metre past an end
 // What wades in it, each as: metres along the pool, how fast it goes (m/s, signed), how deep it reaches
 // below the still surface (m), how much of a wader it is (0 none to 1 a wheel well in).
 uniform vec4 waders[6];
@@ -128,7 +133,9 @@ void vertex() {
 void fragment() {
 	float pixel = max(fwidth(at.y), 1e-5);
 	vec2 push = pushed(at.x);
-	float surface = ripples(at.x, pixel) + push.y + swelled(at.x);   // metres above the still surface
+	float inside = min(at.x, long - at.x);           // metres in from the nearer end: under 0 past it
+	float surface = (ripples(at.x, pixel) + push.y + swelled(at.x)) * smoothstep(0.0, EDGE_STILL, inside)
+			- EDGE_FALLS * max(-inside, 0.0);           // metres above the still surface
 	float depth = at.y + surface;                    // metres below the water's face here
 	if (depth < 0.0) {
 		discard;

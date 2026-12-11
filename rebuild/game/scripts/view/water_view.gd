@@ -11,6 +11,7 @@ const DEPTH_DRAWN := 12.0  # metres down a sheet goes at the most,
 const DEPTH_SPARE := 2.0   # and how far below the deepest of the bed near the eye it goes: ruts and diggings go deeper than the bed was
 const DEPTH_STEP := 2.0    # metres between the places the bed is sounded for that
 const RISE := 0.9          # metres of sheet over the still surface, for what a wader pushes up
+const EDGE_PAST := 0.8     # metres a sheet reaches past each end of its pool, its face bent down into the bank (the shader's own number)
 const WADERS := 6          # as many things wading as the water answers to (the shader's own number)
 const SETTLES := 1.6       # a wader's push dies away this fast when it stops or leaves the water (a share a second)
 const PUSH_UP := 0.06       # the shader's own numbers for what a wader piles up and trails: see pushed() there
@@ -338,10 +339,14 @@ func _sound(entry: Dictionary, eye: float) -> void:
 	if is_equal_approx(deep, entry["deep"]):
 		return
 	entry["deep"] = deep
-	var width: float = (pool["to"] - pool["from"]) * ViewSpace.PIXELS_PER_METRE
-	var shape := PackedVector2Array([Vector2.ZERO, Vector2(width, 0.0), Vector2(width, (RISE + deep) * ViewSpace.PIXELS_PER_METRE), Vector2(0.0, (RISE + deep) * ViewSpace.PIXELS_PER_METRE)])
+	# past each end by EDGE_PAST, where the shader bends the face down into the bank: no end shows as a wall
+	var near := -EDGE_PAST * ViewSpace.PIXELS_PER_METRE
+	var width: float = (pool["to"] - pool["from"] + EDGE_PAST) * ViewSpace.PIXELS_PER_METRE
+	var shape := PackedVector2Array([Vector2(near, 0.0), Vector2(width, 0.0), Vector2(width, (RISE + deep) * ViewSpace.PIXELS_PER_METRE), Vector2(near, (RISE + deep) * ViewSpace.PIXELS_PER_METRE)])
 	entry["sheet"].polygon = shape
 	entry["far"].polygon = shape
+	for sheet: Polygon2D in [entry["sheet"], entry["far"]]:
+		(sheet.material as ShaderMaterial).set_shader_parameter("long", pool["to"] - pool["from"])
 
 
 ## The colour water about x shows looked down on: that of the pool nearest, as its sheet is drawn (the land

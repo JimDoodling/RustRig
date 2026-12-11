@@ -38,6 +38,7 @@ var _route_made := Vector2.ZERO   # where on the screen the waypoint made there 
 
 
 func _initialize() -> void:
+	Seasons.left_out = true  # this check is not about the seasons: the same on any real day
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(LAYERS))
 	MapLayers.save_path = LAYERS  # before any map asks which names to show
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(RemoteCommands.COMMAND_FILE))   # a command an earlier run left
@@ -510,7 +511,8 @@ func _another_continent() -> void:
 	var driving: Driving = _main.driving
 	_check(driving != null and driving.ground.place_name(driving.position_x()) == "Dirt" and driving.backdrop.get_child_count() > 20 and driving.mini_map_panel.visible,
 			"Drive sets off over North America's dirt, the land beside the route laid out behind it")
-	var under: int = driving.ground.stack(driving.position_x(), 0.0)[0][0]
+	var ground_here: Array = driving.ground.stack(driving.position_x(), 0.0)
+	var under: int = ground_here[1][0] if _main.soils.ids[ground_here[0][0]] in ["snow", "mud"] else ground_here[0][0]   # (under the season's snow or mud, if the date has any there)
 	_check(_main.soils.ids[under] == "loam", "which is brown loam, not red dirt")
 	var tan := String(JsonFile.read(_main.map.beside("ground.json"))["looks"]["dry_sand"]["light"])
 	var drawn: Vector3 = driving.ground_view._light[sand]

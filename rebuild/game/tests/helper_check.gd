@@ -31,6 +31,7 @@ var _saw_chip := false          # the dash said the game was driving
 
 
 func _initialize() -> void:
+	Seasons.left_out = true  # this check is not about the seasons: the same on any real day
 	for file: String in PLAYERS:
 		_was[file] = FileAccess.get_modified_time(file) if FileAccess.file_exists(file) else 0
 	_clear(ProjectSettings.globalize_path("user://helper"))

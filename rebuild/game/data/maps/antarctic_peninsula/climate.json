@@ -1,0 +1,12 @@
+{
+	"format": 1,
+	"about": "The climate region (data/climate.json) each of this pack's ecoregions lies in. Built by rebuild/mapmaker/climate_regions.py; do not edit by hand. guessed: ecoregions no row of the seasonal table fits, given the row nearest them by climate.",
+	"regions": {
+		"Central South Antarctic Peninsula tundra": "antarctic_peninsula",
+		"Northeast Antarctic Peninsula tundra": "antarctic_peninsula",
+		"Northwest Antarctic Peninsula tundra": "antarctic_peninsula",
+		"Rock and Ice": "antarctic_peninsula",
+		"Scotia Sea Islands tundra": "antarctic_peninsula"
+	},
+	"guessed": []
+}

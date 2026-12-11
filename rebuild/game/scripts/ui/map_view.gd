@@ -11,6 +11,7 @@ extends Control
 signal place_clicked(lon: float, lat: float)
 signal back_requested
 signal pointed_at(lon: float, lat: float)
+signal zoomed_out_far   # the wheel rolled out while the whole map was already in view: the globe is wanted
 
 const INK := Color(0.98, 0.96, 0.9)
 const CASING := Color(0.08, 0.08, 0.1, 0.85)
@@ -74,6 +75,12 @@ var shows_contours := true        # whether this map draws contour lines where M
 var _backing := RID()             # drawn behind the rest: the sea beyond the map,
 var _ground := RID()              # and the picture, through its shader
 var _picture_look: ShaderMaterial
+var _contour_item := RID()        # the contour lines, between the picture and the rest
+var _contours_drawn := -1         # which set of lines it holds,
+var _contours_zoom := 0.0         # and for which zoom
+var _thin_pieces := PackedVector2Array()
+var _index_pieces := PackedVector2Array()
+var _contour_labels: Array = []   # [map pixel, turn, words, width] each
 var _route_held := false          # the left button went down on a part of the route: the drag is the route's
 
 
@@ -84,11 +91,13 @@ func setup(map: MapData) -> void:
 	_picture = map.picture()
 	_names = map.names()
 	_contours = MapContours.new(map)
+	_contours_drawn = -1
 	_contours.ready.connect(queue_redraw)
 	if not _ground.is_valid():
 		_backing = RenderingServer.canvas_item_create()
 		_ground = RenderingServer.canvas_item_create()
-		for item in [_backing, _ground]:
+		_contour_item = RenderingServer.canvas_item_create()
+		for item in [_backing, _ground, _contour_item]:
 			RenderingServer.canvas_item_set_parent(item, get_canvas_item())
 			RenderingServer.canvas_item_set_draw_behind_parent(item, true)
 		_picture_look = ShaderMaterial.new()
@@ -138,6 +147,25 @@ func look_at_place(lon: float, lat: float, zoom_in: float = 1.0) -> void:
 	queue_redraw()
 
 
+## The place in the middle of the view: [lon, lat].
+func centre_place() -> PackedFloat64Array:
+	if _map == null:
+		return PackedFloat64Array()
+	return PackedFloat64Array([_map.lon_of(_centre.x), _map.lat_of(_centre.y)])
+
+
+## Bring a box of the map into view, all of it, with a little room round it.
+func look_at_box(west: float, east: float, north: float, south: float) -> void:
+	var a := _map.pixel_of(west, north)
+	var b := _map.pixel_of(east, south)
+	_centre = (a + b) * 0.5
+	var span := (b - a).abs() * 1.6 + Vector2(4.0, 4.0)
+	if size.x > 0.0 and size.y > 0.0:
+		_zoom = clampf(minf(size.x / span.x, size.y / span.y), _whole_map_zoom(), CLOSEST)
+	_keep_in_view()
+	queue_redraw()
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		if _contours != null:
@@ -145,6 +173,7 @@ func _notification(what: int) -> void:
 		if _ground.is_valid():
 			RenderingServer.free_rid(_ground)
 			RenderingServer.free_rid(_backing)
+			RenderingServer.free_rid(_contour_item)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -196,6 +225,8 @@ func _draw() -> void:
 	_draw_picture()
 	if shows_contours and _layers.contours and _zoom >= _whole_map_zoom() * CONTOURS_FROM:
 		_draw_contours()
+	elif _contour_item.is_valid():
+		RenderingServer.canvas_item_set_visible(_contour_item, false)
 	if _layers.grid:
 		_draw_grid()
 	if _layers.groups[MapNames.GROUP_OF["river"]]:
@@ -234,71 +265,95 @@ func _draw_picture() -> void:
 
 
 # The contour lines in view, as clean lines; index lines heavier, with their heights written along them.
+# The lines are handed to a canvas item of their own once for each set of them and each zoom, and only
+# moved after that, so a map that is moved or drawn again for any other reason costs nothing for them.
 func _draw_contours() -> void:
 	var view := Rect2(_map_pixel(Vector2.ZERO), size / _zoom)
 	_contours.want(view, _zoom)
 	if _contours.lines.is_empty():
+		RenderingServer.canvas_item_set_visible(_contour_item, false)
 		return
-	var lines := _contours.lines
-	var cull := view.grow(4.0)
-	draw_set_transform(size * 0.5 - _centre * _zoom, 0.0, Vector2(_zoom, _zoom))
-	var thin := 1.0 / _zoom
-	for n in lines.size():
-		var line := lines[n]
-		if not _line_in(line, cull):
-			continue
-		if _contours.index[n] == 1:
-			draw_polyline(line, CONTOUR_INDEX, 1.8 * thin, true)
-		else:
-			draw_polyline(line, CONTOUR, 1.0 * thin, true)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# the heights, along the index lines: upright, turned to lie along the line
+	if _contours.version != _contours_drawn or _zoom != _contours_zoom:
+		if _contours.version != _contours_drawn:
+			_contour_pieces()
+		_contours_drawn = _contours.version
+		_contours_zoom = _zoom
+		RenderingServer.canvas_item_clear(_contour_item)
+		if _thin_pieces.size() >= 2:
+			RenderingServer.canvas_item_add_multiline(_contour_item, _thin_pieces, [CONTOUR], 1.0 / _zoom, true)
+		if _index_pieces.size() >= 2:
+			RenderingServer.canvas_item_add_multiline(_contour_item, _index_pieces, [CONTOUR_INDEX], 1.8 / _zoom, true)
+		_place_contour_labels()
+	RenderingServer.canvas_item_set_visible(_contour_item, true)
+	RenderingServer.canvas_item_set_transform(_contour_item, Transform2D(0.0, Vector2(_zoom, _zoom), 0.0, size * 0.5 - _centre * _zoom))
+	# the heights, along the index lines: upright, turned to lie along the line; each keeps its place on the land
 	var screen := Rect2(Vector2.ZERO, size).grow(-30.0)
-	var written := 0
-	var labels := PackedVector2Array()   # where heights are written already: none is written near another
+	for label in _contour_labels:
+		var at := _on_screen(label[0])
+		if not screen.has_point(at):
+			continue
+		var words: String = label[2]
+		var wide: float = label[3]
+		draw_set_transform(at, label[1], Vector2.ONE)
+		draw_rect(Rect2(-wide * 0.5 - 3.0, -7.0, wide + 6.0, 13.0), CONTOUR_PAPER)
+		draw_string(_font, Vector2(-wide * 0.5, 4.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11, CONTOUR_LABEL)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# The lines as pairs of points, thin ones and index ones apart: two draws for all of them.
+func _contour_pieces() -> void:
+	_thin_pieces = PackedVector2Array()
+	_index_pieces = PackedVector2Array()
+	var lines := _contours.lines
 	for n in lines.size():
-		if _contours.index[n] != 1 or written >= 60:
+		var line := lines[n]
+		var pieces := PackedVector2Array()
+		pieces.resize((line.size() - 1) * 2)
+		for p in line.size() - 1:
+			pieces[2 * p] = line[p]
+			pieces[2 * p + 1] = line[p + 1]
+		if _contours.index[n] == 1:
+			_index_pieces.append_array(pieces)
+		else:
+			_thin_pieces.append_array(pieces)
+
+
+# Where the heights are written, in map pixels: along each index line every so far, none near another.
+func _place_contour_labels() -> void:
+	_contour_labels.clear()
+	var every := CONTOUR_LABEL_EVERY / _zoom
+	var apart := 90.0 / _zoom
+	var taken: Array[Vector2] = []
+	var lines := _contours.lines
+	for n in lines.size():
+		if _contours.index[n] != 1:
 			continue
 		var line := lines[n]
-		if not _line_in(line, cull):
-			continue
 		var words := "%d m" % roundi(_contours.heights[n])
-		var gone := CONTOUR_LABEL_EVERY * 0.5
+		var wide := _font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11).x
+		var gone := every * 0.5
 		for p in line.size() - 1:
-			var a := _on_screen(line[p])
-			var b := _on_screen(line[p + 1])
+			var a := line[p]
+			var b := line[p + 1]
 			gone += a.distance_to(b)
-			if gone < CONTOUR_LABEL_EVERY or not screen.has_point(a):
+			if gone < every:
 				continue
-			var crowded := false
-			for other in labels:
-				if other.distance_to(a) < 90.0:
-					crowded = true
-					break
-			if crowded:
-				continue
-			labels.append(a)
-			gone = 0.0
 			var along := b - a
 			if along.x < 0.0:
 				along = -along
 			var turn := along.angle()
 			if absf(turn) > 1.2:
 				continue   # (too steep to read)
-			var wide := _font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11).x
-			draw_set_transform(a, turn, Vector2.ONE)
-			draw_rect(Rect2(-wide * 0.5 - 3.0, -7.0, wide + 6.0, 13.0), CONTOUR_PAPER)
-			draw_string(_font, Vector2(-wide * 0.5, 4.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11, CONTOUR_LABEL)
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			written += 1
-
-
-static func _line_in(line: PackedVector2Array, view: Rect2) -> bool:
-	var step := maxi(1, line.size() / 16)
-	for p in range(0, line.size(), step):
-		if view.has_point(line[p]):
-			return true
-	return view.has_point(line[line.size() - 1])
+			var crowded := false
+			for other in taken:
+				if other.distance_to(a) < apart:
+					crowded = true
+					break
+			if crowded:
+				continue
+			gone = 0.0
+			taken.append(a)
+			_contour_labels.append([a, turn, words, wide])
 
 
 ## Metres between the contour lines drawn now; 0 if none are.
@@ -587,6 +642,9 @@ func _whole_map_zoom() -> float:
 
 
 func _zoom_about(on_screen: Vector2, by: float) -> void:
+	if by < 1.0 and _zoom <= _whole_map_zoom() * 1.001:
+		zoomed_out_far.emit()
+		return
 	var held := _map_pixel(on_screen)
 	_zoom = clampf(_zoom * by, _whole_map_zoom(), CLOSEST)
 	_centre = held - (on_screen - size * 0.5) / _zoom  # the place under the mouse stays under it

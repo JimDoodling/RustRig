@@ -21,6 +21,7 @@ var _wheels_kept := true       # the carried rig's wheels stayed where they are 
 
 
 func _initialize() -> void:
+	Seasons.left_out = true  # this check is not about the seasons: the same on any real day
 	_main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_main)
 

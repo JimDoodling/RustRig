@@ -523,6 +523,7 @@ func _the_day_turns() -> void:
 	clock.day_minutes = 0.0
 	clock.pass_time(1000.0)
 	_check(absf(clock.hour - 3.0) < 1e-6, "a day of no minutes stops the clock")
+	clock.day = DayClock.EQUINOX   # the sun keeps the seasons (season_check): these are an equinox's hours
 	clock.hour = 12.0
 	var noon := clock.sun(south)
 	_check(noon.y > 0.3 and absf(noon.x) < 1e-6 and absf(clock.sun_height(south) - (90.0 + south)) < 0.01 and clock.moon(south).z < 0.0,
@@ -532,7 +533,7 @@ func _the_day_turns() -> void:
 	var rising := clock.sun(south)
 	clock.hour = 18.0
 	var setting := clock.sun(south)
-	_check(absf(rising.z) < 1e-6 and rising.x > 0.99 and absf(setting.z) < 1e-6 and setting.x < -0.99 and clock.moon(south).x > 0.99,
+	_check(absf(rising.z) < 0.01 and rising.x > 0.99 and absf(setting.z) < 0.01 and setting.x < -0.99 and clock.moon(south).x > 0.99,
 			"the sun comes up in the east at six and goes down in the west at six, as the moon comes up")
 	var up := DayClock.on_screen(6.0)
 	var down := DayClock.on_screen(18.0)
@@ -1786,6 +1787,28 @@ func _the_players_obstacles() -> void:
 		whole = (whole and track.section_at(one["from"]) == track.section_at(one["to"]) and (one["to"] < track.start_x - Track.OBSTACLES_CLEAR or one["from"] > track.start_x + Track.OBSTACLES_CLEAR)
 				and track.pools_between(one["from"], one["to"]).is_empty() and absf(track.height(0.5 * (one["from"] + one["to"])) - track_plain[roundi(one["from"] + one["to"])] - 0.5 * one["size"]) < 0.05)
 	_check(whole, "ticked for the proving ground, mounds lie there too (%d), each whole in one section, out of its creek and clear of where the rig sets off" % on_track.size())
+	# a hollow that holds water: a wading trough, 30 m long and 0.6 m deep, put down by hand
+	var trough := all.add("Trough")
+	var dip: Array = []
+	for n in Obstacles.SAMPLES + 1:
+		dip.append(-1.0 if n > 4 and n < Obstacles.SAMPLES - 4 else -float(mini(n, Obstacles.SAMPLES - n)) / 5.0)
+	trough["shape"] = PackedFloat32Array(dip)
+	trough["length"] = 30.0
+	trough["tall"] = 0.6
+	trough["not_in"] = []
+	var trough_at := 7000.0
+	all.put(trough, ground.place_of(trough_at), 1.0)
+	all.touch()
+	(ground as RouteGround).retuned()
+	var wet := ground.pools_between(trough_at - 20.0, trough_at + 20.0).filter(func(pool: Dictionary) -> bool: return pool.get("trough", false))
+	_check(wet.is_empty(), "a hollow that is not set to hold water stays dry")
+	trough["holds_water"] = true
+	all.touch()
+	(ground as RouteGround).retuned()
+	wet = ground.pools_between(trough_at - 20.0, trough_at + 20.0).filter(func(pool: Dictionary) -> bool: return pool.get("trough", false))
+	var deep: float = wet[0]["level"] - ground.height(trough_at) if wet.size() == 1 else 0.0
+	_check(wet.size() == 1 and deep > 0.15 and deep < 0.75 and wet[0]["to"] - wet[0]["from"] > 20.0 and wet[0]["level"] <= minf(ground.height(wet[0]["from"] - 0.5), ground.height(wet[0]["to"] + 0.5)),
+			"set to hold water, it fills to under its lower lip: a wading trough %.0f m long, %.2f m deep" % [wet[0]["to"] - wet[0]["from"] if wet.size() == 1 else 0.0, deep])
 	all.kinds.clear()
 	all.placed.clear()
 	all.touch()

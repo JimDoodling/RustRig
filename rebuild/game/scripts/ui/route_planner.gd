@@ -36,6 +36,8 @@ var _pointer := Label.new()
 var _notice := Label.new()
 var _drive := Button.new()
 var _blocked := false   # part of the route as it stands cannot be driven
+const WORLD_TRIES := 4   # maps tried for an expedition anywhere in the world
+const RULES_FILE := "res://data/route_ground.json"
 const AWAY_KM := 0.5    # real km: a rig further than this from where the trip has it is somewhere else
 var _distance := HSlider.new()
 var _distance_value := Label.new()
@@ -43,6 +45,9 @@ var _heights := HSlider.new()
 var _heights_value := Label.new()
 var _water := HSlider.new()
 var _water_value := Label.new()
+var _by_season: CheckBox       # "As the season": the water is as the season has it where the rig is, not as the slider says
+var _date := HSlider.new()     # the trip's date, a day of the year
+var _date_value := Label.new()
 var _find_rig: Button
 var _packs := PackedStringArray()
 var _continent := OptionButton.new()
@@ -59,6 +64,12 @@ var _board := JobBoard.new()
 var _offers: Array[Dictionary] = []   # the jobs on the board being read
 var _picked := -1                     # which of them is picked
 var _preview: Route                   # the straight road to where the picked job is bound
+var _globe := GlobeView.new()         # all the maps on one turning globe (GameSettings "globe")
+var _globe_words := Label.new()       # what is under the mouse on the globe
+var _globe_button: Button
+var _hidden_for_globe: Array[Control] = []   # the panels put out of sight while the globe is up
+var creative := CreativePanel.new()   # creative drive: random expeditions to the player's wishes
+var _creative_box: FloatingPanel
 
 
 ## scale_path: where the two scale sliders are kept between runs.
@@ -78,6 +89,15 @@ func setup(map: MapData, rules: RouteRules, soils: SoilTable, trip: Trip, scale_
 	_view.place_clicked.connect(_add)
 	_view.back_requested.connect(_take_back)
 	_view.pointed_at.connect(_point)
+	_view.zoomed_out_far.connect(func() -> void:
+		if _globe_on():
+			show_globe(true))
+	_globe.map_picked.connect(_globe_picked)
+	_globe.pointed_at.connect(func(words: String) -> void: _globe_words.text = words)
+	creative.make_requested.connect(make_expedition)
+	var settings: GameSettings = GameSettings._shared
+	if settings != null:
+		settings.changed.connect(_setting_changed)
 	change_map(map, rules, trip, scale_path)
 
 
@@ -100,6 +120,9 @@ func change_map(map: MapData, rules: RouteRules, trip: Trip, scale_path: String)
 	_distance.set_value_no_signal(rules.game_m_per_real_km)
 	_heights.set_value_no_signal(rules.height_scale)
 	_water.set_value_no_signal(rules.water)
+	creative.use_map_scale(rules.game_m_per_real_km)
+	_by_season.set_pressed_no_signal(rules.by_season)
+	_date.set_value_no_signal(trip.clock.day)
 	if _packs.find(map.pack) >= 0:
 		_continent.select(_packs.find(map.pack))
 	var rig := _rig_place()
@@ -113,6 +136,7 @@ func change_map(map: MapData, rules: RouteRules, trip: Trip, scale_path: String)
 ## Bring everything on screen up to date with the trip (after a drive, or a change to the route).
 func show_trip() -> void:
 	var route := _trip.route
+	_follow_the_season()
 	survey.refresh()
 	_picked = -1
 	_show_work()
@@ -134,7 +158,9 @@ func show_trip() -> void:
 	_find_rig.disabled = not under_way and not _rig_known()
 	_distance_value.text = "%d m" % roundi(_rules.game_m_per_real_km)
 	_heights_value.text = "x %.2f" % _rules.height_scale
-	_water_value.text = "As mapped" if absf(_rules.water) < 0.025 else "%s %d%%" % ["Flood" if _rules.water > 0.0 else "Drought", roundi(absf(_rules.water) * 100.0)]
+	_water_value.text = RoutePlanner.water_words(_rules.water_now())
+	_water.editable = not _rules.by_season or Seasons.left_out
+	_date_value.text = DayClock.date_words(_trip.clock.day)
 	if route.legs() == 0:
 		_numbers.text = "The rig stands here.\nClick the map where the trip goes." if route.waypoints() == 1 and _rig_known() and not away else "Click the map where the trip starts,\nthen where it goes."
 		_notice.text = _away_words() if away else ""
@@ -153,8 +179,6 @@ func show_trip() -> void:
 	if under_way:
 		var rig := route.place_at(_trip.at_km)
 		lines.append("You are %s km in, at %s,\n%s." % [_whole(_trip.at_km), MapData.gps(rig[0], rig[1]), _from_place(rig[0], rig[1], _near(rig[0], rig[1]))])
-	if _hints_shown():
-		lines.append("Drag the end, a place or the line to change the way. Click a place for its knobs to bend it, right-click to take it out.")
 	_numbers.text = "\n".join(lines)
 	var by_barge := 0.0   # kilometres of water that cannot be driven: the sea
 	for value in _by_value.size():
@@ -284,6 +308,8 @@ func scale_to(game_m_per_real_km: float, heights: float, water: float) -> void:
 	_distance.set_value_no_signal(game_m_per_real_km)
 	_heights.set_value_no_signal(heights)
 	_water.set_value_no_signal(water)
+	if not is_equal_approx(water, _rules.water):
+		_by_season.set_pressed_no_signal(false)   # a helper that sets the water wants that water, not the season's
 	_scale_changed(0.0)
 
 
@@ -603,16 +629,49 @@ func _look_at_rig() -> void:
 
 
 func _scale_changed(_value: float) -> void:
+	creative.use_map_scale(_distance.value)
 	_rules.game_m_per_real_km = _distance.value
 	_rules.height_scale = _heights.value
 	_rules.water = _water.value
+	_rules.by_season = _by_season.button_pressed
+	_trip.clock.day = int(_date.value)
 	_rules.save_tuning(_scale_path)
 	show_trip()
+
+
+## How wet the times are, in words: "As mapped", "Flood 40%", "Drought 25%".
+static func water_words(water: float) -> String:
+	return "As mapped" if absf(water) < 0.025 else "%s %d%%" % ["Flood" if water > 0.0 else "Drought", roundi(absf(water) * 100.0)]
+
+
+# The seasons on the trip's date (MapData.seasons: the next drive's snow, mud and floods), and how high the
+# water runs as the season has it where the rig is, or where the trip sets off.
+func _follow_the_season() -> void:
+	if _map.seasons == null or _map.seasons.day != _trip.clock.day:
+		_map.seasons = Seasons.for_map(_map, _trip.clock.day)
+	var at := _rig_place()
+	if at.is_empty() and _trip.route.waypoints() > 0:
+		at = _trip.route.place_at(_trip.at_km)
+	_rules.season_water = _map.seasons.at(at[0], at[1])["flood"] if _map.seasons != null and at.size() >= 2 else 0.0
 
 
 func _build() -> void:
 	_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_view)
+	_globe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_globe.visible = false
+	_globe.set_packs(_packs if not _packs.is_empty() else PackedStringArray([_map.pack]))
+	add_child(_globe)
+	var globe_help := PanelKit.text(_globe_words, "", 16, INK)
+	globe_help.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	globe_help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	globe_help.autowrap_mode = TextServer.AUTOWRAP_OFF
+	globe_help.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	globe_help.offset_top = -64.0
+	globe_help.offset_bottom = -24.0
+	globe_help.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.08))
+	globe_help.add_theme_constant_override("outline_size", 6)
+	_globe.add_child(globe_help)
 
 	# The route: what is laid, what it is like, and setting off. Top left.
 	var route_box := _box("map_route", "Route", Vector2(PANEL_WIDTH, 0.0), Vector2(0.0, 0.0))
@@ -620,13 +679,15 @@ func _build() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	route_box.add_child(column)
-	var how := PanelKit.hint("Click the map to lay the route; right-click takes the last point back. Drag to move the map, wheel to zoom.")
+	var how := PanelKit.hint("Click the map to lay the route; right-click takes the last point back. Drag the route's end, a place or its line to change it. Drag bare land to move the map, wheel to zoom.")
 	how.visible = _hints_shown()
 	column.add_child(how)
 	column.add_child(PanelKit.text(_numbers, "", 17, INK))
 	column.add_child(PanelKit.text(_notice, "", 16, AMBER))
 	column.add_child(PanelKit.text(_pointer, "\n", 14, DIM))
-	var buttons := PanelKit.row()
+	var buttons := HFlowContainer.new()   # (wraps when "Deliver the rig: $4,840" makes the row too wide for the panel)
+	buttons.add_theme_constant_override("h_separation", 8)
+	buttons.add_theme_constant_override("v_separation", 8)
 	column.add_child(buttons)
 	_drive.theme_type_variation = "Primary"
 	_drive.focus_mode = Control.FOCUS_NONE
@@ -651,6 +712,12 @@ func _build() -> void:
 	_water_value.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_water_value.custom_minimum_size.x = 96.0
 	_water.tooltip_text = "How wet the times are. To the left a drought: creeks and lesser rivers dry up, great rivers run narrow, lakes draw back.\nTo the right a flood: every water rises and spreads over the low land beside it, as far as the land lets it.\nIn the middle the water is as the map has it."
+	_by_season = _switch("As the season", _rules.by_season, func(_on: bool) -> void: _scale_changed(0.0))
+	_by_season.tooltip_text = "The water runs as high as it does in this season where the rig is: the Okavango floods in July, the Top End's creeks run in the Wet, the Amazon is highest in June.\nUntick it to set drought or flood with the slider."
+	world.add_child(_by_season)
+	world.add_child(_slider_row("Date", _date, _date_value, 0.0, DayClock.YEAR_DAYS - 1.0, 1.0, 0.0))
+	_date_value.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_date.tooltip_text = "The trip's date. The seasons go by it: snow lies in the winter's mountains and the far north and south, the wet season turns clay and loam to mud, and the rivers rise and fall.\nThe sun goes by it too: long days in summer, short in winter, the midnight sun and the polar night."
 	add_child(world_box)
 
 	# What the maps show, and whose data they are: bottom left
@@ -685,6 +752,12 @@ func _build() -> void:
 		_board.take_requested.connect(_take_job)
 		_board.give_up_requested.connect(_give_up_job)
 
+	# Creative drive: random expeditions to the player's wishes. Top right, under the work board; closed until asked for
+	_creative_box = _box("map_creative", "Creative drive", Vector2(CreativePanel.WIDTH, 0.0), Vector2(1.0, 0.35))
+	_creative_box.add_child(creative)
+	add_child(_creative_box)
+	_creative_box.visible = false
+
 	# The ground along the route, side on: along the bottom
 	var strip := _box("map_profile", "The ground along the route", Vector2(1300.0, PROFILE_HEIGHT + 40.0), Vector2(1.0, 1.0))
 	strip.scrolls = false
@@ -705,6 +778,14 @@ func _build() -> void:
 		_continent.custom_minimum_size = Vector2(190.0, 36.0)
 		_continent.item_selected.connect(func(chosen: int) -> void: pack_requested.emit(_packs[chosen]))
 		bar.left.add_child(_continent)
+	_globe_button = PanelKit.button("Globe", func() -> void: show_globe(not _globe.visible))
+	_globe_button.tooltip_text = "All the maps on one turning globe. Or roll the wheel out past a whole map."
+	_globe_button.visible = _globe_on()
+	bar.right.add_child(_globe_button)
+	var creative_button := PanelKit.button("Creative drive", func() -> void:
+		_creative_box.turn(not _creative_box.visible))
+	creative_button.tooltip_text = "Make a random expedition: say how long, what country, how rough, where."
+	bar.right.add_child(creative_button)
 	bar.right.add_child(PanelKit.button("The garage", func() -> void: garage_requested.emit()))
 	bar.right.add_child(PanelKit.button("Proving ground", func() -> void: proving_ground_requested.emit()))
 	bar.right.move_child(bar.right.get_child(0), bar.right.get_child_count() - 1)   # Panels last
@@ -741,6 +822,167 @@ func ui_elements() -> Array[Dictionary]:
 		UiElements.element("money", "Money", "The map", func() -> Control: return UiElements.readout("Money", func() -> String: return _dollars(_book.money) if _book != null else "-")),
 		UiElements.element("trip", "The trip", "The map", func() -> Control: return UiElements.readout("Trip", func() -> String: return "%.0f km" % _trip.route.length_km() if _trip.route.waypoints() >= 2 else "none laid")),
 	]
+
+
+# ---- The globe ----
+
+func _globe_on() -> bool:
+	var settings: GameSettings = GameSettings._shared
+	return settings == null or bool(settings.get_value("globe"))
+
+
+func _setting_changed(key: String) -> void:
+	if key in ["globe", "preset"]:
+		if _globe_button != null:
+			_globe_button.visible = _globe_on()
+		if not _globe_on() and _globe.visible:
+			show_globe(false)
+	var settings: GameSettings = GameSettings._shared
+	_globe.spins = settings == null or bool(settings.get_value("globe_spins"))
+
+
+## Bring up the globe in place of the flat map (on), or go back to the flat map.
+func show_globe(on: bool) -> void:
+	if on == _globe.visible:
+		return
+	if on:
+		var settings: GameSettings = GameSettings._shared
+		_globe.spins = settings == null or bool(settings.get_value("globe_spins"))
+		var middle := _view.centre_place()
+		if not middle.is_empty():
+			_globe.look_at_place(middle[0], middle[1])
+		_globe.zoom = 1.0
+		_globe.rig = PackedFloat64Array()
+		if _rig_known():
+			var info: Variant = JsonFile.read(MapData.path_of(_book.rig_at["pack"]))
+			if info is Dictionary:
+				_globe.rig = PackedFloat64Array([_book.rig_at["lon"], _book.rig_at["lat"]])
+		_globe_words.text = "Drag to turn the globe, roll the wheel to come closer. Click a map to open it."
+		_hidden_for_globe.clear()
+		for child in get_children():
+			if child is FloatingPanel and child != _creative_box and child.visible:
+				_hidden_for_globe.append(child)
+				child.visible = false
+		_view.visible = false
+		_globe.visible = true
+		bar.set_title("The world")
+	else:
+		_globe.visible = false
+		_view.visible = true
+		for panel in _hidden_for_globe:
+			if is_instance_valid(panel):
+				panel.visible = true
+		_hidden_for_globe.clear()
+		bar.set_title("The map")
+	if _globe_button != null:
+		_globe_button.text = "Flat map" if on else "Globe"
+
+
+## True while the globe is up.
+func globe_shown() -> bool:
+	return _globe.visible
+
+
+func _globe_picked(pack: String, lon: float, lat: float) -> void:
+	if pack != _map.pack:
+		pack_requested.emit(pack)   # the game turns the map screen to that map (change_map)
+	if pack != _map.pack:
+		return   # (it could not: out on a drive)
+	show_globe(false)
+	_view.look_at_place(lon, lat, 3.0)
+
+
+# ---- Creative drive ----
+
+## Make an expedition to the maker's wishes and lay it as the trip, the rig at its start (for nothing).
+func make_expedition(maker: ExpeditionMaker) -> void:
+	if _book != null and _book.has_job():
+		creative.say("The rig has a load on: hand it over or give the job up first.")
+		return
+	var middle := PackedFloat64Array()
+	match maker.area:
+		"world":
+			var pack := _world_pack(maker)
+			if pack != _map.pack:
+				pack_requested.emit(pack)
+			if pack != _map.pack:
+				creative.say("The map cannot be changed now.")
+				return
+		"view":
+			middle = _globe_middle() if _globe.visible else _view.centre_place()
+		"rig":
+			if _rig_known() and _book.rig_at["pack"] != _map.pack:
+				pack_requested.emit(_book.rig_at["pack"])
+			middle = _rig_place()
+	var made := {}
+	var first_seed := maker.seed
+	for attempt in 4:   # a route the straight survey finds blocked (a lake the quick look stepped over) is made again
+		maker.seed = first_seed + attempt
+		made = maker.make(_map, _rules, middle)
+		if not made["ok"]:
+			break
+		var laid := lay_route(made["points"])
+		if laid != "":
+			made = { "ok": false, "said": laid }
+			break
+		if not _blocked:
+			break
+		made = { "ok": false, "said": "Every route tried there crossed water that cannot be driven: try other water, or another place." }
+	maker.seed = first_seed
+	if not made["ok"]:
+		creative.say(made["said"])
+		return
+	if _globe.visible:
+		show_globe(false)
+	var west := INF
+	var east := -INF
+	var north := -INF
+	var south := INF
+	for point: Array in made["points"]:
+		west = minf(west, point[0])
+		east = maxf(east, point[0])
+		south = minf(south, point[1])
+		north = maxf(north, point[1])
+	_view.look_at_box(west, east, north, south)
+	creative.say("%s Seed %d on %s." % [made["said"], first_seed, _map.name])
+	tell("Creative drive: the rig is at the start of the expedition. Press Drive to set off.")
+
+
+# For "Anywhere in the world": a few maps drawn by lot (by their land, and whether they can hold the wished
+# country) are each tried, and the one whose expedition fits best is taken.
+func _world_pack(maker: ExpeditionMaker) -> String:
+	var packs := _packs if not _packs.is_empty() else PackedStringArray([_map.pack])
+	var first := maker.pick_pack(packs)
+	if maker.biome == "any" and maker.rough == "any":
+		return first
+	var best := first
+	var best_fit := -INF
+	var tried := PackedStringArray()
+	for salt in WORLD_TRIES:
+		var pack := maker.pick_pack(packs, salt)
+		if pack in tried:
+			continue
+		tried.append(pack)
+		var map := _map if pack == _map.pack else MapData.load_pack(pack)
+		var rules := _rules if pack == _map.pack else RouteRules.load_file(RULES_FILE, _soils, map.beside("ground.json"))
+		if pack != _map.pack:
+			rules.game_m_per_real_km = _rules.game_m_per_real_km   # the same length to drive, as near as can be told before its own scale is read
+		var made := maker.make(map, rules, PackedFloat64Array())
+		if made["ok"] and made["fit"] > best_fit:
+			best_fit = made["fit"]
+			best = pack
+		if best_fit >= 0.6:
+			break
+	return best
+
+
+# The middle of the globe as seen, if it is on this map; else nothing (the maker then picks a place).
+func _globe_middle() -> PackedFloat64Array:
+	var at := PackedFloat64Array([_globe.centre_lon, _globe.centre_lat])
+	var pack := _globe.pack_at(at[0], at[1])
+	if pack != "" and pack != _map.pack:
+		pack_requested.emit(pack)
+	return at if _map.contains(at[0], at[1]) else PackedFloat64Array()
 
 
 func _hints_shown() -> bool:

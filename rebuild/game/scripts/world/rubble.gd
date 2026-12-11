@@ -232,6 +232,7 @@ class Run extends RefCounted:
 	var _ground_at: Callable   # (x): the ground's height there, without rocks and logs
 	var _free: Callable        # (from, to): true if nothing else (the player's obstacles) lies there
 	var _cells := {}
+	var _lock := Mutex.new()
 	var _cell_m := 30.0
 	var _clear := 1.5
 	var _keep_off := []
@@ -251,7 +252,9 @@ class Run extends RefCounted:
 
 	## Forget what was made (the amount or the size has changed).
 	func clear() -> void:
+		_lock.lock()
 		_cells.clear()
+		_lock.unlock()
 
 	## The highest any piece reaches at x, in metres above the sea (-INF where none lies).
 	func top(x: float) -> float:
@@ -294,10 +297,15 @@ class Run extends RefCounted:
 		return lerpf(heights[k], heights[k + 1], clampf(along - k, 0.0, 1.0))
 
 	func _pieces_in(cell: int) -> Array:
-		if _cells.has(cell):
-			return _cells[cell]
+		_lock.lock()   # (the ground is read from more than one thread)
+		if not _cells.has(cell):
+			_cells[cell] = _make_cell(cell)
+		var pieces: Array = _cells[cell]
+		_lock.unlock()
+		return pieces
+
+	func _make_cell(cell: int) -> Array:
 		var pieces := []
-		_cells[cell] = pieces   # (kept before it is made: a group asks after its neighbours)
 		if rubble.amount <= 0.0:
 			return pieces
 		var from := cell * _cell_m

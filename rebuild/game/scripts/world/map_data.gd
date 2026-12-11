@@ -50,6 +50,7 @@ var _country: FloraMap
 var _rivers: Waters        # the map's rivers as bodies of water, once a drive has asked for them (use_rivers)
 var _rivers_asked := false
 var _water := 0.0          # how wet the times are: -1 the worst drought, 0 as the map has it, 1 the worst flood (use_water)
+var seasons: Seasons       # the seasons on the trip's date (snow, mud, floods), as the map screen last set them; null: none (as the map has it)
 var _flood: MapSheets      # four bytes a pixel on the land map's grid: the water that floods each pixel (two bytes), its rise, and 255 less the strength of flood from which it reaches the pixel; null on a map with no flood map
 var _flood_step := 0.125   # metres to a step of the first,
 var _flood_from := -500.0  # which starts here,

@@ -366,6 +366,9 @@ func _interface(rows: VBoxContainer) -> void:
 			"How far above the rig the drive's view is centred. Higher shows more sky and land behind; lower, more ground. Also on a drive: T, Land and day.")
 	_setting(rows, "Lines of help", _tick("hints", "Shown under tools and panels"))
 	_setting(rows, "When the game opens", _tick("title_at_start", "Show this menu first"))
+	_setting(rows, "The world globe", _tick("globe", "All the maps joined on a turning globe"),
+			"On the map screen: the Globe button, or roll the wheel out past a whole map. Off: the maps are only flat, one at a time.")
+	_setting(rows, "The globe turns", _tick("globe_spins", "Slowly, by itself, when left alone"))
 	var back := PanelKit.button("Every panel on every screen back where it began", func() -> void:
 		if main != null and main.has_method("panels_put_back"):
 			main.call("panels_put_back")

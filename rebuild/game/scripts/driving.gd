@@ -245,6 +245,9 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 		# (the ground detail is in Settings, Detail, now: it is the player's, not the drive's)
 	day_panel.add_slider({ "label": "Time of day", "hint": "0 is midnight, 12 midday", "min": 0.0, "max": 23.75, "step": 0.25, "unit": " h",
 			"value": snappedf(clock.hour, 0.25), "book": DayClock.START_HOUR }, func(to: float) -> void: clock.hour = to, func() -> void: pass)
+	day_panel.add_slider({ "label": "Date", "hint": "the sun goes by it; the snow, mud and floods from the next drive",
+			"min": 0.0, "max": DayClock.YEAR_DAYS - 1.0, "step": 1.0, "unit": "", "value": clock.day, "book": clock.day, "plain": true,
+			"words": func(to: float) -> String: return DayClock.date_words(int(to)) }, func(to: float) -> void: clock.day = int(to), func() -> void: pass)
 	day_panel.add_slider({ "label": "A day lasts", "hint": "0 stops the clock", "min": 0.0, "max": 120.0, "step": 5.0, "unit": " min",
 			"value": clock.day_minutes, "book": DayClock.DAY_MINUTES }, func(to: float) -> void: clock.day_minutes = to, func() -> void: pass)
 	var damage_path := tuning_path.get_base_dir().path_join(DamageTuning.FILE)
@@ -426,12 +429,17 @@ func seat_place() -> Vector2:
 	return Vector2(bodies[0], bodies[1]) + _seat.rotated(bodies[2])
 
 
+## How big the driver is drawn, times a 1.75 m person: the size the rig's seat has them, in the seat and on foot.
+func driver_size() -> float:
+	return float((_seat_body if not _seat_body.is_empty() else Driving.NO_SEAT_BODY)["size"])
+
+
 ## The driver gets out and stands on the ground beside the seat. The rig is left parked, engine off.
 ## False if the rig is still moving.
 func step_out() -> bool:
 	if on_foot.out or absf(sim.rig_readings()["speed"]) > DOOR_SPEED:
 		return false
-	on_foot.step_out(seat_place().x)
+	on_foot.step_out(seat_place().x, driver_size())
 	rig_view.seat_driver(false)
 	sim.set_ignition(false)
 	dash.visible = false
@@ -935,19 +943,18 @@ func _show_the_day(place: PackedFloat64Array) -> void:
 		RenderingServer.global_shader_parameter_set("water_own", Vector3(_water_own_shown.r, _water_own_shown.g, _water_own_shown.b))
 	var aspect := screen.x / screen.y
 	look.set_shader_parameter("aspect", aspect)
-	look.set_shader_parameter("sun_at", _on_the_sky(clock.hour, aspect))
-	look.set_shader_parameter("moon_at", _on_the_sky(clock.hour + 12.0, aspect))   # a full moon, opposite the sun
+	look.set_shader_parameter("sun_at", _on_the_sky(clock.on_screen_at(latitude), aspect))
+	look.set_shader_parameter("moon_at", _on_the_sky(clock.on_screen_at(latitude, true), aspect))   # a full moon, opposite the sun
 	look.set_shader_parameter("sun_colour", Color(1.0, 0.5, 0.22).lerp(Color(1.0, 0.96, 0.86), smoothstep(0.0, 14.0, height)))
 	look.set_shader_parameter("glow", 1.0 - smoothstep(4.0, 20.0, absf(height)))
 	look.set_shader_parameter("night", clock.night(latitude))
-	water_view.lit_by(clock.sun(latitude), DayClock.on_screen(clock.hour).x, clock.night(latitude))
+	water_view.lit_by(clock.sun(latitude), clock.on_screen_at(latitude).x, clock.night(latitude))
 
 
-# Where the sun shows on the screen at an hour of the day (the moon: twelve hours on), in screen heights
-# right of the middle and above the horizon. It comes from the clock and nothing else: a bend in the route
-# does not move it (DayClock.on_screen). Far off the screen while it is down.
-func _on_the_sky(at_hour: float, aspect: float) -> Vector2:
-	var at := DayClock.on_screen(at_hour)
+# Where the sun or the moon shows on the screen (DayClock.on_screen_at), in screen heights right of the
+# middle and above the horizon. It comes from the clock, the date and the latitude and nothing else: a bend
+# in the route does not move it. Far off the screen while it is down.
+func _on_the_sky(at: Vector2, aspect: float) -> Vector2:
 	return Vector2(at.x * aspect, at.y) if at.y > -DayClock.SKY_UNDER else Vector2(-99.0, -99.0)
 
 
@@ -1071,6 +1078,13 @@ func report_lines() -> PackedStringArray:
 	lines.append("Along: %.1f game m from the start    the rig's body is %.2f m up" % [x, bodies[1]])
 	lines.append("The line at the top: %s" % progress.text)
 	lines.append("Ground here: %s%s" % [ground.place_name(x), "" if ground.floor_about(x) == "" else "    the country's floor: %s" % ground.floor_about(x)])
+	if ground is RouteGround and place.has("lon"):
+		var map: MapData = (ground as RouteGround).beside().map()
+		if map.seasons != null:
+			var now := map.seasons.at(place["lon"], place["lat"])
+			var dressed: Vector2 = (ground as RouteGround).season_at(x)
+			lines.append("Season here on %s: %s; wet %.2f, snow %.2f, frozen %.2f, drought to flood %.2f    on the ground: snow over %.2f of it, mud %.2f" % [
+					DayClock.date_words(map.seasons.day), now["name"] if now["name"] != "" else "no climate region", now["wet"], now["snow"], now["frozen"], now["flood"], dressed.x, dressed.y])
 	var pools := ground.pools_between(x - 300.0, x + 300.0)
 	for pool in pools:
 		lines.append("Water within 300 m: from %.1f to %.1f game m, standing at %.2f m" % [pool["from"], pool["to"], pool["level"]])
@@ -1080,7 +1094,10 @@ func report_lines() -> PackedStringArray:
 	for river in ground.rivers:
 		if river.to > x - 2000.0 and river.from < x + 2000.0:
 			lines.append("River with a barge within 2 km: banks at %.1f and %.1f game m, water at %.2f m" % [river.from, river.to, river.level])
-	lines.append("Time of day: %s (hour %.2f, a day lasts %s minutes)    lamps %s" % [clock.words(), clock.hour, clock.day_minutes,
+	var latitude: float = place.get("lat", DayClock.NO_PLACE)
+	var sun_up := clock.sun_hours(latitude)
+	lines.append("Time of day: %s (hour %.2f, a day lasts %s minutes)    date %s (day %d of the year), sun up %.2f to %.2f h, %.1f degrees high    lamps %s" % [clock.words(), clock.hour,
+			clock.day_minutes, clock.date(), clock.day, sun_up.x, sun_up.y, clock.sun_height(latitude),
 			"on" if driver.lamps_on else "off" if driver.has_lamps else "none on the rig"])
 	lines.append("View: %.1f m of world top to bottom, centred %.1f m along and %.1f m up    %s" % [camera.view_metres(), camera.centre_x(), camera.centre_y(),
 			"the driver is out on foot" if on_foot.out else "the driver is in the seat"])
@@ -1209,7 +1226,7 @@ func show_tuning(on: bool) -> void:
 func _wrap_panels() -> void:
 	tuning_box = _wrap(tuning, "drive_tuning", "Surface tuning", Vector2(TuningPanel.WIDTH + 70.0, 0.0), Vector2(0.0, 0.0))
 	damage_box = _wrap(damage_panel, "drive_damage", "Damage", Vector2(520.0, 0.0), Vector2(1.0, 0.0))
-	day_box = _wrap(day_panel, "drive_day", "Land and day", Vector2(520.0, 0.0), Vector2(1.0, 0.52))
+	day_box = _wrap(day_panel, "drive_day", "Land and day", Vector2(520.0, 0.0), Vector2(1.0, 0.56))   # (low enough to clear the damage panel with the date slider in it)
 	numbers_box = _wrap(telemetry, "drive_numbers", "Numbers (F1)", Vector2(560.0, 0.0), Vector2(0.32, 0.0))
 	help_box = _wrap($Hud/Help, KEYS_PANEL, "Keys (H)", Vector2(560.0, 0.0), Vector2(0.0, 1.0))
 	help_box.fold_to(true, false)   # just its bar, until the player opens it
@@ -1275,6 +1292,7 @@ func ui_elements() -> Array[Dictionary]:
 			return ", ".join(lines))),
 		UiElements.element("where", "Where you are and the time", "The drive", func() -> Control: return UiElements.readout("", func() -> String: return progress.text)),
 		UiElements.element("time", "Time of day", "The drive", func() -> Control: return UiElements.readout("Time", func() -> String: return clock.words())),
+		UiElements.element("date", "Date", "The drive", func() -> Control: return UiElements.readout("Date", func() -> String: return clock.date())),
 		UiElements.element("four", "Four wheel drive", "Switches", func() -> Control: return UiElements.toggle("Four wheel drive (F)",
 				func() -> bool: return driver.four_wheel_drive, func(on: bool) -> void: driver.four_wheel_drive = on)),
 		UiElements.element("lamps", "Lamps", "Switches", func() -> Control: return UiElements.toggle("Lamps (K)",
@@ -1292,6 +1310,8 @@ func ui_elements() -> Array[Dictionary]:
 					_settings.set_value("camera_height", to), func(to: float) -> String: return "%.1f m" % to)),
 		UiElements.element("day_slider", "Time of day slider", "The drive", func() -> Control: return UiElements.slider("Time of day", 0.0, 23.75, 0.25,
 				func() -> float: return clock.hour, func(to: float) -> void: clock.hour = to, func(to: float) -> String: return "%d:%02d" % [int(to), int(fmod(to, 1.0) * 60.0)])),
+		UiElements.element("date_slider", "Date slider", "The drive", func() -> Control: return UiElements.slider("Date", 0.0, DayClock.YEAR_DAYS - 1.0, 1.0,
+				func() -> float: return clock.day, func(to: float) -> void: clock.day = int(to), func(to: float) -> String: return DayClock.date_words(int(to)))),
 	]
 
 
@@ -1320,4 +1340,4 @@ func place_rig_at(x: float) -> void:
 	driver.reversing = false
 	camera.snap()
 	if on_foot.out:
-		on_foot.step_out(seat_place().x)   # the person goes where the rig goes
+		on_foot.step_out(seat_place().x, driver_size())   # the person goes where the rig goes

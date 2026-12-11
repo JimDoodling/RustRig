@@ -28,6 +28,7 @@ var _hour := 0.0           # the time of day when the barge left to cross the st
 
 
 func _initialize() -> void:
+	Seasons.left_out = true  # this check is not about the seasons: the same on any real day
 	_main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_main)
 
@@ -285,6 +286,9 @@ func _the_creek_spreads(wading: Driving) -> void:
 			"a creek whose bank is cut away for good runs out down to what still holds it (%.2f m)" % pool["level"])
 	pool = { "from": 10.0, "to": 14.0, "level": 0.5 }
 	_check(not GroundSource.fit_pool(pool, let_out) and is_equal_approx(pool["level"], 0.5) and is_equal_approx(pool["to"], 14.0), "other water does not empty")
+	pool = { "from": 12.0, "to": 12.0, "level": 0.5, "ford": true }
+	_check(GroundSource.fit_pool(pool, let_out, -INF, INF, 40.0) and absf(pool["level"] - 0.28) < 0.011 and pool["to"] < 15.0 and pool["from"] < 10.5,
+			"a ford lies from bank to bank, and where the land falls away past it, no higher than what holds it (%.2f m)" % pool["level"])
 	# on the drive: the ground past the creek's far bank is cut down under its water
 	var from: float = _creek["from"]
 	var to: float = _creek["to"]
@@ -303,15 +307,17 @@ func _the_creek_spreads(wading: Driving) -> void:
 			"ground cut down beside the creek, under its water: the creek spreads over it (%.1f m further)" % (_creek["to"] - to))
 	wading.water_view.pools_changed()
 	var sheet: Polygon2D = wading.water_view._sheets[_creek["from"]]["sheet"] if wading.water_view._sheets.has(_creek["from"]) else null
-	_check(sheet != null and absf(sheet.polygon[1].x - (_creek["to"] - from) * ViewSpace.PIXELS_PER_METRE) < 1.0 and wading.front.water_over(to + 2.0, level - 0.2) > 0.19,
+	_check(sheet != null and absf(sheet.polygon[1].x - (_creek["to"] - from + WaterView.EDGE_PAST) * ViewSpace.PIXELS_PER_METRE) < 1.0 and wading.front.water_over(to + 2.0, level - 0.2) > 0.19,
 			"it is drawn that wide, and a person on foot there would be in it")
 	# the land behind: water of the map's by the creek stands at the creek's level, unless it is plainly other water
 	var beside := (wading.ground as RouteGround).beside()
 	var middle := 0.5 * (from + to)
 	var wet := beside.place(_river.near + 10.0, 5.0)   # a place the map has water at: the river's
 	var mapped: float = beside.map().water_level_at(wet[0], wet[1]) * _main.rules.height_scale
+	_creek["level"] = mapped - 1.0
+	_check(absf(beside.water_level(wet[0], wet[1], middle, 5.0) - (mapped - 1.0)) < 0.01, "water the map has behind a creek, a metre over its level, is let down to the creek's level")
 	_creek["level"] = mapped + 1.0
-	_check(absf(beside.water_level(wet[0], wet[1], middle, 5.0) - (mapped + 1.0)) < 0.01, "water the map has behind a creek, a metre off its level, is drawn at the creek's level")
+	_check(absf(beside.water_level(wet[0], wet[1], middle, 5.0) - mapped) < 0.01, "but a metre under it, it is not lifted to the creek's: it would stand over the land about it")
 	_creek["level"] = mapped + 10.0
 	_check(absf(beside.water_level(wet[0], wet[1], middle, 5.0) - mapped) < 0.01, "and water ten metres off it is other water: it keeps its own")
 	_creek["level"] = level

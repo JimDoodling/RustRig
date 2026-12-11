@@ -40,6 +40,8 @@ const DEFAULTS := {
 	"hints": true,               # lines of help under tools and panels
 	"camera_height": 1.2,        # metres the drive's view is centred above the rig (ChaseCamera.rise)
 	"title_at_start": true,      # the game opens on its title page
+	"globe": true,               # the map screen joins all the maps on a turning globe (zoom out past a whole map, or the Globe button)
+	"globe_spins": true,         # the globe turns slowly by itself when left alone
 	"player_name": "",
 	"port": 24670,
 	"join_address": "",
