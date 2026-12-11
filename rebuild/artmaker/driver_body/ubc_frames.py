@@ -307,7 +307,10 @@ for path in SOURCES:
     for clip, c in src_['clips'].items():
         if ONLY and clip not in ONLY: continue
         stand = src_.get('hip') or c['frames'][0][HIP][1]
-        scale = HIP_H / stand
+        # on foot: by the hips, so the feet meet the ground. In the seat: by height (the points are a 1.75 m body),
+        # so the man in the seat is the size the cockpit was measured for, the same man as on foot drawn at the seat's
+        # size (this model's legs are long: by the hips he came out 1.20 m tall in a seat made for 1.37 m)
+        scale = U.HEIGHT / 1.75 if SEAT else HIP_H / stand
         frames = []; near_frames = []
         for n, p in enumerate(c['frames']):
             pose_to(p[:11], scale, not SEAT and clip != 'climb')
