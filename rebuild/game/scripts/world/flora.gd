@@ -299,6 +299,14 @@ func _read(map: MapData, country_path: String, pictures_path: String) -> bool:
 	return sound
 
 
+## How much of the land at a place is under crops as the map has it, 0 to 1 (whether or not they are grown there).
+func crop_share(lon: float, lat: float) -> float:
+	var shares := PackedFloat32Array()
+	shares.resize(FloraMap.READINGS)
+	_country.read(lon, lat, shares)
+	return shares[FloraMap.CROP]
+
+
 ## True if crops grow at a place: near enough a town (CROPS_REACH_KM), paddock by paddock at the edge.
 func crops_here(lon: float, lat: float) -> bool:
 	return _crops_here(lon, lat)

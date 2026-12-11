@@ -61,6 +61,11 @@ func place(x: float, out: float) -> PackedFloat64Array:
 	return PackedFloat64Array([here[0] - north * out_km / (KM_PER_DEGREE * narrowing), here[1] + east * out_km / KM_PER_DEGREE, east, north])
 
 
+## The driven ground the land lies beside.
+func ground() -> RouteGround:
+	return _ground
+
+
 ## The map the land is read from.
 func map() -> MapData:
 	return _map

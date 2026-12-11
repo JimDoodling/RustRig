@@ -30,6 +30,7 @@ const DROWNED := 0.9      # and the share of its height under water at which it 
 var outs := PackedFloat64Array()     # metres out from the route to each strip of the backdrop; band n lies between n - 1 and n
 var widths := PackedFloat64Array()   # metres along the route a cell of each band is
 var wind := 1.0
+var town: TownPlan = null   # where buildings stand: nothing grows in them (null: no town beside the route)
 var sink_most := 0.95   # the most of its height a rock, log or mound is sunk in the ground
 
 var _land: LandBeside
@@ -383,6 +384,8 @@ func _cell(band: int, index: int, finding: bool, chosen: PackedInt32Array) -> Pa
 						if lerpf(lerpf(wets[corner], wets[corner + 1], across_at - i0), lerpf(wets[corner + across], wets[corner + across + 1], across_at - i0), down_at - j0) >= MapData.SHORE:
 							continue
 					var x := x0 + along * wide
+					if town != null and town.covers(x, out):
+						continue
 					var thick := patch[((floori(x * patch_per_m) + patch_off) & patch_mask) + ((floori(out * patch_per_m) + patch_off) & patch_mask) * Flora.NOISE]
 					s = (s * 1664525 + 1013904223) & MASK
 					var seen_here := lerpf(seen[strip], seen[strip + 1], in_strip)

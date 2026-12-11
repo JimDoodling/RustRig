@@ -593,7 +593,11 @@ func _plants_stand_on_the_land(driving: Driving) -> void:
 		var band := scatter.band(n)
 		if band != null:
 			bands += 1
-			between = between and band.get_index() == land._slices[n].get_index() + 1 and band.get_index() < land._slices[n - 1].get_index()
+			# (a town's buildings, where the band has a place for them, come between the strip and its plants)
+			var above := 2 if scatter.town_band(n) != null else 1
+			between = between and band.get_index() == land._slices[n].get_index() + above and band.get_index() < land._slices[n - 1].get_index()
+			if scatter.town_band(n) != null:
+				between = between and scatter.town_band(n).get_index() == land._slices[n].get_index() + 1
 	_check(bands > 30 and between, "each band of them is drawn over the strip of land behind it and under the nearer one, so hills hide what is behind them")
 	var looked := land._looked
 	var before := _standing_abreast(scatter, looked.x)

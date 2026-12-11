@@ -11,7 +11,12 @@ const SPARE_M := 30.0         # and this many metres more, so the widest tree is
 const TIDIED := -1            # in place of a task's number once the task has been waited for
 
 var field: ScatterField
+var town: TownPlan                    # the towns beside the route and where their buildings stand
 var _bands: Array[ScatterBand] = []   # by band number; null where nothing can be seen
+var _town_bands: Array[ScatterBand] = []   # the buildings standing on each band, by band number; null where none do
+var _town_look: ShaderMaterial        # how they are drawn: as the plants are, from the town's own pictures
+var _land: LandBeside
+var _flora: Flora
 var _asked := {}                      # Vector2i(band, cell) -> the task working it out
 var _finished: Array = []             # [band, cell, rows] from the other threads
 var _lock := Mutex.new()
@@ -29,8 +34,11 @@ func setup(land: LandBeside, strips: PackedFloat64Array, screen: Vector2, eye_pe
 	if flora == null:
 		return false
 	field = ScatterField.new(land, flora, strips, screen.y * eye_per_view, EVERYDAY_VIEW * eye_per_view)
+	_land = land
+	_flora = flora
 	var square := _unit_square()
 	_bands.resize(strips.size())
+	_town_bands.resize(strips.size())
 	_from.resize(strips.size())
 	_to.resize(strips.size())
 	for number in range(1, strips.size()):
@@ -50,7 +58,62 @@ func setup(land: LandBeside, strips: PackedFloat64Array, screen: Vector2, eye_pe
 		look.set_shader_parameter("wind", field.wind)
 		look.set_shader_parameter("sink_most", field.sink_most)
 		_bands[number] = ScatterBand.new(field.widths[number], look, square)
+	_lay_out_towns(readings, shapes, light, square)
 	return true
+
+
+## The band of buildings that lies between strip `number` and the strip nearer than it, or null.
+func town_band(number: int) -> ScatterBand:
+	return _town_bands[number] if number < _town_bands.size() else null
+
+
+# Find the towns beside the route and stand their buildings on the bands. A town's buildings on one band
+# are one batch, placed from a whole metre near the town's middle, so the numbers in it stay small. Every
+# band gets its batch holder at the start, so that the backdrop has them all among its strips even when a
+# change to the route later brings a town into view.
+func _lay_out_towns(readings: Texture2D, shapes: Texture2D, light: LandLight, square: Mesh) -> void:
+	town = TownPlan.lay_out(_land, _flora)
+	field.town = null if town.is_empty() else town
+	if town.art == null:
+		return
+	if _town_look == null:
+		_town_look = ShaderMaterial.new()
+		_town_look.shader = SHADER
+		for sheet_name in ["sheet_t", "sheet_w", "sheet_m", "sheet_s"]:
+			_town_look.set_shader_parameter(sheet_name, town.art.sheet)
+		_town_look.set_shader_parameter("pictures", town.art.numbers)
+		_town_look.set_shader_parameter("land", readings)
+		_town_look.set_shader_parameter("shapes", shapes)
+		_town_look.set_shader_parameter("haze", Vector3(light.haze.r, light.haze.g, light.haze.b))
+		_town_look.set_shader_parameter("haze_per_m", 1.0 / _land.out_at(light.haze_km))
+		_town_look.set_shader_parameter("wind", 0.0)
+		_town_look.set_shader_parameter("sink_most", 0.0)
+		for number in range(1, _town_bands.size()):
+			# each band its own copy of the look: the backdrop tells each band where its strips stand
+			_town_bands[number] = ScatterBand.new(1.0, _town_look.duplicate(), square)
+	var rows := {}   # Vector2i(band, the metre its batch is placed from) -> its rows
+	for building in town.buildings:
+		var number := _band_of(float(building["out"]))
+		if number < 1:
+			continue
+		var from := Vector2i(number, roundi(float(town.town_near(building["x"], 1e9)["x"])))
+		if not rows.has(from):
+			rows[from] = PackedFloat32Array()
+		rows[from].append_array(PackedFloat32Array([1.0, 0.0, 0.0, float(building["x"]) - from.y, building["picture"], 0.0, 0.0,
+				building["out"], 1.0, 1.0, 1.0, 0.0]))
+	for key: Vector2i in rows:
+		_town_bands[key.x].take(key.y, rows[key])
+	for town_band in _town_bands:
+		if town_band != null:
+			town_band.place(_x)
+
+
+# The band a thing `out` from the route stands on: between strip n - 1 and strip n.
+func _band_of(out: float) -> int:
+	for number in range(1, field.outs.size()):
+		if out < field.outs[number]:
+			return number
+	return -1
 
 
 ## The band that lies between strip `number` and the strip nearer than it, or null.
@@ -60,7 +123,7 @@ func band(number: int) -> ScatterBand:
 
 ## How far the driven ground's shapes can wander: as the backdrop's strips are told.
 func let_shapes_wander(per_metre: float) -> void:
-	for strip_band in _bands:
+	for strip_band in _bands + _town_bands:
 		if strip_band != null:
 			(strip_band.material as ShaderMaterial).set_shader_parameter("wander", per_metre)
 
@@ -69,6 +132,9 @@ func let_shapes_wander(per_metre: float) -> void:
 ## the drive either side of it, and the eye stands `eye` metres back.
 func look_from(x: float, half: float, eye: float) -> void:
 	_x = x
+	for town_band in _town_bands:
+		if town_band != null:
+			town_band.place(x)
 	if Prof.without == "new plants" and _begun:
 		for strip_band in _bands:
 			if strip_band != null:
@@ -110,6 +176,12 @@ func finish() -> void:
 func forget_from(x: float) -> void:
 	finish()
 	field.forget()
+	# the towns are found again along the changed route
+	if _town_look != null:
+		for town_band in _town_bands:
+			if town_band != null:
+				town_band.drop_from(-(1 << 40))
+		_lay_out_towns(null, null, null, null)
 	for number in _bands.size():
 		var strip_band := _bands[number]
 		if strip_band != null:

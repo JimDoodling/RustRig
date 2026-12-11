@@ -115,6 +115,9 @@ func setup(land: LandBeside) -> void:
 	for n in range(_slices.size() - 1, -1, -1):  # far ones first, so near ones are drawn over them
 		add_child(_slices[n])
 		# what stands on the ground between this strip and the next one nearer goes over this strip, under that one
+		# (a town's buildings under the plants of the same band: what grows in front of a house hides its foot)
+		if _scatter != null and _scatter.town_band(n) != null:
+			add_child(_scatter.town_band(n))
 		if _scatter != null and _scatter.band(n) != null:
 			add_child(_scatter.band(n))
 	start_below(starts_below_shipped)
@@ -341,6 +344,8 @@ func look_from(x: float, y: float, view_m: float) -> void:
 		slice.show_from(strip, nearer, eye_at, lie, sun_along)
 		if _scatter != null and _scatter.band(n) != null and _scatter.band(n).holds_any():
 			_scatter.band(n).show_from(strip, nearer, eye_at, lie, screen, screen.y / view_m)
+		if _scatter != null and _scatter.town_band(n) != null and _scatter.town_band(n).holds_any():
+			_scatter.town_band(n).show_from(strip, nearer, eye_at, lie, screen, screen.y / view_m)
 		Prof.mark("land behind: strips placed")
 		nearer = strip
 		nearer_shapes = slice.shapes
