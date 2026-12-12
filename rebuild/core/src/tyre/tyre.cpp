@@ -157,7 +157,9 @@ TyreForces tyre_step(Ground &ground, const TyreSpec &spec, TyreState &state, con
 			const SoilMaterial &m = ground.material(top.material);
 			// Grip gives way at the weaker of two places: rubber sliding on the surface, or the soil shearing
 			// within itself. Lugs that have bitten in can no longer slide on top, so there only the soil counts.
-			const double rubber = m.rubber_mu_at(here) * sigma;
+			// Studs and chains bite into ice and packed snow: there the tread grips at least spec.grip_floor
+			// (Jim, 2026-12-11: "we need chains and studs"). Where rubber grips better anyway they add nothing.
+			const double rubber = std::max(m.rubber_mu_at(here), spec.grip_floor) * sigma;
 			double tau_lim = rubber;
 			if (!m.rigid) {
 				const double soil = m.cohesion_at(here) + sigma * m.tan_phi_at(here);

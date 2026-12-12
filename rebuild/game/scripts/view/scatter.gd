@@ -61,7 +61,7 @@ func setup(land: LandBeside, strips: PackedFloat64Array, screen: Vector2, eye_pe
 		look.set_shader_parameter("haze_per_m", 1.0 / land.out_at(light.haze_km))
 		look.set_shader_parameter("wind", field.wind)
 		look.set_shader_parameter("sink_most", field.sink_most)
-		_bands[number] = ScatterBand.new(field.widths[number], look, square)
+		_bands[number] = ScatterBand.new(field.widths[number], look, square, field.outs[number - 1] if number > 0 else 0.0, field.outs[number])
 	_lay_out_towns(readings, shapes, light, square)
 	return true
 

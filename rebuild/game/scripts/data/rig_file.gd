@@ -100,7 +100,7 @@ static func _is_station(saved: Variant, nodes: Dictionary) -> bool:
 	for key: String in ["axle", "tyre", "coilover"]:
 		if not (saved.get(key) is String):
 			return false
-	for key: String in ["rim", "rim_paint"]:
+	for key: String in ["rim", "rim_paint", "grip"]:
 		if not (saved.get(key, "") is String):
 			return false
 	for key: String in ["rim_wear", "final_drive", "handbrake_nm", "shock_on_arm", "ride_hz"]:

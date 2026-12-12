@@ -7,6 +7,7 @@ extends RefCounted
 ##
 ## Positions are metres in the rig's own frame: x toward the nose, y up.
 
+const GRIPS := "tyre_grips"   # the shelf of studs and snow chains (data/parts.json)
 const FORMAT := 1
 const SHORTEST_TUBE := 0.05   # m
 const BRACKET := 0.04         # m a mount can stand off the tube it is welded to
@@ -141,6 +142,8 @@ func read(data: Dictionary) -> void:
 			"rim_wear": clampf(saved.get("rim_wear", 0.0), 0.0, 1.0),
 			# track pods on the hub in place of the tyres (TrackPods), "" for none or a pod no longer made
 			"pod": saved["pod"] if catalog.has(TrackPods.SHELF, saved.get("pod", "")) else "",
+			# studs or snow chains on the tyres ("" none; data/parts.json tyre_grips)
+			"grip": saved["grip"] if catalog.has(GRIPS, saved.get("grip", "")) else "",
 			"coilover": saved["coilover"],
 			"final_drive": saved.get("final_drive", catalog.axle(saved["axle"])["final_drive"]),
 			# a rig saved before the handbrake had a strength says only whether these wheels have one
@@ -253,6 +256,8 @@ func to_data(without_load := false) -> Dictionary:
 			saved["rim_wear"] = station["rim_wear"]
 		if station.get("pod", "") != "":
 			saved["pod"] = station["pod"]
+		if station.get("grip", "") != "":
+			saved["grip"] = station["grip"]
 		for key: String in ["hub", "arm_pivot", "shock_top"]:
 			saved[key] = _pair(station[key])
 		if station["shaft"] != null:
@@ -348,7 +353,13 @@ func wheel_mass(station: int) -> float:
 	var pod := TrackPods.of(self, station)
 	if not pod.is_empty():   # a pod and its sprocket in place of a wheel
 		return TrackPods.side_mass(pod)
-	return tyre_of(station)["mass"] + _rim_mass(station)
+	return tyre_of(station)["mass"] + _rim_mass(station) + float(grip_of(station).get("mass", 0.0))
+
+
+## The studs or chains on a station's tyres ({} none).
+func grip_of(station: int) -> Dictionary:
+	var id: String = stations[station].get("grip", "")
+	return catalog.entry(GRIPS, id) if id != "" and catalog.has(GRIPS, id) else {}
 
 
 ## kg m2 of one wheel about its axle. A rim's weight sits RIM_GYRATION of the way out to its edge.
@@ -1010,7 +1021,7 @@ static func _signed_area(outline: PackedVector2Array) -> float:
 func add_station(hub: Vector2, arm_pivot: Vector2, shock_top: Vector2, tyre: String = "", coilover: String = "", rim: String = "") -> int:
 	var axle := "solid_rear" if catalog.ids("axles").has("solid_rear") else catalog.ids("axles")[0]
 	stations.append({
-		"axle": axle, "tyre": tyre if tyre != "" else catalog.ids("tyres")[0], "rim": rim if rim != "" else catalog.ids("rims")[0], "rim_paint": "", "rim_wear": 0.0, "pod": "", "coilover": coilover if coilover != "" else catalog.ids("coilovers")[0],
+		"axle": axle, "tyre": tyre if tyre != "" else catalog.ids("tyres")[0], "rim": rim if rim != "" else catalog.ids("rims")[0], "rim_paint": "", "rim_wear": 0.0, "pod": "", "grip": "", "coilover": coilover if coilover != "" else catalog.ids("coilovers")[0],
 		"final_drive": catalog.axle(axle)["final_drive"], "handbrake_nm": catalog.axle(axle)["handbrake_nm"] if stations.is_empty() else 0.0,
 		"hub": hub, "arm_pivot": arm_pivot, "shock_top": shock_top, "shock_on_arm": 0.78,
 		"ride_hz": RIDE_HZ, "shaft": null, "shaft_out": false, "refit": 0.0, "flats": 0, "blown": 0, "snapped": false,

@@ -279,6 +279,29 @@ static void test_fresh_snow_packs_and_grips_more_than_packed_snow_and_ice() {
 	CHECK(row.at(99)->layers[0].material == 0 && row.at(106)->layers[0].material == 0, "snow beside the tyre's track was packed");
 }
 
+// Studs and chains: on ice a studded tyre pushes about twice as hard as bare rubber and a chained one about three
+// times; on fresh snow (its lugs bite in the snow itself) neither changes much.
+static void test_studs_and_chains_grip_ice() {
+	double ice[3], fresh[3];
+	const double floors[3] = { 0.0, 0.24, 0.36 };
+	for (int k = 0; k < 3; k++) {
+		TyreSpec t;
+		t.count = 1;
+		t.grip_floor = floors[k];
+		for (uint8_t soil : { uint8_t(0), uint8_t(2) }) {
+			Ground g;
+			g.set_materials(snows());
+			fixtures::fill(g, 0, 30, soil);
+			double thrust = 0.0;
+			rut_under(g, t, 10.0, 3700.0, 6.0, &thrust);
+			(soil == 2 ? ice : fresh)[k] = thrust;
+		}
+	}
+	NOTE("on ice: bare %.0f N, studs %.0f N, chains %.0f N; on fresh snow: bare %.0f, studs %.0f, chains %.0f", ice[0], ice[1], ice[2], fresh[0], fresh[1], fresh[2]);
+	CHECK(ice[1] > 1.7 * ice[0] && ice[2] > 1.4 * ice[1], "thrust on ice %.0f (bare) %.0f (studs) %.0f (chains) N", ice[0], ice[1], ice[2]);
+	CHECK(fresh[2] < 1.3 * fresh[0], "chains on fresh snow gave %.0f N against %.0f bare: the snow, not the rubber, gives way there", fresh[2], fresh[0]);
+}
+
 // ---------------------------------------------------------------- soft and hard patches
 static void test_patches_are_smooth_repeatable_and_bounded() {
 	// the noise itself: between -1 and +1, the same every time asked, no jumps, and different for another seed
@@ -1743,6 +1766,7 @@ int main(int argc, char **argv) {
 		{ "tyre stiffness on rock matches its spec", test_tyre_stiffness_on_rock },
 		{ "tyre sinks in sand, and no further on a second pass", test_tyre_sinks_in_sand_and_less_the_second_time },
 		{ "fresh snow packs under a wheel, and grips more than packed snow and ice", test_fresh_snow_packs_and_grips_more_than_packed_snow_and_ice },
+		{ "studs and chains grip ice, not fresh snow", test_studs_and_chains_grip_ice },
 		{ "soft and hard patches: smooth, the same every time, every value physical", test_patches_are_smooth_repeatable_and_bounded },
 		{ "a soft patch sinks a tyre deeper and grips it less than a hard one", test_a_soft_patch_sinks_deeper_and_grips_less },
 		{ "soil set not to vary is the ground as it was; set to vary, the same every drive", test_no_variation_is_the_ground_as_it_was },

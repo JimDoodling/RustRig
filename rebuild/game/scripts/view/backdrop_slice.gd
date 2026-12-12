@@ -21,6 +21,7 @@ static var _needles_floor := Flora.FLOORS.find("needles")
 
 var out := 0.0       # game metres to the left of the route
 var spacing := 1.0   # game metres between readings
+const FLOOR_BLEND_M := 25.0   # game metres over which one kind of floor fades out where another begins
 var lowest := 0.0    # the smooth skyline's lowest point among the readings held
 var shapes := 0.0    # share of the driven ground's small shapes the land has at this distance, 0..1
 var sunk := 0.0      # metres the strip is drawn below where the map has it: see Backdrop.start_below
@@ -224,7 +225,7 @@ func write_stones(numbers: PackedFloat32Array, at: int, floor_at: int, tint_at: 
 		numbers[at + 2] = stony.b
 		numbers[at + 3] = stony.a
 		numbers[floor_at] = _floor[k].r
-		numbers[floor_at + 1] = _floor[k].g
+		numbers[floor_at + 1] = _floor[k].g * _floor_edge(k)
 		numbers[floor_at + 2] = _floor[k].b
 		numbers[tint_at] = _floor_tint[k].r
 		numbers[tint_at + 1] = _floor_tint[k].g
@@ -232,6 +233,19 @@ func write_stones(numbers: PackedFloat32Array, at: int, floor_at: int, tint_at: 
 		at += 4
 		floor_at += 4
 		tint_at += 4
+
+
+# Where the country's floor changes kind (leaf litter to sand, say), each floor fades out toward the edge over
+# FLOOR_BLEND_M, so one runs into the next through the land's own colour, not along a hard line (Jim's F2 of
+# 2026-12-11 4:35 PM, "blend the transition in biomes"). 1 away from any edge.
+func _floor_edge(k: int) -> float:
+	var kind := int(_floor[k].r + 0.5)
+	var reach := mini(ceili(FLOOR_BLEND_M / spacing), 24)
+	for d in range(1, reach + 1):
+		for side in [k - d, k + d]:
+			if side >= 0 and side < _floor.size() and int(_floor[side].r + 0.5) != kind:
+				return smoothstep(0.0, 1.0, (float(d) - 0.5) / reach)
+	return 1.0
 
 
 ## How far the driven ground's shapes can wander along the route for each metre out from the drive.

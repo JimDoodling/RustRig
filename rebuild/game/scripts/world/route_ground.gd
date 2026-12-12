@@ -791,6 +791,17 @@ func progress(x: float) -> String:
 	return "%d km past the end of the route    %d m above the sea    %s" % [roundi(km - _length_km), high, place_name(x)]
 
 
+## The date has been changed on the drive: the season on the ground is the new date's (Driving.change_season
+## lays the ground again from it).
+func set_seasons(seasons: Seasons) -> void:
+	_season_lock.lock()
+	_seasons = seasons
+	_season.clear()
+	_season_lock.unlock()
+	if _beside != null:
+		_beside.set_seasons(seasons)
+
+
 func beside() -> LandBeside:
 	if _beside == null:
 		_beside = LandBeside.new(self, _map, _rules)

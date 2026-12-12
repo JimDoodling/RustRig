@@ -13,6 +13,7 @@ signal report_wanted(words: String)   # the game, driving for a helper, wants a 
 
 const PROGRESS_EVERY := 0.25  # seconds between updates of the line at the top
 const LAND_TUNING := "land_tuning.json"  # kept beside the soil tuning file
+const SEASON_SETTLES_S := 0.6  # seconds the Date slider rests before the season follows it
 const DOOR_SPEED := 0.5       # m/s: the rig must be going slower than this to get out
 const DOOR_REACH := 2.0       # metres from the seat within which the person can get in
 const FOOT_VIEW := 7.0        # metres of world top to bottom when the person steps out
@@ -249,9 +250,9 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 		# (the ground detail is in Settings, Detail, now: it is the player's, not the drive's)
 	day_panel.add_slider({ "label": "Time of day", "hint": "0 is midnight, 12 midday", "min": 0.0, "max": 23.75, "step": 0.25, "unit": " h",
 			"value": snappedf(clock.hour, 0.25), "book": DayClock.START_HOUR }, func(to: float) -> void: clock.hour = to, func() -> void: pass)
-	day_panel.add_slider({ "label": "Date", "hint": "the sun goes by it; the snow, mud and floods from the next drive",
+	day_panel.add_slider({ "label": "Date", "hint": "the sun, the leaves, the snow and the mud go by it",
 			"min": 0.0, "max": DayClock.YEAR_DAYS - 1.0, "step": 1.0, "unit": "", "value": clock.day, "book": clock.day, "plain": true,
-			"words": func(to: float) -> String: return DayClock.date_words(int(to)) }, func(to: float) -> void: clock.day = int(to), func() -> void: pass)
+			"words": func(to: float) -> String: return DayClock.date_words(int(to)) }, _set_date, func() -> void: pass)
 	day_panel.add_slider({ "label": "A day lasts", "hint": "0 stops the clock", "min": 0.0, "max": 120.0, "step": 5.0, "unit": " min",
 			"value": clock.day_minutes, "book": DayClock.DAY_MINUTES }, func(to: float) -> void: clock.day_minutes = to, func() -> void: pass)
 	var damage_path := tuning_path.get_base_dir().path_join(DamageTuning.FILE)
@@ -773,10 +774,17 @@ func _focus() -> Vector2:
 	return Vector2(bodies[0], bodies[1])
 
 
+var _season_in := -1.0         # seconds until the season follows the date set on the drive (-1: it does)
+
+
 func _process(delta: float) -> void:
 	if ground == null:
 		return
 	Prof.start()
+	if _season_in >= 0.0:
+		_season_in -= delta
+		if _season_in < 0.0:
+			change_season(clock.day)
 	if _redraw_in >= 0.0:
 		_redraw_in -= delta
 		if _redraw_in < 0.0:
@@ -1317,8 +1325,36 @@ func ui_elements() -> Array[Dictionary]:
 		UiElements.element("day_slider", "Time of day slider", "The drive", func() -> Control: return UiElements.slider("Time of day", 0.0, 23.75, 0.25,
 				func() -> float: return clock.hour, func(to: float) -> void: clock.hour = to, func(to: float) -> String: return "%d:%02d" % [int(to), int(fmod(to, 1.0) * 60.0)])),
 		UiElements.element("date_slider", "Date slider", "The drive", func() -> Control: return UiElements.slider("Date", 0.0, DayClock.YEAR_DAYS - 1.0, 1.0,
-				func() -> float: return clock.day, func(to: float) -> void: clock.day = int(to), func(to: float) -> String: return DayClock.date_words(int(to)))),
+				func() -> float: return clock.day, _set_date, func(to: float) -> String: return DayClock.date_words(int(to)))),
 	]
+
+
+## The date is set on the drive (a Date slider): the sun goes by it at once, and once the slider has rested
+## a moment the season does too (change_season). Jim's F2 of 2026-12-11 9:05 PM: "changing the date doesn't
+## seem to change the season".
+func _set_date(to: float) -> void:
+	clock.day = int(to)
+	_season_in = SEASON_SETTLES_S
+
+
+## The season on the drive becomes that of `to_day` (a day of the year): snow, mud, leaves and the ground's
+## soils are worked out again for it and the ground laid again under the rig, which is set down where it was.
+## Ruts and diggings go with the old ground. Nothing changes on a drive with no seasons.
+func change_season(to_day: int) -> void:
+	var on := ground as RouteGround
+	if on == null or barges.holding():
+		return
+	var map := on.beside().map()
+	if map.seasons == null or map.seasons.day == to_day:
+		return
+	map.seasons = Seasons.for_map(map, to_day)
+	backdrop.hold_for_change()
+	on.set_seasons(map.seasons)
+	var here := on.on_map(position_x())
+	on._rules.season_water = map.seasons.at(here[0], here[1])["flood"]   # the rivers rise and fall with it (as the season)
+	backdrop.land_changed(-INF)
+	relay_ground()
+	_tell("The season is that of %s now" % DayClock.date_words(to_day))
 
 
 ## Lay the ground again from its source, whose shape has been retuned, and set the rig down where it was.

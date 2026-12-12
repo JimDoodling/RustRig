@@ -32,6 +32,8 @@ func _init() -> void:
 	_the_leaves_by_the_season()
 	print("snow on things")
 	_snow_on_things()
+	print("the date changed on a drive")
+	_the_date_changed_on_a_drive()
 	print("grip in snow")
 	_grip_in_snow()
 	print("the water as the season")
@@ -270,6 +272,8 @@ func _the_leaves_by_the_season() -> void:
 	_check(not ScatterField.shown_now(FloraArt.BARE_TIME, Vector2(1.0, 0.0)) and ScatterField.shown_now(FloraArt.BARE_TIME, Vector2(0.0, 1.0))
 			and ScatterField.shown_now(FloraArt.AUTUMN_TIME, Vector2(0.8, 1.0)) and not ScatterField.shown_now(FloraArt.AUTUMN_TIME, Vector2(1.0, 0.0)),
 			"a tree painted bare is drawn only in winter, one painted in autumn colours only in autumn")
+	_check(ScatterField.shown_now(FloraArt.FLOWER_TIME, Vector2(1.0, 0.0), true) and not ScatterField.shown_now(FloraArt.FLOWER_TIME, Vector2(1.0, 0.0), false),
+			"a shrub painted in flower is drawn in flower only in the growing season (Jim: \"do these flowers stay in bloom at this time of year and with snow?\")")
 	_check(art.dies_back[art.kind_of("meadow_flowers")] == 1 and art.dies_back[beech] == 0 and art.dies_back[spruce] == 0,
 			"a meadow's flowers die back in winter (not drawn in the cold or under snow); trees do not")
 	FloraArt.forget()
@@ -312,6 +316,32 @@ func _snow_on_things() -> void:
 	_check(bare.size() == 2, "a dusting lies on the ground for the eye only: it is driven as the ground it is")
 	ground._dress(bare, Vector2(1.0, 0.0), 0.5)
 	_check(bare[0][0] == loose and bare.size() == 3, "moderate snow is a layer of fresh snow (%.2f m)" % bare[0][1])
+
+
+# Jim's F2 of 2026-12-11 9:05 PM: "changing the date doesn't seem to change the season". A drive set off in
+# July up the Chamonix valley, its date then set to January: the ground and the land beside it are January's.
+func _the_date_changed_on_a_drive() -> void:
+	var europe := MapData.load_pack("europe")
+	var rules := RouteRules.load_file("res://data/route_ground.json", _soils, europe.beside("ground.json"))
+	var route := Route.new()
+	route.add(6.87, 45.92)
+	route.add(6.99, 46.0)
+	europe.seasons = Seasons.for_map(europe, DayClock.day_of(7, 15))
+	var ground := RouteGround.new(RouteSurvey.new(route, europe, rules), europe, rules)
+	var land := ground.beside()
+	var x := ground.end_x / 2.0
+	var july := ground.snow_depth_at(x)
+	var july_leaf := land.foliage(ground.on_map(x)[0], ground.on_map(x)[1], ground.height(x)).x
+	ground.snow_depth_at(x + 300.0)   # (looked up, so kept)
+	europe.seasons = Seasons.for_map(europe, DayClock.day_of(1, 20))
+	ground.set_seasons(europe.seasons)
+	var january := ground.snow_depth_at(x)
+	var top: Array = ground.stack(x, ground.height(x))[0]
+	var january_leaf := land.foliage(ground.on_map(x)[0], ground.on_map(x)[1], ground.height(x)).x
+	europe.seasons = null
+	_check(july < 0.05 and january > 0.3 and (top[0] == _soils.index_of("loose_snow") or top[0] == _soils.index_of("snow")),
+			"a July drive whose date is set to January lies under snow (%.2f deep, was %.2f)" % [january, july])
+	_check(january_leaf < july_leaf, "and the trees beside it have lost their leaves (%.2f, were %.2f)" % [january_leaf, july_leaf])
 
 
 func _grip_in_snow() -> void:

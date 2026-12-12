@@ -196,6 +196,7 @@ func fill_panel(into: VBoxContainer) -> void:
 		_choice(into, "Rims", "rims", "rim")
 		into.add_child(PanelKit.text(Label.new(), "%s Each wheel weighs %d kg with its tyre." % [model.rim_of(selected).get("about", ""), roundi(model.wheel_mass(selected))], 13, PanelKit.DIM))
 		PaintRows.add(into, garage, "Rim paint", station["rim_paint"], "Stock colour", station["rim_wear"], _set_rim_paint, _set_rim_wear)
+		_grip_choice(into)
 	else:
 		into.add_child(PanelKit.text(Label.new(), "%s Each pod weighs %d kg with its sprocket; the hub stands %d cm off the ground on it. Its tyres and rims go back on when the pods come off." % [pod.get("about", ""), roundi(TrackPods.side_mass(pod)), roundi(TrackPods.hub_height(pod) * 100.0)], 13, PanelKit.DIM))
 	_choice(into, "Coilovers", "coilovers", "coilover")
@@ -323,6 +324,30 @@ func _choice(into: VBoxContainer, label: String, shelf: String, key: String) -> 
 		garage.model.stations[selected][key] = ids[at]
 		garage.changed()
 		garage.refresh_panel.call_deferred()))
+
+
+# A row that puts studs or snow chains on the selected wheels' tyres, or takes them off.
+func _grip_choice(into: VBoxContainer) -> void:
+	var model := garage.model
+	var ids := PackedStringArray([""])
+	var names := PackedStringArray(["None: bare rubber"])
+	for id in model.catalog.ids(RigModel.GRIPS):
+		if id != "about":
+			ids.append(id)
+			names.append(model.catalog.entry(RigModel.GRIPS, id)["name"])
+	var row := PanelKit.row()
+	into.add_child(row)
+	var name := PanelKit.line("On ice", 15, PanelKit.INK)
+	name.custom_minimum_size.x = 84.0
+	row.add_child(name)
+	row.add_child(PanelKit.chooser(names, maxi(ids.find(model.stations[selected].get("grip", "")), 0), func(at: int) -> void:
+		garage.remember()
+		model.stations[selected]["grip"] = ids[at]
+		garage.changed()
+		garage.refresh_panel.call_deferred()))
+	var grip := model.grip_of(selected)
+	if not grip.is_empty():
+		into.add_child(PanelKit.text(Label.new(), "%s Adds %s kg to each wheel." % [grip["about"], str(grip["mass"])], 13, PanelKit.DIM))
 
 
 # A row that puts track pods on the selected wheels' hubs in place of their tyres, or takes them off.

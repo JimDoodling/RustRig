@@ -817,7 +817,8 @@ void fragment() {
 				// The leaves drawn near the eye are then given as shares of this washed colour, so they come out
 				// their own colour and not twice as dark and red.
 				float drifts = 0.55 + 0.45 * lumps(ground / 5.0 + 71.3, GRAIN_REPEAT / 5.0);
-				vec3 washed = mix(vec3(1.0), floor_tint * LEAF_WASH_LIGHT * (floor_kind == NEEDLES ? 1.3 : 1.0), clamp(LEAF_WASH * floor_here.g * floor_detail * drifts, 0.0, 1.0) * clear * (1.0 - bare));
+				vec3 washed = mix(vec3(1.0), floor_tint * LEAF_WASH_LIGHT * (floor_kind == NEEDLES ? 1.3 : 1.0), clamp(LEAF_WASH * floor_here.g * floor_detail * drifts, 0.0, 1.0) * clear * (1.0 - bare)
+						* (1.0 - smoothstep(LEAF_WASH_TO * 0.4, LEAF_WASH_TO, along)));   // (faded out with distance: a hard stop drew a line across the land)
 				colour *= washed;
 				floor_tint /= max(washed, vec3(0.05));
 			}

@@ -110,14 +110,39 @@ def _mound(plant: Plant, rng, m: dict) -> float:
         normal = np.array([-slope[n], 1.0]) / np.hypot(slope[n], 1.0)
         lit = float(np.clip(0.5 + 0.55 * (normal @ SUN[:2]) - 0.15 * (1.0 - ys[n] / high), 0.0, 1.0))
         a, b = xs[n] - 0.003, xs[n + 1] + 0.003
-        plant.polygon(z, [(a, -0.02), (a, ys[n]), (b, ys[n + 1]), (b, -0.02)], _tones(sand, lit))
-    # wind ripples: thin dark lines along the slopes
-    for k in range(int(m.get("ripples", 6))):
+        # in three bands, the foot in the shade of the hill and the bushes, the crest in the sun
+        for band, (lo, hi) in enumerate(((0.0, 0.35), (0.35, 0.7), (0.7, 1.0))):
+            shade = (-0.16, -0.05, 0.04)[band]
+            plant.polygon(z + 1e-5 * band, [(a, -0.02 if band == 0 else ys[n] * lo), (a, ys[n] * hi), (b, ys[n + 1] * hi), (b, -0.02 if band == 0 else ys[n + 1] * lo)],
+                          _tones(sand, float(np.clip(lit + shade + rng.normal(0.0, 0.03), 0.0, 1.0))))
+    # (Jim's F2 of 2026-12-11 4:39 PM, "the mound under this plant needs better texture": a flat fill with a few
+    # lines read as a cut-out. Sand has grain, ripples that follow the slope, blown patches and litter from the bush)
+    for k in range(int(260 * wide * high) + 60):   # the grain: pale and dark grains, coarser low down
+        x = rng.uniform(-left, right) * 0.98
+        top = float(np.interp(x, xs, ys))
+        y = top * (1.0 - rng.uniform() ** 1.6)
+        size = rng.uniform(0.006, 0.016) * (1.4 if y < top * 0.3 else 1.0) * max(high, 0.5)
+        plant.disc(z + 1.5e-4 + 1e-7 * k, (x, y), size, _tones(sand, float(np.clip(rng.uniform(0.05, 1.0), 0.0, 1.0))), sides=5, squash=rng.uniform(0.5, 0.9), turn=rng.uniform(0.0, 3.1))
+    # wind ripples: thin curved lines along the slopes, lit edge over shaded trough
+    for k in range(int(m.get("ripples", 16))):
         x0 = rng.uniform(-left * 0.9, right * 0.9)
-        span = wide * rng.uniform(0.06, 0.16)
-        px = np.linspace(x0, x0 + span, 5)
-        py = np.interp(px, xs, ys) * rng.uniform(0.25, 0.85)
-        plant.line(z + 2e-4 + 1e-6 * k, np.stack([px, py], axis=1), high * 0.012, _tones(sand, 0.28))
+        span = wide * rng.uniform(0.05, 0.14)
+        px = np.linspace(x0, x0 + span, 7)
+        share = rng.uniform(0.2, 0.85)
+        py = np.interp(px, xs, ys) * share + np.sin(np.linspace(0.0, np.pi, 7)) * high * rng.uniform(-0.03, 0.03)
+        plant.line(z + 2e-4 + 1e-6 * k, np.stack([px, py], axis=1), high * 0.011, _tones(sand, 0.22))
+        plant.line(z + 2.05e-4 + 1e-6 * k, np.stack([px, py + high * 0.012], axis=1), high * 0.007, _tones(sand, 0.95))
+    for k in range(int(40 * wide)):   # fallen leaves and twigs from the bushes, most near the crest
+        x = rng.uniform(-left, right) * 0.7
+        top = float(np.interp(x, xs, ys))
+        y = top * rng.uniform(0.55, 0.99)
+        if rng.uniform() < 0.3:
+            way = rng.uniform(0.0, 3.1)
+            long = rng.uniform(0.05, 0.16)
+            plant.line(z + 2.5e-4 + 1e-6 * k, [(x - np.cos(way) * long, y - np.sin(way) * long * 0.3), (x + np.cos(way) * long, y + np.sin(way) * long * 0.3)],
+                       rng.uniform(0.006, 0.012), _tones(DEAD_WOOD, rng.uniform(0.2, 0.7)))
+        else:
+            plant.disc(z + 2.5e-4 + 1e-6 * k, (x, y), rng.uniform(0.012, 0.025), _tones(DEAD_WOOD, rng.uniform(0.1, 0.6)), sides=6, squash=0.35, turn=rng.normal(0.0, 0.3))
     for k in range(int(m.get("stones", 8))):
         x = rng.uniform(-left, right) * 0.95
         y = np.interp(x, xs, ys) * rng.uniform(0.0, 0.9)

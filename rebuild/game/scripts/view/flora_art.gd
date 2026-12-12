@@ -18,8 +18,8 @@ const HABITS := { "deciduous": DECIDUOUS, "larch": LARCH, "dry": DRY, "semi": SE
 const DIES_BACK: Array[String] = ["fireweed", "lupine", "meadow_flowers", "prairie_flowers", "alpine_meadow", "sunflower",
 		"rapeseed", "mustard"]
 ## When in the year a picture painted for one season may be shown (sprites.json "season")
-enum { ANY_TIME, BARE_TIME, AUTUMN_TIME, SPRING_TIME }
-const PICTURE_SEASONS := { "bare": BARE_TIME, "autumn": AUTUMN_TIME, "spring": SPRING_TIME }
+enum { ANY_TIME, BARE_TIME, AUTUMN_TIME, SPRING_TIME, FLOWER_TIME }
+const PICTURE_SEASONS := { "bare": BARE_TIME, "autumn": AUTUMN_TIME, "spring": SPRING_TIME, "flowering": FLOWER_TIME }
 
 var kinds := PackedStringArray()   # every kind of thing there are pictures of; a kind's number is its place here
 var first := PackedInt32Array()    # a kind's first picture,

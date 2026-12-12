@@ -5,17 +5,32 @@ extends Node2D
 ## route; each cell that has anything standing in it is one batch, drawn in one go (a MultiMesh).
 ## The backdrop puts the band among its strips so that nearer land hides what stands behind it.
 
+const LAYERS := 4   # how many steps far to near the things of a band are drawn in (see _init)
 const EVERYWHERE := AABB(Vector3(-1e7, -1e7, -1.0), Vector3(2e7, 2e7, 2.0))   # a batch is never thought off screen
 
 var wide := 16.0   # metres along the route one cell covers
-var _cells := {}   # cell number -> its batch, or null where nothing stands
+var _cells := {}   # cell number -> its batches, one for each layer with anything in it (empty where nothing stands)
 var _square: Mesh
+var _layers: Array[Node2D] = []   # far to near: each cell's things go in the layer of how far back they stand
+var _near_out := 0.0              # metres out from the route to this band's near edge,
+var _far_out := 0.0               # and to its far edge (both 0: one layer, as for buildings)
 
 
-func _init(cell_wide: float, look: ShaderMaterial, square: Mesh) -> void:
+## near_out, far_out: how far out from the route the band reaches. A big tree's crown reaches over the cells
+## beside its own, and a cell is drawn whole, so the things in a band are drawn in LAYERS by how far back
+## they stand, every cell's far ones before any cell's near ones: no shrub further back is drawn over a
+## nearer tree's crown from the next cell (Jim's F2 of 2026-12-11 4:26 PM, "this orange tree is layered wrong").
+func _init(cell_wide: float, look: ShaderMaterial, square: Mesh, near_out: float = 0.0, far_out: float = 0.0) -> void:
 	wide = cell_wide
 	material = look
 	_square = square
+	_near_out = near_out
+	_far_out = far_out
+	for n in (LAYERS if far_out > near_out else 1):
+		var layer := Node2D.new()
+		layer.use_parent_material = true
+		add_child(layer)
+		_layers.append(layer)
 
 
 func has(index: int) -> bool:
@@ -29,9 +44,7 @@ func keep(from: int, to: int) -> void:
 		if index < from or index > to:
 			gone.append(index)
 	for index in gone:
-		if _cells[index] != null:
-			_cells[index].queue_free()
-		_cells.erase(index)
+		_free(index)
 
 
 ## Let go of every cell from `index` on.
@@ -41,43 +54,65 @@ func drop_from(index: int) -> void:
 		if held >= index:
 			gone.append(held)
 	for held in gone:
-		if _cells[held] != null:
-			_cells[held].queue_free()
-		_cells.erase(held)
+		_free(held)
 
 
-## Take what stands in a cell, as ScatterField.cell gives it.
+func _free(index: int) -> void:
+	for node: MultiMeshInstance2D in _cells[index]:
+		node.queue_free()
+	_cells.erase(index)
+
+
+## Take what stands in a cell, as ScatterField.cell gives it (sorted far to near).
 func take(index: int, rows: PackedFloat32Array) -> void:
-	if _cells.get(index) != null:
-		_cells[index].queue_free()
-	if rows.is_empty():
-		_cells[index] = null
-		return
-	var batch := MultiMesh.new()
-	batch.transform_format = MultiMesh.TRANSFORM_2D
-	batch.use_custom_data = true
-	batch.mesh = _square
-	batch.instance_count = rows.size() / ScatterField.ROW
-	batch.buffer = rows
-	batch.custom_aabb = EVERYWHERE
-	var node := MultiMeshInstance2D.new()
-	node.multimesh = batch
-	node.use_parent_material = true
-	add_child(node)
-	_cells[index] = node
+	if _cells.has(index):
+		_free(index)
+	var batches: Array[MultiMeshInstance2D] = []
+	_cells[index] = batches
+	var count := rows.size() / ScatterField.ROW
+	var from := 0
+	for layer in _layers.size():
+		var to := from
+		while to < count and _layer_of(rows[to * ScatterField.ROW + 7]) <= layer:
+			to += 1
+		if to > from:
+			var batch := MultiMesh.new()
+			batch.transform_format = MultiMesh.TRANSFORM_2D
+			batch.use_custom_data = true
+			batch.mesh = _square
+			batch.instance_count = to - from
+			batch.buffer = rows.slice(from * ScatterField.ROW, to * ScatterField.ROW)
+			batch.custom_aabb = EVERYWHERE
+			var node := MultiMeshInstance2D.new()
+			node.multimesh = batch
+			node.use_parent_material = true
+			_layers[layer].add_child(node)
+			batches.append(node)
+		from = to
+	if from < count:   # (not sorted as expected: the rest in the nearest layer)
+		push_warning("ScatterBand: a cell's things were not sorted far to near")
+
+
+# The layer (0 the furthest back) of a thing standing `out` metres from the route.
+func _layer_of(out: float) -> int:
+	if _layers.size() == 1:
+		return 0
+	return clampi(int((_far_out - out) / (_far_out - _near_out) * LAYERS), 0, LAYERS - 1)
 
 
 ## Put every cell where it is seen from x along the route: the shader works in metres from the eye.
 func place(x: float) -> void:
 	for index: int in _cells:
-		var node: MultiMeshInstance2D = _cells[index]
-		if node != null:
+		for node: MultiMeshInstance2D in _cells[index]:
 			node.position.x = index * wide - x
 
 
 ## True if anything stands in the cells held.
 func holds_any() -> bool:
-	return get_child_count() > 0
+	for index: int in _cells:
+		if not _cells[index].is_empty():
+			return true
+	return false
 
 
 ## Tell the shader where things stand this frame, as the backdrop tells the strip behind this band.
@@ -93,14 +128,15 @@ func show_from(strip: Vector4, nearer: Vector4, eye: Vector4, lie: Vector4, scre
 
 ## How many things stand in one cell; 0 if it is not held.
 func standing_in(index: int) -> int:
-	var node: MultiMeshInstance2D = _cells.get(index)
-	return 0 if node == null else node.multimesh.instance_count
+	var count := 0
+	for node: MultiMeshInstance2D in _cells.get(index, []):
+		count += node.multimesh.instance_count
+	return count
 
 
 ## How many things stand in the cells held.
 func standing() -> int:
 	var count := 0
 	for index: int in _cells:
-		if _cells[index] != null:
-			count += _cells[index].multimesh.instance_count
+		count += standing_in(index)
 	return count

@@ -197,7 +197,7 @@ def thicket(rng: np.random.Generator, spec: dict) -> Plant:
     return plant
 
 
-def leaf_pile(plant: Plant, rng, reach: float, girth: float, much: float = 1.0):
+def leaf_pile(plant: Plant, rng, reach: float, girth: float, much: float = 1.0, foot=None):
     """Fallen leaves and twigs heaped about a tree's foot (Jim, 2026-12-10, with photos: "see how dense the leaf
     fall is around the base of this tree? You can't see the ground or the tree where they meet, see how there are
     less leaves further from the tree as it thins gradually", and "branches and twigs drawn in with the leaves").
@@ -207,24 +207,37 @@ def leaf_pile(plant: Plant, rng, reach: float, girth: float, much: float = 1.0):
     fresh = [(196, 160, 60), (120, 132, 58), (168, 84, 44)]
     reach = max(reach, girth * 2.0)
 
+    # `foot`: (left, right), where the trunk as drawn meets the ground, flare and all. The bank against it is
+    # as wide as that and a good part of its width high, so the trunk goes down into the leaves: a thin heap
+    # beside a wide old trunk left its whole foot showing (Jim's F2 of 2026-12-11 4:33 PM, "the leaf mound is
+    # slipped on the tree so the base of the tree shows through")
+    mid, half = ((foot[0] + foot[1]) * 0.5, max((foot[1] - foot[0]) * 0.5, girth * 0.5)) if foot else (0.0, girth * 0.5)
+    bank = min(0.12 + 0.3 * half, 0.9) * much ** 0.5
+    reach = max(reach, abs(mid) + half * 2.2)
+
     def heap(x):
+        x = np.asarray(x)
         u = np.abs(x) / reach
         return ((0.08 + girth * 0.4) * much ** 0.5 * np.clip(1.0 - u, 0.0, 1.0) ** 2.4 + 0.03 * np.clip(1.0 - u, 0.0, 1.0) ** 0.7
-                + girth * 0.2 * np.exp(-(np.asarray(x) / max(girth, 0.1)) ** 2))   # banked up against the trunk
+                + bank * np.exp(-((x - mid) / (half * 1.25)) ** 4)   # banked up against the trunk, all across its foot
+                + girth * 0.2 * np.exp(-((x - mid) / max(girth, 0.1)) ** 2))
 
     # the heap's body, so no ground shows through it, a little wobbly along its top; leaves cover it
     xs = np.linspace(-reach, reach, 61)
     lumpy = heap(xs) * (1.0 + 0.15 * np.sin(xs * rng.uniform(5.0, 9.0) + rng.uniform(0.0, 6.3)))
     plant.polygon(0.04, np.concatenate([np.stack([xs, lumpy * 0.92], axis=1), np.stack([xs[::-1], np.full(61, -0.02)], axis=1)]), (112, 78, 48))
 
-    count = int(much * 900 * reach)
+    count = int(much * 900 * reach + 2500 * bank * half)
     for _ in range(count):
         # most near the trunk, thinning gradually, a few strays out past the reach
-        u = rng.uniform(0.0, 1.0) ** 1.8 * (1.25 if rng.uniform() < 0.15 else 1.0)
-        x = rng.choice([-1.0, 1.0]) * u * reach
+        if rng.uniform() < 0.3:   # against the trunk, across its foot
+            x = mid + rng.normal(0.0, half * 0.8)
+        else:
+            u = rng.uniform(0.0, 1.0) ** 1.8 * (1.25 if rng.uniform() < 0.15 else 1.0)
+            x = rng.choice([-1.0, 1.0]) * u * reach
         z = rng.uniform(0.05, 0.5)   # in front of the trunk's foot, under the roots and the low boughs
         top = float(heap(x))
-        y = top * rng.uniform(0.7, 1.02)
+        y = top * (1.02 - 0.97 * rng.uniform() ** 2.5)   # the heap's face as well as its top is leaves
         size = rng.uniform(0.035, 0.075) * (1.6 if rng.uniform() < 0.1 else 1.0)
         pick = rng.uniform()
         colour = np.array(fresh[rng.integers(len(fresh))] if pick < 0.08 else browns[rng.integers(len(browns))], np.float64)
