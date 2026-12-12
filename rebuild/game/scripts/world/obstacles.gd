@@ -328,7 +328,9 @@ func _next_id() -> int:
 
 # A kind with nothing missing and nothing out of range, whatever the file had.
 func _whole(row: Dictionary) -> Dictionary:
-	var drawn: Array = row.get("shape", []) if row.get("shape") is Array else []
+	# (a kind made whole once already has its shape as packed heights: a mod's kind is made whole as it is read,
+	# then again as its collection is used, and read as no shape at all that came out flat and held no water)
+	var drawn: Array = Array(row["shape"]) if row.get("shape") is Array or row.get("shape") is PackedFloat32Array or row.get("shape") is PackedFloat64Array else []
 	var shape := PackedFloat32Array()
 	shape.resize(SAMPLES + 1)
 	for n in range(1, SAMPLES):

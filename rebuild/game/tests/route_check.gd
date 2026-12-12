@@ -1826,6 +1826,25 @@ func _the_players_obstacles() -> void:
 	wet = track.pools_between(500.0, 545.0).filter(func(pool: Dictionary) -> bool: return pool.get("trough", false))
 	deep = wet[0]["level"] - track.height(520.0) if wet.size() == 1 else 0.0
 	_check(wet.size() == 1 and deep > 0.3 and not track.pool_at(520.0).is_empty(), "on the proving ground it fills too (%.2f m deep)" % deep)
+	# and so does one from a mod's collection, the mod written in the older format (1), as Muse's test course is
+	var mod_folder := "user://route_check_trough_mod"
+	DirAccess.make_dir_recursive_absolute(mod_folder.path_join("tester.course"))
+	FileAccess.open(mod_folder.path_join("tester.course/mod.json"), FileAccess.WRITE).store_string(JSON.stringify({ "format": 1, "id": "tester.course", "name": "Course", "author": "Tester", "version": "1.0" }))
+	FileAccess.open(mod_folder.path_join("tester.course/obstacles.json"), FileAccess.WRITE).store_string(JSON.stringify({ "kinds": [{ "name": "Mod trough", "shape": dip, "length": 30.0,
+			"tall": 0.6, "size": [1.0, 1.0], "on": true, "scatter": false, "holds_water": true, "not_on": [], "not_in": [] }] }))
+	var course := Mods.read(PackedStringArray([mod_folder]), null)
+	all.placed.clear()
+	all.use_collection("tester.course", true, course)
+	var from_mod := all.from_mods[0] if all.from_mods.size() == 1 else {}
+	if not from_mod.is_empty():
+		all.put(from_mod, track.place_of(620.0), 1.0)
+	all.touch()
+	track.retuned()
+	wet = track.pools_between(600.0, 645.0).filter(func(pool: Dictionary) -> bool: return pool.get("trough", false))
+	_check(from_mod.get("holds_water", false) and Array(from_mod.get("shape", [])) == Array(PackedFloat32Array(dip)) and wet.size() == 1 and not track.pool_at(620.0).is_empty(), "a trough from a mod's collection (a format 1 mod) fills on the proving ground too: kind %s, pools %s" % [from_mod.get("holds_water"), wet])
+	all.use_collection("tester.course", false, course)
+	for file in ["tester.course/obstacles.json", "tester.course/mod.json", "tester.course", ""]:
+		DirAccess.remove_absolute(mod_folder.path_join(file))
 	all.kinds.clear()
 	all.placed.clear()
 	all.touch()
