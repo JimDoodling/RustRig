@@ -78,6 +78,11 @@ struct SoilMaterial {
 	// Bulk density, kg/m3.
 	double density = 1600.0;
 
+	// Soil that packs into another when a tyre presses it: fresh snow pressed down this far (m) is packed snow,
+	// harder to sink into and slicker under rubber. -1: it stays itself however hard it is pressed.
+	int packs_into = -1;
+	double packs_after = 0.0;
+
 	// No soil is the same from place to place: here it is packed hard by sun and traffic, there it lies loose
 	// or damp. One smooth random number of the place, the packing, moves its strengths together: a hard patch
 	// bears more, sticks more and grips more, a soft patch less of all three. varies_by is how far the

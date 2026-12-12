@@ -65,6 +65,11 @@ var stone_colour := PackedColorArray()
 var floor_kind := PackedInt32Array()
 var floor_much := PackedFloat32Array()
 var floor_colour := PackedColorArray()
+# and what falls from its trees: the share of them that shed their leaves in autumn, the share that are conifers
+# (needles and cones), and the colour their leaves turn (from their kinds: artmaker/leaf_habits.py)
+var stand_shed := PackedFloat32Array()
+var stand_needles := PackedFloat32Array()
+var stand_autumn := PackedColorArray()
 var creek_runs := PackedFloat32Array()        # how much water must run to a washout there (0 to 1) for it to hold a creek: see CREEKS
 # For each kind of thing:
 var limited := PackedByteArray()              # 1 if it only grows in part of the country
@@ -492,6 +497,7 @@ func _make_wild_twins() -> void:
 			least.append(least[at])
 			area.append(maxf(footprint, 0.01))
 			tallest.append(top)
+		_what_falls(twin)
 
 
 func _read_layers(layers: Dictionary) -> bool:
@@ -597,7 +603,33 @@ func _read_stands(stands: Dictionary, scarce: Dictionary) -> bool:
 			least.append(row[2] if row.size() > 2 else _layer_least[layer])
 			area.append(maxf(footprint, 0.01))
 			tallest.append(top)
+		_what_falls(stand_names.size() - 1)
 	return sound
+
+
+# What falls from a stand's trees and tall shrubs (its first two layers, by their shares): stand_shed, stand_needles, stand_autumn.
+func _what_falls(stand: int) -> void:
+	var shed := 0.0
+	var needled := 0.0
+	var weight := 0.0
+	var autumn := Color(0.0, 0.0, 0.0)
+	for layer in 2:
+		var at := stand * LAYERS.size() + layer
+		var counts := 1.0 if layer == 0 else 0.4   # the trees drop the most
+		var before := 0.0
+		for n in kinds[at].size():
+			var kind := kinds[at][n]
+			var share := (upto[at][n] - before) * counts
+			before = upto[at][n]
+			weight += share
+			if art.habit[kind] == FloraArt.DECIDUOUS or art.habit[kind] == FloraArt.LARCH:
+				shed += share
+				autumn += art.autumn[kind] * share
+			if art.needles[kind] == 1:
+				needled += share
+	stand_shed.append(shed / weight if weight > 0.0 else 0.0)
+	stand_needles.append(needled / weight if weight > 0.0 else 0.0)
+	stand_autumn.append(autumn / shed if shed > 0.0 else Color(0.6, 0.45, 0.2))
 
 
 func _read_regions(regions: Dictionary) -> bool:

@@ -65,7 +65,10 @@ func _the_pictures_are_whole() -> void:
 			pictures += 1
 			if not clear:
 				touching += 1
-	_check(pictures == art.total and pictures > 250, "there are %d pictures of %d kinds of thing" % [pictures, art.kinds.size()])
+	var twins := 0   # the bare twins of the trees that lose their leaves lie on the sheets after the pictures
+	for layer in art.bare:
+		twins += int(layer >= 0)
+	_check(pictures == art.total + twins and pictures > 250, "there are %d pictures of %d kinds of thing (%d of them bare twins)" % [pictures, art.kinds.size(), twins])
 	_check(touching == 0, "every one keeps a sixteenth of its picture clear all round, so none is cut off at its frame however small it is drawn (%d are)" % touching)
 	var inside := true
 	for name: String in list["plants"]:

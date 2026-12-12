@@ -199,5 +199,10 @@ func physics_rows() -> Array[Dictionary]:
 			row["shear_k"] = value(soil, "shear_modulus_mm") / 1000.0
 			row["repose_tan"] = tan(deg_to_rad(value(soil, "repose_deg")))
 			row["tread_fill"] = value(soil, "tread_fill")
+			# fresh snow pressed down under a wheel becomes packed snow (soils.json packs_into, packs_after_m)
+			var into := ids.find(String(_book[soil].get("packs_into", "")))
+			if into >= 0:
+				row["packs_into"] = into
+				row["packs_after"] = value(soil, "packs_after_m")
 		rows.append(row)
 	return rows

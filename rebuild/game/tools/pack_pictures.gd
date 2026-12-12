@@ -51,18 +51,31 @@ func _pack_plants(folder: String, sheets: String) -> bool:
 	var most := {}   # the last cell used on each sheet
 	for name: String in list["plants"]:
 		for picture: Dictionary in list["plants"][name]["pictures"]:
-			most[picture["sheet"]] = maxi(most.get(picture["sheet"], 0), int(picture["layer"]))
+			most[picture["sheet"]] = maxi(most.get(picture["sheet"], 0), maxi(int(picture["layer"]), int(picture.get("bare", -1))))   # (bare twins lie after the sheet's own pictures)
 	for letter: String in list["sheets"]:
 		var cell: Array = list["sheets"][letter]["cell"]
+		# a sheet too big for one picture is in parts of whole rows: flora_W.png, flora_W.1.png, ...
+		var parts: Array[Image] = []
 		var source := sheets.path_join("flora_%s.png" % letter)
-		var sheet := Image.load_from_file(source)
-		if sheet == null:
+		while FileAccess.file_exists(source):
+			var part := Image.load_from_file(source)
+			if part == null or part.is_empty():
+				push_error("pack_pictures: could not read %s" % source)
+				return false
+			parts.append(part)
+			source = sheets.path_join("flora_%s.%d.png" % [letter, parts.size()])
+		if parts.is_empty():
 			push_error("pack_pictures: could not read %s (paint it with rebuild/artmaker/make_flora_art.py)" % source)
 			return false
-		var across := sheet.get_width() / int(cell[0])
+		var across := parts[0].get_width() / int(cell[0])
+		var part_rows := parts[0].get_height() / int(cell[1])
 		var images: Array[Image] = []
 		for layer in maxi(int(most.get(letter, -1)) + 1, 1):   # (a sheet no kind uses keeps one clear cell: the game loads every sheet)
-			var image := sheet.get_region(Rect2i(layer % across * int(cell[0]), layer / across * int(cell[1]), cell[0], cell[1]))
+			var row := layer / across
+			if row / part_rows >= parts.size():
+				push_error("pack_pictures: %s has no picture %d" % [letter, layer])
+				return false
+			var image := parts[row / part_rows].get_region(Rect2i(layer % across * int(cell[0]), row % part_rows * int(cell[1]), cell[0], cell[1]))
 			image.generate_mipmaps()
 			image.compress_from_channels(Image.COMPRESS_S3TC, Image.USED_CHANNELS_RGBA)
 			images.append(image)

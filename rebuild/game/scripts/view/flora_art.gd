@@ -9,12 +9,29 @@ extends RefCounted
 const LIST := "sprites.json"   # in the map's folder
 const USES := "uses"           # in a list that has no pictures of its own: the pack whose pictures it uses
 const SHEETS: Array[String] = ["T", "W", "M", "S"]   # the order the shader knows them in
-const ROWS := 4   # pixels of numbers for each picture: see shaders/scatter.gdshader
+const ROWS := 6   # pixels of numbers for each picture: see shaders/scatter.gdshader
+## How a kind keeps its leaves through the year (sprites.json "habit", from artmaker/leaf_habits.py)
+enum { EVERGREEN, DECIDUOUS, LARCH, DRY, SEMI, REVERSE }
+const HABITS := { "deciduous": DECIDUOUS, "larch": LARCH, "dry": DRY, "semi": SEMI, "reverse": REVERSE }
+## The flowering herbs and ferns of cold-winter country that die back to their roots in winter: not drawn then
+## (scatter_field.gd), nor where snow lies. Painted in flower, they would stand in bloom in the January snow.
+const DIES_BACK: Array[String] = ["fireweed", "lupine", "meadow_flowers", "prairie_flowers", "alpine_meadow", "sunflower",
+		"rapeseed", "mustard"]
+## When in the year a picture painted for one season may be shown (sprites.json "season")
+enum { ANY_TIME, BARE_TIME, AUTUMN_TIME, SPRING_TIME }
+const PICTURE_SEASONS := { "bare": BARE_TIME, "autumn": AUTUMN_TIME, "spring": SPRING_TIME }
 
 var kinds := PackedStringArray()   # every kind of thing there are pictures of; a kind's number is its place here
 var first := PackedInt32Array()    # a kind's first picture,
 var count := PackedInt32Array()    # and how many it has
 var forms := PackedInt32Array()    # and how many forms they take turns at: pictures this many apart are of one form (two stumps, say)
+var habit := PackedByteArray()     # how it keeps its leaves (EVERGREEN ...)
+var autumn: Array[Color] = []      # the colour its leaves turn before they fall
+var dies_back := PackedByteArray()  # 1 for a herb that dies back in winter (DIES_BACK)
+var needles := PackedByteArray()   # 1 for a conifer: needles and cones fall from it, not leaves
+var seasonal := PackedByteArray()  # 1 for a kind with a picture painted for one season (bare, autumn, blossom)
+var season := PackedByteArray()    # for each picture: when in the year it may be shown (ANY_TIME ...)
+var bare := PackedInt32Array()     # and the layer of its bare twin in its sheet (-1: none)
 var tall := PackedFloat32Array()   # how high a kind stands (m), as painted, averaged over its pictures
 var wide := PackedFloat32Array()   # and how wide
 var sheets: Array[TextureLayered] = []
@@ -70,6 +87,12 @@ func _read() -> bool:
 		first.append(total)
 		count.append(pictures.size())
 		forms.append(int(plants[name].get("forms", 0)))
+		habit.append(HABITS.get(plants[name].get("habit", ""), EVERGREEN))
+		var turns: Array = plants[name].get("autumn", [170, 140, 62])
+		autumn.append(Color8(int(turns[0]), int(turns[1]), int(turns[2])))
+		seasonal.append(0)
+		needles.append(int(plants[name].get("needles", 0)))
+		dies_back.append(1 if DIES_BACK.has(name) else 0)
 		var height := 0.0
 		var width := 0.0
 		for picture: Dictionary in pictures:
@@ -82,7 +105,13 @@ func _read() -> bool:
 				per_m, picture["x"], picture["ground"], picture["layer"],
 				picture["left"], picture["top"], picture["right"], picture["bottom"],
 				SHEETS.find(picture["sheet"]), sheet["cell"][0], sheet["cell"][1], plants[name]["sway"],
-				foot[0], foot[1], plants[name].get("lies", 0), 0.0]))
+				foot[0], foot[1], plants[name].get("lies", 0), 0.0,
+				picture.get("bare", -1), habit[-1], 0.0, 0.0,
+				autumn[-1].r, autumn[-1].g, autumn[-1].b, 0.0]))
+			season.append(PICTURE_SEASONS.get(picture.get("season", ""), ANY_TIME))
+			bare.append(int(picture.get("bare", -1)))
+			if season[-1] != ANY_TIME:
+				seasonal[-1] = 1
 			total += 1
 		tall.append(height / pictures.size())
 		wide.append(width / pictures.size())

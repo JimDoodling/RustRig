@@ -1,6 +1,6 @@
 {
 	"format": 1,
-	"about": "The plant and terrain pictures the scatter draws, made by rebuild/artmaker/make_flora_art.py; do not edit by hand. A sheet is a grid of equal cells read left to right, top to bottom; a picture's `layer` is its place in that order. sway is how far the top of the kind leans in a breeze, as a share of its height. forms is how many forms the kind's pictures take turns at (0: every picture is its own): pictures that many apart show the same form, and the scatter keeps them from standing together. per_m is the picture's pixels to a metre of the real plant; x and ground are the column of the plant's middle and the row of the ground it stands on, within its cell. foot is the columns between which it meets the ground: the game sets it on the lowest ground under all of that, and a kind that `lies` (rock, log, mound) is leant to the slope between them, so nothing hangs in the air at one end. Every plant keeps a sheet's `margin` of clear pixels from the edge of its cell (a sixteenth of the cell, less two), so it stays clear of the edge however small it is drawn.",
+	"about": "The plant and terrain pictures the scatter draws, made by rebuild/artmaker/make_flora_art.py; do not edit by hand. A sheet is a grid of equal cells read left to right, top to bottom; a picture's `layer` is its place in that order. sway is how far the top of the kind leans in a breeze, as a share of its height. forms is how many forms the kind's pictures take turns at (0: every picture is its own): pictures that many apart show the same form, and the scatter keeps them from standing together. per_m is the picture's pixels to a metre of the real plant; x and ground are the column of the plant's middle and the row of the ground it stands on, within its cell. A kind that loses its leaves has a `habit` (deciduous, larch, dry, semi or reverse: see artmaker/leaf_habits.py; none is evergreen) and an `autumn` colour; each of its leafy pictures has a `bare` twin, the layer of the same tree with its leaves left off (after all the sheet's own pictures), and a picture painted for one time of year says which in `season` (bare, autumn, spring). foot is the columns between which it meets the ground: the game sets it on the lowest ground under all of that, and a kind that `lies` (rock, log, mound) is leant to the slope between them, so nothing hangs in the air at one end. Every plant keeps a sheet's `margin` of clear pixels from the edge of its cell (a sixteenth of the cell, less two), so it stays clear of the edge however small it is drawn.",
 	"sheets": {
 		"T": {
 			"file": "flora_T.pictures",
@@ -9,8 +9,8 @@
 				1024
 			],
 			"across": 12,
-			"down": 8,
-			"pictures": 93,
+			"down": 9,
+			"pictures": 104,
 			"margin": 30
 		},
 		"W": {
@@ -20,8 +20,8 @@
 				1024
 			],
 			"across": 8,
-			"down": 18,
-			"pictures": 143,
+			"down": 26,
+			"pictures": 203,
 			"margin": 62
 		},
 		"M": {
@@ -31,8 +31,8 @@
 				512
 			],
 			"across": 16,
-			"down": 27,
-			"pictures": 427,
+			"down": 28,
+			"pictures": 440,
 			"margin": 30
 		},
 		"S": {
@@ -4935,7 +4935,8 @@
 					"foot": [
 						223,
 						839
-					]
+					],
+					"bare": 143
 				},
 				{
 					"sheet": "W",
@@ -4950,7 +4951,8 @@
 					"foot": [
 						174,
 						741
-					]
+					],
+					"bare": 144
 				},
 				{
 					"sheet": "W",
@@ -4965,8 +4967,15 @@
 					"foot": [
 						252,
 						947
-					]
+					],
+					"bare": 145
 				}
+			],
+			"habit": "dry",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"rainforest_canopy": {
@@ -5747,7 +5756,8 @@
 					"foot": [
 						150,
 						648
-					]
+					],
+					"bare": 146
 				},
 				{
 					"sheet": "W",
@@ -5762,7 +5772,8 @@
 					"foot": [
 						412,
 						960
-					]
+					],
+					"bare": 147
 				},
 				{
 					"sheet": "W",
@@ -5777,7 +5788,8 @@
 					"foot": [
 						64,
 						960
-					]
+					],
+					"bare": 148
 				},
 				{
 					"sheet": "W",
@@ -5792,8 +5804,15 @@
 					"foot": [
 						135,
 						918
-					]
+					],
+					"bare": 149
 				}
+			],
+			"habit": "deciduous",
+			"autumn": [
+				226,
+				184,
+				46
 			]
 		},
 		"talus": {
@@ -6867,7 +6886,8 @@
 					"foot": [
 						310,
 						776
-					]
+					],
+					"season": "bare"
 				},
 				{
 					"sheet": "W",
@@ -6882,7 +6902,8 @@
 					"foot": [
 						187,
 						736
-					]
+					],
+					"season": "bare"
 				},
 				{
 					"sheet": "W",
@@ -6897,7 +6918,8 @@
 					"foot": [
 						333,
 						732
-					]
+					],
+					"bare": 150
 				},
 				{
 					"sheet": "W",
@@ -6912,7 +6934,8 @@
 					"foot": [
 						105,
 						903
-					]
+					],
+					"season": "bare"
 				},
 				{
 					"sheet": "W",
@@ -6927,8 +6950,15 @@
 					"foot": [
 						137,
 						827
-					]
+					],
+					"season": "bare"
 				}
+			],
+			"habit": "dry",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"grandidier_baobab": {
@@ -6949,7 +6979,8 @@
 					"foot": [
 						72,
 						440
-					]
+					],
+					"season": "bare"
 				},
 				{
 					"sheet": "T",
@@ -6964,7 +6995,8 @@
 					"foot": [
 						73,
 						438
-					]
+					],
+					"bare": 93
 				},
 				{
 					"sheet": "T",
@@ -6979,7 +7011,8 @@
 					"foot": [
 						63,
 						449
-					]
+					],
+					"season": "bare"
 				},
 				{
 					"sheet": "T",
@@ -6994,8 +7027,15 @@
 					"foot": [
 						38,
 						474
-					]
+					],
+					"bare": 94
 				}
+			],
+			"habit": "dry",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"umbrella_thorn": {
@@ -7016,7 +7056,8 @@
 					"foot": [
 						299,
 						778
-					]
+					],
+					"bare": 151
 				},
 				{
 					"sheet": "W",
@@ -7031,7 +7072,8 @@
 					"foot": [
 						274,
 						772
-					]
+					],
+					"bare": 152
 				},
 				{
 					"sheet": "W",
@@ -7046,7 +7088,8 @@
 					"foot": [
 						209,
 						707
-					]
+					],
+					"bare": 153
 				},
 				{
 					"sheet": "W",
@@ -7061,7 +7104,8 @@
 					"foot": [
 						64,
 						845
-					]
+					],
+					"bare": 154
 				},
 				{
 					"sheet": "W",
@@ -7076,8 +7120,15 @@
 					"foot": [
 						66,
 						959
-					]
+					],
+					"bare": 155
 				}
+			],
+			"habit": "semi",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"whistling_thorn": {
@@ -7098,7 +7149,8 @@
 					"foot": [
 						60,
 						452
-					]
+					],
+					"bare": 427
 				},
 				{
 					"sheet": "M",
@@ -7113,7 +7165,8 @@
 					"foot": [
 						45,
 						480
-					]
+					],
+					"bare": 428
 				},
 				{
 					"sheet": "M",
@@ -7128,7 +7181,8 @@
 					"foot": [
 						111,
 						381
-					]
+					],
+					"bare": 429
 				},
 				{
 					"sheet": "M",
@@ -7143,8 +7197,15 @@
 					"foot": [
 						53,
 						458
-					]
+					],
+					"season": "bare"
 				}
+			],
+			"habit": "semi",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"fever_tree": {
@@ -7165,7 +7226,8 @@
 					"foot": [
 						74,
 						439
-					]
+					],
+					"bare": 95
 				},
 				{
 					"sheet": "T",
@@ -7180,7 +7242,8 @@
 					"foot": [
 						37,
 						451
-					]
+					],
+					"bare": 96
 				},
 				{
 					"sheet": "T",
@@ -7195,7 +7258,8 @@
 					"foot": [
 						32,
 						480
-					]
+					],
+					"bare": 97
 				},
 				{
 					"sheet": "T",
@@ -7210,8 +7274,15 @@
 					"foot": [
 						87,
 						450
-					]
+					],
+					"bare": 98
 				}
+			],
+			"habit": "semi",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"camel_thorn": {
@@ -7232,7 +7303,8 @@
 					"foot": [
 						295,
 						752
-					]
+					],
+					"bare": 156
 				},
 				{
 					"sheet": "W",
@@ -7247,7 +7319,8 @@
 					"foot": [
 						244,
 						666
-					]
+					],
+					"bare": 157
 				},
 				{
 					"sheet": "W",
@@ -7262,7 +7335,8 @@
 					"foot": [
 						64,
 						959
-					]
+					],
+					"bare": 158
 				},
 				{
 					"sheet": "W",
@@ -7277,7 +7351,8 @@
 					"foot": [
 						64,
 						960
-					]
+					],
+					"season": "bare"
 				},
 				{
 					"sheet": "W",
@@ -7292,8 +7367,15 @@
 					"foot": [
 						64,
 						959
-					]
+					],
+					"season": "bare"
 				}
+			],
+			"habit": "semi",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"gum_arabic": {
@@ -7314,7 +7396,8 @@
 					"foot": [
 						140,
 						443
-					]
+					],
+					"bare": 430
 				},
 				{
 					"sheet": "M",
@@ -7329,7 +7412,8 @@
 					"foot": [
 						53,
 						430
-					]
+					],
+					"season": "bare"
 				},
 				{
 					"sheet": "M",
@@ -7344,7 +7428,8 @@
 					"foot": [
 						116,
 						383
-					]
+					],
+					"bare": 431
 				},
 				{
 					"sheet": "M",
@@ -7359,8 +7444,15 @@
 					"foot": [
 						32,
 						394
-					]
+					],
+					"bare": 432
 				}
+			],
+			"habit": "dry",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"faidherbia": {
@@ -7381,7 +7473,8 @@
 					"foot": [
 						128,
 						825
-					]
+					],
+					"bare": 159
 				},
 				{
 					"sheet": "W",
@@ -7396,7 +7489,8 @@
 					"foot": [
 						302,
 						880
-					]
+					],
+					"bare": 160
 				},
 				{
 					"sheet": "W",
@@ -7411,7 +7505,8 @@
 					"foot": [
 						87,
 						888
-					]
+					],
+					"season": "bare"
 				},
 				{
 					"sheet": "W",
@@ -7426,8 +7521,15 @@
 					"foot": [
 						218,
 						758
-					]
+					],
+					"bare": 161
 				}
+			],
+			"habit": "reverse",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"balanites": {
@@ -7515,7 +7617,8 @@
 					"foot": [
 						197,
 						830
-					]
+					],
+					"bare": 162
 				},
 				{
 					"sheet": "W",
@@ -7530,7 +7633,8 @@
 					"foot": [
 						190,
 						740
-					]
+					],
+					"bare": 163
 				},
 				{
 					"sheet": "W",
@@ -7545,7 +7649,8 @@
 					"foot": [
 						120,
 						875
-					]
+					],
+					"bare": 164
 				},
 				{
 					"sheet": "W",
@@ -7560,8 +7665,15 @@
 					"foot": [
 						238,
 						815
-					]
+					],
+					"bare": 165
 				}
+			],
+			"habit": "semi",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"nere": {
@@ -7582,7 +7694,8 @@
 					"foot": [
 						268,
 						806
-					]
+					],
+					"bare": 166
 				},
 				{
 					"sheet": "W",
@@ -7597,7 +7710,8 @@
 					"foot": [
 						200,
 						736
-					]
+					],
+					"bare": 167
 				},
 				{
 					"sheet": "W",
@@ -7612,7 +7726,8 @@
 					"foot": [
 						239,
 						842
-					]
+					],
+					"bare": 168
 				},
 				{
 					"sheet": "W",
@@ -7627,8 +7742,15 @@
 					"foot": [
 						265,
 						783
-					]
+					],
+					"bare": 169
 				}
+			],
+			"habit": "dry",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"guinea_woodland": {
@@ -7649,7 +7771,8 @@
 					"foot": [
 						64,
 						837
-					]
+					],
+					"bare": 170
 				},
 				{
 					"sheet": "W",
@@ -7664,7 +7787,8 @@
 					"foot": [
 						80,
 						786
-					]
+					],
+					"bare": 171
 				},
 				{
 					"sheet": "W",
@@ -7679,7 +7803,8 @@
 					"foot": [
 						368,
 						881
-					]
+					],
+					"bare": 172
 				},
 				{
 					"sheet": "W",
@@ -7694,8 +7819,16 @@
 					"foot": [
 						219,
 						810
-					]
+					],
+					"season": "autumn",
+					"bare": 173
 				}
+			],
+			"habit": "dry",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"congo_giant": {
@@ -7917,7 +8050,8 @@
 					"foot": [
 						259,
 						784
-					]
+					],
+					"bare": 174
 				},
 				{
 					"sheet": "W",
@@ -7932,7 +8066,8 @@
 					"foot": [
 						218,
 						701
-					]
+					],
+					"bare": 175
 				},
 				{
 					"sheet": "W",
@@ -7947,7 +8082,8 @@
 					"foot": [
 						218,
 						802
-					]
+					],
+					"bare": 176
 				},
 				{
 					"sheet": "W",
@@ -7962,8 +8098,15 @@
 					"foot": [
 						249,
 						771
-					]
+					],
+					"bare": 177
 				}
+			],
+			"habit": "semi",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"miombo": {
@@ -7984,7 +8127,8 @@
 					"foot": [
 						209,
 						875
-					]
+					],
+					"bare": 178
 				},
 				{
 					"sheet": "W",
@@ -7999,7 +8143,9 @@
 					"foot": [
 						142,
 						737
-					]
+					],
+					"season": "autumn",
+					"bare": 179
 				},
 				{
 					"sheet": "W",
@@ -8014,7 +8160,9 @@
 					"foot": [
 						185,
 						871
-					]
+					],
+					"season": "autumn",
+					"bare": 180
 				},
 				{
 					"sheet": "W",
@@ -8029,7 +8177,9 @@
 					"foot": [
 						250,
 						805
-					]
+					],
+					"season": "autumn",
+					"bare": 181
 				},
 				{
 					"sheet": "W",
@@ -8044,8 +8194,15 @@
 					"foot": [
 						292,
 						813
-					]
+					],
+					"bare": 182
 				}
+			],
+			"habit": "dry",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"mopane": {
@@ -8066,7 +8223,8 @@
 					"foot": [
 						32,
 						479
-					]
+					],
+					"bare": 99
 				},
 				{
 					"sheet": "T",
@@ -8081,7 +8239,8 @@
 					"foot": [
 						32,
 						450
-					]
+					],
+					"bare": 100
 				},
 				{
 					"sheet": "T",
@@ -8096,7 +8255,9 @@
 					"foot": [
 						32,
 						480
-					]
+					],
+					"season": "autumn",
+					"bare": 101
 				},
 				{
 					"sheet": "T",
@@ -8111,7 +8272,8 @@
 					"foot": [
 						32,
 						479
-					]
+					],
+					"bare": 102
 				},
 				{
 					"sheet": "T",
@@ -8126,8 +8288,16 @@
 					"foot": [
 						32,
 						480
-					]
+					],
+					"season": "autumn",
+					"bare": 103
 				}
+			],
+			"habit": "dry",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"shepherds_tree": {
@@ -8215,7 +8385,8 @@
 					"foot": [
 						203,
 						816
-					]
+					],
+					"bare": 183
 				},
 				{
 					"sheet": "W",
@@ -8230,7 +8401,8 @@
 					"foot": [
 						184,
 						741
-					]
+					],
+					"bare": 184
 				},
 				{
 					"sheet": "W",
@@ -8245,7 +8417,8 @@
 					"foot": [
 						116,
 						908
-					]
+					],
+					"bare": 185
 				},
 				{
 					"sheet": "W",
@@ -8260,8 +8433,15 @@
 					"foot": [
 						187,
 						836
-					]
+					],
+					"bare": 186
 				}
+			],
+			"habit": "dry",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"sweet_thorn": {
@@ -8282,7 +8462,8 @@
 					"foot": [
 						95,
 						924
-					]
+					],
+					"bare": 187
 				},
 				{
 					"sheet": "W",
@@ -8297,7 +8478,8 @@
 					"foot": [
 						188,
 						851
-					]
+					],
+					"bare": 188
 				},
 				{
 					"sheet": "W",
@@ -8312,7 +8494,8 @@
 					"foot": [
 						64,
 						960
-					]
+					],
+					"bare": 189
 				},
 				{
 					"sheet": "W",
@@ -8327,8 +8510,15 @@
 					"foot": [
 						181,
 						729
-					]
+					],
+					"bare": 190
 				}
+			],
+			"habit": "semi",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"karee": {
@@ -8463,7 +8653,8 @@
 						194
 					]
 				}
-			]
+			],
+			"needles": 1
 		},
 		"argan": {
 			"sway": 0.012,
@@ -8684,7 +8875,8 @@
 					"foot": [
 						90,
 						883
-					]
+					],
+					"bare": 191
 				},
 				{
 					"sheet": "W",
@@ -8699,7 +8891,8 @@
 					"foot": [
 						198,
 						788
-					]
+					],
+					"bare": 192
 				},
 				{
 					"sheet": "W",
@@ -8714,7 +8907,8 @@
 					"foot": [
 						64,
 						960
-					]
+					],
+					"bare": 193
 				},
 				{
 					"sheet": "W",
@@ -8729,8 +8923,15 @@
 					"foot": [
 						228,
 						817
-					]
+					],
+					"bare": 194
 				}
+			],
+			"habit": "dry",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"aleppo_pine": {
@@ -8798,7 +8999,8 @@
 						207
 					]
 				}
-			]
+			],
+			"needles": 1
 		},
 		"tamarisk": {
 			"sway": 0.012,
@@ -8818,7 +9020,8 @@
 					"foot": [
 						189,
 						840
-					]
+					],
+					"bare": 195
 				},
 				{
 					"sheet": "W",
@@ -8833,7 +9036,8 @@
 					"foot": [
 						99,
 						840
-					]
+					],
+					"bare": 196
 				},
 				{
 					"sheet": "W",
@@ -8848,7 +9052,8 @@
 					"foot": [
 						200,
 						736
-					]
+					],
+					"bare": 197
 				},
 				{
 					"sheet": "W",
@@ -8863,8 +9068,15 @@
 					"foot": [
 						64,
 						959
-					]
+					],
+					"bare": 198
 				}
+			],
+			"habit": "deciduous",
+			"autumn": [
+				170,
+				140,
+				62
 			]
 		},
 		"tree_heath": {
@@ -11158,7 +11370,8 @@
 					"foot": [
 						107,
 						339
-					]
+					],
+					"bare": 433
 				},
 				{
 					"sheet": "M",
@@ -11173,7 +11386,8 @@
 					"foot": [
 						131,
 						381
-					]
+					],
+					"bare": 434
 				},
 				{
 					"sheet": "M",
@@ -11188,7 +11402,8 @@
 					"foot": [
 						130,
 						379
-					]
+					],
+					"bare": 435
 				},
 				{
 					"sheet": "M",
@@ -11203,7 +11418,8 @@
 					"foot": [
 						133,
 						373
-					]
+					],
+					"bare": 436
 				},
 				{
 					"sheet": "M",
@@ -11218,8 +11434,15 @@
 					"foot": [
 						129,
 						343
-					]
+					],
+					"bare": 437
 				}
+			],
+			"habit": "dry",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"boscia_shrub": {
@@ -11322,7 +11545,8 @@
 					"foot": [
 						102,
 						449
-					]
+					],
+					"season": "bare"
 				},
 				{
 					"sheet": "M",
@@ -11337,7 +11561,8 @@
 					"foot": [
 						53,
 						385
-					]
+					],
+					"bare": 438
 				},
 				{
 					"sheet": "M",
@@ -11352,7 +11577,8 @@
 					"foot": [
 						32,
 						480
-					]
+					],
+					"season": "bare"
 				},
 				{
 					"sheet": "M",
@@ -11367,7 +11593,8 @@
 					"foot": [
 						32,
 						458
-					]
+					],
+					"bare": 439
 				},
 				{
 					"sheet": "M",
@@ -11382,8 +11609,15 @@
 					"foot": [
 						129,
 						413
-					]
+					],
+					"season": "bare"
 				}
+			],
+			"habit": "dry",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"king_protea": {
@@ -12157,7 +12391,8 @@
 					"foot": [
 						249,
 						584
-					]
+					],
+					"bare": 199
 				},
 				{
 					"sheet": "W",
@@ -12172,7 +12407,8 @@
 					"foot": [
 						498,
 						835
-					]
+					],
+					"bare": 200
 				},
 				{
 					"sheet": "W",
@@ -12187,7 +12423,8 @@
 					"foot": [
 						245,
 						700
-					]
+					],
+					"bare": 201
 				},
 				{
 					"sheet": "W",
@@ -12202,8 +12439,15 @@
 					"foot": [
 						217,
 						512
-					]
+					],
+					"bare": 202
 				}
+			],
+			"habit": "semi",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"plumeria": {
@@ -12224,7 +12468,8 @@
 					"foot": [
 						282,
 						308
-					]
+					],
+					"season": "bare"
 				},
 				{
 					"sheet": "M",
@@ -12239,7 +12484,8 @@
 					"foot": [
 						182,
 						208
-					]
+					],
+					"season": "bare"
 				},
 				{
 					"sheet": "M",
@@ -12254,7 +12500,8 @@
 					"foot": [
 						248,
 						270
-					]
+					],
+					"season": "bare"
 				},
 				{
 					"sheet": "M",
@@ -12269,8 +12516,15 @@
 					"foot": [
 						189,
 						211
-					]
+					],
+					"season": "bare"
 				}
+			],
+			"habit": "dry",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		}
 	}

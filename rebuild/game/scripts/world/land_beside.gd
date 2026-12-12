@@ -129,6 +129,31 @@ func season(lon: float, lat: float, high: float) -> Vector2:
 	return _seasons.ground(lon, lat, high / _height_scale) if _seasons != null else Vector2.ZERO
 
 
+## The leaves of the trees that lose them at a place whose height is `high` (Seasons.foliage): Vector4(a
+## deciduous tree's share of its leaves, how far they have turned; the same for a dry-season deciduous one).
+## Without seasons every tree is in full green leaf.
+func foliage(lon: float, lat: float, high: float) -> Vector4:
+	return _seasons.foliage(lon, lat, high / _height_scale) if _seasons != null else Vector4(1.0, 0.0, 1.0, 0.0)
+
+
+## How deep snow lies on things at a place whose height is `high`, 0 to 1 (Seasons.snow_depth), and how
+## frozen the water is (frost and glaze on rocks): Vector2.
+func on_things(lon: float, lat: float, high: float) -> Vector2:
+	if _seasons == null:
+		return Vector2.ZERO
+	return Vector2(_seasons.snow_depth(lon, lat, high / _height_scale), _seasons.frozen_at(lon, lat))
+
+
+## How much freshly fallen leaf lies under the trees that shed them at a place (Seasons.fallen), 0 to 1.
+func fallen(lon: float, lat: float, high: float) -> float:
+	return Seasons.fallen(lat, high / _height_scale, _seasons.day, lon) if _seasons != null else 0.0
+
+
+## True if the drive has seasons (the trees, snow and floods go by the date).
+func has_seasons() -> bool:
+	return _seasons != null
+
+
 ## Colour of dry land by the water's edge: see MapData.bank_colour.
 func bank_colour(lon: float, lat: float) -> Color:
 	return _map.bank_colour(lon, lat)

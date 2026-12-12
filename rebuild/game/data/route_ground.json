@@ -8,7 +8,7 @@
 	"ford_bank_m": 8,
 	"packs_about": "What else a pack's ground.json may hold besides its surfaces: its own game_m_per_real_km and height_scale, its own shortest_stretch_m, and `looks`, how it draws a soil that looks different there, as { soil id: what differs from the soil's look in soils.json } (Hawaii's sand is pale coral and its rock dark basalt; North America's sand is tan). The soil is the same to drive on. A surface may also have `darker`: { id, below, shortest_m, and perhaps patch_km and share }: where the map's land colour is darker than `below` (its brightness, 0 to 1) the ground is the surface `id` instead, in runs no shorter than shortest_m of driving; with `share`, only that share of the darker ground is, in ragged patches about patch_km across (Hawaii's young, black lava flows are rubble in places and smooth in others), and `known` rows, [lon, lat, within km, share], give the share near places where it is on record. And one more kind of detail, mounds: a rounded hump to every `spacing` metres with the given chance, between `least` and `height` tall and `length` long at its tallest, with, if `crack` is given, a cleft that wide and half as deep across its top (a lava flow's pressure ridges).",
 	"shortest_stretch_m": 30,
-	"soil_order": ["snow", "mud", "dry_sand", "creek_bed", "red_dirt", "loam", "ice", "aa", "pahoehoe", "rock"],
+	"soil_order": ["loose_snow", "snow", "mud", "dry_sand", "creek_bed", "red_dirt", "loam", "ice", "aa", "pahoehoe", "rock"],
 	"surfaces": [
 		{
 			"id": "sea", "name": "Sea", "drivable": false, "ford": true,

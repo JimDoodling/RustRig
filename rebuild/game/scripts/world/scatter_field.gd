@@ -9,7 +9,9 @@ extends RefCounted
 ##
 ## A cell comes back as rows of twelve numbers, far ones first, laid out as a MultiMesh of 2D transforms
 ## with custom data takes them (see shaders/scatter.gdshader):
-##   size, turned (0 or 1), 0, metres along the route from the cell's start, picture, sunk (0..1; or 1 and the metres of flood water over its foot), 0, metres out, tint r g b, sway
+##   size, turned and season, 0, metres along the route from the cell's start, picture, sunk (0..1; or 1 and the metres of flood water over its foot), 0, metres out, tint r g b, sway
+## "turned and season" is 1 if the picture is turned to face the other way, plus twice the season's code for the
+## thing (see _season_code): its leaves, their autumn colour, the snow on it and the frost.
 
 const LOOK := "res://data/flora/scatter.json"
 const ROW := 12
@@ -183,6 +185,26 @@ func _stretch(number: int) -> Array:
 	return made
 
 
+## The season on a thing as the shader takes it (one whole number): `leaves` 0 bare to 1 full, `turned` how far
+## they have turned to autumn colour, `snow` how deep snow lies on it (0 to 1), `frost` how frozen (0 to 1).
+static func season_code(leaves: float, turned: float, snow: float, frost: float) -> int:
+	return (roundi(clampf(leaves, 0.0, 1.0) * 31.0) + 32 * roundi(clampf(turned, 0.0, 1.0) * 31.0)
+			+ 1024 * roundi(clampf(snow, 0.0, 1.0) * 15.0) + 16384 * roundi(clampf(frost, 0.0, 1.0) * 3.0))
+
+
+## True if a picture painted for one time of year (FloraArt.BARE_TIME ...) may be shown when a tree of its kind
+## has `leaves` (x: its share of its leaves; y: how far they have turned).
+static func shown_now(season: int, leaves: Vector2) -> bool:
+	match season:
+		FloraArt.BARE_TIME:
+			return leaves.x < 0.3
+		FloraArt.AUTUMN_TIME:
+			return leaves.y > 0.5 and leaves.x > 0.2
+		FloraArt.SPRING_TIME:
+			return leaves.y < 0.01 and leaves.x < 0.999
+	return true
+
+
 ## Which of a kind's `count` pictures to stand at (x, out) so that it is not near the same picture, nor
 ## near another picture of the same form. `mine` is where the kind already stands, in threes: x, out,
 ## picture. `wanted` is the picture chance chose: it stands if it is far enough from its like, or the
@@ -263,6 +285,29 @@ func _cell(band: int, index: int, finding: bool, chosen: PackedInt32Array) -> Pa
 			any = any or stands[site] >= 0
 	if not any:
 		return PackedFloat32Array()
+
+	# the season on the cell's things, looked up once at its middle: each kind's leaves by how it keeps them,
+	# and the snow and frost on all of them
+	var codes := PackedInt32Array()   # by habit (FloraArt.EVERGREEN ...): the season's code
+	var leaves_now: Array[Vector2] = []
+	var seasons_on := _land.has_seasons()
+	var middle := _land.place(x0 + wide * 0.5, (near + far) * 0.5)
+	var middle_high := _land.height(middle[0], middle[1])
+	var leaf := _land.foliage(middle[0], middle[1], middle_high)
+	var on_things := _land.on_things(middle[0], middle[1], middle_high)
+	var cold_too := absf(middle[1]) > 30.0   # a semi-deciduous kind out of the tropics thins in the cold too
+	leaves_now = [Vector2(1.0, 0.0), Vector2(leaf.x, leaf.y), Vector2(leaf.x, leaf.y), Vector2(leaf.z, leaf.w),
+			Vector2(maxf(0.45, minf(leaf.z, leaf.x if cold_too else 1.0)), 0.7 * maxf(leaf.w, leaf.y if cold_too else 0.0)),
+			Vector2(1.0 - 0.85 * leaf.z, 0.0)]
+	for lc in leaves_now:
+		codes.append(ScatterField.season_code(lc.x, lc.y, on_things.x, on_things.y))
+	var kind_habit := _art.habit
+	var kind_dies_back := _art.dies_back
+	# the flowering herbs (FloraArt.DIES_BACK) are gone in a cold winter, when the broadleaves are bare, and
+	# wherever snow lies more than a dusting
+	var herbs_gone := seasons_on and ((cold_too and leaf.x < 0.3) or Seasons.snow_level(on_things.x) >= 2)
+	var kind_seasonal := _art.seasonal
+	var picture_season := _art.season
 
 	# How much of the ground the eye sees, at each of those places across the cell: looking across level
 	# ground far away, hardly any; a hillside facing the road, a great deal. It is worked out across the
@@ -420,6 +465,17 @@ func _cell(band: int, index: int, finding: bool, chosen: PackedInt32Array) -> Pa
 						if taken < chosen.size():
 							which_picture = chosen[taken]
 							taken += 1
+					var habit := kind_habit[kind]
+					if herbs_gone and kind_dies_back[kind] == 1:
+						continue   # a flowering herb dies back to its roots in winter, and is under the snow
+					if seasons_on and kind_seasonal[kind] == 1:
+						# a picture painted for one time of year (bare, in autumn colour, in blossom) only then
+						var tries := 0
+						while tries < kind_count[kind] and not ScatterField.shown_now(picture_season[kind_first[kind] + which_picture], leaves_now[habit]):
+							which_picture = (which_picture + 1) % kind_count[kind]
+							tries += 1
+						if tries == kind_count[kind]:
+							continue
 					var picture := kind_first[kind] + which_picture
 					s = (s * 1664525 + 1013904223) & MASK
 					var bright := 1.0 + _bright * ((s >> 8) / 8388608.0 - 1.0)
@@ -428,7 +484,7 @@ func _cell(band: int, index: int, finding: bool, chosen: PackedInt32Array) -> Pa
 					s = (s * 1664525 + 1013904223) & MASK
 					var at := made * ROW
 					rows[at] = size
-					rows[at + 1] = (s >> 8) & 1               # 1: its picture is turned to face the other way
+					rows[at + 1] = ((s >> 8) & 1) + 2 * codes[habit]   # 1: its picture is turned to face the other way; and its season
 					rows[at + 2] = 0.0
 					rows[at + 3] = x - x0
 					rows[at + 4] = picture

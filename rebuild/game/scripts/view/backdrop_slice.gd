@@ -15,6 +15,9 @@ const SHORE_FROM := 0.3        # where the map is this much water (MapData.wet_a
 const SHORE := MapData.SHORE   # from this much on it is water: level, and nothing lies or grows on it
 const WATER := -1.0            # what a reading's share of stones says where it is water
 static var _snow_floor := Flora.FLOORS.find("snow")   # the floor lying snow is
+static var _leaves_floor := Flora.FLOORS.find("leaves")   # and the floors of fallen leaves and needles
+static var _litter_floor := Flora.FLOORS.find("litter")
+static var _needles_floor := Flora.FLOORS.find("needles")
 
 var out := 0.0       # game metres to the left of the route
 var spacing := 1.0   # game metres between readings
@@ -128,6 +131,8 @@ func hold(x0: float, x1: float) -> bool:
 		stony[k] = _stones_of(stand, ground[k]) if wet < SHORE else Color(WATER, 1.0, 1.0, 1.0)
 		lies[k] = Color(_flora.floor_kind[stand], _flora.floor_much[stand], 0.0) if stand >= 0 else Color(0.0, 0.0, 0.0)
 		lies_tint[k] = _over(_flora.floor_colour[stand], ground[k]) if stand >= 0 else Color.WHITE
+		if stand >= 0:
+			_what_lies(lies, lies_tint, k, stand, at, height, ground[k])
 		if season.x >= 0.5:   # under snow the floor is snow, not the country's own litter and grass
 			lies[k] = Color(_snow_floor, maxf(lies[k].g, season.x), 0.0)
 			lies_tint[k] = Color.WHITE
@@ -194,6 +199,21 @@ func write_row(numbers: PackedFloat32Array, at: int) -> void:
 		at += 4
 
 
+# What has fallen from the stand's own trees on its floor (Flora.stand_shed, stand_needles): under broadleaves
+# with conifers among them, needles among the leaves, and under conifers with broadleaves, leaves among the needles
+# (lies.b); and in autumn, under the trees that shed their leaves, more leaves and fresh, in their autumn colour.
+func _what_lies(lies: PackedColorArray, lies_tint: PackedColorArray, k: int, stand: int, at: PackedFloat64Array, height: float, land: Color) -> void:
+	var kind := int(lies[k].r)
+	if kind == _leaves_floor or kind == _litter_floor:
+		lies[k].b = _flora.stand_needles[stand]
+		var fresh := _land.fallen(at[0], at[1], height) * _flora.stand_shed[stand]
+		if fresh > 0.01:
+			lies[k].g = minf(1.0, lies[k].g * (1.0 + 0.8 * fresh) + 0.25 * fresh)
+			lies_tint[k] = lies_tint[k].lerp(_over(_flora.stand_autumn[stand], land), 0.7 * fresh)
+	elif kind == _needles_floor:
+		lies[k].b = _flora.stand_shed[stand]
+
+
 ## Put the stones at each reading in a row of the shared stones picture's numbers, starting at `at`, and
 ## the floor and its colour in the rows starting at `floor_at` and `tint_at`.
 func write_stones(numbers: PackedFloat32Array, at: int, floor_at: int, tint_at: int) -> void:
@@ -205,6 +225,7 @@ func write_stones(numbers: PackedFloat32Array, at: int, floor_at: int, tint_at: 
 		numbers[at + 3] = stony.a
 		numbers[floor_at] = _floor[k].r
 		numbers[floor_at + 1] = _floor[k].g
+		numbers[floor_at + 2] = _floor[k].b
 		numbers[tint_at] = _floor_tint[k].r
 		numbers[tint_at + 1] = _floor_tint[k].g
 		numbers[tint_at + 2] = _floor_tint[k].b

@@ -146,7 +146,9 @@ float dry_on(vec4 of, float much, float aside_m) {
 // it, as wide as it is and most of that tall, however flat the ground behind it is squashed: it hides
 // `squash` times its height of ground. thick: 0 to 1, how thick they lie here. tint: a stone's colour as a
 // share of the land's. aside: how far to the side the eye looks. along: metres of ground across a pixel.
-vec3 strewn(vec2 ground, float aside, float thick, vec3 tint, float along, float squash) {
+// snowy: 0 to 1, how deep snow lies on them (the floor is snow): their tops are capped with it, its lower
+// edge ragged, the land's own colour (white) as the land around them is, and the small ones half buried.
+vec3 strewn(vec2 ground, float aside, float thick, vec3 tint, float along, float squash, float snowy) {
 	float cover = 0.0;       // how much of this pixel is stone,
 	vec3 paint = vec3(0.0);  // their colour, as a share of the land's,
 	float shaded = 0.0;      // and how much a stone shades the bare ground here
@@ -184,7 +186,14 @@ vec3 strewn(vec2 ground, float aside, float thick, vec3 tint, float along, float
 				float dark = 0.4 * (1.0 - smoothstep(0.6, 1.25, length(vec2(from.x - 0.25, up * 2.0 + 0.3))));
 				shaded = max(shaded, dark * shows);
 				float more = (1.0 - cover) * inside * shows;
-				paint += more * tint * light;
+				vec3 face = tint * light;
+				if (snowy > 0.0) {
+					// a cap of snow over its top, down its sides the deeper the snow; in its own shade a little blue
+					float cap_to = mix(0.75, -0.35, snowy) + 0.25 * (hash(own + vec2(floor(from.x * 4.0), 3.1)) - 0.5) * snowy;
+					float capped = smoothstep(cap_to - 2.0 * edge, cap_to + 2.0 * edge, from.y + 0.15 * from.x * from.x);
+					face = mix(face, vec3(0.97, 0.98, 1.0) * mix(0.86, 1.02, smoothstep(-0.5, 0.6, from.y - 0.3 * from.x)), capped);
+				}
+				paint += more * face;
 				cover += more;
 				if (cover > 0.98) {
 					break;
@@ -193,7 +202,7 @@ vec3 strewn(vec2 ground, float aside, float thick, vec3 tint, float along, float
 		}
 		// too small to make out: the colour the stones and the ground between them make together
 		float rest = (1.0 - shows) * (1.0 - exp(-STONES_COVER * lying * squash)) * (1.0 - cover);
-		paint += rest * tint;
+		paint += rest * mix(tint, vec3(1.0), 0.65 * snowy);
 		cover += rest;
 		size = STONE;
 		lying = thick;
@@ -402,7 +411,9 @@ vec2 plates(vec2 ground, float size, float line, float along, float deep) {
 
 // What a kind of floor does to the look of the ground: what the land's colour is multiplied by.
 // much: 0 to 1, how strongly this country has it. tint: its things' colour as a share of the land's.
-vec3 floored(int kind, float much, vec3 tint, vec2 ground, float aside, float along, float deep) {
+// other: under fallen leaves, the share of the stand's trees that are conifers (needles among the leaves);
+// under needles, the share that shed leaves (leaves among the needles).
+vec3 floored(int kind, float much, vec3 tint, vec2 ground, float aside, float along, float deep, float other) {
 	float squash = clamp(deep / max(along, 1e-6), 1.0, STONE_FLATTEST);
 	vec3 look = vec3(1.0);
 	if (kind == SAND) {
@@ -462,6 +473,9 @@ vec3 floored(int kind, float much, vec3 tint, vec2 ground, float aside, float al
 		look *= dotted(ground, aside, 0.05 * much, tint * 0.85, along, squash, 0.12, 0.9, 0, 37.0);
 		look *= dotted(ground, aside, 0.95 * much, tint, along, squash, 0.09, 0.5, 7, 47.0);
 		look *= dotted(ground, aside, 0.9 * much, tint * 1.1, along, squash, 0.065, 0.5, 7, 41.0);
+		if (other > 0.05) {   // broadleaves among the conifers: their leaves on the needles
+			look *= dotted(ground, aside, much * other, tint * vec3(1.2, 1.05, 0.75), along, squash, 0.112, 0.6, 6, 49.0);
+		}
 	} else if (kind == LEAVES) {
 		// fallen leaves of every colour in drifts, over darker damp ones, and sticks
 		look *= 1.0 - 0.2 * much * smoothstep(0.35, 0.7, lumps(ground * vec2(1.0, 0.45) / 2.2 + 33.1, GRAIN_REPEAT / 2.2));
@@ -473,6 +487,10 @@ vec3 floored(int kind, float much, vec3 tint, vec2 ground, float aside, float al
 		look *= dotted(ground, aside, 1.0 * much, tint, along, squash, 0.083, 0.6, 6, 47.0);
 		// twigs and fallen sticks lying over the leaves (Jim, 2026-12-10: "branches and twigs drawn in with the leaves")
 		look *= dotted(ground, aside, 0.12 * much, tint * 0.6, along, squash, 0.5, 0.35, 4, 61.0);
+		if (other > 0.05) {   // conifers among the broadleaves: their needles and cones on the leaves
+			look *= dotted(ground, aside, 0.9 * much * other, tint * vec3(1.05, 0.82, 0.66), along, squash, 0.065, 0.5, 7, 41.0);
+			look *= dotted(ground, aside, 0.06 * much * other, tint * vec3(0.8, 0.62, 0.5), along, squash, 0.12, 0.9, 0, 37.0);
+		}
 	} else if (kind == JUNGLE) {
 		// big leaves, brown and near black, and fallen sticks; under them the dark damp soil
 		look *= 1.0 - 0.25 * much * smoothstep(0.3, 0.7, lumps(ground * vec2(1.0, 0.45) / 2.6 + 3.1, GRAIN_REPEAT / 2.6));
@@ -771,7 +789,12 @@ void fragment() {
 		float lying = smoothstep(FACE_STEEPEST, FACE_LYING, deep / max(along, 1e-6));
 		if (thick > 0.0 && bare < 1.0 && lying > 0.0) {
 			float squash = clamp(deep / max(along, 1e-6), 1.0, STONE_FLATTEST);
-			colour *= mix(vec3(1.0), strewn(ground, aside, thick, stone.gba, along, squash), clear * (1.0 - bare) * lying);
+			// under lying snow (the floor there is snow: backdrop_slice.gd) the stones are capped with it, and
+			// the deeper it lies the more of the small ones it buries
+			ivec2 room = textureSize(stones, 0);
+			vec4 floor_at = texelFetch(stones, ivec2(clamp(int(floor(at.x / strip.y + 0.5)), 0, room.x - 1), int(strip.w) + room.y / 3), 0);
+			float snowy = int(floor_at.r + 0.5) == SNOW ? smoothstep(0.45, 1.0, floor_at.g) : 0.0;
+			colour *= mix(vec3(1.0), strewn(ground, aside, thick * (1.0 - 0.45 * snowy), stone.gba, along, squash, snowy), clear * (1.0 - bare) * lying);
 		}
 	}
 	// the floor of whichever kind of country is nearest, the edge between two kinds ragged
@@ -799,7 +822,7 @@ void fragment() {
 				floor_tint /= max(washed, vec3(0.05));
 			}
 			if (along < 0.3) {
-			colour *= mix(vec3(1.0), floored(int(floor_here.r + 0.5), floor_here.g * floor_detail * (1.0 - smoothstep(0.18, 0.3, along)), floor_tint, ground, aside, along, deep), clear * (1.0 - bare));
+			colour *= mix(vec3(1.0), floored(int(floor_here.r + 0.5), floor_here.g * floor_detail * (1.0 - smoothstep(0.18, 0.3, along)), floor_tint, ground, aside, along, deep, floor_here.b), clear * (1.0 - bare));
 			}
 		}
 	}

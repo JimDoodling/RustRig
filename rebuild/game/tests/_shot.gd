@@ -288,6 +288,25 @@ func _process(_delta: float) -> bool:
 			for layer: MapSheets in _main.map.layers():
 				held += layer.held_mb()
 			print("%s: %.0f MB of map sheets held (heights, surfaces, land); %.0f MB of memory in use in all" % [_main.map.name, held, OS.get_static_memory_usage() / 1048576.0])
+			if _args.has("columns"):   # --columns: the ground's columns behind the rig, top and soils
+				var per := RigSim.chunk_columns()
+				var cw := RigSim.column_width()
+				var first := int((bodies[0] - 6.0) / cw)
+				for i in range(first, first + 60):
+					var chunk := floori(float(i) / per)
+					var px: Dictionary = _main.driving.sim.chunk_pixels(chunk)
+					if px.is_empty():
+						continue
+					var f: PackedFloat32Array = (px["data"] as PackedByteArray).to_float32_array()
+					var k := i - chunk * per
+					var w: int = px["width"]
+					var line := "col %d x %.2f top %.3f :" % [i, i * cw, f[k * 4] + px["base"]]
+					for l in px["height"]:
+						var at: int = (l * w + k) * 4
+						if f[at] < -1e5:
+							break
+						line += " [%d %.3f s%.3f]" % [int(f[at + 1]), f[at] + px["base"], f[at + 2]]
+					print(line)
 			if _args.has("plants") and _main.driving.backdrop._scatter != null:
 				print(_main.driving.backdrop._scatter.standing_by_band())
 				print("view %.1f m, x %.1f" % [_main.driving.camera.view_metres(), _main.driving.camera.centre_x()])

@@ -17,6 +17,7 @@ off. The same plants come out every time (each is grown from a number made from 
 Usage: python3 make_flora_art.py --pack australia --out ../game [--only kind,kind] [--look contact_sheet.png]
 Needs numpy, scipy and pillow."""
 import argparse
+import glob
 import json
 import math
 import os
@@ -27,9 +28,17 @@ from multiprocessing import Pool
 import numpy as np
 from PIL import Image
 
+Image.MAX_IMAGE_PIXELS = None   # the sheets are big on purpose (a W sheet can pass 2^28 pixels before it is split in parts)
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import eu_trees
 import forms
+import leaf_habits
+import na_broadleaf
+import na_conifers
+import na_ground
 import packs
+import wood
 from paint import Plant, edges_clear, margin_of
 
 KINDS = {}  # the pack's kinds, set by main before anything is painted
@@ -38,6 +47,7 @@ KINDS = {}  # the pack's kinds, set by main before anything is painted
 # that, and the engine would stretch any other size up to the next one, blurring it for no saving.
 CELLS = {"T": (512, 1024), "W": (1024, 1024), "M": (512, 512), "S": (256, 256)}
 ACROSS = {"T": 12, "W": 8, "M": 16, "S": 16}  # cells in a row of each sheet
+GODOT_MOST_PIXELS = 1 << 28   # the most pixels one picture Godot reads can have
 # broadleaf trees' painters and how thick the leaves heap at their feet: the temperate forests' deepest
 LEAF_PILES = {"eu_tree_broadleaf": 1.0, "as_tree_broadleaf": 1.0, "jp_tree": 1.0, "broadleaf_tree": 1.0,
               "af_tree_broadleaf": 0.6, "sa_tree_broadleaf": 0.7, "oc_tree_broadleaf": 0.7, "tree": 0.5}
@@ -51,6 +61,52 @@ SURFACE_ROOTS = (("beech", 0.6), ("hornbeam", 0.5), ("spruce", 0.5), ("larch", 0
                  ("rata", 0.4), ("pohutukawa", 0.1), ("totara", 0.4), ("rimu", 0.5), ("castanopsis", 0.4))
 
 NO_SURFACE_ROOTS = ("gum_arabic", "kermes_oak", "desert_oak_young", "she_oak", "cork_oak")
+
+
+def _leaves_of(paint_leaves):
+    """A leaf painter that marks what it paints as leaves, so a bare twin of the plant can leave them off."""
+    def marked(plant, *args, **more):
+        plant.leafing += 1
+        try:
+            return paint_leaves(plant, *args, **more)
+        finally:
+            plant.leafing -= 1
+    return marked
+
+
+# the painters of leaves, flowers and fruit on the trees and shrubs that lose their leaves (looked up by every
+# painter through its module at the time it paints, so marking them here reaches them all)
+for _module, _name in ((wood, "_paint_leaves"), (na_broadleaf, "_tufts"), (eu_trees, "_fruit"), (na_conifers, "_paint_strokes"), (na_ground, "_blooms")):
+    setattr(_module, _name, _leaves_of(getattr(_module, _name)))
+
+
+def _leaf_colours(spec: dict):
+    """The dark, middle and light colours of a picture's leaves, if its settings say."""
+    if isinstance(spec.get("leaf"), dict) and spec["leaf"].get("colours"):
+        return spec["leaf"]["colours"]
+    if isinstance(spec.get("leaves"), (list, tuple)) and len(spec["leaves"]) == 3 and isinstance(spec["leaves"][0], (list, tuple)):
+        return spec["leaves"]
+    if isinstance(spec.get("bush"), dict):
+        return _leaf_colours(spec["bush"])
+    return None
+
+
+def _season_of(spec: dict, plant) -> str:
+    """When in the year a picture of a kind that loses its leaves may be shown: "bare" (painted in winter),
+    "autumn" (its leaves painted in autumn colours), "spring" (in blossom), or "" (any time it is in leaf)."""
+    if plant.leaves() == 0:
+        return "bare"
+    several = spec.get("each")
+    own = several[spec.get("number", 0) % len(several)] if isinstance(several, list) and several and isinstance(several[0], dict) else spec
+    colours = _leaf_colours(own)
+    if not colours:
+        return ""
+    r, g, b = (float(part) for part in colours[1][:3])
+    if min(r, g, b) > 150.0:
+        return "spring"   # pale: blossom
+    if r >= g - 5.0 and max(r, g, b) - min(r, g, b) > 60.0 and b < 0.55 * max(r, g):
+        return "autumn"   # red, orange, gold, and the olive-yellow of a turning sycamore
+    return ""
 
 
 def grow(kind: str, number: int):
@@ -78,6 +134,11 @@ def grow(kind: str, number: int):
     if not edges_clear(image):
         raise RuntimeError(f"{kind} {number}: the plant comes too near the edge of its picture")  # not SystemExit: that would hang the pool
     where["foot"] = _foot(image, where)
+    habit, _ = leaf_habits.habit_of(kind)
+    if habit != "evergreen" and isinstance(plant, Plant):
+        where["season"] = _season_of(spec, plant)
+        if plant.leaves() > 0:
+            where["twin"] = plant.paint(*CELLS[cell], bare=True)[0]   # the same tree with its leaves off
     return kind, number, image, where
 
 
@@ -122,32 +183,56 @@ def main():
         painted = pool.map(_grow, jobs, chunksize=1)
 
     if args.look:
-        _contact_sheet(painted, args.look, args.shrink)
+        # each leafy picture of a kind that loses its leaves is shown with its bare twin beside it
+        _contact_sheet([shown for entry in painted for shown in [entry] + ([(entry[0], entry[1], entry[3]["twin"], entry[3])] if "twin" in entry[3] else [])], args.look, args.shrink)
     if args.only or not args.out:
         return
     sheets = {}
     plants = {kind: {"sway": packs.PAINTERS[KINDS[kind][0]]["sway"], "lies": int(packs.PAINTERS[KINDS[kind][0]]["lies"]), "forms": len(KINDS[kind][3].get("forms", [])), "pictures": []} for kind in KINDS}
+    for kind in KINDS:
+        if KINDS[kind][0] in leaf_habits.NEEDLE_PAINTERS:
+            plants[kind]["needles"] = 1   # its floor is needles and cones, not leaves
+        habit, autumn = leaf_habits.habit_of(kind)
+        if habit != "evergreen":
+            plants[kind]["habit"] = habit
+            plants[kind]["autumn"] = list(leaf_habits.AUTUMN[autumn])
     for size, (wide, high) in CELLS.items():
         mine = [entry for entry in painted if KINDS[entry[0]][1] == size]
-        rows = max(1, math.ceil(len(mine) / ACROSS[size]))
+        twins = [entry for entry in mine if "twin" in entry[3]]   # bare twins go after every picture of the sheet
+        rows = max(1, math.ceil((len(mine) + len(twins)) / ACROSS[size]))
         sheet = Image.new("RGBA", (wide * ACROSS[size], high * rows), (0, 0, 0, 0))
+        twin_layer = len(mine)
         for layer, (kind, number, image, where) in enumerate(mine):
             sheet.paste(image, (layer % ACROSS[size] * wide, layer // ACROSS[size] * high))
-            plants[kind]["pictures"].append({
+            listed = {
                 "sheet": size, "layer": layer, "per_m": round(where["per_m"], 4), "x": round(where["x"], 2), "ground": round(where["ground"], 2),
-                "top": where["top"], "bottom": where["bottom"], "left": where["left"], "right": where["right"], "foot": where["foot"]})
+                "top": where["top"], "bottom": where["bottom"], "left": where["left"], "right": where["right"], "foot": where["foot"]}
+            if where.get("season"):
+                listed["season"] = where["season"]
+            if "twin" in where:
+                sheet.paste(where["twin"], (twin_layer % ACROSS[size] * wide, twin_layer // ACROSS[size] * high))
+                listed["bare"] = twin_layer
+                twin_layer += 1
+            plants[kind]["pictures"].append(listed)
         name = f"flora_{size}.png"
         folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sheets", args.pack)
         os.makedirs(folder, exist_ok=True)
-        sheet.save(os.path.join(folder, name), compress_level=6)
-        sheets[size] = {"file": f"flora_{size}.pictures", "cell": [wide, high], "across": ACROSS[size], "down": rows, "pictures": len(mine), "margin": margin_of(wide, high) - 2}
-        print(f"{name}: {len(mine)} pictures, {sheet.size[0]} x {sheet.size[1]}")
+        # Godot reads no picture of more than 2^28 pixels, so a sheet bigger than that is saved in parts of
+        # whole rows: flora_W.png, flora_W.1.png, ... (rebuild/game/tools/pack_pictures.gd reads them in turn)
+        part_rows = max(1, GODOT_MOST_PIXELS // (sheet.size[0] * high))
+        for stale in glob.glob(os.path.join(folder, f"flora_{size}.*.png")):
+            os.remove(stale)
+        for part in range(math.ceil(rows / part_rows)):
+            piece = sheet.crop((0, part * part_rows * high, sheet.size[0], min(rows, (part + 1) * part_rows) * high)) if rows > part_rows else sheet
+            piece.save(os.path.join(folder, name if part == 0 else f"flora_{size}.{part}.png"), compress_level=6)
+        sheets[size] = {"file": f"flora_{size}.pictures", "cell": [wide, high], "across": ACROSS[size], "down": rows, "pictures": len(mine) + len(twins), "margin": margin_of(wide, high) - 2}
+        print(f"{name}: {len(mine)} pictures and {len(twins)} bare twins, {sheet.size[0]} x {sheet.size[1]}")
     listing = {
         "format": 1,
         "about": "The plant and terrain pictures the scatter draws, made by rebuild/artmaker/make_flora_art.py; do not edit "
                  "by hand. A sheet is a grid of equal cells read left to right, top to bottom; a picture's `layer` is its "
                  "place in that order. sway is how far the top of the kind leans in a breeze, as a share of its height. forms is how many forms the kind's pictures take turns at (0: every picture is its own): pictures that many apart show the same form, and the scatter keeps them from standing together. per_m is the picture's pixels to a metre of the real plant; x and ground are the "
-                 "column of the plant's middle and the row of the ground it stands on, within its cell. foot is the columns between which it meets the ground: the game sets it on the lowest ground under all of that, and a kind that `lies` (rock, log, mound) is leant to the slope between them, so nothing hangs in the air at one end. Every plant keeps "
+                 "column of the plant's middle and the row of the ground it stands on, within its cell. A kind that loses its leaves has a `habit` (deciduous, larch, dry, semi or reverse: see artmaker/leaf_habits.py; none is evergreen) and an `autumn` colour; each of its leafy pictures has a `bare` twin, the layer of the same tree with its leaves left off (after all the sheet's own pictures), and a picture painted for one time of year says which in `season` (bare, autumn, spring). foot is the columns between which it meets the ground: the game sets it on the lowest ground under all of that, and a kind that `lies` (rock, log, mound) is leant to the slope between them, so nothing hangs in the air at one end. Every plant keeps "
                  "a sheet's `margin` of clear pixels from the edge of its cell (a sixteenth of the cell, less two), so it "
                  "stays clear of the edge however small it is drawn.",
         "sheets": sheets, "plants": plants,
