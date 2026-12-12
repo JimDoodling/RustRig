@@ -116,6 +116,9 @@ func _process(_delta: float) -> bool:
 			if _args.has("look"):
 				var look: PackedStringArray = _args["look"].split(",")
 				_main.planner._view.look_at_place(float(look[0]), float(look[1]), float(look[2]))
+			if _args.has("search"):   # --search=alice: typed in the map search, its list up
+				_main.planner._search.text = _args["search"]
+				_main.planner._search_typed(_args["search"])
 		else:
 			_main.drive_track()
 		var driving: Driving = _main.driving

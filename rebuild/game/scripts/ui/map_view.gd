@@ -18,6 +18,8 @@ const CASING := Color(0.08, 0.08, 0.1, 0.85)
 const ROUTE := Color(1.0, 0.86, 0.3)
 const BLOCKED := Color(0.95, 0.25, 0.18)
 const FLAG := Color(0.45, 1.0, 0.6)
+const PIN := Color(1.0, 0.42, 0.3)
+const RIG_GRAB := 16.0   # screen pixels from the rig marker that a press takes hold of it
 const BEYOND := Color(0.086, 0.204, 0.361)  # past the edge of the map: the picture's deep sea
 const TICK_EVERY := 26.0          # screen pixels between the ticks on the side of the route the drive looks out to
 const TICK_LENGTH := 9.0
@@ -62,6 +64,8 @@ var _blocked_legs: Array[bool] = []
 var _rig := PackedFloat64Array()  # [lon, lat] of the rig, or empty
 var _flag := PackedFloat64Array() # [lon, lat] of a place flagged (where a load is bound), or empty
 var _flag_words := ""
+var _pin := PackedFloat64Array()  # [lon, lat] of a place found (map search, a random place), or empty
+var _pin_words := ""
 var _pressed_at := Vector2()
 var _moving := false
 var _names: MapNames
@@ -81,6 +85,9 @@ var _contours_zoom := 0.0         # and for which zoom
 var _thin_pieces := PackedVector2Array()
 var _index_pieces := PackedVector2Array()
 var _contour_labels: Array = []   # [map pixel, turn, words, width] each
+var rig_drag := Callable()        # (lon, lat, done) -> [lon, lat] where the rig would go along the route, or empty: the rig
+                                  # marker can be dragged along the route (no distance is counted for it); invalid: it cannot
+var _rig_held := false            # the left button went down on the rig: the drag moves it along the route
 var _route_held := false          # the left button went down on a part of the route: the drag is the route's
 
 
@@ -88,6 +95,7 @@ func setup(map: MapData) -> void:
 	if _contours != null:
 		_contours.finish()
 	_map = map
+	_pin = PackedFloat64Array()   # (a place found on the last map is not on this one)
 	_picture = map.picture()
 	_names = map.names()
 	_contours = MapContours.new(map)
@@ -140,6 +148,18 @@ func flag(lon: float, lat: float, words: String) -> void:
 	queue_redraw()
 
 
+## Pin a place found on the map (by the search, or a random place), with its name beside it. No words: no pin.
+func pin(lon: float, lat: float, words: String) -> void:
+	_pin = PackedFloat64Array([lon, lat]) if words != "" else PackedFloat64Array()
+	_pin_words = words
+	queue_redraw()
+
+
+## The place pinned: [lon, lat], or empty.
+func pinned() -> PackedFloat64Array:
+	return _pin
+
+
 ## Bring a place to the middle of the view.
 func look_at_place(lon: float, lat: float, zoom_in: float = 1.0) -> void:
 	_centre = _map.pixel_of(lon, lat)
@@ -187,11 +207,17 @@ func _gui_input(event: InputEvent) -> void:
 				_pressed_at = event.position
 				_moving = false
 				_route_held = false
-				if editing != null:
+				_rig_held = rig_drag.is_valid() and not _rig.is_empty() and event.position.distance_to(_on_screen(_map.pixel_of(_rig[0], _rig[1]))) <= RIG_GRAB
+				if _rig_held:
+					pass
+				elif editing != null:
 					editing.press(event.position)
 					_route_held = editing.holds_route()
 					if not _route_held:
 						editing.drop()   # bare land: the press moves the map, or is a click
+			elif _rig_held:
+				_rig_held = false
+				_drag_rig(event.position, true)
 			elif _route_held:
 				_route_held = false
 				editing.release(event.position)
@@ -205,7 +231,9 @@ func _gui_input(event: InputEvent) -> void:
 			if editing == null or not editing.right_click(event.position):
 				back_requested.emit()
 	elif event is InputEventMouseMotion:
-		if _route_held and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		if _rig_held and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			_drag_rig(event.position, false)
+		elif _route_held and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 			editing.drag(event.position, event.shift_pressed)
 		elif event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 			if _moving or event.position.distance_to(_pressed_at) > DRAG_BEFORE_MOVING:
@@ -241,6 +269,15 @@ func _draw() -> void:
 		draw_circle(at, 9.0, CASING, false, 6.0, true)
 		draw_circle(at, 9.0, FLAG, false, 3.0, true)
 		_write(at + Vector2(16.0, 30.0), _flag_words, 15, FLAG)
+	if not _pin.is_empty():
+		var at := _on_screen(_map.pixel_of(_pin[0], _pin[1]))
+		var head := at + Vector2(0.0, -26.0)
+		draw_line(at, head, CASING, 5.0, true)
+		draw_line(at, head, INK, 2.5, true)
+		draw_circle(head, 7.0, CASING, true, -1.0, true)
+		draw_circle(head, 5.0, PIN, true, -1.0, true)
+		draw_circle(at, 3.0, INK, true, -1.0, true)
+		_write(head + Vector2(12.0, 6.0), _pin_words, 16, INK)
 	if not _rig.is_empty():
 		_draw_rig()
 	_draw_scale()
@@ -526,6 +563,15 @@ func _draw_route() -> void:
 
 
 # Where the rig is: a ring, and its coordinates beside it.
+# The rig dragged along the route to the place nearest the mouse; let go (done), it stays there.
+func _drag_rig(on_screen: Vector2, done: bool) -> void:
+	var pixel := _map_pixel(on_screen)
+	var place: PackedFloat64Array = rig_drag.call(_map.lon_of(pixel.x), _map.lat_of(pixel.y), done)
+	if not place.is_empty():
+		_rig = place
+	queue_redraw()
+
+
 func _draw_rig() -> void:
 	var at := _on_screen(_map.pixel_of(_rig[0], _rig[1]))
 	draw_circle(at, 12.0, CASING, false, 5.0, true)

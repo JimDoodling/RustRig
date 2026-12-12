@@ -140,6 +140,29 @@ func names_in(view: Rect2, closeness: float) -> PackedInt32Array:
 	return found
 
 
+## The names that match `typed` (any case, the start of a word first, then anywhere in a name), the best first:
+## their places in the lists, at most `most`, one for each name as written.
+func find(typed: String, most: int = 8) -> PackedInt32Array:
+	var want := typed.strip_edges().to_lower()
+	if want.is_empty():
+		return PackedInt32Array()
+	var scored: Array[Vector2] = []   # (score, n): lower is better
+	var seen := {}
+	for n in words.size():
+		var name := words[n].to_lower()
+		var place := name.find(want)
+		if place < 0 or seen.has(name):
+			continue
+		seen[name] = true
+		var score := 0.0 if name == want else 1.0 if place == 0 else 2.0 if name[place - 1] in " -'(" else 3.0
+		scored.append(Vector2(score * 1000.0 + minf(level[n], 999.0) + name.length() * 0.001, n))
+	scored.sort()
+	var found := PackedInt32Array()
+	for k in mini(most, scored.size()):
+		found.append(int(scored[k].y))
+	return found
+
+
 ## The reaches of rivers that show at `closeness` and cross `view`, a rectangle in map pixels.
 func rivers_in(view: Rect2, closeness: float) -> PackedInt32Array:
 	var found := PackedInt32Array()
