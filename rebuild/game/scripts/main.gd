@@ -70,6 +70,12 @@ func _ready() -> void:
 	UiTheme.use()   # every panel, button and slider on every screen takes the one look
 	get_tree().auto_accept_quit = false  # the trip is saved first: see _notification
 	if HELPER in OS.get_cmdline_user_args():
+		if RemoteCommands.helpers_game_up(true):
+			# one helper's game is open already: a second would copy the player's settings over the one it plays
+			# with as it starts (its obstacles put down, its tuning) and then answer the same commands
+			push_warning("The helper's game is open already: this one closes.")
+			get_tree().quit()
+			return
 		_begin_helpers_game()
 	soils = SoilTable.load_file(SOILS)
 	soils.load_tuning(SHIPPED_TUNING)

@@ -1809,6 +1809,13 @@ func _the_players_obstacles() -> void:
 	var deep: float = wet[0]["level"] - ground.height(trough_at) if wet.size() == 1 else 0.0
 	_check(wet.size() == 1 and deep > 0.15 and deep < 0.75 and wet[0]["to"] - wet[0]["from"] > 20.0 and wet[0]["level"] <= minf(ground.height(wet[0]["from"] - 0.5), ground.height(wet[0]["to"] + 0.5)),
 			"set to hold water, it fills to under its lower lip: a wading trough %.0f m long, %.2f m deep" % [wet[0]["to"] - wet[0]["from"] if wet.size() == 1 else 0.0, deep])
+	# and on the proving ground too, where Muse lays the test course
+	all.put(trough, track.place_of(520.0), 1.0)
+	all.touch()
+	track.retuned()
+	wet = track.pools_between(500.0, 545.0).filter(func(pool: Dictionary) -> bool: return pool.get("trough", false))
+	deep = wet[0]["level"] - track.height(520.0) if wet.size() == 1 else 0.0
+	_check(wet.size() == 1 and deep > 0.3 and not track.pool_at(520.0).is_empty(), "on the proving ground it fills too (%.2f m deep)" % deep)
 	all.kinds.clear()
 	all.placed.clear()
 	all.touch()

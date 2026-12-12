@@ -441,6 +441,7 @@ func _creek_runs_needed(x: float) -> float:
 
 
 func retuned() -> void:
+	super()
 	_creeks.clear()   # a washout retuned shallower or deeper holds a different pool
 	_floods.clear()
 	_rubble.clear()   # (each rock and log sits on the ground as it was laid)
@@ -524,46 +525,13 @@ func _find_creeks(from: float, to: float) -> Array[Dictionary]:
 	return found
 
 
-# The player's obstacles that hold water (Obstacles: holds_water) and have their middle between two x: each
-# hollow fills to just under the lower of its lips, as a creek's washout does, and is a creek of its own (a
-# wading trough), whatever the country. Added to `found` in order; none where other water already lies.
-func _find_troughs(from: float, to: float, found: Array[Dictionary]) -> void:
-	var added := false
-	for one in _obstacles.between(from, to):
-		if not one["kind"].get("holds_water", false):
-			continue
-		var middle: float = 0.5 * (one["from"] + one["to"])
-		if middle < from or middle >= to:
-			continue   # (it is looked for with the cell its middle lies in)
-		var stretch := _stretches[_stretch_at(middle)]
-		if stretch.has("river") or stretch["rule"]["ford"]:
-			continue
-		if found.any(func(pool: Dictionary) -> bool: return pool["to"] >= one["from"] and pool["from"] <= one["to"]):
-			continue
-		var lowest := INF
-		var lowest_at := middle
-		var steps := maxi(2, ceili((one["to"] - one["from"]) / FORD_SOUNDED))
-		for i in steps + 1:
-			var x := lerpf(one["from"], one["to"], float(i) / steps)
-			if height(x) < lowest:
-				lowest = height(x)
-				lowest_at = x
-		var level := minf(height(one["from"]), height(one["to"])) - CREEK_BELOW_LIP
-		if _flooding and _flood_level(middle) > level:
-			continue   # the flood stands over it: its water is the flood's
-		var pool := {}
-		for again in 3:
-			pool = { "from": lowest_at, "to": lowest_at, "level": level, "creek": true, "trough": true }
-			fit_pool(pool, height, -INF, INF, one["to"] - one["from"] + SPREAD_REACH)
-			if is_equal_approx(pool["level"], level):
-				break
-			level = pool["level"]
-		if pool["level"] - lowest < LEAST_WATER or pool["to"] - pool["from"] < 2.0 * SPREAD_STEP:
-			continue
-		found.append(pool)
-		added = true
-	if added:
-		found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["from"] < b["from"])
+# Water stands in a hollow of the player's (GroundSource._find_troughs) wherever the drive has no water of
+# its own: not in a river's or a ford's stretch, nor under a flood.
+func _holds_trough(x: float, level: float) -> bool:
+	var stretch := _stretches[_stretch_at(x)]
+	if stretch.has("river") or stretch["rule"]["ford"]:
+		return false
+	return not (_flooding and _flood_level(x) > level)
 
 
 # How thick each of the ground's soils lies at x, in the rules' order (all but the last, which goes down for
