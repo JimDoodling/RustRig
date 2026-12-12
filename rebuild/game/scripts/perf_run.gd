@@ -11,7 +11,7 @@ extends Node
 const FILE := "perf_log.txt"
 const STAGES: Array[String] = ["as played", "not waiting for the screen (vsync off)", "new plants not taken in", "ruts not redrawn",
 		"the land's pictures not sent again", "new ground not drawn", "fine ground detail off", "plants hidden",
-		"plants and the land behind hidden", "standing still, all shown"]
+		"plants and the land behind hidden", "clear weather (no rain, snow, fog or cloud), all shown", "standing still, all shown"]
 const WITHOUT := { 2: "new plants", 3: "ruts", 4: "land pictures", 5: "new ground" }   # what Prof has the game leave out, by stage
 const SLOWEST := 6    # frames of a stage whose time is set out part by part
 const SETTLE := 3.0   # seconds at the start of a stage that are not counted: the drive is begun again and gets up to speed
@@ -32,6 +32,8 @@ var _parts := {}      # Prof's parts, summed over the stage's counted frames, in
 var _told: Array[Array] = []   # of each counted frame: [ms in all, ms of the game's own work, ms of physics, its biggest part, ms of that, ms on the graphics card]
 var _at_km := 0.0     # where on the trip every stage sets off from
 var _vsync := DisplayServer.VSYNC_ENABLED
+var _weather := -1    # the weather the first stage met, held for every stage after it but the clear-weather one
+const CLEAR_STAGE := 9
 
 
 func _init(main: Node, seconds: float) -> void:
@@ -145,7 +147,10 @@ func _next_stage(driving: Driving) -> void:
 		_set_off()
 		driving = _main.driving
 	Prof.without = WITHOUT.get(_stage, "")   # once the drive has begun: what was there at the start is drawn
-	var plants := _stage < 7 or _stage == STAGES.size() - 1
+	if _weather < 0:
+		_weather = driving.weather.kind
+	driving.set_weather(Weather.CLEAR if _stage == CLEAR_STAGE else _weather, true)
+	var plants := _stage < 7 or _stage >= CLEAR_STAGE
 	RenderingServer.global_shader_parameter_set("floor_detail", 0.0 if _stage == 6 else 1.0)
 	for child in driving.backdrop.get_children():
 		if child is BackdropSlice:

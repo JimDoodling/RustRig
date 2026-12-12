@@ -317,6 +317,15 @@ func _process(_delta: float) -> bool:
 				print(_main.driving.backdrop._scatter.standing_by_band())
 				print("view %.1f m, x %.1f" % [_main.driving.camera.view_metres(), _main.driving.camera.centre_x()])
 		root.get_texture().get_image().save_png(_args.get("out", "/tmp/shot.png"))
+		if _args.has("count"):   # --count: how many plant pictures and batches the land behind draws (for measuring)
+			var batches := 0
+			var shown := 0
+			for one in root.find_children("*", "MultiMeshInstance2D", true, false):
+				var mm := (one as MultiMeshInstance2D).multimesh
+				if (one as CanvasItem).is_visible_in_tree() and mm != null:
+					batches += 1
+					shown += mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count
+			print("COUNT batches=%d pictures=%d" % [batches, shown])
 		return true
 	return false
 
