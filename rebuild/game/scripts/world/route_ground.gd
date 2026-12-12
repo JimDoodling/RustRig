@@ -4,6 +4,8 @@ extends GroundSource
 ## the map's real heights along the line; each stretch of surface lays its own soils and small shapes over it.
 
 const LEAST_WATER := 0.1  # metres: a crossing with less water than this anywhere is left dry
+const WATER_AHEAD := 6000.0   # metres ahead of the rig within which the fords' water is worked out before it is wanted,
+const WATER_BEHIND := 1500.0  # and behind it
 const FORD_SOUNDED := 0.5  # metres between the places a ford's bed is sounded for its deepest
 const ON_ROUTE_KM := 0.03 # a saved place this close to the route's line (real km) is on the route
 const ONWARD_STEP_KM := 0.1  # past the route's end the surface is looked at this often (a map pixel is about 0.5 km)
@@ -67,6 +69,7 @@ var _legs := PackedFloat64Array()       # and for each its start and the way it 
 var _far_name := ""                     # what stops the way: "The end of the way" (ONWARD_MOST_M on), "The sea", "The edge of the map"
 var _beside: LandBeside
 var _deck := 0                          # the soil a barge's landing is made of
+var _unfilled: Array[Dictionary] = []   # fords whose water is not yet worked out, in order along the drive (lay_water_near)
 var _creeks := {}                       # the creeks found so far: for each CREEK_CELL of the drive looked at, its pools
 var _grows := PackedFloat32Array()      # room for Flora.look to work in
 var _wetness := 0.0                     # how wet the times are (RouteRules.water)
@@ -114,6 +117,7 @@ func reroute() -> void:
 	_legs_from.clear()
 	_legs.clear()
 	_creeks.clear()
+	_unfilled.clear()
 	_floods.clear()
 	_season.clear()
 	rivers.clear()
@@ -245,13 +249,35 @@ func _lay_out() -> void:
 	_recipes.clear()
 	_rubble = Rubble.Run.new(seed, _rubble_recipe, obstacle_fits, func(x: float) -> float: return _smooth(x) + _bare_shape(x, true),
 			func(from: float, to: float) -> bool: return _obstacles.between(from, to).is_empty())
+	# The rivers a barge crosses are known from the start; the water standing in a ford is worked out as the
+	# drive comes near it (lay_water_near): on a long route that is most of the time it took to set off.
 	for stretch in _stretches:
 		if stretch["rule"]["ford"] and not _bridge(stretch):
-			_fill(stretch)
-	# a ford's water lies from bank to bank, which may be past its stretch: none may reach over the next
-	for n in range(1, water.size()):
-		if water[n]["from"] < water[n - 1]["to"] + SPREAD_STEP and water[n - 1].get("ford", false):
-			water[n - 1]["to"] = water[n]["from"] - SPREAD_STEP
+			_unfilled.append(stretch)
+
+
+## Work out the water of the fords within `behind` before x and `ahead` after it that are not worked out yet
+## (at most `most` of them). Call it from the main thread: whatever reads the water there reads `water`.
+## Gives how many were worked out.
+func lay_water_near(x: float, ahead: float = WATER_AHEAD, behind: float = WATER_BEHIND, most: int = 1 << 30) -> int:
+	var done := 0
+	var n := 0
+	while n < _unfilled.size() and done < most:
+		var stretch := _unfilled[n]
+		if stretch["from"] > x + ahead:
+			break
+		if stretch["to"] < x - behind:
+			n += 1
+			continue
+		_unfilled.remove_at(n)
+		_fill(stretch)
+		done += 1
+	return done
+
+
+## Whether every ford's water has been worked out.
+func water_laid() -> bool:
+	return _unfilled.is_empty()
 
 
 func height(x: float) -> float:
@@ -388,6 +414,8 @@ func water_runs(from: float, to: float) -> PackedFloat64Array:
 ## The fords and rivers known from the start, and the creeks: washouts that hold water where enough runs
 ## to them for the country they lie in (Flora.CREEKS). Creeks are found a stretch of the drive at a time.
 func pools_between(from: float, to: float) -> Array[Dictionary]:
+	if not _unfilled.is_empty() and OS.get_thread_caller_id() == OS.get_main_thread_id():
+		lay_water_near(0.5 * (from + to), 0.5 * (to - from) + SPREAD_REACH, 0.5 * (to - from) + SPREAD_REACH)
 	var found: Array[Dictionary] = []
 	# the first of `water` that could reach: they lie in order and none overlaps another
 	var low := 0
@@ -1145,14 +1173,19 @@ func _fill(stretch: Dictionary) -> void:
 			deepest_at = x
 	if deepest >= level - LEAST_WATER:
 		return
-	var after: float = water[-1]["to"] + SPREAD_STEP if not water.is_empty() else -INF
+	# it goes in among the water known already, in order, and reaches over neither neighbour
+	var place := 0
+	while place < water.size() and water[place]["from"] < from:
+		place += 1
+	var after: float = water[place - 1]["to"] + SPREAD_STEP if place > 0 else -INF
+	var before: float = water[place]["from"] - SPREAD_STEP if place < water.size() else INF
 	var pool := {}
 	for again in 3:
 		pool = { "from": deepest_at, "to": deepest_at, "level": level, "ford": true }
-		fit_pool(pool, height, after, INF, to - from + SPREAD_REACH)
+		fit_pool(pool, height, after, before, to - from + SPREAD_REACH)
 		if is_equal_approx(pool["level"], level):
 			break
 		level = pool["level"]   # it ran out to a lower bank: fitted again at the height it is left standing
 	if pool["level"] - deepest < LEAST_WATER or pool["to"] - pool["from"] < 2.0 * SPREAD_STEP:
 		return
-	water.append(pool)
+	water.insert(place, pool)

@@ -139,6 +139,7 @@ func _ground_has_no_breaks() -> void:
 	var shallowest := INF
 	var fords := 0
 	var rivers_deep := true
+	_check(not ground.water_laid() and ground.lay_water_near(0.0, INF, INF) > 0 and ground.water_laid(), "the fords' water is left until a drive comes near it, and can all be laid at once")
 	for pool in ground.water:
 		var depth := 0.0
 		var x: float = pool["from"]
