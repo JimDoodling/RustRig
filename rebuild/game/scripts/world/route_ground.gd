@@ -40,6 +40,7 @@ const LAYER_SLOPE := 0.3          # the steepest a soil's thickness changes towa
 const LAYER_SKIN := 0.05          # and a soil evened out onto ground that has none of it is left out where it would be thinner than this
 const FLOOD_BANK := 0.3           # metres the silt a flood leaves falls for each metre out past the flood's edge,
 const FLOOD_BANK_LOOKS: Array[float] = [1.5, 3.5]   # looked for this far either way,
+const FLOOD_PROFILE_PAST := 200.0   # metres past a cell either way that the flood is followed, to find the land that holds it
 const FLOOD_BANK_CELL := 0.5      # at places this far apart
 const FLOOD_DEEPEST := 0.8        # the holes in ground a flood stands over have silted up: it is no deeper than this to drive (what is deeper than RouteRules.FLOOD_WADE_M over the map's own ground is open water)
 const CREEKS_IN_FLOOD := 4.0      # in the worst flood a washout holds a creek with a quarter of the water run to it that it takes as the map has it, and in the worst drought it takes this many times as much
@@ -81,6 +82,7 @@ var _grows := PackedFloat32Array()      # room for Flora.look to work in
 var _wetness := 0.0                     # how wet the times are (RouteRules.water)
 var _flooding := false                  # whether flood water stands anywhere (the times are wet and the map can tell where)
 var _ford_depth := 0.5                  # how far a ford's bed lies below its banks, as the times are
+var _flood_profiles := {}               # the flood as it stands, by CREEK_CELL of the drive (_flood_profile)
 var _flood_cells := {}                  # the flood's level by FLOOD_BANK_CELL place, for its banks (_flood_kept)
 var _flood_lock := Mutex.new()
 var _floods := {}                       # the flood water found so far: for each CREEK_CELL of the drive looked at, its pools
@@ -262,6 +264,7 @@ func _lay_out() -> void:
 	for stretch in _stretches:
 		if stretch["rule"]["ford"] and not _bridge(stretch):
 			_unfilled.append(stretch)
+	_flood_profiles.clear()   # (looked at before every river was known)
 
 
 ## Work out the water of the fords within `behind` before x and `ahead` after it that are not worked out yet
@@ -511,6 +514,7 @@ func retuned() -> void:
 	_creeks.clear()   # a washout retuned shallower or deeper holds a different pool
 	_floods.clear()
 	_flood_cells.clear()
+	_flood_profiles.clear()
 	_rubble.clear()   # (each rock and log sits on the ground as it was laid)
 
 
@@ -547,8 +551,62 @@ func _flood_kept(cell: int) -> float:
 
 # The height flood water stands at over x, as the ground has heights; -INF where there is none.
 func _flood_level(x: float) -> float:
+	var cell := floori(x / CREEK_CELL)
+	_flood_lock.lock()
+	var profile: Variant = _flood_profiles.get(cell)
+	_flood_lock.unlock()
+	if profile == null:
+		profile = _flood_profile(cell)
+		_flood_lock.lock()
+		if _flood_profiles.size() > 64:
+			_flood_profiles.clear()
+		_flood_profiles[cell] = profile
+		_flood_lock.unlock()
+	var levels: PackedFloat32Array = profile
+	var k := clampi(roundi((x - (cell * CREEK_CELL - FLOOD_PROFILE_PAST)) / FLOOD_STEP_M), 0, levels.size() - 1)
+	return levels[k] if levels[k] > -1.0e30 else -INF
+
+
+# The map's flood level at x, as it has it.
+func _flood_raw(x: float) -> float:
 	var place := _place(line_km(x))
 	return _map.flood_level_at(place[0], place[1]) * _rules.height_scale
+
+
+# The flood as it stands along one CREEK_CELL of the drive (and FLOOD_PROFILE_PAST either side), by
+# FLOOD_STEP_M: water stands no higher than the land that holds it. Each stretch the map floods unbroken is
+# let down to the land just past its two ends, where it has no flood of its own; a stretch the map floods
+# only where the land stands above the water is no flood at all. So a flood the map has over a narrow
+# patch, higher than the land about it, does not stand there as a box of raised silt with water on top
+# (Jim's F2, 2026-12-11: "this raised land and water on top, all wrong").
+func _flood_profile(cell: int) -> PackedFloat32Array:
+	var from := cell * CREEK_CELL - FLOOD_PROFILE_PAST
+	var count := ceili((CREEK_CELL + 2.0 * FLOOD_PROFILE_PAST) / FLOOD_STEP_M) + 1
+	var levels := PackedFloat32Array()
+	var land := PackedFloat32Array()
+	levels.resize(count)
+	land.resize(count)
+	for k in count:
+		var x := from + k * FLOOD_STEP_M
+		var raw := _flood_raw(x)
+		levels[k] = raw if raw > -INF else -1.0e31
+		land[k] = _smooth(x) + _bare_shape(x, false)
+	var k := 0
+	while k < count:
+		if levels[k] < -1.0e30:
+			k += 1
+			continue
+		var start := k
+		while k < count and levels[k] > -1.0e30:
+			k += 1
+		var cap := INF   # the land at its ends that holds it (none known past what is looked at)
+		if start > 0:
+			cap = minf(cap, land[start - 1])
+		if k < count:
+			cap = minf(cap, land[k])
+		for i in range(start, k):
+			levels[i] = minf(levels[i], cap)
+	return levels
 
 
 # The flood water standing over the ground between two x. It falls as the land does, so it is laid as
@@ -1183,8 +1241,8 @@ func _bridge(stretch: Dictionary) -> bool:
 	# stands where it stands, over its banks
 	var stands := -INF   # the flood, at whichever bank it stands lower (at the one it reaches, if it reaches only one)
 	if _flooding and stretch["rule"]["drivable"]:   # (the sea does not rise)
-		var at_from := _flood_level(from)
-		var at_to := _flood_level(to)
+		var at_from := _flood_raw(from)
+		var at_to := _flood_raw(to)
 		stands = minf(at_from, at_to) if minf(at_from, at_to) > -INF else maxf(at_from, at_to)
 	var river := RiverCrossing.fit(from, to, _smooth(from), _smooth(to), INF if stretch["rule"]["drivable"] else 0.0, stands)
 	if river == null:
