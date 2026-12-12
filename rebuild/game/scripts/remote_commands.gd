@@ -125,6 +125,9 @@ of what tears the hitch off), "torn", "at_m", "pitch_deg" }.
                     { "like": a part id, "name", numbers to change } } } adds parts as "<mod id>/<key>"; they
                     go on the shelves when the game starts (and when mods are looked at), and stay until it
                     is started again. "mods" lists them under each mod's "parts".
+  "mod_order"       Move a mod in the load order (the one higher up wins a clash). "mod": its id, "by": -1 up, 1 down.
+  "rig_code"        With no "code": the helper's rig as a rig code ("code" in the answer). With "code": build that
+                    rig, on the map, as "rig" does.
   "obstacles"       The helper's own obstacle kinds, whole, each with its "steepest_deg"; "placed": every one put
                     down by hand (its kind's "name", "size", "flipped", "place", and "at_m" on this drive's ground);
                     "all": the multipliers over every obstacle { "often", "severe" (times as tall and deep), "stretch"
@@ -408,6 +411,26 @@ func _run(order: Dictionary) -> Dictionary:
 				return _failed("No mod \"%s\". Send mods for what is there." % id)
 			Mods.turn(id, bool(order.get("on", true)))
 			return _mods_told(_done("%s is %s." % [id, "on" if bool(order.get("on", true)) else "off"]))
+		"mod_order":
+			var id := String(order.get("mod", ""))
+			var mods := Mods.look()
+			if mods.mod(id).is_empty():
+				return _failed("No mod \"%s\". Send mods for what is there." % id)
+			Mods.move(id, int(order.get("by", -1)), PackedStringArray(mods.listed.map(func(one: Dictionary) -> String: return one["id"])))
+			return _mods_told(_done("%s moved %s." % [id, "up" if int(order.get("by", -1)) < 0 else "down"]))
+		"rig_code":
+			if not order.has("code"):
+				var out := _done("The rig code of the helper's rig.")
+				out["code"] = RigCode.make(_main.rig.as_built().to_data(true))
+				return out
+			if _main.driving != null or _main.garage_layer.visible:
+				return _failed("Send map first: a rig is taken on the map screen.")
+			var got := RigCode.read(String(order["code"]), _main.catalog)
+			if not got["ok"]:
+				return _failed(got["said"])
+			var built := _rig({ "data": got["data"] })
+			built["left_off"] = got["left_off"]
+			return built
 		"share":
 			return _share(order)
 		"mod_rig":
@@ -624,11 +647,13 @@ func _mods_told(out: Dictionary) -> Dictionary:
 	var rows := []
 	for one in mods.found:
 		rows.append({ "id": one["id"], "name": one["name"], "author": one["author"], "version": one["version"], "holds": Mods.holds(one),
+				"status": Mods.status(one), "covered": one["covered"], "from_format": one["from_format"], "bytes": one["bytes"],
 				"rigs": one["rigs"].map(func(rig: Dictionary) -> String: return rig["name"]),
 				"obstacles": one["obstacles"].map(func(kind: Dictionary) -> String: return kind["name"]), "settings": one["settings"].keys(),
 				"parts": one["parts"].map(func(part: Dictionary) -> Dictionary: return { "shelf": part["shelf"], "id": part["id"], "name": part["name"] }) })
 	out["mods"] = rows
 	out["off"] = mods.off.map(func(one: Dictionary) -> String: return one["id"])
+	out["order"] = mods.listed.map(func(one: Dictionary) -> String: return one["id"])
 	out["turned_away"] = mods.refused.map(func(row: Dictionary) -> Dictionary: return { "what": ProjectSettings.globalize_path(row["what"]), "why": row["why"] })
 	out["folder"] = ProjectSettings.globalize_path(Mods.home.get("folder", ""))
 	out["maker"] = Mods.maker()

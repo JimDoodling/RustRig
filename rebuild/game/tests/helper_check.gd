@@ -97,10 +97,18 @@ func _initialize() -> void:
 			DirAccess.make_dir_recursive_absolute(theirs)
 			FileAccess.open(theirs.get_base_dir().path_join("mod.json"), FileAccess.WRITE).store_string(JSON.stringify({ "format": 1, "id": "other.settings_soft", "name": "Soft going", "author": "Other" }))
 			FileAccess.open(theirs.path_join("soil_tuning.json"), FileAccess.WRITE).store_string(JSON.stringify({ "soils": { "dry_sand": { "firmness": 0.5, "rubber_grip": 99.0 } } }))],
+		[{ "do": "rig_code" }, func(a: Dictionary) -> void:
+			_check(a["ok"] and String(a.get("code", "")).begins_with(RigCode.PREFIX) and RigCode.read(a["code"], _main.catalog)["ok"], "'rig_code' gives the helper's rig as a rig code that reads back")],
+		[{ "do": "mod_order", "mod": "other.settings_soft", "by": -5 }, func(a: Dictionary) -> void:
+			_check(a["ok"] and a["order"][0] == "other.settings_soft", "'mod_order' moves a mod to the top of the load order: %s" % [a.get("order")])],
 		[{ "do": "mods" }, func(a: Dictionary) -> void:
-			var ids: Array = a["mods"].map(func(one: Dictionary) -> String: return one["id"])
-			_check(a["ok"] and ids == ["helper_check.helper_s_try", "helper_check.obstacle_washout", "other.settings_soft"] and a["turned_away"].size() == 1 and a["maker"] == "Helper check"
-					and a["mods"][0]["rigs"] == ["Helper's try"] and a["mods"][1]["obstacles"] == ["Washout"] and a["mods"][2]["settings"] == ["soil_tuning.json"] and not a["own_settings_put_by"]
+			var ids: Array = a["mods"].map(func(one: Dictionary) -> String: return one["id"])   # in load order: the one moved to the top first
+			var by_id := {}
+			for one: Dictionary in a["mods"]:
+				by_id[one["id"]] = one
+			_check(a["ok"] and ids.size() == 3 and a["order"] == ids and ids[0] == "other.settings_soft" and a["turned_away"].size() == 1 and a["maker"] == "Helper check"
+					and by_id.get("helper_check.helper_s_try", {}).get("rigs") == ["Helper's try"] and by_id.get("helper_check.obstacle_washout", {}).get("obstacles") == ["Washout"]
+					and by_id.get("other.settings_soft", {}).get("settings") == ["soil_tuning.json"] and not a["own_settings_put_by"]
 					and a["own_obstacles"].size() >= 3, "the mods are listed with what each holds, and the broken one as turned away: %s; %s" % [ids, a["turned_away"]])],
 		[{ "do": "rig", "name": "Long-travel buggy", "data": JsonFile.read("res://data/rigs/long_travel_buggy.json") }, func(_a: Dictionary) -> void: pass],
 		[{ "do": "mod_rig", "name": "Helper's try" }, func(a: Dictionary) -> void:

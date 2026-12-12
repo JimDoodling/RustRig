@@ -652,6 +652,29 @@ func share_rig() -> void:
 	look_for_mods()
 
 
+## Copy the rig on the floor as a rig code (RigCode) for the player to paste wherever they like.
+func copy_code() -> void:
+	var code := RigCode.make(model.as_built().to_data(true))
+	DisplayServer.clipboard_set(code)
+	say("The rig code for \"%s\" is copied (%d letters). Paste it anywhere; whoever gets it presses Paste rig code in their garage." % [model.name, code.length()])
+
+
+## Build the rig from a rig code the player copied, in place of the one on the floor. Undo brings that one back.
+func paste_code(pasted: String = "") -> void:
+	var got := RigCode.read(pasted if pasted != "" else DisplayServer.clipboard_get(), model.catalog)
+	if not got["ok"]:
+		say(got["said"])
+		return
+	in_hand.cancel()
+	remember()
+	model.read(got["data"])
+	changed()
+	refresh_panel()
+	view.look_at_rig(model, _clear_left(), _clear_right(), ScreenBar.HEIGHT)
+	var missing := "" if got["left_off"] == 0 else " %d of its parts are not in this game and were left off." % got["left_off"]
+	say("%s%s Ctrl+Z brings back the rig that was." % [got["said"], missing])
+
+
 ## Bring a rig that came in a mod onto the floor in place of the one there. Undo brings that one back.
 ## `index` is its place in the list of them.
 func take_shared(index: int) -> void:
@@ -974,6 +997,16 @@ func _build() -> void:
 		_maker.text_submitted.connect(func(_typed: String) -> void: share_rig())
 		sharing.add_child(_maker)
 		sharing.add_child(PanelKit.button("Share rig", share_rig))
+		var codes := PanelKit.row()
+		shelf_rows.add_child(codes)
+		var copy := PanelKit.button("Copy rig code", copy_code)
+		copy.tooltip_text = "Copy this rig as one line of text, to paste in a chat or a forum"
+		copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		codes.add_child(copy)
+		var paste := PanelKit.button("Paste rig code", paste_code)
+		paste.tooltip_text = "Build the rig from a rig code you have copied (starts with %s)" % RigCode.PREFIX
+		paste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		codes.add_child(paste)
 		look_for_mods()
 	add_child(_shelf_box)
 

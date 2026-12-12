@@ -17,6 +17,8 @@ const RIG_SAVE := "user://rig.json"
 const RIGS_FOLDER := "rigs"
 const MODS_OFF_SAVE := "user://mods_off.json"
 const MAKER_SAVE := "user://maker.json"   # the name the player shares what they make under
+const MODS_ORDER_SAVE := "user://mods_order.json"   # the player's load order of mods, top first
+const MODS_SEEN_SAVE := "user://mods_seen.json"     # the mod formats the game read when last started
 const SETTINGS_PUT_BY := "settings_before_mods"   # a folder beside the game: the player's own settings, kept while a mod's are in use
 const PANELS_SAVE := "user://panels.json"
 const DIG_SAVE := "user://diggings.json"
@@ -90,7 +92,10 @@ func _ready() -> void:
 	dug = DigSites.load_saved(_kept(DIG_SAVE))
 	catalog = PartsCatalog.load_file(PARTS)
 	Mods.home = { "folder": mods_folder(), "folders": PackedStringArray([mods_folder()]), "maker_file": _kept(MAKER_SAVE), "build": Report.build_name(),
-			"catalog": catalog, "off_file": _kept(MODS_OFF_SAVE) }
+			"catalog": catalog, "off_file": _kept(MODS_OFF_SAVE), "order_file": _kept(MODS_ORDER_SAVE), "seen_file": _kept(MODS_SEEN_SAVE) }
+	Mods.take_in_zips(mods_folder())   # a mod someone sent as a zip and dropped in the mods folder is read like any other
+	var updated := Mods.formats_changed()
+	Mods.keep_formats_seen()
 	Obstacles.shared().use_collections(Mods.look())   # the parts in mods go on the shelves before any rig built with them is read
 	haulage = Haulage.load_file(HAULAGE)
 	haulage.stock(catalog)
@@ -112,6 +117,8 @@ func _ready() -> void:
 	planner.garage_requested.connect(open_garage)
 	garage.setup(rig, rig_path, STARTING_RIG, _rigs_folder(), Mods.home)
 	planner.mods_screen.own_settings = own_settings
+	if updated and not helper_game:   # a big update: offer to turn the mods off before they are used
+		planner.mods_screen.ask_after_update.call_deferred()
 	planner.mods_screen.has_own_put_by = func() -> bool: return DirAccess.dir_exists_absolute(_beside_game(SETTINGS_PUT_BY))
 	planner.mods_screen.settings_requested.connect(func(files: Dictionary, from: String) -> void:
 		planner.mods_screen.say(use_settings(files, from)))
