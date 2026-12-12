@@ -5,7 +5,9 @@ extends Node2D
 ## route; each cell that has anything standing in it is one batch, drawn in one go (a MultiMesh).
 ## The backdrop puts the band among its strips so that nearer land hides what stands behind it.
 
-const LAYERS := 4   # how many steps far to near the things of a band are drawn in (see _init)
+const LAYERED_WITHIN_M := 40.0   # only bands nearer than this are drawn in layers: further out a plant is small and
+                                 # its neighbours hardly overlap, and each layer is one more batch to draw a cell in
+const LAYERS := 2   # how many steps far to near the things of a band are drawn in (see _init)
 const EVERYWHERE := AABB(Vector3(-1e7, -1e7, -1.0), Vector3(2e7, 2e7, 2.0))   # a batch is never thought off screen
 
 var wide := 16.0   # metres along the route one cell covers
@@ -26,7 +28,7 @@ func _init(cell_wide: float, look: ShaderMaterial, square: Mesh, near_out: float
 	_square = square
 	_near_out = near_out
 	_far_out = far_out
-	for n in (LAYERS if far_out > near_out else 1):
+	for n in (LAYERS if far_out > near_out and near_out < LAYERED_WITHIN_M else 1):
 		var layer := Node2D.new()
 		layer.use_parent_material = true
 		add_child(layer)
@@ -72,9 +74,15 @@ func take(index: int, rows: PackedFloat32Array) -> void:
 	var count := rows.size() / ScatterField.ROW
 	var from := 0
 	for layer in _layers.size():
+		# the first row past this layer, by halving (the rows run far to near): no walk over every row
 		var to := from
-		while to < count and _layer_of(rows[to * ScatterField.ROW + 7]) <= layer:
-			to += 1
+		var past := count
+		while to < past:
+			var middle := (to + past) / 2
+			if _layer_of(rows[middle * ScatterField.ROW + 7]) <= layer:
+				to = middle + 1
+			else:
+				past = middle
 		if to > from:
 			var batch := MultiMesh.new()
 			batch.transform_format = MultiMesh.TRANSFORM_2D
