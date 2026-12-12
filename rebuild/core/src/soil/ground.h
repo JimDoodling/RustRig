@@ -2,6 +2,7 @@
 // loose faces slump. Heights are at column nodes (x = index * kColumnWidth) and the surface runs straight
 // between neighbouring nodes.
 #pragma once
+#include <cmath>
 #include "soil_material.h"
 
 #include <cstdint>
@@ -86,6 +87,21 @@ public:
 	// than soil will lie against its two ends, and what is pushed on top of that runs off round them. That
 	// much is added to `spilled` (m of height off one column). Width 0: nothing runs off.
 	double shove(int64_t column, double dh, int64_t onto, double width = 0.0, double *spilled = nullptr);
+
+	// How much more soft soil bears under a tyre or track running over it at this speed (m/s) than under one
+	// standing: at speed the soil has no time to flow away before the load has rolled on, so a tyre rides
+	// higher in mud and soft sand and momentum carries it through, while slowing down lets it bog (Jim's F2
+	// of 2026-12-11: "when I move too fast through mud and sand a vertical wall can form suddenly and stop me").
+	// Only soil that flows (mud, sand, snow, a creek's silt: sinkage exponent n of 0.5 or more) is helped;
+	// firm dirt and loam bear as they do at any speed.
+	static double rolling_bears(double speed, const SoilMaterial &m) {
+		if (m.n < kRollingFlowsFrom) return 1.0;
+		const double s = std::abs(speed);
+		return 1.0 + kRollingBearsMost * s / (s + kRollingBearsSpeed);
+	}
+	static constexpr double kRollingBearsMost = 1.0;   // times more at the very fastest (so at most twice)
+	static constexpr double kRollingFlowsFrom = 0.5;
+	static constexpr double kRollingBearsSpeed = 10.0; // m/s at which it bears half that much more (36 km/h)
 	// Take dh off the top of a column and say what came off. Rock does not come off.
 	double lower(int64_t column, double dh, std::vector<Removed> *out);
 	// Put loose soil on top of a column.

@@ -15,6 +15,10 @@ func _init() -> void:
 	if args.has("tyre"):
 		for station in rig.stations:
 			station["tyre"] = String(args["tyre"])
+	if args.has("obstacles"):   # --obstacles=<a player's obstacles.json>: theirs on the ground (set before the ground is laid)
+		var list := Obstacles.new()
+		list.load_file(String(args["obstacles"]))
+		Obstacles.use(list)
 	var track: GroundSource = Track.load_file("res://data/tracks/proving_ground.json", soils)
 	if args.has("route"):   # a route on a map pack, at the scale set for that pack: --pack=hawaii --route=lon,lat,lon,lat,...
 		var map := MapData.load_pack(String(args.get("pack", "australia")))
