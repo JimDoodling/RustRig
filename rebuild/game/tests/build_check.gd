@@ -39,6 +39,7 @@ func _init() -> void:
 	_check(shelf.drop(other.name) and not shelf.drop(other.name) and shelf.names() == PackedStringArray([buggy.name]) and shelf.drop(buggy.name), "and one thrown away is gone, the other left")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(shelf.folder))
 	_mods(buggy)
+	_mod_manager(buggy)
 	_a_rig_carried(buggy)
 	_the_workshop_by_the_job(buggy)
 
@@ -1457,7 +1458,7 @@ func _mods(buggy: RigModel) -> void:
 	foreign["parts"].append({ "part": "tester.rocket", "at": [0.0, 0.0], "flip": false })
 	_write(pack.path_join("rigs").path_join("zz_foreign.json"), JSON.stringify(foreign))
 	_write(pack.path_join("rigs").path_join("run_me.gd"), "extends Node")   # nothing but rig files is looked at
-	for broken: Array in [["no_id", { "format": 1, "name": "No id" }], ["Bad.Id", { "format": 1, "id": "Bad.Id", "name": "x" }], ["newer", { "format": 2, "id": "a.newer", "name": "x" }],
+	for broken: Array in [["no_id", { "format": 1, "name": "No id" }], ["Bad.Id", { "format": 1, "id": "Bad.Id", "name": "x" }], ["newer", { "format": 99, "id": "a.newer", "name": "x" }],
 			["twin", { "format": 1, "id": "tester.bad_rigs", "name": "Twin" }], ["nameless", { "format": 1, "id": "a.nameless" }], ["text", "mod"]]:
 		DirAccess.make_dir_recursive_absolute(folder.path_join(broken[0]))
 		_write(folder.path_join(broken[0]).path_join("mod.json"), JSON.stringify(broken[1]))
@@ -1595,6 +1596,116 @@ func _mods(buggy: RigModel) -> void:
 		said[row["what"].get_file()] = row["why"]
 	_check(said.get("run_me.gd", "").contains("ever run") and said.get("route_scale.json", "").contains("\"water\"") and said.get("soil_tuning.json", "").contains("JSON")
 			and said.get("huge.json", "").contains("over the 2048 KB a file"), "a program in a mod is listed as left alone, and a bad settings or rig file is turned away saying what is wrong: %s" % said)
+	_empty(folder)
+
+
+# The mod manager (Muse's modding plan, phase A): load order with the higher mod winning, older formats read
+# as this one, an outdated flag only from what really failed, turning all off after a big update, zips to
+# hand a mod on, and rig codes.
+func _mod_manager(buggy: RigModel) -> void:
+	print("the mod manager")
+	var folder := "user://build_check_manager"
+	_empty(folder)
+	var home := Mods.home
+	Mods.home = { "off_file": "user://build_check_manager_off.json", "order_file": "user://build_check_manager_order.json", "seen_file": "user://build_check_manager_seen.json", "build": "now123" }
+	for kept in ["off_file", "order_file", "seen_file"]:
+		DirAccess.remove_absolute(Mods.home[kept])
+	var good: Dictionary = buggy.as_built().to_data(true)
+	for mod: Array in [["ann.kit", "Ann's kit", 1, "old999"], ["bob.kit", "Bob's kit", 2, "now123"]]:
+		var at := folder.path_join(mod[0])
+		DirAccess.make_dir_recursive_absolute(at.path_join("rigs"))
+		var head := { "format": mod[2], "id": mod[0], "name": mod[1], "author": mod[1].left(3) }
+		if mod[2] == 1:
+			head["game"] = mod[3]
+		else:
+			head["made_for"] = { "build": mod[3], "formats": Mods.formats() }
+		_write(at.path_join("mod.json"), JSON.stringify(head))
+		_write(at.path_join("rigs/same.json"), JSON.stringify(_put(good, "name", "Same name")))
+		_write(at.path_join("obstacles.json"), JSON.stringify({ "kinds": [{ "name": "Hump", "shape": [0, 1, 0], "tall": 1.0 + mod[2] }] }))
+	var mods := Mods.read(PackedStringArray([folder]), _catalog)
+	var ann := mods.mod("ann.kit")
+	var bob := mods.mod("bob.kit")
+	_check(mods.found.size() == 2 and mods.refused.is_empty() and ann["from_format"] == 1 and ann["game"] == "old999" and bob["from_format"] == 2 and bob["game"] == "now123"
+			and Mods.migrate({ "format": 1, "game": "x" })["made_for"]["build"] == "x" and not Mods.migrate({ "format": 1, "game": "x" }).has("game") and Mods.migrate({ "format": 7 })["format"] == 7,
+			"a mod written in the older format (1) is read as this one, keeping the build it was made with")
+	_check(mods.listed.map(func(one: Dictionary) -> String: return one["id"]) == ["ann.kit", "bob.kit"] and ann["rigs"].size() == 1 and bob["rigs"].is_empty()
+			and bob["obstacles"].is_empty() and bob["covered"].size() == 2 and mods.rigs().size() == 1 and mods.obstacles()[0]["kind"]["tall"] == 2.0,
+			"with no load order yet they go by name, and the higher one wins a rig and an obstacle of the same name; the lower is told it is covered: %s" % [bob["covered"]])
+	var order := Mods.move("bob.kit", -1, PackedStringArray(["ann.kit", "bob.kit"]))
+	mods = Mods.read(PackedStringArray([folder]), _catalog)
+	_check(order == PackedStringArray(["bob.kit", "ann.kit"]) and Mods.order_ids() == order and mods.listed[0]["id"] == "bob.kit" and mods.mod("bob.kit")["rigs"].size() == 1
+			and mods.mod("ann.kit")["rigs"].is_empty() and mods.obstacles()[0]["kind"]["tall"] == 3.0 and Mods.move("bob.kit", -1, order) == order,
+			"moved up, the other one's rig and obstacle win; at the top it moves no higher")
+	_check(Mods.status(mods.mod("bob.kit")) == "" and Mods.status(mods.mod("ann.kit")) == "", "two mods that work are not flagged, however old")
+	var foreign := _put(good, "name", "Rocket rig")
+	foreign["parts"] = good["parts"].duplicate(true)
+	foreign["parts"].append({ "part": "ann.rocket", "at": [0.0, 0.0], "flip": false })
+	_write(folder.path_join("ann.kit/rigs/rocket.json"), JSON.stringify(foreign))
+	_write(folder.path_join("ann.kit/rigs/broken.json"), "{ not json")
+	_write(folder.path_join("bob.kit/rigs/broken.json"), JSON.stringify(_put(good, "nodes", "none")))
+	mods = Mods.read(PackedStringArray([folder]), _catalog)
+	var ann_says := Mods.status(mods.mod("ann.kit"))
+	var bob_says := Mods.status(mods.mod("bob.kit"))
+	_check(ann_says.begins_with("Outdated: ") and ann_says.contains("Rocket rig") and ann_says.contains("broken.json") and bob_says.begins_with("Problems: ") and bob_says.contains("broken.json"),
+			"one made for an older game whose files fail is flagged outdated, saying why; one made for this build is said to have problems: %s | %s" % [ann_says, bob_says])
+	Mods.turn_all(PackedStringArray(["ann.kit", "bob.kit"]), false)
+	mods = Mods.read(PackedStringArray([folder]), _catalog)
+	var all_off := mods.found.is_empty() and mods.off.size() == 2 and mods.listed.size() == 2
+	Mods.turn_all(PackedStringArray(["ann.kit", "bob.kit"]), true)
+	_check(all_off and Mods.read(PackedStringArray([folder]), _catalog).found.size() == 2, "all turned off at once, they are listed and nothing in them is used; and all back on")
+	_check(not Mods.formats_changed(), "the first start ever is no update")
+	Mods.keep_formats_seen()
+	var same := not Mods.formats_changed()
+	_write(Mods.home["seen_file"], JSON.stringify({ "formats": { "mod": 1, "rig": RigModel.FORMAT } }))
+	_check(same and Mods.formats_changed(), "a start after an update that changed the mod format is told so, and one without is not")
+	_write(folder.path_join("ann.kit/mod.json"), JSON.stringify({ "format": 3, "id": "ann.kit", "name": "Ann's kit from the future" }))
+	mods = Mods.read(PackedStringArray([folder]), _catalog)
+	var newer := mods.refused.filter(func(row: Dictionary) -> bool: return String(row["why"]).contains("newer game"))
+	_check(mods.found.size() == 1 and newer.size() == 1 and String(newer[0]["why"]).contains("Ann's kit from the future"),
+			"a mod made for a newer game is turned away by name, saying the game needs updating: %s" % [newer])
+	_write(folder.path_join("ann.kit/mod.json"), JSON.stringify({ "format": 1, "id": "ann.kit", "name": "Ann's kit", "version": "1" }))
+
+	# zips: a mod zipped to send, and a zip dropped in the mods folder taken in
+	var zipped := Mods.zip_mod(Mods.read(PackedStringArray([folder]), _catalog).mod("bob.kit"), folder)
+	var other := "user://build_check_manager_other"
+	_empty(other)
+	DirAccess.make_dir_recursive_absolute(other)
+	DirAccess.copy_absolute(zipped.get("file", ""), other.path_join("bob.zip"))
+	var taken := Mods.take_in_zips(other)
+	var there := Mods.read(PackedStringArray([other]), _catalog)
+	_check(zipped["ok"] and taken["taken"] == ["bob.kit"] and taken["refused"].is_empty() and there.found.size() == 1 and there.found[0]["rigs"].size() == 1
+			and FileAccess.file_exists(other.path_join("bob.kit/obstacles.json")) and Mods.take_in_zips(other)["taken"].is_empty(),
+			"a mod zipped and dropped in someone else's mods folder is unpacked and read there, and not again")
+	var evil := ZIPPacker.new()
+	evil.open(other.path_join("evil.zip"))
+	for entry: Array in [["evil/mod.json", JSON.stringify({ "format": 2, "id": "eve.evil", "name": "Evil", "version": "2" })], ["evil/../../escape.json", "{}"],
+			["evil/run.gd", "extends Node"], ["evil/rigs/ok.json", JSON.stringify(_put(good, "name", "From a zip"))]]:
+		evil.start_file(entry[0])
+		evil.write_file(String(entry[1]).to_utf8_buffer())
+		evil.close_file()
+	evil.close()
+	_write(other.path_join("broken.zip"), "not a zip")
+	taken = Mods.take_in_zips(other)
+	_check(taken["taken"] == ["eve.evil"] and taken["refused"].size() == 1 and FileAccess.file_exists(other.path_join("eve.evil/rigs/ok.json")) and not FileAccess.file_exists(other.path_join("eve.evil/run.gd"))
+			and not FileAccess.file_exists("user://escape.json") and not FileAccess.file_exists(other.path_join("escape.json")) and not FileAccess.file_exists(other.get_base_dir().path_join("escape.json")),
+			"from a zip only data and pictures come out, nothing is written outside its folder, and a file that is no zip is turned away")
+	_empty(other)
+
+	# rig codes
+	var code := RigCode.make(good)
+	var back := RigCode.read("Here is my rig: \"%s\" have fun" % code.insert(30, "\n"), _catalog)
+	var read_back := RigModel.new(_catalog)
+	if back["ok"]:
+		read_back.read(back["data"])
+	_check(code.begins_with(RigCode.PREFIX) and back["ok"] and read_back.parts.size() == buggy.parts.size() and read_back.stations.size() == buggy.stations.size() and RigCheck.new(read_back).problems().is_empty(),
+			"a rig made into a code (%d letters) and pasted back, words and a line break round it, is the rig" % code.length())
+	var bad_codes := ["no code here", RigCode.PREFIX, code.left(int(code.length() / 2.0)), code.left(40) + "AAAA" + code.substr(44), RigCode.make(_put(good, "nodes", "none"))]
+	var refused := bad_codes.filter(func(one: String) -> bool: return not RigCode.read(one, _catalog)["ok"])
+	_check(refused.size() == bad_codes.size(), "a code that is not one, is cut short, has letters changed or holds a rig that does not pass is turned away in words, never a crash: %s" % [bad_codes.map(func(one: String) -> String: return RigCode.read(one, _catalog)["said"])])
+
+	for kept in ["off_file", "order_file", "seen_file"]:
+		DirAccess.remove_absolute(Mods.home[kept])
+	Mods.home = home
 	_empty(folder)
 
 

@@ -1221,6 +1221,18 @@ func _build_a_rig() -> void:
 	garage._clear()
 	garage._shared.item_selected.emit(1)
 	_check(_main.rig.to_data() == as_kept and garage._notice.text.contains("by Game check"), "a rig picked from a mod comes onto the floor as it was shared")
+	# a rig code: copied, pasted back onto a cleared floor, and undone
+	var code := RigCode.make(_main.rig.as_built().to_data(true))
+	garage._clear()
+	garage.paste_code("rubbish, no code here")
+	var refused_code: String = garage._notice.text
+	var still_bare: bool = _main.rig.tubes.is_empty()
+	garage.paste_code("my rig: " + code)
+	_check(still_bare and refused_code.contains("not a rig code") and _main.rig.tubes.size() == as_kept["tubes"].size() and _main.rig.parts.size() == as_kept["parts"].size()
+			and garage._notice.text.contains("rig code") and code.length() < 4000, "Paste rig code builds the rig from its code (%d letters), and turns away text that is no code: %s" % [code.length(), garage._notice.text])
+	garage.undo()
+	garage.undo()
+	_check(_main.rig.to_data() == as_kept, "and undo brings back the rig that was")
 	garage.undo()
 	garage.undo()
 	for file: String in ["game_check.rock_hopper/rigs/rock_hopper.json", "game_check.rock_hopper/mod.json", "game_check.rock_hopper/preview.png", "game_check.rock_hopper/rigs", "game_check.rock_hopper", ""]:
@@ -1824,7 +1836,7 @@ func _mods_on_and_off() -> void:
 	_write(kit.path_join("mod.json"), JSON.stringify({ "format": 1, "id": "other.kit", "name": "Big kit", "author": "Other" }))
 	_write(kit.path_join("parts.json"), JSON.stringify({ "tyres": { "mud_40": { "like": "mud_37", "name": "40 in mud terrain", "radius": 0.508 } } }))
 	Mods.home = { "folder": MODS, "folders": PackedStringArray([MODS]), "maker_file": MODS.path_join("maker.json"), "build": "test", "catalog": _main.catalog,
-			"off_file": MODS.path_join("mods_off.json") }
+			"off_file": MODS.path_join("mods_off.json"), "order_file": MODS.path_join("mods_order.json") }
 	screen.bring_up()
 	var row := _row_saying(screen._list, "Big kit, by Other")
 	_check(row != null and _row_text(row).ends_with("1 part") and _main.catalog.has("tyres", "other.kit/mud_40") and _main.catalog.tyre("other.kit/mud_40")["radius"] == 0.508,
@@ -1839,16 +1851,29 @@ func _mods_on_and_off() -> void:
 		(row.get_child(0) as Button).pressed.emit()
 	screen.look()
 	_check(screen.mods.found.size() == 1 and screen.mods.off.is_empty(), "and on again")
+	DirAccess.make_dir_recursive_absolute(MODS.path_join("abe.kit"))
+	_write(MODS.path_join("abe.kit/mod.json"), JSON.stringify({ "format": 2, "id": "abe.kit", "name": "Abe's kit", "author": "Abe", "made_for": { "build": "test" } }))
+	screen.look()
+	var first: HBoxContainer = _row_saying(screen._list, "Abe's kit")
+	var was: Array = screen.mods.listed.map(func(one: Dictionary) -> String: return one["id"])
+	for child in first.get_children() if first != null else []:
+		if child is Button and child.text == "Down":
+			child.pressed.emit()
+	screen.look()
+	_check(was == ["abe.kit", "other.kit"] and screen.mods.listed.map(func(one: Dictionary) -> String: return one["id"]) == ["other.kit", "abe.kit"] and _row_text(_row_saying(screen._list, "Big kit")).begins_with("1. "),
+			"Down moves a mod lower in the load order, and the list shows it there")
 	screen.put_away()
 	_main.catalog._data["tyres"].erase("other.kit/mud_40")
 	_empty(MODS)
 	Mods.home = home
 
 
-# The row in `list` whose words begin so, or null.
+# The row in `list` whose words begin so (after its place in the list, "2. ", if it has one), or null.
 func _row_saying(list: Node, begins: String) -> HBoxContainer:
 	for row in list.get_children():
-		if row is HBoxContainer and _row_text(row).begins_with(begins):
+		if row is VBoxContainer and row.get_child_count() > 0:   # a mod's rows on the Mods and sharing screen
+			row = row.get_child(0)
+		if row is HBoxContainer and (_row_text(row).begins_with(begins) or _row_text(row).get_slice(". ", 1).begins_with(begins) and _row_text(row).get_slice(". ", 0).is_valid_int()):
 			return row
 	return null
 
