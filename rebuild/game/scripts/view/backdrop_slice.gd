@@ -13,6 +13,7 @@ const STONE_TINT_LEAST := 0.25 # a stone can be this much darker than the land i
 const STONE_TINT_MOST := 3.0   # or this much lighter
 const SHORE_FROM := 0.3        # where the map is this much water (MapData.wet_at) the land begins to come down to it;
 const SHORE := MapData.SHORE   # from this much on it is water: level, and nothing lies or grows on it
+const ICE := Color(0.62, 0.74, 0.8)   # water frozen over, bare of snow
 const WATER := -1.0            # what a reading's share of stones says where it is water
 static var _snow_floor := Flora.FLOORS.find("snow")   # the floor lying snow is
 static var _leaves_floor := Flora.FLOORS.find("leaves")   # and the floors of fallen leaves and needles
@@ -124,11 +125,17 @@ func hold(x0: float, x1: float) -> bool:
 		back[k] = rises
 		ground[k] = _land.bank_colour(at[0], at[1]) if wet > 0.0 and wet < SHORE else _land.colour(at[0], at[1])
 		var season := _land.season(at[0], at[1], height) if wet < SHORE else Vector2.ZERO   # snow whitens the land, the wet season darkens it
+		var iced := false
+		if wet >= SHORE:   # water frozen over is ice, with what snow has fallen lying on it: land to look at, level
+			var on := _land.on_things(at[0], at[1], height)
+			iced = on.y >= RouteGround.FREEZES
+			if iced:
+				ground[k] = ICE.lerp(Color.WHITE, clampf(on.x * 1.5, 0.0, 0.9))
 		if season != Vector2.ZERO:
 			ground[k] = Seasons.dressed(ground[k], season)
 		heading[k] = Vector2(at[2], at[3])
 		var stand := _flora.look(at[0], at[1], grows) if _flora != null and wet < SHORE else -1
-		stony[k] = _stones_of(stand, ground[k]) if wet < SHORE else Color(WATER, 1.0, 1.0, 1.0)
+		stony[k] = _stones_of(stand, ground[k]) if wet < SHORE else Color(0.0, 1.0, 1.0, 1.0) if iced else Color(WATER, 1.0, 1.0, 1.0)
 		lies[k] = Color(_flora.floor_kind[stand], _flora.floor_much[stand], 0.0) if stand >= 0 else Color(0.0, 0.0, 0.0)
 		lies_tint[k] = _over(_flora.floor_colour[stand], ground[k]) if stand >= 0 else Color.WHITE
 		if stand >= 0:

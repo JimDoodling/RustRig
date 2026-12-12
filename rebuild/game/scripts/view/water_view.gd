@@ -111,6 +111,8 @@ func show_about(x: float) -> void:
 	_looked_from = x
 	var wanted := {}
 	for pool in _ground.pools_between(x - REACH, x + REACH):
+		if _ground.frozen(pool):
+			continue   # ice: the ground draws it
 		wanted[pool["from"]] = true
 		if not _sheets.has(pool["from"]):
 			_sheets[pool["from"]] = { "pool": pool, "sheet": _sheet(pool, false), "far": _sheet(pool, true), "deep": 0.0, "to": pool["to"], "level": pool["level"] }
@@ -355,6 +357,8 @@ func own_about(x: float) -> Color:
 	var nearest := {}
 	var off := INF
 	for pool in _ground.pools_between(x - OWN_WITHIN, x + OWN_WITHIN):
+		if _ground.frozen(pool):
+			continue
 		var from_it := maxf(maxf(pool["from"] - x, x - pool["to"]), 0.0)
 		if from_it < off:
 			off = from_it

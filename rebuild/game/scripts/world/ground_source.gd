@@ -84,8 +84,8 @@ func tend_pools(from: float, to: float, now: Callable) -> bool:
 	var pools := pools_between(from - SPREAD_REACH - 1.0, to + SPREAD_REACH + 1.0)
 	for n in pools.size():
 		var pool := pools[n]
-		if pool["to"] < from or pool["from"] > to or pool.get("flood", false):
-			continue   # (a flood's pools are laid end to end down the land: each ends where the next begins)
+		if pool["to"] < from or pool["from"] > to or pool.get("flood", false) or frozen(pool):
+			continue   # (ice does not spread)   # (a flood's pools are laid end to end down the land: each ends where the next begins)
 		var least: float = pools[n - 1]["to"] + SPREAD_STEP if n > 0 else -INF
 		var most: float = pools[n + 1]["from"] - SPREAD_STEP if n < pools.size() - 1 else INF
 		if fit_pool(pool, now, least, most):
@@ -134,11 +134,30 @@ static func fit_pool(pool: Dictionary, now: Callable, least: float = -INF, most:
 	return changed
 
 
-## The pool of water over x: { from, to, level }, or nothing where the ground is dry.
+## The pool of water over x: { from, to, level }, or nothing where the ground is dry. A frozen pool is ice,
+## part of the ground (fill_chunk): no water.
 func pool_at(x: float) -> Dictionary:
 	for pool in pools_between(x, x):
-		return pool
+		if not frozen(pool):
+			return pool
 	return {}
+
+
+## The height of the ground at x that water lies on: as height(), but for what stands loose in the water
+## without holding it back (a route's rocks and logs: the water runs round them).
+func water_floor(x: float) -> float:
+	return height(x)
+
+
+## Whether a pool lies frozen over, as the season has it: ice to drive on, laid into the ground from its bed
+## to its surface (fill_chunk), with no water to wade or float in.
+func frozen(_pool: Dictionary) -> bool:
+	return false
+
+
+## The soil ice is, by its id; -1 where none is (no pool freezes).
+func ice_soil() -> int:
+	return -1
 
 
 ## The kind of floor the country has about x (a name in Flora.FLOORS; "" where it is not known): water is
@@ -170,16 +189,16 @@ func _find_troughs(from: float, to: float, found: Array[Dictionary]) -> void:
 		var steps := maxi(2, ceili((one["to"] - one["from"]) / TROUGH_SOUNDED))
 		for i in steps + 1:
 			var x := lerpf(one["from"], one["to"], float(i) / steps)
-			if height(x) < lowest:
-				lowest = height(x)
+			if water_floor(x) < lowest:
+				lowest = water_floor(x)
 				lowest_at = x
-		var level := minf(height(one["from"]), height(one["to"])) - TROUGH_BELOW_LIP
+		var level := minf(water_floor(one["from"]), water_floor(one["to"])) - TROUGH_BELOW_LIP
 		if not _holds_trough(middle, level):
 			continue
 		var pool := {}
 		for again in 3:
 			pool = { "from": lowest_at, "to": lowest_at, "level": level, "creek": true, "trough": true }
-			fit_pool(pool, height, -INF, INF, one["to"] - one["from"] + SPREAD_REACH)
+			fit_pool(pool, water_floor, -INF, INF, one["to"] - one["from"] + SPREAD_REACH)
 			if is_equal_approx(pool["level"], level):
 				break
 			level = pool["level"]
@@ -292,11 +311,22 @@ func fill_chunk(work: Dictionary, more: int) -> bool:
 	var tops: PackedFloat64Array = work["tops"]   # packed arrays are handed out as copies: they are put back below
 	var materials: PackedByteArray = work["materials"]
 	var thicknesses: PackedFloat32Array = work["thicknesses"]
+	var ice := ice_soil()
+	var iced: Array[Dictionary] = []   # the pools frozen over in this piece of the chunk
+	if ice >= 0:
+		for pool in pools_between((float(chunk) * columns + from) * column_width, (float(chunk) * columns + to) * column_width):
+			if frozen(pool):
+				iced.append(pool)
 	for k in range(from, to):
 		var x := (float(chunk) * columns + k) * column_width
 		var top := height(x)
-		tops[k] = top
 		var soils := stack(x, top)
+		for pool in iced:   # the ice from the bed to the water's surface
+			if x >= pool["from"] and x <= pool["to"] and pool["level"] > top:
+				soils.push_front([ice, pool["level"] - top])
+				top = pool["level"]
+				break
+		tops[k] = top
 		for slot in mini(soils.size(), layers):
 			materials[k * layers + slot] = soils[slot][0]
 			thicknesses[k * layers + slot] = soils[slot][1] if slot < soils.size() - 1 else 0.0

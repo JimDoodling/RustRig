@@ -177,7 +177,7 @@ func soils_bared(first: int, moved: PackedFloat32Array) -> PackedByteArray:
 # The water the source has found on a chunk's ground since the drive began (a route's creeks).
 func _wet_chunk(chunk: int) -> void:
 	for pool in _source.pools_between(chunk * _width, (chunk + 1) * _width):
-		if not _given(pool):
+		if not _given(pool) and not _source.frozen(pool):   # (a frozen pool is ice, laid with the ground)
 			_wet.append(pool)
 			_sim.add_water(pool["from"], pool["to"], pool["level"])
 
@@ -187,6 +187,8 @@ func _flood() -> void:
 	_sim.clear_water()
 	_wet.clear()
 	for pool in _source.water:
+		if _source.frozen(pool):
+			continue
 		_wet.append(pool)
 		_sim.add_water(pool["from"], pool["to"], pool["level"])
 
@@ -195,7 +197,11 @@ func _flood() -> void:
 ## GroundSource.tend_pools); `now` gives the height of the ground at x as it is now. True if any pool changed:
 ## the physics has it already, what draws it must look again.
 func tend_water(x: float, reach: float, now: Callable) -> bool:
-	if not _source.tend_pools(x - reach, x + reach, now):
+	# water lies on the ground as dug, less what stands loose in it (GroundSource.water_floor)
+	var floor_now := func(at: float) -> float:
+		var high: float = now.call(at)
+		return high if is_nan(high) else high - (_source.height(at) - _source.water_floor(at))
+	if not _source.tend_pools(x - reach, x + reach, floor_now):
 		return false
 	_sim.clear_water()
 	for pool in _wet:

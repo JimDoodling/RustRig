@@ -47,6 +47,7 @@ const SEASON_STEP_KM := 0.5       # the season (snow, mud) is looked up on the m
 const SNOW_DEEPEST := 0.5         # metres of snow over the ground under the deepest snow (Seasons.snow_depth 1); it goes as depth^1.5
 const OBSTACLE_SNOW_CAP := 0.12  # metres of the ground's own snow over an obstacle frozen into snow and ice country
 const SNOW_PACKED_MOST := 0.6     # the share of the deepest, oldest snow that has settled and packed under the fresh snow on top
+const FREEZES := 0.5              # the share of the year's water frozen (Seasons.frozen_at) from which still water lies frozen over, to drive on
 const MUD_DEEPEST := 0.12         # metres of the ground's top gone to mud at the height of the wet season
 # The clay and loam soils that the wet season turns to mud at the top. Sand firms up when damp and rock does
 # not care (the critic-checked design, section 2.3), so neither does.
@@ -261,6 +262,36 @@ func height(x: float) -> float:
 		if not (stretch.has("river") and stretch["river"].holds(x)):
 			return maxf(high, _flood_level(x) - FLOOD_DEEPEST)
 	return high
+
+
+## As height(), without the rocks and logs lying loose on the ground: water runs round them.
+func water_floor(x: float) -> float:
+	var high := _smooth(x) + _bare_shape(x, true)
+	if _flooding:
+		var stretch := _stretches[_stretch_at(x)]
+		if not (stretch.has("river") and stretch["river"].holds(x)):
+			return maxf(high, _flood_level(x) - FLOOD_DEEPEST)
+	return high
+
+
+func frozen(pool: Dictionary) -> bool:
+	if _seasons == null or _ice < 0:
+		return false   # (and the pool is left as it is: none freezes)
+	if not pool.has("frozen"):
+		pool["frozen"] = _freezes(0.5 * (pool["from"] + pool["to"]))
+	return pool["frozen"]
+
+
+func ice_soil() -> int:
+	return _ice
+
+
+# Whether still water at x lies frozen over on the date the drive set off.
+func _freezes(x: float) -> bool:
+	if _seasons == null or _ice < 0:
+		return false
+	var place := _place(line_km(x))
+	return _seasons.frozen_at(place[0], place[1]) >= FREEZES
 
 
 ## The small shapes at x: how far the ground stands above or below the map's smooth height there.
@@ -501,8 +532,8 @@ func _find_creeks(from: float, to: float) -> Array[Dictionary]:
 				continue   # water spreads thin over a swale, and none runs to a stray washout
 			if washout["runs"] < _creek_runs_needed(washout["at"]) * pow(CREEKS_IN_FLOOD, -_wetness):
 				continue
-			var lowest: float = height(washout["at"])
-			var level := minf(minf(height(washout["lip"]), height(washout["lip_to"])) - CREEK_BELOW_LIP, lowest + CREEK_DEEPEST * (1.0 + (1.0 - CREEK_LOW) * minf(_wetness, 0.0)))
+			var lowest: float = water_floor(washout["at"])
+			var level := minf(minf(water_floor(washout["lip"]), water_floor(washout["lip_to"])) - CREEK_BELOW_LIP, lowest + CREEK_DEEPEST * (1.0 + (1.0 - CREEK_LOW) * minf(_wetness, 0.0)))
 			if level - lowest < LEAST_WATER:
 				continue
 			if _flooding and _flood_level(washout["at"]) > level:
@@ -514,7 +545,7 @@ func _find_creeks(from: float, to: float) -> Array[Dictionary]:
 			var after: float = found[-1]["to"] + SPREAD_STEP if not found.is_empty() else -INF
 			for again in 3:
 				pool = { "from": washout["at"], "to": washout["at"], "level": level, "creek": true }
-				fit_pool(pool, height, after)
+				fit_pool(pool, water_floor, after)
 				if is_equal_approx(pool["level"], level):
 					break
 				level = pool["level"]   # it ran out to a lower bank: fitted again at the height it is left standing
@@ -1060,6 +1091,9 @@ func _bridge(stretch: Dictionary) -> bool:
 	var to: float = stretch["to"]
 	if from < RIVER_CLEAR_OF_ENDS or to > far_x() - RIVER_CLEAR_OF_ENDS:
 		return false
+	if _freezes(0.5 * (from + to)):
+		stretch["name"] = "Ice"   # no barge runs: the water is frozen over, and driven across as a ford's would be
+		return false
 	var middle := _place(line_km(0.5 * (from + to)))
 	var flood := _flooding and _map.wet_at(middle[0], middle[1], true) < MapData.SHORE   # no water of the map's: a flood's
 	if _shallow(from, to, flood):
@@ -1139,7 +1173,7 @@ func _fill(stretch: Dictionary) -> void:
 	steps = maxi(1, ceili((to - from) / FORD_SOUNDED))
 	for i in steps + 1:
 		var x := lerpf(from, to, float(i) / steps)
-		var bed := height(x)
+		var bed := water_floor(x)
 		if bed < deepest:
 			deepest = bed
 			deepest_at = x
@@ -1149,7 +1183,7 @@ func _fill(stretch: Dictionary) -> void:
 	var pool := {}
 	for again in 3:
 		pool = { "from": deepest_at, "to": deepest_at, "level": level, "ford": true }
-		fit_pool(pool, height, after, INF, to - from + SPREAD_REACH)
+		fit_pool(pool, water_floor, after, INF, to - from + SPREAD_REACH)
 		if is_equal_approx(pool["level"], level):
 			break
 		level = pool["level"]   # it ran out to a lower bank: fitted again at the height it is left standing
