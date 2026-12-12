@@ -1,5 +1,6 @@
 """Real heights for the map grid, from the public Terrain Tiles set (Mapzen "terrarium" tiles on AWS:
 SRTM, GA and other sources, see https://github.com/tilezen/joerd/blob/master/docs/attribution.md)."""
+import http.client
 import math
 import os
 import time
@@ -35,7 +36,7 @@ def _fetch(job):
                 with urllib.request.urlopen(url, timeout=60) as reply:
                     data = reply.read()
                 break
-            except OSError:
+            except (OSError, http.client.HTTPException):  # (a reply cut short is an HTTPException, not an OSError)
                 if attempt == 4:
                     raise
                 time.sleep(2 + 3 * attempt)

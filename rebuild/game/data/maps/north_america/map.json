@@ -10210,5 +10210,15 @@
 			"people": 0,
 			"rank": 6
 		}
-	]
+	],
+	"fine": {
+		"about": "The picture again, `times` as fine each way, cut into sheets `sheet` pixels square (the last row and column hold what is left over), each with `border` pixels of the sheets about it on every side (fewer at the map's edge). A sheet that would be all sea is left out. Built by rebuild/mapmaker/fine_picture.py.",
+		"folder": "fine",
+		"as": "jpg",
+		"times": 2,
+		"sheet": 2048,
+		"border": 8,
+		"width": 32768,
+		"height": 18204
+	}
 }

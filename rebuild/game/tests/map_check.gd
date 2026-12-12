@@ -55,6 +55,7 @@ func _process(_delta: float) -> bool:
 		_contours_by_hand()
 		_the_mini_map_drags()
 		_the_picture_is_sharpened()
+		_a_finer_picture_close_up()
 		print("map_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 		_view._contours.finish()
 		quit(1 if _failed > 0 else 0)
@@ -105,6 +106,42 @@ func _the_rig_is_dragged_along() -> void:
 	_check(book.metres_driven == 2500.0 and book.milestones() == 2, "what is truly driven is counted apart, a milestone each 1000 m (%d m, %d)" % [roundi(book.metres_driven), book.milestones()])
 	_trip.at_km = 0.0
 	_planner.show_trip()
+
+
+# North America has a picture twice as fine, in sheets read on a worker thread as they are wanted.
+func _a_finer_picture_close_up() -> void:
+	var america := MapData.load_pack("north_america")
+	var fine := america.fine_picture()
+	_check(fine != null and fine.width == america.width * 2 and fine.height == america.height * 2, "North America has a picture twice as fine")
+	if fine == null:
+		return
+	var at := Vector2i(5, 9)   # central Texas: land
+	_check(fine.texture(at) == null and fine.busy(), "a sheet of it is read when first asked for, not waited for")
+	var waited := 0
+	while not fine.take_read() and waited < 400:
+		OS.delay_msec(10)
+		waited += 1
+	var sheet := fine.texture(at)
+	_check(sheet != null and sheet.get_size() == Vector2(fine.sheet + 2 * fine.border, fine.sheet + 2 * fine.border) and not fine.busy(),
+			"and comes in a moment later, with a border of the sheets about it (%s, %d ms)" % [sheet.get_size() if sheet != null else "none", waited * 10])
+	var sea := Vector2i(8, 0)   # the Pacific off Mexico
+	fine.texture(sea)
+	waited = 0
+	while fine.busy() and waited < 400:
+		fine.take_read()
+		OS.delay_msec(10)
+		waited += 1
+	_check(fine.texture(sea) == null and not fine.busy(), "open sea has no sheet: the picture shows there")
+	for row in fine.rows():
+		for column in fine.columns():
+			fine.texture(Vector2i(row, column))
+	waited = 0
+	while fine.busy() and waited < 6000:
+		fine.take_read()
+		OS.delay_msec(10)
+		waited += 1
+	_check(fine._held.size() <= FinePicture.MOST, "no more than %d sheets are held, however many are asked for (%d)" % [FinePicture.MOST, fine._held.size()])
+	fine.finish()
 
 
 func _press(at: Vector2, button: MouseButton, down: bool) -> void:
