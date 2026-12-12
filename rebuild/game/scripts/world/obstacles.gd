@@ -180,7 +180,7 @@ static func fault(row: Variant) -> String:
 	for key: String in ["length", "tall", "every_m", "soil_m"]:
 		if row.has(key) and not _is_number(row[key]):
 			return "its %s is not a number" % key
-	for key: String in ["on", "flips", "holds_water"]:
+	for key: String in ["on", "flips", "holds_water", "scatter"]:
 		if row.has(key) and not (row[key] is bool):
 			return "its %s is not yes or no" % key
 	if not (row.get("soil", "") is String and row.get("soil", "").length() <= 40):
@@ -328,7 +328,9 @@ func _next_id() -> int:
 
 # A kind with nothing missing and nothing out of range, whatever the file had.
 func _whole(row: Dictionary) -> Dictionary:
-	var drawn: Array = row.get("shape", []) if row.get("shape") is Array else []
+	# (a kind made whole once already has its shape as packed heights: a mod's kind is made whole as it is read,
+	# then again as its collection is used, and read as no shape at all that came out flat and held no water)
+	var drawn: Array = Array(row["shape"]) if row.get("shape") is Array or row.get("shape") is PackedFloat32Array or row.get("shape") is PackedFloat64Array else []
 	var shape := PackedFloat32Array()
 	shape.resize(SAMPLES + 1)
 	for n in range(1, SAMPLES):
@@ -348,6 +350,9 @@ func _whole(row: Dictionary) -> Dictionary:
 		"not_on": _names(row.get("not_on", [TRACK])), "not_in": _names(row.get("not_in", [])),
 		"soil": String(row.get("soil", "")), "soil_m": clampf(row.get("soil_m", 0.2), 0.0, SOIL_DEEPEST),
 		"holds_water": bool(row.get("holds_water", false)),
+		# false: never laid by chance, only where put, even while "on" (a collection in use turns every one of its
+		# kinds on). every_m 0 says the same (Muse, 2026-12-12, for a test course of measured stations).
+		"scatter": bool(row.get("scatter", true)) and not ((row.get("every_m") is float or row.get("every_m") is int) and float(row["every_m"]) <= 0.0),
 	}
 
 
@@ -441,7 +446,7 @@ class Run extends RefCounted:
 		_every.clear()
 		_put.clear()
 		for kind in _all.in_use():
-			if kind["on"] and _pack not in kind["not_in"]:
+			if kind["on"] and kind.get("scatter", true) and _pack not in kind["not_in"]:
 				_active.append(kind)
 				_cells.append({})
 				# (more often, but never so often that the biggest of them no longer fits between two)

@@ -1721,6 +1721,15 @@ func _the_players_obstacles() -> void:
 	var near := ground.obstacles_between(at - 8.0 - 0.9 * Obstacles.CLEAR, at + 8.0 + 0.9 * Obstacles.CLEAR)
 	_check(put.size() == 1 and put[0]["placed"] and absf(put[0]["from"] - (at - 8.0)) < 0.5 and near.size() == 1 and absf(ground.shape(at) - plain.shape(at) - 1.0) < 0.02,
 			"one put down by hand lies where it was put, at the size it was given (%.0f m along: %d there, from %.2f, %d near, %.3f m high)" % [at, put.size(), put[0]["from"] if put.size() > 0 else NAN, near.size(), ground.shape(at) - plain.shape(at)])
+	# one that is never laid by chance (Muse, 2026-12-12): in use, but only where it was put
+	mound["scatter"] = false
+	all.touch()
+	var only_put := ground.obstacles_between(0.0, span).filter(func(one: Dictionary) -> bool: return is_same(one["kind"], mound))
+	var from_every_0 := Obstacles.as_shared({ "name": "Zero", "shape": [0.0, 1.0, 0.0], "every_m": 0, "on": true })
+	_check(only_put.size() == 1 and only_put[0]["placed"] and not from_every_0["scatter"] and Obstacles.as_shared({ "name": "Some", "shape": [0.0, 1.0, 0.0] })["scatter"],
+			"one set never to be laid by chance lies only where it was put (%d of it on %.0f km), and every_m 0 says the same" % [only_put.size(), span / 1000.0])
+	mound["scatter"] = true
+	all.touch()
 	var path := "user://route_check_obstacles.json"
 	all.path = path
 	all.save()
@@ -1730,7 +1739,7 @@ func _the_players_obstacles() -> void:
 	for n in mini(read.kinds.size(), all.kinds.size()):
 		for share: float in [0.13, 0.5, 0.81]:
 			kept = kept and absf(Obstacles.high(read.kinds[n], share) - Obstacles.high(all.kinds[n], share)) < 0.002
-		for key: String in ["id", "name", "on", "length", "tall", "every_m", "size", "flips", "not_on", "not_in", "soil", "soil_m"]:
+		for key: String in ["id", "name", "on", "length", "tall", "every_m", "size", "flips", "not_on", "not_in", "soil", "soil_m", "scatter"]:
 			kept = kept and read.kinds[n][key] == all.kinds[n][key]
 	all.path = ""
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
@@ -1817,6 +1826,25 @@ func _the_players_obstacles() -> void:
 	wet = track.pools_between(500.0, 545.0).filter(func(pool: Dictionary) -> bool: return pool.get("trough", false))
 	deep = wet[0]["level"] - track.height(520.0) if wet.size() == 1 else 0.0
 	_check(wet.size() == 1 and deep > 0.3 and not track.pool_at(520.0).is_empty(), "on the proving ground it fills too (%.2f m deep)" % deep)
+	# and so does one from a mod's collection, the mod written in the older format (1), as Muse's test course is
+	var mod_folder := "user://route_check_trough_mod"
+	DirAccess.make_dir_recursive_absolute(mod_folder.path_join("tester.course"))
+	FileAccess.open(mod_folder.path_join("tester.course/mod.json"), FileAccess.WRITE).store_string(JSON.stringify({ "format": 1, "id": "tester.course", "name": "Course", "author": "Tester", "version": "1.0" }))
+	FileAccess.open(mod_folder.path_join("tester.course/obstacles.json"), FileAccess.WRITE).store_string(JSON.stringify({ "kinds": [{ "name": "Mod trough", "shape": dip, "length": 30.0,
+			"tall": 0.6, "size": [1.0, 1.0], "on": true, "scatter": false, "holds_water": true, "not_on": [], "not_in": [] }] }))
+	var course := Mods.read(PackedStringArray([mod_folder]), null)
+	all.placed.clear()
+	all.use_collection("tester.course", true, course)
+	var from_mod := all.from_mods[0] if all.from_mods.size() == 1 else {}
+	if not from_mod.is_empty():
+		all.put(from_mod, track.place_of(620.0), 1.0)
+	all.touch()
+	track.retuned()
+	wet = track.pools_between(600.0, 645.0).filter(func(pool: Dictionary) -> bool: return pool.get("trough", false))
+	_check(from_mod.get("holds_water", false) and Array(from_mod.get("shape", [])) == Array(PackedFloat32Array(dip)) and wet.size() == 1 and not track.pool_at(620.0).is_empty(), "a trough from a mod's collection (a format 1 mod) fills on the proving ground too: kind %s, pools %s" % [from_mod.get("holds_water"), wet])
+	all.use_collection("tester.course", false, course)
+	for file in ["tester.course/obstacles.json", "tester.course/mod.json", "tester.course", ""]:
+		DirAccess.remove_absolute(mod_folder.path_join(file))
 	all.kinds.clear()
 	all.placed.clear()
 	all.touch()

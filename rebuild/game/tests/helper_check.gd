@@ -34,7 +34,13 @@ func _initialize() -> void:
 	Seasons.left_out = true  # this check is not about the seasons: the same on any real day
 	for file: String in PLAYERS:
 		_was[file] = FileAccess.get_modified_time(file) if FileAccess.file_exists(file) else 0
-	_clear(ProjectSettings.globalize_path("user://helper"))
+	# A helper's own games are kept in user://helper: set them aside for the check and put them back after it
+	# (it once emptied the folder, and with it a helper's mods, obstacles and reports).
+	var helper := ProjectSettings.globalize_path("user://helper")
+	var kept := ProjectSettings.globalize_path(KEPT)
+	if DirAccess.dir_exists_absolute(helper) and not DirAccess.dir_exists_absolute(kept):
+		DirAccess.rename_absolute(helper, kept)
+	_clear(helper)
 	for file: String in [RemoteCommands.COMMAND_FILE, RemoteCommands.RESULT_FILE, RemoteDrive.DRIVE_FILE, RemoteDrive.STATE_FILE]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 	_main = load("res://scenes/main.tscn").instantiate()
@@ -385,6 +391,7 @@ func _process(_delta: float) -> bool:
 		return false
 	if _frames == 3 and not _main.helper_game:
 		print("FAIL  run this check with:  -- --helper")
+		_put_back()
 		quit(1)
 		return true
 	if _pedals:
@@ -423,6 +430,7 @@ func _answered() -> bool:
 
 
 func _finish() -> bool:
+	_put_back()
 	for file: String in PLAYERS:
 		var now := FileAccess.get_modified_time(file) if FileAccess.file_exists(file) else 0
 		_check(now == _was[file], "the player's own %s is as it was" % file.get_file())
@@ -447,3 +455,15 @@ func _check(ok: bool, what: String) -> void:
 	if not ok:
 		_failed += 1
 	print("%s  %s" % ["ok  " if ok else "FAIL", what])
+
+
+const KEPT := "user://helper_kept_by_check"
+
+# The helper's own folder back as it was before the check.
+func _put_back() -> void:
+	var kept := ProjectSettings.globalize_path(KEPT)
+	if DirAccess.dir_exists_absolute(kept):
+		var helper := ProjectSettings.globalize_path("user://helper")
+		_clear(helper)
+		DirAccess.remove_absolute(helper)
+		DirAccess.rename_absolute(kept, helper)
