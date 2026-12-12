@@ -63,7 +63,9 @@ func height(x: float) -> float:
 ## On the proving ground the player's obstacles lie whole in one section, out of its water and clear of where
 ## the rig sets off.
 func obstacle_fits(from: float, to: float) -> String:
-	if _sections.is_empty() or from < _profile[0].x or to > _profile[_profile.size() - 1].x or (from < start_x + OBSTACLES_CLEAR and to > start_x - OBSTACLES_CLEAR):
+	# (the ground runs on level past the profile's last point, so an obstacle may lie out there too: Muse found
+	# nothing would go down past 700 m)
+	if _sections.is_empty() or from < _profile[0].x or (_sections.back().has("to") and to > _profile[_profile.size() - 1].x) or (from < start_x + OBSTACLES_CLEAR and to > start_x - OBSTACLES_CLEAR):
 		return ""
 	if section_at(from) != section_at(to):
 		return ""
