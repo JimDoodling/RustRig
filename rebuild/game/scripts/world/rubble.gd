@@ -21,8 +21,11 @@ const FORMS := ["round", "blocky", "angular", "slab", "dome", "spiky", "log", "r
 static var _table: Dictionary = {}
 static var _family_names := PackedStringArray()
 
-var amount := 1.0
-var size := 1.0
+var amount := 1.0   # times as many rocks as each country's recipe says (0: none)
+var logs := 1.0     # times as many fallen logs and roots
+var size := 1.0     # times as big
+var tall := 1.0     # times as far as each kind may stand out of the ground (1: what a stock rig can crawl over)
+const KNOBS := { "amount": Vector2(0.0, 4.0), "logs": Vector2(0.0, 4.0), "size": Vector2(0.4, 2.5), "tall": Vector2(0.5, 3.0) }
 
 
 ## The families and kinds, read once.
@@ -87,7 +90,7 @@ static func recipe_of_surface(surface: String) -> Array:
 
 
 ## Make one piece of a family: its outline and its heights. rng: the piece's own.
-static func make(f: Dictionary, rng: RandomNumberGenerator, scale: float = 1.0) -> Dictionary:
+static func make(f: Dictionary, rng: RandomNumberGenerator, scale: float = 1.0, tall_x: float = 1.0) -> Dictionary:
 	var form: String = f["form"]
 	# most are small and a few big (rock fragments and fallen wood alike)
 	var wide := lerpf(f["wide"][0], f["wide"][1], pow(rng.randf(), 2.2)) * scale
@@ -164,7 +167,7 @@ static func make(f: Dictionary, rng: RandomNumberGenerator, scale: float = 1.0) 
 		furthest = maxf(furthest, p.length())
 	var bury := rng.randf_range(f["bury"][0], f["bury"][1])
 	var foot := -low - bury * (high - low)   # how far its middle stands above the ground at its foot
-	var most_up: float = f.get("most_up_m", table().get("most_up_m", 0.38))
+	var most_up: float = f.get("most_up_m", table().get("most_up_m", 0.38)) * tall_x
 	if high + foot > most_up:   # no rock stands out further than a rig can climb: a big one is let further in
 		foot = most_up - high
 	# the radii again, about the middle across (as the shader reads them)
@@ -306,7 +309,7 @@ class Run extends RefCounted:
 
 	func _make_cell(cell: int) -> Array:
 		var pieces := []
-		if rubble.amount <= 0.0:
+		if rubble.amount <= 0.0 and rubble.logs <= 0.0:
 			return pieces
 		var from := cell * _cell_m
 		var recipe: Array = _recipe_at.call(from + 0.5 * _cell_m)
@@ -317,7 +320,8 @@ class Run extends RefCounted:
 			if row[0] < 0:
 				continue
 			var f := Rubble.family(row[0])
-			var groups := _poisson(rng, row[1] * _cell_m / 100.0 * rubble.amount)
+			var times: float = rubble.amount if f["what"] == "rock" else rubble.logs
+			var groups := _poisson(rng, row[1] * _cell_m / 100.0 * times)
 			for g in groups:
 				var group := _group(f, row[0], rng)
 				var long: float = group["long"]
@@ -353,7 +357,7 @@ class Run extends RefCounted:
 			var rise := 0.0
 			var x := 0.0
 			for n in count:
-				var piece := Rubble.make(f, rng, rubble.size)
+				var piece := Rubble.make(f, rng, rubble.size, rubble.tall)
 				var step: float = rng.randf_range(f["step_m"][0], f["step_m"][1]) * rubble.size
 				rise += step if n > 0 else 0.0
 				piece["rise"] = rise
@@ -368,7 +372,7 @@ class Run extends RefCounted:
 		var spread: float = f.get("spread_m", 0.0) * rubble.size
 		var x := 0.0
 		for n in count:
-			var piece := Rubble.make(f, rng, rubble.size)
+			var piece := Rubble.make(f, rng, rubble.size, rubble.tall)
 			piece["rise"] = 0.0
 			# the next lies close (touching, often) or a gap off, never past the group's spread
 			var least := 0.05 if f["what"] == "log" else -0.25   # stones may lean on one another; logs lie apart
@@ -409,7 +413,7 @@ class Run extends RefCounted:
 	# On a slope a stone shows more of itself on the downhill side: it is let further into the ground until
 	# no side of it stands out further than its kind may.
 	func _let_in(piece: Dictionary, f: Dictionary) -> void:
-		var most_up: float = f.get("most_up_m", Rubble.table().get("most_up_m", 0.38))
+		var most_up: float = f.get("most_up_m", Rubble.table().get("most_up_m", 0.38)) * rubble.tall
 		var x: float = piece["x"]
 		var half: float = piece["half"]
 		var ground: float = _ground_at.call(x)
@@ -442,4 +446,17 @@ static func shared() -> Rubble:
 		_shared = Rubble.new()
 		_shared.amount = table().get("amount", 1.0)
 		_shared.size = table().get("size", 1.0)
+		_shared.logs = _shared.amount
 	return _shared
+
+
+## The knobs as the player's obstacles file keeps them.
+func knobs() -> Dictionary:
+	return { "amount": amount, "logs": logs, "size": size, "tall": tall }
+
+
+## Set from the player's file: each knob held in its range; one the file does not have is left as it is.
+func set_knobs(from: Dictionary) -> void:
+	for key: String in KNOBS:
+		if from.get(key) is float or from.get(key) is int:
+			set(key, clampf(float(from[key]), KNOBS[key].x, KNOBS[key].y))

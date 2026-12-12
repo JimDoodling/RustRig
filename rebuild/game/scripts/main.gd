@@ -56,6 +56,8 @@ var _fuel_low_told := false   # the driver has been told the tank is low, since 
 var _pump_waits := 0.0        # seconds before a rig pulled up in a town is filled: what was just told is read first
 var _no_pump_at := INF        # where on the drive the rig last pulled up and found no town (game m)
 var _route: RouteGround    # the route being driven; null on the map and on the test track
+var _kept_ground: RouteGround   # the ground of the last route driven, kept for the next drive while nothing it was laid from has changed,
+var _kept_for := []             # and what it was laid from (_ground_key)
 var _save_in := SAVE_EVERY
 var _test_driving := false # true on a drive that set off from the garage, and goes back to it
 var _rig_marked := false   # the rig was bent or scraped on the drive since it was last saved
@@ -70,6 +72,12 @@ func _ready() -> void:
 	UiTheme.use()   # every panel, button and slider on every screen takes the one look
 	get_tree().auto_accept_quit = false  # the trip is saved first: see _notification
 	if HELPER in OS.get_cmdline_user_args():
+		if RemoteCommands.helpers_game_up(true):
+			# one helper's game is open already: a second would copy the player's settings over the one it plays
+			# with as it starts (its obstacles put down, its tuning) and then answer the same commands
+			push_warning("The helper's game is open already: this one closes.")
+			get_tree().quit()
+			return
 		_begin_helpers_game()
 	soils = SoilTable.load_file(SOILS)
 	soils.load_tuning(SHIPPED_TUNING)
@@ -145,12 +153,22 @@ func change_pack(to: String) -> void:
 		file.store_string(JSON.stringify({ "pack": to }))
 
 
+# What a route's ground is laid from: the map, the trip's route as it stands, the scales and how wet the
+# times are, the day (the seasons) and the obstacles. A drive back onto a route none of these has changed
+# for takes the ground it had, at once, instead of laying it all again (Jim's report of 2026-12-11 8:33 PM).
+func _ground_key() -> Array:
+	return [map.pack, planner.survey.get_instance_id(), trip.route.get_instance_id(), trip.route.to_rows(), rules.get_instance_id(),
+			rules.game_m_per_real_km, rules.height_scale, rules.water, floori(trip.clock.elapsed / 24.0), hash(JSON.stringify(Obstacles.shared().kinds))]
+
+
 ## Set off along the trip's route from where the rig has got to.
 func drive_route() -> void:
 	var from := trip.route.place_at(trip.at_km)
 	book.rig_at = { "pack": map.pack, "lon": from[0], "lat": from[1] }   # from here on the rig is where it is driven or delivered
 	RiverCrossing.room_for(RigHitch.train_long(rig))   # the barges of this drive are long enough for this rig, and the trailer it tows
-	_route = RouteGround.new(planner.survey, map, rules)
+	_route = _kept_ground if _kept_ground != null and _kept_for == _ground_key() else RouteGround.new(planner.survey, map, rules)
+	_kept_ground = _route
+	_kept_for = _ground_key()
 	var carrying: bool = book.has_job() and book.job["pack"] == map.pack
 	_drive(_route, _route.x_at(trip.at_km), haulage.freight(book.job) if carrying else {})
 	driving.show_on_map(map, trip.route)
@@ -232,6 +250,9 @@ func back_to_map() -> void:
 		return
 	_keep_place()
 	_settle_place()
+	if _route != null:   # (the route may have been changed on the drive: the ground is laid for the route as it is now)
+		_kept_ground = _route
+		_kept_for = _ground_key()
 	driving.queue_free()
 	driving = null
 	_route = null
@@ -421,7 +442,10 @@ func _count_fuel() -> void:
 	if driving == null or driving.fuel == null or _route == null:
 		return
 	var burned := driving.fuel.take()
-	book.burn(burned[0] * 1000.0 / rules.game_m_per_real_km, burned[1] / rules.game_m_per_real_km, driving.fuel.kind)
+	var marks := book.milestones()
+	book.burn(burned[0] * 1000.0 / rules.game_m_per_real_km, burned[1] / rules.game_m_per_real_km, driving.fuel.kind, burned[1])
+	if book.milestones() > marks:
+		driving.tell("%s m driven in all: milestone %d" % [RoutePlanner._whole(book.milestones() * HaulageBook.MILESTONE_M), book.milestones()], 4.0)
 	_show_fuel()
 	if book.dry() and not driving.dry:
 		_run_dry()

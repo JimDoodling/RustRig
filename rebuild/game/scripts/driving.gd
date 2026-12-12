@@ -170,6 +170,8 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	_has_engine = not driveline.engine.is_empty()
 
 	_give_soils()
+	if ground is RouteGround:   # the water of the fords about where the drive sets off, before the physics is given the water
+		(ground as RouteGround).lay_water_near(x)
 	stream = GroundStream.new(sim, ground)
 	x = ground.set_down_at(x)   # a trip left off in what is now a river begins on its bank
 	stream.load_all_around(x)
@@ -188,6 +190,9 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	space.follow(x, ground.height(x))
 	ground_view.setup(sim, space, stream, soils)
 	water_view.setup(space, ground)
+	water_view.floor_now = func(at: float) -> float:   # as dug, less the rocks and logs standing loose in the water
+		var high := _ground_now(at)
+		return high if is_nan(high) else high - (ground.height(at) - ground.water_floor(at))
 	rig_view.setup(rig, space)
 	for k in train.size():   # behind the rig, as its far side is
 		var view := trailer_view if k == 0 else RigView.new()
@@ -661,6 +666,8 @@ func _physics_process(delta: float) -> void:
 	front.diggings.settle()
 	Prof.mark("physics: breaks and diggings")
 	_leave_trailer_if_far()
+	if ground is RouteGround:   # the fords' water is worked out as the drive comes near it, one ford a frame at most
+		(ground as RouteGround).lay_water_near(position_x(), RouteGround.WATER_AHEAD, RouteGround.WATER_BEHIND, 1)
 	stream.update(_focus().x, position_x())
 	_water_tended += delta
 	if _water_tended >= WATER_TENDED_EVERY:   # water lies over ground dug below it, beside where it stood

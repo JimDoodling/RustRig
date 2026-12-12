@@ -84,6 +84,8 @@ func load_file(from: String) -> void:
 			often = clampf(whole.get("often", 1.0), OFTEN.x, OFTEN.y)
 			severe = clampf(whole.get("severe", 1.0), SEVERE.x, SEVERE.y)
 			stretch = clampf(whole.get("stretch", 1.0), STRETCH.x, STRETCH.y)
+		if data.get("rubble") is Dictionary:   # the rocks and logs every country lays on its own (Rubble), as the player has set them
+			Rubble.shared().set_knobs(data["rubble"])
 		for row: Variant in data.get("kinds", []):
 			if row is Dictionary:
 				kinds.append(_whole(row))
@@ -136,8 +138,9 @@ func save() -> bool:
 		row["shape"] = Array(kind["shape"]).map(func(high: float) -> float: return snappedf(high, 0.001))
 		rows.append(row)
 	file.store_string(JSON.stringify({
-		"about": "Obstacles drawn in the game (F3 on a drive). shape: heights from -1 to 1, shares of `tall`, evenly spaced along `length`. starters: the ones the game came with that this list has taken in. all: every obstacle as a whole, times as often, as tall and deep, and as long as each is set to.",
+		"about": "Obstacles drawn in the game (F3 on a drive). shape: heights from -1 to 1, shares of `tall`, evenly spaced along `length`. starters: the ones the game came with that this list has taken in. all: every obstacle as a whole, times as often, as tall and deep, and as long as each is set to. rubble: the rocks and logs each country lays by its own recipe, times as many rocks, as many logs, as big, and as far out of the ground as stock.",
 		"all": { "often": often, "severe": severe, "stretch": stretch },
+		"rubble": Rubble.shared().knobs(),
 		"kinds": rows, "placed": placed, "starters": offered, "starters_at": STARTERS_AT,
 		"mine_on": mine_on, "collections_on": Array(collections_on) }, "\t"))
 	return true

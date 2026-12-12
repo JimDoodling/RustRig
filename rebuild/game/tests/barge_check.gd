@@ -70,7 +70,7 @@ func _process(_delta: float) -> bool:
 		for station: Dictionary in wading.sim.rig_readings()["stations"]:
 			under = maxf(under, station["submerged"])
 		_check(under > 0.1 and under < 0.9, "set down in the creek, the rig stands in its water (a wheel %d%% under)" % roundi(under * 100.0))
-		_check(wading.water_view._sheets.has(_creek["from"]) and wading.front.water_over(0.5 * (_creek["from"] + _creek["to"]), _creek["level"] - 0.2) > 0.19, "the creek is drawn, and a person on foot would be in it too")
+		_check(not wading.water_view.sheets_over(0.5 * (_creek["from"] + _creek["to"])).is_empty() and wading.front.water_over(0.5 * (_creek["from"] + _creek["to"]), _creek["level"] - 0.2) > 0.19, "the creek is drawn, and a person on foot would be in it too")
 		_the_creek_spreads(wading)
 		wading.place_rig_at(_river.near - 8.0)
 		_since = _frames
@@ -306,9 +306,11 @@ func _the_creek_spreads(wading: Driving) -> void:
 	_check(wading.stream.tend_water(to, 10.0, wading._ground_now) and _creek["to"] > to + 2.5 and _creek["to"] < to + 4.0 and is_equal_approx(_creek["from"], from),
 			"ground cut down beside the creek, under its water: the creek spreads over it (%.1f m further)" % (_creek["to"] - to))
 	wading.water_view.pools_changed()
-	var sheet: Polygon2D = wading.water_view._sheets[_creek["from"]]["sheet"] if wading.water_view._sheets.has(_creek["from"]) else null
-	_check(sheet != null and absf(sheet.polygon[1].x - (_creek["to"] - from + WaterView.EDGE_PAST) * ViewSpace.PIXELS_PER_METRE) < 1.0 and wading.front.water_over(to + 2.0, level - 0.2) > 0.19,
-			"it is drawn that wide, and a person on foot there would be in it")
+	var drawn := wading.water_view.sheets_over(0.5 * (from + to))
+	var sheet: Polygon2D = drawn["sheet"] if not drawn.is_empty() else null
+	# (drawn from bank to bank as the ground has them, to within the places the surface is looked at)
+	_check(sheet != null and absf(drawn["pool"]["to"] - _creek["to"]) < 2.0 * GroundSource.RUN_CELL and absf(sheet.polygon[1].x - (drawn["pool"]["to"] - drawn["pool"]["from"] + WaterView.EDGE_PAST) * ViewSpace.PIXELS_PER_METRE) < 1.0 and wading.front.water_over(to + 2.0, level - 0.2) > 0.19,
+			"it is drawn that wide, and a person on foot there would be in it (drawn %.2f to %.2f, the creek %.2f to %.2f, sheet to %.1f px)" % [drawn["pool"]["from"] if sheet else 0.0, drawn["pool"]["to"] if sheet else 0.0, _creek["from"], _creek["to"], sheet.polygon[1].x if sheet else 0.0])
 	# the land behind: water of the map's by the creek stands at the creek's level, unless it is plainly other water
 	var beside := (wading.ground as RouteGround).beside()
 	var middle := 0.5 * (from + to)

@@ -76,7 +76,7 @@ TyreForces tyre_step(Ground &ground, const TyreSpec &spec, TyreState &state, con
 			const double d = std::hypot(ex, ey);
 			if (clear <= 0.0 || d >= R) return;
 			const double z0 = packed_depth(*c, spec.width);
-			const double firm = ground.patch(c->layers[0].material, double(i) * dx).firm; // a soft patch bears less
+			const double firm = ground.patch(c->layers[0].material, double(i) * dx).firm * Ground::rolling_bears(wheel.vx, m); // a soft patch bears less; rolled over fast, more
 			if (kr * (R - d) <= firm * m.bearing(z0, spec.width)) return;
 			double lo = 0.0, hi = clear;
 			for (int it = 0; it < 20; it++) {

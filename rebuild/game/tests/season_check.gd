@@ -40,6 +40,8 @@ func _init() -> void:
 	_the_water_as_the_season()
 	print("the weather")
 	_the_weather()
+	print("ice")
+	_water_freezes()
 	print("saved trips")
 	_a_trip_keeps_its_date()
 	print("season_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
@@ -446,3 +448,33 @@ func _check(ok: bool, what: String) -> void:
 	if not ok:
 		_failed += 1
 	print("  %s  %s" % ["ok  " if ok else "FAIL", what])
+
+
+# A lake in Finland that a barge crosses in July is frozen over in December (Jim's F2s, 2026-12-11): no barge,
+# and ice laid from its bed to its surface to drive on, with no water to float in; a creek freezes too.
+func _water_freezes() -> void:
+	var europe := MapData.load_pack("europe")
+	var rules := RouteRules.load_file("res://data/route_ground.json", _soils, europe.beside("ground.json"))
+	rules.game_m_per_real_km = 150.0
+	rules.height_scale = 0.2
+	var route := Route.new()
+	for point: Array in [[26.2618171503643, 63.3218812771013], [25.7291074046873, 63.0930312506409], [25.8011348223992, 62.7632570725274]]:
+		route.add(point[0], point[1])
+	var lake := func(ground: RouteGround) -> Array: return ground.rivers.filter(func(river: RiverCrossing) -> bool: return river.to > 2700.0 and river.from < 3120.0)
+	europe.seasons = Seasons.for_map(europe, DayClock.day_of(7, 15))
+	var summer := RouteGround.new(RouteSurvey.new(route, europe, rules), europe, rules)
+	europe.seasons = Seasons.for_map(europe, DayClock.day_of(12, 11))
+	var winter := RouteGround.new(RouteSurvey.new(route, europe, rules), europe, rules)
+	europe.seasons = null
+	var ice := _soils.index_of("ice")
+	_check(lake.call(summer).size() == 1 and not summer.frozen(summer.pool_at(2900.0)), "in July a barge crosses the lake at 2,700 to 3,110 m, on open water")
+	var over := winter.pools_between(2900.0, 2900.0)
+	var chunk := winter.chunk_columns(floori(2900.0 / (RigSim.chunk_columns() * RigSim.column_width())))
+	var k := int(fposmod(2900.0, RigSim.chunk_columns() * RigSim.column_width()) / RigSim.column_width())
+	var top: float = chunk["tops"][k]
+	_check(lake.call(winter).is_empty() and over.size() == 1 and winter.frozen(over[0]) and winter.pool_at(2900.0).is_empty(),
+			"in December it is frozen over: no barge, and no water to float in (%d rivers, %d pools)" % [lake.call(winter).size(), over.size()])
+	_check(over.size() == 1 and absf(top - over[0]["level"]) < 0.01 and chunk["materials"][k * RigSim.max_layers()] == ice and top > winter.height(2900.0) + 0.1,
+			"its ice is laid from the bed (%.2f m) to the water's surface (%.2f m): driven on" % [winter.height(2900.0), top])
+	var creeks := winter.pools_between(3150.0, 9000.0)
+	_check(not creeks.is_empty() and creeks.all(func(pool: Dictionary) -> bool: return winter.frozen(pool)), "and so is the other water past it, fords and creeks (%d)" % creeks.size())

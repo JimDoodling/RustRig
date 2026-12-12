@@ -553,6 +553,7 @@ void Rig::belt_forces(Ground &ground, double dt, Track &tr, const TrackSpec &t, 
 
 	// ---- 1. where the shoes press harder than the soil can carry, it gives way (as under a tyre) ----
 	const double dx = kColumnWidth;
+	const double along_v = b2Body_GetLinearVelocity(grip_body).x; // how fast the track runs over the ground
 	const int64_t i0 = int64_t(std::floor(x_lo / dx)), i1 = int64_t(std::ceil(x_hi / dx));
 	double spilled = 0.0, spilled_at = 0.0;
 	const auto give_way = [&](int64_t i) {
@@ -569,7 +570,7 @@ void Rig::belt_forces(Ground &ground, double dt, Track &tr, const TrackSpec &t, 
 			if (clear <= 0.0) return;
 			double z0 = c->layers[0].sink;
 			if (c->count > 1) z0 += c->layers[1].sink * std::max(0.0, 1.0 - double(c->layers[0].thickness) / width);
-			const double firm = ground.patch(c->layers[0].material, double(i) * dx).firm;
+			const double firm = ground.patch(c->layers[0].material, double(i) * dx).firm * Ground::rolling_bears(along_v, m);
 			if (k * clear <= firm * m.bearing(z0, width)) return;
 			double lo = 0.0, hi = clear;
 			for (int it = 0; it < 20; it++) {

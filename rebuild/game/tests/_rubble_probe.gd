@@ -8,15 +8,21 @@ func _init() -> void:
 		var kv := a.trim_prefix("--").split("=")
 		args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	var pack: String = args.get("pack", "australia")
+	for key in Rubble.KNOBS:   # --amount=2 --logs=0 --size=1.5 --tall=2
+		if args.has(key):
+			Rubble.shared().set(key, float(args[key]))
 	var soils := SoilTable.load_file("res://data/soils.json")
 	var map := MapData.load_pack(pack)
 	var rules := RouteRules.load_file("res://data/route_ground.json", soils, map.beside("ground.json"))
+	if args.has("scale"):   # --scale=150,0.2: game metres to a real km, and heights times
+		rules.game_m_per_real_km = float(String(args["scale"]).split(",")[0])
+		rules.height_scale = float(String(args["scale"]).split(",")[1])
 	var numbers: PackedStringArray = String(args.get("route", "118.0,-22.4,119.0,-22.4")).split(",")
 	var route := Route.new()
 	for n in range(0, numbers.size(), 2):
 		route.add(float(numbers[n]), float(numbers[n + 1]))
 	var ground := RouteGround.new(RouteSurvey.new(route, map, rules), map, rules)
-	var from: float = ground.x_at(float(args.get("km", "40")))
+	var from: float = float(args["x"]) if args.has("x") else ground.x_at(float(args.get("km", "40")))
 	var long := float(args.get("long", "300"))
 	var start := Time.get_ticks_msec()
 	var found := ground.rubble_between(from, from + long)

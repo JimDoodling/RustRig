@@ -13,7 +13,7 @@ var _rules: RouteRules
 
 
 func _init() -> void:
-	Rubble.shared().amount = 0.0   # the ground's own shapes are checked without the rocks and logs that lie on them (but where said)
+	Rubble.shared().set_knobs({ "amount": 0.0, "logs": 0.0 })   # the ground's own shapes are checked without the rocks and logs that lie on them (but where said)
 	_soils = SoilTable.load_file("res://data/soils.json")
 	_soils.load_tuning("res://data/soil_tuning.json")
 	_map = MapData.load_pack("australia")
@@ -139,6 +139,7 @@ func _ground_has_no_breaks() -> void:
 	var shallowest := INF
 	var fords := 0
 	var rivers_deep := true
+	_check(not ground.water_laid() and ground.lay_water_near(0.0, INF, INF) > 0 and ground.water_laid(), "the fords' water is left until a drive comes near it, and can all be laid at once")
 	for pool in ground.water:
 		var depth := 0.0
 		var x: float = pool["from"]
@@ -558,10 +559,10 @@ func _the_day_turns() -> void:
 
 # West from Alice Springs: red dirt, then sand, then the rock of the ranges. Four wheel drive, 30 km/h.
 func _the_buggy_drives_a_route() -> void:
-	Rubble.shared().amount = 1.0
+	Rubble.shared().set_knobs({ "amount": 1.0, "logs": 1.0 })
 	var ground := _ground([ALICE, [132.2, -23.9], [131.04, -25.34]])
 	var drove := _drive(ground, 1500.0)
-	Rubble.shared().amount = 0.0
+	Rubble.shared().set_knobs({ "amount": 0.0, "logs": 0.0 })
 	_check(drove[0] == "", "the buggy drives the first 1.5 km out of Alice Springs (over %s)%s" % [drove[1], "" if drove[0] == "" else ": " + drove[0]])
 
 
@@ -1809,6 +1810,13 @@ func _the_players_obstacles() -> void:
 	var deep: float = wet[0]["level"] - ground.height(trough_at) if wet.size() == 1 else 0.0
 	_check(wet.size() == 1 and deep > 0.15 and deep < 0.75 and wet[0]["to"] - wet[0]["from"] > 20.0 and wet[0]["level"] <= minf(ground.height(wet[0]["from"] - 0.5), ground.height(wet[0]["to"] + 0.5)),
 			"set to hold water, it fills to under its lower lip: a wading trough %.0f m long, %.2f m deep" % [wet[0]["to"] - wet[0]["from"] if wet.size() == 1 else 0.0, deep])
+	# and on the proving ground too, where Muse lays the test course
+	all.put(trough, track.place_of(520.0), 1.0)
+	all.touch()
+	track.retuned()
+	wet = track.pools_between(500.0, 545.0).filter(func(pool: Dictionary) -> bool: return pool.get("trough", false))
+	deep = wet[0]["level"] - track.height(520.0) if wet.size() == 1 else 0.0
+	_check(wet.size() == 1 and deep > 0.3 and not track.pool_at(520.0).is_empty(), "on the proving ground it fills too (%.2f m deep)" % deep)
 	all.kinds.clear()
 	all.placed.clear()
 	all.touch()
@@ -2038,7 +2046,7 @@ func _routes_that_bend() -> void:
 # Rocks and logs on the driven ground (Rubble): each country its own, none alike, none too tall to climb,
 # the same route the same ones, and the ground stands over each.
 func _rocks_and_logs_by_country() -> void:
-	Rubble.shared().amount = 1.0
+	Rubble.shared().set_knobs({ "amount": 1.0, "logs": 1.0 })
 	var range_ground := _ground([[118.0, -22.4], [119.0, -22.4]])   # the Pilbara's ranges: ironstone and sandstone
 	var from := range_ground.x_at(40.0)
 	var pieces := range_ground.rubble_between(from, from + 600.0)
@@ -2072,7 +2080,7 @@ func _rocks_and_logs_by_country() -> void:
 	_check(wood.any(func(p: Dictionary) -> bool: return Rubble.family(p["family"])["what"] == "log"), "Tasmania's wet forest has logs and roots across the track")
 	var plain := _ground([[139.3, -25.6], [140.3, -25.6]])   # gibber and sand near Bedourie: next to nothing
 	_check(plain.rubble_between(plain.x_at(50.0), plain.x_at(50.0) + 600.0).size() < pieces.size(), "open plain has fewer than the ranges")
-	Rubble.shared().amount = 0.0
+	Rubble.shared().set_knobs({ "amount": 0.0, "logs": 0.0 })
 
 
 func _ground(points: Array) -> RouteGround:

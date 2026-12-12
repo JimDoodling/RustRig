@@ -21,7 +21,9 @@ var can_litres := 20.0   # and what one holds
 var fuel_kind := "petrol"
 var litres_burned := 0.0 # all the fuel the rig has burned, and the real km it has driven: its record
 var km_driven := 0.0
+var metres_driven := 0.0 # metres truly driven in the game, wheels on the ground: what a rig dragged along on the map skipped is not in it
 var rig_at := {}         # where the rig truly is: { pack, lon, lat }; empty until it has been driven or delivered anywhere
+const MILESTONE_M := 1000.0   # metres truly driven to a milestone
 var _points := {}    # "pack|settlement": points with it
 
 
@@ -49,6 +51,7 @@ static func load_saved(path: String) -> HaulageBook:
 	book.fuel_kind = data.get("fuel_kind", "petrol")
 	book.litres_burned = float(data.get("litres_burned", 0.0))
 	book.km_driven = float(data.get("km_driven", 0.0))
+	book.metres_driven = float(data.get("metres_driven", 0.0))
 	var at: Variant = data.get("rig_at")
 	if at is Dictionary and at.get("pack") is String and at.get("lon") is float and at.get("lat") is float:
 		book.rig_at = at
@@ -62,7 +65,7 @@ func save(path: String) -> bool:
 		return false
 	file.store_string(JSON.stringify({ "format": FORMAT, "money": money, "job": job, "turn": turn, "heard": heard, "delivered": delivered,
 			"last": Array(last), "points": _points, "drop": drop,
-			"fuel_owed": fuel_owed, "in_tank": in_tank, "in_cans": in_cans, "fuel_kind": fuel_kind, "litres_burned": litres_burned, "km_driven": km_driven, "rig_at": rig_at }, "\t", false, true))
+			"fuel_owed": fuel_owed, "in_tank": in_tank, "in_cans": in_cans, "fuel_kind": fuel_kind, "litres_burned": litres_burned, "km_driven": km_driven, "metres_driven": metres_driven, "rig_at": rig_at }, "\t", false, true))
 	return true
 
 
@@ -126,13 +129,15 @@ func bring_fuel(brought: Dictionary, from: String) -> void:
 	last.append("Fuel brought out from %s: %d litres, $%d" % [from, roundi(brought["litres"]), int(brought["dollars"])])
 
 
-## The rig has burned so many litres of a fuel over so many real km: they are gone from the tank.
-func burn(litres: float, km: float, kind: String) -> void:
+## The rig has burned so many litres of a fuel over so many real km (`metres` of them truly driven in the
+## game): they are gone from the tank.
+func burn(litres: float, km: float, kind: String, metres: float = 0.0) -> void:
 	if in_tank >= 0.0:
 		in_tank = maxf(in_tank - litres, 0.0)
 	fuel_kind = kind
 	litres_burned += litres
 	km_driven += km
+	metres_driven += metres
 
 
 ## What the rig burns for each 100 real km, on its record; 0 until it has driven far enough to have one.
@@ -225,3 +230,8 @@ func _mark_both(rules: Haulage, by: float) -> void:
 func _mark(rules: Haulage, settlement: String, by: float) -> void:
 	var key := "%s|%s" % [job["pack"], settlement]
 	_points[key] = maxf(float(rules.points["least"]), float(_points.get(key, 0.0)) + by)
+
+
+## How many whole 1000 m stretches have truly been driven: the marks counted towards achievements.
+func milestones() -> int:
+	return floori(metres_driven / MILESTONE_M)

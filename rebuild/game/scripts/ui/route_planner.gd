@@ -70,6 +70,9 @@ var _globe_button: Button
 var _hidden_for_globe: Array[Control] = []   # the panels put out of sight while the globe is up
 var creative := CreativePanel.new()   # creative drive: random expeditions to the player's wishes
 var _creative_box: FloatingPanel
+var _search := LineEdit.new()         # map search: a place's name typed in the bar along the top
+var _found := PopupMenu.new()         # the names that match it, to pick from
+var _found_names := PackedInt32Array()
 
 
 ## scale_path: where the two scale sliders are kept between runs.
@@ -89,6 +92,7 @@ func setup(map: MapData, rules: RouteRules, soils: SoilTable, trip: Trip, scale_
 	_view.place_clicked.connect(_add)
 	_view.back_requested.connect(_take_back)
 	_view.pointed_at.connect(_point)
+	_view.rig_drag = _drag_rig
 	_view.zoomed_out_far.connect(func() -> void:
 		if _globe_on():
 			show_globe(true))
@@ -179,6 +183,8 @@ func show_trip() -> void:
 	if under_way:
 		var rig := route.place_at(_trip.at_km)
 		lines.append("You are %s km in, at %s,\n%s." % [_whole(_trip.at_km), MapData.gps(rig[0], rig[1]), _from_place(rig[0], rig[1], _near(rig[0], rig[1]))])
+	if _book != null and _book.metres_driven > 0.0:
+		lines.append("Truly driven: %s m, %d milestones" % [_whole(_book.metres_driven), _book.milestones()])
 	_numbers.text = "\n".join(lines)
 	var by_barge := 0.0   # kilometres of water that cannot be driven: the sea
 	for value in _by_value.size():
@@ -619,6 +625,97 @@ func _from_place(lon: float, lat: float, near: Dictionary) -> String:
 	return "%d km %s of %s" % [roundi(near["km"]), MapData.compass(near["lon"], near["lat"], lon, lat), near["name"]]
 
 
+# The map search: show the names that match what is typed under the box.
+func _search_typed(typed: String) -> void:
+	_found_names = _map.names().find(typed, 10) if _map != null else PackedInt32Array()
+	_found.clear()
+	if _found_names.is_empty():
+		_found.hide()
+		return
+	var names := _map.names()
+	for k in _found_names.size():
+		var n := _found_names[k]
+		var at := names.at[n]
+		var near := _from_place(_map.lon_of(at.x), _map.lat_of(at.y), _near(_map.lon_of(at.x), _map.lat_of(at.y)))
+		var also := "" if near.begins_with("at ") or near.begins_with("in ") else "   (%s)" % near
+		_found.add_item("%s, %s%s" % [names.words[n], names.kind[n], also], k)
+	var box := _search.get_global_rect()
+	_found.popup(Rect2i(Vector2i(box.position + Vector2(0.0, box.size.y + 2.0)), Vector2i(roundi(box.size.x), 0)))
+	_search.grab_focus.call_deferred()   # (typing goes on in the box while the list is up)
+	_search.caret_column = _search.text.length()
+
+
+# Go to one of the names found: bring it to the middle of the view, close enough to see round it, and pin it.
+func _go_to_name(k: int) -> void:
+	if k < 0 or k >= _found_names.size():
+		return
+	var names := _map.names()
+	var n := _found_names[k]
+	var lon := _map.lon_of(names.at[n].x)
+	var lat := _map.lat_of(names.at[n].y)
+	_view.look_at_place(lon, lat, 6.0)
+	_view.pin(lon, lat, names.words[n])
+	_point(lon, lat)
+	_found.hide()
+	_search.release_focus()
+
+
+## Somewhere on this map a rig could be driven, picked at random: [lon, lat], or empty if none was found.
+func random_place(dice := RandomNumberGenerator.new()) -> PackedFloat64Array:
+	for attempt in 400:
+		var lon := _map.lon_of(dice.randf() * _map.width)
+		var lat := _map.lat_of(dice.randf() * _map.height)
+		if _takes_waypoint(lon, lat):
+			return PackedFloat64Array([lon, lat])
+	return PackedFloat64Array()
+
+
+func _random_place() -> void:
+	var place := random_place()
+	if place.is_empty():
+		return
+	_view.look_at_place(place[0], place[1], 6.0)
+	_point(place[0], place[1])
+	var words := _from_place(place[0], place[1], _near(place[0], place[1]))   # "35 km NE of Alice Springs"
+	_view.pin(place[0], place[1], words.substr(0, 1).to_upper() + words.substr(1))
+
+
+# The rig dragged along the route on the map, to skip a stretch of the trip: the place on the route nearest
+# (lon, lat), and once let go (done) the trip goes on from there. Nothing is counted as driven for it. Empty: it
+# cannot be moved (no route here, the rig is away from it, or a load is on).
+func _drag_rig(lon: float, lat: float, done: bool) -> PackedFloat64Array:
+	var route := _trip.route
+	if route.legs() == 0 or _rig_is_away():
+		return PackedFloat64Array()
+	if _carrying():
+		if done:
+			tell("A load is on: drive it there. The rig can be moved along the route once it is handed over.")
+		return PackedFloat64Array()
+	var km := route_km_near(lon, lat)
+	var place := route.place_at(km)
+	if done:
+		_trip.at_km = km
+		if _rig_known():
+			_book.rig_at = { "pack": _map.pack, "lon": place[0], "lat": place[1] }
+		show_trip()
+		tell("The rig is moved to %s km along the route. Only the road driven counts as driven." % _whole(km))
+		book_changed.emit()   # (saves the trip and the book)
+	return place
+
+
+## How far along the route its nearest place to (lon, lat) is, in km.
+func route_km_near(lon: float, lat: float) -> float:
+	var route := _trip.route
+	var best := INF
+	var km := 0.0
+	for leg in route.legs():
+		var near := route.nearest_on_leg(leg, lon, lat)
+		if near[1] < best:
+			best = near[1]
+			km = route.km_at_waypoint(leg) + near[0]
+	return clampf(km, 0.0, route.length_km())
+
+
 func _look_at_rig() -> void:
 	if _rig_known() and _book.rig_at["pack"] != _map.pack:
 		pack_requested.emit(_book.rig_at["pack"])   # it is on another continent: that map comes up, at the rig
@@ -778,6 +875,21 @@ func _build() -> void:
 		_continent.custom_minimum_size = Vector2(190.0, 36.0)
 		_continent.item_selected.connect(func(chosen: int) -> void: pack_requested.emit(_packs[chosen]))
 		bar.left.add_child(_continent)
+	_search.placeholder_text = "Find a place"
+	_search.tooltip_text = "Type a town, peak, river or wild place on this map; Enter goes to the best match."
+	_search.custom_minimum_size = Vector2(220.0, 36.0)
+	_search.clear_button_enabled = true
+	_search.text_changed.connect(_search_typed)
+	_search.text_submitted.connect(func(_typed: String) -> void:
+		if not _found_names.is_empty():
+			_go_to_name(0))
+	bar.left.add_child(_search)
+	_found.id_pressed.connect(_go_to_name)
+	_found.allow_search = false
+	add_child(_found)
+	var random_button := PanelKit.button("Random place", _random_place)
+	random_button.tooltip_text = "Go to somewhere on this map, anywhere a rig could be driven, picked at random."
+	bar.left.add_child(random_button)
 	_globe_button = PanelKit.button("Globe", func() -> void: show_globe(not _globe.visible))
 	_globe_button.tooltip_text = "All the maps on one turning globe. Or roll the wheel out past a whole map."
 	_globe_button.visible = _globe_on()
