@@ -38,6 +38,8 @@ func _init() -> void:
 	_grip_in_snow()
 	print("the water as the season")
 	_the_water_as_the_season()
+	print("the weather")
+	_the_weather()
 	print("saved trips")
 	_a_trip_keeps_its_date()
 	print("season_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
@@ -342,6 +344,43 @@ func _the_date_changed_on_a_drive() -> void:
 	_check(july < 0.05 and january > 0.3 and (top[0] == _soils.index_of("loose_snow") or top[0] == _soils.index_of("snow")),
 			"a July drive whose date is set to January lies under snow (%.2f deep, was %.2f)" % [january, july])
 	_check(january_leaf < july_leaf, "and the trees beside it have lost their leaves (%.2f, were %.2f)" % [january_leaf, july_leaf])
+
+
+func _the_weather() -> void:
+	var taiga_winter := { "wet": 0.6, "snow": 1.0, "frozen": 1.0 }
+	var wet_season := { "wet": 1.0, "snow": 0.0, "frozen": 0.0 }
+	var dry_season := { "wet": 0.0, "snow": 0.0, "frozen": 0.0 }
+	var counts := [{}, {}, {}]
+	var weather := Weather.new(7)
+	for k in 3:
+		var here: Dictionary = [taiga_winter, wet_season, dry_season][k]
+		for n in 600:
+			var kind := weather._draw(here)
+			counts[k][kind] = counts[k].get(kind, 0) + 1
+	_check(counts[0].get(Weather.RAIN, 0) == 0 and counts[0].get(Weather.STORM, 0) == 0 and counts[0].get(Weather.SNOW, 0) > 60,
+			"in a Siberian winter it snows (%d spells of 600) and never rains" % counts[0].get(Weather.SNOW, 0))
+	var wet_rain: int = counts[1].get(Weather.RAIN, 0) + counts[1].get(Weather.STORM, 0)
+	var dry_rain: int = counts[2].get(Weather.RAIN, 0) + counts[2].get(Weather.STORM, 0)
+	_check(wet_rain > 3 * dry_rain and counts[2].get(Weather.CLEAR, 0) > 2 * counts[1].get(Weather.CLEAR, 0),
+			"the wet season rains far more (%d spells) than the dry (%d), and the dry is clearer" % [wet_rain, dry_rain])
+	weather.chosen = Weather.RAIN
+	weather.start(taiga_winter)
+	_check(weather.kind == Weather.SNOW, "rain chosen where it is freezing falls as snow")
+	weather.chosen = Weather.STORM
+	weather.start(wet_season)
+	weather.wet = 0.0
+	for n in 600:
+		weather.step(1.0, wet_season)
+	var soaked := weather.wet
+	weather.choose(Weather.CLEAR, wet_season)
+	for n in 2400:
+		weather.step(1.0, wet_season)
+	_check(soaked > 0.9 and weather.wet < 0.1, "ten minutes of storm soak the ground (%.2f wet), forty of sun dry it again (%.2f)" % [soaked, weather.wet])
+	_check(weather.rain < 0.02 and weather.cloud < 0.05, "and the rain and cloud have cleared (%.2f, %.2f)" % [weather.rain, weather.cloud])
+	weather.choose(Weather.FOG, wet_season)
+	for n in 300:
+		weather.step(1.0, wet_season)
+	_check(weather.seen_m() < 200.0, "in thick fog one sees less than 200 m (%.0f m)" % weather.seen_m())
 
 
 func _grip_in_snow() -> void:

@@ -190,6 +190,8 @@ func _init() -> void:
 
 	_winching(soils, track, rig)
 	_studs_and_chains(rig)
+	print("wet rock")
+	_wet_rock(rig)
 	print("drive_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
 
@@ -597,6 +599,16 @@ func _studs_and_chains(rig: RigModel) -> void:
 	var again := chained.copy()   # (copy goes through the rig file's data)
 	_check(again.stations[0]["grip"] == "chains" and again.wheel_mass(0) > rig.wheel_mass(0) + 10.0,
 			"chains are kept in the rig file and weigh (%.0f kg a wheel, was %.0f)" % [again.wheel_mass(0), rig.wheel_mass(0)])
+
+
+func _wet_rock(rig: RigModel) -> void:
+	var soils := SoilTable.load_file("res://data/soils.json")
+	var rock := Level.new()
+	rock.soil = soils.index_of("rock")
+	var dry: float = _stood_and_driven(soils, rock, rig, 50.0)["pull"]
+	soils.wet = 1.0
+	var soaked: float = _stood_and_driven(soils, rock, rig, 50.0)["pull"]
+	_check(soaked < 0.8 * dry, "on rock soaked by rain the buggy pulls %.2f of its weight, %.2f dry" % [soaked, dry])
 
 
 func sim_hooked(sim: RigSim) -> bool:

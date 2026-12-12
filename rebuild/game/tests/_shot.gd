@@ -6,6 +6,7 @@ extends SceneTree
 ##   [--pack=north_america] [--map]      the continent (Australia if not said); --map: the map screen with no route laid
 ##   [--lists=country.json,sprites.json]      a plant list and a picture list to try out in place of the map's own
 ##   [--at=120] [--go=0.6] [--seconds=3] [--view=10] [--strip=3000] [--low] [--nohud] [--numbers] [--tuning] [--nohelp] [--shape=bumps,spacing,humps] [--varies=strength,bumps,over] [--mouse=x,y] [--hour=17.5] [--hold]      the drive
+##   [--weather=4] the weather (Weather: 1 clear .. 4 rain, 5 storm, 6 snow, 7 fog)
 ##   [--date=12-20] [--water=0.5]   the trip's date (month-day): the seasons and the sun go by it; how wet the times are, in place of the season's
 ##   [--rig=file.json]        the rig to drive (as built or as bent), in place of the starting buggy
 ##   [--lamps] [--lights]     a light bar on the roof and a spotlight on the nose of the rig; the lamps switched on
@@ -136,6 +137,8 @@ func _process(_delta: float) -> bool:
 			if _args.has("strip"):   # how many metres of ground the strip at the top shows, for this picture only
 				driving.top_map._span = float(_args["strip"])
 				driving.top_map._start_again()
+			if _args.has("weather"):   # --weather=4: that weather (Weather.CLEAR 1 .. FOG 7), shown at once
+				driving.set_weather(int(_args["weather"]), true)
 			if _args.has("hour"):   # the time of day, held there
 				driving.clock.hour = float(_args["hour"])
 				driving.clock.day_minutes = 0.0
