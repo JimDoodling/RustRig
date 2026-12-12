@@ -442,7 +442,10 @@ func _count_fuel() -> void:
 	if driving == null or driving.fuel == null or _route == null:
 		return
 	var burned := driving.fuel.take()
-	book.burn(burned[0] * 1000.0 / rules.game_m_per_real_km, burned[1] / rules.game_m_per_real_km, driving.fuel.kind)
+	var marks := book.milestones()
+	book.burn(burned[0] * 1000.0 / rules.game_m_per_real_km, burned[1] / rules.game_m_per_real_km, driving.fuel.kind, burned[1])
+	if book.milestones() > marks:
+		driving.tell("%s m driven in all: milestone %d" % [RoutePlanner._whole(book.milestones() * HaulageBook.MILESTONE_M), book.milestones()], 4.0)
 	_show_fuel()
 	if book.dry() and not driving.dry:
 		_run_dry()

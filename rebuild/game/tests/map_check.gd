@@ -42,6 +42,8 @@ func _process(_delta: float) -> bool:
 		_bare_land_moves_the_map()
 		_a_click_still_adds()
 		_it_zooms_close()
+		_a_place_is_found()
+		_the_rig_is_dragged_along()
 	if _frames == 6:
 		_view.look_at_place(ALICE[0], ALICE[1], 40.0)
 		_view.queue_redraw()
@@ -57,6 +59,52 @@ func _process(_delta: float) -> bool:
 		_view._contours.finish()
 		quit(1 if _failed > 0 else 0)
 	return false
+
+
+# The map search finds a town by part of its name and goes there; a random place is land a rig could drive.
+func _a_place_is_found() -> void:
+	var names := _map.names()
+	var found := names.find("alice")
+	_check(not found.is_empty() and names.words[found[0]] == "Alice Springs", "typing \"alice\" finds Alice Springs first (%s)" % (names.words[found[0]] if not found.is_empty() else "nothing"))
+	_check(names.find("springs").size() > 1 and names.find("zzqx").is_empty() and names.find(" ").is_empty(), "part of a name finds every name it is in; nonsense finds nothing")
+	_planner._search.text = "tennant"
+	_planner._search_typed("tennant")
+	_check(_planner._found.item_count > 0, "the names found are listed under the box (%d)" % _planner._found.item_count)
+	_planner._go_to_name(0)
+	var middle := _view.centre_place()
+	_check(absf(middle[0] - TENNANT[0]) < 0.2 and absf(middle[1] - TENNANT[1]) < 0.2 and not _view.pinned().is_empty(), "picking one brings it to the middle of the map, pinned (%.2f, %.2f)" % [middle[0], middle[1]])
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 7
+	var all_land := true
+	for n in 20:
+		var place := _planner.random_place(dice)
+		all_land = all_land and not place.is_empty() and _planner._takes_waypoint(place[0], place[1])
+	_check(all_land, "a random place is always land a rig could be driven on")
+	_planner._random_place()
+	_check(not _view.pinned().is_empty() and _view.pinned() != PackedFloat64Array(middle), "the Random place button goes somewhere else and pins it")
+	_view.look_at_place((ALICE[0] + TENNANT[0]) * 0.5, (ALICE[1] + TENNANT[1]) * 0.5, 6.0)
+
+
+# Under way, the rig is dragged along the route to skip a stretch: the trip goes on from there, the route is as
+# it was, and none of it is counted as driven.
+func _the_rig_is_dragged_along() -> void:
+	_trip.at_km = 5.0
+	_planner.show_trip()
+	var length := _trip.route.length_km()
+	var rows := _trip.route.to_rows()
+	var rig := _view._rig
+	_check(not rig.is_empty(), "under way, the rig shows on the route")
+	var on_screen := _view.place_on_screen(rig[0], rig[1])
+	var target := _trip.route.place_at(0.6 * length)
+	var to := _view.place_on_screen(target[0] + 0.05, target[1])   # a little off the line: it keeps to the route
+	_drag(on_screen + Vector2(3.0, 2.0), to)
+	_check(absf(_trip.at_km - 0.6 * length) < 0.03 * length, "dragging the rig takes it along the route to where it was let go (%.0f km of %.0f, wanted %.0f)" % [_trip.at_km, length, 0.6 * length])
+	_check(_trip.route.to_rows() == rows and is_equal_approx(_trip.route.length_km(), length), "and the route is left as it was")
+	var book := HaulageBook.new()
+	book.burn(1.0, 2.0, "diesel", 2500.0)
+	_check(book.metres_driven == 2500.0 and book.milestones() == 2, "what is truly driven is counted apart, a milestone each 1000 m (%d m, %d)" % [roundi(book.metres_driven), book.milestones()])
+	_trip.at_km = 0.0
+	_planner.show_trip()
 
 
 func _press(at: Vector2, button: MouseButton, down: bool) -> void:
