@@ -912,7 +912,7 @@ func _the_obstacle_panel(driving: Driving) -> void:
 # The clock runs as the rig drives, and the light on the land, the rig and the sky follows it.
 func _the_day_goes_by(driving: Driving) -> void:
 	var clock: DayClock = driving.clock
-	_check(clock == _main.trip.clock and clock.hour > DayClock.START_HOUR and clock.hour < DayClock.START_HOUR + 0.5 and driving.progress.text.ends_with("AM"),
+	_check(clock == _main.trip.clock and clock.hour > DayClock.START_HOUR and clock.hour < DayClock.START_HOUR + 0.5 and driving.progress.text.contains(" AM"),
 			"the trip's clock has run on from nine as the rig drove (%s), and shows by the distance" % clock.words())
 	var place := driving.ground.on_map(driving.position_x())
 	var look: ShaderMaterial = driving.sky.material
@@ -1255,7 +1255,7 @@ func _build_a_rig() -> void:
 	choosers[1].item_selected.emit(2)
 	choosers[2].select(3)
 	choosers[2].item_selected.emit(3)
-	_check(choosers.size() == 5 and _main.rig.stations[1]["tyre"] == tyres[2] and _main.rig.stations[0]["tyre"] == tyres[0], "the wheels in hand take the tyres picked from the list")
+	_check(choosers.size() == 6 and _main.rig.stations[1]["tyre"] == tyres[2] and _main.rig.stations[0]["tyre"] == tyres[0], "the wheels in hand take the tyres picked from the list")
 	_check(_main.rig.stations[1]["rim"] == rims[3] and _main.rig.stations[0]["rim"] == rims[0], "and the rims picked from theirs")
 	garage.undo()
 	garage.undo()

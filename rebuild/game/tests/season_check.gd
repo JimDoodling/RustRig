@@ -333,6 +333,10 @@ func _the_date_changed_on_a_drive() -> void:
 	var land := ground.beside()
 	var x := ground.end_x / 2.0
 	var july := ground.snow_depth_at(x)
+	var dry_mud := ground.season_at(x).y
+	ground.rain_wet = 1.0
+	_check(ground.season_at(x).y > maxf(dry_mud, 0.75), "rain soaking the ground turns its top to mud (%.2f, was %.2f)" % [ground.season_at(x).y, dry_mud])
+	ground.rain_wet = 0.0
 	var july_leaf := land.foliage(ground.on_map(x)[0], ground.on_map(x)[1], ground.height(x)).x
 	ground.snow_depth_at(x + 300.0)   # (looked up, so kept)
 	europe.seasons = Seasons.for_map(europe, DayClock.day_of(1, 20))

@@ -1182,6 +1182,8 @@ func _soils_changed() -> void:
 func _give_soils() -> void:
 	_wet_told = weather.wet
 	soils.wet = weather.wet
+	if ground is RouteGround:
+		(ground as RouteGround).rain_wet = weather.wet
 	sim.set_soils(soils.physics_rows())
 
 
@@ -1350,7 +1352,7 @@ func show_tuning(on: bool) -> void:
 func _wrap_panels() -> void:
 	tuning_box = _wrap(tuning, "drive_tuning", "Surface tuning", Vector2(TuningPanel.WIDTH + 70.0, 0.0), Vector2(0.0, 0.0))
 	damage_box = _wrap(damage_panel, "drive_damage", "Damage", Vector2(520.0, 0.0), Vector2(1.0, 0.0))
-	day_box = _wrap(day_panel, "drive_day", "Land and day", Vector2(520.0, 0.0), Vector2(1.0, 0.56))   # (low enough to clear the damage panel with the date slider in it)
+	day_box = _wrap(day_panel, "drive_day", "Land and day", Vector2(520.0, 0.0), Vector2(0.6, 0.0))   # (beside the damage panel: under it, with the date and weather sliders in it, it ran into the mini map)
 	numbers_box = _wrap(telemetry, "drive_numbers", "Numbers (F1)", Vector2(560.0, 0.0), Vector2(0.32, 0.0))
 	help_box = _wrap($Hud/Help, KEYS_PANEL, "Keys (H)", Vector2(560.0, 0.0), Vector2(0.0, 1.0))
 	help_box.fold_to(true, false)   # just its bar, until the player opens it

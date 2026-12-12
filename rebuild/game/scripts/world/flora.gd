@@ -724,6 +724,7 @@ func _make_waves() -> void:
 
 
 const JUNGLE_WORDS := ["rainforest", "jungle", "moist_forest", "monsoon_forest", "swamp_forest", "cloud_forest", "lowland_forest"]
+const NOT_JUNGLE := ["temperate", "cool", "valdivian", "beech", "conifer", "taiga"]   # rainforests of the cold: no jungle
 
 
 ## True for a stand of jungle (tropical rain, monsoon, swamp or cloud forest): there the trees crowd right up to
@@ -738,4 +739,7 @@ func is_jungle(stand: int) -> bool:
 				if name.contains(word):
 					_jungle[n] = 1
 					break
+			for word: String in NOT_JUNGLE:
+				if name.contains(word):
+					_jungle[n] = 0
 	return stand >= 0 and _jungle[stand] == 1

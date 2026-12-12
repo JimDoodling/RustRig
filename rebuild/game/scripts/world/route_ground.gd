@@ -47,6 +47,8 @@ const SEASON_STEP_KM := 0.5       # the season (snow, mud) is looked up on the m
 const SNOW_DEEPEST := 0.5         # metres of snow over the ground under the deepest snow (Seasons.snow_depth 1); it goes as depth^1.5
 const OBSTACLE_SNOW_CAP := 0.12  # metres of the ground's own snow over an obstacle frozen into snow and ice country
 const SNOW_PACKED_MOST := 0.6     # the share of the deepest, oldest snow that has settled and packed under the fresh snow on top
+const RAIN_MUD := 0.8             # ground soaked by rain has its top gone to mud this far (of the wet season's MUD_DEEPEST)
+var rain_wet := 0.0               # how wet the weather has made the ground (Weather.wet, set by the drive)
 const MUD_DEEPEST := 0.12         # metres of the ground's top gone to mud at the height of the wet season
 # The clay and loam soils that the wet season turns to mud at the top. Sand firms up when damp and rock does
 # not care (the critic-checked design, section 2.3), so neither does.
@@ -719,7 +721,9 @@ func season_at(x: float) -> Vector2:
 	var along := line_km(x) / SEASON_STEP_KM
 	var step := floori(along)
 	var here := _season_step(step).lerp(_season_step(step + 1), along - step)
-	return Vector2(here.x, here.y)
+	# and rain wets it: the ground laid from now on (ahead of the rig) has its top gone to mud as wet as the
+	# weather has made it; ground already laid, ruts and all, stays as it was
+	return Vector2(here.x, maxf(here.y, RAIN_MUD * rain_wet * (1.0 - here.x)))
 
 
 ## How deep snow lies at x (Seasons.snow_depth, 0 to 1): a dusting, moderate or heavy (Seasons.snow_level).
