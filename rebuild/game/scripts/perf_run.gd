@@ -66,7 +66,8 @@ func _process(delta: float) -> void:
 		Input.action_press("back", 1.0 if speed > 0.3 else 0.0)
 	else:
 		Input.action_press("go", clampf((SPEED - speed) * 0.4, 0.0, 1.0))
-	if _in_stage >= SETTLE:
+	if _in_stage - delta >= SETTLE:   # (a frame that began before the settling was over is not counted: the drive's own first
+		# frame, which lays out the land and every plant in view at once, once took seconds and was counted as a hitch)
 		_frames.append(delta)
 		_told.append([delta * 1000.0, (now - _frame_began) / 1000.0, physics / 1000.0, biggest, Prof.parts.get(biggest, 0) / 1000.0,
 				RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())])
