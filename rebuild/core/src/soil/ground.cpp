@@ -7,6 +7,7 @@ namespace rr {
 namespace {
 const double kLooseSink = 0.005;  // m: a top layer pressed less than this still counts as loose
 const double kGone = 1e-5;        // m: a layer thinner than this is gone
+const int kPackedWith = 6;       // columns to either side of one packed under a tyre that are packed with it (0.3 m: a tyre's footprint)
 const double kSlumpSpeed = 0.5;   // m/s: how fast a failing face can drop
 const int kSlumpIdleSteps = 30;   // steps with nothing moving before a stretch is left alone
 const int64_t kJoinGap = 16;      // columns: disturbed stretches this close are handled as one
@@ -177,7 +178,30 @@ double Ground::press(int64_t column, double dh) {
 	Column *c = at(column);
 	if (!c) return 0.0;
 	const double done = press_raw(*c, dh);
-	if (done > 0.0) touch(column);
+	if (done > 0.0) {
+		touch(column);
+		// fresh snow pressed down in a wheel's track is packed snow from then on
+		Layer &top = c->layers[0];
+		const SoilMaterial &m = soils_[top.material];
+		if (c->count > 0 && m.packs_into >= 0 && m.packs_into < int(soils_.size()) && top.sink >= m.packs_after) {
+			const uint8_t loose = top.material, packed = uint8_t(m.packs_into);
+			top.material = packed;   // (its sink stays: the lugs that bit in to pack it are still in it)
+			// The tyre packs the snow under all of it, not column by column: the columns beside it that the
+			// same tyre has pressed are packed with it. (Packed alone, a column took the tyre's weight off the
+			// ones beside it, so they stayed fresh: a track of packed and fresh snow by turns, its floor a comb.)
+			for (int dir : { -1, 1 }) {
+				for (int64_t k = column + dir; std::abs(k - column) <= kPackedWith; k += dir) {
+					Column *n = at(k);
+					if (!n || n->count == 0) break;
+					Layer &nt = n->layers[0];
+					if (nt.material == packed) continue;
+					if (nt.material != loose || nt.sink < 0.5 * m.packs_after) break;
+					nt.material = packed;
+					touch(k);
+				}
+			}
+		}
+	}
 	ledger_.pressed += done * kColumnWidth;
 	return done;
 }

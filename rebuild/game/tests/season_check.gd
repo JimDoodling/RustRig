@@ -28,6 +28,12 @@ func _init() -> void:
 	_the_seasons_at_places()
 	print("on the driven ground")
 	_snow_and_mud_on_the_ground()
+	print("the leaves")
+	_the_leaves_by_the_season()
+	print("snow on things")
+	_snow_on_things()
+	print("grip in snow")
+	_grip_in_snow()
 	print("the water as the season")
 	_the_water_as_the_season()
 	print("saved trips")
@@ -200,21 +206,127 @@ func _snow_on(points: Array, europe: MapData, rules: RouteRules) -> Array:
 	europe.seasons = null
 	var plain := RouteGround.new(RouteSurvey.new(route, europe, rules), europe, rules)
 	var snow := _soils.index_of("snow")
+	var loose := _soils.index_of("loose_snow")
 	var ice := _soils.index_of("ice")
 	var found := [0, 0, 0, true]
 	var x := 50.0
 	while x < plain.end_x - 50.0:
 		var own: Array = plain.stack(x, plain.height(x))
-		if own[0][0] != snow and own[0][0] != ice:
+		if own[0][0] != snow and own[0][0] != ice and own[0][0] != loose:
 			found[2] += 1
 			var dressed: Array = winter.stack(x, winter.height(x))
-			if dressed[0][0] == snow and dressed[0][1] > 0.1:
+			if (dressed[0][0] == snow or dressed[0][0] == loose) and dressed[0][1] > 0.05:
 				found[0] += 1
-				found[3] = found[3] and dressed.slice(1) == own and winter.land_colour(x).get_luminance() >= plain.land_colour(x).get_luminance()
+				var under := dressed.slice(1)
+				if not under.is_empty() and under[0][0] == snow and under.size() > own.size():
+					under = under.slice(1)   # heavy snow: packed snow under the fresh
+				found[3] = found[3] and under == own and winter.land_colour(x).get_luminance() >= plain.land_colour(x).get_luminance()
 			if summer.stack(x, summer.height(x))[0][0] == snow:
 				found[1] += 1
 		x += 100.0
 	return found
+
+
+func _the_leaves_by_the_season() -> void:
+	var july := Seasons.leaves(50.0, 100.0, DayClock.day_of(7, 15))
+	var october := Seasons.leaves(50.0, 100.0, DayClock.day_of(10, 15))
+	var january := Seasons.leaves(50.0, 100.0, DayClock.day_of(1, 15))
+	_check(july == Vector2(1.0, 0.0), "at 50 N a deciduous tree is in full green leaf in July (%s)" % july)
+	_check(october.y > 0.5 and october.x > 0.5, "in mid October it is turning (%.2f turned) and still mostly in leaf (%.2f)" % [october.y, october.x])
+	_check(january.x == 0.0, "and in January it is bare (%.2f of its leaves)" % january.x)
+	var late := Seasons.leaves(50.0, 100.0, DayClock.day_of(11, 25))
+	_check(late.x < 0.25 and late.y == 1.0, "by late November the last leaves are coming down (%.2f left)" % late.x)
+	var spring := Seasons.leaves(50.0, 100.0, DayClock.day_of(4, 30))
+	_check(spring.x > 0.2 and spring.x < 0.9 and spring.y == 0.0, "on 30 April its new leaves are coming out (%.2f)" % spring.x)
+	var south := [Seasons.leaves(-50.0, 100.0, DayClock.day_of(1, 15)), Seasons.leaves(-50.0, 100.0, DayClock.day_of(4, 15)), Seasons.leaves(-50.0, 100.0, DayClock.day_of(7, 15))]
+	_check(south[0] == Vector2(1.0, 0.0) and south[1].y > 0.5 and south[2].x == 0.0,
+			"at 50 S it is the other way about: green in January, turning in mid April (%.2f), bare in July" % south[1].y)
+	var high := Seasons.leaves(46.0, 1800.0, DayClock.day_of(10, 1))
+	var low := Seasons.leaves(46.0, 200.0, DayClock.day_of(10, 1))
+	_check(high.y > low.y, "high in the mountains the leaves turn sooner (%.2f turned at 1,800 m on 1 Oct, %.2f at 200 m)" % [high.y, low.y])
+	var vermont := Seasons.leaves(44.4, 485.0, DayClock.day_of(10, 5), -72.8)
+	var eifel := Seasons.leaves(50.3, 485.0, DayClock.day_of(10, 5), 7.2)
+	_check(vermont.y > 0.9 and vermont.x > 0.8 and eifel.y < 0.6,
+			"in a continental autumn the leaves turn sooner: Vermont's maples at their height on 5 October (%.2f turned), the Eifel's beeches turning (%.2f)" % [vermont.y, eifel.y])
+	var fallen := [Seasons.fallen(50.0, 100.0, DayClock.day_of(7, 15)), Seasons.fallen(50.0, 100.0, DayClock.day_of(11, 25)), Seasons.fallen(50.0, 100.0, DayClock.day_of(3, 1))]
+	_check(fallen[0] == 0.0 and fallen[1] > 0.6 and fallen[2] < fallen[1] and fallen[2] > 0.0,
+			"fresh fallen leaves lie under them in late November (%.2f), fewer and old by March (%.2f), none in July" % [fallen[1], fallen[2]])
+	# the kinds, as painted: a beech loses its leaves and has bare twins; a spruce keeps its needles
+	var art := FloraArt.shared("res://data/maps/europe/sprites.json")
+	var beech := art.kind_of("beech")
+	var spruce := art.kind_of("norway_spruce")
+	var twins := 0
+	for n in art.count[beech]:
+		twins += int(art.bare[art.first[beech] + n] >= 0)
+	_check(art.habit[beech] == FloraArt.DECIDUOUS and art.habit[spruce] == FloraArt.EVERGREEN and art.habit[art.kind_of("european_larch")] == FloraArt.LARCH,
+			"a beech is deciduous, a larch a deciduous conifer, a spruce evergreen")
+	_check(twins >= art.count[beech] - 1, "every leafy picture of a beech has its bare twin (%d of %d)" % [twins, art.count[beech]])
+	_check(art.autumn[art.kind_of("silver_birch")].g > art.autumn[art.kind_of("sycamore")].g and art.autumn[art.kind_of("rowan")].r > 2.0 * art.autumn[art.kind_of("rowan")].g,
+			"a birch turns yellow and a rowan red")
+	_check(art.needles[spruce] == 1 and art.needles[beech] == 0, "needles fall from a spruce, leaves from a beech")
+	# what the shader is told: an evergreen's code keeps all its leaves whatever the season
+	var code := ScatterField.season_code(1.0, 0.0, 0.5, 1.0)
+	_check(code % 32 == 31 and (code / 32) % 32 == 0 and (code / 1024) % 16 == 8 and code / 16384 == 3, "the season's code carries leaves, colour, snow and frost (%d)" % code)
+	_check(not ScatterField.shown_now(FloraArt.BARE_TIME, Vector2(1.0, 0.0)) and ScatterField.shown_now(FloraArt.BARE_TIME, Vector2(0.0, 1.0))
+			and ScatterField.shown_now(FloraArt.AUTUMN_TIME, Vector2(0.8, 1.0)) and not ScatterField.shown_now(FloraArt.AUTUMN_TIME, Vector2(1.0, 0.0)),
+			"a tree painted bare is drawn only in winter, one painted in autumn colours only in autumn")
+	_check(art.dies_back[art.kind_of("meadow_flowers")] == 1 and art.dies_back[beech] == 0 and art.dies_back[spruce] == 0,
+			"a meadow's flowers die back in winter (not drawn in the cold or under snow); trees do not")
+	FloraArt.forget()
+
+
+func _snow_on_things() -> void:
+	var europe := MapData.load_pack("europe")
+	var levels := []
+	for row: Array in [[ALPS, 2400.0, 1, 20], [ALPS, 2400.0, 7, 15], [ALPS, 1300.0, 11, 25], [[6.95, 50.35], 550.0, 1, 20], [[6.95, 50.35], 550.0, 7, 15], [TAIGA, 400.0, 2, 1]]:
+		var place: Array = row[0]
+		var pack := europe if place != TAIGA else MapData.load_pack("siberia")
+		var seasons := Seasons.for_map(pack, DayClock.day_of(row[2], row[3]))
+		levels.append(Seasons.snow_level(seasons.snow_depth(place[0], place[1], row[1])))
+	_check(levels[0] == 3 and levels[1] == 0, "high in the Alps (2,400 m) snow lies heavy on things in January (%d) and not at all in July (%d)" % [levels[0], levels[1]])
+	_check(levels[2] >= 1 and levels[2] <= 2, "at 1,300 m in late November the first snow lies light or moderate (%d)" % levels[2])
+	_check(levels[3] <= 2 and levels[4] == 0, "in the Eifel's hills (550 m) a January's snow is no more than moderate (%d), none in July" % levels[3])
+	_check(levels[5] == 3, "in the taiga at the start of February it lies heavy (%d)" % levels[5])
+	# moderate and heavy snow lie on the driven ground as fresh snow, heavy snow with packed snow under it; a dusting not at all
+	var rules := RouteRules.load_file("res://data/route_ground.json", _soils, europe.beside("ground.json"))
+	var route := Route.new()
+	route.add(6.87, 45.92)
+	route.add(6.99, 46.0)
+	europe.seasons = Seasons.for_map(europe, DayClock.day_of(1, 20))
+	var ground := RouteGround.new(RouteSurvey.new(route, europe, rules), europe, rules)
+	europe.seasons = null
+	var loose := _soils.index_of("loose_snow")
+	var packed := _soils.index_of("snow")
+	var deepest := 0.0
+	var packed_under := false
+	var x := 50.0
+	while x < ground.end_x - 50.0:
+		var soils: Array = ground.stack(x, ground.height(x))
+		if soils[0][0] == loose:
+			deepest = maxf(deepest, soils[0][1] + (soils[1][1] if soils[1][0] == packed else 0.0))
+			packed_under = packed_under or (soils[1][0] == packed and Seasons.snow_level(ground.snow_depth_at(x)) == 3)
+		x += 100.0
+	_check(deepest > 0.15 and packed_under, "up the Chamonix valley in January fresh snow lies up to %.2f m deep, with packed snow under it where it is heavy" % deepest)
+	var bare := [[_soils.index_of("loam"), 0.3], [_soils.index_of("rock"), 0.0]]
+	ground._dress(bare, Vector2(0.4, 0.0), 0.15)
+	_check(bare.size() == 2, "a dusting lies on the ground for the eye only: it is driven as the ground it is")
+	ground._dress(bare, Vector2(1.0, 0.0), 0.5)
+	_check(bare[0][0] == loose and bare.size() == 3, "moderate snow is a layer of fresh snow (%.2f m)" % bare[0][1])
+
+
+func _grip_in_snow() -> void:
+	var loose := _soils.index_of("loose_snow")
+	var packed := _soils.index_of("snow")
+	var ice := _soils.index_of("ice")
+	# a tyre in fresh snow sinks and its lugs bite: the snow's own shear (its friction, at road loads) is its grip;
+	# on packed snow it hardly sinks and slides on the rubber's grip; ice is slickest
+	var fresh := minf(_soils.value(loose, "rubber_grip"), tan(deg_to_rad(_soils.value(loose, "friction_angle_deg"))) + _soils.value(loose, "cohesion_kpa") / 100.0)
+	var on_packed := minf(_soils.value(packed, "rubber_grip"), tan(deg_to_rad(_soils.value(packed, "friction_angle_deg"))) + _soils.value(packed, "cohesion_kpa") / 100.0)
+	var on_ice := _soils.value(ice, "rubber_grip")
+	_check(fresh > on_packed and on_packed > on_ice, "grip: fresh snow %.2f > packed snow %.2f > ice %.2f" % [fresh, on_packed, on_ice])
+	_check(_soils.value(loose, "kphi_kn") < _soils.value(packed, "kphi_kn") / 10.0, "fresh snow bears far less than packed: a wheel sinks and drags in it")
+	var rows := _soils.physics_rows()
+	_check(rows[loose].get("packs_into", -1) == packed and rows[loose]["packs_after"] > 0.0, "the physics is told fresh snow packs under a wheel (rebuild/core/tests: the thrust and the packing measured)")
 
 
 func _the_water_as_the_season() -> void:

@@ -26,6 +26,41 @@ const SNOW_FULL := 0.8
 const MUD_FROM := 0.5
 const SNOW_WHITE := Color(0.93, 0.95, 0.98)   # the colour of lying snow, as the map colours the land
 const WET_DARKER := 0.3          # ground at the height of the wet season is this much darker than dry
+# The leaves of the trees and shrubs that lose them (artmaker/leaf_habits.py), by the place's frosts and day length:
+# at 50 degrees from the equator, at sea level, autumn colour is at its height on LEAF_PEAK_DAY (22 October) and
+# the new leaves are out on LEAF_OUT_DAY (30 April). Nearer the pole both come sooner in autumn and later in
+# spring by these many days a degree, and higher up by these many days for each 100 m (the cold comes earlier).
+# Rough figures from leaf-colour and budburst calendars (Europe's beech and oak, New England's maples, Japan's
+# momiji): about late September in Lapland and the Alps' high valleys, late November in Kyoto.
+const LEAF_PEAK_DAY := 295.0
+const LEAF_PEAK_PER_DEGREE := 2.2
+const LEAF_PEAK_PER_100M := 1.0
+const LEAF_OUT_DAY := 120.0
+const LEAF_OUT_PER_DEGREE := 2.5
+const LEAF_OUT_PER_100M := 2.0
+const COLOURS_BEFORE := 28.0     # days before the height of autumn colour that the leaves begin to turn
+const FALL_FROM := 5.0           # days before it that they begin to fall,
+const FALL_TO := 45.0            # and days after it that the last are down
+const LEAF_OUT_SPREAD := 12.0    # the new leaves come out over this many days either side of the leaf-out day
+# Those figures are for the west of a continent, where the sea keeps autumn mild. In the east and the heart of the
+# northern continents the cold comes sooner and spring later: autumn colour is at its height so many days sooner
+# (New England's maples about 5 October at 44 degrees, not the end of the month as in the Eifel at 50; Hokkaido and
+# Manchuria mid-October; the taiga's birches mid-September), and the new leaves come out half that much later.
+# Boxes of lon from, lon to, lat from, lat to, days sooner.
+const CONTINENTAL_AUTUMN := [
+	[-100.0, -52.0, 30.0, 62.0, 24.0],   # eastern North America, the Great Lakes, the Appalachians, Quebec
+	[-115.0, -100.0, 40.0, 62.0, 14.0],  # the plains and the Rockies' east side
+	[40.0, 180.0, 45.0, 75.0, 14.0],     # Russia east of the Volga, Siberia
+	[115.0, 146.0, 38.0, 45.0, 18.0],    # Manchuria, northern Korea, Hokkaido
+]
+const DRY_LEAVES := [0.05, 0.4]  # dry-season deciduous trees: bare at this wetness of the season, in full leaf at this (of the year's wettest)
+const DRY_BROWN := [0.25, 0.6]   # and their leaves dull to brown as it dries from this down to this
+# Snow on things (trees, rocks, logs, obstacles): how deep it lies goes by how much of the ground lies under
+# snow and how long it has been snowing there: the share of the last SNOW_AGE_DAYS that had snow lying. Under
+# SNOW_DUSTING of it, a dusting; under SNOW_HEAVY, moderate; from there, heavy.
+const SNOW_AGE_DAYS := 90
+const SNOW_DUSTING := 0.3
+const SNOW_HEAVY := 0.65
 
 static var _regions := {}        # region id: its row of data/climate.json (read once)
 static var _packs := {}          # pack: { ecoregion name: region id } (each read once)
@@ -95,12 +130,108 @@ static func dressed(colour: Color, on_ground: Vector2) -> Color:
 	return dressed_colour
 
 
+## How deep snow lies on things at a place (0 none to 1 the deepest), see SNOW_DUSTING: how much of the
+## ground lies under snow, the more the longer it has lain this season.
+func snow_depth(lon: float, lat: float, metres: float) -> float:
+	var row := region_at(lon, lat)
+	var now: Vector4 = _now.get(row.get("id", ""), Vector4.ZERO)
+	var lying := smoothstep(SNOW_FROM, SNOW_FULL, snow_on(row, now.y, lat, metres))
+	if lying <= 0.0:
+		return 0.0
+	var lain := 0.0   # the share of the season so far that snow has lain
+	for back in 4:
+		var then := posmod(day - back * SNOW_AGE_DAYS / 3, DayClock.YEAR_DAYS)
+		var region_snow := Seasons.in_month(row["snow"], then) if row.has("snow") else 0.0
+		lain += smoothstep(SNOW_FROM, SNOW_FULL, _snow_on_day(row, region_snow, lat, metres, then)) / 4.0
+	return clampf(lying * (0.25 + 0.75 * lain), 0.0, 1.0)
+
+
+## The level of snow on things for a depth (snow_depth): 0 none, 1 a light dusting, 2 moderate, 3 heavy.
+static func snow_level(depth: float) -> int:
+	if depth <= 0.02:
+		return 0
+	return 1 if depth < SNOW_DUSTING else (2 if depth < SNOW_HEAVY else 3)
+
+
+## How much of the year's water lies frozen at a place (0 to 1): rocks and obstacles are frosted and glazed with it.
+func frozen_at(lon: float, lat: float) -> float:
+	var row := region_at(lon, lat)
+	return Seasons.in_month(row["frozen"], day) if row.has("frozen") else 0.0
+
+
+## The leaves at a place on this day: Vector4(how much of its leaves a deciduous tree has, 0 bare to 1 full;
+## how far they have turned to autumn colour, 0 to 1; the same two for a dry-season deciduous tree). See
+## Seasons.leaves for the first two, by latitude and height, and the dry season's by the place's wet season.
+func foliage(lon: float, lat: float, metres: float) -> Vector4:
+	var cold := Seasons.leaves(lat, metres, day, lon)
+	var row := region_at(lon, lat)
+	var dry := Vector2(1.0, 0.0)
+	if row.has("wet"):
+		var wettest := 0.0
+		var driest := 1.0
+		for value: float in row["wet"]:
+			wettest = maxf(wettest, value)
+			driest = minf(driest, value)
+		if wettest - driest >= 0.2:   # a place with a dry season: the leaves go by how wet the last six weeks were
+			var wet := 0.0
+			for back in 3:
+				wet += Seasons.in_month(row["wet"], posmod(day - back * 20, DayClock.YEAR_DAYS)) / 3.0
+			wet = (wet - driest) / (wettest - driest)
+			dry = Vector2(smoothstep(DRY_LEAVES[0], DRY_LEAVES[1], wet), 1.0 - smoothstep(DRY_BROWN[0], DRY_BROWN[1], wet))
+	return Vector4(cold.x, cold.y, dry.x, dry.y)
+
+
+## A deciduous tree's leaves at a latitude and height (m) on a day of the year: Vector2(how much of its leaves it
+## has, 0 bare to 1 full; how far they have turned to autumn colour). The south's year is half a year on.
+static func leaves(lat: float, metres: float, of_day: int, lon: float = NAN) -> Vector2:
+	var away := absf(lat)
+	var up := maxf(metres, 0.0) / 100.0
+	var sooner := Seasons.continental(lon, lat)
+	var peak := clampf(LEAF_PEAK_DAY + (50.0 - away) * LEAF_PEAK_PER_DEGREE - up * LEAF_PEAK_PER_100M - sooner, 230.0, 345.0)
+	var out := clampf(LEAF_OUT_DAY - (50.0 - away) * LEAF_OUT_PER_DEGREE + up * LEAF_OUT_PER_100M + 0.5 * sooner, 30.0, 175.0)
+	var d := float(posmod(of_day - (0 if lat >= 0.0 else DayClock.YEAR_DAYS / 2), DayClock.YEAR_DAYS))
+	if d < out - LEAF_OUT_SPREAD or d > peak + FALL_TO:
+		return Vector2(0.0, 1.0)   # bare: winter
+	if d < out + LEAF_OUT_SPREAD:
+		return Vector2(smoothstep(out - LEAF_OUT_SPREAD, out + LEAF_OUT_SPREAD, d), 0.0)   # the new leaves coming out
+	return Vector2(1.0 - smoothstep(peak - FALL_FROM, peak + FALL_TO, d), smoothstep(peak - COLOURS_BEFORE, peak, d))
+
+
+## How much freshly fallen leaf lies under a deciduous tree at a latitude and height (m) on a day of the year,
+## 0 to 1: none in summer, more as the leaves come down, the most when they are all down, and fading to a
+## little over the next two months as they rot down and darken.
+static func fallen(lat: float, metres: float, of_day: int, lon: float = NAN) -> float:
+	var away := absf(lat)
+	var up := maxf(metres, 0.0) / 100.0
+	var peak := clampf(LEAF_PEAK_DAY + (50.0 - away) * LEAF_PEAK_PER_DEGREE - up * LEAF_PEAK_PER_100M - Seasons.continental(lon, lat), 230.0, 345.0)
+	var d := float(posmod(of_day - (0 if lat >= 0.0 else DayClock.YEAR_DAYS / 2), DayClock.YEAR_DAYS))
+	if d < peak - 120.0:
+		d += DayClock.YEAR_DAYS   # the winter after: the days of the new year still follow last autumn
+	return smoothstep(peak - FALL_FROM, peak + FALL_TO, d) * (1.0 - 0.7 * smoothstep(peak + FALL_TO, peak + FALL_TO + 60.0, d))
+
+
+## How many days sooner autumn comes at a place than by its latitude alone (CONTINENTAL_AUTUMN; 0 where no
+## longitude is given). The boxes' edges are eased over 4 degrees, so no stand of trees turns at a ruled line.
+static func continental(lon: float, lat: float) -> float:
+	if is_nan(lon):
+		return 0.0
+	var most := 0.0
+	for box: Array in CONTINENTAL_AUTUMN:
+		var inside := minf(minf(lon - box[0], box[1] - lon), minf(lat - box[2], box[3] - lat))
+		most = maxf(most, box[4] * clampf(inside / 4.0 + 0.5, 0.0, 1.0))
+	return most
+
+
 # The region's own snow for the day (thinned out under its snow_above_m, if it has one), or the snow above the
 # snowline, whichever is more.
 func snow_on(row: Dictionary, region_snow: float, lat: float, metres: float) -> float:
+	return _snow_on_day(row, region_snow, lat, metres, day)
+
+
+func _snow_on_day(row: Dictionary, region_snow: float, lat: float, metres: float, of_day: int) -> float:
 	if row.has("snow_above_m"):
 		region_snow *= smoothstep(float(row["snow_above_m"]) - SNOW_FADES_M, float(row["snow_above_m"]), metres)
-	var line := Seasons.snowline(lat, day) + float(row.get("snowline_up_m", 0.0))
+	var line := Seasons.snowline(lat, of_day) + float(row.get("snowline_up_m", 0.0))
 	return maxf(region_snow, smoothstep(line - SNOWLINE_FADES_M, line + SNOWLINE_FADES_M, metres))
 
 

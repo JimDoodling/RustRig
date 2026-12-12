@@ -8,7 +8,8 @@
 // One of these is one instance of a MultiMesh of unit squares. What it is and where, is in its transform:
 //   origin          metres along the route from the batch's own start, and metres out from the route
 //   first axis      how many times its picture's own size it is, and which picture (a place in `pictures`)
-//   second axis     1 if the picture is turned to face the other way, and how far a rock, log or mound is
+//   second axis     1 if the picture is turned to face the other way (plus twice the thing's season: see
+//                   below), and how far a rock, log or mound is
 //                   sunk in the ground: a share of sink_most of its height. What is under the ground is not drawn.
 //                   From 1 up that number is something else: 1 and the metres of flood water standing over the
 //                   thing's foot. The ground found for it is then the water, and it is let down to the ground under
@@ -16,11 +17,20 @@
 // and its custom data: a tint (r, g, b) and where it is in its sway (a).
 // The batch's node is moved along x each frame to where the batch starts, in metres from the eye.
 //
-// `pictures` has four pixels for each picture, one under another:
+// `pictures` has six pixels for each picture, one under another:
 //   pixels to a metre, the column of the plant's middle, the row of the ground it stands on, its layer in the sheet
 //   its left, top, right and bottom edges within its cell
 //   which sheet, the cell's width and height, how much it sways in the wind (share of its height)
 //   the columns between which it meets the ground, and 1 if it lies on the ground and takes its slope
+//   the layer of its bare twin (the same tree with its leaves left off; -1 none), how its kind keeps its leaves
+//   the colour its leaves turn in autumn
+//
+// The season on a thing (ScatterField.season_code) is a whole number: its share of its leaves (0..31), how far
+// they have turned to autumn colour (0..31, times 32), how deep snow lies on it (0..15, times 1024) and how frozen
+// the water is (0..3, times 16384). Where a tree has a bare twin, its leaves are the pixels where the two differ:
+// they turn to the kind's autumn colour, keeping their light and shade, and thin away in clumps until only the
+// twin's branches are left. Snow lies along the upper edges of whatever is solid (where the picture is clear just
+// above a pixel) and, deeper, over everything that faces the sky (the sunlit tops the painter made lighter).
 shader_type canvas_item;
 render_mode unshaded, skip_vertex_transform;
 
@@ -60,6 +70,12 @@ global uniform vec3 daylight;     // what the time of day makes of a thing's own
 global uniform vec3 haze_light;   // and of the haze it is lost in far off
 #include "res://shaders/lamps.gdshaderinc"   // and the rig's lamps: lamplit()
 uniform float sink_most = 0.95;   // the most of its height a rock, log or mound is sunk in the ground
+const vec3 SNOW = vec3(0.93, 0.95, 0.99);     // lying snow (as Seasons.SNOW_WHITE),
+const vec3 SNOW_SHADE = vec3(0.70, 0.76, 0.88); // and in its own shade
+const vec3 FROST = vec3(0.80, 0.86, 0.93);    // hoar frost and glaze on stone and wood in the frozen months
+const vec3 FRESH = vec3(0.62, 0.86, 0.30);    // new spring leaves
+const float CLUMP_PX = 7.0;   // picture pixels across a clump of leaves that falls as one
+const float LEAF_TONE = 0.36; // the brightness of a leaf drawn in its kind's autumn colour as it is
 
 varying vec3 where;          // where in the sheet this pixel is: x, y within the layer (0..1), the layer
 varying flat float sheet;
@@ -69,6 +85,25 @@ varying flat vec3 cut;       // where the ground cuts a sunk thing off, down the
 varying flat vec3 mirror;    // for what stands in flood water: 1, how far down the layer its mirrored self reaches below the water's face, a screen pixel across the layer
 varying flat float firm;     // how much to firm up thin edges: small far pictures would fade to nothing otherwise
 varying vec3 lamp_place;     // where this pixel of the thing is, as lamplit() wants it
+varying flat vec4 leafing;   // share of its leaves, how far turned, its bare twin's layer (-1 none), its own number (0..1)
+varying flat vec4 turns_to;  // the autumn colour, and 1 for a thing that lies on the ground (rock, log, mound)
+varying flat vec4 wintry;    // how deep snow lies (0..1), how frozen (0..1), picture pixels to a screen pixel, a picture pixel down its layer
+
+float foot_lies(int picture) {
+	return texelFetch(pictures, ivec2(picture, 3), 0).z;
+}
+
+float speck(vec2 at) {
+	return fract(sin(dot(at, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+// Smooth noise 0..1 over picture pixels, in clumps CLUMP_PX across.
+float clumps(vec2 at) {
+	vec2 cell = floor(at);
+	vec2 f = fract(at);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(speck(cell), speck(cell + vec2(1.0, 0.0)), f.x), mix(speck(cell + vec2(0.0, 1.0)), speck(cell + vec2(1.0, 1.0)), f.x), f.y);
+}
 
 // Height of the ground `from_eye` metres along the route from the eye and `away` metres from it,
 // between this band's far strip and its near one: at that place along the route it runs straight from
@@ -127,7 +162,20 @@ void vertex() {
 		in_cell.y = max(in_cell.y, stands.z + (mirrored - flood) * stands.x / size);
 	}
 	mirror = vec3(mirrored > 0.0 ? 1.0 : 0.0, mirrored * stands.x / size / kind.z, shrunk / kind.y);
-	float side = MODEL_MATRIX[1].x > 0.5 ? -1.0 : 1.0;   // -1: turned to face the other way
+	float turned_season = MODEL_MATRIX[1].x;
+	float code = floor(turned_season * 0.5 + 0.01);   // the season on it (see the top)
+	float side = turned_season - 2.0 * code > 0.5 ? -1.0 : 1.0;   // -1: turned to face the other way
+	vec4 twin = texelFetch(pictures, ivec2(picture, 4), 0);
+	vec4 turn = texelFetch(pictures, ivec2(picture, 5), 0);
+	float frost = floor(code / 16384.0 + 0.001);
+	code -= frost * 16384.0;
+	float snow = floor(code / 1024.0 + 0.001);
+	code -= snow * 1024.0;
+	float coloured = floor(code / 32.0 + 0.001);
+	float leafy = code - coloured * 32.0;
+	leafing = vec4(leafy / 31.0, coloured / 31.0, twin.x, fract(INSTANCE_CUSTOM.a * 13.7));
+	turns_to = vec4(turn.rgb, foot_lies(picture));
+	wintry = vec4(snow / 15.0, frost / 3.0, shrunk, 1.0 / kind.z);
 	vec2 from_foot = vec2((in_cell.x - stands.y) * side, stands.z - in_cell.y) / stands.x * size;   // metres right and up
 	float across = from_foot.x;
 	float tall = (stands.z - edges.y) / stands.x * size;
@@ -197,6 +245,66 @@ vec4 painted(vec3 at) {
 	return texture(sheet_s, at);
 }
 
+// The picture's paint at a place in its sheet as the season has it: leaves turned, thinned or gone, snow on
+// its tops, frost on stone.
+vec4 seasoned(vec3 at) {
+	vec4 paint = painted(at);
+	float lum = dot(paint.rgb, vec3(0.3, 0.59, 0.11));
+	bool bared = false;
+	if (leafing.z >= 0.0 && (leafing.x < 0.999 || leafing.y > 0.001)) {
+		vec4 bare = painted(vec3(at.xy, leafing.z));
+		// the leaves are what the leafy picture has and its twin has not
+		float leaf = clamp((paint.a - bare.a) * 3.0 + length(paint.rgb - bare.rgb) * 3.0 * min(paint.a, bare.a), 0.0, 1.0);
+		// each tree turns and drops its leaves a little before or after its neighbours
+		float own = (leafing.w - 0.5) * 0.24;
+		float left = clamp(leafing.x + own, 0.0, 1.0);
+		float turned = clamp(leafing.y * 1.15 + own, 0.0, 1.0);
+		vec3 colour = paint.rgb;
+		if (turned > 0.0) {
+			// the autumn colour keeps the leaf's own light and shade; one tree a little redder, the next yellower
+			vec3 autumn = turns_to.rgb * vec3(1.0 + 0.18 * (leafing.w - 0.5), 1.0 - 0.25 * (leafing.w - 0.5), 1.0);
+			// (lit leaves are not pushed past a little over the colour itself: brighter would burn to a flat neon)
+			vec3 shone = autumn * clamp(lum / LEAF_TONE, 0.25, 1.15);
+			shone = mix(shone, vec3(dot(shone, vec3(0.3, 0.59, 0.11))), 0.12);
+			colour = mix(colour, clamp(shone, 0.0, 1.0), turned * leaf);
+		} else if (left < 0.999) {
+			colour = mix(colour, FRESH * (lum / 0.42), 0.45 * leaf);   // spring's new leaves: light yellow-green
+		}
+		// the leaves fall in clumps; small far trees in bigger ones, so they thin evenly and do not sparkle
+		vec2 px = at.xy * vec2(textureSize(sheet_m, 0).xy);   // (any sheet: only the pattern's scale matters)
+		float clump = CLUMP_PX * max(1.0, wintry.z * 0.6);
+		float n = clumps(px / clump + leafing.w * 91.0);
+		// (a clump is there or gone, with a narrow edge: a wide one left the last clumps of a near, magnified tree
+		// as half-clear smudges)
+		float keep = smoothstep(n - 0.025, n + 0.025, left * 1.08 - 0.04);
+		paint = mix(bare, vec4(colour, paint.a), keep);
+		bared = left < 0.5;
+		lum = dot(paint.rgb, vec3(0.3, 0.59, 0.11));
+	}
+	if (wintry.y > 0.0 && turns_to.w > 0.5) {
+		// frost on stone, wood and mounds: their sunlit faces go pale and bluish
+		paint.rgb = mix(paint.rgb, FROST * min(lum * 1.6 + 0.15, 1.05), wintry.y * 0.3 * smoothstep(0.15, 0.55, lum));
+	}
+	if (wintry.x > 0.0 && paint.a > 0.01) {
+		// snow on the upper edges: clear just above, solid here. Deeper snow is a thicker cap.
+		float depth = wintry.x;
+		float cap = (1.5 + 5.0 * depth) * max(wintry.z, 1.0);   // picture pixels of cap
+		vec3 above_at = vec3(at.x, at.y - cap * wintry.w, at.z);
+		float above = bared ? painted(vec3(above_at.xy, leafing.z)).a : painted(above_at).a;
+		float top = clamp(paint.a - above, 0.0, 1.0);
+		// and, deeper, over every face the sun lights from above: on a rock or a log's back, on the boughs of
+		// a green tree, but not down a standing trunk or a dead snag's bark (snow does not stick up a pole)
+		float lit = smoothstep(0.62 - 0.35 * depth, 0.85 - 0.3 * depth, lum + 0.25 * depth);
+		lit *= turns_to.w > 0.5 ? 1.0 : smoothstep(0.03, 0.09, paint.g - max(paint.r, paint.b));
+		float cover = clamp(top * (0.85 + 0.4 * depth) + lit * smoothstep(0.25, 0.9, depth) * 0.9, 0.0, 1.0);
+		// a dusting is broken, in specks; moderate and heavy lie whole
+		vec2 px = at.xy * vec2(textureSize(sheet_m, 0).xy);
+		cover *= mix(step(0.3, speck(floor(px / max(wintry.z, 1.0)))), 1.0, smoothstep(0.2, 0.45, depth));
+		paint.rgb = mix(paint.rgb, mix(SNOW_SHADE, SNOW, smoothstep(0.15, 0.6, lum + 0.3 * top)), cover);
+	}
+	return paint;
+}
+
 void fragment() {
 	float above_ground = cut.x - where.y;   // down the layer: under 0 is below the ground
 	if (mirror.x > 0.5 && above_ground < -cut.y) {
@@ -205,12 +313,12 @@ void fragment() {
 		float below = -above_ground;
 		float rows = below / cut.y;   // screen pixels under the water's face
 		vec3 there = vec3(where.x + mirror.z * (0.6 + 0.08 * rows) * sin(rows * 0.9 + TIME * 2.2), cut.x - below, where.z);
-		vec4 paint = painted(there);
+		vec4 paint = seasoned(there);
 		float left = clamp(1.0 - below / max(mirror.y, 1e-5), 0.0, 1.0);
 		float solid = clamp(paint.a * firm, 0.0, 1.0) * look.a * MIRROR_SOLID * left * (0.72 + 0.28 * sin(rows * 1.7 - TIME * 3.1)) * step(0.0, there.y);
 		COLOR = vec4(mix(paint.rgb * look.rgb * MIRROR_DARK * lamplit(daylight, lamp_place), haze * haze_light, lost), solid);
 	} else {
-		vec4 paint = painted(where);
+		vec4 paint = seasoned(where);
 		float shown = smoothstep(-cut.y, cut.y, above_ground);
 		float shade = mix(mirror.x > 0.5 ? WET_SHADE : BURIED_SHADE, 1.0, smoothstep(0.0, cut.z, above_ground));
 		vec3 colour = mix(paint.rgb * look.rgb * shade * lamplit(daylight, lamp_place), haze * haze_light, lost);

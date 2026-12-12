@@ -5,7 +5,7 @@
 // UV is (column, metres above the chunk's base).
 shader_type canvas_item;
 
-const int MAX_SOILS = 12;
+const int MAX_SOILS = 16;   // (12 in use since fresh snow was added)
 const int MAX_LAYERS = 4;
 
 uniform vec3 soil_light[MAX_SOILS];
@@ -108,7 +108,9 @@ vec3 cobble_colour(vec4 cobble, vec3 light, vec3 dark) {
 	vec3 stone = mix(dark, light * 1.15, fract(cobble.w * 7.3));
 	stone = mix(stone, vec3(0.42, 0.5, 0.56), 0.55 * step(0.72, cobble.w));
 	stone = mix(stone, light * 1.3, 0.5 * step(cobble.w, 0.12));
-	stone *= 0.78 + 0.5 * clamp(0.5 + 0.9 * cobble.y - 0.35 * cobble.x, 0.0, 1.0);
+	stone *= 0.84 + 0.3 * clamp(0.5 + 0.9 * cobble.y - 0.35 * cobble.x, 0.0, 1.0);
+	// a stone is not a glass marble: freckled and blotched across its face
+	stone *= 0.82 + 0.3 * noise(cobble.xy * 2.6 + cobble.w * 91.0) + 0.08 * (noise(cobble.xy * 9.0 + cobble.w * 37.0) - 0.5);
 	return stone * (1.0 - 0.3 * smoothstep(0.55, 1.0, length(cobble.xy)));
 }
 
@@ -293,15 +295,17 @@ void fragment() {
 	} else if (pattern == 4) {     // pebbles: water-rounded cobbles as a stream leaves them, packed in grit
 		// no two alike and none in a row: the bed they lie in is bent this way and that, a few big stones lie
 		// among the many middling ones, and small pebbles fill between
+		// (the bed is only shifted, never bent within a stone: a bend that runs through a stone shears it into a
+		// leaning, smeared egg, which is what Jim saw as "warped". Each size sits on its own grid, a
+		// little squashed so stones lie flat as water left them, the same squash everywhere so none leans)
 		vec2 q = p / grain;
-		q.y += 1.1 * noise(vec2(q.x * 0.31, 3.1)) + 0.45 * noise(q * vec2(0.9, 0.5) + 8.2);
-		q.x += 0.5 * noise(q.yx * 0.7 + 4.4);
+		q.y += 0.6 * noise(vec2(q.x * 0.045, 3.1));
 		colour *= 0.6;
-		vec4 pebble = cobbles(q * vec2(2.3, 3.3) + 5.7, 0.55);
+		vec4 pebble = cobbles(q * vec2(2.6, 3.6) + vec2(5.7, 1.3), 0.55);
 		colour = mix(colour, cobble_colour(pebble, light, dark) * 0.9, pebble.z);
-		vec4 cobble = cobbles(q * vec2(1.0, 1.5), 0.62);
+		vec4 cobble = cobbles(q * vec2(1.15, 1.6) + vec2(0.4, 7.9), 0.62);
 		colour = mix(colour, cobble_colour(cobble, light, dark), cobble.z);
-		vec4 boulder = cobbles(q * vec2(0.37, 0.5) + 11.3, 0.3);
+		vec4 boulder = cobbles(q * vec2(0.55, 0.76) + 11.3, 0.22);
 		colour = mix(colour, cobble_colour(boulder, light, dark), boulder.z);
 	} else if (pattern == 6) {     // ropes: smooth lava (pahoehoe), cut through: flow lobe lying on flow lobe
 		// each lobe a flattened pillow with a thin dark glassy rind, a paler chilled band inside that and a

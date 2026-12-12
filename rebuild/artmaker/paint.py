@@ -27,11 +27,16 @@ class Plant:
     def __init__(self):
         self._polygons = []  # (z, [(x, y), ...], (r, g, b))
         self._lines = []     # (z, [(x, y), ...], width in metres, (r, g, b))
+        self.leafing = 0     # over 0 while leaves are being painted (make_flora_art wraps the leaf painters)
+        self._leaf_polygons = set()   # which shapes are leaves (and flowers and fruit): left off a bare twin
+        self._leaf_lines = set()
         self.low = np.array([np.inf, np.inf])
         self.high = np.array([-np.inf, -np.inf])
 
     def polygon(self, z: float, points, colour) -> None:
         points = np.asarray(points, np.float64)
+        if self.leafing:
+            self._leaf_polygons.add(len(self._polygons))
         self._polygons.append((z, points, _colour(colour)))
         self.low = np.minimum(self.low, points.min(axis=0))
         self.high = np.maximum(self.high, points.max(axis=0))
@@ -45,6 +50,8 @@ class Plant:
 
     def line(self, z: float, points, width: float, colour) -> None:
         points = np.asarray(points, np.float64)
+        if self.leafing:
+            self._leaf_lines.add(len(self._lines))
         self._lines.append((z, points, width, _colour(colour)))
         self.low = np.minimum(self.low, points.min(axis=0) - width * 0.5)
         self.high = np.maximum(self.high, points.max(axis=0) + width * 0.5)
@@ -59,9 +66,15 @@ class Plant:
     def empty(self) -> bool:
         return not self._polygons and not self._lines
 
-    def paint(self, width: int, height: int) -> tuple[Image.Image, dict]:
+    def leaves(self) -> int:
+        """How many of its shapes are leaves (and flowers and fruit)."""
+        return len(self._leaf_polygons) + len(self._leaf_lines)
+
+    def paint(self, width: int, height: int, bare: bool = False) -> tuple[Image.Image, dict]:
         """The plant fitted into a picture this size. Also where it stands in it: the pixels to a metre,
-        the column of x = 0, the row of the ground (y = 0), and its top, left and right edges."""
+        the column of x = 0, the row of the ground (y = 0), and its top, left and right edges. `bare`: its
+        leaves are left off (and nothing else changes: it is fitted to the leafy plant's frame, so the two
+        pictures lie exactly one over the other)."""
         margin = margin_of(width, height)
         room = np.array([width - 2 * margin, height - 2 * margin], np.float64)
         size = np.maximum(self.high - self.low, 1e-6)
@@ -71,7 +84,8 @@ class Plant:
         ground = height * OVER - margin * OVER + self.low[1] * scale
         image = Image.new("RGBA", (width * OVER, height * OVER), (0, 0, 0, 0))
         draw = ImageDraw.Draw(image)
-        shapes = [(z, 0, n) for n, (z, _, _) in enumerate(self._polygons)] + [(z, 1, n) for n, (z, _, _, _) in enumerate(self._lines)]
+        shapes = [(z, 0, n) for n, (z, _, _) in enumerate(self._polygons) if not (bare and n in self._leaf_polygons)]
+        shapes += [(z, 1, n) for n, (z, _, _, _) in enumerate(self._lines) if not (bare and n in self._leaf_lines)]
         shapes.sort()
         for _, kind, n in shapes:
             if kind == 0:
@@ -88,6 +102,8 @@ class Plant:
                 draw.line(_to_pixels(points, scale, left, ground), fill=colour, width=max(1, round(wide * scale)), joint="curve")
         final = _finish(np.asarray(image, np.float32) / 255.0)
         clear = final[..., 3] > 0
+        if not clear.any():
+            clear[int(ground / OVER) - 1, int(left / OVER)] = True
         rows = np.flatnonzero(clear.any(axis=1))
         columns = np.flatnonzero(clear.any(axis=0))
         where = {

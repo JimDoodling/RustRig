@@ -353,6 +353,8 @@ void RigSim::set_soils(const Array &soils) {
 		m.density = num(d, "density", m.density);
 		m.varies_by = std::max(0.0, std::min(1.0, num(d, "varies_by", m.varies_by)));
 		m.varies_over = std::max(1.0, num(d, "varies_over", m.varies_over));
+		m.packs_into = int(num(d, "packs_into", -1.0));
+		m.packs_after = num(d, "packs_after", 0.0);
 		out.push_back(m);
 	}
 	sim_->ground.set_materials(out);

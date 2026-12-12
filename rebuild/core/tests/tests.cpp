@@ -225,6 +225,60 @@ static void test_tyre_sinks_in_sand_and_less_the_second_time() {
 	CHECK(std::fabs(-g.at(128)->top - first) < 1e-4, "rut deepened on the second pass: %.4f -> %.4f", first, -g.at(128)->top);
 }
 
+// Fresh snow, packed snow and ice as soils.json has them: fresh snow pressed under a wheel packs, and a spinning
+// tyre pushes hardest on fresh snow (its lugs bite), less on packed snow (rubber sliding on it) and least on ice.
+static double rut_under(const Ground &g, const TyreSpec &t, double x, double load, double spin, double *thrust);
+
+static std::vector<SoilMaterial> snows() {
+	SoilMaterial loose, packed, ice;
+	loose.id = "loose_snow";
+	loose.n = 1.6; loose.kc = 4370.0; loose.kphi = 196720.0; loose.cohesion = 1030.0; loose.tan_phi = std::tan(19.7 * M_PI / 180.0);
+	loose.shear_k = 0.025; loose.rubber_mu = 0.45; loose.density = 150.0; loose.packs_into = 1; loose.packs_after = 0.04;
+	loose.tread_fill = 0.35; loose.repose_tan = 1.0;
+	packed.id = "snow";
+	packed.n = 1.0; packed.kc = 40000.0; packed.kphi = 4000000.0; packed.cohesion = 3000.0; packed.tan_phi = std::tan(16.7 * M_PI / 180.0);
+	packed.shear_k = 0.015; packed.rubber_mu = 0.22; packed.density = 450.0;
+	packed.tread_fill = 0.2; packed.repose_tan = std::tan(60.0 * M_PI / 180.0);
+	ice.id = "ice";
+	ice.rigid = true; ice.rubber_mu = 0.12; ice.density = 900.0;
+	return { loose, packed, ice };
+}
+
+static void test_fresh_snow_packs_and_grips_more_than_packed_snow_and_ice() {
+	TyreSpec t;
+	t.count = 1;
+	double thrust[3] = { 0.0, 0.0, 0.0 }, rut[3] = { 0.0, 0.0, 0.0 };
+	for (uint8_t soil = 0; soil < 3; soil++) {
+		Ground g;
+		g.set_materials(snows());
+		fixtures::fill(g, 0, 30, soil);
+		rut[soil] = rut_under(g, t, 10.0, 3700.0, 6.0, &thrust[soil]);
+	}
+	NOTE("3.7 kN on one spinning tyre: fresh snow rut %.0f mm, %.0f N of thrust; packed snow %.0f mm, %.0f N; ice %.0f mm, %.0f N",
+			rut[0] * 1000, thrust[0], rut[1] * 1000, thrust[1], rut[2] * 1000, thrust[2]);
+	CHECK(thrust[0] > 1.1 * thrust[1] && thrust[1] > 1.5 * thrust[2] && thrust[2] > 0.0, "thrust %.0f (fresh) %.0f (packed) %.0f (ice) N", thrust[0], thrust[1], thrust[2]);
+	CHECK(rut[0] > 3.0 * rut[1] && rut[2] == 0.0, "ruts %.3f (fresh) %.3f (packed) %.3f (ice) m: fresh snow should sink far deeper", rut[0], rut[1], rut[2]);
+	// pressed down under a wheel, fresh snow is packed snow
+	Ground g;
+	g.set_materials(snows());
+	fixtures::fill(g, 0, 30, 0);
+	TyreState st;
+	tyre_force_at(g, t, t.radius - 0.12, st);
+	const Column *under = g.at(128);
+	CHECK(under->layers[0].material == 1, "the snow under the wheel is still %s", g.material(under->layers[0].material).id.c_str());
+	CHECK(g.at(40)->layers[0].material == 0, "snow away from the wheel was packed");
+	// a column packed under a tyre packs the ones beside it that the tyre has pressed too, not the ones it has not
+	Ground row;
+	row.set_materials(snows());
+	fixtures::fill(row, 0, 2, 0);
+	for (int64_t k = 100; k < 106; k++) row.press(k, 0.025);
+	row.press(103, 0.02);
+	int packed = 0;
+	for (int64_t k = 100; k < 106; k++) packed += row.at(k)->layers[0].material == 1;
+	CHECK(packed == 6, "%d of the 6 columns under the tyre packed", packed);
+	CHECK(row.at(99)->layers[0].material == 0 && row.at(106)->layers[0].material == 0, "snow beside the tyre's track was packed");
+}
+
 // ---------------------------------------------------------------- soft and hard patches
 static void test_patches_are_smooth_repeatable_and_bounded() {
 	// the noise itself: between -1 and +1, the same every time asked, no jumps, and different for another seed
@@ -589,6 +643,50 @@ static void test_wheelspin_digs_in_sand() {
 	soft.step_fixed(120 * 6);
 	NOTE("sand, 4WD quarter throttle 6 s: went %.1f m at %.1f m/s, ruts %.0f mm", chassis_x(soft) - 5.0, soft.rig.forward_speed(), soft.rig.stations()[1].tyre.sinkage * 1000);
 	CHECK(chassis_x(soft) - 5.0 > 15.0, "only went %.2f m", chassis_x(soft) - 5.0);
+}
+
+static void test_a_track_in_fresh_snow_is_packed_smooth() {
+	// a rig driven through fresh snow leaves a packed track, not packed and fresh snow column by column:
+	// deep fresh snow, a thin cover of it on loam, and fresh snow on old packed snow
+	const char *names[3] = { "deep fresh snow", "8 cm of fresh snow on loam", "15 cm of fresh snow on 20 cm of packed snow" };
+	for (int kind = 0; kind < 3; kind++) {
+		Sim s;
+		std::vector<SoilMaterial> soils = snows();
+		soils.push_back(fixtures::soils()[1]);
+		s.ground.set_materials(soils);
+		fixtures::fill(s.ground, -8, 40, 0);
+		for (int c = -8; c <= 40; c++) {
+			std::vector<Column> cols(kChunkColumns);
+			for (Column &col : cols) {
+				col.count = kind == 0 ? 1 : kind == 1 ? 2 : 3;
+				col.layers[0] = { 0, kind == 1 ? 0.08f : 0.15f, 0.0f };
+				col.layers[1] = { uint8_t(kind == 1 ? 3 : 1), 0.2f, 0.0f };
+				col.layers[2] = { 3, 0.0f, 0.0f };
+			}
+			s.ground.set_chunk(c, cols);
+		}
+		s.place_rig(fixtures::buggy(), 5.0);
+		s.step_fixed(120 * 2);
+		s.rig.controls.drive.selector = Selector::Drive;
+		s.rig.controls.drive.throttle = 0.3;
+		s.step_fixed(120 * 6);
+		const double went = chassis_x(s) - 5.0;
+		const int64_t from = int64_t(7.0 / kColumnWidth), to = int64_t((chassis_x(s) - 2.5) / kColumnWidth);
+		double zigzag = 0.0, deepest = 0.0;
+		int changes = 0, fresh = 0;
+		for (int64_t i = from; i < to; i++) {
+			const Column *a = s.ground.at(i - 1), *b = s.ground.at(i), *c = s.ground.at(i + 1);
+			zigzag = std::max(zigzag, std::fabs(b->top - 0.5 * (a->top + c->top)));
+			deepest = std::max(deepest, -b->top);
+			if (b->layers[0].material != c->layers[0].material) changes++;
+			if (b->layers[0].material == 0) fresh++;
+		}
+		NOTE("%s, 4WD 30%% throttle 6 s: went %.1f m, track %.0f mm deep, %d of %d columns still fresh on top, %d changes of soil, zigzag %.1f mm",
+				names[kind], went, deepest * 1000, fresh, int(to - from), changes, zigzag * 1000);
+		CHECK(went > 5.0, "%s: went only %.2f m", names[kind], went);
+		CHECK(changes <= 6, "%s: the track changes between packed and fresh snow %d times", names[kind], changes);
+		CHECK(zigzag < 0.01, "%s: the track's floor zigzags %.1f mm from column to column", names[kind], zigzag * 1000);
+	}
 }
 
 static void test_a_crawl_range_turns_the_wheels_slowly() {
@@ -1644,6 +1742,7 @@ int main(int argc, char **argv) {
 		{ "a bar ploughs soil too soft to stop it, and only that", test_bar_ploughs_soft_soil_only },
 		{ "tyre stiffness on rock matches its spec", test_tyre_stiffness_on_rock },
 		{ "tyre sinks in sand, and no further on a second pass", test_tyre_sinks_in_sand_and_less_the_second_time },
+		{ "fresh snow packs under a wheel, and grips more than packed snow and ice", test_fresh_snow_packs_and_grips_more_than_packed_snow_and_ice },
 		{ "soft and hard patches: smooth, the same every time, every value physical", test_patches_are_smooth_repeatable_and_bounded },
 		{ "a soft patch sinks a tyre deeper and grips it less than a hard one", test_a_soft_patch_sinks_deeper_and_grips_less },
 		{ "soil set not to vary is the ground as it was; set to vary, the same every drive", test_no_variation_is_the_ground_as_it_was },
@@ -1656,6 +1755,7 @@ int main(int argc, char **argv) {
 		{ "climbs 30 degrees of rock, not 40", test_climbs_30_degrees_of_rock },
 		{ "flat out on hardpack", test_flat_out_on_hardpack },
 		{ "wheelspin digs in sand, a light foot drives away", test_wheelspin_digs_in_sand },
+		{ "a track driven in fresh snow is packed and smooth", test_a_track_in_fresh_snow_is_packed_smooth },
 		{ "a crawl range turns the wheels slowly and throws less sand", test_a_crawl_range_turns_the_wheels_slowly },
 		{ "driving into a bog: slowed by the mud, not stopped by a wall", test_driving_into_a_bog },
 		{ "a heap pushed ahead runs off round the sides of what pushes it", test_a_pushed_heap_runs_off_round_the_pusher },

@@ -44,7 +44,9 @@ const CHANGE_LOOKS_BACK := 400.0  # metres before where a changed route leaves t
 const CHANGE_LOOK_STEP := 1.0     # this often
 const CHANGE_AT_WAYPOINT_KM := 0.001   # a route changed from this near a waypoint is changed from the waypoint
 const SEASON_STEP_KM := 0.5       # the season (snow, mud) is looked up on the map this often along the route (real km), and run evenly between
-const SNOW_DEEPEST := 0.2         # metres of snow over the ground where it all lies under snow
+const SNOW_DEEPEST := 0.5         # metres of snow over the ground under the deepest snow (Seasons.snow_depth 1); it goes as depth^1.5
+const OBSTACLE_SNOW_CAP := 0.12  # metres of the ground's own snow over an obstacle frozen into snow and ice country
+const SNOW_PACKED_MOST := 0.6     # the share of the deepest, oldest snow that has settled and packed under the fresh snow on top
 const MUD_DEEPEST := 0.12         # metres of the ground's top gone to mud at the height of the wet season
 # The clay and loam soils that the wet season turns to mud at the top. Sand firms up when damp and rock does
 # not care (the critic-checked design, section 2.3), so neither does.
@@ -77,9 +79,11 @@ var _recipes := {}                      # each plant stand's recipe for them, on
 var _seasons: Seasons                   # the seasons on the date the drive set off (null: none, the ground as the map has it)
 var _season := {}                       # what the season makes of the ground, by SEASON_STEP_KM step along the route: Vector2 (Seasons.ground)
 var _season_lock := Mutex.new()         # (the ground is read from more than one thread)
-var _snow := -1                         # the soils snow and mud are
+var _snow := -1                         # the soils snow (packed), fresh snow and mud are
+var _loose_snow := -1
 var _mud := -1
 var _ice := -1
+var _rock := -1
 var _muddies := PackedInt32Array()
 
 
@@ -90,8 +94,10 @@ func _init(survey: RouteSurvey, map: MapData, rules: RouteRules) -> void:
 	_rules = rules
 	_seasons = map.seasons
 	_snow = rules.soils.ids.find("snow")
+	_loose_snow = rules.soils.ids.find("loose_snow")
 	_mud = rules.soils.ids.find("mud")
 	_ice = rules.soils.ids.find("ice")
+	_rock = rules.soils.ids.find("rock")
 	for id in MUDDIES:
 		if rules.soils.ids.has(id):
 			_muddies.append(rules.soils.ids.find(id))
@@ -629,10 +635,10 @@ func stack(x: float, _top: float) -> Array:
 		if thick_here >= 0.005:
 			soils.append([_rules.soil_order[i], thick_here])
 	soils.append([_rules.soil_order[last], 0.0])
-	if _seasons != null and not stretch["rule"]["ford"] and not stretch.has("river"):
-		_dress(soils, season_at(x))
 	var made_of := _obstacles.soil_over(x)   # an obstacle of the player's may be of a soil of its own, laid over the ground's
 	if not made_of.is_empty() and made_of[1] >= 0.005 and _rules.soils.ids.has(made_of[0]):
+		var own_top: int = soils[0][0]
+		var icy := own_top == _snow or own_top == _ice or own_top == _loose_snow
 		var room: float = made_of[2]   # what of it is let into the ground takes the place of the soils on top
 		while room > 0.0 and soils.size() > 1:
 			var taken := minf(room, soils[0][1])
@@ -641,7 +647,15 @@ func stack(x: float, _top: float) -> Array:
 			if soils[0][1] >= 0.005:
 				break
 			soils.remove_at(0)
-		soils.push_front([_rules.soils.ids.find(made_of[0]), made_of[1]])
+		var obstacle_soil := _rules.soils.ids.find(made_of[0])
+		if icy and obstacle_soil == _rock and _ice >= 0:
+			# On ground that is snow and ice (the polar packs, a glacier) a rock ledge or boulder field is the local
+			# ground's: ice, frozen through, with the snow lying on it (Jim's Ross Sea report, 2026-12-11)
+			soils.push_front([_ice, made_of[1]])
+			if own_top != _ice:
+				soils.push_front([own_top, OBSTACLE_SNOW_CAP])
+		else:
+			soils.push_front([obstacle_soil, made_of[1]])
 	var lies := _rubble.at(x) if not stretch.has("river") else []   # a rock or a log lying there, of its own stuff
 	if not lies.is_empty() and _rules.soils.ids.has(lies[0]):
 		var ground := _smooth(x) + _bare_shape(x, true)
@@ -658,6 +672,8 @@ func stack(x: float, _top: float) -> Array:
 					break
 				soils.remove_at(0)
 			soils.push_front([_rules.soils.ids.find(lies[0]), lies[1] - bottom])
+	if _seasons != null and not stretch["rule"]["ford"] and not stretch.has("river"):
+		_dress(soils, season_at(x), snow_depth_at(x))   # (after the obstacles: snow lies on them too)
 	if stretch.has("river") and stretch["river"].deck_over(x) >= 0.005:
 		soils.push_front([_deck, stretch["river"].deck_over(x)])
 	# the physics keeps so many layers to a column: where two surfaces of many soils run together, the
@@ -674,8 +690,11 @@ func stack(x: float, _top: float) -> Array:
 
 
 # The season on the ground's soils (top first): in the wet season the top of clay and loam is mud, and where
-# snow lies a cover of it is over the ground (not over ground that is snow or ice already).
-func _dress(soils: Array, on_ground: Vector2) -> void:
+# snow lies deeper than a dusting a cover of it is over the ground (not over ground that is snow or ice already):
+# `depth` is Seasons.snow_depth. A dusting is only seen; moderate snow is a layer of fresh snow; heavy, old snow
+# has settled and packed under the fresh snow on top. Fresh snow grips better than packed (Jim, 2026-12-11) but
+# drags, the deeper the more; where a wheel has pressed it, it is packed (the physics: soils.json packs_into).
+func _dress(soils: Array, on_ground: Vector2, depth: float = 0.0) -> void:
 	var mud := MUD_DEEPEST * on_ground.y
 	if mud >= 0.005 and _mud >= 0 and _muddies.has(soils[0][0]) and soils.size() > 1:
 		var gone := minf(mud, soils[0][1])
@@ -683,9 +702,13 @@ func _dress(soils: Array, on_ground: Vector2) -> void:
 		if soils[0][1] < 0.005:
 			soils.remove_at(0)
 		soils.push_front([_mud, gone])
-	var snow := SNOW_DEEPEST * on_ground.x
-	if snow >= 0.005 and _snow >= 0 and soils[0][0] != _snow and soils[0][0] != _ice:
-		soils.push_front([_snow, snow])
+	if Seasons.snow_level(depth) < 2 or _snow < 0 or _loose_snow < 0 or soils[0][0] == _snow or soils[0][0] == _ice or soils[0][0] == _loose_snow:
+		return
+	var snow := SNOW_DEEPEST * pow(depth, 1.5)
+	var packed := snow * SNOW_PACKED_MOST * smoothstep(Seasons.SNOW_HEAVY, 1.0, depth)
+	if packed >= 0.005:
+		soils.push_front([_snow, packed])
+	soils.push_front([_loose_snow, snow - packed])
 
 
 ## What the season makes of the ground at x (Seasons.ground): Vector2(how much of it lies under snow, how far
@@ -695,17 +718,29 @@ func season_at(x: float) -> Vector2:
 		return Vector2.ZERO
 	var along := line_km(x) / SEASON_STEP_KM
 	var step := floori(along)
-	return _season_step(step).lerp(_season_step(step + 1), along - step)
+	var here := _season_step(step).lerp(_season_step(step + 1), along - step)
+	return Vector2(here.x, here.y)
 
 
-func _season_step(step: int) -> Vector2:
+## How deep snow lies at x (Seasons.snow_depth, 0 to 1): a dusting, moderate or heavy (Seasons.snow_level).
+func snow_depth_at(x: float) -> float:
+	if _seasons == null:
+		return 0.0
+	var along := line_km(x) / SEASON_STEP_KM
+	var step := floori(along)
+	return lerpf(_season_step(step).z, _season_step(step + 1).z, along - step)
+
+
+func _season_step(step: int) -> Vector3:
 	_season_lock.lock()
 	var known: Variant = _season.get(step)
 	_season_lock.unlock()
 	if known != null:
 		return known
 	var place := _place(step * SEASON_STEP_KM)
-	var found := _seasons.ground(place[0], place[1], _map.height_at(place[0], place[1]))
+	var metres := _map.height_at(place[0], place[1])
+	var on_ground := _seasons.ground(place[0], place[1], metres)
+	var found := Vector3(on_ground.x, on_ground.y, _seasons.snow_depth(place[0], place[1], metres))
 	_season_lock.lock()
 	_season[step] = found
 	_season_lock.unlock()

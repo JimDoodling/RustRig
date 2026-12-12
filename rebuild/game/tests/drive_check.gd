@@ -15,8 +15,8 @@ func _init() -> void:
 	soils.stop_varying()
 	var rig := RigModel.load_file("res://data/rigs/long_travel_buggy.json", PartsCatalog.load_file("res://data/parts.json"))
 	var track := Track.load_file("res://data/tracks/proving_ground.json", soils)
-	_check(soils.ids.size() == 12 and soils.is_rock(soils.index_of("ice")) and not soils.is_rock(soils.index_of("snow")) and soils.is_rock(soils.index_of("pahoehoe")) and soils.is_rock(soils.index_of("aa")),
-			"twelve soils load: Australia's five, loam, snow and ice, a barge's deck, Hawaii's two lavas, and the timber of fallen logs")
+	_check(soils.ids.size() == 13 and soils.is_rock(soils.index_of("ice")) and not soils.is_rock(soils.index_of("snow")) and not soils.is_rock(soils.index_of("loose_snow")) and soils.is_rock(soils.index_of("pahoehoe")) and soils.is_rock(soils.index_of("aa")),
+			"thirteen soils load: Australia's five, loam, fresh and packed snow and ice, a barge's deck, Hawaii's two lavas, and the timber of fallen logs")
 	_check(soils.is_rock(soils.index_of("timber")) and not soils.is_tuned(soils.index_of("timber")), "fallen timber is solid and no panel tunes it")
 	_check(soils.is_rock(soils.index_of("deck")) and not soils.is_tuned(soils.index_of("deck")) and soils.is_tuned(soils.index_of("rock")), "the deck is solid and no panel tunes it")
 	_check(rig.stations.size() == 2 and rig.tubes.size() > 10, "the buggy loads")

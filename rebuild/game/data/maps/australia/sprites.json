@@ -1,6 +1,6 @@
 {
 	"format": 1,
-	"about": "The plant and terrain pictures the scatter draws, made by rebuild/artmaker/make_flora_art.py; do not edit by hand. A sheet is a grid of equal cells read left to right, top to bottom; a picture's `layer` is its place in that order. sway is how far the top of the kind leans in a breeze, as a share of its height. forms is how many forms the kind's pictures take turns at (0: every picture is its own): pictures that many apart show the same form, and the scatter keeps them from standing together. per_m is the picture's pixels to a metre of the real plant; x and ground are the column of the plant's middle and the row of the ground it stands on, within its cell. foot is the columns between which it meets the ground: the game sets it on the lowest ground under all of that, and a kind that `lies` (rock, log, mound) is leant to the slope between them, so nothing hangs in the air at one end. Every plant keeps a sheet's `margin` of clear pixels from the edge of its cell (a sixteenth of the cell, less two), so it stays clear of the edge however small it is drawn.",
+	"about": "The plant and terrain pictures the scatter draws, made by rebuild/artmaker/make_flora_art.py; do not edit by hand. A sheet is a grid of equal cells read left to right, top to bottom; a picture's `layer` is its place in that order. sway is how far the top of the kind leans in a breeze, as a share of its height. forms is how many forms the kind's pictures take turns at (0: every picture is its own): pictures that many apart show the same form, and the scatter keeps them from standing together. per_m is the picture's pixels to a metre of the real plant; x and ground are the column of the plant's middle and the row of the ground it stands on, within its cell. A kind that loses its leaves has a `habit` (deciduous, larch, dry, semi or reverse: see artmaker/leaf_habits.py; none is evergreen) and an `autumn` colour; each of its leafy pictures has a `bare` twin, the layer of the same tree with its leaves left off (after all the sheet's own pictures), and a picture painted for one time of year says which in `season` (bare, autumn, spring). foot is the columns between which it meets the ground: the game sets it on the lowest ground under all of that, and a kind that `lies` (rock, log, mound) is leant to the slope between them, so nothing hangs in the air at one end. Every plant keeps a sheet's `margin` of clear pixels from the edge of its cell (a sixteenth of the cell, less two), so it stays clear of the edge however small it is drawn.",
 	"sheets": {
 		"T": {
 			"file": "flora_T.pictures",
@@ -20,8 +20,8 @@
 				1024
 			],
 			"across": 8,
-			"down": 14,
-			"pictures": 108,
+			"down": 15,
+			"pictures": 120,
 			"margin": 62
 		},
 		"M": {
@@ -1538,7 +1538,8 @@
 					"foot": [
 						64,
 						960
-					]
+					],
+					"bare": 108
 				},
 				{
 					"sheet": "W",
@@ -1553,7 +1554,8 @@
 					"foot": [
 						64,
 						928
-					]
+					],
+					"bare": 109
 				},
 				{
 					"sheet": "W",
@@ -1568,8 +1570,15 @@
 					"foot": [
 						64,
 						913
-					]
+					],
+					"bare": 110
 				}
+			],
+			"habit": "dry",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"boab_bare": {
@@ -1627,7 +1636,8 @@
 					"foot": [
 						250,
 						758
-					]
+					],
+					"bare": 111
 				},
 				{
 					"sheet": "W",
@@ -1642,7 +1652,8 @@
 					"foot": [
 						292,
 						797
-					]
+					],
+					"bare": 112
 				},
 				{
 					"sheet": "W",
@@ -1657,8 +1668,15 @@
 					"foot": [
 						277,
 						837
-					]
+					],
+					"bare": 113
 				}
+			],
+			"habit": "semi",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"kurrajong": {
@@ -1679,7 +1697,8 @@
 					"foot": [
 						236,
 						767
-					]
+					],
+					"bare": 114
 				},
 				{
 					"sheet": "W",
@@ -1694,8 +1713,15 @@
 					"foot": [
 						254,
 						818
-					]
+					],
+					"bare": 115
 				}
+			],
+			"habit": "semi",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"paperbark": {
@@ -9929,7 +9955,8 @@
 					"foot": [
 						249,
 						584
-					]
+					],
+					"bare": 116
 				},
 				{
 					"sheet": "W",
@@ -9944,7 +9971,8 @@
 					"foot": [
 						498,
 						835
-					]
+					],
+					"bare": 117
 				},
 				{
 					"sheet": "W",
@@ -9959,7 +9987,8 @@
 					"foot": [
 						245,
 						700
-					]
+					],
+					"bare": 118
 				},
 				{
 					"sheet": "W",
@@ -9974,8 +10003,15 @@
 					"foot": [
 						217,
 						512
-					]
+					],
+					"bare": 119
 				}
+			],
+			"habit": "semi",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		},
 		"plumeria": {
@@ -9996,7 +10032,8 @@
 					"foot": [
 						282,
 						308
-					]
+					],
+					"season": "bare"
 				},
 				{
 					"sheet": "M",
@@ -10011,7 +10048,8 @@
 					"foot": [
 						182,
 						208
-					]
+					],
+					"season": "bare"
 				},
 				{
 					"sheet": "M",
@@ -10026,7 +10064,8 @@
 					"foot": [
 						248,
 						270
-					]
+					],
+					"season": "bare"
 				},
 				{
 					"sheet": "M",
@@ -10041,8 +10080,15 @@
 					"foot": [
 						189,
 						211
-					]
+					],
+					"season": "bare"
 				}
+			],
+			"habit": "dry",
+			"autumn": [
+				160,
+				134,
+				78
 			]
 		}
 	}

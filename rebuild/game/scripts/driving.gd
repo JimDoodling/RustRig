@@ -118,6 +118,7 @@ var _dry_words := ""            # what the driver of a dry rig is told, and told
 
 @onready var sky: ColorRect = $Sky/Fill
 @onready var backdrop: Backdrop = $Land/Backdrop
+var leaf_fall := LeafFall.new()   # autumn leaves drifting down from the trees beside the road (on the land, behind the rig)
 @onready var ground_view: GroundView = $World/GroundView
 @onready var water_view: WaterView = $World/WaterView
 @onready var rig_view: RigView = $World/RigView
@@ -220,6 +221,9 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	if land != null:
 		backdrop.setup(land)
 		backdrop.follow_ground(stream.changes, stream.soils_bared, soils.bared_colours())
+		leaf_fall.setup(land, ground)
+		if leaf_fall.get_parent() == null:
+			$Land.add_child(leaf_fall)   # after the backdrop: over the land, under the rig
 		sky.material.set_shader_parameter("horizon", backdrop.haze)
 		sky.material.set_shader_parameter("horizon_at", 0.5)  # the backdrop's eye looks level
 	driver.has_transfer_case = driveline.has_transfer_case()
@@ -832,6 +836,8 @@ func _process(delta: float) -> void:
 		prompt.text = "\n".join(lines)
 	backdrop.ground_moved_near(position_x())
 	backdrop.look_from(camera.centre_x(), camera.centre_y(), camera.view_metres())
+	leaf_fall.light = _day_tint.color
+	leaf_fall.show_about(camera.centre_x(), get_viewport().get_visible_rect().size.y / camera.view_metres(), delta)
 	Prof.mark("land behind: the rest")
 	clock.pass_time(delta)
 	_show_the_day(ground.on_map(focus.x))
