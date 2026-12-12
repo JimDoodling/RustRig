@@ -51,7 +51,7 @@ const float MIRRORED_LEAST = 0.8;    // and no less than this (metres),
 const float MIRRORED_MOST = 3.5;     // nor more than this, nor than it stands above the water: the water it stands in may not reach far
 const float MIRROR_DARK = 0.42;   // how dark the thing is in the water's mirror, of its own colour,
 const float MIRROR_SOLID = 0.7;  // and how much of the water it hides there, at the foot of the thing
-const float IN_SKY = 3.0;     // a thing whose foot is this many pixels above the land drawn there has begun to fade; at three times this it is gone
+const float IN_SKY = 3.0;     // a thing whose foot is twice this many pixels above the land drawn there is left out
 const float FIRMEST = 1.6;    // the most a small picture's thin edges are firmed up: more makes hard-edged blocks of them
 
 uniform sampler2DArray sheet_t : filter_linear_mipmap, repeat_disable;
@@ -227,7 +227,7 @@ void vertex() {
 	where = vec3(in_cell / kind.yz, stands.w);
 	sheet = kind.x;
 	float shown = tall * pixels;   // pixels tall on the screen
-	look = vec4(INSTANCE_CUSTOM.rgb, smoothstep(SMALLEST, SMALLEST * 2.0, shown) * (1.0 - smoothstep(IN_SKY, IN_SKY * 3.0, in_sky)));
+	look = vec4(INSTANCE_CUSTOM.rgb, smoothstep(SMALLEST, SMALLEST * 2.0, shown) * (1.0 - smoothstep(IN_SKY * 2.0 - 0.5, IN_SKY * 2.0 + 0.5, in_sky)));   // left out whole: faded part way it drew as a ghost you could see through (Jim, 2026-12-11)
 	lost = 1.0 - exp(-max(away - eye.y, 0.0) * haze_per_m);
 	firm = min(1.0 + 0.3 * log2(shrunk), FIRMEST);
 	lamp_place = vec3(from_eye + from_foot.x, ground + from_foot.y, away - eye.y);

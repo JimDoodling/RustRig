@@ -237,6 +237,7 @@ class Solid:
         picture[rows, columns, 3] = 1.0
         if self._shadow > 0.0:
             self._meet_the_ground(picture, solid, scale, ground)
+        _drop_floating(picture, ground)
         final = _averaged(picture)
         clear = final[..., 3] > 0
         rows, columns = np.flatnonzero(clear.any(axis=1)), np.flatnonzero(clear.any(axis=0))
@@ -393,3 +394,21 @@ def material(**settings):
         function.settings = settings
         return function
     return mark
+
+
+def _drop_floating(picture, ground: float) -> None:
+    """Takes away any piece of the picture that hangs in the air: a part that touches nothing that reaches
+    the ground (a stone put behind a heap whose foot is hidden, a slab lifted off a sheet). Seen side-on,
+    with sky between it and the rest, it reads as a chunk floating above the rock (Jim, 2026-12-11)."""
+    from scipy import ndimage
+    solid = picture[..., 3] > 0.05
+    parts, count = ndimage.label(solid, structure=np.ones((3, 3)))
+    if count < 2:
+        return
+    lowest = ndimage.maximum(np.arange(solid.shape[0])[:, None] * np.ones_like(solid, int), parts, range(1, count + 1))
+    sizes = ndimage.sum(solid, parts, range(1, count + 1))
+    rows = np.flatnonzero(solid.any(axis=1))
+    tall = max(ground - rows[0], 1.0)
+    for n in range(count):
+        if ground - lowest[n] > max(4.0 * OVER, 0.03 * tall) and sizes[n] < 0.25 * sizes.max():
+            picture[parts == n + 1] = 0.0
