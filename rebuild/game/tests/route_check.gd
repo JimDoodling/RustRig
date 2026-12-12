@@ -1721,6 +1721,15 @@ func _the_players_obstacles() -> void:
 	var near := ground.obstacles_between(at - 8.0 - 0.9 * Obstacles.CLEAR, at + 8.0 + 0.9 * Obstacles.CLEAR)
 	_check(put.size() == 1 and put[0]["placed"] and absf(put[0]["from"] - (at - 8.0)) < 0.5 and near.size() == 1 and absf(ground.shape(at) - plain.shape(at) - 1.0) < 0.02,
 			"one put down by hand lies where it was put, at the size it was given (%.0f m along: %d there, from %.2f, %d near, %.3f m high)" % [at, put.size(), put[0]["from"] if put.size() > 0 else NAN, near.size(), ground.shape(at) - plain.shape(at)])
+	# one that is never laid by chance (Muse, 2026-12-12): in use, but only where it was put
+	mound["scatter"] = false
+	all.touch()
+	var only_put := ground.obstacles_between(0.0, span).filter(func(one: Dictionary) -> bool: return is_same(one["kind"], mound))
+	var from_every_0 := Obstacles.as_shared({ "name": "Zero", "shape": [0.0, 1.0, 0.0], "every_m": 0, "on": true })
+	_check(only_put.size() == 1 and only_put[0]["placed"] and not from_every_0["scatter"] and Obstacles.as_shared({ "name": "Some", "shape": [0.0, 1.0, 0.0] })["scatter"],
+			"one set never to be laid by chance lies only where it was put (%d of it on %.0f km), and every_m 0 says the same" % [only_put.size(), span / 1000.0])
+	mound["scatter"] = true
+	all.touch()
 	var path := "user://route_check_obstacles.json"
 	all.path = path
 	all.save()
@@ -1730,7 +1739,7 @@ func _the_players_obstacles() -> void:
 	for n in mini(read.kinds.size(), all.kinds.size()):
 		for share: float in [0.13, 0.5, 0.81]:
 			kept = kept and absf(Obstacles.high(read.kinds[n], share) - Obstacles.high(all.kinds[n], share)) < 0.002
-		for key: String in ["id", "name", "on", "length", "tall", "every_m", "size", "flips", "not_on", "not_in", "soil", "soil_m"]:
+		for key: String in ["id", "name", "on", "length", "tall", "every_m", "size", "flips", "not_on", "not_in", "soil", "soil_m", "scatter"]:
 			kept = kept and read.kinds[n][key] == all.kinds[n][key]
 	all.path = ""
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

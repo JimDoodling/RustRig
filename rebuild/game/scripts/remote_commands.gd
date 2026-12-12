@@ -137,7 +137,9 @@ of what tears the hitch off), "torn", "at_m", "pitch_deg" }.
                     from -1 to 1, shares of "tall", spaced evenly from end to end; it is read across to 49 points,
                     and its first and last are made 0), "length" (m at size 1, 1 to 60), "tall" (m, 0.1 to 4),
                     "size" [least, most] (0.25 to 3), "on" (true: laid by chance about every "every_m" metres
-                    too; false, as left out: only where put), "every_m" (20 to 20000), "flips", "not_on" (surface
+                    too; false, as left out: only where put), "every_m" (20 to 20000; 0: never by chance, only where put),
+                    "scatter" (false: never laid by chance, only where put, even while a collection in use turns it
+                    on), "flips", "not_on" (surface
                     ids it keeps off by chance; "track" is the proving ground), "not_in" (packs), "soil" (a soil id,
                     "" the ground's own), "soil_m" (how deep that soil is let into the ground, 0 to 2) and
                     "holds_water" (true: its hollow fills with water to the lower of its lips, a wading trough) }. What
@@ -521,7 +523,7 @@ func _obstacle(order: Dictionary) -> Dictionary:
 	var row: Variant = order.get("kind")
 	var why := Obstacles.fault(row)
 	if why != "":
-		return _failed("No kind made: %s. \"kind\" is { name, shape (heights -1 to 1, shares of tall, evenly along length), length, tall, every_m, size [least, most], on, flips, not_on, not_in, soil, soil_m }." % why)
+		return _failed("No kind made: %s. \"kind\" is { name, shape (heights -1 to 1, shares of tall, evenly along length), length, tall, every_m, size [least, most], on, scatter, flips, not_on, not_in, soil, soil_m, holds_water }." % why)
 	var whole := Obstacles.as_shared(row)
 	var kind := _own_kind(String(row["name"]).strip_edges())
 	var said := "changed"
@@ -533,7 +535,7 @@ func _obstacle(order: Dictionary) -> Dictionary:
 		kind[key] = whole[key]
 	_obstacles_changed()
 	var out := _done("\"%s\" %s: %s m long, %s m tall at size 1, %s." % [kind["name"], said, kind["length"], kind["tall"],
-			"laid by chance about every %d m as well as where put" % roundi(kind["every_m"]) if kind["on"] else "laid only where put"])
+			"laid by chance about every %d m as well as where put" % roundi(kind["every_m"]) if kind["on"] and kind["scatter"] else "laid only where put"])
 	out["name"] = kind["name"]
 	out["obstacle_id"] = kind["id"]
 	out["kind"] = _kind_told(kind)
