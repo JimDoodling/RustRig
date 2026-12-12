@@ -43,6 +43,7 @@ var _offset := -10000.0
 var _picture_path := ""
 var _picture: Texture2D
 var _info_path := ""
+var _fine: FinePicture   # the picture again, finer, in sheets read as they are wanted; null if the pack has none
 var _names: MapNames
 var _has_country := false
 var _water_lows := {}      # the height water stands at in the pixels asked about so far, by pixel (_water_low)
@@ -104,6 +105,7 @@ static func load_file(info_path: String) -> MapData:
 	map._step = info["heights"]["metres_per_step"]
 	map._offset = info["heights"]["offset_m"]
 	map._picture_path = map.folder.path_join(PICTURE)
+	map._fine = FinePicture.open(map.folder, info)
 	var heights: Dictionary = info["heights"]
 	var surfaces: Dictionary = info["surfaces"]
 	var land: Dictionary = info["land"]
@@ -144,6 +146,11 @@ func picture() -> Texture2D:
 	if _picture == null:
 		_picture = PackedPictures.one(_picture_path)   # unpacked once: the map screen and the mini map share it
 	return _picture
+
+
+## The picture again, finer, for a map looked at close (shared by the map screen and the mini map); null if this map has none.
+func fine_picture() -> FinePicture:
+	return _fine
 
 
 ## The names that can be written on the map, read when first asked for.

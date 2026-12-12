@@ -19,6 +19,7 @@ const ROUTE := Color(1.0, 0.86, 0.3)
 const BLOCKED := Color(0.95, 0.25, 0.18)
 const FLAG := Color(0.45, 1.0, 0.6)
 const PIN := Color(1.0, 0.42, 0.3)
+const FINE_FROM := 1.2   # screen pixels to a map pixel from which the finer picture is shown, where the map has one
 const RIG_GRAB := 16.0   # screen pixels from the rig marker that a press takes hold of it
 const BEYOND := Color(0.086, 0.204, 0.361)  # past the edge of the map: the picture's deep sea
 const TICK_EVERY := 26.0          # screen pixels between the ticks on the side of the route the drive looks out to
@@ -79,6 +80,8 @@ var shows_contours := true        # whether this map draws contour lines where M
 var _backing := RID()             # drawn behind the rest: the sea beyond the map,
 var _ground := RID()              # and the picture, through its shader
 var _picture_look: ShaderMaterial
+var _fine_items: Array[RID] = []   # the finer picture's sheets in view, one canvas item each (each its own material: the shader reads its sheet)
+var _fine_looks: Array[ShaderMaterial] = []
 var _contour_item := RID()        # the contour lines, between the picture and the rest
 var _contours_drawn := -1         # which set of lines it holds,
 var _contours_zoom := 0.0         # and for which zoom
@@ -111,6 +114,8 @@ func setup(map: MapData) -> void:
 		_picture_look = ShaderMaterial.new()
 		_picture_look.shader = PICTURE_SHADER
 		RenderingServer.canvas_item_set_material(_ground, _picture_look.get_rid())
+		for n in 3:
+			RenderingServer.canvas_item_set_draw_index([_backing, _ground, _contour_item][n], [0, 1, 3][n])   # the finer sheets go between the picture and the contours
 	_picture_look.set_shader_parameter("picture", _picture)
 	_name_widths.resize(_names.words.size())
 	_name_widths.fill(-1.0)
@@ -190,6 +195,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		if _contours != null:
 			_contours.finish()
+		for item in _fine_items:
+			RenderingServer.free_rid(item)
 		if _ground.is_valid():
 			RenderingServer.free_rid(_ground)
 			RenderingServer.free_rid(_backing)
@@ -299,6 +306,58 @@ func _draw_picture() -> void:
 	_picture_look.set_shader_parameter("zoom", _zoom / to_picture.x)
 	RenderingServer.canvas_item_add_texture_rect_region(_ground, Rect2(_on_screen(seen.position), seen.size * _zoom), _picture.get_rid(),
 			Rect2(seen.position * to_picture, seen.size * to_picture))
+	_draw_fine(seen)
+
+
+# Close up, the finer picture's sheets over the picture, where they have been read (the picture shows until then).
+func _draw_fine(seen: Rect2) -> void:
+	var fine := _map.fine_picture()
+	var used := 0
+	if fine != null and _zoom >= FINE_FROM:
+		var per := float(fine.width) / _map.width   # finer pixels to a map pixel
+		var span := fine.sheets_under(Rect2(seen.position * per, seen.size * per))
+		for row in range(span[0].x, span[1].x + 1):
+			for column in range(span[0].y, span[1].y + 1):
+				var at := Vector2i(row, column)
+				var picture := fine.texture(at)
+				if picture == null:
+					continue
+				var own := fine.own(at)
+				var shown := Rect2(own.position / per, own.size / per).intersection(seen)
+				if shown.size.x <= 0.0 or shown.size.y <= 0.0:
+					continue
+				if used == _fine_items.size():
+					var item := RenderingServer.canvas_item_create()
+					RenderingServer.canvas_item_set_parent(item, get_canvas_item())
+					RenderingServer.canvas_item_set_draw_behind_parent(item, true)
+					RenderingServer.canvas_item_set_draw_index(item, 2)
+					var look := ShaderMaterial.new()
+					look.shader = PICTURE_SHADER
+					RenderingServer.canvas_item_set_material(item, look.get_rid())
+					_fine_items.append(item)
+					_fine_looks.append(look)
+				var item := _fine_items[used]
+				RenderingServer.canvas_item_clear(item)
+				RenderingServer.canvas_item_set_visible(item, true)
+				_fine_looks[used].set_shader_parameter("picture", picture)
+				_fine_looks[used].set_shader_parameter("zoom", _zoom / per)
+				var region := Rect2((shown.position * per - own.position) + fine.inset(at), shown.size * per)
+				RenderingServer.canvas_item_add_texture_rect_region(item, Rect2(_on_screen(shown.position), shown.size * _zoom), picture.get_rid(), region)
+				used += 1
+	for n in range(used, _fine_items.size()):
+		RenderingServer.canvas_item_set_visible(_fine_items[n], false)
+	set_process(fine != null and fine.busy())
+
+
+func _process(_delta: float) -> void:
+	var fine := _map.fine_picture() if _map != null else null
+	if fine == null:
+		set_process(false)
+		return
+	if fine.take_read():
+		queue_redraw()
+	elif not fine.busy():
+		set_process(false)
 
 
 # The contour lines in view, as clean lines; index lines heavier, with their heights written along them.
