@@ -8,6 +8,9 @@ func _init() -> void:
 		var kv := a.trim_prefix("--").split("=")
 		args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	var pack: String = args.get("pack", "australia")
+	for key in Rubble.KNOBS:   # --amount=2 --logs=0 --size=1.5 --tall=2
+		if args.has(key):
+			Rubble.shared().set(key, float(args[key]))
 	var soils := SoilTable.load_file("res://data/soils.json")
 	var map := MapData.load_pack(pack)
 	var rules := RouteRules.load_file("res://data/route_ground.json", soils, map.beside("ground.json"))

@@ -29,6 +29,14 @@ const ALL_SLIDERS: Array[Dictionary] = [
 	{ "key": "severe", "label": "How severe", "hint": "how tall and deep they all stand", "min": 0.0, "max": 3.0, "step": 0.05, "unit": "x" },
 	{ "key": "stretch", "label": "Stretched or squeezed", "hint": "how long they all lie: under 1x is steeper", "min": 0.4, "max": 3.0, "step": 0.05, "unit": "x" },
 ]
+## The rocks and logs every country lays by its own recipe (Rubble), as a whole. Jim, 2026-12-11: "give me
+## the ability to change how the rocks and logs render, size, frequency, etc."
+const RUBBLE_SLIDERS: Array[Dictionary] = [
+	{ "key": "amount", "label": "Rocks", "hint": "times as many as the country's own; 0 for none", "min": 0.0, "max": 4.0, "step": 0.05, "unit": "x" },
+	{ "key": "logs", "label": "Fallen logs and roots", "hint": "times as many; 0 for none", "min": 0.0, "max": 4.0, "step": 0.05, "unit": "x" },
+	{ "key": "size", "label": "Size", "hint": "times as big as each country grows them", "min": 0.4, "max": 2.5, "step": 0.05, "unit": "x" },
+	{ "key": "tall", "label": "How far they stand out", "hint": "1x: what a stock rig can crawl over; more buries less of each", "min": 0.5, "max": 3.0, "step": 0.05, "unit": "x" },
+]
 const SOIL_SLIDER := { "key": "soil_m", "label": "Let in this deep", "hint": "a mound is made of it all through", "min": 0.0, "max": 2.0, "step": 0.05, "unit": " m" }
 
 var collections := VBoxContainer.new()   # which obstacles are used on the road: the player's own and each collection
@@ -87,6 +95,15 @@ func setup(all: Obstacles, soils: SoilTable, ground: GroundSource, rig_x: Callab
 		whole["book"] = 1.0
 		var row := TuningPanel.slider_row(whole, func(to: float) -> void: _all.set(key, to), func() -> void: _keep(true), WIDTH)
 		sliders[key] = row.get_child(1)
+		column.add_child(row)
+	column.add_child(PanelKit.line("Rocks and logs (made new on every drive)", 16, PanelKit.INK))
+	for spec in RUBBLE_SLIDERS:
+		var key: String = spec["key"]
+		var whole := spec.duplicate()
+		whole["value"] = Rubble.shared().get(key)
+		whole["book"] = 1.0
+		var row := TuningPanel.slider_row(whole, func(to: float) -> void: Rubble.shared().set(key, to), func() -> void: _keep(true), WIDTH)
+		sliders["rubble " + key] = row.get_child(1)
 		column.add_child(row)
 	column.add_child(PanelKit.line("Used on the road", 16, PanelKit.INK))
 	column.add_child(collections)
