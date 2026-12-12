@@ -39,7 +39,8 @@ const LAYERS_RUN_M := 8.0         # metres to either side of where two kinds of 
 const LAYER_SLOPE := 0.3          # the steepest a soil's thickness changes toward where two kinds of ground meet (metres of it a metre along), but for what blend_m asks
 const LAYER_SKIN := 0.05          # and a soil evened out onto ground that has none of it is left out where it would be thinner than this
 const FLOOD_BANK := 0.3           # metres the silt a flood leaves falls for each metre out past the flood's edge,
-const FLOOD_BANK_LOOKS: Array[float] = [1.5, 3.5]   # looked for this far either way
+const FLOOD_BANK_LOOKS: Array[float] = [1.5, 3.5]   # looked for this far either way,
+const FLOOD_BANK_CELL := 0.5      # at places this far apart
 const FLOOD_DEEPEST := 0.8        # the holes in ground a flood stands over have silted up: it is no deeper than this to drive (what is deeper than RouteRules.FLOOD_WADE_M over the map's own ground is open water)
 const CREEKS_IN_FLOOD := 4.0      # in the worst flood a washout holds a creek with a quarter of the water run to it that it takes as the map has it, and in the worst drought it takes this many times as much
 const CREEK_LOW := 0.4            # the share of its depth a creek has left in the worst drought,
@@ -80,6 +81,8 @@ var _grows := PackedFloat32Array()      # room for Flora.look to work in
 var _wetness := 0.0                     # how wet the times are (RouteRules.water)
 var _flooding := false                  # whether flood water stands anywhere (the times are wet and the map can tell where)
 var _ford_depth := 0.5                  # how far a ford's bed lies below its banks, as the times are
+var _flood_cells := {}                  # the flood's level by FLOOD_BANK_CELL place, for its banks (_flood_kept)
+var _flood_lock := Mutex.new()
 var _floods := {}                       # the flood water found so far: for each CREEK_CELL of the drive looked at, its pools
 var _obstacles: Obstacles.Run           # the player's own obstacles, as they fall along this ground
 var _rubble: Rubble.Run                 # the rocks and logs lying on it, by the country's own recipe (Rubble)
@@ -507,16 +510,39 @@ func retuned() -> void:
 	super()
 	_creeks.clear()   # a washout retuned shallower or deeper holds a different pool
 	_floods.clear()
+	_flood_cells.clear()
 	_rubble.clear()   # (each rock and log sits on the ground as it was laid)
 
 
 # How high the silt a flood has left stands at x: FLOOD_DEEPEST under its water, and past the flood's edge
 # falling away as a bank (FLOOD_BANK), so the bed meets the land beside it with no step.
 func _flood_bed(x: float) -> float:
-	var bed := _flood_level(x) - FLOOD_DEEPEST
+	var level := _flood_level(x)
+	if level > -INF:
+		return level - FLOOD_DEEPEST   # (under the flood the bed is its own: the bank lies outside it)
+	var bed := -INF
+	var at := roundi(x / FLOOD_BANK_CELL)
 	for off: float in FLOOD_BANK_LOOKS:
-		bed = maxf(bed, maxf(_flood_level(x - off), _flood_level(x + off)) - FLOOD_DEEPEST - FLOOD_BANK * off)
+		var cells := roundi(off / FLOOD_BANK_CELL)
+		bed = maxf(bed, maxf(_flood_kept(at - cells), _flood_kept(at + cells)) - FLOOD_DEEPEST - FLOOD_BANK * off)
 	return bed
+
+
+# The flood's level at a FLOOD_BANK_CELL place, kept once looked up (height() is asked a great deal, from
+# more than one thread).
+func _flood_kept(cell: int) -> float:
+	_flood_lock.lock()
+	var kept: Variant = _flood_cells.get(cell)
+	_flood_lock.unlock()
+	if kept != null:
+		return kept
+	var level := _flood_level(cell * FLOOD_BANK_CELL)
+	_flood_lock.lock()
+	if _flood_cells.size() > 40000:
+		_flood_cells.clear()
+	_flood_cells[cell] = level
+	_flood_lock.unlock()
+	return level
 
 
 # The height flood water stands at over x, as the ground has heights; -INF where there is none.
