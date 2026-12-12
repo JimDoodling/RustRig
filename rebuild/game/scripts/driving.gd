@@ -182,6 +182,9 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	space.follow(x, ground.height(x))
 	ground_view.setup(sim, space, stream, soils)
 	water_view.setup(space, ground)
+	water_view.floor_now = func(at: float) -> float:   # as dug, less the rocks and logs standing loose in the water
+		var high := _ground_now(at)
+		return high if is_nan(high) else high - (ground.height(at) - ground.water_floor(at))
 	rig_view.setup(rig, space)
 	for k in train.size():   # behind the rig, as its far side is
 		var view := trailer_view if k == 0 else RigView.new()

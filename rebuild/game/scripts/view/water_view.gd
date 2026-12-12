@@ -1,6 +1,7 @@
 class_name WaterView
 extends Node2D
-## Standing water: two sheets for each pool near the eye, from a little over its surface down. One is drawn
+## Standing water: two sheets for each run of water near the eye (GroundSource.water_surface: one surface from
+## bank to bank, easing from one pool's level to the next where they meet), from a little over its surface down. One is drawn
 ## behind the rig (the body of the water) and one over the rig and under the ground, so wheels wade into it and
 ## the bed hides what is below. What wades in it pushes the water up before it and trails waves and silt
 ## (shaders/water.gdshader); a few fish live in water deep enough for them. What a wader lets go of as it slows
@@ -70,6 +71,8 @@ const LOOK_AGAIN := 25.0   # and how far the eye goes before the pools about it 
 
 var _space: ViewSpace
 var _ground: GroundSource
+## The ground water lies on at x as it is now, dug or rutted (GroundSource.water_surface); NAN where none is laid.
+var floor_now := Callable()
 var _sheets := {}          # the sheets there are, by where each one's pool begins: { pool, sheet (before the rig), far (behind it), deep }
 var _looked_from := INF
 var _waders: Array[Vector4] = []   # what wades now: where (metres along the ground), how fast, how deep it reaches, how much of a wader it is
@@ -110,13 +113,16 @@ func show_about(x: float) -> void:
 		return
 	_looked_from = x
 	var wanted := {}
-	for pool in _ground.pools_between(x - REACH, x + REACH):
-		if _ground.frozen(pool):
-			continue   # ice: the ground draws it
-		wanted[pool["from"]] = true
-		if not _sheets.has(pool["from"]):
-			_sheets[pool["from"]] = { "pool": pool, "sheet": _sheet(pool, false), "far": _sheet(pool, true), "deep": 0.0, "to": pool["to"], "level": pool["level"] }
-		_sound(_sheets[pool["from"]], x)
+	for pool in _ground.water_surface(x - REACH, x + REACH, floor_now):
+		var key := snappedf(pool["from"], 0.01)
+		wanted[key] = true
+		if _sheets.has(key) and not (is_equal_approx(_sheets[key]["to"], pool["to"]) and is_equal_approx(_sheets[key]["level"], pool["level"])):
+			_sheets[key]["sheet"].queue_free()   # the same water, standing otherwise now
+			_sheets[key]["far"].queue_free()
+			_sheets.erase(key)
+		if not _sheets.has(key):
+			_sheets[key] = { "pool": pool, "sheet": _sheet(pool, false), "far": _sheet(pool, true), "deep": 0.0, "to": pool["to"], "level": pool["level"] }
+		_sound(_sheets[key], x)
 		_stock(pool, x)
 	for key: float in _sheets.keys():
 		if not wanted.has(key):
@@ -124,7 +130,7 @@ func show_about(x: float) -> void:
 			_sheets[key]["far"].queue_free()
 			_sheets.erase(key)
 	for n in range(_fish.size() - 1, -1, -1):
-		if absf(_fish[n]["x"] - x) > FISH_NEAR + 2.0 * LOOK_AGAIN or not wanted.has(_fish[n]["pool"]["from"]):
+		if absf(_fish[n]["x"] - x) > FISH_NEAR + 2.0 * LOOK_AGAIN or not wanted.has(snappedf(_fish[n]["pool"]["from"], 0.01)):
 			_fish.remove_at(n)
 	_place()
 	_swell_about(x)
@@ -133,20 +139,9 @@ func show_about(x: float) -> void:
 ## Pools about the eye have spread or fallen (GroundSource.tend_pools): their sheets are fitted to them again.
 ## The swell on the water is left as it is.
 func pools_changed() -> void:
-	for key: float in _sheets.keys():
-		var entry: Dictionary = _sheets[key]
-		var pool: Dictionary = entry["pool"]
-		if is_equal_approx(key, pool["from"]) and is_equal_approx(entry["to"], pool["to"]) and is_equal_approx(entry["level"], pool["level"]):
-			continue
-		_sheets.erase(key)
-		_sheets[pool["from"]] = entry
-		entry["to"] = pool["to"]
-		entry["level"] = pool["level"]
-		entry["deep"] = 0.0   # (so _sound cuts its sheets again)
-		for which: String in ["sheet", "far"]:
-			(entry[which].material as ShaderMaterial).set_shader_parameter("swell_from", fposmod(pool["from"], SWELL_CELLS * SWELL_CELL))
-		_sound(entry, _looked_from)
-	_place()
+	var eye := _looked_from
+	_looked_from = INF
+	show_about(eye)   # (water that stands as it stood keeps its sheets)
 	var half := SWELL_CELLS >> 1
 	for place in range(_swell_mid - half, _swell_mid + half):   # where water stands now, for the swell
 		var slot := posmod(place, SWELL_CELLS)
@@ -154,9 +149,18 @@ func pools_changed() -> void:
 			var x := (place + 0.5) * SWELL_CELL
 			for key: float in _sheets:
 				var pool: Dictionary = _sheets[key]["pool"]
-				if x >= pool["from"] and x <= pool["to"] and pool["level"] - _ground.height(x) > 0.02:
+				if x >= pool["from"] and x <= pool["to"] and GroundSource.run_level(pool, x) - _ground.water_floor(x) > 0.02:
 					_swell_wet[slot] = 1
 	_told_waders()
+
+
+## The sheets drawn for the water over x: { pool (its run of water), sheet, far, ... }, or nothing.
+func sheets_over(x: float) -> Dictionary:
+	for key: float in _sheets:
+		var run: Dictionary = _sheets[key]["pool"]
+		if x >= run["from"] and x <= run["to"]:
+			return _sheets[key]
+	return {}
 
 
 ## The ground has been laid again: its pools may stand differently.
@@ -307,7 +311,7 @@ func _swell_takes(place: int) -> void:
 	for key: float in _sheets:
 		var pool: Dictionary = _sheets[key]["pool"]
 		if x >= pool["from"] and x <= pool["to"]:
-			_swell_wet[slot] = 1 if pool["level"] - _ground.height(x) > 0.02 else 0
+			_swell_wet[slot] = 1 if GroundSource.run_level(pool, x) - _ground.water_floor(x) > 0.02 else 0
 			return
 
 
@@ -335,7 +339,7 @@ func _sound(entry: Dictionary, eye: float) -> void:
 	var x := maxf(pool["from"], eye - REACH - LOOK_AGAIN)
 	var to := minf(pool["to"], eye + REACH + LOOK_AGAIN)
 	while x <= to:
-		deepest = maxf(deepest, pool["level"] - _ground.height(x))
+		deepest = maxf(deepest, pool["level"] - _ground.water_floor(x))
 		x += DEPTH_STEP
 	var deep := minf(snappedf(deepest + DEPTH_SPARE + 0.5, 1.0), DEPTH_DRAWN)
 	if is_equal_approx(deep, entry["deep"]):
@@ -387,6 +391,12 @@ func _sheet(pool: Dictionary, far: bool) -> Polygon2D:
 	material.set_shader_parameter("shafts", _shafts)
 	material.set_shader_parameter("swell", _swell_picture)
 	material.set_shader_parameter("swell_from", fposmod(pool["from"], SWELL_CELLS * SWELL_CELL))
+	# its still surface, which eases from one pool's level to the next (GroundSource.water_surface)
+	var still: PackedFloat32Array = pool["still"]
+	material.set_shader_parameter("still", ImageTexture.create_from_image(Image.create_from_data(still.size(), 1, false, Image.FORMAT_RF, still.to_byte_array())))
+	material.set_shader_parameter("still_from", pool["still_from"])
+	material.set_shader_parameter("still_cell", GroundSource.RUN_CELL)
+	material.set_shader_parameter("still_count", still.size())
 	var told := PackedVector4Array()
 	for wader in _waders:
 		told.append(Vector4(wader.x - pool["from"], wader.y, wader.z, wader.w))
@@ -418,7 +428,7 @@ func _stock(pool: Dictionary, eye: float) -> void:
 		if _fish.size() >= FISH_MOST:
 			return
 		var x := _rng.randf_range(from, to)
-		var room: float = pool["level"] - _ground.height(x)
+		var room: float = GroundSource.run_level(pool, x) - _ground.water_floor(x)
 		if room < FISH_LEAST:
 			continue
 		var keeps := _rng.randf_range(0.15, 0.6)
@@ -450,12 +460,12 @@ func _process(delta: float) -> void:
 					fish["way"] = -fish["way"]
 		var next: float = fish["x"] + fish["way"] * pace * delta
 		var ahead: float = next + fish["way"] * 0.5
-		if ahead < pool["from"] or ahead > pool["to"] or pool["level"] - _ground.height(ahead) < 0.8 * FISH_LEAST:
+		if ahead < pool["from"] or ahead > pool["to"] or GroundSource.run_level(pool, ahead) - _ground.water_floor(ahead) < 0.8 * FISH_LEAST:
 			fish["way"] = -fish["way"]   # the water ends or shoals before it: it turns about
 			fish["dart"] = minf(fish["dart"], 0.2)
 		else:
 			fish["x"] = next
-		var room: float = pool["level"] - _ground.height(fish["x"])
+		var room: float = GroundSource.run_level(pool, fish["x"]) - _ground.water_floor(fish["x"])
 		fish["beat"] += delta * (3.0 + 9.0 * pace)
 		var wants := clampf(fish["keeps"] * room + 0.04 * sin(0.2 * fish["beat"]), 0.1, maxf(room - 0.1, 0.1))
 		fish["down"] = lerpf(fish["down"], wants, minf(1.5 * delta, 1.0))
@@ -467,7 +477,7 @@ func _draw() -> void:
 	for fish in _fish:
 		var size: float = fish["long"] * ViewSpace.PIXELS_PER_METRE
 		var wag := 0.07 * sin(fish["beat"])
-		draw_set_transform(_space.point(fish["x"], fish["pool"]["level"] - fish["down"]), 0.0, Vector2(fish["way"] * size, size))
+		draw_set_transform(_space.point(fish["x"], GroundSource.run_level(fish["pool"], fish["x"]) - fish["down"]), 0.0, Vector2(fish["way"] * size, size))
 		var back := Color(FISH_BACK, fish["seen"])
 		var body := PackedVector2Array(FISH_BODY)
 		body[4].y += 0.5 * wag

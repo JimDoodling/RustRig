@@ -9,6 +9,10 @@ var end_x := INF  # where the drive finishes, if it does
 const SPREAD_STEP := 0.2     # metres between the places a spreading pool looks for its bank,
 const SPREAD_REACH := 30.0   # how far past its edge it looks,
 const SPREAD_UNDER := 0.02   # and how far under its water the ground must stand for the water to lie over it
+const RUN_CELL := 0.5       # metres between the places the water's surface is looked at, for drawing (water_surface)
+const RUN_EASE := 6.0       # metres over which the surface eases from one pool's level to the next where they meet
+const RUN_WET := 0.01       # metres of water over the ground below which the ground is dry
+const RUN_BEYOND := 200.0   # metres past what is asked for that a run of water is followed, so its ends are its own
 const TROUGH_CELL := 256.0   # metres: the player's hollows that hold water are looked for this much of the ground at a time
 const TROUGH_BELOW_LIP := 0.06   # such a hollow fills to this far under the lower of its lips
 const TROUGH_SOUNDED := 0.5  # metres between the places its bed is sounded for its deepest
@@ -141,6 +145,117 @@ func pool_at(x: float) -> Dictionary:
 		if not frozen(pool):
 			return pool
 	return {}
+
+
+## The water between two x as it is drawn: one surface, wherever it stands over the ground, whichever pools
+## it comes from. Each run of it is unbroken water from bank to bank: { from, to, level (its highest),
+## still (the surface by RUN_CELL from `from`, metres under `level`), flood, look (the pool most of it is) }.
+## Where pools meet, the surface eases from one's level to the other's over RUN_EASE; where the ground stands
+## out of the water, a run ends, whatever the pools say. A frozen pool is ground (ice), not water. `now`
+## gives the ground water lies on at x as it is now, dug or rutted (NAN where none is laid); without it, the
+## ground as laid (water_floor).
+func water_surface(from: float, to: float, now: Callable = Callable()) -> Array[Dictionary]:
+	var runs: Array[Dictionary] = []
+	var pools: Array[Dictionary] = []
+	for pool in pools_between(from - RUN_BEYOND, to + RUN_BEYOND):
+		if not frozen(pool):
+			pools.append(pool)
+	if pools.is_empty():
+		return runs
+	var lo := maxf(pools[0]["from"], from - RUN_BEYOND)
+	var hi := -INF
+	for pool in pools:
+		hi = maxf(hi, pool["to"])
+	hi = minf(hi, to + RUN_BEYOND)
+	var count := maxi(1, ceili((hi - lo) / RUN_CELL) + 1)
+	var levels := PackedFloat32Array()
+	var floors := PackedFloat32Array()
+	var sources: Array[Dictionary] = []
+	levels.resize(count)
+	floors.resize(count)
+	sources.resize(count)
+	var first := 0
+	for k in count:
+		var x := lo + k * RUN_CELL
+		while first < pools.size() and pools[first]["to"] < x:
+			first += 1
+		var level := -INF
+		var source := {}
+		for n in range(first, pools.size()):
+			var pool := pools[n]
+			if pool["from"] > x:
+				if pool["from"] > x + SPREAD_REACH:
+					break
+				continue
+			if x <= pool["to"] and pool["level"] > level:
+				level = pool["level"]
+				source = pool
+		levels[k] = level
+		var under := NAN
+		if level > -INF and now.is_valid():
+			under = now.call(x)
+		floors[k] = INF if level == -INF else under if not is_nan(under) else water_floor(x)
+		sources[k] = source
+	# where one pool's water meets another's at another level, the surface eases between them
+	var half := maxi(1, roundi(0.5 * RUN_EASE / RUN_CELL))
+	var eased := levels.duplicate()
+	for k in count:
+		if levels[k] == -INF or k == 0 or levels[k - 1] == -INF or is_equal_approx(levels[k], levels[k - 1]):
+			continue
+		for j in range(maxi(k - half, 0), mini(k + half, count)):
+			if levels[j] == -INF:
+				continue
+			var sum := 0.0
+			var many := 0
+			for i in range(maxi(j - half, 0), mini(j + half + 1, count)):
+				if levels[i] > -INF:
+					sum += levels[i]
+					many += 1
+			eased[j] = sum / many
+	var k := 0
+	while k < count:
+		if eased[k] == -INF or eased[k] - floors[k] < RUN_WET:
+			k += 1
+			continue
+		var start := k
+		while k < count and eased[k] > -INF and eased[k] - floors[k] >= RUN_WET:
+			k += 1
+		var x0 := lo + start * RUN_CELL
+		var x1 := lo + (k - 1) * RUN_CELL
+		# its banks, between the last place under water and the first out of it
+		if start > 0 and floors[start - 1] < INF:
+			var over := floors[start - 1] - eased[start]
+			x0 -= RUN_CELL * clampf((eased[start] - floors[start]) / maxf(over + eased[start] - floors[start], 1e-4), 0.0, 1.0)
+		if k < count and floors[k] < INF:
+			var over := floors[k] - eased[k - 1]
+			x1 += RUN_CELL * clampf((eased[k - 1] - floors[k - 1]) / maxf(over + eased[k - 1] - floors[k - 1], 1e-4), 0.0, 1.0)
+		if x1 - x0 < 2.0 * RUN_CELL:
+			continue
+		var top := -INF
+		for i in range(start, k):
+			top = maxf(top, eased[i])
+		var still := PackedFloat32Array()
+		var tally := {}
+		for i in range(start, k):
+			still.append(eased[i] - top)
+			tally[sources[i]] = tally.get(sources[i], 0) + 1
+		var most: Dictionary = sources[start]
+		for source: Dictionary in tally:
+			if tally[source] > tally[most]:
+				most = source
+		runs.append({ "from": x0, "to": x1, "level": top, "still": still, "still_from": lo + start * RUN_CELL - x0,
+				"flood": most.get("flood", false), "look": most })
+	return runs
+
+
+## The still surface of a run of water (water_surface) at x.
+static func run_level(run: Dictionary, x: float) -> float:
+	var still: PackedFloat32Array = run["still"]
+	var at := clampf((x - run["from"] - run["still_from"]) / RUN_CELL, 0.0, still.size() - 1.0)
+	var k := mini(floori(at), still.size() - 2) if still.size() > 1 else 0
+	if still.size() < 2:
+		return run["level"] + still[0]
+	return run["level"] + lerpf(still[k], still[k + 1], at - k)
 
 
 ## The height of the ground at x that water lies on: as height(), but for what stands loose in the water

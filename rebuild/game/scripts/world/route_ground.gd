@@ -38,6 +38,8 @@ const FLOOD_LEVEL_APART := 0.08   # flood water falls as the land does: along th
 const LAYERS_RUN_M := 8.0         # metres to either side of where two kinds of ground meet over which the layers under them are evened out,
 const LAYER_SLOPE := 0.3          # the steepest a soil's thickness changes toward where two kinds of ground meet (metres of it a metre along), but for what blend_m asks
 const LAYER_SKIN := 0.05          # and a soil evened out onto ground that has none of it is left out where it would be thinner than this
+const FLOOD_BANK := 0.3           # metres the silt a flood leaves falls for each metre out past the flood's edge,
+const FLOOD_BANK_LOOKS: Array[float] = [1.5, 3.5]   # looked for this far either way
 const FLOOD_DEEPEST := 0.8        # the holes in ground a flood stands over have silted up: it is no deeper than this to drive (what is deeper than RouteRules.FLOOD_WADE_M over the map's own ground is open water)
 const CREEKS_IN_FLOOD := 4.0      # in the worst flood a washout holds a creek with a quarter of the water run to it that it takes as the map has it, and in the worst drought it takes this many times as much
 const CREEK_LOW := 0.4            # the share of its depth a creek has left in the worst drought,
@@ -286,7 +288,7 @@ func height(x: float) -> float:
 	if _flooding:
 		var stretch := _stretches[_stretch_at(x)]
 		if not (stretch.has("river") and stretch["river"].holds(x)):
-			return maxf(high, _flood_level(x) - FLOOD_DEEPEST)
+			return maxf(high, _flood_bed(x))
 	return high
 
 
@@ -296,7 +298,7 @@ func water_floor(x: float) -> float:
 	if _flooding:
 		var stretch := _stretches[_stretch_at(x)]
 		if not (stretch.has("river") and stretch["river"].holds(x)):
-			return maxf(high, _flood_level(x) - FLOOD_DEEPEST)
+			return maxf(high, _flood_bed(x))
 	return high
 
 
@@ -504,6 +506,15 @@ func retuned() -> void:
 	_creeks.clear()   # a washout retuned shallower or deeper holds a different pool
 	_floods.clear()
 	_rubble.clear()   # (each rock and log sits on the ground as it was laid)
+
+
+# How high the silt a flood has left stands at x: FLOOD_DEEPEST under its water, and past the flood's edge
+# falling away as a bank (FLOOD_BANK), so the bed meets the land beside it with no step.
+func _flood_bed(x: float) -> float:
+	var bed := _flood_level(x) - FLOOD_DEEPEST
+	for off: float in FLOOD_BANK_LOOKS:
+		bed = maxf(bed, maxf(_flood_level(x - off), _flood_level(x + off)) - FLOOD_DEEPEST - FLOOD_BANK * off)
+	return bed
 
 
 # The height flood water stands at over x, as the ground has heights; -INF where there is none.

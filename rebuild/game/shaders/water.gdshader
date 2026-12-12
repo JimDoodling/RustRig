@@ -15,6 +15,12 @@ uniform float far = 0.0;       // 1 for the sheet behind the rig: the body of th
 uniform float rise = 0.6;      // metres of sheet above the still surface, for what stands above it
 uniform float long = 1.0e6;    // metres from the pool's near end to its far one. The sheet reaches EDGE_PAST past
                                // each, where its face bends down into the bank, so no end shows as a wall of water
+// Its still surface eases from one pool's level to another's where they meet: metres under the highest, by
+// still_cell from still_from metres along it (WaterView, GroundSource.water_surface).
+uniform sampler2D still : filter_linear;
+uniform float still_from = 0.0;
+uniform float still_cell = 0.5;
+uniform int still_count = 1;
 const float EDGE_PAST = 0.8;
 const float EDGE_STILL = 0.7;  // metres in from an end over which the ripples and waves die down to the still surface
 const float EDGE_FALLS = 0.7;  // metres the face falls for each metre past an end
@@ -134,7 +140,8 @@ void fragment() {
 	float pixel = max(fwidth(at.y), 1e-5);
 	vec2 push = pushed(at.x);
 	float inside = min(at.x, long - at.x);           // metres in from the nearer end: under 0 past it
-	float surface = (ripples(at.x, pixel) + push.y + swelled(at.x)) * smoothstep(0.0, EDGE_STILL, inside)
+	float settled = texture(still, vec2(clamp((at.x - still_from) / still_cell, 0.0, float(still_count - 1)) + 0.5, 0.5) / vec2(float(still_count), 1.0)).r;
+	float surface = settled + (ripples(at.x, pixel) + push.y + swelled(at.x)) * smoothstep(0.0, EDGE_STILL, inside)
 			- EDGE_FALLS * max(-inside, 0.0);           // metres above the still surface
 	float depth = at.y + surface;                    // metres below the water's face here
 	if (depth < 0.0) {
