@@ -13,6 +13,7 @@ signal report_wanted(words: String)   # the game, driving for a helper, wants a 
 
 const PROGRESS_EVERY := 0.25  # seconds between updates of the line at the top
 const LAND_TUNING := "land_tuning.json"  # kept beside the soil tuning file
+const SEASON_SETTLES_S := 0.6  # seconds the Date slider rests before the season follows it
 const DOOR_SPEED := 0.5       # m/s: the rig must be going slower than this to get out
 const DOOR_REACH := 2.0       # metres from the seat within which the person can get in
 const FOOT_VIEW := 7.0        # metres of world top to bottom when the person steps out
@@ -118,6 +119,13 @@ var _dry_words := ""            # what the driver of a dry rig is told, and told
 
 @onready var sky: ColorRect = $Sky/Fill
 @onready var backdrop: Backdrop = $Land/Backdrop
+var weather := Weather.new(randi())   # the passing weather (rain, snow, fog, cloud, wind) and how wet it has made the ground
+var weather_view := ColorRect.new()   # the rain, snow and near fog over the view (shaders/weather.gdshader), under the dash
+var _weather_here := {}           # the season where the rig is, for the weather (looked up every WEATHER_LOOK_S)
+var _weather_look_in := 0.0
+var _wet_told := 0.0              # how wet the ground was when its grip was last given to the physics
+const WEATHER_LOOK_S := 3.0
+const WET_STEP := 0.05            # the grip is given again when the ground's wetness has changed by this much
 var leaf_fall := LeafFall.new()   # autumn leaves drifting down from the trees beside the road (on the land, behind the rig)
 @onready var ground_view: GroundView = $World/GroundView
 @onready var water_view: WaterView = $World/WaterView
@@ -161,7 +169,7 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 	var driveline := RigDriveline.new(rig)
 	_has_engine = not driveline.engine.is_empty()
 
-	sim.set_soils(soils.physics_rows())
+	_give_soils()
 	if ground is RouteGround:   # the water of the fords about where the drive sets off, before the physics is given the water
 		(ground as RouteGround).lay_water_near(x)
 	stream = GroundStream.new(sim, ground)
@@ -231,6 +239,7 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 			$Land.add_child(leaf_fall)   # after the backdrop: over the land, under the rig
 		sky.material.set_shader_parameter("horizon", backdrop.haze)
 		sky.material.set_shader_parameter("horizon_at", 0.5)  # the backdrop's eye looks level
+	_start_weather()
 	driver.has_transfer_case = driveline.has_transfer_case()
 	driver.has_crawl_range = driveline.crawl() > 0.0
 	driver.driven = driveline.driven()
@@ -254,9 +263,12 @@ func begin(soil_table: SoilTable, tuning_path: String, on: GroundSource, x: floa
 		# (the ground detail is in Settings, Detail, now: it is the player's, not the drive's)
 	day_panel.add_slider({ "label": "Time of day", "hint": "0 is midnight, 12 midday", "min": 0.0, "max": 23.75, "step": 0.25, "unit": " h",
 			"value": snappedf(clock.hour, 0.25), "book": DayClock.START_HOUR }, func(to: float) -> void: clock.hour = to, func() -> void: pass)
-	day_panel.add_slider({ "label": "Date", "hint": "the sun goes by it; the snow, mud and floods from the next drive",
+	day_panel.add_slider({ "label": "Date", "hint": "the sun, the leaves, the snow and the mud go by it",
 			"min": 0.0, "max": DayClock.YEAR_DAYS - 1.0, "step": 1.0, "unit": "", "value": clock.day, "book": clock.day, "plain": true,
-			"words": func(to: float) -> String: return DayClock.date_words(int(to)) }, func(to: float) -> void: clock.day = int(to), func() -> void: pass)
+			"words": func(to: float) -> String: return DayClock.date_words(int(to)) }, _set_date, func() -> void: pass)
+	day_panel.add_slider({ "label": "Weather", "hint": "rain, snow, fog and wind; wet ground grips less",
+			"min": 0.0, "max": Weather.NAMES.size() - 1.0, "step": 1.0, "unit": "", "value": weather.chosen, "book": Weather.AS_PLACE, "plain": true,
+			"words": func(to: float) -> String: return Weather.NAMES[int(to)] }, func(to: float) -> void: set_weather(int(to)), func() -> void: pass)
 	day_panel.add_slider({ "label": "A day lasts", "hint": "0 stops the clock", "min": 0.0, "max": 120.0, "step": 5.0, "unit": " min",
 			"value": clock.day_minutes, "book": DayClock.DAY_MINUTES }, func(to: float) -> void: clock.day_minutes = to, func() -> void: pass)
 	var damage_path := tuning_path.get_base_dir().path_join(DamageTuning.FILE)
@@ -780,10 +792,17 @@ func _focus() -> Vector2:
 	return Vector2(bodies[0], bodies[1])
 
 
+var _season_in := -1.0         # seconds until the season follows the date set on the drive (-1: it does)
+
+
 func _process(delta: float) -> void:
 	if ground == null:
 		return
 	Prof.start()
+	if _season_in >= 0.0:
+		_season_in -= delta
+		if _season_in < 0.0:
+			change_season(clock.day)
 	if _redraw_in >= 0.0:
 		_redraw_in -= delta
 		if _redraw_in < 0.0:
@@ -847,6 +866,7 @@ func _process(delta: float) -> void:
 	leaf_fall.show_about(camera.centre_x(), get_viewport().get_visible_rect().size.y / camera.view_metres(), delta)
 	Prof.mark("land behind: the rest")
 	clock.pass_time(delta)
+	_show_weather(delta)
 	_show_the_day(ground.on_map(focus.x))
 	lamps.show_from(bodies, driver.lamps_on, _day_tint.color, camera.centre_x())   # as left when the driver got out
 	Prof.mark("day and lamps")
@@ -882,7 +902,7 @@ func _process(delta: float) -> void:
 	if _progress_in <= 0.0:
 		_progress_in = PROGRESS_EVERY
 		var obstacle := obstacle_words()
-		progress.text = "%s    %s%s" % [ground.progress(bodies[0]), obstacle + "    " if obstacle != "" else "", clock.words()]
+		progress.text = "%s    %s%s    %s" % [ground.progress(bodies[0]), obstacle + "    " if obstacle != "" else "", clock.words(), weather.words()]
 		var about_load: String = load_line.call() if load_line.is_valid() else ""
 		if about_load != "":
 			progress.text += "    " + about_load
@@ -930,6 +950,12 @@ func _show_the_day(place: PackedFloat64Array) -> void:
 	var latitude := place[1] if place.size() >= 4 else DayClock.NO_PLACE
 	var daylight := clock.daylight(latitude)
 	var haze_light := clock.haze_light(latitude)
+	# under cloud the light is dimmer and greyer, the more so in rain and snow (Weather)
+	var dim := 1.0 - 0.26 * weather.cloud - 0.1 * maxf(weather.rain, weather.snow)
+	daylight = _greyed(daylight, weather.cloud * 0.5) * dim
+	haze_light = _greyed(haze_light, weather.cloud * 0.5) * dim
+	daylight.a = 1.0
+	haze_light.a = 1.0
 	_day_tint.color = daylight
 	RenderingServer.global_shader_parameter_set("daylight", Vector3(daylight.r, daylight.g, daylight.b))
 	RenderingServer.global_shader_parameter_set("haze_light", Vector3(haze_light.r, haze_light.g, haze_light.b))
@@ -962,6 +988,11 @@ func _show_the_day(place: PackedFloat64Array) -> void:
 	look.set_shader_parameter("glow", 1.0 - smoothstep(4.0, 20.0, absf(height)))
 	look.set_shader_parameter("night", clock.night(latitude))
 	water_view.lit_by(clock.sun(latitude), clock.on_screen_at(latitude).x, clock.night(latitude))
+
+
+func _greyed(colour: Color, by: float) -> Color:
+	var grey := colour.r * 0.3 + colour.g * 0.6 + colour.b * 0.1
+	return colour.lerp(Color(grey, grey * 1.01, grey * 1.04), by)
 
 
 # Where the sun or the moon shows on the screen (DayClock.on_screen_at), in screen heights right of the
@@ -1151,7 +1182,96 @@ func _exit_tree() -> void:
 
 
 func _soils_changed() -> void:
+	_give_soils()
+
+
+# The soils to the physics, their rubber grip as wet as the weather has made the ground.
+func _give_soils() -> void:
+	_wet_told = weather.wet
+	soils.wet = weather.wet
+	if ground is RouteGround:
+		(ground as RouteGround).rain_wet = weather.wet
 	sim.set_soils(soils.physics_rows())
+
+
+# The weather a drive sets off in, from the season where it starts (clear where there are no seasons, as in
+# the checks, so they come out the same whatever the weather).
+func _start_weather() -> void:
+	if weather_view.get_parent() == null:
+		var layer := CanvasLayer.new()
+		layer.name = "Weather"
+		layer.layer = 1
+		add_child(layer)
+		move_child(layer, $Hud.get_index())   # under the dash and panels
+		$Hud.layer = 2
+		weather_view.set_anchors_preset(Control.PRESET_FULL_RECT)
+		weather_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var look := ShaderMaterial.new()
+		look.shader = load("res://shaders/weather.gdshader")
+		weather_view.material = look
+		layer.add_child(weather_view)
+	if Seasons.left_out:
+		weather.chosen = Weather.CLEAR
+	_weather_here = _season_here()
+	weather.start(_weather_here)
+	_give_soils()
+
+
+func _season_here() -> Dictionary:
+	var land := ground.beside() if ground != null else null
+	var map: MapData = land.map() if land != null else null
+	if map == null or map.seasons == null:
+		return {}
+	var place := ground.on_map(position_x())
+	return map.seasons.at(place[0], place[1]) if place.size() >= 2 else {}
+
+
+## The Weather slider: hold one kind of weather (Weather.CLEAR..FOG), or let it go by the place (Weather.AS_PLACE).
+## at_once: shown at once, not eased in (for pictures and checks).
+func set_weather(to: int, at_once := false) -> void:
+	weather.choose(to, _weather_here)
+	if at_once:
+		weather.start(_weather_here)
+		_give_soils()
+
+
+# The weather moves on, and the drive shows it: the light, the sky, the fog, the rain and snow, the wind in
+# the plants; and the grip of wet ground.
+func _show_weather(delta: float) -> void:
+	_weather_look_in -= delta
+	if _weather_look_in <= 0.0:
+		_weather_look_in = WEATHER_LOOK_S
+		_weather_here = _season_here()
+	weather.step(delta, _weather_here)
+	if absf(weather.wet - _wet_told) >= WET_STEP or (weather.wet == 0.0 and _wet_told > 0.0):
+		_give_soils()
+	var fog_colour := _fog_colour()
+	var per_m := 0.0 if weather.fog < 0.01 else 3.0 / weather.seen_m()
+	RenderingServer.global_shader_parameter_set("fog", Vector4(fog_colour.r, fog_colour.g, fog_colour.b, per_m))
+	RenderingServer.global_shader_parameter_set("gust", clampf(weather.wind / 0.25, 0.3, 4.0))
+	leaf_fall.gust = clampf(weather.wind / 0.25, 0.3, 4.0)
+	var look: ShaderMaterial = weather_view.material
+	look.set_shader_parameter("rain", weather.rain)
+	look.set_shader_parameter("snow", weather.snow)
+	look.set_shader_parameter("fog", weather.fog)
+	look.set_shader_parameter("wind", weather.wind)
+	look.set_shader_parameter("fog_colour", fog_colour)
+	look.set_shader_parameter("light", _day_tint.color)
+	var screen := weather_view.get_viewport_rect().size
+	look.set_shader_parameter("screen", screen)
+	look.set_shader_parameter("scroll", Vector2(camera.centre_x() * screen.y / camera.view_metres(), 0.0))
+	var sky_look: ShaderMaterial = sky.material
+	sky_look.set_shader_parameter("cloud", weather.cloud)
+	sky_look.set_shader_parameter("wind", weather.wind)
+	sky_look.set_shader_parameter("fog", smoothstep(0.3, 0.9, weather.fog))
+	sky_look.set_shader_parameter("fog_colour", fog_colour)
+
+
+# The colour of the fog and the falling weather's murk: the grey of the sky's foot, lit as the day is.
+func _fog_colour() -> Color:
+	var lit := _day_tint.color
+	var grey := Color(0.78, 0.8, 0.82) * Color(lit.r, lit.g, lit.b)
+	return Color(grey.r, grey.g, grey.b, 1.0)
 
 
 # What a helper program at the wheel is told of the drive (RemoteDrive.HELP lists it).
@@ -1173,7 +1293,7 @@ func _state_for_a_helper(readings: Dictionary, bodies: PackedFloat64Array, under
 		"wheels": wheels, "top_line": progress.text, "obstacle": obstacle_words(), "broken": Array(RigHarm.words(rig)),
 		"fuel_l": snappedf(fuel_book.in_tank, 0.1) if fuel_book != null else -1.0, "tank_l": fuel_book.tank_holds if fuel_book != null else -1.0, "dry": dry,
 		"on_foot": on_foot.out, "on_barge": barges.holding(), "build": build.get("commit", "") if build is Dictionary else "",
-		"cruise": remote.cruise.told(), "day": clock.words(), "towing": towing_told(),
+		"cruise": remote.cruise.told(), "day": clock.words(), "weather": weather.words(), "towing": towing_told(),
 		"pedals_read": { "go": snappedf(remote.go, 0.01), "back": snappedf(remote.back, 0.01), "brake": snappedf(remote.brake, 0.01), "live": remote.live, "lost": remote.lost,
 				"quiet_s": snappedf(minf(remote._quiet, 999.0), 0.1), "hold_for": remote.hold_for,
 				"engage_refused": remote._refused != null and remote._engage == remote._refused },
@@ -1239,7 +1359,7 @@ func show_tuning(on: bool) -> void:
 func _wrap_panels() -> void:
 	tuning_box = _wrap(tuning, "drive_tuning", "Surface tuning", Vector2(TuningPanel.WIDTH + 70.0, 0.0), Vector2(0.0, 0.0))
 	damage_box = _wrap(damage_panel, "drive_damage", "Damage", Vector2(520.0, 0.0), Vector2(1.0, 0.0))
-	day_box = _wrap(day_panel, "drive_day", "Land and day", Vector2(520.0, 0.0), Vector2(1.0, 0.56))   # (low enough to clear the damage panel with the date slider in it)
+	day_box = _wrap(day_panel, "drive_day", "Land and day", Vector2(520.0, 0.0), Vector2(0.6, 0.0))   # (beside the damage panel: under it, with the date and weather sliders in it, it ran into the mini map)
 	numbers_box = _wrap(telemetry, "drive_numbers", "Numbers (F1)", Vector2(560.0, 0.0), Vector2(0.32, 0.0))
 	help_box = _wrap($Hud/Help, KEYS_PANEL, "Keys (H)", Vector2(560.0, 0.0), Vector2(0.0, 1.0))
 	help_box.fold_to(true, false)   # just its bar, until the player opens it
@@ -1324,8 +1444,36 @@ func ui_elements() -> Array[Dictionary]:
 		UiElements.element("day_slider", "Time of day slider", "The drive", func() -> Control: return UiElements.slider("Time of day", 0.0, 23.75, 0.25,
 				func() -> float: return clock.hour, func(to: float) -> void: clock.hour = to, func(to: float) -> String: return "%d:%02d" % [int(to), int(fmod(to, 1.0) * 60.0)])),
 		UiElements.element("date_slider", "Date slider", "The drive", func() -> Control: return UiElements.slider("Date", 0.0, DayClock.YEAR_DAYS - 1.0, 1.0,
-				func() -> float: return clock.day, func(to: float) -> void: clock.day = int(to), func(to: float) -> String: return DayClock.date_words(int(to)))),
+				func() -> float: return clock.day, _set_date, func(to: float) -> String: return DayClock.date_words(int(to)))),
 	]
+
+
+## The date is set on the drive (a Date slider): the sun goes by it at once, and once the slider has rested
+## a moment the season does too (change_season). Jim's F2 of 2026-12-11 9:05 PM: "changing the date doesn't
+## seem to change the season".
+func _set_date(to: float) -> void:
+	clock.day = int(to)
+	_season_in = SEASON_SETTLES_S
+
+
+## The season on the drive becomes that of `to_day` (a day of the year): snow, mud, leaves and the ground's
+## soils are worked out again for it and the ground laid again under the rig, which is set down where it was.
+## Ruts and diggings go with the old ground. Nothing changes on a drive with no seasons.
+func change_season(to_day: int) -> void:
+	var on := ground as RouteGround
+	if on == null or barges.holding():
+		return
+	var map := on.beside().map()
+	if map.seasons == null or map.seasons.day == to_day:
+		return
+	map.seasons = Seasons.for_map(map, to_day)
+	backdrop.hold_for_change()
+	on.set_seasons(map.seasons)
+	var here := on.on_map(position_x())
+	on._rules.season_water = map.seasons.at(here[0], here[1])["flood"]   # the rivers rise and fall with it (as the season)
+	backdrop.land_changed(-INF)
+	relay_ground()
+	_tell("The season is that of %s now" % DayClock.date_words(to_day))
 
 
 ## Lay the ground again from its source, whose shape has been retuned, and set the rig down where it was.

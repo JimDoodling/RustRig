@@ -48,12 +48,16 @@ static func of(piece: Dictionary) -> Node2D:
 ## A wheel: the tyre at its real size with the rim sized to fit it, both turning about the node's position.
 ## `art` is the parts list's wheel_art (how big the pictures are); `rim_paint` is "" for bare metal;
 ## `rim_wear` is how far the rim has gone to rust, 0 to 1.
-static func wheel(tyre_id: String, tyre: Dictionary, rim_id: String, rim_paint: String, art: Dictionary, rim_wear := 0.0) -> Node2D:
+static func wheel(tyre_id: String, tyre: Dictionary, rim_id: String, rim_paint: String, art: Dictionary, rim_wear := 0.0, grip := "") -> Node2D:
 	var made := Node2D.new()
 	var tyre_per_m: float = (art["tyre_px"] / 2.0 - art["tyre_margin"]) / tyre["radius"]
 	var rubber := Finish.sprite(WHEELS + "tyre_" + String(tyre.get("art_of", tyre_id)), "", tyre_per_m)
 	rubber.scale = Vector2.ONE * ViewSpace.PIXELS_PER_METRE / tyre_per_m
 	made.add_child(rubber)
+	if grip != "":
+		var over := GripArt.new()
+		over.setup(grip, tyre["radius"], tyre["sidewall"])
+		made.add_child(over)
 	var rim_per_m: float = (art["rim_px"] / 2.0 - art["rim_margin"]) / (tyre["rim_radius"] + art["rim_lip_m"])
 	var metal := Finish.sprite(WHEELS + "rim_" + rim_id, rim_paint, rim_per_m)
 	metal.scale = Vector2.ONE * ViewSpace.PIXELS_PER_METRE / rim_per_m

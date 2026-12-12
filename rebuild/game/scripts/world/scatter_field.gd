@@ -17,6 +17,12 @@ const LOOK := "res://data/flora/scatter.json"
 const ROW := 12
 const SITES_ALONG := 9    # the most places across a cell at which the country is looked up,
 const SITES_OUT := 5      # and going out
+# Jim, 2026-12-11 9:58 PM: "jungles should have more trees right next to the road, make some sections very dense".
+const JUNGLE_CLEAR := [2.2, 1.6, 1.2, 2.0]   # metres from the track's middle that jungle trees, shrubs, ground plants and things keep
+const JUNGLE_THICKEST := 2.4   # in the thickest stretches of jungle this many times as many plants stand
+const JUNGLE_EDGE := 1.5       # and by the road this much more again (the light comes in from the cut)
+const JUNGLE_STRETCH_M := 140.0   # about how long a stretch of thick or thinner jungle runs along the route
+const BLEND_M := 30.0     # metres over which the plants of one kind of country run into the next
 const DEPTHS := 32        # a cell is sorted far to near into this many steps of distance
 const LEAST_SEEN := 0.02  # however edge-on the ground is, this much of it counts as seen
 const NARROWEST := 16.0   # metres along the route: no cell is narrower
@@ -193,10 +199,24 @@ static func season_code(leaves: float, turned: float, snow: float, frost: float)
 			+ 1024 * roundi(clampf(snow, 0.0, 1.0) * 15.0) + 16384 * roundi(clampf(frost, 0.0, 1.0) * 3.0))
 
 
+# How many times as thick a jungle stands at x along the route and `out` from it: stretches where it closes in
+# round the road among stretches as the map has it.
+# It is thickest by the road, where the light comes in from the cut.
+func _jungle_thicket(x: float, out: float) -> float:
+	var n := Flora.NOISE
+	var at := x / JUNGLE_STRETCH_M * 4.0
+	var k := floori(at)
+	var wave := lerpf(_flora.waves[posmod(k, n) + 17 * n], _flora.waves[posmod(k + 1, n) + 17 * n], at - k)
+	return (1.0 + (JUNGLE_THICKEST - 1.0) * smoothstep(0.4, 0.65, wave)) * (1.0 + JUNGLE_EDGE * (1.0 - smoothstep(8.0, 40.0, out)))
+
+
 ## True if a picture painted for one time of year (FloraArt.BARE_TIME ...) may be shown when a tree of its kind
-## has `leaves` (x: its share of its leaves; y: how far they have turned).
-static func shown_now(season: int, leaves: Vector2) -> bool:
+## has `leaves` (x: its share of its leaves; y: how far they have turned). `growing`: it is the growing season
+## where it stands (the broadleaves are in leaf, not turning, and no snow lies): flowers are out (FLOWER_TIME).
+static func shown_now(season: int, leaves: Vector2, growing: bool = true) -> bool:
 	match season:
+		FloraArt.FLOWER_TIME:
+			return growing
 		FloraArt.BARE_TIME:
 			return leaves.x < 0.3
 		FloraArt.AUTUMN_TIME:
@@ -268,12 +288,19 @@ func _cell(band: int, index: int, finding: bool, chosen: PackedInt32Array) -> Pa
 	var deeps := PackedFloat32Array()   # and how deep a flood stands over it: what grows there stands in the water
 	deeps.resize(across * down if flooding else 0)
 	var any_deep := false
+	var thickest := 1.0   # the most a jungle in the cell is thickened (_jungle_thicket)
 	for j in down:
 		var out := far - deep * j / (down - 1)
 		for i in across:
 			var at := _land.place(x0 + wide * i / (across - 1), out)
 			var site := j * across + i
-			stands[site] = _flora.look(at[0], at[1], here)
+			# the kind of country is looked up a little way off, this way or that: where one kind gives way to
+			# the next their plants run into each other over BLEND_M, with no straight edge between (Jim's F2 of
+			# 2026-12-11 4:35 PM, "blend the transition in biomes")
+			var mixed := hash(Vector2(roundf(x0 + wide * i / (across - 1)), roundf(out)))
+			var off := _land.place(x0 + wide * i / (across - 1) + ((mixed & 0xFFFF) / 65535.0 - 0.5) * 2.0 * BLEND_M,
+					out + (((mixed >> 16) & 0xFFFF) / 65535.0 - 0.5) * BLEND_M)
+			stands[site] = _flora.look(off[0], off[1], here)
 			wets[site] = _land.wet(at[0], at[1], true)   # (as the map has its water: a flood stands over what grows)
 			any_wet = any_wet or wets[site] > 0.0
 			if flooding:
@@ -281,8 +308,10 @@ func _cell(band: int, index: int, finding: bool, chosen: PackedInt32Array) -> Pa
 				any_deep = any_deep or deeps[site] > 0.0
 			lons[site] = at[0]
 			lats[site] = at[1]
+			var thicket := _jungle_thicket(x0 + wide * i / (across - 1), out) if _flora.is_jungle(stands[site]) else 1.0
+			thickest = maxf(thickest, thicket)
 			for layer in 4:
-				dense[site * 4 + layer] = here[layer]
+				dense[site * 4 + layer] = here[layer] * thicket
 			any = any or stands[site] >= 0
 	if not any:
 		return PackedFloat32Array()
@@ -300,6 +329,7 @@ func _cell(band: int, index: int, finding: bool, chosen: PackedInt32Array) -> Pa
 	leaves_now = [Vector2(1.0, 0.0), Vector2(leaf.x, leaf.y), Vector2(leaf.x, leaf.y), Vector2(leaf.z, leaf.w),
 			Vector2(maxf(0.45, minf(leaf.z, leaf.x if cold_too else 1.0)), 0.7 * maxf(leaf.w, leaf.y if cold_too else 0.0)),
 			Vector2(1.0 - 0.85 * leaf.z, 0.0)]
+	var growing := leaf.x > 0.6 and leaf.y < 0.1 and Seasons.snow_level(on_things.x) == 0
 	for lc in leaves_now:
 		codes.append(ScatterField.season_code(lc.x, lc.y, on_things.x, on_things.y))
 	var kind_habit := _art.habit
@@ -377,6 +407,8 @@ func _cell(band: int, index: int, finding: bool, chosen: PackedInt32Array) -> Pa
 		# small, no more than one to every few pixels of that ground: more could not be told apart.
 		var px_here := _px_far / away
 		var crowd := _cover * minf(1.0 / footprint, px_here * px_here / _crowd_px)   # the most to a square metre of ground seen square on
+		if layer <= 1:
+			crowd *= thickest   # (a jungle's trees and shrubs crowd in, one hiding the next)
 		var clear := _clear[layer]
 		var tree_clear := _clear[0]
 		var patch_off := layer * 97
@@ -404,7 +436,7 @@ func _cell(band: int, index: int, finding: bool, chosen: PackedInt32Array) -> Pa
 					var in_strip := (column + (s & 0xFFFF) / 65536.0) / columns   # 0..1 across the strip
 					var back := (line + (s >> 16) / 65536.0) / lines              # 0 at the far edge .. 1 at the near
 					var out := far - back * deep
-					if out < clear:
+					if out < minf(clear, JUNGLE_CLEAR[layer]):
 						continue
 					var room := lerpf(room_from, room_to, in_strip)
 					s = (s * 1664525 + 1013904223) & MASK
@@ -418,6 +450,9 @@ func _cell(band: int, index: int, finding: bool, chosen: PackedInt32Array) -> Pa
 					var site := j * across + i
 					var stand := stands[site]
 					if stand < 0:
+						continue
+					var jungle := _flora.is_jungle(stand)
+					if out < clear and not jungle:
 						continue
 					if any_wet:
 						# the water's edge runs between the places looked at: how wet it is just here
@@ -452,7 +487,7 @@ func _cell(band: int, index: int, finding: bool, chosen: PackedInt32Array) -> Pa
 						kind = kinds[(which + 1) % kinds.size()]
 						if not _flora.grows(kind, lons[site], lats[site]):
 							continue
-					if out < tree_clear and kind_tall[kind] > TREE_TALL:
+					if out < (JUNGLE_CLEAR[0] if jungle else tree_clear) and kind_tall[kind] > TREE_TALL:
 						continue   # anything as big as a tree stands back as trees do, whatever layer it is in
 					s = (s * 1664525 + 1013904223) & MASK
 					var size := size_from + size_by * ((s >> 8) / 16777216.0)
@@ -474,11 +509,14 @@ func _cell(band: int, index: int, finding: bool, chosen: PackedInt32Array) -> Pa
 					if seasons_on and kind_seasonal[kind] == 1:
 						# a picture painted for one time of year (bare, in autumn colour, in blossom) only then
 						var tries := 0
-						while tries < kind_count[kind] and not ScatterField.shown_now(picture_season[kind_first[kind] + which_picture], leaves_now[habit]):
+						var first_choice := which_picture
+						while tries < kind_count[kind] and not ScatterField.shown_now(picture_season[kind_first[kind] + which_picture], leaves_now[habit], growing):
 							which_picture = (which_picture + 1) % kind_count[kind]
 							tries += 1
 						if tries == kind_count[kind]:
-							continue
+							if picture_season[kind_first[kind] + first_choice] != FloraArt.FLOWER_TIME:
+								continue
+							which_picture = first_choice   # (a kind painted only in flower stands as it is)
 					var picture := kind_first[kind] + which_picture
 					s = (s * 1664525 + 1013904223) & MASK
 					var bright := 1.0 + _bright * ((s >> 8) / 8388608.0 - 1.0)

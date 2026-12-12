@@ -24,7 +24,7 @@ var _map: MapData
 var _rules: RouteRules
 var _m_per_km := 150.0
 var _height_scale := 1.0
-var _seasons: Seasons   # the seasons on the date the drive set off (null: none)
+var _seasons: Seasons   # the seasons on the drive's date (null: none)
 
 
 func _init(ground: RouteGround, map: MapData, rules: RouteRules) -> void:
@@ -157,6 +157,11 @@ func on_things(lon: float, lat: float, high: float) -> Vector2:
 ## How much freshly fallen leaf lies under the trees that shed them at a place (Seasons.fallen), 0 to 1.
 func fallen(lon: float, lat: float, high: float) -> float:
 	return Seasons.fallen(lat, high / _height_scale, _seasons.day, lon) if _seasons != null else 0.0
+
+
+## The seasons of a new date (the date was changed on the drive).
+func set_seasons(seasons: Seasons) -> void:
+	_seasons = seasons
 
 
 ## True if the drive has seasons (the trees, snow and floods go by the date).

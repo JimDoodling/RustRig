@@ -255,6 +255,7 @@ func _camera_height() -> void:
 		if row != null and row.find_children("*", "Label", true, false).any(func(label: Label) -> bool: return label.text == "Camera height"):
 			slider = one
 	_check(slider != null, "the drive's Land and day panel has a Camera height slider")
+	driving.camera.view_height = 24.0   # far enough out that the ground under the rig stays on screen however high (ChaseCamera.KEEP_UNDER)
 	_centre_was = driving.camera.centre_y()
 	settings.set_value("camera_height", driving.camera.rise + 3.0)
 	_check(is_equal_approx(driving.camera.rise, ChaseCamera.RISE + 3.0), "set in Settings, the drive takes it at once")

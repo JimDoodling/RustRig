@@ -22,6 +22,7 @@ struct TyreSpec {
 	double lug_void = 0.4;             // share of the tread that is groove
 	double mass = 45.0;                // kg, one wheel and tyre
 	double inertia = 7.0;              // kg m2, one wheel and tyre about its axle
+	double grip_floor = 0.0;           // studs or chains: the least the tread grips a slippery surface with (ice, packed snow), 0 = bare rubber
 	double pinch_load = 0.0;           // N the rim of one wheel bears down with, through the crushed tyre, that cuts it; 0 = never
 
 	double total_width() const { return width * count; }

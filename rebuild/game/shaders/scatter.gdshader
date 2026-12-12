@@ -68,6 +68,8 @@ uniform float haze_per_m = 0.0001;
 uniform float wind = 1.0;
 global uniform vec3 daylight;     // what the time of day makes of a thing's own colour,
 global uniform vec3 haze_light;   // and of the haze it is lost in far off
+global uniform vec4 fog;          // the weather's fog: its colour, how much of the view it takes a metre (Weather)
+global uniform float gust;        // the weather's wind: the sway is this many times the calm's
 #include "res://shaders/lamps.gdshaderinc"   // and the rig's lamps: lamplit()
 uniform float sink_most = 0.95;   // the most of its height a rock, log or mound is sunk in the ground
 const vec3 SNOW = vec3(0.93, 0.95, 0.99);     // lying snow (as Seasons.SNOW_WHITE),
@@ -81,6 +83,7 @@ varying vec3 where;          // where in the sheet this pixel is: x, y within th
 varying flat float sheet;
 varying flat vec4 look;      // tint (rgb) and how solid (a)
 varying flat float lost;     // share of its colour gone to the haze
+varying flat float fogged;   // and to the fog
 varying flat vec3 cut;       // where the ground cuts a sunk thing off, down the sheet's layer (over 1: nowhere); a screen pixel in that measure; the shaded band
 varying flat vec3 mirror;    // for what stands in flood water: 1, how far down the layer its mirrored self reaches below the water's face, a screen pixel across the layer
 varying flat float firm;     // how much to firm up thin edges: small far pictures would fade to nothing otherwise
@@ -183,7 +186,7 @@ void vertex() {
 	float up = clamp(from_foot.y / max(tall, 0.001), 0.0, 1.0);
 	// (a plant drawn only a few pixels tall stands still: its sway would be a shimmer)
 	float moves = smoothstep(SWAY_FROM, SWAY_FROM * 3.0, tall * pixels);
-	from_foot.x += sin(TIME * SWAY_PER_S * (0.8 + 0.4 * fract(INSTANCE_CUSTOM.a * 7.0)) + INSTANCE_CUSTOM.a * 6.283) * kind.w * tall * up * up * wind * moves;
+	from_foot.x += sin(TIME * SWAY_PER_S * (0.8 + 0.4 * fract(INSTANCE_CUSTOM.a * 7.0)) + INSTANCE_CUSTOM.a * 6.283) * kind.w * tall * up * up * wind * gust * moves;
 
 	float ground = ground_at(from_eye, away);
 	vec4 foot = texelFetch(pictures, ivec2(picture, 3), 0);
@@ -229,6 +232,7 @@ void vertex() {
 	float shown = tall * pixels;   // pixels tall on the screen
 	look = vec4(INSTANCE_CUSTOM.rgb, smoothstep(SMALLEST, SMALLEST * 2.0, shown) * (1.0 - smoothstep(IN_SKY * 2.0 - 0.5, IN_SKY * 2.0 + 0.5, in_sky)));   // left out whole: faded part way it drew as a ghost you could see through (Jim, 2026-12-11)
 	lost = 1.0 - exp(-max(away - eye.y, 0.0) * haze_per_m);
+	fogged = 1.0 - exp(-max(away - eye.y, 0.0) * fog.a);
 	firm = min(1.0 + 0.3 * log2(shrunk), FIRMEST);
 	lamp_place = vec3(from_eye + from_foot.x, ground + from_foot.y, away - eye.y);
 }
@@ -316,7 +320,7 @@ void fragment() {
 		vec4 paint = seasoned(there);
 		float left = clamp(1.0 - below / max(mirror.y, 1e-5), 0.0, 1.0);
 		float solid = clamp(paint.a * firm, 0.0, 1.0) * look.a * MIRROR_SOLID * left * (0.72 + 0.28 * sin(rows * 1.7 - TIME * 3.1)) * step(0.0, there.y);
-		COLOR = vec4(mix(paint.rgb * look.rgb * MIRROR_DARK * lamplit(daylight, lamp_place), haze * haze_light, lost), solid);
+		COLOR = vec4(mix(mix(paint.rgb * look.rgb * MIRROR_DARK * lamplit(daylight, lamp_place), haze * haze_light, lost), fog.rgb, fogged), solid);
 	} else {
 		vec4 paint = seasoned(where);
 		float shown = smoothstep(-cut.y, cut.y, above_ground);
@@ -327,6 +331,7 @@ void fragment() {
 			float dark = 1.0 - smoothstep(0.35, 0.8, daylight.g);
 			colour += texture(glow_sheet, where).rgb * dark * (1.0 - 0.7 * lost);
 		}
+		colour = mix(colour, fog.rgb, fogged);
 		COLOR = vec4(colour, clamp(paint.a * firm, 0.0, 1.0) * look.a * shown);
 	}
 }

@@ -189,6 +189,9 @@ func _init() -> void:
 	_check(own.put_right() and own.to_data() == rig.to_data() and _away(soils, track, own) > 50.0, "until the workshop has put it right: then it is the rig that set off, and drives (%.0f m in six seconds)" % _went)
 
 	_winching(soils, track, rig)
+	_studs_and_chains(rig)
+	print("wet rock")
+	_wet_rock(rig)
 	print("drive_check: %s" % ("all passed" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
 
@@ -575,6 +578,37 @@ func _stood_and_driven(soils: SoilTable, level: Level, rig: RigModel, x: float) 
 		out["pull"] = maxf(out["pull"], pull / weight)
 	out["went"] = sim.rig_bodies()[0] - from
 	return out
+
+
+# Jim's F2 of 2026-12-11 8:41 PM on a frozen lake: "we need chains and studs". On level ice the buggy pulls harder
+# with studs and harder still with chains; the rig file keeps them; chains weigh.
+func _studs_and_chains(rig: RigModel) -> void:
+	var soils := SoilTable.load_file("res://data/soils.json")
+	var ice := Level.new()
+	ice.soil = soils.index_of("ice")
+	var pulls := []
+	for grip: String in ["", "studs", "chains"]:
+		var shod := rig.copy()
+		for station in shod.stations:
+			station["grip"] = grip
+		pulls.append(_stood_and_driven(soils, ice, shod, 50.0)["pull"])
+	_check(pulls[1] > 1.4 * pulls[0] and pulls[2] > 1.25 * pulls[1],
+			"on ice the buggy pulls %.2f of its weight on bare rubber, %.2f with studs, %.2f with chains" % pulls)
+	var chained := rig.copy()
+	chained.stations[0]["grip"] = "chains"
+	var again := chained.copy()   # (copy goes through the rig file's data)
+	_check(again.stations[0]["grip"] == "chains" and again.wheel_mass(0) > rig.wheel_mass(0) + 10.0,
+			"chains are kept in the rig file and weigh (%.0f kg a wheel, was %.0f)" % [again.wheel_mass(0), rig.wheel_mass(0)])
+
+
+func _wet_rock(rig: RigModel) -> void:
+	var soils := SoilTable.load_file("res://data/soils.json")
+	var rock := Level.new()
+	rock.soil = soils.index_of("rock")
+	var dry: float = _stood_and_driven(soils, rock, rig, 50.0)["pull"]
+	soils.wet = 1.0
+	var soaked: float = _stood_and_driven(soils, rock, rig, 50.0)["pull"]
+	_check(soaked < 0.8 * dry, "on rock soaked by rain the buggy pulls %.2f of its weight, %.2f dry" % [soaked, dry])
 
 
 func sim_hooked(sim: RigSim) -> bool:

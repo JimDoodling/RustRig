@@ -28,6 +28,7 @@ var _owed := 0.0
 var _last_x := NAN
 var _px_per_m := 50.0
 var light := Color.WHITE       # what the time of day makes of their colour (set by the drive)
+var gust := 1.0               # the weather's wind: the breeze is this many times the calm's (set by the drive)
 # each leaf: x, y (screen pixels), how near (0.35 far .. 1 near), turn phase, spin speed, colour r, g, b
 var _leaves := PackedFloat32Array()
 const EACH := 8
@@ -72,7 +73,7 @@ func show_about(x: float, px_per_m: float, delta: float) -> void:
 	_last_x = x
 	if absf(moved) > 50.0:
 		moved = 0.0   # a jump (a reset, a barge): the leaves are not swept across
-	var wind := BREEZE_M_S + GUSTS_M_S * (0.5 + 0.5 * sin(_time * 0.7) * sin(_time * 0.23 + 1.0))
+	var wind := gust * BREEZE_M_S + gust * GUSTS_M_S * (0.5 + 0.5 * sin(_time * 0.7) * sin(_time * 0.23 + 1.0))
 	_owed += rate * (1.0 + 0.3 * wind / (BREEZE_M_S + GUSTS_M_S)) * delta
 	while _owed >= 1.0 and _leaves.size() < MOST * EACH:
 		_owed -= 1.0

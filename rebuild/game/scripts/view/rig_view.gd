@@ -193,7 +193,7 @@ func setup(model: RigModel, space: ViewSpace) -> void:
 			_wheels.append(pod_art)
 			_pods[i] = pod_art
 			continue
-		var wheel := PartArt.wheel(station["tyre"], model.tyre_of(i), station["rim"], model.rim_paint(i), model.catalog.wheel_art(), station["rim_wear"])
+		var wheel := PartArt.wheel(station["tyre"], model.tyre_of(i), station["rim"], model.rim_paint(i), model.catalog.wheel_art(), station["rim_wear"], station.get("grip", ""))
 		add_child(wheel)
 		_wheels.append(wheel)
 

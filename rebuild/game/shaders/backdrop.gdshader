@@ -115,7 +115,8 @@ global uniform vec3 daylight;     // what the time of day makes of the land's ow
 global uniform vec3 haze_light;   // and of the haze it is lost in far off
 global uniform vec3 sky_foot;     // the sky's colour at the horizon now,
 global uniform vec3 sky_top;      // and overhead
-global uniform vec3 water_own;    // the colour of the water about the eye, as the water the rig wades shows it (WaterView.own_about)
+global uniform vec3 water_own;
+global uniform vec4 fog;          // the weather's fog: its colour, and how much of the view it takes a metre (Weather)    // the colour of the water about the eye, as the water the rig wades shows it (WaterView.own_about)
 #include "res://shaders/lamps.gdshaderinc"   // and the rig's lamps: lamplit()
 
 varying vec2 at;         // where this pixel is in the strip's own metres (y down)
@@ -817,7 +818,8 @@ void fragment() {
 				// The leaves drawn near the eye are then given as shares of this washed colour, so they come out
 				// their own colour and not twice as dark and red.
 				float drifts = 0.55 + 0.45 * lumps(ground / 5.0 + 71.3, GRAIN_REPEAT / 5.0);
-				vec3 washed = mix(vec3(1.0), floor_tint * LEAF_WASH_LIGHT * (floor_kind == NEEDLES ? 1.3 : 1.0), clamp(LEAF_WASH * floor_here.g * floor_detail * drifts, 0.0, 1.0) * clear * (1.0 - bare));
+				vec3 washed = mix(vec3(1.0), floor_tint * LEAF_WASH_LIGHT * (floor_kind == NEEDLES ? 1.3 : 1.0), clamp(LEAF_WASH * floor_here.g * floor_detail * drifts, 0.0, 1.0) * clear * (1.0 - bare)
+						* (1.0 - smoothstep(LEAF_WASH_TO * 0.4, LEAF_WASH_TO, along)));   // (faded out with distance: a hard stop drew a line across the land)
 				colour *= washed;
 				floor_tint /= max(washed, vec3(0.05));
 			}
@@ -861,5 +863,6 @@ void fragment() {
 		wet += GLINT * smoothstep(GLINT_FROM, GLINT_FROM + 0.15, fine) * daylight * clear * (1.0 - dark);   // crests flash the sun
 		seen = mix(seen, mix(sky_foot, wet, clear), water);   // and the haze takes it as it takes the land
 	}
+	seen = mix(seen, fog.rgb, 1.0 - exp(-max(away - eye.y, 0.0) * fog.a));   // the fog takes the land by its distance
 	COLOR = vec4(seen, 1.0);
 }

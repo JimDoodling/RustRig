@@ -143,6 +143,11 @@
 		}
 	},
 
+	"tyre_grips": {
+		"about": "What can be put on a tyre to bite into ice and packed snow (Jim, 2026-12-11: \"we need chains and studs\"), chosen for each wheel station in the garage. 'grip_floor' is the least the tread then grips a slippery surface with (bare rubber grips ice at 0.12 and packed snow at 0.22, soils.json), 'mass' the kg it adds to each wheel, 'lug_add' metres it adds to the tread's bite. Rules of thumb from general knowledge: studded tyres about double the grip on ice; chains about triple it and help in packed snow and mud too, but they are heavy and are not for fast driving on bare roads (not modelled).",
+		"studs": { "name": "Studs", "about": "Steel pins set in the tread. About twice the grip on ice and a little more on packed snow; no change on dirt, rock or fresh snow.", "grip_floor": 0.24, "mass": 0.6, "lug_add": 0.0 },
+		"chains": { "name": "Snow chains", "about": "A net of steel chain over the tread. About three times the grip on ice, much more on packed snow, a bite in mud too. Heavy, and they shake on hard ground.", "grip_floor": 0.36, "mass": 14.0, "lug_add": 0.012 }
+	},
 	"rims": {
 		"steel_8": {
 			"name": "Steel wheel, eight holes",

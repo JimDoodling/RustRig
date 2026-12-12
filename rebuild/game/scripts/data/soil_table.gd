@@ -177,6 +177,14 @@ func save_tuning(path: String) -> bool:
 	return true
 
 
+## How wet the weather has made the ground (Weather.wet), 0 dry to 1 soaked: rubber grips less on it.
+var wet := 0.0
+# How much grip rubber keeps on soaked ground, by the soil: rock gets slick in the rain, soft ground less so
+# (its grip is mostly in the soil's own shear). Rough figures for tyres on wet against dry stone: about two thirds.
+const WET_GRIP_ROCK := 0.65
+const WET_GRIP_SOFT := 0.85
+
+
 ## Rows for RigSim.set_soils(), in SI units.
 func physics_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
@@ -184,7 +192,7 @@ func physics_rows() -> Array[Dictionary]:
 		var row := {
 			"id": ids[soil],
 			"rigid": is_rock(soil),
-			"rubber_mu": value(soil, "rubber_grip"),
+			"rubber_mu": value(soil, "rubber_grip") * lerpf(1.0, WET_GRIP_ROCK if is_rock(soil) else WET_GRIP_SOFT, wet),
 			"density": value(soil, "density_kg_m3"),
 			"varies_by": value(soil, STRENGTH_VARIES) / 100.0,
 			"varies_over": value(soil, PATCH_LENGTH),

@@ -80,6 +80,21 @@ for _module, _name in ((wood, "_paint_leaves"), (na_broadleaf, "_tufts"), (eu_tr
     setattr(_module, _name, _leaves_of(getattr(_module, _name)))
 
 
+FLOWERS = ("truss", "bells", "catkin")   # the blooms that are flowers, not fruit, catkins or cones
+
+
+def _flowers_of(paint_blooms):
+    """A bloom painter that marks a plant that it gives flowers, so its picture is shown only when they are out."""
+    def marked(plant, rng, bloom, *args, **more):
+        if bloom.get("kind") in FLOWERS and bloom.get("share", 0.0) > 0.0:
+            plant.flowering = True
+        return paint_blooms(plant, rng, bloom, *args, **more)
+    return marked
+
+
+na_ground._blooms = _flowers_of(na_ground._blooms)
+
+
 def _leaf_colours(spec: dict):
     """The dark, middle and light colours of a picture's leaves, if its settings say."""
     if isinstance(spec.get("leaf"), dict) and spec["leaf"].get("colours"):
@@ -123,7 +138,7 @@ def grow(kind: str, number: int):
         # fallen leaves and twigs heaped at its foot, within its own crown's width so the picture keeps its scale
         half = float(min(-plant.low[0], plant.high[0]))
         reach = min(float(spec.get("height", 10.0)) * 0.25, half * 0.95)
-        heap = forms.leaf_pile(plant, rng, reach, float(spec.get("girth", float(spec.get("height", 10.0)) * 0.025)), LEAF_PILES[painter])
+        heap = forms.leaf_pile(plant, rng, reach, float(spec.get("girth", float(spec.get("height", 10.0)) * 0.025)), LEAF_PILES[painter], _trunk_foot(plant, float(spec.get("height", 10.0))))
     rooty = next((much for word, much in SURFACE_ROOTS if word in kind), None) if (painter in LEAF_PILES or painter == "conifer") and kind not in NO_SURFACE_ROOTS else None
     if rooty is not None and is_plant and not spec.get("buttress"):
         half = float(min(-plant.low[0], plant.high[0]))
@@ -139,6 +154,11 @@ def grow(kind: str, number: int):
         where["season"] = _season_of(spec, plant)
         if plant.leaves() > 0:
             where["twin"] = plant.paint(*CELLS[cell], bare=True)[0]   # the same tree with its leaves off
+    if getattr(plant, "flowering", False) and not where.get("season"):
+        # in flower: shown in the growing season, not in winter nor under snow, when the kind's pictures out of
+        # flower stand in its place (Jim's F2 of 2026-12-11 9:08 PM, Japan in December: "do these flowers stay
+        # in bloom at this time of year and with snow?")
+        where["season"] = "flowering"
     return kind, number, image, where
 
 
@@ -150,6 +170,23 @@ def _trunk_colours(plant, girth: float) -> list:
         return [(70, 62, 54), (110, 100, 88), (150, 140, 124)]
     found.sort(key=lambda c: c.sum())
     return [found[len(found) // 8], found[len(found) // 2], found[len(found) * 7 // 8]]
+
+
+def _trunk_foot(plant: Plant, height: float):
+    """Where the trunk as drawn meets the ground, (left, right) in metres: what is drawn just above the ground
+    near the middle (not low boughs further out). None if nothing is."""
+    near = height * 0.12
+    xs = []
+    for _, points, _ in plant._polygons:
+        p = np.asarray(points)
+        p = p[(p[:, 1] > 0.02) & (p[:, 1] < 0.25) & (np.abs(p[:, 0]) < near)]
+        xs.extend(p[:, 0])
+    for _, points, wide, _ in plant._lines:
+        p = np.asarray(points)
+        p = p[(p[:, 1] > 0.02) & (p[:, 1] < 0.25) & (np.abs(p[:, 0]) < near)]
+        xs.extend(p[:, 0] - wide * 0.5)
+        xs.extend(p[:, 0] + wide * 0.5)
+    return (float(min(xs)), float(max(xs))) if xs else None
 
 
 def _foot(image, where) -> list:

@@ -69,6 +69,7 @@ rr::TyreSpec tyre_spec(const Dictionary &d) {
 	t.mass = num(d, "mass", t.mass);
 	t.inertia = num(d, "inertia", t.inertia);
 	t.pinch_load = num(d, "pinch_load", t.pinch_load);
+	t.grip_floor = num(d, "grip_floor", t.grip_floor);
 	return t;
 }
 

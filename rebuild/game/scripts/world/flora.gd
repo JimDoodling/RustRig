@@ -51,6 +51,7 @@ const HA := 10000.0           # square metres
 
 var art: FloraArt
 var stand_names := PackedStringArray()
+var _jungle := PackedByteArray()   # 1 for a stand of jungle (JUNGLE_WORDS in its name), worked out when first asked
 # For each stand's layer (at stand * 4 + layer):
 var per_m2 := PackedFloat32Array()            # plants to a square metre where the layer is whole
 var least := PackedFloat32Array()             # the least share of that it thins to
@@ -720,3 +721,25 @@ func _make_waves() -> void:
 			var i1 := (i0 + 1) % coarse
 			var j1 := (j0 + 1) % coarse
 			waves[j * NOISE + i] = lerpf(lerpf(_chance(i0, j0), _chance(i1, j0), tx), lerpf(_chance(i0, j1), _chance(i1, j1), tx), ty)
+
+
+const JUNGLE_WORDS := ["rainforest", "jungle", "moist_forest", "monsoon_forest", "swamp_forest", "cloud_forest", "lowland_forest"]
+const NOT_JUNGLE := ["temperate", "cool", "valdivian", "beech", "conifer", "taiga"]   # rainforests of the cold: no jungle
+
+
+## True for a stand of jungle (tropical rain, monsoon, swamp or cloud forest): there the trees crowd right up to
+## the road (ScatterField).
+func is_jungle(stand: int) -> bool:
+	if _jungle.size() != stand_names.size():
+		_jungle.resize(stand_names.size())
+		for n in stand_names.size():
+			var name := stand_names[n].to_lower()
+			_jungle[n] = 0
+			for word: String in JUNGLE_WORDS:
+				if name.contains(word):
+					_jungle[n] = 1
+					break
+			for word: String in NOT_JUNGLE:
+				if name.contains(word):
+					_jungle[n] = 0
+	return stand >= 0 and _jungle[stand] == 1

@@ -60,6 +60,14 @@ sky_top={
 "type": "vec3",
 "value": Vector3(0.24, 0.47, 0.78)
 }
+fog={
+"type": "vec4",
+"value": Vector4(0.75, 0.77, 0.8, 0)
+}
+gust={
+"type": "float",
+"value": 1.0
+}
 water_own={
 "type": "vec3",
 "value": Vector3(0.3, 0.63, 0.67)
